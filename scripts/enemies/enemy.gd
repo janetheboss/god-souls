@@ -205,7 +205,12 @@ func _draw() -> void:
 	CreatureArt.draw(self)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
+	if self is Boss or (health.current >= health.max_health and not elite):
+		return   # bosses use the HUD bar; full-health normals stay clean
 	var w := hit_radius * 2.4
-	var by := -hit_radius * (6.2 if self is Boss else (4.2 if def.behavior == "charger" else 6.4))
-	draw_rect(Rect2(-w / 2, by, w, 4), Color(0.2, 0, 0))
-	draw_rect(Rect2(-w / 2, by, w * health.current / health.max_health, 4), Color(0.85, 0.15, 0.15))
+	var by := -hit_radius * (4.2 if def.behavior == "charger" else 6.4)
+	var fr := clampf(health.current / health.max_health, 0.0, 1.0)
+	draw_rect(Rect2(-w / 2 - 1, by - 1, w + 2, 7), Color(0.9, 0.72, 0.3) if elite else Color(0.04, 0.02, 0.03, 0.95))
+	draw_rect(Rect2(-w / 2, by, w, 5), Color(0.14, 0.03, 0.04))
+	draw_rect(Rect2(-w / 2, by, w * fr, 5), Color(0.85, 0.15, 0.15))
+	draw_rect(Rect2(-w / 2, by, w * fr, 2), Color(1, 0.55, 0.5, 0.6))

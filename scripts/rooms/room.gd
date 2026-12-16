@@ -302,7 +302,9 @@ func _draw() -> void:
 		draw_texture_rect(gate, Rect2(EXIT.x - gw * 0.5, EXIT.y + 28.0 - gh, gw, gh), false, open_col)
 	if exit_open:
 		draw_circle(EXIT + Vector2(0, 6), 34.0 + 3.0 * sin(_t * 4.0), Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.28))
-	draw_string(ThemeDB.fallback_font, Vector2(20, 640), "%s - %s" % [fd.name, type.capitalize()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.35))
+	var lbl := "%s - %s" % [fd.name, type.capitalize()]
+	draw_string_outline(ThemeDB.fallback_font, Vector2(60, 676), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+	draw_string(ThemeDB.fallback_font, Vector2(60, 676), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.8, 0.5, 0.75))
 
 const PROP_ART: Dictionary = {"column": ["column", 74.0], "brazier": ["brazier", 58.0], "statue": ["statue", 76.0], "gate": ["gate", 84.0],
 	"rune": ["rune", 36.0], "banner": ["banner", 84.0], "crystal": ["crystal", 40.0], "tree": ["tree", 96.0], "pot": ["urn", 40.0], "root": ["arch", 0.0]}
