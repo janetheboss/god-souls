@@ -30,6 +30,7 @@ static func _load(path: String) -> Texture2D:
 	if FileAccess.file_exists(path):
 		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if img != null:
+			img.generate_mipmaps()   # clean minification when a sprite is drawn smaller than its source
 			tex = ImageTexture.create_from_image(img)
 	_cache[path] = tex
 	return tex

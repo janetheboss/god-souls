@@ -7,8 +7,8 @@ const SHADER := """
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_nearest, repeat_disable;
 uniform float block = 2.0;
-uniform float levels = 26.0;
-uniform float edge = 0.22;
+uniform float levels = 48.0;
+uniform float edge = 0.16;
 float bayer(vec2 p) {
 	int x = int(mod(p.x, 4.0)); int y = int(mod(p.y, 4.0));
 	int i = x + y * 4;
@@ -34,7 +34,7 @@ var rect: ColorRect
 var mat: ShaderMaterial
 
 func _init() -> void:
-	layer = 100
+	layer = 4   # below the HUD (5) and menus (10): text/UI stay crisp, only the world is pixelated
 	rect = ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE

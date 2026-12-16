@@ -281,13 +281,23 @@ func _draw_held_icon(at: Vector2) -> void:
 	draw_texture_rect(ic, Rect2(-w * 0.35, -h * 0.5, w, h), false, Color(1, 1, 1, 0.95))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO) -> void:
+func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO, stretch: Vector2 = Vector2.ONE, lean: float = 0.0) -> void:
 	var tex := WeaponArt.hero(i)
 	var k := HERO_H / float(WeaponArt.hero(0).get_height())
 	var w := tex.get_width() * k
 	var h := tex.get_height() * k
-	draw_set_transform(at + Vector2(0, 17), _tilt if alpha >= 1.0 else 0.0, Vector2(_look_x, 1.0))
+	# lean shears the top of the sprite toward the facing direction (in world x)
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x * stretch.x, 0.0), Vector2(-_look_x * lean, stretch.y), at + Vector2(0, 17)))
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## One weapon-board frame, flipped to face _look_x, with forward offset, squash/stretch and lean.
+func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector2, lean: float) -> void:
+	var sheet := WeaponArt.sheet(id)
+	var cell: Vector2 = WeaponArt.CELL[id]
+	var sc := HERO_H / (cell.y * 0.8)
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x * sc * stretch.x, 0.0), Vector2(-_look_x * lean * sc, sc * stretch.y), Vector2(off.x * _look_x, 17.0 + off.y)))
+	draw_texture_rect_region(sheet, Rect2(-cell.x * 0.30, -cell.y * 0.93, cell.x, cell.y), WeaponArt.frame_rect(id, weapons.form_index, col), mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Sprite rendering: hero gif frames for idle/walk/run/dash/hurt/death, weapon-board frames while attacking.
@@ -309,6 +319,8 @@ func _draw_sprites() -> void:
 	var id := weapons.weapon_id
 	var seq: Dictionary = WeaponArt.SEQ[id]
 	var col := -1
+	var prev := -1
+	var pp := 0.0
 	if weapons.charging:
 		col = seq.hold as int
 	elif weapons.anim > 0.0 and not is_dashing():
@@ -318,29 +330,48 @@ func _draw_sprites() -> void:
 		else:
 			var basics: Array = seq.basic as Array
 			chain = basics[0 if weapons.anim_side > 0.0 else (1 if basics.size() > 1 else 0)] as Array
-		var p := 1.0 - weapons.anim
-		col = chain[mini(int(p * chain.size()), chain.size() - 1)] as int
+		pp = 1.0 - weapons.anim
+		var ci := mini(int(pp * chain.size()), chain.size() - 1)
+		col = chain[ci] as int
+		if ci > 0:
+			prev = chain[ci - 1] as int
 	if col >= 0:
-		var sheet := WeaponArt.sheet(id)
-		var cell: Vector2 = WeaponArt.CELL[id]
-		var sc := HERO_H / (cell.y * 0.8)
-		draw_set_transform(Vector2(0, 17), 0.0, Vector2(_look_x * sc, sc))
-		draw_texture_rect_region(sheet, Rect2(-cell.x * 0.30, -cell.y * 0.93, cell.x, cell.y), WeaponArt.frame_rect(id, weapons.form_index, col), mod)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		# wind-up (pull back) -> strike (surge forward) -> settle; frames are held, so body motion carries the swing
+		var surge := 0.0
+		var sq := Vector2.ONE
+		var lean := 0.0
+		if weapons.charging:
+			surge = -3.0
+			lean = -0.05
+			sq = Vector2(0.98, 1.02)
+		else:
+			var kind: String = weapons.def.kind
+			var amp := 14.0 if kind in ["thrust", "slam", "arc"] else 5.0
+			surge = (-0.25 if pp < 0.12 else 1.0) * sin(clampf((pp - 0.1) / 0.9, 0.0, 1.0) * PI) * amp
+			lean = 0.1 * sin(clampf(pp * 1.4, 0.0, 1.0) * PI)
+			sq = Vector2(1.0 + 0.06 * sin(pp * PI), 1.0 - 0.03 * sin(pp * PI))
+		if prev >= 0 and pp > 0.0:   # smear: previous frame ghosted behind the new one
+			_draw_board(id, prev, Color(mod.r, mod.g, mod.b, 0.35), Vector2(surge - 8.0, 0.0), sq, lean)
+		_draw_board(id, col, mod, Vector2(surge, 0.0), sq, lean)
 		return
 	var speed := velocity.length()
 	if is_dashing():
-		_draw_hero(3, 1.0, mod)
+		_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.12, 0.94))
 	elif _hurt_flash > 0.12:
 		_draw_hero(12, 1.0, mod)
-	elif speed > 150.0:
-		_draw_hero(2 if int(_t * 9.0) % 2 == 0 else 1, 1.0, mod, Vector2(0, _bob))
-		_draw_held_icon(Vector2(0, _bob))
 	elif speed > 30.0:
-		_draw_hero(1 if int(_t * 6.0) % 2 == 0 else 0, 1.0, mod, Vector2(0, _bob))
-		_draw_held_icon(Vector2(0, _bob))
+		# procedural walk/run cycle: foot-strike squash, hop, sway and forward lean, alternating the gif's pose frames
+		var run := speed > 150.0
+		var ph := _t * (9.0 + speed / 45.0)
+		var hop := absf(sin(ph))
+		var st := Vector2(1.0 + 0.025 * sin(ph * 2.0), 1.0 - 0.06 * (1.0 - hop) + 0.015)
+		var fr := (2 if sin(ph) > 0.0 else 1) if run else (1 if sin(ph) > 0.0 else 0)
+		var lean := (0.13 if run else 0.07) + 0.03 * sin(ph)
+		var at := Vector2(0, -hop * (4.0 if run else 3.0))
+		_draw_hero(fr, 1.0, mod, at, st, lean)
+		_draw_held_icon(at)
 	else:
-		_draw_hero(0, 1.0, mod, Vector2(0, _bob))
+		_draw_hero(0, 1.0, mod, Vector2(0, _bob), Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.5)))
 		_draw_held_icon(Vector2(0, _bob))
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
 		draw_arc(Vector2(0, -60), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)

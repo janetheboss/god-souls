@@ -22,7 +22,7 @@ static func get_theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
-	t.default_font_size = 18
+	t.default_font_size = 20
 	t.set_stylebox("normal", "Button", box(Color(0.09, 0.06, 0.08, 0.95), Color(0.5, 0.36, 0.18)))
 	t.set_stylebox("hover", "Button", box(Color(0.28, 0.08, 0.06, 0.98), GOLD))
 	t.set_stylebox("pressed", "Button", box(Color(0.4, 0.1, 0.06), Color(1.0, 0.9, 0.5)))
