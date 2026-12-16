@@ -45,6 +45,17 @@ func _init() -> void:
 		for i in 40: await physics_frame
 		check(dummy.total_damage > before, "%s special damages dummy" % id)
 		for i in 60: await physics_frame
+	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
+	p.weapons.anim = 0.0
+	p.velocity = Vector2(-200, 0)
+	p.facing = Vector2.RIGHT
+	p._process(0.016)
+	check(p._look_x < 0.0, "walking left faces left")
+	p.weapons.anim = 0.5
+	p._process(0.016)
+	check(p._look_x > 0.0, "attacking right faces right while moving left")
+	p.weapons.anim = 0.0
+	p.velocity = Vector2.ZERO
 	# --- weapon misses behind
 	p.equip("sword")
 	p.global_position = dummy.global_position + Vector2(60, 0)

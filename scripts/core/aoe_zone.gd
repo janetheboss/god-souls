@@ -28,6 +28,7 @@ func _process(delta: float) -> void:
 		if pl and pl.global_position.distance_to(global_position) <= radius:
 			pl.hurt(damage, global_position)
 		Sfx.play("aoe_blast")
+		Fx.shake(self, 3.0, 0.15)
 	if _t >= delay + 0.15:
 		queue_free()
 	queue_redraw()

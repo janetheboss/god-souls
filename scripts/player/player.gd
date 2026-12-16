@@ -19,6 +19,9 @@ var _lunge_vel: Vector2 = Vector2.ZERO
 var _hurt_flash: float = 0.0
 var _trail: Array[Vector2] = []
 var _look_x: float = 1.0
+var _tilt: float = 0.0
+var _bob: float = 0.0
+var _dust_t: float = 0.0
 var _death_t: float = 0.0
 
 func _ready() -> void:
@@ -78,6 +81,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 	_hurt_flash = 0.2
 	velocity += (global_position - from).normalized() * 200.0
 	Sfx.play("player_hurt")
+	Fx.shake(self, 5.0, 0.22)
 	return true
 
 func reset_for_run() -> void:
@@ -140,8 +144,25 @@ func _process(delta: float) -> void:
 		_death_t += delta
 	else:
 		_death_t = 0.0
-	if absf(facing.x) > 0.2:
+	# Facing: attacks/charges face the aim, dashes face the dash, walking faces the direction of travel, idle faces the aim.
+	var attacking := weapons != null and (weapons.anim > 0.0 or weapons.charging)
+	var speed := velocity.length()
+	if is_dashing():
+		if absf(_dash_dir.x) > 0.1:
+			_look_x = signf(_dash_dir.x)
+	elif attacking:
+		if absf(facing.x) > 0.05:
+			_look_x = signf(facing.x)
+	elif speed > 25.0 and absf(velocity.x) > 20.0:
+		_look_x = signf(velocity.x)
+	elif absf(facing.x) > 0.2:
 		_look_x = signf(facing.x)
+	_tilt = lerpf(_tilt, clampf(velocity.x / 300.0, -1.0, 1.0) * 0.1, minf(delta * 12.0, 1.0)) if not is_dashing() else _tilt
+	_bob = -absf(sin(_t * 11.0)) * 2.4 if (speed > 30.0 and not is_dashing()) else sin(_t * 2.5) * 0.8
+	_dust_t -= delta
+	if speed > 150.0 and not is_dashing() and _dust_t <= 0.0 and get_parent() != null and not (health != null and health.is_dead()):
+		_dust_t = 0.17
+		Fx.burst(get_parent(), global_position + Vector2(-_look_x * 8.0, 16.0), Color(0.62, 0.56, 0.5), 3, 18.0)
 
 func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
@@ -246,12 +267,26 @@ func _draw_weapon() -> void:
 
 const HERO_H := 84.0
 
+## The equipped weapon's base-design icon, carried at the hand while not attacking (so the loadout is always visible).
+func _draw_held_icon(at: Vector2) -> void:
+	if weapons == null or weapons.weapon_id.is_empty():
+		return
+	var ic := WeaponArt.icon(weapons.weapon_id, weapons.form_index)
+	if ic == null:
+		return
+	var h := 34.0
+	var w := ic.get_width() * h / maxf(ic.get_height(), 1.0)
+	w = minf(w, 52.0)
+	draw_set_transform(at + Vector2(_look_x * 15.0, 2.0), _look_x * 0.5 + _tilt, Vector2(_look_x, 1.0))
+	draw_texture_rect(ic, Rect2(-w * 0.35, -h * 0.5, w, h), false, Color(1, 1, 1, 0.95))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO) -> void:
 	var tex := WeaponArt.hero(i)
 	var k := HERO_H / float(WeaponArt.hero(0).get_height())
 	var w := tex.get_width() * k
 	var h := tex.get_height() * k
-	draw_set_transform(at + Vector2(0, 17), 0.0, Vector2(_look_x, 1.0))
+	draw_set_transform(at + Vector2(0, 17), _tilt if alpha >= 1.0 else 0.0, Vector2(_look_x, 1.0))
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -260,6 +295,8 @@ func _draw_sprites() -> void:
 	var dead := health != null and health.is_dead()
 	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))   # ground shadow
 	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
+	var tc := weapons.tier_color() if weapons != null else Color.WHITE
+	draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for i in _trail.size():   # dash afterimages
 		_draw_hero(3, float(i + 1) / float(_trail.size() + 1) * 0.35, Color(0.6, 0.85, 1.0), to_local(_trail[i]))
@@ -297,10 +334,13 @@ func _draw_sprites() -> void:
 	elif _hurt_flash > 0.12:
 		_draw_hero(12, 1.0, mod)
 	elif speed > 150.0:
-		_draw_hero(2 if int(_t * 9.0) % 2 == 0 else 1, 1.0, mod)
+		_draw_hero(2 if int(_t * 9.0) % 2 == 0 else 1, 1.0, mod, Vector2(0, _bob))
+		_draw_held_icon(Vector2(0, _bob))
 	elif speed > 30.0:
-		_draw_hero(1 if int(_t * 6.0) % 2 == 0 else 0, 1.0, mod)
+		_draw_hero(1 if int(_t * 6.0) % 2 == 0 else 0, 1.0, mod, Vector2(0, _bob))
+		_draw_held_icon(Vector2(0, _bob))
 	else:
-		_draw_hero(0, 1.0, mod, Vector2(0, sin(_t * 2.5) * 0.8))
+		_draw_hero(0, 1.0, mod, Vector2(0, _bob))
+		_draw_held_icon(Vector2(0, _bob))
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
 		draw_arc(Vector2(0, -60), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)

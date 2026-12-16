@@ -41,6 +41,31 @@ static func burst(parent: Node, pos: Vector2, c: Color, n: int = 8, r: float = 4
 	var f := _make(parent, pos, "burst", c, 0.35)
 	if f: f.radius = r; f.width = n
 
+## Camera shake (decays over dur). Safe to call anywhere; does nothing without a Camera2D.
+static func shake(node: Node, amt: float, dur: float = 0.22) -> void:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+		return
+	var cam := node.get_viewport().get_camera_2d()
+	if cam == null:
+		return
+	if cam.has_meta("shake_tw"):
+		var old = cam.get_meta("shake_tw")
+		if old is Tween and (old as Tween).is_valid():
+			(old as Tween).kill()
+	var tw := cam.create_tween()
+	cam.set_meta("shake_tw", tw)
+	var steps := maxi(int(dur / 0.03), 2)
+	for i in steps:
+		tw.tween_property(cam, "offset", Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * amt * (1.0 - float(i) / steps), 0.03)
+	tw.tween_property(cam, "offset", Vector2.ZERO, 0.03)
+
+## Brief freeze-frame for heavy hits (real-time timer, so it always restores).
+static func hitstop(node: Node, dur: float = 0.06) -> void:
+	if node == null or not is_instance_valid(node) or not node.is_inside_tree() or Engine.time_scale < 1.0:
+		return
+	Engine.time_scale = 0.08
+	node.get_tree().create_timer(dur, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
+
 static func popup(parent: Node, pos: Vector2, s: String, c: Color) -> void:
 	var f := _make(parent, pos, "text", c, 0.7)
 	if f: f.txt = s

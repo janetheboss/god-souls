@@ -77,6 +77,14 @@ func _on_died() -> void:
 	Sfx.play("enemy_die")
 	Fx.burst(get_parent(), global_position, def.get("color", Color.WHITE) as Color, 10, hit_radius * 3.0)
 	Fx.ring(get_parent(), global_position, hit_radius * 2.5, def.get("color", Color.WHITE) as Color, 0.3)
+	if self is Boss:
+		Fx.shake(self, 14.0, 0.5)
+		Fx.hitstop(self, 0.12)
+	elif elite:
+		Fx.shake(self, 8.0, 0.3)
+		Fx.hitstop(self, 0.07)
+	else:
+		Fx.shake(self, 1.8, 0.1)
 	died.emit(self)
 	queue_free()
 
