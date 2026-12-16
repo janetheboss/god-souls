@@ -22,6 +22,7 @@ var _burn_t: float = 0.0
 var _player: Player
 var _age: float = 0.0
 var _look: float = 1.0
+var face_dir: Vector2 = Vector2.RIGHT   ## where the enemy is looking; lags behind the player so dash-throughs expose its back
 var _stuck_t: float = 0.0       ## time spent pushing against an obstacle without moving
 var _detour_t: float = 0.0
 var _detour_side: float = 1.0
@@ -54,6 +55,11 @@ func _ready() -> void:
 	add_to_group("damageable")
 	add_to_group("enemy")
 	cd = randf_range(0.6, 1.4)
+
+## True when `pos` is more than ~105 degrees off the direction this enemy is facing.
+func is_behind(pos: Vector2) -> bool:
+	var to := pos - global_position
+	return to.length() > 1.0 and face_dir.dot(to.normalized()) < -0.25
 
 func player_ref() -> Player:
 	if _player == null or not is_instance_valid(_player):
@@ -113,6 +119,11 @@ func _physics_process(delta: float) -> void:
 			_look = signf(p.global_position.x - global_position.x)
 		elif state == "charge" and absf(tele_dir.x) > 0.2:
 			_look = signf(tele_dir.x)
+		var to_p := (p.global_position - global_position).normalized()
+		if state == "tele" or state == "charge":
+			face_dir = tele_dir
+		elif to_p != Vector2.ZERO:
+			face_dir = face_dir.lerp(to_p, minf(delta * 4.0, 1.0)).normalized()
 		_think(delta, p, p.global_position - global_position)
 	else:
 		velocity = Vector2.ZERO

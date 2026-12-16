@@ -33,7 +33,7 @@ const WEAPONS: Dictionary = {
 		"special": {"type": "shotgun", "mult": 0.9, "cooldown": 1.0, "count": 6, "spread": 22.0, "ammo": 6, "charge": 0.0},
 		"dash": {"mult": 1.0, "lunge": 0.0, "reload": true},
 		"forms": ["Godslayer", "Iron Vow", "Deadeye", "Sunforged", "Bloodletter", "Voidrepeater", "Executioner's Verdict", "Worldbreaker"]},
-	"daggers": {"name": "Soulreapers", "family": "Daggers", "blurb": "Fast short slashes. Dash attacks hit very hard. Special: flurry.",
+	"daggers": {"name": "Soulreapers", "family": "Daggers", "blurb": "Fast short slashes. Dash attacks and hits from behind do heavy damage. Special: flurry.",
 		"kind": "arc", "damage": 9.0, "cooldown": 0.17, "range": 62.0, "arc": 95.0, "windup": 0.03, "combo": [1.0, 1.0, 1.0, 1.8], "color": Color(0.7, 1.0, 0.8), "unlock": 200,
 		"special": {"type": "flurry", "mult": 0.8, "cooldown": 1.5, "hits": 4, "range": 75.0, "charge": 0.0},
 		"dash": {"mult": 2.2, "lunge": 150.0},

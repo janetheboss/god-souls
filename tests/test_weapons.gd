@@ -57,6 +57,12 @@ func _init() -> void:
 	check(audio_ok, "all %d synthesized sfx exist" % keys.size())
 	check(Audio._family("hammer") == "heavy" and Audio._family("sword") == "blade", "weapon -> sfx family mapping")
 	au.queue_free()
+	# --- dagger backstab geometry: facing right, a hit from the left is behind, from the right/side is not
+	var bs := Enemy.new()
+	bs.face_dir = Vector2.RIGHT
+	check(bs.is_behind(Vector2(-60, 0)) and bs.is_behind(Vector2(-40, 30)), "backstab: attacker behind counts")
+	check(not bs.is_behind(Vector2(60, 0)) and not bs.is_behind(Vector2(0, 60)), "backstab: front and side do not count")
+	bs.free()
 	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
 	p.weapons.anim = 0.0
 	p.velocity = Vector2(-200, 0)

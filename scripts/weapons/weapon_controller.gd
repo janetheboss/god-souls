@@ -221,6 +221,9 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 		return false
 	var crit := rng.randf() < _m("crit")
 	var amount := dmg * (2.0 if crit else 1.0)
+	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
+	if stab:
+		amount *= 1.4 if t is Boss else 2.0   # daggers' risk/reward: slip behind a target for double damage
 	if not t.take_hit(amount, from):
 		return false
 	total_hits += 1
@@ -230,7 +233,10 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
-	Fx.popup(player.get_parent(), t.global_position, str(int(round(amount))), Color(1, 0.9, 0.3) if crit else Color.WHITE)
+	Fx.popup(player.get_parent(), t.global_position, ("BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.55, 0.9) if stab else (Color(1, 0.9, 0.3) if crit else Color.WHITE))
+	if stab:
+		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
+		Fx.shake(player, 2.5, 0.12)
 	Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
 	Sfx.play("hit")
 	hit_landed.emit(t, amount, crit)
