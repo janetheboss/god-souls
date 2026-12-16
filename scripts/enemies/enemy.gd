@@ -22,6 +22,11 @@ var _burn_t: float = 0.0
 var _player: Player
 var _age: float = 0.0
 var _look: float = 1.0
+var _stuck_t: float = 0.0       ## time spent pushing against an obstacle without moving
+var _detour_t: float = 0.0
+var _detour_side: float = 1.0
+var _strike_t: float = 0.0     ## >0 right after an attack fires: drives the lunge pose
+var _sprite_info: Dictionary = {}   ## last drawn sprite (for the death ghost)
 
 func _init_def() -> Dictionary:
 	return EnemiesData.get_def(def_id)
@@ -77,6 +82,7 @@ func _on_died() -> void:
 	Sfx.play("enemy_die")
 	Fx.burst(get_parent(), global_position, def.get("color", Color.WHITE) as Color, 10, hit_radius * 3.0)
 	Fx.ring(get_parent(), global_position, hit_radius * 2.5, def.get("color", Color.WHITE) as Color, 0.3)
+	Fx.ghost(get_parent(), global_position, _sprite_info, 0.9 if self is Boss else 0.45)
 	if self is Boss:
 		Fx.shake(self, 14.0, 0.5)
 		Fx.hitstop(self, 0.12)
@@ -92,6 +98,7 @@ func _physics_process(delta: float) -> void:
 	if health.is_dead():
 		return
 	_flash = maxf(_flash - delta, 0.0)
+	_strike_t = maxf(_strike_t - delta, 0.0)
 	_age += delta
 	if _burn_t > 0.0:
 		_burn_t -= delta
@@ -109,9 +116,22 @@ func _physics_process(delta: float) -> void:
 		_think(delta, p, p.global_position - global_position)
 	else:
 		velocity = Vector2.ZERO
+	# obstacle detour: an enemy lined up exactly behind a column used to push into it forever
+	if _detour_t > 0.0:
+		_detour_t -= delta
+		velocity = velocity.rotated(1.2 * _detour_side)
+	elif _stuck_t > 0.3:
+		_detour_t = 0.8
+		_detour_side = -_detour_side if randf() < 0.5 else _detour_side
+		_stuck_t = 0.0
+	var wanted := velocity.length()
 	velocity += _kb
 	_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
 	move_and_slide()
+	if wanted > 10.0 and get_real_velocity().length() < wanted * 0.25:
+		_stuck_t += delta
+	else:
+		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
 	queue_redraw()
 
 func _think(_delta: float, p: Player, to: Vector2) -> void:
@@ -183,7 +203,13 @@ func _begin_tele(dir: Vector2) -> void:
 	tele_dir = dir
 	Sfx.play("enemy_telegraph")
 
+## Wind-up progress 0..1 (Boss overrides: its wind-up timer lives in _wind).
+func tele_k() -> float:
+	return 1.0 - clampf(state_t / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
+
 func _end_attack() -> void:
+	if def.get("behavior", "") != "charger":
+		_strike_t = 0.24
 	state = "move"
 	cd = def.cd as float
 
@@ -191,18 +217,9 @@ func _draw() -> void:
 	var col: Color = def.get("color", Color.WHITE) as Color
 	if _flash > 0.0:
 		col = Color.WHITE
-	if state == "tele":
-		var k := 1.0 - clampf(state_t / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
-		var tc := Color(1, 0.2, 0.2, 0.25 + 0.4 * k)
-		match def.get("behavior", "") as String:
-			"melee":
-				var rr := (def.range as float) + 14.0
-				draw_arc(Vector2.ZERO, rr, tele_dir.angle() - 1.2, tele_dir.angle() + 1.2, 16, tc, 4.0)
-			"charger":
-				draw_line(Vector2.ZERO, tele_dir * (def.range as float), tc, hit_radius * 2.0)
-			"ranged":
-				draw_line(Vector2.ZERO, tele_dir * 600.0, tc, 2.0)
+	Telegraph.draw(self)
 	CreatureArt.draw(self)
+	Telegraph.overlay(self)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
 	if self is Boss or (health.current >= health.max_health and not elite):

@@ -249,7 +249,47 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob
 	var col := Color(3, 3, 3) if flash else Color.WHITE
-	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(_L, 1.0))
+	# --- pose: anticipation (crouch + lean away) -> strike (surge + stretch) -> recover (slump); walking leans and squashes
+	var sx := 1.0
+	var sy := 1.0
+	var lean := 0.0
+	var off := Vector2.ZERO
+	var td: Vector2 = e.tele_dir
+	var side := signf(td.x) if absf(td.x) > 0.1 else _L
+	if e.state == "tele":
+		var tk: float = e.tele_k()
+		var ez := tk * tk
+		sx = 1.0 + 0.07 * ez
+		sy = 1.0 - 0.1 * ez
+		lean = -0.16 * ez * side
+		off = -td * 7.0 * ez + Vector2(0, 2.0 * ez)
+		if tk > 0.8:   # tremble just before the hit
+			off.x += sin(e._age * 90.0) * 1.5
+	elif e.state == "charge":
+		sx = 1.22
+		sy = 0.88
+		lean = 0.22 * side
+		off = td * 5.0
+	elif e.state == "recover":
+		sy = 0.94
+		lean = 0.04 * side
+	elif e._strike_t > 0.0:
+		var s := e._strike_t / 0.24
+		sx = 1.0 + 0.16 * s
+		sy = 1.0 - 0.09 * s
+		lean = 0.2 * s * side
+		off = td * 16.0 * s
+	elif moving:
+		lean = (0.06 + 0.02 * sin(ph)) * _L
+		sy = 1.0 - 0.035 * (1.0 - absf(sin(ph)))
+	else:
+		sy = 1.0 + 0.014 * sin(e._age * 2.2)   # idle breathing
+	if e._flash > 0.0 and e.state != "tele":
+		sx *= 1.06
+		sy *= 0.94
+		off.x -= td.x * 3.0
+	e._sprite_info = {"tex": tex, "w": w, "h": h, "feet": feet, "L": _L}
+	_ci.draw_set_transform_matrix(Transform2D(Vector2(_L * sx, 0.0), Vector2(-lean, sy), Vector2(0, feet) + off))
 	_ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if e.elite:   # gold ground ring marks elites

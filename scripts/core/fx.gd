@@ -12,6 +12,7 @@ var length: float = 100.0
 var width: float = 10.0
 var dir: Vector2 = Vector2.RIGHT
 var txt: String = ""
+var ghost_info: Dictionary = {}
 
 static func _make(parent: Node, pos: Vector2, k: String, c: Color, d: float) -> Fx:
 	if parent == null or not is_instance_valid(parent):
@@ -66,6 +67,13 @@ static func hitstop(node: Node, dur: float = 0.06) -> void:
 	Engine.time_scale = 0.08
 	node.get_tree().create_timer(dur, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
 
+## Dying sprite: white flash, then it crumples toward its feet and fades while rising.
+static func ghost(parent: Node, pos: Vector2, info: Dictionary, d: float = 0.45) -> void:
+	if info.is_empty():
+		return
+	var f := _make(parent, pos, "ghost", Color.WHITE, d)
+	if f: f.ghost_info = info
+
 static func popup(parent: Node, pos: Vector2, s: String, c: Color) -> void:
 	var f := _make(parent, pos, "text", c, 0.7)
 	if f: f.txt = s
@@ -119,6 +127,18 @@ func _draw() -> void:
 				else:
 					draw_set_transform(pos, a, Vector2.ONE)
 					draw_texture_rect(tex, Rect2(-12.0, -12.0, 24.0, 24.0), false, c)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"ghost":
+			var gi := ghost_info
+			var gt := gi.tex as Texture2D
+			var gw: float = gi.w
+			var gh: float = gi.h
+			var wob := sin(t * 70.0) * 2.0 * (1.0 - k)
+			var sxg := 1.0 + 0.5 * k
+			var syg := maxf(1.0 - 0.85 * k * k, 0.05)
+			var fl := 3.0 if k < 0.18 else 1.0
+			draw_set_transform(Vector2(wob, gi.feet as float - 26.0 * k), 0.0, Vector2((gi.L as float) * sxg, syg))
+			draw_texture_rect(gt, Rect2(-gw * 0.5, -gh, gw, gh), false, Color(fl, fl, fl, 1.0 - k * k))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"text":
 			draw_string(ThemeDB.fallback_font, Vector2(-10, -22.0 * k), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)

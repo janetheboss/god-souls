@@ -12,6 +12,12 @@ var _pat_i: int = 0
 var _wind: float = 0.0
 var _pending: Dictionary = {}
 var _stun: float = 0.0
+var _wind_total: float = 0.9
+var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled when the wind-up starts so they can be shown
+var _wave_gap: int = 0
+
+func tele_k() -> float:
+	return 1.0 - clampf(_wind / maxf(_wind_total, 0.01), 0.0, 1.0)
 
 func _init_def() -> Dictionary:
 	return BossesData.get_def(def_id)
@@ -56,8 +62,12 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 				_pending = pats[_pat_i % pats.size()] as Dictionary
 				_pat_i += 1
 				state = "tele"
-				_wind = 0.7
+				_wind_total = 0.9 if phase == 0 else 0.75
+				_wind = _wind_total
 				tele_dir = to.normalized()
+				_radial_off = randf() * TAU
+				if (_pending.t as String) == "wave":
+					_wave_gap = randi() % maxi((_pending.n as int) - (_pending.gap as int), 1)
 				Sfx.play("enemy_telegraph")
 		"tele":
 			velocity = Vector2.ZERO
@@ -81,11 +91,12 @@ func _cast(p: Player) -> void:
 	var pat := _pending
 	var par := get_parent()
 	cd = ph.cadence as float
+	_strike_t = 0.3
 	state = "move"
 	match pat.t as String:
 		"radial":
 			var n: int = pat.n
-			var off := randf() * TAU
+			var off := _radial_off
 			for i in n:
 				var d := Vector2.RIGHT.rotated(off + TAU * i / n)
 				Projectile.spawn(par, global_position, d * (pat.speed as float), pat.dmg as float, def.color as Color, true)
@@ -117,7 +128,7 @@ func _cast(p: Player) -> void:
 					spawn_cb.call(pat.id as String, global_position + Vector2.RIGHT.rotated(TAU * i / (pat.n as int)) * 80.0)
 		"wave":
 			var n: int = pat.n
-			var gap: int = randi() % maxi(n - pat.gap, 1)
+			var gap: int = _wave_gap
 			for i in n:
 				if i >= gap and i < gap + (pat.gap as int):
 					continue
@@ -129,5 +140,3 @@ func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
 	draw_circle(Vector2.ZERO, hit_radius * (1.5 + 0.15 * pulse), Color((def.color as Color).r, (def.color as Color).g, (def.color as Color).b, 0.10 + 0.06 * phase))
 	super._draw()
-	if state == "tele" and not _pending.is_empty():
-		draw_arc(Vector2.ZERO, hit_radius + 14.0 + 8.0 * sin(Time.get_ticks_msec() / 60.0), 0.0, TAU, 24, Color(1, 1, 0.4, 0.8), 3.0)

@@ -1,0 +1,127 @@
+class_name Telegraph
+extends RefCounted
+## Attack indicators drawn on an Enemy/Boss while it winds up: the exact danger shape fills in as the hit nears,
+## plus a "!" marker (enemies) or the attack's name (bosses). k = wind-up progress 0..1.
+
+const RED := Color(1.0, 0.2, 0.14)
+const LABELS: Dictionary = {"charge": "CHARGE", "radial": "BURST", "volley": "VOLLEY", "zones": "MARKED GROUND", "summon": "SUMMONING", "wave": "WAVE - FIND THE GAP"}
+
+static func _sector(c: CanvasItem, ang: float, half: float, r: float, fill: Color, edge: Color) -> void:
+	var pts := PackedVector2Array([Vector2.ZERO])
+	for i in 17:
+		pts.append(Vector2.from_angle(ang - half + 2.0 * half * i / 16.0) * r)
+	c.draw_colored_polygon(pts, fill)
+	var outline := PackedVector2Array(pts)
+	outline.append(Vector2.ZERO)
+	c.draw_polyline(outline, edge, 2.0)
+
+static func _lane(c: CanvasItem, dir: Vector2, length: float, width: float, k: float, col: Color) -> void:
+	var n := dir.orthogonal() * width * 0.5
+	var far := dir * length
+	c.draw_colored_polygon(PackedVector2Array([-n, n, far + n, far - n]), Color(col.r, col.g, col.b, 0.10 + 0.08 * k))
+	var f := far * k
+	c.draw_colored_polygon(PackedVector2Array([-n, n, f + n, f - n]), Color(col.r, col.g, col.b, 0.22 + 0.25 * k))
+	c.draw_polyline(PackedVector2Array([n, far + n, far - n, -n]), Color(col.r, col.g, col.b, 0.9), 2.0)
+	for i in 3:   # chevrons marching along the lane
+		var u := fposmod(k * 2.0 + i / 3.0, 1.0)
+		var m := dir * length * u
+		c.draw_polyline(PackedVector2Array([m - dir * 10.0 + n * 0.6, m, m - dir * 10.0 - n * 0.6]), Color(1, 0.8, 0.6, 0.6 * (1.0 - u)), 2.0)
+
+static func _marker(c: CanvasItem, pos: Vector2, k: float, text: String = "!") -> void:
+	var bob := sin(Time.get_ticks_msec() / 70.0) * 2.0 * k
+	var p := pos + Vector2(0, bob)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -22), p + Vector2(15, 4), p + Vector2(-15, 4)]), Color(0.05, 0.02, 0.03, 0.9))
+	c.draw_polyline(PackedVector2Array([p + Vector2(0, -22), p + Vector2(15, 4), p + Vector2(-15, 4), p + Vector2(0, -22)]), Color(1.0, 0.85, 0.2), 2.0)
+	var f := ThemeDB.fallback_font
+	c.draw_string(f, p + Vector2(-4, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.9, 0.3))
+
+static func draw(e: Enemy) -> void:
+	if e.state != "tele" and not (e is Boss and e.state == "tele"):
+		return
+	var k := e.tele_k()
+	if e is Boss:
+		_draw_boss(e as Boss, k)
+		return
+	var beh := e.def.get("behavior", "") as String
+	var dir := e.tele_dir
+	var edge := Color(RED.r, RED.g, RED.b, 0.55 + 0.4 * k)
+	match beh:
+		"melee":
+			var rr := (e.def.range as float) + 14.0
+			_sector(e, dir.angle(), 1.2, rr, Color(RED.r, RED.g, RED.b, 0.08 + 0.05 * k), edge)
+			_sector(e, dir.angle(), 1.2, rr * k, Color(RED.r, RED.g, RED.b, 0.28 + 0.3 * k), Color(0, 0, 0, 0))
+		"charger":
+			_lane(e, dir, (e.def.speed as float) * 5.0 * 0.45 + e.hit_radius, e.hit_radius * 2.0 + 10.0, k, RED)
+		"ranged":
+			var w := 1.0 + 4.0 * k
+			e.draw_line(dir * e.hit_radius, dir * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.5 * k), w)
+			e.draw_arc(dir * e.hit_radius * 1.4, 7.0 + 8.0 * (1.0 - k), 0.0, TAU, 16, Color(1, 0.8, 0.3, 0.9), 2.0)
+		"lobber":
+			e.draw_arc(Vector2.ZERO, e.hit_radius * 1.3 + 8.0 * (1.0 - k), 0.0, TAU, 20, Color(RED.r, RED.g, RED.b, 0.5 + 0.4 * k), 2.0)
+
+static func _draw_boss(b: Boss, k: float) -> void:
+	var pat := b._pending
+	if pat.is_empty():
+		return
+	var t := pat.t as String
+	var col := Color(RED.r, RED.g, RED.b)
+	var dir := b.tele_dir
+	match t:
+		"charge":
+			_lane(b, dir, 520.0 * 0.7 + b.hit_radius, b.hit_radius * 2.0 + 14.0, k, col)
+		"volley":
+			var half := deg_to_rad(pat.spread as float) * 0.5 + 0.07
+			_sector(b, dir.angle(), half, 560.0, Color(col.r, col.g, col.b, 0.06 + 0.1 * k), Color(col.r, col.g, col.b, 0.5 + 0.4 * k))
+			_sector(b, dir.angle(), half, 560.0 * k, Color(col.r, col.g, col.b, 0.14 + 0.1 * k), Color(0, 0, 0, 0))
+		"radial":
+			var n: int = pat.n
+			for i in n:
+				var a := b._radial_off + TAU * i / n
+				b.draw_line(Vector2.from_angle(a) * b.hit_radius, Vector2.from_angle(a) * (b.hit_radius + 90.0 + 110.0 * k), Color(col.r, col.g, col.b, 0.25 + 0.55 * k), 2.0 + 2.0 * k)
+			b.draw_arc(Vector2.ZERO, b.hit_radius + 20.0 + 150.0 * k, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.5 * (1.0 - k) + 0.1), 3.0)
+		"zones":
+			var p := b.player_ref()
+			if p != null and (pat.mode as String) != "random":
+				var lp := b.to_local(p.global_position)
+				var r := (pat.radius as float) * (1.0 + 0.5 * (1.0 - k))
+				b.draw_arc(lp, r, 0.0, TAU, 32, Color(1, 0.85, 0.3, 0.4 + 0.5 * k), 2.0)
+				b.draw_line(lp + Vector2(-r - 8.0, 0), lp + Vector2(r + 8.0, 0), Color(1, 0.85, 0.3, 0.5), 1.5)
+				b.draw_line(lp + Vector2(0, -r - 8.0), lp + Vector2(0, r + 8.0), Color(1, 0.85, 0.3, 0.5), 1.5)
+			else:   # random ground strikes: the whole arena glows at its edge
+				b.draw_rect(Rect2(b.to_local(b.arena.position) + Vector2(6, 6), b.arena.size - Vector2(12, 12)), Color(col.r, col.g, col.b, 0.25 + 0.4 * k), false, 3.0)
+		"summon":
+			var n2: int = pat.n
+			for i in n2:
+				var sp := Vector2.RIGHT.rotated(TAU * i / n2) * 80.0
+				b.draw_arc(sp, 14.0 + 10.0 * (1.0 - k), 0.0, TAU, 16, Color(0.8, 0.5, 1.0, 0.5 + 0.5 * k), 2.0)
+		"wave":
+			var n3: int = pat.n
+			var top := b.arena.position.y + 20.0
+			for i in n3:
+				var gap_i := b._wave_gap
+				var open := i >= gap_i and i < gap_i + (pat.gap as int)
+				var x := b.arena.position.x + b.arena.size.x * (float(i) + 0.5) / n3
+				var lp2 := b.to_local(Vector2(x, top))
+				var c2 := Color(0.4, 1.0, 0.5, 0.8) if open else Color(col.r, col.g, col.b, 0.35 + 0.5 * k)
+				b.draw_line(lp2, lp2 + Vector2(0, 560.0 * (1.0 if open else k)), Color(c2.r, c2.g, c2.b, 0.25 + 0.2 * k), 3.0)
+				b.draw_colored_polygon(PackedVector2Array([lp2 + Vector2(-8, 14), lp2 + Vector2(8, 14), lp2 + Vector2(0, 28)]), c2)
+
+## Drawn after the sprite: "!" over a normal enemy's head, the attack's name over a boss.
+static func overlay(e: Enemy) -> void:
+	if e.state != "tele":
+		return
+	var top := -(float(e._sprite_info.get("h", e.hit_radius * 4.0)) - float(e._sprite_info.get("feet", e.hit_radius))) - 30.0
+	if not (e is Boss):
+		_marker(e, Vector2(0, top), e.tele_k())
+		return
+	var b := e as Boss
+	if b._pending.is_empty():
+		return
+	var t := b._pending.t as String
+	var k := b.tele_k()
+	var label := LABELS.get(t, "ATTACK") as String
+	var f := ThemeDB.fallback_font
+	var sz := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
+	var lp3 := Vector2(-sz.x * 0.5, minf(top, -b.hit_radius * 3.0) - 10.0)
+	b.draw_string_outline(f, lp3, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.9))
+	b.draw_string(f, lp3, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(1.0, 0.82 + 0.15 * sin(Time.get_ticks_msec() / 60.0), 0.3, 0.4 + 0.6 * k))
