@@ -57,3 +57,9 @@ static func icon(weapon_id: String, form: int) -> AtlasTexture:
 	var c: Vector2 = CELL[weapon_id]
 	a.region = Rect2(0, form * c.y, ICON_W[weapon_id] as int, c.y - 14.0)   # trim row-bleed at the bottom
 	return a
+
+static func floor_tex(kind: String, i: int) -> Texture2D:
+	return _load("res://art/floors/%s_%d.png" % [kind, i])
+
+static func vignette() -> Texture2D:
+	return _load("res://art/floors/vignette.png")

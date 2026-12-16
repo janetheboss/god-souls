@@ -50,6 +50,7 @@ func _ready() -> void:
 	var tint := CanvasModulate.new()
 	tint.color = fd.tint as Color
 	add_child(tint)
+	_build_layers()
 	_build_particles()
 	if player.get_parent() != null:
 		player.get_parent().remove_child(player)
@@ -66,6 +67,33 @@ func _add_block(r: Rect2) -> void:
 	b.position = r.get_center()
 	b.add_child(s)
 	add_child(b)
+
+func _build_layers() -> void:
+	var fi: int = def.floor
+	var glow := WeaponArt.floor_tex("glow", fi)
+	if glow != null:   # emissive cracks/veins/caustics, additive and slowly pulsing
+		var g := TexLayer.new()
+		g.tex = glow
+		g.rect = bounds
+		g.base_alpha = 0.85
+		g.pulse = 0.25
+		g.make_additive()
+		add_child(g)
+	var hz := WeaponArt.floor_tex("hz", fi)
+	for h in hazards:
+		var l := TexLayer.new()
+		l.tex = hz
+		l.rect = (h as Dictionary).rect as Rect2
+		l.scroll = Vector2(6.0, 3.0) if fi in [1, 4] else Vector2.ZERO
+		l.pulse = 0.2 if fi in [0, 3] else 0.0
+		l.base_alpha = 0.95
+		add_child(l)
+	var vg := TexLayer.new()
+	vg.tex = WeaponArt.vignette()
+	vg.rect = Rect2(-40, -30, 1280, 720)
+	vg.tiled = false
+	vg.z_index = 30
+	add_child(vg)
 
 func _build_walls() -> void:
 	var t := 60.0
@@ -195,23 +223,30 @@ func _hazards(delta: float) -> void:
 # --- drawing -------------------------------------------------------------------
 func _draw() -> void:
 	var S := bounds.size
-	draw_rect(Rect2(-80, -80, S.x + 160, S.y + 160), (fd.wall as Color))
-	draw_rect(bounds, fd.floor as Color)
-	for x in range(0, int(S.x), 100):
-		for y in range(0, int(S.y), 100):
-			if (x / 100 + y / 100) % 2 == 0:
-				draw_rect(Rect2(x, y, 100, 100), fd.floor_alt as Color)
-	for c in cracks:
-		draw_line((c as Array)[0] as Vector2, (c as Array)[1] as Vector2, Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.35), 2.0)
+	var fi: int = def.floor
+	var wall := WeaponArt.floor_tex("wall", fi)
+	var flo := WeaponArt.floor_tex("floor", fi)
+	if wall != null and flo != null:
+		draw_texture_rect(wall, Rect2(-80, -80, S.x + 160, S.y + 160), true)
+		draw_texture_rect(flo, bounds, true)
+		draw_rect(bounds, Color(0, 0, 0, 0.0), false)
+		# soft inner shadow where the floor meets the wall
+		for i in 8:
+			draw_rect(bounds.grow(-float(i) * 2.0), Color(0, 0, 0, 0.09), false, 3.0)
+	else:
+		draw_rect(Rect2(-80, -80, S.x + 160, S.y + 160), (fd.wall as Color))
+		draw_rect(bounds, fd.floor as Color)
 	for h in hazards:
 		var hc: Color = (h as Dictionary).color
-		draw_rect((h as Dictionary).rect as Rect2, Color(hc.r, hc.g, hc.b, 0.55))
-		draw_rect((h as Dictionary).rect as Rect2, hc, false, 2.0)
+		draw_rect((h as Dictionary).rect as Rect2, Color(hc.r, hc.g, hc.b, 0.9), false, 3.0)
 	var ctex := WeaponArt.prop("column_ornate")
 	var ctint := Color.WHITE.lerp(fd.accent as Color, 0.0 if def.floor == 0 else 0.45)
 	for o in obstacles:
-		draw_rect(o, (fd.wall as Color).darkened(0.35))
-		draw_rect(o, (fd.accent as Color).darkened(0.3), false, 2.0)
+		if wall != null:
+			draw_texture_rect(wall, o, true, Color(0.8, 0.8, 0.85))
+		else:
+			draw_rect(o, (fd.wall as Color).darkened(0.35))
+		draw_rect(o, (fd.accent as Color).darkened(0.35), false, 2.0)
 		if ctex != null:   # dress the collision block with column art: one per ~64px along the long side
 			var long_x := o.size.x >= o.size.y
 			var n := maxi(int((o.size.x if long_x else o.size.y) / 64.0), 1)
@@ -223,14 +258,24 @@ func _draw() -> void:
 				draw_texture_rect(ctex, Rect2(c.x - cw * 0.5, c.y + 16.0 - ch, cw, ch), false, ctint)
 	for d in decor:
 		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float)
+	var rune := WeaponArt.prop("rune")
+	var cen := bounds.get_center()
+	if rune != null and type in ["reward", "event", "boss"]:
+		var rw := 380.0 if type == "boss" else 150.0
+		draw_texture_rect(rune, Rect2(cen.x - rw * 0.5, cen.y - rw * 0.5 * rune.get_height() / rune.get_width() + 20.0, rw, rw * rune.get_height() / rune.get_width()), false, Color(1, 1, 1, 0.7))
 	if type in ["reward", "event"]:
-		draw_arc(bounds.get_center(), 50.0, 0, TAU, 24, fd.accent as Color, 4.0)
-		draw_circle(bounds.get_center(), 14.0, fd.accent as Color)
-	if type == "boss":
-		draw_arc(bounds.get_center(), 240.0, 0, TAU, 48, Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.4), 4.0)
-	var ec := fd.accent as Color if exit_open else Color(0.5, 0.1, 0.1)
-	draw_rect(Rect2(EXIT.x - 50, 0, 100, 56), Color(ec.r, ec.g, ec.b, 0.35))
-	draw_arc(EXIT, 34.0, PI, TAU, 16, ec, 5.0)
+		var br := WeaponArt.prop("brazier")
+		if br != null:
+			draw_texture_rect(br, Rect2(cen.x - 22, cen.y - 70, 44, 80), false)
+	# exit gate: dark red while sealed, glowing once open
+	var gate := WeaponArt.prop("gate")
+	var open_col := Color(1.2, 1.1, 1.0) if exit_open else Color(0.55, 0.3, 0.3)
+	if gate != null:
+		var gh := 96.0
+		var gw := gate.get_width() * gh / gate.get_height()
+		draw_texture_rect(gate, Rect2(EXIT.x - gw * 0.5, EXIT.y + 28.0 - gh, gw, gh), false, open_col)
+	if exit_open:
+		draw_circle(EXIT + Vector2(0, 6), 34.0 + 3.0 * sin(_t * 4.0), Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.28))
 	draw_string(ThemeDB.fallback_font, Vector2(20, 640), "%s - %s" % [fd.name, type.capitalize()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.35))
 
 const PROP_ART: Dictionary = {"column": ["column", 74.0], "brazier": ["brazier", 58.0], "statue": ["statue", 76.0], "gate": ["gate", 84.0],
