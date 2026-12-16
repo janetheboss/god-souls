@@ -53,7 +53,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var k := clampf(t / dur, 0.0, 1.0)
-	var c := Color(color.r, color.g, color.b, 1.0 - k)
+	var c := Color(color.r, color.g, color.b, (1.0 - k) * (0.5 if kind == "slash" else 1.0))
 	match kind:
 		"slash":
 			var a := dir.angle()

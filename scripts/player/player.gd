@@ -18,6 +18,8 @@ var _lunge_left: float = 0.0
 var _lunge_vel: Vector2 = Vector2.ZERO
 var _hurt_flash: float = 0.0
 var _trail: Array[Vector2] = []
+var _look_x: float = 1.0
+var _death_t: float = 0.0
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -134,8 +136,17 @@ var _t: float = 0.0
 
 func _process(delta: float) -> void:
 	_t += delta
+	if health != null and health.is_dead():
+		_death_t += delta
+	else:
+		_death_t = 0.0
+	if absf(facing.x) > 0.2:
+		_look_x = signf(facing.x)
 
 func _draw() -> void:
+	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
+		_draw_sprites()
+		return
 	for i in _trail.size():
 		var a := float(i + 1) / float(_trail.size() + 1) * 0.4
 		draw_circle(to_local(_trail[i]), 12.0, Color(0.5, 0.8, 1.0, a))
@@ -232,3 +243,64 @@ func _draw_weapon() -> void:
 				pts.append(o + Vector2(u * ext, sin(u * 5.0 + _t * 6.0) * (6.0 + 10.0 * k) * u))
 			draw_polyline(pts, c, 3.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+const HERO_H := 84.0
+
+func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO) -> void:
+	var tex := WeaponArt.hero(i)
+	var k := HERO_H / float(WeaponArt.hero(0).get_height())
+	var w := tex.get_width() * k
+	var h := tex.get_height() * k
+	draw_set_transform(at + Vector2(0, 17), 0.0, Vector2(_look_x, 1.0))
+	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Sprite rendering: hero gif frames for idle/walk/run/dash/hurt/death, weapon-board frames while attacking.
+func _draw_sprites() -> void:
+	var dead := health != null and health.is_dead()
+	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))   # ground shadow
+	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for i in _trail.size():   # dash afterimages
+		_draw_hero(3, float(i + 1) / float(_trail.size() + 1) * 0.35, Color(0.6, 0.85, 1.0), to_local(_trail[i]))
+	var mod := Color.WHITE
+	if _hurt_flash > 0.0:
+		mod = Color(1.6, 0.7, 0.7)
+	if dead:
+		_draw_hero(12 if _death_t < 0.25 else (13 if _death_t < 0.7 else 14))
+		return
+	var id := weapons.weapon_id
+	var seq: Dictionary = WeaponArt.SEQ[id]
+	var col := -1
+	if weapons.charging:
+		col = seq.hold as int
+	elif weapons.anim > 0.0 and not is_dashing():
+		var chain: Array
+		if weapons.anim_special:
+			chain = seq.special as Array
+		else:
+			var basics: Array = seq.basic as Array
+			chain = basics[0 if weapons.anim_side > 0.0 else (1 if basics.size() > 1 else 0)] as Array
+		var p := 1.0 - weapons.anim
+		col = chain[mini(int(p * chain.size()), chain.size() - 1)] as int
+	if col >= 0:
+		var sheet := WeaponArt.sheet(id)
+		var cell: Vector2 = WeaponArt.CELL[id]
+		var sc := HERO_H / (cell.y * 0.8)
+		draw_set_transform(Vector2(0, 17), 0.0, Vector2(_look_x * sc, sc))
+		draw_texture_rect_region(sheet, Rect2(-cell.x * 0.30, -cell.y * 0.93, cell.x, cell.y), WeaponArt.frame_rect(id, weapons.form_index, col), mod)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var speed := velocity.length()
+	if is_dashing():
+		_draw_hero(3, 1.0, mod)
+	elif _hurt_flash > 0.12:
+		_draw_hero(12, 1.0, mod)
+	elif speed > 150.0:
+		_draw_hero(2 if int(_t * 9.0) % 2 == 0 else 1, 1.0, mod)
+	elif speed > 30.0:
+		_draw_hero(1 if int(_t * 6.0) % 2 == 0 else 0, 1.0, mod)
+	else:
+		_draw_hero(0, 1.0, mod, Vector2(0, sin(_t * 2.5) * 0.8))
+	if weapons.def.has("mag") and weapons.reload_left > 0.0:
+		draw_arc(Vector2(0, -60), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)

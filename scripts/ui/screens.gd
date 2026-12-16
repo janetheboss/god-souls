@@ -63,6 +63,14 @@ func _button(text: String, cb: Callable) -> Button:
 # --- screens -------------------------------------------------------------------
 func main_menu(has_save: bool, on_continue: Callable, on_new: Callable, on_settings: Callable, on_quit: Callable) -> void:
 	_panel("DEMON'S WAGER")
+	var tex := WeaponArt.hero(15)
+	if tex != null:   # hero power-up frame from the supplied character gif
+		var tr := TextureRect.new()
+		tr.texture = tex
+		tr.custom_minimum_size = Vector2(0, 170)
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_box.add_child(tr)
 	if has_save:
 		_button("Continue", on_continue)
 	_button("New Game" + (" (erases save)" if has_save else ""), on_new)

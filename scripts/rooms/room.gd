@@ -207,9 +207,20 @@ func _draw() -> void:
 		var hc: Color = (h as Dictionary).color
 		draw_rect((h as Dictionary).rect as Rect2, Color(hc.r, hc.g, hc.b, 0.55))
 		draw_rect((h as Dictionary).rect as Rect2, hc, false, 2.0)
+	var ctex := WeaponArt.prop("column_ornate")
+	var ctint := Color.WHITE.lerp(fd.accent as Color, 0.0 if def.floor == 0 else 0.45)
 	for o in obstacles:
-		draw_rect(o, (fd.wall as Color).lightened(0.15))
-		draw_rect(o, (fd.accent as Color).darkened(0.3), false, 3.0)
+		draw_rect(o, (fd.wall as Color).darkened(0.35))
+		draw_rect(o, (fd.accent as Color).darkened(0.3), false, 2.0)
+		if ctex != null:   # dress the collision block with column art: one per ~64px along the long side
+			var long_x := o.size.x >= o.size.y
+			var n := maxi(int((o.size.x if long_x else o.size.y) / 64.0), 1)
+			var ch := maxf(minf(o.size.x, o.size.y) * 2.2, 90.0)
+			var cw := ctex.get_width() * ch / ctex.get_height()
+			for i in n:
+				var t := (float(i) + 0.5) / float(n)
+				var c := o.position + (Vector2(o.size.x * t, o.size.y * 0.5) if long_x else Vector2(o.size.x * 0.5, o.size.y * t))
+				draw_texture_rect(ctex, Rect2(c.x - cw * 0.5, c.y + 16.0 - ch, cw, ch), false, ctint)
 	for d in decor:
 		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float)
 	if type in ["reward", "event"]:
@@ -222,7 +233,18 @@ func _draw() -> void:
 	draw_arc(EXIT, 34.0, PI, TAU, 16, ec, 5.0)
 	draw_string(ThemeDB.fallback_font, Vector2(20, 640), "%s - %s" % [fd.name, type.capitalize()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.35))
 
+const PROP_ART: Dictionary = {"column": ["column", 74.0], "brazier": ["brazier", 58.0], "statue": ["statue", 76.0], "gate": ["gate", 84.0],
+	"rune": ["rune", 36.0], "banner": ["banner", 84.0], "crystal": ["crystal", 40.0], "tree": ["tree", 96.0], "pot": ["urn", 40.0], "root": ["arch", 0.0]}
+
 func _draw_prop(kind: String, p: Vector2, s: float) -> void:
+	if PROP_ART.has(kind) and (PROP_ART[kind] as Array)[1] as float > 0.0:
+		var tex := WeaponArt.prop((PROP_ART[kind] as Array)[0] as String)
+		if tex != null:
+			var hgt: float = ((PROP_ART[kind] as Array)[1] as float) * s
+			var wid := tex.get_width() * hgt / tex.get_height()
+			var tint := Color.WHITE.lerp(fd.accent as Color, 0.0 if def.floor == 0 else 0.45)   # floors 2-5 recolor the Floor 1 kit
+			draw_texture_rect(tex, Rect2(p.x - wid * 0.5, p.y + 24.0 - hgt, wid, hgt), false, tint)
+			return
 	var ac: Color = fd.accent
 	var base: Color = (fd.wall as Color).lightened(0.25)
 	match kind:
