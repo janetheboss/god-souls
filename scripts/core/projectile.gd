@@ -34,7 +34,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	var room := get_parent() as Room
-	if room != null:
+	if room != null and hostile:   # cover protects you from enemy shots; your own arrows and bullets fly over scenery
 		for o in room.obstacles:
 			if o.grow(-2.0).has_point(position):
 				Fx.burst(room, position, color, 4, 18.0)
