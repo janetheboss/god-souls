@@ -107,9 +107,10 @@ BOSSES = {
  "god_king": (humanoid, dict(body="#2a2230", cloth="#1c1620", legs="#221c28", plate="#2e2536", pauld="#caa24a", spikes=True, trim="#f0c050", head="horned", hcol="#2e2536", eye="#ff3040", weapon="sword", wcol="#d8d0e8", broken_halo="#f0c050", cape="#6a0a1a", belt=True, cracks="#ff3040", core="#ff3040", wide=1.55, s=1.95, skin="#2e2536", hs=0.95)),
 }
 
-def bake():
+def bake(only=()):
     os.makedirs(OUT, exist_ok=True)
     for bid, (fn, params) in BOSSES.items():
+        if only and bid not in only: continue
         pe.rng = np.random.default_rng(sum(map(ord, bid)))
         frames = [fn(pose, params).render() for pose in POSES]
         un = np.any([np.array(f)[..., 3] > 0 for f in frames], axis=0); ys, xs = np.where(un)
@@ -124,4 +125,4 @@ def bake():
     sheet.resize((1600, 310)).save(os.path.join(rev, "bosses_sheet.png"))
 
 if __name__ == "__main__":
-    bake()
+    bake(sys.argv[1:])

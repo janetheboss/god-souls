@@ -4,6 +4,9 @@ extends RefCounted
 ## glow and per-state animation. Replace by sprites later by changing only Enemy._draw. All coords are in "unit space"
 ## (1 unit = hit_radius/16 px), facing right, flipped by the enemy's look direction.
 
+## Enemy/boss sprites are baked at 4 px per design unit (tools/gen_enemies.py, PE_K=4); 0.25 maps them back to world size.
+const ART_SCALE := 0.25
+
 const MOTIF: Dictionary = {
 	"ash_thrall": "embers", "chain_warden": "chains", "drowned_acolyte": "tendrils", "root_stalker": "thorns", "bramble_brute": "thorns",
 	"seraph_knight": "halo", "throne_guard": "crest", "cinder_archer": "embers", "reliquary_guard": "tendrils", "astral_sentinel": "halo",
@@ -239,7 +242,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var tex := WeaponArt.enemy(e.def_id, k)
 	if tex == null:
 		return false
-	var h := tex.get_height() * 0.5 * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
+	var h := tex.get_height() * ART_SCALE * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
 	var w := tex.get_width() * h / tex.get_height()
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob

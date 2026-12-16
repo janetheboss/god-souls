@@ -372,9 +372,10 @@ ENEMIES = {
  "fallen_champion": (humanoid, dict(body="#caa24a", cloth="#2a2230", legs="#2a2230", plate="#3a3040", pauld="#caa24a", trim="#f0c050", head="helm", hcol="#3a3040", eye="#ff5030", weapon="sword", wcol="#d8d0e0", broken_halo="#f0c050", cape="#5a0a18", belt=True, cracks="#ff5030", skin="#3a3040", s=1.0, wide=1.3)),
 }
 
-def bake():
+def bake(only=()):
     os.makedirs(OUT, exist_ok=True)
     for eid, (fn, params) in ENEMIES.items():
+        if only and eid not in only: continue
         pe.rng = np.random.default_rng(abs(hash(eid)) % 1000)
         pe.rng = np.random.default_rng(sum(map(ord, eid)))
         frames = [fn(pose, params).render() for pose in POSES]
@@ -386,7 +387,8 @@ def bake():
     print("baked", len(ENEMIES))
 
 if __name__ == "__main__" and not os.environ.get("PE_BIG"):
-    bake()
+    bake(sys.argv[1:])
+    if len(sys.argv) > 1: sys.exit(0)   # single-id runs (parallel bake) skip the review sheet
     from PIL import Image
     ids = list(ENEMIES); rev = os.path.join(os.path.dirname(__file__), "_review"); os.makedirs(rev, exist_ok=True)
     sheet = Image.new("RGBA", (5 * 330, 4 * 300), (40, 34, 40, 255))

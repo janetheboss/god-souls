@@ -7,7 +7,7 @@ from scipy import ndimage as ndi
 
 import os
 W, H, G, CX = (320, 300, 290, 160) if os.environ.get("PE_BIG") else (160, 150, 140, 80)   # logical (1x) canvas; G = ground line (PE_BIG=1 for bosses)
-K = 2                                # render scale
+K = int(os.environ.get("PE_K", 2))   # render scale (PE_K=4 for the 2x re-bake; runtime reads it from ART_SCALE)
 SW, SH = W * K, H * K
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16.0
 rng = np.random.default_rng(3)
