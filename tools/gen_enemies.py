@@ -149,7 +149,7 @@ def humanoid(pose, p):
             if armored or p.get("greaves"):
                 c.add(limb(knee + (ankle - knee) * 0.12, ankle, 9 * s, 7 * s), R(p.get("greaves", armor)), tex="metal")
                 c.add(ell(knee[0] + 1.5 * s, knee[1], 6.5 * s, 6 * s), R(p.get("greaves", armor)), tex="metal")
-                c.add(line(knee + np.array([-3 * s, -3 * s]), knee + np.array([5 * s, 3 * s]), 1.2), R(trim), ol=False, noise=0)
+                c.add(line(knee + np.array([-3 * s, -3 * s]), knee + np.array([5 * s, 3 * s]), 1.1), R(trim), emit=True, ol=False)
             bt = R(p.get("boots", DARK))
             c.add(poly([ankle + np.array([-4.5 * s, -3 * s]), ankle + np.array([4.5 * s, -3 * s]), (fx + 5 * s, fy - 3 * s), (fx + 11 * s, fy - 1 * s), (fx + 11 * s, fy + 1), (fx - 5 * s, fy + 1)]), bt, tex="cloth")
             c.add(line(ankle + np.array([-4.5 * s, -1 * s]), ankle + np.array([4.5 * s, -1 * s]), 2 * s), R(trim if armored else bt), ol=False, noise=0)
@@ -176,8 +176,8 @@ def humanoid(pose, p):
         for i in range(3):
             y = 19 + i * 5.5; w = tw * (0.82 - i * 0.07)
             c.add(poly([neck + np.array([-w, y * s]), neck + np.array([0, (y + 3) * s]), neck + np.array([w, y * s]), neck + np.array([w * 0.95, (y + 6) * s]), neck + np.array([0, (y + 9) * s]), neck + np.array([-w * 0.95, (y + 6) * s])]), bandc, tex="metal", bias=-0.03 * i)
-            c.add(curve([neck + np.array([-w * 0.95, (y + 6) * s]), neck + np.array([0, (y + 9) * s]), neck + np.array([w * 0.95, (y + 6) * s])], 1.1), R(trim), ol=False, noise=0, bias=0.1)
-        c.add(line(neck + np.array([0, 5 * s]), neck + np.array([0, 21 * s]), 1.8), R(trim), ol=False, noise=0, bias=0.1)
+            c.add(curve([neck + np.array([-w * 0.95, (y + 6) * s]), neck + np.array([0, (y + 9) * s]), neck + np.array([w * 0.95, (y + 6) * s])], 1.1), R(trim), emit=True, ol=False)
+        c.add(line(neck + np.array([0, 5 * s]), neck + np.array([0, 21 * s]), 1.6), R(trim), emit=True, ol=False)
         for sd in (-1, 1): c.add(ell(neck[0] + sd * tw * 0.5, neck[1] + 11 * s, 1.1 * s, 1.1 * s), R(trim), ol=False, noise=0)   # rivets
     if p.get("belt"):
         c.add(poly([hip + np.array([-tw * 0.65, -3 * s]), hip + np.array([tw * 0.65, -3 * s]), hip + np.array([tw * 0.65, 3 * s]), hip + np.array([-tw * 0.65, 3 * s])]), R(p.get("beltc", DARK)), tex="cloth")
@@ -194,7 +194,7 @@ def humanoid(pose, p):
     if p.get("pauld"):
         for sh in (sh_b, sh_f):
             c.add(ell(sh[0], sh[1] - 1 * s, 10 * s, 8 * s), R(p["pauld"]), tex="metal")
-            c.add(arcmask(sh + np.array([0, -1 * s]), 8 * s, 3.6, 5.8, 1.4), R(trim), ol=False, noise=0)
+            c.add(arcmask(sh + np.array([0, -1 * s]), 8 * s, 3.6, 5.8, 1.3), R(trim), emit=True, ol=False)
             if p.get("spikes"): c.add(poly([sh + np.array([-3 * s, -6 * s]), sh + np.array([0, -17 * s]), sh + np.array([4 * s, -6 * s])]), R(p.get("trim", STEEL)), tex="metal")
     if p.get("thorns"):
         for sh in (sh_b, sh_f, neck + np.array([0, 20 * s]), neck + np.array([-10 * s, 22 * s]), neck + np.array([9 * s, 26 * s])):

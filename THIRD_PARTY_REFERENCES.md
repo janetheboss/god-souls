@@ -16,3 +16,6 @@ Cloned read-only (shallow) into `third_party/` (git-ignored, `.gdignore`d). Noth
 - rtk: see `third_party/rtk/INSTALL.md`
 - glade-mcp: see `third_party/glade-mcp/README.md` (Godot bridge + MCP server)
 Review each README first; tell me when one is installed and I will use it.
+
+## Installed (project skills)
+21 markdown-only skills from `gamedev-agent-skills` were copied into `.claude/skills/` (godot-* x15, roguelike, procedural-gen, shader-programming, game-feel, level-design, game-ui-ux). Their bundled scripts (`create-game-assets`) were NOT installed. aseprite-mcp: your `claude mcp add` failed because PowerShell swallowed `--`; retry with `claude mcp add aseprite --env "ASEPRITE_MCP_WORKSPACE=D:/Demon's Wager/art" --% -- uv --directory "D:/Demon's Wager/third_party/aseprite-mcp" run aseprite-mcp`.

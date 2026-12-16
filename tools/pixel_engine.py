@@ -17,7 +17,8 @@ def hexc(h): h = h.lstrip("#"); return np.array([int(h[i:i + 2], 16) for i in (0
 
 def ramp(base, bright=1.0):
     b = hexc(base) if isinstance(base, str) else np.array(base, float)
-    f = [0.14, 0.28, 0.5, 0.75, 1.0, 1.28, 1.6]
+    b = b * 0.82 * np.array([1.04, 1.0, 0.94])   # hero palette: darker, slightly warm
+    f = [0.09, 0.2, 0.4, 0.66, 0.96, 1.4, 1.9]
     out = []
     for i, k in enumerate(f):
         t = i / (LV - 1)
@@ -61,7 +62,7 @@ def tex_field(kind):
 
 class Canvas:
     def __init__(self): self.parts = []
-    def add(self, m, rp, emit=False, ol=True, noise=0.06, bias=0.0, tex="rough"):
+    def add(self, m, rp, emit=False, ol=True, noise=0.025, bias=0.0, tex="rough"):
         if m.any(): self.parts.append((m, rp, emit, ol, noise, bias, tex))
     def render(self):
         rgb = np.zeros((SH, SW, 3)); alpha = np.zeros((SH, SW), bool)
@@ -83,11 +84,11 @@ class Canvas:
             ys = np.where(m)[0]; y0, y1 = ys.min(), ys.max() + 1
             vb = np.clip(1 - 2 * (yy - y0) / max(y1 - y0, 1), -1, 1)
             dt = ndi.distance_transform_edt(m)
-            val = 3.0 + 2.1 * lit + 0.9 * vb + bias * 5
-            val += tex_field(tex) * (1.0 if tex != "metal" else 1.2)
+            val = 2.9 + 2.9 * lit + 0.8 * vb + bias * 5
+            val += tex_field(tex) * (0.55 if tex != "metal" else 0.8)
             val += 1.4 * ((lit > 0.35) & (dt < 2.4 * K / 2 + 0.6))          # rim light on lit edges
             if tex == "metal": val += 1.3 * ((lit > 0.55) & (dt < 5 * K) & (by > 0.45))   # specular sheen
-            idx = np.floor(val + (by - 0.5) * 0.8 + 0.5)
+            idx = np.floor(val * 0.92 + (by - 0.5) * 0.45 + 0.5)
             if noise: idx = idx + ((rng.random((SH, SW)) < noise) * rng.choice([-1, 1], (SH, SW)))
             idx = np.clip(idx, 0, LV - 1).astype(int)
             if ol: idx[m & ~ndi.binary_erosion(m, iterations=max(1, K // 2))] = 0
@@ -99,5 +100,8 @@ class Canvas:
         dil = ndi.binary_dilation(alpha, structure=np.ones((3, 3)), iterations=K)
         out = np.zeros((SH, SW, 4), np.uint8)
         out[..., :3] = np.clip(rgb, 0, 255).astype(np.uint8); out[alpha, 3] = 255
-        o = dil & ~alpha; out[o] = (8, 4, 10, 255)
+        o = dil & ~alpha
+        _, (iy, ix) = ndi.distance_transform_edt(~alpha, return_indices=True)
+        near = out[iy, ix, :3].astype(float) * 0.2 + np.array([14, 7, 8])      # dark outline tinted by the part it borders
+        out[o, :3] = np.clip(near[o], 0, 255).astype(np.uint8); out[o, 3] = 255
         return Image.fromarray(out, "RGBA")
