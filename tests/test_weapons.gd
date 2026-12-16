@@ -45,6 +45,18 @@ func _init() -> void:
 		for i in 40: await physics_frame
 		check(dummy.total_damage > before, "%s special damages dummy" % id)
 		for i in 60: await physics_frame
+	# --- procedural audio: every gameplay Sfx key resolves to a non-empty stream
+	var au := Audio.new()
+	root.add_child(au)
+	await process_frame
+	var keys: Array[String] = ["hit", "dash", "enemy_die", "enemy_shoot", "enemy_telegraph", "boss_attack", "boss_phase", "aoe_blast", "hazard", "player_hurt", "reload", "attack_blade", "attack_heavy", "attack_bow", "attack_gun", "special_blade", "special_heavy", "special_bow", "special_gun"]
+	var audio_ok := true
+	for k in keys:
+		if not au.streams.has(k) or (au.streams[k] as AudioStreamWAV).data.size() < 100:
+			audio_ok = false
+	check(audio_ok, "all %d synthesized sfx exist" % keys.size())
+	check(Audio._family("hammer") == "heavy" and Audio._family("sword") == "blade", "weapon -> sfx family mapping")
+	au.queue_free()
 	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
 	p.weapons.anim = 0.0
 	p.velocity = Vector2(-200, 0)

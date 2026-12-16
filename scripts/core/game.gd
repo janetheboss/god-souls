@@ -4,6 +4,7 @@ extends Node
 
 var save: Dictionary = {}
 var hud: Hud
+var audio: Audio
 var screens: Screens
 var debug: DebugMenu
 var hub: Hub
@@ -28,6 +29,8 @@ func _ready() -> void:
 	add_child(fx)
 	fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1)))
 	get_viewport().size_changed.connect(func() -> void: fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1))))
+	audio = Audio.new()
+	add_child(audio)
 	hud = Hud.new()
 	add_child(hud)
 	screens = Screens.new()
@@ -63,6 +66,7 @@ func _settings_from_menu() -> void:
 func go_hub() -> void:
 	screens.close()
 	run = null
+	audio.set_mood(0)
 	hub = Hub.new()
 	_swap(hub)
 	hub.interacted.connect(_on_interact)
@@ -93,6 +97,7 @@ func start_run() -> void:
 	_swap(run)
 	run.start(save, save.selected_weapon as String)
 	run.finished.connect(_on_run_finished)
+	run.room_loaded.connect(func(r: Room) -> void: audio.set_mood(r.def.floor as int, r.type == "boss"))
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)

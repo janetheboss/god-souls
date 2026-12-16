@@ -33,6 +33,13 @@ func _physics_process(delta: float) -> void:
 	if life <= 0.0 or not bounds.has_point(position):
 		queue_free()
 		return
+	var room := get_parent() as Room
+	if room != null:
+		for o in room.obstacles:
+			if o.grow(-2.0).has_point(position):
+				Fx.burst(room, position, color, 4, 18.0)
+				queue_free()
+				return
 	if hostile:
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl and position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):

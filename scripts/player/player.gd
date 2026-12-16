@@ -99,6 +99,9 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 	var aim := get_global_mouse_position() - global_position
+	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
+	if stick != Vector2.ZERO:
+		aim = stick * 120.0   # right stick overrides the mouse while pushed
 	var input := Vector2.ZERO
 	if controls_enabled:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
