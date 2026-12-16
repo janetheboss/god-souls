@@ -18,3 +18,4 @@ Limits: crops come from AI concept boards, so some edges are rough; attack frame
 The `sculta` repo is a Rust 3D CAD engine (GPL-3.0), not a 2D sprite tool, so it was not used.
 - `art/icons/<weapon>.png`: base-design icons (8 forms stacked) cut from the left column of each weapon board; used by the Weapon Altar.
 UI: shared dark/gold theme (`scripts/ui/ui_theme.gd`), title screen (`title_screen.gd`), weapon carousel (`weapon_select.gd`). NPCs are the supplied hero sprite recolored (no NPC art supplied).
+Enemies/bosses: no art supplied; drawn in code by `scripts/enemies/creature_art.gd` (4 body types x motifs for 20 enemies, 5 unique boss silhouettes). Swap in sprites by editing only `Enemy._draw`.

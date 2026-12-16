@@ -21,6 +21,7 @@ var _burn_dps: float = 0.0
 var _burn_t: float = 0.0
 var _player: Player
 var _age: float = 0.0
+var _look: float = 1.0
 
 func _init_def() -> Dictionary:
 	return EnemiesData.get_def(def_id)
@@ -93,6 +94,10 @@ func _physics_process(delta: float) -> void:
 	cd -= delta
 	var p := player_ref()
 	if p != null and not p.health.is_dead():
+		if absf(p.global_position.x - global_position.x) > 6.0 and state != "charge":
+			_look = signf(p.global_position.x - global_position.x)
+		elif state == "charge" and absf(tele_dir.x) > 0.2:
+			_look = signf(tele_dir.x)
 		_think(delta, p, p.global_position - global_position)
 	else:
 		velocity = Vector2.ZERO
@@ -189,27 +194,10 @@ func _draw() -> void:
 				draw_line(Vector2.ZERO, tele_dir * (def.range as float), tc, hit_radius * 2.0)
 			"ranged":
 				draw_line(Vector2.ZERO, tele_dir * 600.0, tc, 2.0)
-	# animation: spawn pop-in, walk bob, wind-up squash, charge stretch
-	var pop := clampf(_age / 0.3, 0.0, 1.0)
-	var moving := velocity.length() > 10.0
-	var bob := sin(_age * (12.0 if moving else 3.0)) * (0.06 if moving else 0.03)
-	var sx := (1.0 + bob) * pop
-	var sy := (1.0 - bob) * pop
-	if state == "tele":
-		var k2 := 1.0 - clampf(state_t / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
-		sx *= 1.0 + 0.25 * k2
-		sy *= 1.0 - 0.2 * k2
-	elif state == "charge":
-		sx *= 1.3
-		sy *= 0.8
-	draw_set_transform(Vector2.ZERO, tele_dir.angle() if state == "charge" else 0.0, Vector2(sx, sy))
-	draw_circle(Vector2.ZERO, hit_radius, col)
-	draw_circle(Vector2.ZERO, hit_radius, Color(1.0, 0.8, 0.2) if elite else Color(0, 0, 0, 0.6), false, 3.0 if elite else 2.0)
-	draw_circle(Vector2(hit_radius * 0.35, -hit_radius * 0.2), hit_radius * 0.18, Color(0, 0, 0, 0.7))
-	draw_circle(Vector2(hit_radius * 0.35, hit_radius * 0.2), hit_radius * 0.18, Color(0, 0, 0, 0.7))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	CreatureArt.draw(self)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
 	var w := hit_radius * 2.4
-	draw_rect(Rect2(-w / 2, -hit_radius - 12, w, 4), Color(0.2, 0, 0))
-	draw_rect(Rect2(-w / 2, -hit_radius - 12, w * health.current / health.max_health, 4), Color(0.85, 0.15, 0.15))
+	var by := -hit_radius * (4.2 if self is Boss else 3.4)
+	draw_rect(Rect2(-w / 2, by, w, 4), Color(0.2, 0, 0))
+	draw_rect(Rect2(-w / 2, by, w * health.current / health.max_health, 4), Color(0.85, 0.15, 0.15))
