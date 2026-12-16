@@ -61,6 +61,7 @@ def floor_tex(i):
         dict(slab=128, dark=(0.07, 0.09, 0.06), light=(0.22, 0.26, 0.18), mortar=(0.02, 0.03, 0.02), glow=(0.6, 1.0, 0.3)),
         dict(slab=128, dark=(0.17, 0.18, 0.24), light=(0.5, 0.52, 0.62), mortar=(0.3, 0.26, 0.12), glow=(0.5, 0.7, 1.0)),
         dict(slab=256, dark=(0.03, 0.025, 0.04), light=(0.2, 0.14, 0.2), mortar=(0.0, 0.0, 0.0), glow=(1.0, 0.15, 0.25)),
+        dict(slab=128, dark=(0.07, 0.05, 0.06), light=(0.26, 0.19, 0.17), mortar=(0.03, 0.02, 0.02), glow=(1.0, 0.6, 0.2)),   # 5 = hub
     ][i]
     bright, mortar, bevel = slabs(cfg["slab"])
     base = 0.3 * fbm() + 0.6 * bright + 0.1 * noise(2)
@@ -94,7 +95,7 @@ def floor_tex(i):
 
 def wall_tex(i):
     cols = [((0.07, 0.06, 0.07), (0.2, 0.17, 0.18)), ((0.06, 0.1, 0.11), (0.17, 0.26, 0.27)), ((0.08, 0.09, 0.06), (0.2, 0.24, 0.16)),
-            ((0.17, 0.18, 0.24), (0.42, 0.44, 0.54)), ((0.04, 0.03, 0.05), (0.14, 0.1, 0.15))][i]
+            ((0.17, 0.18, 0.24), (0.42, 0.44, 0.54)), ((0.04, 0.03, 0.05), (0.14, 0.1, 0.15)), ((0.08, 0.06, 0.07), (0.24, 0.18, 0.18))][i]
     bright, mortar, bevel = slabs(64, 0.6)
     base = 0.5 * fbm() + 0.4 * bright + 0.1 * noise(1.5)
     img = ramp(base, *cols) * 0.8
@@ -141,10 +142,11 @@ if __name__ == "__main__":
     for n, k in [("hz_0.png", "lava"), ("hz_1.png", "water"), ("hz_2.png", "thorns"), ("hz_3.png", "storm"), ("hz_4.png", "void")]:
         hazard_tex(n, k)
     vignette()
+    floor_tex(5); wall_tex(5)   # hub (generated last so floors 0-4 keep their exact output)
     # preview strip
     ims = [Image.open(os.path.join(OUT, f"floor_{i}.png")).resize((256, 256)) for i in range(5)]
     ims += [Image.open(os.path.join(OUT, f"hz_{i}.png")).resize((256, 256)) for i in range(5)]
     strip = Image.new("RGB", (256 * 5, 512))
     for k, im in enumerate(ims): strip.paste(im, ((k % 5) * 256, (k // 5) * 256))
-    strip.save(os.path.join(os.path.dirname(__file__), "_review", "floors.png"))
+    os.makedirs(os.path.join(os.path.dirname(__file__), "_review"), exist_ok=True); strip.save(os.path.join(os.path.dirname(__file__), "_review", "floors.png"))
     print("done")

@@ -31,6 +31,21 @@ func _ready() -> void:
 	var d := TrainingDummy.new()
 	d.position = Vector2(640, 330)
 	add_child(d)
+	var glow := WeaponArt.floor_tex("glow", 5)
+	if glow != null:
+		var g := TexLayer.new()
+		g.tex = glow
+		g.rect = Rect2(0, 150, SIZE.x, SIZE.y - 150)
+		g.base_alpha = 0.3
+		g.pulse = 0.25
+		g.make_additive()
+		add_child(g)
+	var vg := TexLayer.new()
+	vg.tex = WeaponArt.vignette()
+	vg.rect = Rect2(Vector2.ZERO, SIZE)
+	vg.tiled = false
+	vg.z_index = 30
+	add_child(vg)
 	var cam := Camera2D.new()
 	cam.position = SIZE / 2
 	add_child(cam)
@@ -51,37 +66,34 @@ func _spr(name: String, bottom_center: Vector2, h: float, tint: Color = Color.WH
 	var w := tex.get_width() * h / tex.get_height()
 	draw_texture_rect(tex, Rect2(bottom_center.x - w * 0.5, bottom_center.y - h, w, h), false, tint)
 
-## NPC placeholder: the supplied hero sprite recolored per character (no dedicated NPC art was supplied).
-func _npc(p: Vector2, tint: Color, name: String, t: float, lantern: bool) -> void:
-	var hero := WeaponArt.hero(0)
-	if hero == null:
-		draw_rect(Rect2(p.x - 9, p.y - 14, 18, 26), tint)
-		return
-	draw_set_transform(p + Vector2(0, 20), 0.0, Vector2(1.0, 0.35))
-	draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.45))
+## NPC drawn from the generated pixel-art sprite (art/npcs); falls back to a block if missing.
+func _npc(p: Vector2, id: String, name: String, t: float) -> void:
+	var tex := WeaponArt.npc(id, 1 if (not near.is_empty() and near.id == id) else 0)
+	draw_set_transform(p + Vector2(0, 26), 0.0, Vector2(1.0, 0.3))
+	draw_circle(Vector2.ZERO, 26.0, Color(0, 0, 0, 0.5))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var h := 84.0 + sin(t * 2.0 + p.x) * 1.5
-	var w := hero.get_width() * h / hero.get_height()
-	var face := signf(player.global_position.x - p.x)
-	draw_set_transform(p + Vector2(0, 20), 0.0, Vector2(face if face != 0.0 else 1.0, 1.0))
-	draw_texture_rect(hero, Rect2(-w * 0.5, -h, w, h), false, tint)
-	if lantern:
-		var f := 0.8 + 0.2 * sin(t * 8.0)
-		draw_circle(Vector2(26, -26), 30.0 * f, Color(0.5, 0.8, 1.0, 0.18))
-		draw_circle(Vector2(26, -26), 6.0, Color(0.7, 0.95, 1.0))
-		draw_line(Vector2(26, -32), Vector2(26, -60), Color(0.5, 0.4, 0.3), 2.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var f2 := ThemeDB.fallback_font
-	draw_string(f2, p + Vector2(-60, 44), name, HORIZONTAL_ALIGNMENT_CENTER, 120, 15, UiTheme.GOLD)
+	if tex == null:
+		draw_rect(Rect2(p.x - 9, p.y - 14, 18, 26), Color(0.6, 0.6, 0.7))
+	else:
+		var h := tex.get_height() * 0.5 * 1.1 + sin(t * 2.0 + p.x) * 1.5
+		var w := tex.get_width() * h / tex.get_height()
+		var face := signf(player.global_position.x - p.x)
+		draw_set_transform(p + Vector2(0, 26), 0.0, Vector2(face if face != 0.0 else 1.0, 1.0))
+		draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_string(ThemeDB.fallback_font, p + Vector2(-100, 50), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 15, UiTheme.GOLD)
 
 func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(SIZE.x, 0), SIZE, Vector2(0, SIZE.y)]),
-		PackedColorArray([Color(0.05, 0.03, 0.06), Color(0.05, 0.03, 0.06), Color(0.16, 0.06, 0.05), Color(0.16, 0.06, 0.05)]))
-	for x in range(0, int(SIZE.x), 80):
-		for y in range(0, int(SIZE.y), 80):
-			if (x / 80 + y / 80) % 2 == 0:
-				draw_rect(Rect2(x, y, 80, 80), Color(0.12, 0.08, 0.1))
+	var wall := WeaponArt.floor_tex("wall", 5)
+	var flo := WeaponArt.floor_tex("floor", 5)
+	if wall != null and flo != null:
+		draw_texture_rect(wall, Rect2(Vector2.ZERO, SIZE), true)
+		draw_texture_rect(flo, Rect2(0, 150, SIZE.x, SIZE.y - 150), true)
+		for i in 10:   # soft shadow where the back wall meets the floor
+			draw_rect(Rect2(0, 150 + i * 3, SIZE.x, 3), Color(0, 0, 0, 0.32 - i * 0.03))
+	else:
+		draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.1, 0.06, 0.07))
 	# back wall dressing: banners, columns, braziers
 	for x in [120.0, 400.0, 880.0, 1160.0]:
 		_spr("banner", Vector2(x, 100), 90.0)
@@ -108,10 +120,10 @@ func _draw() -> void:
 			"tree":
 				_spr("tree", p + Vector2(0, 40), 140.0)
 			"ferryman":
-				_npc(p, Color(0.6, 1.0, 1.9), "Ferryman", t, true)
+				_npc(p, "ferryman", "Ferryman", t)
 			"keeper":
 				_spr("chest", p + Vector2(50, 22), 40.0)
-				_npc(p, Color(1.9, 0.9, 1.4), "Keeper of Wagers", t, false)
+				_npc(p, "keeper", "Keeper of Wagers", t)
 		if sid in ["gate", "weapons", "tree"]:
 			draw_string(ThemeDB.fallback_font, p + Vector2(-90, 64), (d.label as String).get_slice(" (", 0), HORIZONTAL_ALIGNMENT_CENTER, 180, 16, UiTheme.GOLD)
 		if near == d and (sid == "ferryman" or sid == "keeper"):

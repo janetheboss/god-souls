@@ -66,3 +66,6 @@ static func vignette() -> Texture2D:
 
 static func enemy(id: String, k: int) -> Texture2D:
 	return _load("res://art/enemies/%s_%d.png" % [id, k])
+
+static func npc(id: String, k: int) -> Texture2D:
+	return _load("res://art/npcs/%s_%d.png" % [id, k])

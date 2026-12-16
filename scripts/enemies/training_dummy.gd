@@ -28,7 +28,17 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, 18.0, Color.WHITE if _flash > 0.0 else Color(0.55, 0.45, 0.3))
-	var w := 40.0
-	draw_rect(Rect2(-w / 2, -32, w, 5), Color(0.2, 0, 0))
-	draw_rect(Rect2(-w / 2, -32, w * health.current / health.max_health, 5), Color(0.8, 0.1, 0.1))
+	var tex := WeaponArt.npc("dummy", 1 if _flash > 0.0 else 0)
+	if tex != null:
+		var h := tex.get_height() * 0.5 * 1.0
+		var w := tex.get_width() * h / tex.get_height()
+		draw_set_transform(Vector2(0, 24), 0.0, Vector2(1.0, 0.3))
+		draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.45))
+		draw_set_transform(Vector2(0, 24), 0.0, Vector2.ONE)
+		draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(3, 3, 3) if _flash > 0.0 else Color.WHITE)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_circle(Vector2.ZERO, 18.0, Color.WHITE if _flash > 0.0 else Color(0.55, 0.45, 0.3))
+	var bw := 40.0
+	draw_rect(Rect2(-bw / 2, -100, bw, 5), Color(0.2, 0, 0))
+	draw_rect(Rect2(-bw / 2, -100, bw * health.current / health.max_health, 5), Color(0.8, 0.1, 0.1))
