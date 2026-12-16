@@ -21,8 +21,8 @@ func is_dead() -> bool:
 	return current <= 0.0
 
 ## Returns true if damage was applied.
-func take_damage(amount: float) -> bool:
-	if is_dead() or invulnerable or god or _iframes > 0.0 or amount <= 0.0:
+func take_damage(amount: float, ignore_iframes: bool = false) -> bool:
+	if is_dead() or invulnerable or god or (_iframes > 0.0 and not ignore_iframes) or amount <= 0.0:
 		return false
 	current = maxf(current - amount, 0.0)
 	_iframes = hit_invuln_time

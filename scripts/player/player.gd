@@ -11,6 +11,7 @@ var facing: Vector2 = Vector2.RIGHT
 var dash_cooldown_left: float = 0.0
 var dash_since: float = 99.0
 var controls_enabled: bool = true
+var slow: float = 1.0  ## set each frame by hazards; reset after use
 var _dash_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _lunge_left: float = 0.0
@@ -43,7 +44,7 @@ func apply_mods() -> void:
 	health.set_max(stats.max_health * (1.0 + mods.total("max_health")))
 
 func move_speed() -> float:
-	return stats.move_speed * (1.0 + mods.total("move_speed"))
+	return stats.move_speed * (1.0 + mods.total("move_speed")) * slow
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
@@ -126,6 +127,7 @@ func _physics_process(delta: float) -> void:
 	if not _trail.is_empty() and not is_dashing():
 		_trail.pop_front()
 	move_and_slide()
+	slow = 1.0
 	queue_redraw()
 
 func _draw() -> void:

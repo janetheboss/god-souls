@@ -5,7 +5,6 @@ extends Node2D
 const SIZE := Vector2(1200, 700)
 
 var player: Player
-var hud: Hud
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -21,10 +20,6 @@ func _ready() -> void:
 	var cam := Camera2D.new()
 	cam.position = SIZE / 2
 	add_child(cam)
-	hud = Hud.new()
-	add_child(hud)
-	hud.bind(player)
-	hud.restart_requested.connect(func() -> void: get_tree().reload_current_scene())
 
 func _build_walls() -> void:
 	var t := 40.0

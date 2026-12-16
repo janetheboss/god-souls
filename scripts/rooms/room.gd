@@ -1,0 +1,258 @@
+class_name Room
+extends Node2D
+## One dungeon room built at runtime from a def (RoomPlanner) + floor data. Reusable for all 25 rooms.
+
+signal cleared
+signal exit_entered
+signal enemy_died(e: Enemy)
+
+const SPAWN := Vector2(600, 590)
+const EXIT := Vector2(600, 44)
+
+var def: Dictionary = {}
+var fd: Dictionary = {}
+var player: Player
+var type: String = "combat"
+var state: String = "intro"      ## intro | fight | cleared
+var exit_open: bool = false
+var enemies: Array[Enemy] = []
+var boss: Boss
+var bounds: Rect2 = Rect2(Vector2.ZERO, FloorsData.ROOM_SIZE)
+var obstacles: Array[Rect2] = []
+var hazards: Array = []
+var decor: Array = []
+var cracks: Array = []
+var _t: float = 0.0
+var _spawned: bool = false
+var _exit_fired: bool = false
+var _hz_tick: float = 0.0
+var _rng := RandomNumberGenerator.new()
+
+func setup(room_def: Dictionary, p: Player) -> void:
+	def = room_def
+	player = p
+	type = def.type as String
+	fd = FloorsData.get_floor(def.floor as int)
+
+func _ready() -> void:
+	_rng.seed = def.get("seed", 1) as int
+	_build_walls()
+	for r in FloorsData.TEMPLATES[def.template] as Array:
+		obstacles.append(r as Rect2)
+		_add_block(r as Rect2)
+	var hz: Dictionary = fd.hazard
+	for r in FloorsData.HAZARD_LAYOUTS[def.hazard] as Array:
+		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
+	_build_decor()
+	var cam := Camera2D.new()
+	cam.position = bounds.get_center()
+	add_child(cam)
+	var tint := CanvasModulate.new()
+	tint.color = fd.tint as Color
+	add_child(tint)
+	_build_particles()
+	if player.get_parent() != null:
+		player.get_parent().remove_child(player)
+	add_child(player)
+	player.global_position = SPAWN
+	player.velocity = Vector2.ZERO
+
+func _add_block(r: Rect2) -> void:
+	var b := StaticBody2D.new()
+	var s := CollisionShape2D.new()
+	var rs := RectangleShape2D.new()
+	rs.size = r.size
+	s.shape = rs
+	b.position = r.get_center()
+	b.add_child(s)
+	add_child(b)
+
+func _build_walls() -> void:
+	var t := 60.0
+	var S := bounds.size
+	for r in [Rect2(-t, -t, S.x + 2 * t, t), Rect2(-t, S.y, S.x + 2 * t, t), Rect2(-t, 0, t, S.y), Rect2(S.x, 0, t, S.y)]:
+		_add_block(r as Rect2)
+
+func _build_decor() -> void:
+	var kinds: Array = fd.props
+	for i in 12:
+		var pos := Vector2.ZERO
+		if _rng.randf() < 0.5:
+			pos = Vector2(_rng.randf_range(40, 1160), _rng.randf_range(34, 70))
+			if absf(pos.x - EXIT.x) < 90.0:
+				continue
+		else:
+			pos = Vector2(40.0 if _rng.randf() < 0.5 else 1160.0, _rng.randf_range(110, 610))
+		decor.append({"kind": kinds[_rng.randi() % kinds.size()], "pos": pos, "s": _rng.randf_range(0.8, 1.2)})
+	for i in 18:
+		var a := Vector2(_rng.randf_range(60, 1140), _rng.randf_range(80, 600))
+		cracks.append([a, a + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(30, 90)])
+
+func _build_particles() -> void:
+	var pt := CPUParticles2D.new()
+	pt.amount = 36
+	pt.lifetime = 5.0
+	pt.preprocess = 5.0
+	pt.position = bounds.get_center()
+	pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	pt.emission_rect_extents = bounds.size / 2.0
+	pt.direction = Vector2.UP
+	pt.spread = 40.0
+	pt.gravity = Vector2(0, fd.gravity as float)
+	pt.initial_velocity_min = 8.0
+	pt.initial_velocity_max = 24.0
+	pt.scale_amount_min = 1.5
+	pt.scale_amount_max = 3.5
+	pt.color = (fd.particle as Color)
+	pt.z_index = 25
+	add_child(pt)
+
+# --- enemies -------------------------------------------------------------------
+func add_enemy(id: String, pos: Vector2) -> Enemy:
+	var e := Enemy.new()
+	e.setup(id, id == (fd.elite as String))
+	e.position = pos.clamp(bounds.position + Vector2(40, 90), bounds.end - Vector2(40, 40))
+	add_child(e)
+	_track(e)
+	Fx.ring(self, e.position, 40.0, e.def.color as Color, 0.4)
+	return e
+
+func _track(e: Enemy) -> void:
+	enemies.append(e)
+	e.died.connect(func(x: Enemy) -> void:
+		enemies.erase(x)
+		enemy_died.emit(x))
+
+func _spawn_pos() -> Vector2:
+	for i in 30:
+		var p := Vector2(_rng.randf_range(100, 1100), _rng.randf_range(100, 380))
+		var ok := p.distance_to(SPAWN) > 260.0
+		for o in obstacles:
+			if o.grow(30).has_point(p):
+				ok = false
+		if ok:
+			return p
+	return Vector2(600, 150)
+
+func _spawn_all() -> void:
+	_spawned = true
+	if type == "boss":
+		var b := Boss.new()
+		b.setup(def.boss as String, false)
+		b.arena = bounds
+		b.position = Vector2(600, 190)
+		b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos)
+		add_child(b)
+		boss = b
+		_track(b)
+		b.died.connect(func(_x: Enemy) -> void: _boss_down())
+	else:
+		for id in def.enemies as Array:
+			add_enemy(id as String, _spawn_pos())
+
+func _boss_down() -> void:
+	for e in enemies.duplicate():
+		if is_instance_valid(e):
+			e.health.take_damage(1e9)
+
+func kill_all() -> void:
+	for e in enemies.duplicate():
+		if is_instance_valid(e):
+			e.health.take_damage(1e9)
+
+# --- loop ----------------------------------------------------------------------
+func _physics_process(delta: float) -> void:
+	_t += delta
+	if state == "intro" and _t >= 0.8:
+		if type in ["reward", "event"]:
+			_finish()
+		else:
+			state = "fight"
+			_spawn_all()
+	elif state == "fight" and _spawned and enemies.is_empty():
+		_finish()
+	_hazards(delta)
+	if exit_open and not _exit_fired and player.global_position.distance_to(EXIT) < 46.0:
+		_exit_fired = true
+		exit_entered.emit()
+	queue_redraw()
+
+func _finish() -> void:
+	state = "cleared"
+	cleared.emit()
+
+func _hazards(delta: float) -> void:
+	_hz_tick -= delta
+	for h in hazards:
+		var d: Dictionary = h
+		if (d.rect as Rect2).has_point(player.global_position) and not player.is_dashing():
+			player.slow = minf(player.slow, d.slow as float)
+			if (d.dps as float) > 0.0 and _hz_tick <= 0.0:
+				player.health.take_damage((d.dps as float) * 0.4, true)
+				_hz_tick = 0.4
+				Sfx.play("hazard")
+
+# --- drawing -------------------------------------------------------------------
+func _draw() -> void:
+	var S := bounds.size
+	draw_rect(Rect2(-80, -80, S.x + 160, S.y + 160), (fd.wall as Color))
+	draw_rect(bounds, fd.floor as Color)
+	for x in range(0, int(S.x), 100):
+		for y in range(0, int(S.y), 100):
+			if (x / 100 + y / 100) % 2 == 0:
+				draw_rect(Rect2(x, y, 100, 100), fd.floor_alt as Color)
+	for c in cracks:
+		draw_line((c as Array)[0] as Vector2, (c as Array)[1] as Vector2, Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.35), 2.0)
+	for h in hazards:
+		var hc: Color = (h as Dictionary).color
+		draw_rect((h as Dictionary).rect as Rect2, Color(hc.r, hc.g, hc.b, 0.55))
+		draw_rect((h as Dictionary).rect as Rect2, hc, false, 2.0)
+	for o in obstacles:
+		draw_rect(o, (fd.wall as Color).lightened(0.15))
+		draw_rect(o, (fd.accent as Color).darkened(0.3), false, 3.0)
+	for d in decor:
+		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float)
+	if type in ["reward", "event"]:
+		draw_arc(bounds.get_center(), 50.0, 0, TAU, 24, fd.accent as Color, 4.0)
+		draw_circle(bounds.get_center(), 14.0, fd.accent as Color)
+	if type == "boss":
+		draw_arc(bounds.get_center(), 240.0, 0, TAU, 48, Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.4), 4.0)
+	var ec := fd.accent as Color if exit_open else Color(0.5, 0.1, 0.1)
+	draw_rect(Rect2(EXIT.x - 50, 0, 100, 56), Color(ec.r, ec.g, ec.b, 0.35))
+	draw_arc(EXIT, 34.0, PI, TAU, 16, ec, 5.0)
+	draw_string(ThemeDB.fallback_font, Vector2(20, 640), "%s - %s" % [fd.name, type.capitalize()], HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(1, 1, 1, 0.35))
+
+func _draw_prop(kind: String, p: Vector2, s: float) -> void:
+	var ac: Color = fd.accent
+	var base: Color = (fd.wall as Color).lightened(0.25)
+	match kind:
+		"column":
+			draw_rect(Rect2(p.x - 12 * s, p.y - 26 * s, 24 * s, 52 * s), base)
+			draw_rect(Rect2(p.x - 16 * s, p.y - 30 * s, 32 * s, 8 * s), base.lightened(0.15))
+		"brazier":
+			draw_rect(Rect2(p.x - 8 * s, p.y, 16 * s, 16 * s), base)
+			draw_circle(p + Vector2(0, -6 * s), 9 * s, ac)
+		"statue":
+			draw_rect(Rect2(p.x - 10 * s, p.y - 8 * s, 20 * s, 30 * s), base)
+			draw_circle(p + Vector2(0, -16 * s), 8 * s, base.lightened(0.1))
+		"gate":
+			draw_arc(p, 24 * s, PI, TAU, 12, base.lightened(0.2), 5.0)
+			draw_line(p + Vector2(-24, 0) * s, p + Vector2(-24, 30) * s, base.lightened(0.2), 5.0)
+			draw_line(p + Vector2(24, 0) * s, p + Vector2(24, 30) * s, base.lightened(0.2), 5.0)
+		"rune":
+			draw_arc(p, 18 * s, 0, TAU, 16, ac, 2.0)
+			draw_line(p + Vector2(-8, 0) * s, p + Vector2(8, 0) * s, ac, 2.0)
+		"banner":
+			draw_rect(Rect2(p.x - 8 * s, p.y - 20 * s, 16 * s, 40 * s), ac.darkened(0.4))
+		"crystal":
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -24) * s, p + Vector2(12, 8) * s, p + Vector2(-12, 8) * s]), ac)
+		"tree":
+			draw_rect(Rect2(p.x - 5 * s, p.y - 4 * s, 10 * s, 24 * s), Color(0.25, 0.17, 0.1))
+			draw_circle(p + Vector2(0, -14) * s, 20 * s, (fd.floor_alt as Color).lightened(0.15))
+		"root":
+			draw_line(p, p + Vector2(30, 14) * s, Color(0.3, 0.2, 0.12), 5.0)
+			draw_line(p, p + Vector2(-20, 20) * s, Color(0.3, 0.2, 0.12), 4.0)
+		"pool":
+			draw_circle(p, 20 * s, Color(ac.r, ac.g, ac.b, 0.4))
+		"pot":
+			draw_circle(p, 10 * s, base.darkened(0.1))
