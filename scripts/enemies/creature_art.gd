@@ -235,7 +235,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var tex := WeaponArt.enemy(e.def_id, k)
 	if tex == null:
 		return false
-	var h := tex.get_height() * (e.hit_radius / 15.0) * 0.95 * clampf(e._age / 0.3, 0.0, 1.0)
+	var h := tex.get_height() * 0.5 * (e.hit_radius / 15.0) * 1.1 * clampf(e._age / 0.3, 0.0, 1.0)
 	var w := tex.get_width() * h / tex.get_height()
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + 6.0 + bob

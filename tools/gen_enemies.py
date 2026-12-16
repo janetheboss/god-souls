@@ -4,7 +4,7 @@ import math, os, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(__file__))
 import pixel_engine as pe
-from pixel_engine import Canvas, ramp, poly, ell, line, limb, curve, arcmask, W, H, G, CX
+from pixel_engine import Canvas, ramp, poly, ell, line, limb, curve, arcmask, W, H, G, CX, K
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "art", "enemies")
 POSES = ["idle", "walk", "tele", "hurt"]
@@ -85,99 +85,152 @@ def head(c, kind, pos, s, pose, col, col2=None):
         for sd in (-1, 1): c.add(curve([(x + sd * 8 * s, y - 6 * s), (x + sd * 16 * s, y - 12 * s), (x + sd * 14 * s, y - 24 * s)], 4 * s), BONE)
 
 # ---------------------------------------------------------------- humanoid
+def zig(x0, x1, y, n, depth, seed=0):
+    """Ragged hem points from x0..x1 at height y (list of points, left to right)."""
+    out = []
+    for i in range(n * 2 + 1):
+        x = x0 + (x1 - x0) * i / (n * 2)
+        out.append((x, y + (depth if i % 2 else 0) * (0.6 + 0.4 * ((i * 7 + seed) % 3) / 2)))
+    return out
+
 def humanoid(pose, p):
     s = p.get("s", 1.0); c = Canvas(); wide = p.get("wide", 1.0)
+    thin = bool(p.get("ribs")); armored = bool(p.get("plate")); robe = bool(p.get("robe")); flo = p.get("float", 0)
     stride = {"idle": 0, "walk": 1, "tele": 0.2, "hurt": -0.3}[pose]
     lean = {"idle": 0, "walk": 2, "tele": -3, "hurt": -6}[pose] * s
     bob = {"idle": 0, "walk": -2, "tele": 3, "hurt": 2}[pose]
-    flo = p.get("float", 0)
-    hipy = G - 40 * s + bob - flo; hip = np.array([CX + lean * 0.3, hipy]); neck = np.array([CX + lean, hipy - 34 * s]); hd = neck + np.array([2 * s, -9 * s])
-    body = p["body"]; cloth = p["cloth"]; skin = p.get("skin", body)
-    # back layers: wings / cape / aura
+    hipy = G - 46 * s + bob - flo
+    hip = np.array([CX + lean * 0.3, hipy]); neck = np.array([CX + lean, hipy - 36 * s]); hd = neck + np.array([2 * s, -9 * s])
+    body = p["body"]; cloth = p["cloth"]; skin = p.get("skin", body); trim = p.get("trim", GOLD); tw = 14 * s * wide
+    legc = p.get("legs", cloth); armor = p.get("plate"); lw = 0.62 if thin else 1.0
+    # ---- back layers
     if p.get("wings"):
-        fl = 1 if pose != "walk" else 1.25
+        fl = 1.25 if pose == "walk" else 1.0
         for sd in (-1, 1):
-            c.add(poly([neck + np.array([sd * 6 * s, 6 * s]), neck + np.array([sd * 46 * s * fl, -30 * s]), neck + np.array([sd * 52 * s * fl, 0]), neck + np.array([sd * 36 * s, 34 * s]), neck + np.array([sd * 8 * s, 26 * s])]), R(p["wings"]), noise=0.2)
+            base = neck + np.array([sd * 6 * s, 6 * s])
+            c.add(poly([base, neck + np.array([sd * 50 * s * fl, -34 * s]), neck + np.array([sd * 56 * s * fl, -8 * s]), neck + np.array([sd * 50 * s, 14 * s]), neck + np.array([sd * 38 * s, 32 * s]), neck + np.array([sd * 10 * s, 28 * s])]), R(p["wings"]), noise=0.1, tex="cloth")
+            for k in range(1, 5):   # feather ribs
+                c.add(line(base + np.array([sd * 4 * s, k * 3 * s]), neck + np.array([sd * (46 - k * 4) * s * fl, (-30 + k * 12) * s]), 1.3), R(p["wings"]), ol=False, bias=-0.12, noise=0)
     if p.get("cape"):
-        sway = math.sin(stride * 2 + 1) * 4 + lean * -0.5
-        c.add(poly([neck + np.array([-12 * s, 4]), neck + np.array([12 * s, 4]), np.array([CX + 20 * s + sway, G - 10 * s]), np.array([CX - 26 * s + sway * 1.4 - 6, G - 4]), np.array([CX - 6 * s, G - 22 * s])]), R(p["cape"]), noise=0.18)
-    # arms (back)
-    arm_up = {"tele": 1.0}.get(pose, 0.0)
-    sh_b = neck + np.array([-13 * s * wide, 8 * s]); sh_f = neck + np.array([13 * s * wide, 8 * s])
-    hand_b = sh_b + np.array([-6 * s - stride * 3, 22 * s])
-    c.add(limb(sh_b, hand_b, 8 * s, 6 * s), R(skin if not p.get("sleeve") else p["sleeve"]))
-    # legs
-    if p.get("robe"):
+        sway = math.sin(stride * 2 + 1) * 4 + lean * -0.5; by0 = G - 2
+        top = [neck + np.array([-13 * s, 4]), neck + np.array([13 * s, 4])]
+        pts = top + [np.array(q) for q in zig(CX + 22 * s + sway, CX - 30 * s + sway * 1.4 - 6, by0, 4, 8 * s)]
+        c.add(poly(pts), R(p["cape"]), noise=0.1, tex="cloth")
+        for k in range(3): c.add(line(neck + np.array([(-6 + k * 7) * s, 12 * s]), (CX + (-14 + k * 14) * s + sway, by0 - 6), 1.5), R(p["cape"]), ol=False, bias=-0.2, noise=0)
+    # ---- back arm
+    sh_b = neck + np.array([-14 * s * wide, 8 * s]); sh_f = neck + np.array([14 * s * wide, 8 * s])
+    elb_b = sh_b + np.array([-5 * s, 14 * s]); hand_b = elb_b + np.array([-3 * s - stride * 3, 14 * s])
+    sleeve = R(p.get("sleeve", skin)) if not robe else R(p.get("sleeve", cloth))
+    c.add(limb(sh_b, elb_b, 9 * s * lw, 7 * s * lw), sleeve, tex="cloth" if robe else "rough"); c.add(limb(elb_b, hand_b, 7 * s * lw, 5.5 * s * lw), sleeve, tex="cloth" if robe else "rough")
+    if armored: c.add(limb(elb_b + (hand_b - elb_b) * 0.25, hand_b - (hand_b - elb_b) * 0.1, 8 * s, 7 * s), R(armor), tex="metal")
+    c.add(ell(hand_b[0], hand_b[1] + 2 * s, 3.6 * s, 4.4 * s), R(p.get("hand", skin)))
+    # ---- legs / robe
+    if robe:
         sway = math.sin(stride * 2) * 3
-        c.add(poly([neck + np.array([-12 * s, 6]), neck + np.array([12 * s, 6]), np.array([CX + 20 * s * wide, G - 2]), np.array([CX + sway, G + 1]), np.array([CX - 20 * s * wide, G - 2])]), R(cloth), noise=0.2)
-        c.add(line((CX - 12 * s, G - 18 * s), (CX + 14 * s, G - 18 * s), 2.5 * s), R(p.get("trim", GOLD)), ol=False)
+        hem = [np.array(q) for q in zig(CX + 22 * s * wide, CX - 22 * s * wide, G - 1, 4, 5 * s, 2)]
+        c.add(poly([neck + np.array([-tw, 8]), neck + np.array([tw, 8]), *hem]), R(cloth), noise=0.1, tex="cloth")
+        for k in range(5):   # drapery folds
+            x = -14 + k * 7
+            c.add(curve([(neck[0] + x * 0.5 * s, neck[1] + 22 * s), (CX + x * 1.1 * s + sway * 0.3, G - 40 * s), (CX + x * 1.5 * s + sway, G - 3)], 1.6), R(cloth), ol=False, bias=-0.22 if k % 2 else 0.12, noise=0, tex="cloth")
+        c.add(poly([(CX - 6 * s + sway, G - 3), (CX + 8 * s + sway, G - 3), (CX + 8 * s + sway, G + 1), (CX - 6 * s + sway, G + 1)]), R(DARK))
     elif flo:
-        c.add(poly([hip + np.array([-12 * s, -4]), hip + np.array([12 * s, -4]), hip + np.array([3 * s, 40 * s]), hip + np.array([-2 * s, 52 * s])]), R(cloth), noise=0.2)
+        tail = [hip + np.array([-12 * s, -4]), hip + np.array([12 * s, -4]), hip + np.array([6 * s, 30 * s]), hip + np.array([1 * s, 46 * s]), hip + np.array([-3 * s, 30 * s])]
+        c.add(poly(tail), R(cloth), noise=0.1, tex="cloth")
+        for k in range(3): c.add(line(hip + np.array([(-6 + k * 6) * s, 0]), hip + np.array([(-2 + k * 2) * s, 36 * s]), 1.5), R(cloth), ol=False, bias=-0.2, noise=0)
     else:
-        for sd in (-1, 1):
-            fx = CX + sd * 7 * s + stride * sd * 12 * s; fy = G - max(0, -sd * stride) * 6 * s
-            knee = (hip + np.array([fx, fy])) / 2 + np.array([4 * s, 0])
-            c.add(limb(hip + np.array([sd * 5 * s, 0]), knee, 11 * s, 9 * s), R(p.get("legs", cloth)))
-            c.add(limb(knee, np.array([fx, fy - 3]), 8 * s, 6 * s), R(p.get("legs", cloth)))
-            c.add(poly([(fx - 5 * s, fy - 4), (fx + 9 * s, fy - 2), (fx + 8 * s, fy + 1), (fx - 5 * s, fy + 1)]), R(p.get("boots", DARK)))
-    # torso
-    tw = 13 * s * wide
-    if not p.get("robe"):
-        c.add(poly([neck + np.array([-tw, 4]), neck + np.array([tw, 4]), hip + np.array([tw * 0.7, 0]), hip + np.array([-tw * 0.7, 0])]), R(p.get("torso", body)), noise=0.15)
-        if p.get("ribs"):
-            for i in range(4): c.add(line(neck + np.array([-tw * 0.7, 9 + i * 6 * s]), neck + np.array([tw * 0.7, 9 + i * 6 * s]), 1.5), ramp("#0a0608"), ol=False, noise=0)
-        if p.get("belt"): c.add(line(hip + np.array([-tw * 0.75, -2]), hip + np.array([tw * 0.75, -2]), 3.5 * s), R(p.get("trim", GOLD)))
-        if p.get("loin"): c.add(poly([hip + np.array([-8 * s, -2]), hip + np.array([8 * s, -2]), hip + np.array([5 * s, 22 * s]), hip + np.array([-6 * s, 20 * s])]), R(p["loin"]), noise=0.25)
+        for sd in (1, -1):    # far leg first, so the near leg overlaps
+            fx = CX + sd * 7 * s + stride * sd * 13 * s; lift = max(0, -sd * stride) * 7 * s; fy = G - lift
+            hp = hip + np.array([sd * 5 * s, 2 * s]); knee = hp + (np.array([fx, fy - 3]) - hp) * 0.5 + np.array([4 * s + lift * 0.4, -lift * 0.3])
+            ankle = np.array([fx, fy - 5 * s])
+            c.add(limb(hp, knee, 14 * s * lw, 10 * s * lw), R(legc), tex="rough" if thin or not armored else "cloth")
+            c.add(ell((knee[0] + ankle[0]) / 2 - 1 * s, (knee[1] + ankle[1]) / 2 - 2 * s, 5 * s * lw, 9 * s * lw), R(legc))   # calf
+            c.add(limb(knee, ankle, 10 * s * lw, 6.5 * s * lw), R(legc))
+            if armored or p.get("greaves"):
+                c.add(limb(knee + (ankle - knee) * 0.12, ankle, 9 * s, 7 * s), R(p.get("greaves", armor)), tex="metal")
+                c.add(ell(knee[0] + 1.5 * s, knee[1], 6.5 * s, 6 * s), R(p.get("greaves", armor)), tex="metal")
+                c.add(line(knee + np.array([-3 * s, -3 * s]), knee + np.array([5 * s, 3 * s]), 1.2), R(trim), ol=False, noise=0)
+            bt = R(p.get("boots", DARK))
+            c.add(poly([ankle + np.array([-4.5 * s, -3 * s]), ankle + np.array([4.5 * s, -3 * s]), (fx + 5 * s, fy - 3 * s), (fx + 11 * s, fy - 1 * s), (fx + 11 * s, fy + 1), (fx - 5 * s, fy + 1)]), bt, tex="cloth")
+            c.add(line(ankle + np.array([-4.5 * s, -1 * s]), ankle + np.array([4.5 * s, -1 * s]), 2 * s), R(trim if armored else bt), ol=False, noise=0)
+    # ---- torso
+    if not robe:
+        torso = [neck + np.array([-tw * 0.7, 3 * s]), neck + np.array([-tw, 9 * s]), neck + np.array([-tw * 0.92, 19 * s]), hip + np.array([-tw * 0.6, 1 * s]), hip + np.array([tw * 0.6, 1 * s]), neck + np.array([tw * 0.92, 19 * s]), neck + np.array([tw, 9 * s]), neck + np.array([tw * 0.7, 3 * s])]
+        c.add(poly(torso), R(p.get("torso", body)), noise=0.1, tex="cloth" if not thin else "rough")
+        if thin:
+            for i in range(5): c.add(curve([neck + np.array([-tw * 0.7, (9 + i * 5.5) * s]), neck + np.array([0, (12 + i * 5.5) * s]), neck + np.array([tw * 0.7, (9 + i * 5.5) * s])], 1.5), ramp("#0a0608"), ol=False, noise=0, bias=-0.3)
+            c.add(line(neck + np.array([0, 4 * s]), neck + np.array([0, 33 * s]), 2.5 * s), R(p.get("torso", body)), bias=0.1)
+        if p.get("loin") or armored or p.get("faulds"):   # hanging strips from the hip
+            fc = R(p.get("loin") or p.get("faulds") or cloth)
+            for k in range(5):
+                x = (-9 + k * 4.5) * s * (1 if not wide > 1.3 else 1.3); ln = (20 + (k % 2) * 7 + math.sin(stride * 2 + k) * 2) * s
+                c.add(poly([hip + np.array([x - 3 * s, 0]), hip + np.array([x + 3 * s, 0]), hip + np.array([x + 2.5 * s, ln]), hip + np.array([x, ln + 5 * s]), hip + np.array([x - 2.5 * s, ln])]), fc, tex="cloth" if not armored else "metal")
     else:
-        c.add(poly([neck + np.array([-tw, 4]), neck + np.array([tw, 4]), neck + np.array([tw * 0.8, 30 * s]), neck + np.array([-tw * 0.8, 30 * s])]), R(p.get("torso", cloth)), noise=0.15)
-    if p.get("plate"):
-        c.add(poly([neck + np.array([-tw * 0.9, 5]), neck + np.array([tw * 0.9, 5]), neck + np.array([tw * 0.7, 26 * s]), neck + np.array([0, 31 * s]), neck + np.array([-tw * 0.7, 26 * s])]), R(p["plate"]))
-        c.add(line(neck + np.array([0, 6]), neck + np.array([0, 28 * s]), 1.5), R(p.get("trim", GOLD)), ol=False)
-    if p.get("core"): c.add(ell(neck[0], neck[1] + 17 * s, 4 * s, 4 * s), R(p["core"]), emit=True, ol=False)
+        c.add(poly([neck + np.array([-tw * 0.8, 3 * s]), neck + np.array([-tw, 9 * s]), neck + np.array([-tw * 0.9, 34 * s]), neck + np.array([tw * 0.9, 34 * s]), neck + np.array([tw, 9 * s]), neck + np.array([tw * 0.8, 3 * s])]), R(p.get("torso", cloth)), noise=0.1, tex="cloth")
+        c.add(poly([neck + np.array([-tw * 0.9, 29 * s]), neck + np.array([tw * 0.9, 29 * s]), neck + np.array([tw * 0.9, 34 * s]), neck + np.array([-tw * 0.9, 34 * s])]), R(trim), bias=-0.1)   # sash
+        c.add(poly([neck + np.array([-2 * s, 33 * s]), neck + np.array([4 * s, 33 * s]), neck + np.array([6 * s, 48 * s]), neck + np.array([-3 * s, 46 * s])]), R(trim), bias=-0.1)
+    if armored:
+        bandc = R(armor)
+        # sculpted breastplate with segmented lames
+        c.add(poly([neck + np.array([-tw * 0.95, 4 * s]), neck + np.array([tw * 0.95, 4 * s]), neck + np.array([tw * 0.82, 17 * s]), neck + np.array([0, 21 * s]), neck + np.array([-tw * 0.82, 17 * s])]), bandc, tex="metal", bias=0.05)
+        for i in range(3):
+            y = 19 + i * 5.5; w = tw * (0.82 - i * 0.07)
+            c.add(poly([neck + np.array([-w, y * s]), neck + np.array([0, (y + 3) * s]), neck + np.array([w, y * s]), neck + np.array([w * 0.95, (y + 6) * s]), neck + np.array([0, (y + 9) * s]), neck + np.array([-w * 0.95, (y + 6) * s])]), bandc, tex="metal", bias=-0.03 * i)
+            c.add(curve([neck + np.array([-w * 0.95, (y + 6) * s]), neck + np.array([0, (y + 9) * s]), neck + np.array([w * 0.95, (y + 6) * s])], 1.1), R(trim), ol=False, noise=0, bias=0.1)
+        c.add(line(neck + np.array([0, 5 * s]), neck + np.array([0, 21 * s]), 1.8), R(trim), ol=False, noise=0, bias=0.1)
+        for sd in (-1, 1): c.add(ell(neck[0] + sd * tw * 0.5, neck[1] + 11 * s, 1.1 * s, 1.1 * s), R(trim), ol=False, noise=0)   # rivets
+    if p.get("belt"):
+        c.add(poly([hip + np.array([-tw * 0.65, -3 * s]), hip + np.array([tw * 0.65, -3 * s]), hip + np.array([tw * 0.65, 3 * s]), hip + np.array([-tw * 0.65, 3 * s])]), R(p.get("beltc", DARK)), tex="cloth")
+        c.add(poly([hip + np.array([-3 * s, -4 * s]), hip + np.array([3 * s, -4 * s]), hip + np.array([3 * s, 4 * s]), hip + np.array([-3 * s, 4 * s])]), R(trim), bias=0.1)
+        c.add(ell(hip[0] + tw * 0.5, hip[1] + 6 * s, 3.5 * s, 4 * s), R(p.get("beltc", DARK)), tex="cloth")   # pouch
+    if p.get("core"): c.add(ell(neck[0], neck[1] + 17 * s, 3.5 * s, 3.5 * s), R(p["core"]), emit=True, ol=False)
     if p.get("cracks"):
         for i in range(3):
             y0 = neck[1] + 8 * s + i * 8 * s
-            c.add(curve([(neck[0] - 6 * s + i * 4, y0), (neck[0] + 2 * s, y0 + 5 * s), (neck[0] - 3 * s + i * 3, y0 + 9 * s)], 1.5), R(p["cracks"]), emit=True, ol=False)
-    # pauldrons / extras at shoulders
+            c.add(curve([(neck[0] - 6 * s + i * 4, y0), (neck[0] + 2 * s, y0 + 4 * s), (neck[0] - 3 * s + i * 3, y0 + 8 * s)], 1.3), R(p["cracks"]), emit=True, ol=False)
+    # ---- neck
+    c.add(limb(neck + np.array([0, 4 * s]), hd + np.array([0, 6 * s]), 7 * s, 6 * s), R(skin if not robe else p.get("hcol", cloth)))
+    # ---- extras on shoulders
     if p.get("pauld"):
         for sh in (sh_b, sh_f):
-            c.add(ell(sh[0], sh[1], 9 * s, 7 * s), R(p["pauld"]))
-            if p.get("spikes"): c.add(poly([sh + np.array([-3 * s, -5 * s]), sh + np.array([0, -15 * s]), sh + np.array([4 * s, -5 * s])]), R(p.get("trim", STEEL)))
+            c.add(ell(sh[0], sh[1] - 1 * s, 10 * s, 8 * s), R(p["pauld"]), tex="metal")
+            c.add(arcmask(sh + np.array([0, -1 * s]), 8 * s, 3.6, 5.8, 1.4), R(trim), ol=False, noise=0)
+            if p.get("spikes"): c.add(poly([sh + np.array([-3 * s, -6 * s]), sh + np.array([0, -17 * s]), sh + np.array([4 * s, -6 * s])]), R(p.get("trim", STEEL)), tex="metal")
     if p.get("thorns"):
-        for sh in (sh_b, sh_f, neck + np.array([0, 20 * s]), neck + np.array([-10 * s, 22 * s])):
-            c.add(poly([sh + np.array([-3 * s, -2]), sh + np.array([2 * s, -12 * s]), sh + np.array([5 * s, -1])]), ramp("#7a5a30"))
+        for sh in (sh_b, sh_f, neck + np.array([0, 20 * s]), neck + np.array([-10 * s, 22 * s]), neck + np.array([9 * s, 26 * s])):
+            c.add(poly([sh + np.array([-3 * s, -2]), sh + np.array([2 * s, -13 * s]), sh + np.array([5 * s, -1])]), ramp("#7a5a30"))
     if p.get("tendrils"):
         for i, o in enumerate((-8, -2, 5)):
             t = math.sin(stride * 3 + i) * 3
-            c.add(curve([hd + np.array([o * s, 9 * s]), hd + np.array([o * s + t, 18 * s]), hd + np.array([o * s - t, 27 * s])], 2.5 * s), R(p["tendrils"]))
-    # front arm + weapon
+            c.add(curve([hd + np.array([o * s, 9 * s]), hd + np.array([o * s + t, 18 * s]), hd + np.array([o * s - t, 28 * s])], 2.5 * s), R(p["tendrils"]))
+    # ---- front arm + weapon
     wd = p.get("weapon")
     a_ang = {"idle": -1.15, "walk": -1.0, "tele": -2.0, "hurt": -0.6}[pose]
     if p.get("wang") is not None and pose in ("idle", "walk"): a_ang = p["wang"]
     if pose == "tele" and wd in ("bow", "staff", "trident"): a_ang = {"bow": -0.05, "staff": -1.3, "trident": -1.3}[wd]
-    hand_f = sh_f + (np.array([20 * s, -34 * s]) if (pose == "tele" and wd in (None, "sword", "club", "chain", "polearm")) else
-                     np.array([22 * s, -3 * s]) if (pose == "tele" and wd == "bow") else np.array([13 * s, 18 * s - stride * 2]))
-    if pose == "hurt": hand_f = sh_f + np.array([-4 * s, 10 * s])
-    c.add(limb(sh_f, hand_f, 8 * s, 6 * s), R(p.get("sleeve", skin)))
+    reach = (np.array([20 * s, -34 * s]) if (pose == "tele" and wd in (None, "sword", "club", "chain", "polearm")) else
+             np.array([22 * s, -3 * s]) if (pose == "tele" and wd == "bow") else np.array([14 * s, 28 * s - stride * 2]))
+    if pose == "hurt": reach = np.array([-4 * s, 20 * s])
+    hand_f = sh_f + reach; elb_f = sh_f + (reach * 0.5) + np.array([5 * s, 3 * s])
+    c.add(limb(sh_f, elb_f, 9.5 * s * lw, 7.5 * s * lw), sleeve, tex="cloth" if robe else "rough"); c.add(limb(elb_f, hand_f, 7.5 * s * lw, 5.5 * s * lw), sleeve, tex="cloth" if robe else "rough")
+    if armored: c.add(limb(elb_f + (hand_f - elb_f) * 0.2, hand_f - (hand_f - elb_f) * 0.08, 8.5 * s, 7 * s), R(armor), tex="metal"); c.add(line(elb_f + (hand_f - elb_f) * 0.25, elb_f + (hand_f - elb_f) * 0.28 + np.array([0, 2]), 6 * s), R(trim), ol=False, noise=0)
     if wd: weapon(c, wd, hand_f, a_ang if wd != "chain" else 1.57, s, p.get("wcol"), pose)
-    c.add(ell(hand_f[0], hand_f[1], 4 * s, 4 * s), R(skin))
+    c.add(ell(hand_f[0], hand_f[1] + 1 * s, 3.8 * s, 4.4 * s), R(p.get("hand", skin)))
     if p.get("shield"):
-        sc = neck + np.array([20 * s, 20 * s])
-        c.add(poly([sc + np.array([-10 * s, -22 * s]), sc + np.array([12 * s, -22 * s]), sc + np.array([12 * s, 10 * s]), sc + np.array([0, 26 * s]), sc + np.array([-10 * s, 10 * s])]), R(p["shield"]))
-        c.add(ell(sc[0], sc[1] - 2 * s, 4 * s, 4 * s), R(p.get("trim", GOLD)))
-    # head and head extras
-    head(c, p["head"], hd, s * p.get("hs", 1.0), pose, p.get("hcol", cloth), p.get("eye"))
-    if p.get("halo"):
-        c.add(arcmask(hd + np.array([0, -16 * s]), 9 * s, 0, 6.28, 2.5), R(p["halo"]), emit=True, ol=False)
-    if p.get("broken_halo"):
-        c.add(arcmask(hd + np.array([0, -16 * s]), 10 * s, 0.4, 5.4, 2.5), R(p["broken_halo"]), emit=True, ol=False)
+        sc = neck + np.array([20 * s, 20 * s]); sh_c = R(p["shield"])
+        c.add(poly([sc + np.array([-11 * s, -24 * s]), sc + np.array([13 * s, -24 * s]), sc + np.array([13 * s, 8 * s]), sc + np.array([1 * s, 28 * s]), sc + np.array([-11 * s, 8 * s])]), sh_c, tex="metal")
+        c.add(poly([sc + np.array([-8 * s, -21 * s]), sc + np.array([10 * s, -21 * s]), sc + np.array([10 * s, 7 * s]), sc + np.array([1 * s, 23 * s]), sc + np.array([-8 * s, 7 * s])]), sh_c, bias=-0.1, tex="metal")
+        c.add(arcmask(sc + np.array([1 * s, -2 * s]), 5 * s, 0, 6.28, 1.6), R(trim), ol=False, noise=0); c.add(ell(sc[0] + 1 * s, sc[1] - 2 * s, 2.2 * s, 2.2 * s), R(trim))
+    # ---- head and head extras
+    head(c, p["head"], hd, s * p.get("hs", 0.85), pose, p.get("hcol", cloth), p.get("eye"))
+    if p.get("halo"):    c.add(arcmask(hd + np.array([0, -17 * s]), 9 * s, 0, 6.28, 2.2), R(p["halo"]), emit=True, ol=False)
+    if p.get("broken_halo"): c.add(arcmask(hd + np.array([0, -17 * s]), 10 * s, 0.4, 5.4, 2.2), R(p["broken_halo"]), emit=True, ol=False)
     if p.get("flame"):
         for i, dx in enumerate((-5, 0, 6)):
-            h = (12 + math.sin(stride * 3 + i * 2) * 3 + (6 if pose == "tele" else 0)) * s
+            h = (13 + math.sin(stride * 3 + i * 2) * 3 + (6 if pose == "tele" else 0)) * s
             c.add(poly([hd + np.array([(dx - 4) * s, -9 * s]), hd + np.array([dx * s + 1, -9 * s - h]), hd + np.array([(dx + 4) * s, -9 * s])]), R(p["flame"]), emit=True, ol=False)
     if p.get("orbit"):
         for i in range(3):
-            a = i * 2.1 + (1.5 if pose == "walk" else 0); q = neck + np.array([math.cos(a) * 26 * s, math.sin(a) * 18 * s + 10 * s])
+            a = i * 2.1 + (1.5 if pose == "walk" else 0); q = neck + np.array([math.cos(a) * 28 * s, math.sin(a) * 18 * s + 10 * s])
             c.add(ell(q[0], q[1], 3.5 * s, 3.5 * s), R(p["orbit"]), emit=True, ol=False)
     if p.get("spores"):
         for i in range(5): q = hd + np.array([(i * 9 - 18) * s, (-14 - (i % 3) * 7) * s]); c.add(ell(q[0], q[1], 2 * s, 2 * s), R(p["spores"]), emit=True, ol=False)
@@ -185,57 +238,67 @@ def humanoid(pose, p):
 
 # ---------------------------------------------------------------- quadruped
 def beast(pose, p):
-    s = p.get("s", 1.0); c = Canvas(); col = p["body"]
+    s = p.get("s", 1.0); c = Canvas(); col = p["body"]; lg = p.get("legs", col)
     crouch = {"idle": 0, "walk": -2, "tele": 9, "hurt": -3}[pose] * s
     ph = {"idle": 0, "walk": 1, "tele": 0, "hurt": 0}[pose]
-    by = G - 30 * s + crouch
-    body_c = np.array([CX, by]); L = 30 * s
+    by = G - 32 * s + crouch; L = 30 * s
     if p.get("flameback"):
-        for i in range(6):
-            x = CX - 22 * s + i * 8 * s; h = (13 + (i % 2) * 5 + math.sin(ph * 2 + i) * 2) * s
-            c.add(poly([(x - 4 * s, by - 8 * s), (x + 1, by - 8 * s - h), (x + 5 * s, by - 8 * s)]), R(p["flameback"]), emit=True, ol=False)
-    # tail
-    tail = [(CX - L, by), (CX - L - 12 * s, by - 6 * s + math.sin(ph) * 3), (CX - L - 22 * s, by + 4 * s - math.cos(ph) * 3)]
-    c.add(curve(tail, 5 * s), R(p.get("tail", col)))
+        for i in range(7):
+            x = CX - 24 * s + i * 8 * s; h = (14 + (i % 2) * 6 + math.sin(ph * 2 + i) * 2) * s
+            c.add(poly([(x - 4 * s, by - 9 * s), (x + 1, by - 9 * s - h), (x + 5 * s, by - 9 * s)]), R(p["flameback"]), emit=True, ol=False)
+    tail = [(CX - L, by - 2 * s), (CX - L - 12 * s, by - 9 * s + math.sin(ph) * 3), (CX - L - 24 * s, by + 2 * s - math.cos(ph) * 3), (CX - L - 30 * s, by + 10 * s)]
+    c.add(curve(tail, 6 * s), R(p.get("tail", col)), tex="rough")
     if p.get("tailtip"): c.add(ell(tail[-1][0], tail[-1][1], 4 * s, 4 * s), R(p["tailtip"]), emit=True, ol=False)
-    # legs: back pair then front pair
+    legs = []
     for i, (lx, back) in enumerate(((-18, True), (-8, True), (12, False), (22, False))):
-        sw = ph * (1 if i % 2 == 0 else -1) * 9 * s; lift = max(0, -sw) * 0.4
-        hipp = np.array([CX + lx * s, by + 4 * s]); foot = np.array([CX + lx * s + sw, G - lift]); knee = (hipp + foot) / 2 + np.array([-4 * s if back else 3 * s, 0])
-        r = R(p.get("legs", col)) if i % 2 == 0 else R(p.get("legs", col))
-        c.add(limb(hipp, knee, 8 * s, 6 * s), r); c.add(limb(knee, foot, 6 * s, 4 * s), r)
-        c.add(poly([(foot[0] - 3 * s, foot[1] - 2), (foot[0] + 7 * s, foot[1] - 1), (foot[0] + 6 * s, foot[1] + 1), (foot[0] - 3 * s, foot[1] + 1)]), R(p.get("claw", BONE)))
-    # body
-    c.add(ell(CX, by, 30 * s, 15 * s), R(col), noise=0.18)
-    if p.get("belly"): c.add(ell(CX + 2 * s, by + 8 * s, 22 * s, 7 * s), R(p["belly"]), noise=0.2)
+        sw = ph * (1 if i % 2 == 0 else -1) * 10 * s; lift = max(0, -sw) * 0.45
+        hp = np.array([CX + lx * s, by + 2 * s]); foot = np.array([CX + lx * s + sw, G - lift])
+        knee = hp + (foot - hp) * 0.45 + np.array([(-6 if back else 4) * s, 0]); hock = foot + np.array([(-3 if back else 0) * s, -10 * s])
+        legs.append((hp, knee, hock, foot, back, i))
+    for hp, knee, hock, foot, back, i in legs[:2] + legs[2:]:
+        r = R(lg)
+        c.add(limb(hp, knee, 13 * s if back else 11 * s, 8 * s), r, tex="rough")
+        c.add(limb(knee, hock, 8 * s, 5 * s), r, tex="rough"); c.add(limb(hock, foot, 5 * s, 4 * s), r)
+        c.add(poly([(foot[0] - 3 * s, foot[1] - 3), (foot[0] + 8 * s, foot[1] - 2), (foot[0] + 10 * s, foot[1] + 1), (foot[0] - 3 * s, foot[1] + 1)]), R(p.get("claw", BONE)))
+    # body + musculature
+    c.add(ell(CX, by, 31 * s, 16 * s), R(col), noise=0.1)
+    c.add(ell(CX - 17 * s, by + 1 * s, 13 * s, 14 * s), R(col), bias=0.03)                  # haunch
+    c.add(ell(CX + 17 * s, by - 1 * s, 12 * s, 14 * s), R(col), bias=0.03)                  # shoulder
+    if p.get("belly"): c.add(ell(CX + 2 * s, by + 9 * s, 22 * s, 6 * s), R(p["belly"]), tex="cloth")
+    for k in range(4): c.add(curve([(CX - 6 * s + k * 6 * s, by - 8 * s), (CX - 3 * s + k * 6 * s, by + 1 * s), (CX - 6 * s + k * 6 * s, by + 8 * s)], 1.3), R(col), ol=False, bias=-0.22, noise=0)   # ribs
     if p.get("armor"):
-        for i in range(4): c.add(poly([(CX - 24 * s + i * 13 * s, by - 13 * s), (CX - 14 * s + i * 13 * s, by - 13 * s), (CX - 12 * s + i * 13 * s, by + 5 * s), (CX - 24 * s + i * 13 * s, by + 5 * s)]), R(p["armor"]), noise=0.1)
+        for i in range(4):
+            x = CX - 24 * s + i * 13 * s
+            c.add(poly([(x, by - 15 * s), (x + 12 * s, by - 15 * s), (x + 12 * s, by + 4 * s), (x + 6 * s, by + 7 * s), (x, by + 4 * s)]), R(p["armor"]), tex="metal")
+            c.add(line((x, by - 14 * s), (x + 12 * s, by - 14 * s), 1.2), GOLD, ol=False, noise=0)
     if p.get("spikes"):
-        for i in range(5):
-            x = CX - 22 * s + i * 11 * s; c.add(poly([(x - 4 * s, by - 12 * s), (x + 1, by - 25 * s - (i % 2) * 5 * s), (x + 5 * s, by - 12 * s)]), R(p["spikes"]))
+        for i in range(6):
+            x = CX - 24 * s + i * 9.5 * s; c.add(poly([(x - 4 * s, by - 13 * s), (x + 1, by - 26 * s - (i % 2) * 6 * s), (x + 5 * s, by - 13 * s)]), R(p["spikes"]), tex="metal")
     if p.get("fins"):
-        c.add(poly([(CX - 26 * s, by - 8 * s), (CX - 12 * s, by - 30 * s), (CX + 6 * s, by - 24 * s), (CX + 16 * s, by - 10 * s)]), R(p["fins"]), noise=0.22)
+        c.add(poly([(CX - 28 * s, by - 8 * s), (CX - 16 * s, by - 30 * s), (CX - 6 * s, by - 22 * s), (CX + 4 * s, by - 32 * s), (CX + 18 * s, by - 10 * s)]), R(p["fins"]), tex="cloth")
+        for k in range(4): c.add(line((CX - 20 * s + k * 9 * s, by - 10 * s), (CX - 14 * s + k * 7 * s, by - 28 * s), 1.2), R(p["fins"]), ol=False, bias=-0.2, noise=0)
     if p.get("cracks"):
-        for i in range(3): c.add(curve([(CX - 18 * s + i * 14 * s, by - 6 * s), (CX - 12 * s + i * 14 * s, by + 2 * s), (CX - 17 * s + i * 14 * s, by + 8 * s)], 1.6), R(p["cracks"]), emit=True, ol=False)
+        for i in range(3): c.add(curve([(CX - 18 * s + i * 14 * s, by - 6 * s), (CX - 12 * s + i * 14 * s, by + 2 * s), (CX - 17 * s + i * 14 * s, by + 8 * s)], 1.4), R(p["cracks"]), emit=True, ol=False)
     if p.get("wisp"):
-        for i in range(4): c.add(ell(CX - 20 * s - i * 6 * s, by - 10 * s + math.sin(ph * 2 + i) * 5, (5 - i) * s, (4 - i * 0.6) * s), R(p["wisp"]), emit=True, ol=False, noise=0)
+        for i in range(5): c.add(ell(CX - 20 * s - i * 6 * s, by - 10 * s + math.sin(ph * 2 + i) * 5, (5 - i * 0.8) * s, (4 - i * 0.6) * s), R(p["wisp"]), emit=True, ol=False, noise=0)
     # head
-    hx = CX + 34 * s; hy = by - 8 * s + (6 * s if pose == "tele" else 0) - (4 * s if pose == "hurt" else 0)
-    c.add(limb((CX + 22 * s, by - 4 * s), (hx, hy), 14 * s, 11 * s), R(col))
-    c.add(ell(hx + 4 * s, hy, 11 * s, 9 * s), R(col))
-    jaw = 3 + (8 if pose == "tele" else 0)
-    c.add(poly([(hx + 8 * s, hy - 1 * s), (hx + 24 * s, hy + 2 * s), (hx + 22 * s, hy + (4 + jaw) * s), (hx + 6 * s, hy + (6 + jaw) * s)]), R(p.get("snout", col)))
-    c.add(poly([(hx + 9 * s, hy + 3 * s), (hx + 22 * s, hy + 3 * s), (hx + 20 * s, hy + (4 + jaw * 0.7) * s)]), ramp("#1a0a12"), ol=False)
-    for i in range(3): c.add(poly([(hx + (11 + i * 4) * s, hy + 3 * s), (hx + (12 + i * 4) * s, hy + (3 + 3 + jaw * 0.4) * s), (hx + (13 + i * 4) * s, hy + 3 * s)]), ramp("#e8e0d0"), ol=False, noise=0)
-    c.add(ell(hx + 5 * s, hy - 3 * s, 2.6 * s, 2 * s), R(p.get("eye", EMB)), emit=True, ol=False)
-    for sd, ang in ((-1, 0), (1, 0)):
-        c.add(poly([(hx - 3 * s, hy - 7 * s), (hx - 6 * s, hy - 19 * s), (hx + 3 * s, hy - 8 * s)]), R(p.get("horn", BONE)))
-    if p.get("lance"): c.add(poly([(hx + 18 * s, hy - 2 * s), (hx + 48 * s, hy - 6 * s), (hx + 20 * s, hy + 2 * s)]), R(p["lance"]))
+    hx = CX + 36 * s; hy = by - 8 * s + (7 * s if pose == "tele" else 0) - (4 * s if pose == "hurt" else 0)
+    c.add(limb((CX + 22 * s, by - 5 * s), (hx, hy), 15 * s, 12 * s), R(col), tex="rough")
+    c.add(ell(hx + 4 * s, hy, 11.5 * s, 9.5 * s), R(col))
+    c.add(poly([(hx - 1 * s, hy - 7 * s), (hx - 4 * s, hy - 18 * s), (hx + 4 * s, hy - 8 * s)]), R(col)); c.add(poly([(hx + 3 * s, hy - 8 * s), (hx + 2 * s, hy - 19 * s), (hx + 9 * s, hy - 8 * s)]), R(col))   # ears
+    jaw = 3 + (9 if pose == "tele" else 0)
+    c.add(poly([(hx + 8 * s, hy - 2 * s), (hx + 25 * s, hy + 1 * s), (hx + 23 * s, hy + (4 + jaw) * s), (hx + 6 * s, hy + (6 + jaw) * s)]), R(p.get("snout", col)), tex="rough")
+    c.add(poly([(hx + 9 * s, hy + 3 * s), (hx + 23 * s, hy + 3 * s), (hx + 21 * s, hy + (4 + jaw * 0.75) * s), (hx + 8 * s, hy + (5 + jaw * 0.6) * s)]), ramp("#2a0a14"), ol=False)
+    for i in range(4): c.add(poly([(hx + (10 + i * 3.5) * s, hy + 3 * s), (hx + (11.5 + i * 3.5) * s, hy + (3 + 3.5 + jaw * 0.4) * s), (hx + (13 + i * 3.5) * s, hy + 3 * s)]), ramp("#eee6d6"), ol=False, noise=0)
+    c.add(poly([(hx + 1 * s, hy - 5 * s), (hx + 11 * s, hy - 6 * s), (hx + 9 * s, hy - 3 * s)]), R(col), bias=-0.25, ol=False)   # brow
+    c.add(ell(hx + 6 * s, hy - 3 * s, 2.6 * s, 1.9 * s), R(p.get("eye", EMB)), emit=True, ol=False)
+    c.add(poly([(hx - 3 * s, hy - 7 * s), (hx - 7 * s, hy - 21 * s), (hx + 3 * s, hy - 8 * s)]), R(p.get("horn", BONE)), tex="metal")
+    if p.get("lance"): c.add(poly([(hx + 20 * s, hy - 3 * s), (hx + 52 * s, hy - 7 * s), (hx + 22 * s, hy + 1 * s)]), R(p["lance"]), tex="metal")
     if p.get("lure"):
-        c.add(curve([(hx, hy - 8 * s), (hx + 8 * s, hy - 28 * s), (hx + 20 * s, hy - 24 * s)], 1.8), DARK)
-        c.add(ell(hx + 20 * s, hy - 24 * s, 4 * s, 4 * s), R(p["lure"]), emit=True, ol=False)
+        c.add(curve([(hx, hy - 8 * s), (hx + 8 * s, hy - 30 * s), (hx + 22 * s, hy - 26 * s)], 1.8), DARK)
+        c.add(ell(hx + 22 * s, hy - 26 * s, 4 * s, 4 * s), R(p["lure"]), emit=True, ol=False)
     if p.get("mane"):
-        for i in range(4): c.add(poly([(hx - 8 * s, hy - 4 * s + i * 4 * s), (hx - 20 * s - math.sin(ph * 2 + i) * 4, hy - 8 * s + i * 5 * s), (hx - 8 * s, hy + 3 * s + i * 4 * s)]), R(p["mane"]), emit=True, ol=False)
+        for i in range(5): c.add(poly([(hx - 8 * s, hy - 5 * s + i * 4 * s), (hx - 22 * s - math.sin(ph * 2 + i) * 4, hy - 9 * s + i * 5 * s), (hx - 8 * s, hy + 3 * s + i * 4 * s)]), R(p["mane"]), emit=True, ol=False)
     return c
 
 # ---------------------------------------------------------------- wisp (floating spirit)
@@ -291,7 +354,7 @@ def bake():
         frames = [fn(pose, params).render() for pose in POSES]
         boxes = [np.array(f)[..., 3] > 0 for f in frames]
         un = np.any(boxes, axis=0); ys, xs = np.where(un)
-        box = (max(xs.min() - 2, 0), max(ys.min() - 2, 0), min(xs.max() + 3, W), G + 3)
+        box = (max(xs.min() - 4, 0), max(ys.min() - 4, 0), min(xs.max() + 5, W * K), (G + 3) * K)
         for i, f in enumerate(frames):
             f.crop(box).save(os.path.join(OUT, f"{eid}_{i}.png"))
     print("baked", len(ENEMIES))
@@ -300,7 +363,7 @@ if __name__ == "__main__":
     bake()
     from PIL import Image
     ids = list(ENEMIES); rev = os.path.join(os.path.dirname(__file__), "_review"); os.makedirs(rev, exist_ok=True)
-    sheet = Image.new("RGBA", (5 * 170, 4 * 160), (40, 34, 40, 255))
+    sheet = Image.new("RGBA", (5 * 330, 4 * 300), (40, 34, 40, 255))
     for i, e in enumerate(ids):
-        im = Image.open(os.path.join(OUT, f"{e}_{1 if i % 2 else 0}.png")); sheet.paste(im, ((i % 5) * 170 + 8, (i // 5) * 160 + 150 - im.height), im)
+        im = Image.open(os.path.join(OUT, f"{e}_{1 if i % 2 else 0}.png")); sheet.paste(im, ((i % 5) * 330 + 8, (i // 5) * 300 + 290 - im.height), im)
     sheet.save(os.path.join(rev, "enemies_sheet.png"))
