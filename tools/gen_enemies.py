@@ -275,13 +275,18 @@ def beast(pose, p):
         legs.append((hp, knee, hock, foot, back, i))
     for hp, knee, hock, foot, back, i in legs[:2] + legs[2:]:
         r = R(lg)
-        c.add(limb(hp, knee, 13 * s if back else 11 * s, 8 * s), r, tex="rough")
-        c.add(limb(knee, hock, 8 * s, 5 * s), r, tex="rough"); c.add(limb(hock, foot, 5 * s, 4 * s), r)
-        c.add(poly([(foot[0] - 3 * s, foot[1] - 3), (foot[0] + 8 * s, foot[1] - 2), (foot[0] + 10 * s, foot[1] + 1), (foot[0] - 3 * s, foot[1] + 1)]), R(p.get("claw", BONE)))
+        c.add(muscle(hp, knee, 15 * s if back else 12 * s, 8 * s, 1.25, 0.35), r, tex="rough")
+        c.add(muscle(knee, hock, 8 * s, 5 * s, 1.3, 0.3), r, tex="rough"); c.add(limb(hock, foot, 5 * s, 4 * s), r)
+        c.add(ell(foot[0] + 2 * s, foot[1] - 2 * s, 5.5 * s, 3 * s), r)                                   # paw
+        for t in range(3): c.add(poly([(foot[0] + (3 + t * 3) * s, foot[1] - 1), (foot[0] + (6 + t * 3) * s, foot[1] + 1), (foot[0] + (3 + t * 3) * s, foot[1] + 1)]), R(p.get("claw", BONE)), ol=False, noise=0)   # claws
     # body + musculature
     c.add(ell(CX, by, 31 * s, 16 * s), R(col), noise=0.1)
     c.add(ell(CX - 17 * s, by + 1 * s, 13 * s, 14 * s), R(col), bias=0.03)                  # haunch
     c.add(ell(CX + 17 * s, by - 1 * s, 12 * s, 14 * s), R(col), bias=0.03)                  # shoulder
+    if not p.get("armor"):   # jagged fur ridge along the spine
+        for i in range(11):
+            x = CX - 30 * s + i * 5.6 * s; top = by - (15.5 - abs(i - 5) * 0.5) * s
+            c.add(poly([(x - 3 * s, top + 3 * s), (x + 1.5 * s - (3 if i % 2 else 0) * s, top - (6 + (i % 3) * 2.5) * s), (x + 4 * s, top + 3 * s)]), R(col), bias=-0.1, tex="cloth")
     if p.get("belly"): c.add(ell(CX + 2 * s, by + 9 * s, 22 * s, 6 * s), R(p["belly"]), tex="cloth")
     for k in range(4): c.add(curve([(CX - 6 * s + k * 6 * s, by - 8 * s), (CX - 3 * s + k * 6 * s, by + 1 * s), (CX - 6 * s + k * 6 * s, by + 8 * s)], 1.3), R(col), ol=False, bias=-0.22, noise=0)   # ribs
     if p.get("armor"):
@@ -309,7 +314,10 @@ def beast(pose, p):
     c.add(poly([(hx + 9 * s, hy + 3 * s), (hx + 23 * s, hy + 3 * s), (hx + 21 * s, hy + (4 + jaw * 0.75) * s), (hx + 8 * s, hy + (5 + jaw * 0.6) * s)]), ramp("#2a0a14"), ol=False)
     for i in range(4): c.add(poly([(hx + (10 + i * 3.5) * s, hy + 3 * s), (hx + (11.5 + i * 3.5) * s, hy + (3 + 3.5 + jaw * 0.4) * s), (hx + (13 + i * 3.5) * s, hy + 3 * s)]), ramp("#eee6d6"), ol=False, noise=0)
     c.add(poly([(hx + 1 * s, hy - 5 * s), (hx + 11 * s, hy - 6 * s), (hx + 9 * s, hy - 3 * s)]), R(col), bias=-0.25, ol=False)   # brow
-    c.add(ell(hx + 6 * s, hy - 3 * s, 2.6 * s, 1.9 * s), R(p.get("eye", EMB)), emit=True, ol=False)
+    c.add(ell(hx + 24 * s, hy + 1 * s, 2.6 * s, 2.2 * s), ramp("#0a0608"), ol=False)                      # nose
+    c.add(poly([(hx + 4 * s, hy + 1 * s), (hx + 14 * s, hy + 3 * s), (hx + 8 * s, hy + 8 * s)]), R(col), bias=0.05, ol=False)   # cheek
+    for sd in (0, 1): c.add(poly([(hx + (14 + sd * 7) * s, hy + 3 * s), (hx + (15.5 + sd * 7) * s, hy + (9 + jaw * 0.5) * s), (hx + (17 + sd * 7) * s, hy + 3 * s)]), ramp("#f4eedd"), ol=False, noise=0)   # fangs
+    c.add(ell(hx + 6 * s, hy - 3 * s, 3 * s, 2.1 * s), R(p.get("eye", EMB)), emit=True, ol=False)
     c.add(poly([(hx - 3 * s, hy - 7 * s), (hx - 7 * s, hy - 21 * s), (hx + 3 * s, hy - 8 * s)]), R(p.get("horn", BONE)), tex="metal")
     if p.get("lance"): c.add(poly([(hx + 20 * s, hy - 3 * s), (hx + 52 * s, hy - 7 * s), (hx + 22 * s, hy + 1 * s)]), R(p["lance"]), tex="metal")
     if p.get("lure"):
