@@ -63,6 +63,13 @@ func _init() -> void:
 	check(bs.is_behind(Vector2(-60, 0)) and bs.is_behind(Vector2(-40, 30)), "backstab: attacker behind counts")
 	check(not bs.is_behind(Vector2(60, 0)) and not bs.is_behind(Vector2(0, 60)), "backstab: front and side do not count")
 	bs.free()
+	# --- periodic floor strikes defined and sane for every floor
+	var strikes_ok := true
+	for fi in 5:
+		var sk: Dictionary = FloorsData.get_floor(fi).get("strike", {})
+		if sk.is_empty() or (sk.delay as float) < 0.8 or (sk.radius as float) < 30.0 or (sk.interval as float) < 4.0 or (sk.dmg as float) <= 0.0:
+			strikes_ok = false
+	check(strikes_ok, "every floor has a fair (telegraphed >= 0.8s) periodic strike hazard")
 	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
 	p.weapons.anim = 0.0
 	p.velocity = Vector2(-200, 0)

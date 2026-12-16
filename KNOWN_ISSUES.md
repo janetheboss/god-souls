@@ -2,7 +2,7 @@
 - Player, weapon attacks and room props now use sprites cut from the supplied boards (see ASSET_MANIFEST.md). Enemies and bosses are hand-coded animated vector creatures (scripts/enemies/creature_art.gd), NOT painterly sprites like the supplied boards; NPCs are recolored hero sprites; floor tiles are still flat. Attack sprites only flip left/right (they do not rotate to aim up/down). Audio is fully procedural (scripts/core/audio.gd: 19 synthesized effects + a looping drone), not recorded sound.
 - Weapon "forms" (8/weapon) are names + tier tint driven by weapon upgrades taken; no unique models. Sword/spear/hammer/bow/daggers form names are placeholders (only gun/claws/whip names come from the boards).
 - Boss differences are pattern mix, stats and colors, not unique animations/mechanics.
-- Floor hazards are static rects (no periodic vents/lightning). Projectiles are now stopped by obstacles.
+- Floor hazards: static damage/slow rects plus per-floor periodic telegraphed strikes (Magma vents, Tidal geysers, Thorn eruptions, Lightning strikes, Void rifts; FloorsData "strike"), player-only damage, not in boss rooms. Projectiles are now stopped by obstacles.
 - Floor 2-5 props are simple shapes; fog/lighting is a tint + particles only.
 - Balance is untuned; gamepad mapped but untested on hardware (left stick move, right stick aim, RT/RB attack, LT/LB special, A dash, X interact); settings only has volume and pixel filter.
 - Only part of the art boards was inspected visually (Floor_1 terrain board and one weapon overview).

@@ -25,6 +25,7 @@ var decals: Array = []   # floor litter: {tex, pos, s}
 var cracks: Array = []
 var _t: float = 0.0
 var _spawned: bool = false
+var _strike_t: float = 4.0   ## countdown to the next periodic floor strike (vents / geysers / lightning ...)
 var _exit_fired: bool = false
 var _hz_tick: float = 0.0
 var _rng := RandomNumberGenerator.new()
@@ -217,10 +218,29 @@ func _physics_process(delta: float) -> void:
 	elif state == "fight" and _spawned and enemies.is_empty():
 		_finish()
 	_hazards(delta)
+	_strikes(delta)
 	if exit_open and not _exit_fired and player.global_position.distance_to(EXIT) < 46.0:
 		_exit_fired = true
 		exit_entered.emit()
 	queue_redraw()
+
+## Periodic telegraphed floor strikes, themed per floor (FloorsData 'strike'). Only while a non-boss fight is live;
+## `aim` is the share of strikes dropped on/near the player so standing still is punished.
+func _strikes(delta: float) -> void:
+	if state != "fight" or not _spawned or type == "boss" or enemies.is_empty() or not fd.has("strike"):
+		return
+	_strike_t -= delta
+	if _strike_t > 0.0:
+		return
+	var st: Dictionary = fd.strike
+	_strike_t = (st.interval as float) * randf_range(0.85, 1.15)
+	for i in st.count as int:
+		var pos := Vector2(randf_range(bounds.position.x + 80.0, bounds.end.x - 80.0), randf_range(bounds.position.y + 100.0, bounds.end.y - 60.0))
+		if randf() < (st.aim as float):
+			pos = player.global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0))
+		pos = pos.clamp(bounds.position + Vector2(40, 90), bounds.end - Vector2(40, 40))
+		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, (fd.hazard as Dictionary).color as Color)
+	Sfx.play("hazard")
 
 func _finish() -> void:
 	state = "cleared"
@@ -304,6 +324,8 @@ func _draw() -> void:
 	if exit_open:
 		draw_circle(EXIT + Vector2(0, 6), 34.0 + 3.0 * sin(_t * 4.0), Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.28))
 	var lbl := "%s - %s" % [fd.name, type.capitalize()]
+	if fd.has("strike") and type != "boss":
+		lbl += "  |  Hazard: %s" % (fd.strike as Dictionary).name
 	draw_string_outline(ThemeDB.fallback_font, Vector2(60, 676), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
 	draw_string(ThemeDB.fallback_font, Vector2(60, 676), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.8, 0.5, 0.75))
 
