@@ -4,6 +4,7 @@ extends StaticBody2D
 
 var health: Health
 var total_damage: float = 0.0
+var hit_radius: float = 18.0
 var _flash: float = 0.0
 
 func _ready() -> void:

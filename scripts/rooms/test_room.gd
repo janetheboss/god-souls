@@ -17,9 +17,10 @@ func _ready() -> void:
 		var d := TrainingDummy.new()
 		d.position = p
 		add_child(d)
+	player.equip("sword")
 	var cam := Camera2D.new()
-	cam.position_smoothing_enabled = true
-	player.add_child(cam)
+	cam.position = SIZE / 2
+	add_child(cam)
 	hud = Hud.new()
 	add_child(hud)
 	hud.bind(player)

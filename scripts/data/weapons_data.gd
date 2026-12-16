@@ -1,0 +1,54 @@
+class_name WeaponsData
+extends RefCounted
+## All weapon tuning lives here (data, not logic). Kinds: arc, thrust, slam, projectile.
+## forms[0..7]: Common x2, Rare x2, Epic x2, Legendary x2. Gun/Claws/Whip names come from the
+## reference boards; the other families use PLACEHOLDER form names (see ASSET_MANIFEST.md).
+
+const ORDER: Array[String] = ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws", "whip"]
+const TIER_COLORS: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.3, 0.6, 1.0), Color(0.7, 0.3, 1.0), Color(1.0, 0.75, 0.2)]
+
+const WEAPONS: Dictionary = {
+	"sword": {"name": "Oathbreaker", "family": "Sword", "blurb": "Balanced blade. 3-hit combo, spin special.",
+		"kind": "arc", "damage": 22.0, "cooldown": 0.32, "range": 95.0, "arc": 110.0, "windup": 0.06, "combo": [1.0, 1.0, 1.6], "color": Color(0.9, 0.9, 1.0), "unlock": 0,
+		"special": {"type": "spin", "mult": 1.5, "cooldown": 1.4, "range": 115.0, "charge": 0.0},
+		"dash": {"mult": 1.5, "lunge": 80.0},
+		"forms": ["Oathbreaker", "Ironbrand", "Frostbrand", "Sunblade", "Bloodedge", "Voidcleaver", "Dawnrender", "Apex Oath"]},
+	"spear": {"name": "Fatepiercer", "family": "Spear", "blurb": "Long thrusts. Hold special for a piercing charge.",
+		"kind": "thrust", "damage": 20.0, "cooldown": 0.38, "range": 150.0, "width": 34.0, "windup": 0.08, "combo": [1.0, 1.0, 1.4], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
+		"special": {"type": "charge_thrust", "mult": 2.6, "cooldown": 1.2, "range": 260.0, "charge": 0.7},
+		"dash": {"mult": 1.4, "lunge": 130.0},
+		"forms": ["Fatepiercer", "Ashpoint", "Tidespear", "Thornlance", "Stormreach", "Voidpike", "Sunlance", "Apex Fate"]},
+	"hammer": {"name": "Worldender", "family": "Hammer", "blurb": "Slow, heavy slams. Special: ground shockwave.",
+		"kind": "slam", "damage": 46.0, "cooldown": 0.85, "range": 85.0, "offset": 75.0, "windup": 0.25, "combo": [1.0], "color": Color(1.0, 0.7, 0.4), "unlock": 150,
+		"special": {"type": "shockwave", "mult": 0.9, "cooldown": 2.6, "radius": 260.0, "charge": 0.0, "knockback": 420.0},
+		"dash": {"mult": 1.3, "lunge": 90.0},
+		"forms": ["Worldender", "Ironfall", "Glacial Maul", "Sunforge", "Bloodmaul", "Voidhammer", "Titan's Wrath", "Apex Quake"]},
+	"bow": {"name": "Starpiercer", "family": "Bow", "blurb": "Precision arrows. Hold special to charge a piercing shot.",
+		"kind": "projectile", "damage": 18.0, "cooldown": 0.5, "speed": 820.0, "pierce": 0, "count": 1, "spread": 0.0, "windup": 0.0, "color": Color(0.7, 0.9, 1.0), "unlock": 0,
+		"special": {"type": "charge_shot", "mult": 3.2, "cooldown": 0.8, "speed": 1150.0, "pierce": 3, "charge": 0.9},
+		"dash": {"mult": 1.0, "lunge": 0.0, "extra_count": 2},
+		"forms": ["Starpiercer", "Yew Vow", "Frostbow", "Sunstring", "Bloodbow", "Voidbow", "Skyfall", "Apex Star"]},
+	"gun": {"name": "Godslayer", "family": "Gun", "blurb": "Rapid fire, 24-round magazine, reload with Q. Special: shotgun burst.",
+		"kind": "projectile", "damage": 7.0, "cooldown": 0.09, "speed": 1100.0, "pierce": 0, "count": 1, "spread": 4.0, "windup": 0.0, "recoil": 14.0, "mag": 24, "reload": 1.3, "color": Color(1.0, 0.85, 0.4), "unlock": 300,
+		"special": {"type": "shotgun", "mult": 0.9, "cooldown": 1.0, "count": 6, "spread": 22.0, "ammo": 6, "charge": 0.0},
+		"dash": {"mult": 1.0, "lunge": 0.0, "reload": true},
+		"forms": ["Godslayer", "Iron Vow", "Deadeye", "Sunforged", "Bloodletter", "Voidrepeater", "Executioner's Verdict", "Worldbreaker"]},
+	"daggers": {"name": "Soulreapers", "family": "Daggers", "blurb": "Fast short slashes. Dash attacks hit very hard. Special: flurry.",
+		"kind": "arc", "damage": 9.0, "cooldown": 0.17, "range": 62.0, "arc": 95.0, "windup": 0.03, "combo": [1.0, 1.0, 1.0, 1.8], "color": Color(0.7, 1.0, 0.8), "unlock": 200,
+		"special": {"type": "flurry", "mult": 0.8, "cooldown": 1.5, "hits": 4, "range": 75.0, "charge": 0.0},
+		"dash": {"mult": 2.2, "lunge": 150.0},
+		"forms": ["Soulreapers", "Night Fangs", "Frostbites", "Sunshards", "Bloodthorns", "Voidslicers", "Reaper's Kiss", "Apex Reap"]},
+	"claws": {"name": "Wildshaper", "family": "Elemental Claws", "blurb": "Rapid combo with elemental trails. Special: lunge that burns.",
+		"kind": "arc", "damage": 11.0, "cooldown": 0.2, "range": 72.0, "arc": 120.0, "windup": 0.04, "combo": [1.0, 1.0, 1.5], "color": Color(1.0, 0.6, 0.3), "unlock": 250,
+		"special": {"type": "lunge", "mult": 2.0, "cooldown": 1.4, "lunge": 200.0, "range": 85.0, "charge": 0.0, "burn": 4.0},
+		"dash": {"mult": 1.4, "lunge": 110.0},
+		"forms": ["Wildshaper", "Beastfang", "Stormclaw", "Infernclaw", "Bloodwing", "Shadowclaw", "Dragonfang", "Apex Talon"]},
+	"whip": {"name": "Living Chain", "family": "Chain Whip", "blurb": "Long sweeping lashes. Special: pull enemies in.",
+		"kind": "arc", "damage": 16.0, "cooldown": 0.45, "range": 210.0, "arc": 130.0, "windup": 0.1, "combo": [1.0, 1.0], "color": Color(0.8, 0.8, 0.9), "unlock": 350,
+		"special": {"type": "pull", "mult": 0.7, "cooldown": 2.0, "range": 320.0, "arc": 44.0, "stop": 70.0, "charge": 0.0},
+		"dash": {"mult": 1.3, "lunge": 0.0},
+		"forms": ["Chainbinder", "Soultether", "Skyreach", "Sunspiral", "Bloodchain", "Voidwhip", "Dragon's Grasp", "Etherbound"]},
+}
+
+static func get_def(id: String) -> Dictionary:
+	return WEAPONS.get(id, {}) as Dictionary

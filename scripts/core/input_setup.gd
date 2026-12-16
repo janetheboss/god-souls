@@ -11,6 +11,9 @@ static func ensure() -> void:
 	_key("dash", KEY_SPACE); _key("dash", KEY_SHIFT)
 	_key("pause", KEY_ESCAPE)
 	_key("restart", KEY_R)
+	_key("reload", KEY_Q)
+	_key("interact", KEY_E)
+	_key("debug", KEY_F1)
 	_mouse("attack", MOUSE_BUTTON_LEFT)
 	_mouse("special", MOUSE_BUTTON_RIGHT)
 

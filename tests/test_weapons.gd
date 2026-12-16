@@ -1,0 +1,141 @@
+extends SceneTree
+## godot --headless --path . --script res://tests/test_weapons.gd
+
+var fails := 0
+func check(ok: bool, name: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + name)
+	if not ok: fails += 1
+
+func _init() -> void:
+	SaveService.path = "user://test_save.json"
+	var room: TestRoom = load("res://scenes/test_room.tscn").instantiate()
+	root.add_child(room)
+	await process_frame
+	await physics_frame
+	var p := room.player
+	# --- player basics
+	check(p.health.current == 100.0, "player spawns with full health")
+	check(p.health.take_damage(10.0) and not p.health.take_damage(10.0), "damage + hit i-frames")
+	p.health.reset()
+	check(p.try_dash(Vector2.RIGHT) and not p.health.take_damage(10.0), "dash grants invulnerability")
+	check(not p.try_dash(Vector2.RIGHT), "dash on cooldown")
+	for i in 30: await physics_frame
+	check(not p.is_dashing() and not p.health.invulnerable, "dash ends, i-frames clear")
+	# --- every weapon: primary and special deal damage to a dummy in front
+	var dummy: TrainingDummy = null
+	for n in room.get_children():
+		if n is TrainingDummy: dummy = n; break
+	for id in WeaponsData.ORDER:
+		p.equip(id)
+		p.global_position = dummy.global_position - Vector2(70, 0)
+		p.facing = Vector2.RIGHT
+		p.dash_since = 99.0
+		var before := dummy.total_damage
+		p.weapons.press_primary(Vector2.RIGHT)
+		for i in 40: await physics_frame
+		check(dummy.total_damage > before, "%s primary damages dummy" % id)
+		for i in 60: await physics_frame
+		before = dummy.total_damage
+		p.global_position = dummy.global_position - Vector2(70, 0)
+		p.weapons.press_special(Vector2.RIGHT)
+		if p.weapons.charging:
+			for i in 60: await physics_frame
+			p.facing = Vector2.RIGHT
+			p.weapons.release_special()
+		for i in 40: await physics_frame
+		check(dummy.total_damage > before, "%s special damages dummy" % id)
+		for i in 60: await physics_frame
+	# --- weapon misses behind
+	p.equip("sword")
+	p.global_position = dummy.global_position + Vector2(60, 0)
+	var b := dummy.total_damage
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 20: await physics_frame
+	check(dummy.total_damage == b, "sword does not hit target behind")
+	# --- dash attack bonus (daggers)
+	p.equip("daggers")
+	p.global_position = dummy.global_position - Vector2(50, 0)
+	p.dash_since = 99.0
+	var d0 := dummy.total_damage
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 10: await physics_frame
+	var normal := dummy.total_damage - d0
+	for i in 30: await physics_frame
+	p.dash_since = 0.0
+	p.global_position = dummy.global_position - Vector2(50, 0)
+	d0 = dummy.total_damage
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 10: await physics_frame
+	check(dummy.total_damage - d0 > normal * 1.5, "dagger dash attack hits harder")
+	# --- gun ammo / reload
+	p.equip("gun")
+	p.dash_since = 99.0
+	for i in 24:
+		p.weapons._cd = 0.0
+		p.weapons.press_primary(Vector2.RIGHT)
+	check(p.weapons.ammo == 0, "gun spends magazine")
+	p.weapons._cd = 0.0
+	check(not p.weapons.press_primary(Vector2.RIGHT) and p.weapons.reload_left > 0.0, "empty gun starts reload")
+	for i in 100: await physics_frame
+	check(p.weapons.ammo == 24, "gun reload refills magazine")
+	# --- upgrades
+	var rs := RunState.new()
+	rs.weapon_id = "sword"
+	p.equip("sword")
+	var base_hp := p.health.max_health
+	check(rs.apply_upgrade("u_hardy", p) and p.health.max_health > base_hp, "universal upgrade applies (max health)")
+	check(not rs.apply_upgrade("bow_twin", p), "wrong-weapon upgrade refused")
+	for i in 20: rs.apply_upgrade("u_edge", p)
+	check(rs.owned["u_edge"] == 5, "stack cap enforced (common = 5)")
+	var m := Modifiers.new()
+	for i in 100: m.add("attack_speed", 0.15)
+	check(m.total("attack_speed") == 1.0, "stat cap enforced")
+	var w := RewardRoller.normalized_weights()
+	check(absf((w.values() as Array).reduce(func(a, c): return a + c) - 1.0) < 0.0001 and absf(w["common"] - 0.5) < 0.0001, "rarity weights normalize (50/25/15/10)")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var bad := 0
+	var counts := {"common": 0, "rare": 0, "epic": 0, "legendary": 0}
+	for i in 4000: counts[RewardRoller.roll_rarity(rng)] += 1
+	check(absf(counts.common / 4000.0 - 0.5) < 0.04 and absf(counts.legendary / 4000.0 - 0.1) < 0.03, "rarity roll distribution matches weights")
+	for wid in WeaponsData.ORDER:
+		for i in 50:
+			for id in RewardRoller.roll(wid, {}, rng, 3):
+				var uw: String = UpgradesData.get_def(id).weapon
+				if uw != "" and uw != wid: bad += 1
+		var n := 0
+		for id in UpgradesData.all():
+			if UpgradesData.get_def(id).weapon == wid: n += 1
+		check(n >= 2, "%s has >=2 weapon upgrades" % wid)
+	check(bad == 0, "rewards never offer incompatible upgrades")
+	var dead := 0
+	for id in UpgradesData.all():
+		var d: Dictionary = UpgradesData.get_def(id)
+		if d.weapon != "":
+			var ok := false
+			for k in d.mods:
+				if (UpgradesData.WEAPON_STATS[d.weapon] as Array).has(k): ok = true
+			if not ok: dead += 1
+		if (d.mods as Dictionary).is_empty(): dead += 1
+	check(dead == 0, "every upgrade changes a stat its weapon honors")
+	check(RewardRoller.roll("sword", {}, rng, 3, "epic").all(func(id): return ["epic", "legendary"].has(UpgradesData.get_def(id).rarity)), "min_rarity respected")
+	# --- save
+	var s := SaveService.defaults()
+	s.shards = 77
+	(s.unlocked as Array).append("gun")
+	SaveService.save_data(s)
+	var l := SaveService.load_data()
+	check(l.shards == 77 and (l.unlocked as Array).has("gun"), "save round-trips")
+	var v := SaveService.validate({"shards": -5, "unlocked": ["bogus", "hammer"], "selected_weapon": "gun", "perm": {"might": 99, "x": 1}})
+	check(v.shards == 0 and (v.unlocked as Array).has("hammer") and not (v.unlocked as Array).has("bogus") and v.selected_weapon == "sword" and v.perm.might == 5 and not v.perm.has("x"), "save validation sanitizes")
+	check(SaveService.validate("garbage").shards == 0 and SaveService.validate({"version": 99}).shards == 0, "invalid/newer save falls back to defaults")
+	SaveService.reset()
+	# --- death
+	var died := [false]
+	p.health.died.connect(func() -> void: died[0] = true)
+	p.health.reset()
+	for i in 60: await physics_frame
+	p.health.take_damage(500.0)
+	check(died[0] and p.health.is_dead(), "player dies at 0 health")
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)

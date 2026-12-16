@@ -11,6 +11,7 @@ signal died
 
 var current: float
 var invulnerable: bool = false  ## set externally (e.g. dash)
+var god: bool = false  ## debug
 var _iframes: float = 0.0
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func is_dead() -> bool:
 
 ## Returns true if damage was applied.
 func take_damage(amount: float) -> bool:
-	if is_dead() or invulnerable or _iframes > 0.0 or amount <= 0.0:
+	if is_dead() or invulnerable or god or _iframes > 0.0 or amount <= 0.0:
 		return false
 	current = maxf(current - amount, 0.0)
 	_iframes = hit_invuln_time
@@ -39,3 +40,16 @@ func reset() -> void:
 
 func _process(delta: float) -> void:
 	_iframes = maxf(_iframes - delta, 0.0)
+
+func heal(amount: float) -> void:
+	if is_dead():
+		return
+	current = minf(current + amount, max_health)
+	changed.emit(current, max_health)
+
+## Change max health, raising current by the same delta (used by upgrades).
+func set_max(new_max: float) -> void:
+	var delta := new_max - max_health
+	max_health = new_max
+	current = clampf(current + maxf(delta, 0.0), 0.0, max_health)
+	changed.emit(current, max_health)

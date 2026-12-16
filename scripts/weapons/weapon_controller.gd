@@ -1,0 +1,257 @@
+class_name WeaponController
+extends Node
+## Runs weapon attack logic from WeaponsData. Appearance/VFX are separate (Fx); form only tints.
+## Damage timing: attacks resolve after def.windup via a small action queue.
+
+signal hit_landed(target: Node2D, amount: float, crit: bool)
+
+const DASH_WINDOW := 0.3
+
+var player: Player
+var weapon_id: String = ""
+var def: Dictionary = {}
+var form_index: int = 0
+var ammo: int = 0
+var reload_left: float = 0.0
+var charging: bool = false
+var charge: float = 0.0
+var total_hits: int = 0
+var rng := RandomNumberGenerator.new()
+var _cd: float = 0.0
+var _special_cd: float = 0.0
+var _combo: int = 0
+var _combo_t: float = 0.0
+var _queue: Array = []
+
+func equip(id: String) -> void:
+	weapon_id = id
+	def = WeaponsData.get_def(id)
+	ammo = def.get("mag", 0) as int
+	reload_left = 0.0
+	charging = false
+	_cd = 0.0
+	_special_cd = 0.0
+	_combo = 0
+
+func tier_color() -> Color:
+	return WeaponsData.TIER_COLORS[clampi(form_index / 2, 0, 3)]
+
+func form_name() -> String:
+	return (def.get("forms", [""]) as Array)[clampi(form_index, 0, 7)] as String
+
+# --- derived stats -------------------------------------------------------------
+func _m(stat: String) -> float: return player.mods.total(stat)
+func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage"))
+func _reach(base: float) -> float: return base * (1.0 + _m("range"))
+func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed"))
+func _special_cooldown(base: float) -> float: return base * (1.0 - _m("special_cd"))
+
+func can_act() -> bool:
+	return player != null and not player.health.is_dead() and not def.is_empty()
+
+# --- input entry points --------------------------------------------------------
+func press_primary(dir: Vector2) -> bool:
+	if not can_act() or _cd > 0.0 or charging or reload_left > 0.0:
+		return false
+	var kind: String = def.kind
+	var d := dir.normalized() if dir != Vector2.ZERO else player.facing
+	player.facing = d
+	var dash := player.dash_since < DASH_WINDOW
+	var dash_def: Dictionary = def.dash
+	var mult := 1.0
+	if dash:
+		mult = dash_def.get("mult", 1.0) as float
+		var lunge: float = dash_def.get("lunge", 0.0) as float
+		if lunge > 0.0:
+			player.lunge(d, lunge)
+		if dash_def.get("reload", false) as bool and def.has("mag"):
+			ammo = def.mag
+	_cd = _basic_cd()
+	if _combo_t <= 0.0:
+		_combo = 0
+	var combo: Array = def.get("combo", [1.0]) as Array
+	var cm: float = combo[_combo % combo.size()] as float
+	_combo = (_combo + 1) % combo.size()
+	_combo_t = 0.8
+	Sfx.play("attack_" + weapon_id)
+	match kind:
+		"arc":
+			_later(def.windup, func() -> void: _arc(player.global_position, d, _reach(def.range), def.arc, _dmg() * mult * cm, _combo_color()))
+		"thrust":
+			_later(def.windup, func() -> void: _line(d, _reach(def.range), def.width, _dmg() * mult * cm))
+		"slam":
+			_later(def.windup, func() -> void: _circle(player.global_position + d * _reach(def.offset), _reach(def.range), _dmg() * mult, 120.0))
+		"projectile":
+			if def.has("mag"):
+				if ammo <= 0:
+					start_reload()
+					return false
+				ammo -= 1
+			var n: int = 1 + int(_m("proj_count")) + (dash_def.get("extra_count", 0) as int if dash else 0)
+			_fire(d, n, def.spread, def.speed, _dmg() * mult, def.pierce as int + int(_m("pierce")), _spread_for(n))
+			var rec: float = def.get("recoil", 0.0) as float
+			if rec > 0.0:
+				player.lunge(-d, rec)
+	return true
+
+func press_special(dir: Vector2) -> bool:
+	if not can_act() or _special_cd > 0.0 or charging or reload_left > 0.0:
+		return false
+	var sp: Dictionary = def.special
+	player.facing = dir.normalized() if dir != Vector2.ZERO else player.facing
+	if (sp.charge as float) > 0.0:
+		charging = true
+		charge = 0.0
+		return true
+	_fire_special(1.0)
+	return true
+
+func release_special() -> void:
+	if not charging:
+		return
+	charging = false
+	var r := clampf(charge / (def.special.charge as float), 0.0, 1.0)
+	charge = 0.0
+	_fire_special(0.35 + 0.65 * r)
+
+func start_reload() -> void:
+	if def.has("mag") and reload_left <= 0.0 and ammo < (def.mag as int):
+		reload_left = def.reload as float
+		Sfx.play("reload")
+
+# --- special attacks -----------------------------------------------------------
+func _fire_special(power: float) -> void:
+	var sp: Dictionary = def.special
+	var d := player.facing
+	var dmg := _dmg() * (sp.mult as float) * power
+	_special_cd = _special_cooldown(sp.cooldown as float)
+	Sfx.play("special_" + weapon_id)
+	match sp.type as String:
+		"spin":
+			_arc(player.global_position, d, _reach(sp.range), 360.0, dmg, tier_color())
+		"charge_thrust":
+			player.lunge(d, 90.0)
+			_line(d, _reach(sp.range), 40.0, dmg)
+		"shockwave":
+			_circle(player.global_position, _reach(sp.radius), dmg, sp.knockback as float)
+		"charge_shot":
+			var n := 1 + int(_m("proj_count"))
+			_fire(d, n, 0.0, sp.speed, dmg, (sp.pierce as int) + int(_m("pierce")), _spread_for(n))
+		"shotgun":
+			var cost: int = sp.ammo
+			if def.has("mag"):
+				if ammo < cost:
+					start_reload()
+					_special_cd = 0.0
+					return
+				ammo -= cost
+			var n: int = (sp.count as int) + int(_m("proj_count"))
+			_fire(d, n, sp.spread, def.speed, dmg, 0, sp.spread as float)
+			player.lunge(-d, 40.0)
+		"flurry":
+			var hits: int = sp.hits
+			for i in hits:
+				_later(0.06 * i, func() -> void: _arc(player.global_position, d, _reach(sp.range), 120.0, dmg, tier_color()))
+		"lunge":
+			player.lunge(d, sp.lunge as float)
+			_later(0.08, func() -> void: _arc(player.global_position, d, _reach(sp.range), 130.0, dmg, Color(1.0, 0.5, 0.2), sp.burn as float))
+		"pull":
+			_arc(player.global_position, d, _reach(sp.range), sp.arc, dmg, tier_color(), 0.0, sp.stop as float)
+
+# --- hit shapes ----------------------------------------------------------------
+func _targets() -> Array[Node2D]:
+	var out: Array[Node2D] = []
+	for n in player.get_tree().get_nodes_in_group("damageable"):
+		out.append(n as Node2D)
+	return out
+
+func _radius_of(t: Node2D) -> float:
+	var r: Variant = t.get("hit_radius")
+	return r as float if r != null else 18.0
+
+func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: float, col: Color, burn: float = 0.0, pull_stop: float = 0.0) -> void:
+	Fx.slash(player.get_parent(), origin, d, rng_len, arc_deg, col)
+	var half := deg_to_rad(arc_deg) * 0.5
+	for t in _targets():
+		var to := t.global_position - origin
+		var r := _radius_of(t)
+		if to.length() <= rng_len + r and (arc_deg >= 360.0 or to.length() <= r + 12.0 or absf(d.angle_to(to)) <= half):
+			if _hit(t, dmg, origin, burn) and pull_stop > 0.0 and t.has_method("pull_to"):
+				t.pull_to(origin + d * pull_stop)
+
+func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
+	var o := player.global_position
+	Fx.beam(player.get_parent(), o, d, length, width, tier_color())
+	for t in _targets():
+		var to := t.global_position - o
+		var r := _radius_of(t)
+		var along := to.dot(d)
+		if along > -r and along <= length + r and absf(to.cross(d)) <= width * 0.5 + r:
+			_hit(t, dmg, o)
+
+func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> void:
+	Fx.ring(player.get_parent(), center, radius, tier_color())
+	for t in _targets():
+		if t.global_position.distance_to(center) <= radius + _radius_of(t):
+			if _hit(t, dmg, center) and t.has_method("knockback"):
+				t.knockback((t.global_position - center).normalized() * kb)
+
+func _spread_for(n: int) -> float:
+	return 12.0 if n > 1 else 0.0
+
+func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, pierce: int, fan_deg: float) -> void:
+	for i in n:
+		var off := 0.0
+		if n > 1:
+			off = deg_to_rad(lerpf(-fan_deg, fan_deg, float(i) / float(n - 1)))
+		off += deg_to_rad(rng.randf_range(-random_spread, random_spread)) * (0.3 if n > 1 else 1.0)
+		var v := d.rotated(off) * speed
+		Projectile.spawn(player.get_parent(), player.global_position + d * 18.0, v, dmg, tier_color(), false, pierce,
+			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position))
+
+## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
+func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool:
+	if not is_instance_valid(t) or not t.has_method("take_hit"):
+		return false
+	var crit := rng.randf() < _m("crit")
+	var amount := dmg * (2.0 if crit else 1.0)
+	if not t.take_hit(amount, from):
+		return false
+	total_hits += 1
+	var life := _m("lifesteal")
+	if life > 0.0:
+		player.health.heal(amount * life)
+	var burn := _m("burn") + extra_burn
+	if burn > 0.0 and t.has_method("ignite"):
+		t.ignite(burn, 3.0)
+	Fx.popup(player.get_parent(), t.global_position, str(int(round(amount))), Color(1, 0.9, 0.3) if crit else Color.WHITE)
+	Sfx.play("hit")
+	hit_landed.emit(t, amount, crit)
+	return true
+
+func _combo_color() -> Color:
+	if weapon_id == "claws":
+		return [Color(1.0, 0.5, 0.2), Color(0.4, 0.7, 1.0), Color(0.7, 0.4, 1.0)][_combo % 3] as Color
+	return tier_color()
+
+func _later(t: float, cb: Callable) -> void:
+	if t <= 0.0:
+		cb.call()
+	else:
+		_queue.append([t, cb])
+
+func _process(delta: float) -> void:
+	_cd = maxf(_cd - delta, 0.0)
+	_special_cd = maxf(_special_cd - delta, 0.0)
+	_combo_t = maxf(_combo_t - delta, 0.0)
+	if charging:
+		charge += delta
+	if reload_left > 0.0:
+		reload_left -= delta
+		if reload_left <= 0.0:
+			ammo = def.mag as int
+	for q in _queue.duplicate():
+		q[0] = (q[0] as float) - delta
+		if (q[0] as float) <= 0.0:
+			_queue.erase(q)
+			(q[1] as Callable).call()

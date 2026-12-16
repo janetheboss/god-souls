@@ -1,0 +1,67 @@
+class_name SaveService
+extends RefCounted
+## Versioned JSON save with validation. Tests may override `path`.
+
+static var path: String = "user://demons_wager_save.json"
+
+static func defaults() -> Dictionary:
+	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "bow"],
+		"selected_weapon": "sword", "perm": {}, "settings": {"volume": 0.8},
+		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false}
+
+static func exists() -> bool:
+	return FileAccess.file_exists(path)
+
+## Merge untrusted data over defaults, dropping invalid values.
+static func validate(raw: Variant) -> Dictionary:
+	var d := defaults()
+	if typeof(raw) != TYPE_DICTIONARY:
+		return d
+	var r: Dictionary = raw
+	if (r.get("version", 0) as int) > ProgressionData.SAVE_VERSION:
+		return d  # from a newer build: don't guess
+	d["shards"] = maxi(int(r.get("shards", 0)), 0)
+	var un: Array = []
+	if r.get("unlocked") is Array:
+		for w in r["unlocked"] as Array:
+			if WeaponsData.WEAPONS.has(w) and not un.has(w):
+				un.append(w)
+	for w in defaults()["unlocked"] as Array:
+		if not un.has(w):
+			un.append(w)
+	d["unlocked"] = un
+	var sel: String = str(r.get("selected_weapon", "sword"))
+	d["selected_weapon"] = sel if un.has(sel) else "sword"
+	var perm: Dictionary = {}
+	if r.get("perm") is Dictionary:
+		for k in r["perm"] as Dictionary:
+			if ProgressionData.PERM.has(k):
+				perm[k] = clampi(int((r["perm"] as Dictionary)[k]), 0, (ProgressionData.PERM[k] as Dictionary)["max"] as int)
+	d["perm"] = perm
+	if r.get("settings") is Dictionary:
+		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0)}
+	if r.get("stats") is Dictionary:
+		for k in (d["stats"] as Dictionary):
+			(d["stats"] as Dictionary)[k] = maxi(int((r["stats"] as Dictionary).get(k, 0)), 0)
+	d["tutorial_seen"] = bool(r.get("tutorial_seen", false))
+	return d
+
+static func load_data() -> Dictionary:
+	if not exists():
+		return defaults()
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return defaults()
+	return validate(JSON.parse_string(f.get_as_text()))
+
+static func save_data(d: Dictionary) -> bool:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(JSON.stringify(d))
+	return true
+
+static func reset() -> Dictionary:
+	if exists():
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	return defaults()
