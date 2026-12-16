@@ -126,6 +126,11 @@ func _cast(p: Player) -> void:
 	Sfx.play("boss_attack")
 
 func _draw() -> void:
+	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
+	draw_circle(Vector2.ZERO, hit_radius * (1.4 + 0.15 * pulse), Color((def.color as Color).r, (def.color as Color).g, (def.color as Color).b, 0.15 + 0.1 * phase))
+	for i in 3 + phase:
+		var a := _age * (0.8 + 0.2 * phase) + TAU * i / (3 + phase)
+		draw_circle(Vector2.from_angle(a) * hit_radius * 1.25, 5.0, def.color as Color)
 	super._draw()
 	if state == "tele" and not _pending.is_empty():
 		draw_arc(Vector2.ZERO, hit_radius + 10.0 + 8.0 * sin(Time.get_ticks_msec() / 60.0), 0.0, TAU, 24, Color(1, 1, 0.4, 0.8), 3.0)

@@ -17,6 +17,10 @@ var charging: bool = false
 var charge: float = 0.0
 var total_hits: int = 0
 var rng := RandomNumberGenerator.new()
+var anim: float = 0.0          ## 1 -> 0 swing animation progress (read by Player._draw)
+var anim_dur: float = 0.25
+var anim_side: float = 1.0
+var anim_special: bool = false
 var _cd: float = 0.0
 var _special_cd: float = 0.0
 var _combo: int = 0
@@ -73,6 +77,7 @@ func press_primary(dir: Vector2) -> bool:
 	var cm: float = combo[_combo % combo.size()] as float
 	_combo = (_combo + 1) % combo.size()
 	_combo_t = 0.8
+	_start_anim(false, _basic_cd())
 	Sfx.play("attack_" + weapon_id)
 	match kind:
 		"arc":
@@ -125,6 +130,7 @@ func _fire_special(power: float) -> void:
 	var d := player.facing
 	var dmg := _dmg() * (sp.mult as float) * power
 	_special_cd = _special_cooldown(sp.cooldown as float)
+	_start_anim(true, 0.35)
 	Sfx.play("special_" + weapon_id)
 	match sp.type as String:
 		"spin":
@@ -225,9 +231,16 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
 	Fx.popup(player.get_parent(), t.global_position, str(int(round(amount))), Color(1, 0.9, 0.3) if crit else Color.WHITE)
+	Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
 	Sfx.play("hit")
 	hit_landed.emit(t, amount, crit)
 	return true
+
+func _start_anim(special: bool, dur: float) -> void:
+	anim = 1.0
+	anim_special = special
+	anim_dur = clampf(dur, 0.12, 0.4)
+	anim_side = -anim_side
 
 func _combo_color() -> Color:
 	if weapon_id == "claws":
@@ -241,6 +254,7 @@ func _later(t: float, cb: Callable) -> void:
 		_queue.append([t, cb])
 
 func _process(delta: float) -> void:
+	anim = maxf(anim - delta / anim_dur, 0.0)
 	_cd = maxf(_cd - delta, 0.0)
 	_special_cd = maxf(_special_cd - delta, 0.0)
 	_combo_t = maxf(_combo_t - delta, 0.0)

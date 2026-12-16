@@ -20,6 +20,7 @@ var _kb: Vector2 = Vector2.ZERO
 var _burn_dps: float = 0.0
 var _burn_t: float = 0.0
 var _player: Player
+var _age: float = 0.0
 
 func _init_def() -> Dictionary:
 	return EnemiesData.get_def(def_id)
@@ -73,6 +74,8 @@ func _on_died() -> void:
 	remove_from_group("damageable")
 	remove_from_group("enemy")
 	Sfx.play("enemy_die")
+	Fx.burst(get_parent(), global_position, def.get("color", Color.WHITE) as Color, 10, hit_radius * 3.0)
+	Fx.ring(get_parent(), global_position, hit_radius * 2.5, def.get("color", Color.WHITE) as Color, 0.3)
 	died.emit(self)
 	queue_free()
 
@@ -80,6 +83,7 @@ func _physics_process(delta: float) -> void:
 	if health.is_dead():
 		return
 	_flash = maxf(_flash - delta, 0.0)
+	_age += delta
 	if _burn_t > 0.0:
 		_burn_t -= delta
 		health.take_damage(_burn_dps * delta)
@@ -185,8 +189,25 @@ func _draw() -> void:
 				draw_line(Vector2.ZERO, tele_dir * (def.range as float), tc, hit_radius * 2.0)
 			"ranged":
 				draw_line(Vector2.ZERO, tele_dir * 600.0, tc, 2.0)
+	# animation: spawn pop-in, walk bob, wind-up squash, charge stretch
+	var pop := clampf(_age / 0.3, 0.0, 1.0)
+	var moving := velocity.length() > 10.0
+	var bob := sin(_age * (12.0 if moving else 3.0)) * (0.06 if moving else 0.03)
+	var sx := (1.0 + bob) * pop
+	var sy := (1.0 - bob) * pop
+	if state == "tele":
+		var k2 := 1.0 - clampf(state_t / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
+		sx *= 1.0 + 0.25 * k2
+		sy *= 1.0 - 0.2 * k2
+	elif state == "charge":
+		sx *= 1.3
+		sy *= 0.8
+	draw_set_transform(Vector2.ZERO, tele_dir.angle() if state == "charge" else 0.0, Vector2(sx, sy))
 	draw_circle(Vector2.ZERO, hit_radius, col)
 	draw_circle(Vector2.ZERO, hit_radius, Color(1.0, 0.8, 0.2) if elite else Color(0, 0, 0, 0.6), false, 3.0 if elite else 2.0)
+	draw_circle(Vector2(hit_radius * 0.35, -hit_radius * 0.2), hit_radius * 0.18, Color(0, 0, 0, 0.7))
+	draw_circle(Vector2(hit_radius * 0.35, hit_radius * 0.2), hit_radius * 0.18, Color(0, 0, 0, 0.7))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
 	var w := hit_radius * 2.4

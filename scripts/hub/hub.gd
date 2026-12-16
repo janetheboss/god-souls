@@ -53,8 +53,15 @@ func _draw() -> void:
 	for s in spots:
 		var p: Vector2 = (s as Dictionary).pos
 		var c: Color = (s as Dictionary).color
-		draw_circle(p, 26.0, Color(c.r, c.g, c.b, 0.35))
-		draw_arc(p, 30.0, 0, TAU, 20, c, 3.0)
+		var t := Time.get_ticks_msec() / 1000.0
+		var pulse := 0.5 + 0.5 * sin(t * 2.0 + p.x)
+		draw_circle(p, 26.0 + 3.0 * pulse, Color(c.r, c.g, c.b, 0.25 + 0.2 * pulse))
+		draw_arc(p, 30.0 + 3.0 * pulse, 0, TAU, 20, c, 3.0)
+		var sid: String = (s as Dictionary).id
+		if sid == "ferryman" or sid == "keeper":  # NPC placeholder figure with idle bob
+			var bob := sin(t * 2.5 + p.x) * 2.0
+			draw_rect(Rect2(p.x - 9, p.y - 14 + bob, 18, 26), c.darkened(0.2))
+			draw_circle(p + Vector2(0, -20 + bob), 8.0, c.lightened(0.2))
 		draw_string(ThemeDB.fallback_font, p + Vector2(-60, 52), ((s as Dictionary).label as String).get_slice(" (", 0), HORIZONTAL_ALIGNMENT_LEFT, 140, 13, Color(1, 1, 1, 0.8))
 	if not near.is_empty():
 		draw_string(ThemeDB.fallback_font, Vector2(440, 690), "[E] " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 20, Color(1, 0.9, 0.5))

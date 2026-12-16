@@ -130,19 +130,105 @@ func _physics_process(delta: float) -> void:
 	slow = 1.0
 	queue_redraw()
 
+var _t: float = 0.0
+
+func _process(delta: float) -> void:
+	_t += delta
+
 func _draw() -> void:
 	for i in _trail.size():
 		var a := float(i + 1) / float(_trail.size() + 1) * 0.4
 		draw_circle(to_local(_trail[i]), 12.0, Color(0.5, 0.8, 1.0, a))
+	var dead := health != null and health.is_dead()
 	var body := Color(0.8, 0.2, 0.2)
 	if health and health.invulnerable:
 		body = Color(0.6, 0.9, 1.0)
 	if _hurt_flash > 0.0:
 		body = Color.WHITE
+	# body animation: idle breathing, run bob, dash stretch, death collapse
+	var speed := velocity.length()
+	var bob := sin(_t * (14.0 if speed > 40.0 else 2.5)) * (0.07 if speed > 40.0 else 0.03)
+	var sx := 1.0 + bob
+	var sy := 1.0 - bob
+	var rot := 0.0
+	if is_dashing():
+		sx = 1.5
+		sy = 0.7
+		rot = _dash_dir.angle()
+	if dead:
+		sx = 1.3
+		sy = 0.4
+		body = body.darkened(0.5)
+	draw_set_transform(Vector2.ZERO, rot, Vector2(sx, sy))
 	draw_circle(Vector2.ZERO, 14.0, body)
 	draw_circle(Vector2.ZERO, 14.0, Color(0, 0, 0, 0.5), false, 2.0)
-	var wc := weapons.tier_color() if weapons else Color.WHITE
-	draw_line(facing * 8.0, facing * 26.0, wc, 4.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if dead:
+		return
+	draw_circle(facing * 7.0 + facing.orthogonal() * 4.0, 2.5, Color.WHITE)
+	draw_circle(facing * 7.0 - facing.orthogonal() * 4.0, 2.5, Color.WHITE)
+	_draw_weapon()
 	if weapons and weapons.charging:
 		var ratio := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
-		draw_arc(Vector2.ZERO, 22.0, 0.0, TAU * ratio, 24, Color(1, 0.9, 0.4), 3.0)
+		draw_arc(Vector2.ZERO, 24.0, 0.0, TAU * ratio, 24, Color(1, 0.9, 0.4), 3.0)
+
+## Weapon silhouette per family; swings/thrusts/recoils using weapons.anim (1 -> 0).
+func _draw_weapon() -> void:
+	if weapons == null or weapons.def.is_empty():
+		return
+	var c := weapons.tier_color()
+	var k := weapons.anim
+	var p := 1.0 - k                 # 0 -> 1 across the swing
+	var side := weapons.anim_side
+	var kind: String = weapons.def.kind
+	var off := 0.0                   # extra rotation
+	var push := 0.0                  # forward offset
+	var id := weapons.weapon_id
+	if k > 0.0:
+		match kind:
+			"arc":
+				off = lerpf(-1.1, 1.1, p) * side * (2.2 if weapons.anim_special else 1.0)
+			"thrust":
+				push = sin(p * PI) * 34.0
+			"slam":
+				off = lerpf(-1.9, 0.5, minf(p * 1.6, 1.0))
+				push = sin(p * PI) * 8.0
+			"projectile":
+				push = -sin(p * PI) * 6.0
+	elif kind == "arc":
+		off = 0.5 * side if id != "whip" else 0.3 * side + sin(_t * 2.0) * 0.1
+	draw_set_transform(Vector2.ZERO, facing.angle() + off, Vector2.ONE)
+	var o := Vector2(12.0 + push, 0)
+	match id:
+		"sword":
+			draw_line(o, o + Vector2(34, 0), c, 4.0)
+			draw_line(o + Vector2(2, -7), o + Vector2(2, 7), c.darkened(0.3), 3.0)
+		"spear":
+			draw_line(o + Vector2(-8, 0), o + Vector2(52, 0), c.darkened(0.2), 3.0)
+			draw_colored_polygon(PackedVector2Array([o + Vector2(52, -6), o + Vector2(66, 0), o + Vector2(52, 6)]), c)
+		"hammer":
+			draw_line(o, o + Vector2(36, 0), Color(0.6, 0.4, 0.25), 4.0)
+			draw_rect(Rect2(o + Vector2(30, -12), Vector2(18, 24)), c)
+		"bow":
+			draw_arc(o + Vector2(6, 0), 20.0, -1.2, 1.2, 12, c, 3.0)
+			var pull := (weapons.charge / maxf(weapons.def.special.charge as float, 0.01) * 10.0) if weapons.charging else 0.0
+			draw_line(o + Vector2(6 + 20 * cos(1.2) - pull, -20 * sin(1.2)), o + Vector2(6 + 20 * cos(1.2) - pull, 20 * sin(1.2)), Color(1, 1, 1, 0.6), 1.5)
+		"gun":
+			draw_rect(Rect2(o + Vector2(0, -4), Vector2(26, 8)), c.darkened(0.3))
+			draw_rect(Rect2(o + Vector2(4, 2), Vector2(7, 10)), c.darkened(0.5))
+			if k > 0.6:
+				draw_circle(o + Vector2(32, 0), 6.0, Color(1, 0.9, 0.5))
+		"daggers":
+			draw_line(o + Vector2(0, -8), o + Vector2(20, -8), c, 3.0)
+			draw_line(o + Vector2(0, 8), o + Vector2(20, 8), c, 3.0)
+		"claws":
+			for j in 3:
+				draw_line(o + Vector2(0, (j - 1) * 6.0), o + Vector2(24, (j - 1) * 9.0), weapons._combo_color(), 3.0)
+		"whip":
+			var pts := PackedVector2Array()
+			var ext := 40.0 + (90.0 * sin(p * PI) if k > 0.0 else 0.0)
+			for j in 9:
+				var u := float(j) / 8.0
+				pts.append(o + Vector2(u * ext, sin(u * 5.0 + _t * 6.0) * (6.0 + 10.0 * k) * u))
+			draw_polyline(pts, c, 3.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

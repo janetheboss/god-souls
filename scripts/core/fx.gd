@@ -37,6 +37,10 @@ static func beam(parent: Node, pos: Vector2, d: Vector2, l: float, w: float, c: 
 	var f := _make(parent, pos, "beam", c, dur)
 	if f: f.dir = d; f.length = l; f.width = w
 
+static func burst(parent: Node, pos: Vector2, c: Color, n: int = 8, r: float = 40.0) -> void:
+	var f := _make(parent, pos, "burst", c, 0.35)
+	if f: f.radius = r; f.width = n
+
 static func popup(parent: Node, pos: Vector2, s: String, c: Color) -> void:
 	var f := _make(parent, pos, "text", c, 0.7)
 	if f: f.txt = s
@@ -59,5 +63,9 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, radius * k, 0.0, TAU, 36, c, 5.0)
 		"beam":
 			draw_line(Vector2.ZERO, dir * length, c, width * (1.0 - k) + 1.0)
+		"burst":
+			for i in int(width):
+				var a := TAU * i / width + 0.3
+				draw_line(Vector2.from_angle(a) * radius * k * 0.5, Vector2.from_angle(a) * radius * (0.4 + k), c, 3.0 * (1.0 - k) + 1.0)
 		"text":
 			draw_string(ThemeDB.fallback_font, Vector2(-10, -22.0 * k), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)

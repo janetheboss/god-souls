@@ -17,3 +17,7 @@ Tests (all pass, 88+ checks):
 ## Verification honesty
 Automated: full headless run through all 25 rooms to victory, boss gate, death/victory banking, every enemy and boss.
 NOT done: extended human playtesting; balance is untuned.
+
+## Launching
+Desktop shortcut "Demon's Wager" runs `Godot_v4.7.2-stable_win64.exe --path "D:\Demon's Wager"` (needs the WinGet Godot install; no export templates, so no standalone .exe).
+Animations (code-drawn placeholders): player idle/run/dash/death, per-weapon swing/thrust/slam/recoil, enemy pop-in/bob/wind-up/charge/death burst, boss aura, hit sparks, hub pulses and NPC bob.
