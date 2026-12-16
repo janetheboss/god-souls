@@ -7,6 +7,7 @@ import pixel_engine as pe
 from pixel_engine import Canvas, ramp, poly, ell, line, limb, curve, arcmask, W, H, G, CX, K
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "art", "enemies")
+TOOLS = os.path.dirname(__file__)
 POSES = ["idle", "walk", "tele", "hurt"]
 GOLD = ramp("#d9a83a"); STEEL = ramp("#6b6a78"); DARK = ramp("#2a2530"); BONE = ramp("#cfc3a8")
 EMB = ramp("#ff7a22"); 
@@ -359,7 +360,7 @@ def bake():
             f.crop(box).save(os.path.join(OUT, f"{eid}_{i}.png"))
     print("baked", len(ENEMIES))
 
-if __name__ == "__main__":
+if __name__ == "__main__" and not os.environ.get("PE_BIG"):
     bake()
     from PIL import Image
     ids = list(ENEMIES); rev = os.path.join(os.path.dirname(__file__), "_review"); os.makedirs(rev, exist_ok=True)

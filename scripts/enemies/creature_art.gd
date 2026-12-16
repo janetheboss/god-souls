@@ -52,7 +52,11 @@ static func draw(e: Enemy) -> void:
 	_L = e._look
 	if e is Boss:
 		_u = e.hit_radius / 40.0 * 1.5
-		_boss(e as Boss)
+		var bph := e._age * (6.0 if e.velocity.length() > 10.0 else 2.0)
+		if not _sprite(e, e.velocity.length() > 10.0, bph, e._flash > 0.0):
+			_boss(e as Boss)
+		elif e._stun > 0.0:
+			_ci.draw_arc(Vector2.ZERO, e.hit_radius * 1.6, 0.0, TAU, 28, Color(1, 1, 1, 0.8), 3.0)
 		return
 	_u = e.hit_radius / 16.0 * 1.7
 	var c: Color = e.def.get("color", Color.WHITE)
@@ -235,10 +239,10 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var tex := WeaponArt.enemy(e.def_id, k)
 	if tex == null:
 		return false
-	var h := tex.get_height() * 0.5 * (e.hit_radius / 15.0) * 1.1 * clampf(e._age / 0.3, 0.0, 1.0)
+	var h := tex.get_height() * 0.5 * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
 	var w := tex.get_width() * h / tex.get_height()
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
-	var feet := e.hit_radius + 6.0 + bob
+	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob
 	var col := Color(3, 3, 3) if flash else Color.WHITE
 	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(_L, 1.0))
 	_ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, col)
