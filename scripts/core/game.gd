@@ -31,6 +31,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func() -> void: fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1))))
 	audio = Audio.new()
 	add_child(audio)
+	audio.apply_settings(save.settings as Dictionary)
 	hud = Hud.new()
 	add_child(hud)
 	screens = Screens.new()

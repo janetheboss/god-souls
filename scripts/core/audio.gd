@@ -8,6 +8,9 @@ var streams: Dictionary = {}        ## key -> AudioStreamWAV
 var _pool: Array[AudioStreamPlayer] = []
 var _last: Dictionary = {}
 var _music: AudioStreamPlayer
+var music_vol: float = 1.0   ## linear 0..1, from Settings
+var sfx_vol: float = 1.0
+var _music_base_db: float = -17.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -18,8 +21,9 @@ func _ready() -> void:
 		_pool.append(p)
 	_music = AudioStreamPlayer.new()
 	_music.stream = _drone()
-	_music.volume_db = -17.0
 	add_child(_music)
+	add_to_group("audio")
+	_refresh_music()
 	_music.play()
 	Sfx.listeners.append(_on_sfx)
 
@@ -29,7 +33,18 @@ func _exit_tree() -> void:
 ## floor_i 0-4; boss rooms drop the pitch and lift the volume for weight.
 func set_mood(floor_i: int, boss: bool = false) -> void:
 	_music.pitch_scale = ([1.0, 0.94, 1.06, 1.12, 0.88][clampi(floor_i, 0, 4)] as float) * (0.9 if boss else 1.0)
-	_music.volume_db = -14.0 if boss else -17.0
+	_music_base_db = -14.0 if boss else -17.0
+	_refresh_music()
+
+func _refresh_music() -> void:
+	_music.volume_db = _music_base_db + linear_to_db(maxf(music_vol, 0.0001))
+
+## Apply the saved Settings dictionary (master, music, sfx) - also called live by the Settings sliders.
+func apply_settings(st: Dictionary) -> void:
+	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(st.get("volume", 0.8) as float, 0.001)))
+	music_vol = st.get("music", 1.0) as float
+	sfx_vol = st.get("sfx", 1.0) as float
+	_refresh_music()
 
 func _on_sfx(key: String) -> void:
 	var k := key
@@ -47,7 +62,7 @@ func _on_sfx(key: String) -> void:
 		if not p.playing:
 			p.stream = streams[k] as AudioStreamWAV
 			p.pitch_scale = randf_range(0.93, 1.07)
-			p.volume_db = -6.0
+			p.volume_db = -6.0 + linear_to_db(maxf(sfx_vol, 0.0001))
 			p.play()
 			return
 

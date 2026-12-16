@@ -6,7 +6,7 @@ static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
 	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "bow"],
-		"selected_weapon": "sword", "perm": {}, "settings": {"volume": 0.8, "pixel": 1, "pixfix": true},
+		"selected_weapon": "sword", "perm": {}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false}
 
 static func exists() -> bool:
@@ -39,7 +39,7 @@ static func validate(raw: Variant) -> Dictionary:
 				perm[k] = clampi(int((r["perm"] as Dictionary)[k]), 0, (ProgressionData.PERM[k] as Dictionary)["max"] as int)
 	d["perm"] = perm
 	if r.get("settings") is Dictionary:
-		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
+		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
 	if r.get("stats") is Dictionary:
 		for k in (d["stats"] as Dictionary):
 			(d["stats"] as Dictionary)[k] = maxi(int((r["stats"] as Dictionary).get(k, 0)), 0)

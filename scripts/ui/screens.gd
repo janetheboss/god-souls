@@ -68,6 +68,25 @@ func main_menu(has_save: bool, on_continue: Callable, on_new: Callable, on_setti
 	add_child(ts)
 	ts.setup(has_save, on_continue, on_new, on_settings, on_quit)
 
+func _apply_audio(save: Dictionary) -> void:
+	var au := get_tree().get_first_node_in_group("audio") as Audio
+	if au != null:
+		au.apply_settings(save.settings as Dictionary)
+
+func _slider(save: Dictionary, title: String, key: String) -> void:
+	_label(title)
+	var s := HSlider.new()
+	s.min_value = 0.0
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = (save.settings as Dictionary).get(key, 1.0) as float
+	s.value_changed.connect(func(v: float) -> void:
+		(save.settings as Dictionary)[key] = v
+		_apply_audio(save)
+		if key == "sfx":
+			Sfx.play("hit"))   # audible preview while dragging
+	_box.add_child(s)
+
 func settings(save: Dictionary, on_back: Callable) -> void:
 	_panel("Settings")
 	_label("Master volume")
@@ -78,8 +97,10 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 	sl.value = (save.settings as Dictionary).volume as float
 	sl.value_changed.connect(func(v: float) -> void:
 		(save.settings as Dictionary).volume = v
-		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.001))))
+		_apply_audio(save))
 	_box.add_child(sl)
+	_slider(save, "Music volume", "music")
+	_slider(save, "Effects volume", "sfx")
 	_label("Retro pixel filter (1 = off / crisp HD, 2 = fine, 4 = chunky)")
 	var px := HSlider.new()
 	px.min_value = 1
