@@ -20,9 +20,9 @@ const ENEMIES: Dictionary = {
 	"root_stalker": {"name": "Root Stalker", "hp": 145.0, "speed": 90.0, "behavior": "melee", "damage": 15.0, "range": 52.0, "tele": 0.45, "cd": 1.1, "radius": 17.0, "color": Color(0.45, 0.3, 0.2)},
 	"bramble_brute": {"name": "Bramble Brute", "hp": 490.0, "speed": 75.0, "behavior": "melee", "damage": 24.0, "range": 68.0, "tele": 0.6, "cd": 1.3, "radius": 24.0, "color": Color(0.3, 0.55, 0.25)},
 	# Floor 4 - Astral Citadel
-	"astral_sentinel": {"name": "Astral Sentinel", "hp": 125.0, "speed": 70.0, "behavior": "ranged", "damage": 15.0, "range": 460.0, "pref": 300.0, "tele": 0.5, "cd": 1.6, "proj_speed": 380.0, "radius": 15.0, "color": Color(0.9, 0.85, 0.5)},
+	"astral_sentinel": {"name": "Astral Sentinel", "hp": 125.0, "speed": 70.0, "behavior": "ranged", "damage": 15.0, "range": 460.0, "pref": 300.0, "tele": 0.5, "cd": 1.6, "proj_speed": 340.0, "radius": 15.0, "color": Color(0.9, 0.85, 0.5)},
 	"storm_wisp": {"name": "Storm Wisp", "hp": 100.0, "speed": 75.0, "behavior": "lobber", "damage": 18.0, "range": 520.0, "pref": 330.0, "tele": 0.7, "cd": 2.0, "aoe": 65.0, "radius": 12.0, "color": Color(0.4, 0.6, 1.0)},
-	"gilded_lancer": {"name": "Gilded Lancer", "hp": 170.0, "speed": 110.0, "behavior": "charger", "damage": 20.0, "range": 360.0, "tele": 0.5, "cd": 2.0, "radius": 17.0, "color": Color(1.0, 0.85, 0.3)},
+	"gilded_lancer": {"name": "Gilded Lancer", "hp": 170.0, "speed": 110.0, "behavior": "charger", "damage": 18.0, "range": 360.0, "tele": 0.5, "cd": 2.0, "radius": 17.0, "color": Color(1.0, 0.85, 0.3)},
 	"seraph_knight": {"name": "Seraph Knight", "hp": 460.0, "speed": 80.0, "behavior": "melee", "damage": 26.0, "range": 66.0, "tele": 0.55, "cd": 1.2, "radius": 22.0, "color": Color(0.95, 0.95, 1.0)},
 	# Floor 5 - Blackened Throne
 	"void_acolyte": {"name": "Void Acolyte", "hp": 155.0, "speed": 70.0, "behavior": "ranged", "damage": 18.0, "range": 480.0, "pref": 320.0, "tele": 0.5, "cd": 1.5, "proj_speed": 400.0, "radius": 15.0, "color": Color(0.6, 0.2, 0.8)},

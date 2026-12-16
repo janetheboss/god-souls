@@ -19,13 +19,13 @@ const BOSSES: Dictionary = {
 			{"below": 0.5, "cadence": 1.6, "patterns": [{"t": "radial", "n": 16, "speed": 200.0, "dmg": 12.0}, {"t": "summon", "id": "thorn_crawler", "n": 3}, {"t": "zones", "count": 6, "radius": 90.0, "delay": 1.0, "dmg": 19.0, "mode": "ring"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 330.0, "dmg": 14.0}]}]},
 	"storm_archon": {"name": "The Storm Archon", "hp": 8500.0, "speed": 70.0, "radius": 36.0, "color": Color(0.5, 0.7, 1.0), "reward": 120,
 		"phases": [
-			{"below": 1.0, "cadence": 1.8, "patterns": [{"t": "zones", "count": 5, "radius": 60.0, "delay": 0.7, "dmg": 24.0, "mode": "player"}, {"t": "volley", "n": 3, "spread": 20.0, "speed": 420.0, "dmg": 14.0}, {"t": "charge", "dmg": 24.0}]},
-			{"below": 0.5, "cadence": 1.2, "patterns": [{"t": "zones", "count": 8, "radius": 60.0, "delay": 0.6, "dmg": 26.0, "mode": "random"}, {"t": "volley", "n": 5, "spread": 30.0, "speed": 460.0, "dmg": 15.0}, {"t": "charge", "dmg": 28.0}, {"t": "summon", "id": "storm_wisp", "n": 2}]}]},
+			{"below": 1.0, "cadence": 1.8, "patterns": [{"t": "zones", "count": 5, "radius": 60.0, "delay": 0.7, "dmg": 21.5, "mode": "player"}, {"t": "volley", "n": 3, "spread": 20.0, "speed": 420.0, "dmg": 12.5}, {"t": "charge", "dmg": 21.5}]},
+			{"below": 0.5, "cadence": 1.2, "patterns": [{"t": "zones", "count": 8, "radius": 60.0, "delay": 0.6, "dmg": 23.5, "mode": "random"}, {"t": "volley", "n": 5, "spread": 30.0, "speed": 460.0, "dmg": 13.5}, {"t": "charge", "dmg": 25.0}, {"t": "summon", "id": "storm_wisp", "n": 2}]}]},
 	"god_king": {"name": "The God-King of the Blackened Throne", "hp": 16000.0, "speed": 60.0, "radius": 44.0, "color": Color(0.85, 0.15, 0.25), "reward": 200,
 		"phases": [
-			{"below": 1.0, "cadence": 1.9, "patterns": [{"t": "volley", "n": 5, "spread": 45.0, "speed": 360.0, "dmg": 14.0}, {"t": "radial", "n": 10, "speed": 250.0, "dmg": 13.0}, {"t": "charge", "dmg": 26.0}]},
-			{"below": 0.66, "cadence": 1.5, "patterns": [{"t": "wave", "n": 16, "gap": 3, "speed": 280.0, "dmg": 16.0}, {"t": "zones", "count": 6, "radius": 85.0, "delay": 0.9, "dmg": 24.0, "mode": "ring"}, {"t": "summon", "id": "throne_guard", "n": 2}]},
-			{"below": 0.33, "cadence": 1.0, "patterns": [{"t": "radial", "n": 16, "speed": 300.0, "dmg": 14.0}, {"t": "zones", "count": 8, "radius": 80.0, "delay": 0.7, "dmg": 26.0, "mode": "random"}, {"t": "charge", "dmg": 30.0}, {"t": "volley", "n": 9, "spread": 80.0, "speed": 400.0, "dmg": 14.0}, {"t": "summon", "id": "shade_stalker", "n": 2}]}]},
+			{"below": 1.0, "cadence": 1.9, "patterns": [{"t": "volley", "n": 5, "spread": 45.0, "speed": 360.0, "dmg": 12.5}, {"t": "radial", "n": 10, "speed": 250.0, "dmg": 11.5}, {"t": "charge", "dmg": 23.5}]},
+			{"below": 0.66, "cadence": 1.5, "patterns": [{"t": "wave", "n": 16, "gap": 3, "speed": 280.0, "dmg": 14.5}, {"t": "zones", "count": 6, "radius": 85.0, "delay": 0.9, "dmg": 21.5, "mode": "ring"}, {"t": "summon", "id": "throne_guard", "n": 2}]},
+			{"below": 0.33, "cadence": 1.0, "patterns": [{"t": "radial", "n": 16, "speed": 300.0, "dmg": 12.5}, {"t": "zones", "count": 8, "radius": 80.0, "delay": 0.7, "dmg": 23.5, "mode": "random"}, {"t": "charge", "dmg": 27.0}, {"t": "volley", "n": 9, "spread": 80.0, "speed": 400.0, "dmg": 12.5}, {"t": "summon", "id": "shade_stalker", "n": 2}]}]},
 }
 
 static func get_def(id: String) -> Dictionary:

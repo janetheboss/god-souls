@@ -14,7 +14,7 @@ const WEAPONS: Dictionary = {
 		"dash": {"mult": 1.5, "lunge": 80.0},
 		"forms": ["Oathbreaker", "Ironbrand", "Frostbrand", "Sunblade", "Bloodedge", "Voidcleaver", "Dawnrender", "Apex Oath"]},
 	"spear": {"name": "Fatepiercer", "family": "Spear", "blurb": "Long thrusts. Hold special for a piercing charge.",
-		"kind": "thrust", "damage": 20.0, "cooldown": 0.38, "range": 150.0, "width": 34.0, "windup": 0.08, "combo": [1.0, 1.0, 1.4], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
+		"kind": "thrust", "damage": 23.0, "cooldown": 0.38, "range": 150.0, "width": 34.0, "windup": 0.08, "combo": [1.0, 1.0, 1.4], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
 		"special": {"type": "charge_thrust", "mult": 2.6, "cooldown": 1.2, "range": 260.0, "charge": 0.7},
 		"dash": {"mult": 1.4, "lunge": 130.0},
 		"forms": ["Fatepiercer", "Ashpoint", "Tidespear", "Thornlance", "Stormreach", "Voidpike", "Sunlance", "Apex Fate"]},
