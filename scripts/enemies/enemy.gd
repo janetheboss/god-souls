@@ -195,7 +195,7 @@ func _think(_delta: float, p: Player, to: Vector2) -> void:
 						_end_attack()
 
 func _dmg() -> float:
-	return (def.damage as float) * (1.3 if elite else 1.0)
+	return (def.damage as float) * (1.5 if elite else 1.0)
 
 func _begin_tele(dir: Vector2) -> void:
 	state = "tele"

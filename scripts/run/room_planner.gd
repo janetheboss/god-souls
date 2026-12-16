@@ -21,14 +21,14 @@ static func plan(floor_i: int, seed_val: int) -> Array:
 		var normals: Array = fd.enemies
 		match type:
 			"combat":
-				for i in 3 + floor_i / 2 + rng.randi() % 2:
+				for i in 4 + floor_i / 2 + rng.randi() % 2:
 					enemies.append(normals[rng.randi() % normals.size()] as String)
 			"traversal":
-				for i in 2:
+				for i in 3:
 					enemies.append(normals[rng.randi() % normals.size()] as String)
 			"elite":
 				enemies.append(fd.elite as String)
-				for i in 2:
+				for i in 3:
 					enemies.append(normals[rng.randi() % normals.size()] as String)
 		out.append({"type": type, "template": "open" if type == "boss" else tpl, "hazard": hz, "enemies": enemies,
 			"boss": fd.boss if type == "boss" else "", "floor": floor_i, "slot": slot, "seed": rng.randi()})

@@ -9,3 +9,4 @@
 - tests/test_run.gd takes ~2.5 minutes.
 
 Balance (tests/sim_balance.gd, bot skill 0.5, boss fights total for 5 bosses): sword 159s, spear 195s, hammer 192s, bow 195s, daggers 181s, claws 197s, whip 232s, gun ~268s before its last +11% damage. Sword damage 20, bow 26, gun 10, whip 23 after tuning.
+Floors 1-3 tuning (bot skill 0.3 and 0.8): +1 enemy in combat/traversal/elite rooms, elite damage x1.5 and floor 1-3 elite HP +25%, Warden and Heart-Tree attack damage trimmed. Floor 1 boss now costs ~25-90 HP of 110.

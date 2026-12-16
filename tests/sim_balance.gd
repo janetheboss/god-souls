@@ -34,6 +34,7 @@ func _one_run(idx: int) -> void:
 	var strafe_f := 0
 	var lines: Array[String] = []
 	var room_dmg := 0.0
+	var room_low := 999.0
 	var room_t := 0.0
 	var last_key := ""
 	var hp_prev := p.health.current
@@ -47,16 +48,18 @@ func _one_run(idx: int) -> void:
 		var key := "%d-%d" % [run.rs.floor_i + 1, run.rs.room_i + 1]
 		if key != last_key:
 			if last_key != "":
-				var ln := "  room %s  %5.1fs  dmg taken %5.1f  hp %3d/%d" % [last_key, room_t, room_dmg, int(p.health.current), int(p.health.max_health)]
+				var ln := "  room %s  %5.1fs  dmg taken %5.1f  hp %3d/%d  low %3d" % [last_key, room_t, room_dmg, int(p.health.current), int(p.health.max_health), int(room_low)]
 				lines.append(ln)
 				print(ln)
 			last_key = key
 			room_t = 0.0
 			room_dmg = 0.0
+			room_low = p.health.current
 			hp_prev = p.health.current
 		if p.health.current < hp_prev:
 			room_dmg += hp_prev - p.health.current
 		hp_prev = p.health.current
+		room_low = minf(room_low, p.health.current)
 		if not is_instance_valid(run.room):
 			continue
 		var room := run.room
@@ -138,7 +141,7 @@ func _one_run(idx: int) -> void:
 				p.weapons.release_special()
 		else:
 			p.weapons.press_special(to_t)
-	lines.append("  room %s  %5.1fs  dmg taken %5.1f  hp %3d/%d" % [last_key, room_t, room_dmg, int(p.health.current), int(p.health.max_health)])
+	lines.append("  room %s  %5.1fs  dmg taken %5.1f  hp %3d/%d  low %3d" % [last_key, room_t, room_dmg, int(p.health.current), int(p.health.max_health), int(room_low)])
 	print("RUN %d (%s) %s after %.0fs, kills %d, floor %d" % [idx, weapon, "VICTORY" if run.rs.floor_i >= 4 and not p.health.is_dead() else "DEAD", total_t, run.rs.kills, run.rs.floor_i + 1])
 	for l in lines: print(l)
 	run.queue_free()
