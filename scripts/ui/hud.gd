@@ -47,6 +47,7 @@ func _bar(pos: Vector2, size: Vector2, col: Color) -> ProgressBar:
 	var s := StyleBoxFlat.new()
 	s.bg_color = col
 	b.add_theme_stylebox_override("fill", s)
+	b.add_theme_stylebox_override("background", UiTheme.box(Color(0.05, 0.03, 0.04, 0.85), Color(0.55, 0.4, 0.2), 1, 0, 2))
 	add_child(b)
 	return b
 

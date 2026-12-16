@@ -58,6 +58,16 @@ for wid, (src, x0, cw, y0, pitch, ch, white) in WEAPONS.items():
             sheet.paste(Image.fromarray(arr, "RGBA"), (c * cw, r * ch))
     sheet.save(os.path.join(OUT, "weapons", wid + ".png"))
     meta[wid] = {"cw": cw, "ch": ch}
+# base-design icons: the small weapon picture left of every form row (8 forms stacked per weapon)
+ICON_X = {"claws": (12, 140), "spear": (8, 82), "hammer": (14, 122), "gun": (14, 150), "sword": (14, 62), "bow": (12, 118), "daggers": (12, 126), "whip": (10, 138)}
+os.makedirs(os.path.join(OUT, "icons"), exist_ok=True)
+for wid, (src, x0, cw, y0, pitch, ch, white) in WEAPONS.items():
+    im = load(src); ix0, ix1 = ICON_X[wid]; iw = ix1 - ix0
+    sheet = Image.new("RGBA", (iw, ch * 8), (0, 0, 0, 0))
+    for r in range(8):
+        cell = im.crop((ix0, y0 + r * pitch + 4, ix1, y0 + r * pitch + ch - 6))
+        sheet.paste(cut_bg(cell, white), (0, r * ch))
+    sheet.save(os.path.join(OUT, "icons", wid + ".png"))
 json.dump(meta, open(os.path.join(OUT, "weapons", "meta.json"), "w"))
 
 # props from the Floor board (9.webp): name -> crop box (x0, y0, x1, y1)
