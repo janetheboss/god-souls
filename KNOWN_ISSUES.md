@@ -7,3 +7,5 @@
 - Balance is untuned; no controller support; settings only has volume.
 - Only part of the art boards was inspected visually (Floor_1 terrain board and one weapon overview).
 - tests/test_run.gd takes ~2.5 minutes.
+
+Balance (tests/sim_balance.gd, bot skill 0.5, boss fights total for 5 bosses): sword 159s, spear 195s, hammer 192s, bow 195s, daggers 181s, claws 197s, whip 232s, gun ~268s before its last +11% damage. Sword damage 20, bow 26, gun 10, whip 23 after tuning.
