@@ -23,4 +23,5 @@ Enemies (20, 4 per floor): generated pixel art by `tools/gen_enemies.py` (+ `too
 Hub: NPCs (Ferryman, Keeper of Wagers) and the training dummy are generated pixel-art sprites (`tools/gen_hub.py` -> `art/npcs/`); hub floor/wall/glow come from `tools/gen_floors.py` (set 5). The hub props (gate, altar, tree, banners, columns) are still the cropped Floor-1 board art.
 Pixel pass: `scripts/core/pixel_fx.gd` is a GPU post-process shader over the whole screen (snaps to a pixel grid, dithered posterize, edge darkening); size 1-4 in Settings ("Pixel size", saved). Floor decals: `tools/gen_decals.py` -> `art/decals/f<floor>_<n>.png` (30 sprites, scattered per room and in the hub).
 Combat effects: `tools/gen_fx.py` -> `art/fx/` (48 white tintable sprites: slash crescents, shockwave rings, beam, shards, orbs, AoE warning rune + blast); drawn by fx.gd / projectile.gd / aoe_zone.gd with vector fallbacks.
-Enemy/boss sprites are baked at 4x (PE_K=4 python tools/gen_enemies.py <id>; PE_K=4 PE_BIG=1 python tools/gen_bosses.py <id>); CreatureArt.ART_SCALE=0.25 maps them to world size. NPCs, dummy and decals remain 2x.
+
+All character art (enemies, bosses, NPCs, dummy) and floor decals are baked at 4x (PE_K=4: gen_enemies/gen_bosses/gen_hub/gen_decals); runtime scale 0.25.

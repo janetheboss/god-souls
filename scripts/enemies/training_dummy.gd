@@ -30,7 +30,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var tex := WeaponArt.npc("dummy", 1 if _flash > 0.0 else 0)
 	if tex != null:
-		var h := tex.get_height() * 0.5 * 1.0
+		var h := tex.get_height() * 0.25 * 1.0
 		var w := tex.get_width() * h / tex.get_height()
 		draw_set_transform(Vector2(0, 24), 0.0, Vector2(1.0, 0.3))
 		draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.45))

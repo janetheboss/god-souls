@@ -255,8 +255,8 @@ func _draw() -> void:
 		draw_rect(bounds, fd.floor as Color)
 	for dc in decals:
 		var dt: Texture2D = (dc as Dictionary).tex
-		var dw := dt.get_width() * 0.5 * ((dc as Dictionary).s as float)
-		var dh := dt.get_height() * 0.5 * ((dc as Dictionary).s as float)
+		var dw := dt.get_width() * 0.25 * ((dc as Dictionary).s as float)
+		var dh := dt.get_height() * 0.25 * ((dc as Dictionary).s as float)
 		var dp: Vector2 = (dc as Dictionary).pos
 		if (dc as Dictionary).flip:
 			draw_texture_rect(dt, Rect2(dp.x + dw * 0.5, dp.y - dh * 0.5, -dw, dh), false)

@@ -75,7 +75,7 @@ func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 	if tex == null:
 		draw_rect(Rect2(p.x - 9, p.y - 14, 18, 26), Color(0.6, 0.6, 0.7))
 	else:
-		var h := tex.get_height() * 0.5 * 1.1 + sin(t * 2.0 + p.x) * 1.5
+		var h := tex.get_height() * 0.25 * 1.1 + sin(t * 2.0 + p.x) * 1.5
 		var w := tex.get_width() * h / tex.get_height()
 		var face := signf(player.global_position.x - p.x)
 		draw_set_transform(p + Vector2(0, 26), 0.0, Vector2(face if face != 0.0 else 1.0, 1.0))
@@ -99,7 +99,7 @@ func _draw() -> void:
 		if tx != null:
 			var dp := Vector2(120.0 + fposmod(i * 211.0, 1040.0), 230.0 + fposmod(i * 137.0, 420.0))
 			if dp.distance_to(Vector2(640, 330)) > 90.0 and dp.distance_to(Vector2(640, 520)) > 90.0:
-				draw_texture_rect(tx, Rect2(dp.x - tx.get_width() * 0.2, dp.y - tx.get_height() * 0.2, tx.get_width() * 0.4, tx.get_height() * 0.4), false)
+				draw_texture_rect(tx, Rect2(dp.x - tx.get_width() * 0.1, dp.y - tx.get_height() * 0.1, tx.get_width() * 0.2, tx.get_height() * 0.2), false)
 	# back wall dressing: banners, columns, braziers
 	for x in [120.0, 400.0, 880.0, 1160.0]:
 		_spr("banner", Vector2(x, 100), 90.0)
