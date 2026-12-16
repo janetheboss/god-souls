@@ -63,3 +63,6 @@ static func floor_tex(kind: String, i: int) -> Texture2D:
 
 static func vignette() -> Texture2D:
 	return _load("res://art/floors/vignette.png")
+
+static func enemy(id: String, k: int) -> Texture2D:
+	return _load("res://art/enemies/%s_%d.png" % [id, k])

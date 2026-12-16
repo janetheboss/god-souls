@@ -198,6 +198,6 @@ func _draw() -> void:
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
 	var w := hit_radius * 2.4
-	var by := -hit_radius * (4.2 if self is Boss else 3.4)
+	var by := -hit_radius * (4.2 if self is Boss else (3.4 if def.behavior == "charger" else 5.6))
 	draw_rect(Rect2(-w / 2, by, w, 4), Color(0.2, 0, 0))
 	draw_rect(Rect2(-w / 2, by, w * health.current / health.max_health, 4), Color(0.85, 0.15, 0.15))
