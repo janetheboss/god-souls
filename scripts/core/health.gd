@@ -1,0 +1,41 @@
+class_name Health
+extends Node
+## Reusable health component: damage, i-frames, death.
+
+signal changed(current: float, maximum: float)
+signal damaged(amount: float)
+signal died
+
+@export var max_health: float = 100.0
+@export var hit_invuln_time: float = 0.0  ## i-frames after taking a hit
+
+var current: float
+var invulnerable: bool = false  ## set externally (e.g. dash)
+var _iframes: float = 0.0
+
+func _ready() -> void:
+	current = max_health
+
+func is_dead() -> bool:
+	return current <= 0.0
+
+## Returns true if damage was applied.
+func take_damage(amount: float) -> bool:
+	if is_dead() or invulnerable or _iframes > 0.0 or amount <= 0.0:
+		return false
+	current = maxf(current - amount, 0.0)
+	_iframes = hit_invuln_time
+	damaged.emit(amount)
+	changed.emit(current, max_health)
+	if is_dead():
+		died.emit()
+	return true
+
+func reset() -> void:
+	current = max_health
+	_iframes = 0.0
+	invulnerable = false
+	changed.emit(current, max_health)
+
+func _process(delta: float) -> void:
+	_iframes = maxf(_iframes - delta, 0.0)
