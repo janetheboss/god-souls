@@ -56,12 +56,16 @@ def head(c, kind, pos, s, pose, col, col2=None):
     if kind == "skull":
         c.add(ell(x, y, 9 * s, 10 * s), BONE); c.add(poly([(x - 6 * s, y + 6 * s), (x + 6 * s, y + 6 * s), (x + 4 * s, y + 13 * s), (x - 4 * s, y + 13 * s)]), BONE)
         for dx in (-4, 4): c.add(ell(x + dx * s + 1, y, 2.5 * s, 3 * s), DARK); c.add(ell(x + dx * s + 1, y, 1.2 * s, 1.2 * s), eye, emit=True, ol=False)
+        for k in range(5): c.add(line((x - 4 * s + k * 2 * s, y + 8 * s), (x - 4 * s + k * 2 * s, y + 11.5 * s), 0.9), DARK, ol=False, noise=0)   # teeth
     elif kind == "hood":
         c.add(poly([(x - 11 * s, y + 12 * s), (x - 9 * s, y - 6 * s), (x, y - 15 * s), (x + 9 * s, y - 6 * s), (x + 11 * s, y + 12 * s), (x, y + 8 * s)]), R(col))
         c.add(ell(x + 2 * s, y + 1 * s, 6 * s, 7 * s), ramp("#07050a"), ol=False, noise=0)
         for dx in (-2, 5): c.add(ell(x + dx * s + 1, y, 1.6 * s, 1.2 * s), eye, emit=True, ol=False)
     elif kind == "helm":
         c.add(ell(x, y, 10 * s, 11 * s), R(col)); c.add(poly([(x - 10 * s, y + 3 * s), (x + 10 * s, y + 3 * s), (x + 8 * s, y + 13 * s), (x - 8 * s, y + 13 * s)]), R(col))
+        for sd in (-1, 1): c.add(poly([(x + sd * 9 * s, y + 3 * s), (x + sd * 6 * s, y + 3 * s), (x + sd * 4 * s, y + 14 * s), (x + sd * 8 * s, y + 12 * s)]), R(col), tex="metal")
+        c.add(line((x, y - 11 * s), (x, y + 1 * s), 1.6 * s), GOLD, emit=True, ol=False)   # brow ridge
+        c.add(poly([(x - 2 * s, y + 1 * s), (x + 2 * s, y + 1 * s), (x + 1 * s, y + 9 * s), (x - 1 * s, y + 9 * s)]), R(col), tex="metal")   # nasal
         c.add(line((x - 7 * s, y + 1 * s), (x + 8 * s, y + 1 * s), 2.5 * s), ramp("#07050a"), ol=False, noise=0)
         c.add(line((x - 4 * s, y + 1 * s), (x + 7 * s, y + 1 * s), 1.4 * s), eye, emit=True, ol=False)
     elif kind == "fish":
@@ -86,6 +90,20 @@ def head(c, kind, pos, s, pose, col, col2=None):
         for sd in (-1, 1): c.add(curve([(x + sd * 8 * s, y - 6 * s), (x + sd * 16 * s, y - 12 * s), (x + sd * 14 * s, y - 24 * s)], 4 * s), BONE)
 
 # ---------------------------------------------------------------- humanoid
+def muscle(a, b, w0, w1, bulge=1.2, at=0.4):
+    """Tapered limb with a muscle bulge (bicep/calf) at fraction `at` along a->b."""
+    a = np.array(a, float); b = np.array(b, float); d = b - a; n = np.linalg.norm(d) + 1e-6; q = np.array([-d[1], d[0]]) / n
+    wm = (w0 + (w1 - w0) * at) * bulge; m = a + d * at
+    pts = [a + q * w0 / 2, m + q * wm / 2, b + q * w1 / 2, b - q * w1 / 2, m - q * wm / 2, a - q * w0 / 2]
+    return poly(pts) | ell(a[0], a[1], w0 / 2.1, w0 / 2.1) | ell(b[0], b[1], w1 / 2.1, w1 / 2.1)
+
+def hand(c, pos, s, col, side=1):
+    """Palm + three fingers + thumb."""
+    x, y = pos; r = R(col)
+    c.add(ell(x, y + 2 * s, 3.6 * s, 4.2 * s), r)
+    for k in range(3): c.add(limb((x - 2 * s + k * 2.2 * s, y + 4 * s), (x - 2.6 * s + k * 2.6 * s + side * 0.6 * s, y + 8.5 * s), 1.9 * s, 1.5 * s), r, ol=False)
+    c.add(limb((x + side * 2.6 * s, y + 1 * s), (x + side * 5.2 * s, y + 4.4 * s), 2 * s, 1.5 * s), r, ol=False)
+
 def zig(x0, x1, y, n, depth, seed=0):
     """Ragged hem points from x0..x1 at height y (list of points, left to right)."""
     out = []
@@ -122,9 +140,9 @@ def humanoid(pose, p):
     sh_b = neck + np.array([-14 * s * wide, 8 * s]); sh_f = neck + np.array([14 * s * wide, 8 * s])
     elb_b = sh_b + np.array([-5 * s, 14 * s]); hand_b = elb_b + np.array([-3 * s - stride * 3, 14 * s])
     sleeve = R(p.get("sleeve", skin)) if not robe else R(p.get("sleeve", cloth))
-    c.add(limb(sh_b, elb_b, 9 * s * lw, 7 * s * lw), sleeve, tex="cloth" if robe else "rough"); c.add(limb(elb_b, hand_b, 7 * s * lw, 5.5 * s * lw), sleeve, tex="cloth" if robe else "rough")
+    c.add(muscle(sh_b, elb_b, 9.5 * s * lw, 7 * s * lw, 1.22, 0.35), sleeve, tex="cloth" if robe else "rough"); c.add(muscle(elb_b, hand_b, 7.5 * s * lw, 5 * s * lw, 1.25, 0.3), sleeve, tex="cloth" if robe else "rough")
     if armored: c.add(limb(elb_b + (hand_b - elb_b) * 0.25, hand_b - (hand_b - elb_b) * 0.1, 8 * s, 7 * s), R(armor), tex="metal")
-    c.add(ell(hand_b[0], hand_b[1] + 2 * s, 3.6 * s, 4.4 * s), R(p.get("hand", skin)))
+    hand(c, hand_b, s, p.get("hand", skin), -1)
     # ---- legs / robe
     if robe:
         sway = math.sin(stride * 2) * 3
@@ -143,9 +161,8 @@ def humanoid(pose, p):
             fx = CX + sd * 7 * s + stride * sd * 13 * s; lift = max(0, -sd * stride) * 7 * s; fy = G - lift
             hp = hip + np.array([sd * 5 * s, 2 * s]); knee = hp + (np.array([fx, fy - 3]) - hp) * 0.5 + np.array([4 * s + lift * 0.4, -lift * 0.3])
             ankle = np.array([fx, fy - 5 * s])
-            c.add(limb(hp, knee, 14 * s * lw, 10 * s * lw), R(legc), tex="rough" if thin or not armored else "cloth")
-            c.add(ell((knee[0] + ankle[0]) / 2 - 1 * s, (knee[1] + ankle[1]) / 2 - 2 * s, 5 * s * lw, 9 * s * lw), R(legc))   # calf
-            c.add(limb(knee, ankle, 10 * s * lw, 6.5 * s * lw), R(legc))
+            c.add(muscle(hp, knee, 14.5 * s * lw, 9.5 * s * lw, 1.18, 0.35), R(legc), tex="rough" if thin or not armored else "cloth")
+            c.add(muscle(knee, ankle, 9.5 * s * lw, 5.8 * s * lw, 1.42, 0.28), R(legc))
             if armored or p.get("greaves"):
                 c.add(limb(knee + (ankle - knee) * 0.12, ankle, 9 * s, 7 * s), R(p.get("greaves", armor)), tex="metal")
                 c.add(ell(knee[0] + 1.5 * s, knee[1], 6.5 * s, 6 * s), R(p.get("greaves", armor)), tex="metal")
@@ -212,10 +229,10 @@ def humanoid(pose, p):
              np.array([22 * s, -3 * s]) if (pose == "tele" and wd == "bow") else np.array([14 * s, 28 * s - stride * 2]))
     if pose == "hurt": reach = np.array([-4 * s, 20 * s])
     hand_f = sh_f + reach; elb_f = sh_f + (reach * 0.5) + np.array([5 * s, 3 * s])
-    c.add(limb(sh_f, elb_f, 9.5 * s * lw, 7.5 * s * lw), sleeve, tex="cloth" if robe else "rough"); c.add(limb(elb_f, hand_f, 7.5 * s * lw, 5.5 * s * lw), sleeve, tex="cloth" if robe else "rough")
+    c.add(muscle(sh_f, elb_f, 10 * s * lw, 7.5 * s * lw, 1.22, 0.35), sleeve, tex="cloth" if robe else "rough"); c.add(muscle(elb_f, hand_f, 7.8 * s * lw, 5 * s * lw, 1.25, 0.3), sleeve, tex="cloth" if robe else "rough")
     if armored: c.add(limb(elb_f + (hand_f - elb_f) * 0.2, hand_f - (hand_f - elb_f) * 0.08, 8.5 * s, 7 * s), R(armor), tex="metal"); c.add(line(elb_f + (hand_f - elb_f) * 0.25, elb_f + (hand_f - elb_f) * 0.28 + np.array([0, 2]), 6 * s), R(trim), ol=False, noise=0)
     if wd: weapon(c, wd, hand_f, a_ang if wd != "chain" else 1.57, s, p.get("wcol"), pose)
-    c.add(ell(hand_f[0], hand_f[1] + 1 * s, 3.8 * s, 4.4 * s), R(p.get("hand", skin)))
+    hand(c, hand_f, s, p.get("hand", skin), 1)
     if p.get("shield"):
         sc = neck + np.array([20 * s, 20 * s]); sh_c = R(p["shield"])
         c.add(poly([sc + np.array([-11 * s, -24 * s]), sc + np.array([13 * s, -24 * s]), sc + np.array([13 * s, 8 * s]), sc + np.array([1 * s, 28 * s]), sc + np.array([-11 * s, 8 * s])]), sh_c, tex="metal")
