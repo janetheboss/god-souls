@@ -72,3 +72,6 @@ static func npc(id: String, k: int) -> Texture2D:
 
 static func decal(floor_i: int, n: int) -> Texture2D:
 	return _load("res://art/decals/f%d_%d.png" % [floor_i, n])
+
+static func fx(name: String) -> Texture2D:
+	return _load("res://art/fx/%s.png" % name)

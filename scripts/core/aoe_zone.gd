@@ -33,9 +33,21 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	var sz := radius * 2.0 * 70.0 / 54.0 / 1.0
 	if _fired:
-		draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, 0.7))
+		var bt := WeaponArt.fx("blast_%d" % mini(int((_t - delay) / 0.15 * 4.0), 3))
+		if bt == null:
+			draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, 0.7))
+		else:
+			var bs := radius * 2.0 * 70.0 / 58.0
+			draw_texture_rect(bt, Rect2(-bs * 0.5, -bs * 0.5, bs, bs), false, Color(color.r, color.g, color.b, 0.95))
 		return
 	var k := _t / delay
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color.r, color.g, color.b, 0.9), 3.0)
-	draw_circle(Vector2.ZERO, radius * k, Color(color.r, color.g, color.b, 0.25))
+	draw_circle(Vector2.ZERO, radius * k, Color(color.r, color.g, color.b, 0.28))
+	var wt := WeaponArt.fx("warn")
+	if wt == null:
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color.r, color.g, color.b, 0.9), 3.0)
+	else:
+		draw_set_transform(Vector2.ZERO, _t * 0.6, Vector2.ONE)
+		draw_texture_rect(wt, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color(color.r, color.g, color.b, 0.55 + 0.4 * k))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

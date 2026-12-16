@@ -52,5 +52,12 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	draw_circle(Vector2.ZERO, radius, color)
-	draw_line(Vector2.ZERO, -vel.normalized() * radius * 3.0, Color(color.r, color.g, color.b, 0.4), radius * 0.8)
+	var tex := WeaponArt.fx("orb_%d" % (int(Time.get_ticks_msec() / 80.0) % 4))
+	if tex == null:
+		draw_circle(Vector2.ZERO, radius, color)
+		draw_line(Vector2.ZERO, -vel.normalized() * radius * 3.0, Color(color.r, color.g, color.b, 0.4), radius * 0.8)
+		return
+	var sz := maxf(radius * 14.0, 48.0)
+	draw_set_transform(Vector2.ZERO, vel.angle(), Vector2.ONE)
+	draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, color)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

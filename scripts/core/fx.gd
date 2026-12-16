@@ -54,18 +54,46 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var k := clampf(t / dur, 0.0, 1.0)
 	var c := Color(color.r, color.g, color.b, (1.0 - k) * (0.5 if kind == "slash" else 1.0))
+	var fr := mini(int(k * 4.0), 3)
 	match kind:
 		"slash":
-			var a := dir.angle()
-			var half := deg_to_rad(arc_deg) * 0.5
-			draw_arc(Vector2.ZERO, radius * (0.7 + 0.3 * k), a - half, a + half, 20, c, 6.0 * (1.0 - k) + 1.0)
+			var tex := WeaponArt.fx(("slash_n_%d" if arc_deg <= 100.0 else "slash_w_%d") % fr)
+			if tex == null:
+				draw_arc(Vector2.ZERO, radius * (0.7 + 0.3 * k), dir.angle() - deg_to_rad(arc_deg) * 0.5, dir.angle() + deg_to_rad(arc_deg) * 0.5, 20, c, 6.0 * (1.0 - k) + 1.0)
+				return
+			var sc := radius * (0.8 + 0.25 * k) / 54.0          # world px per sprite unit (sprite crop = 140 units)
+			var spins := 3 if arc_deg >= 300.0 else 1
+			var sc_c := Color(color.r, color.g, color.b, (1.0 - k) * 0.95)
+			for i in spins:
+				draw_set_transform(Vector2.ZERO, dir.angle() + i * TAU / 3.0 + (k * PI if spins > 1 else 0.0), Vector2.ONE)
+				draw_texture_rect(tex, Rect2(29.7 * sc - 70.0 * sc, -70.0 * sc, 140.0 * sc, 140.0 * sc), false, sc_c)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"ring":
-			draw_arc(Vector2.ZERO, radius * k, 0.0, TAU, 36, c, 5.0)
+			var tex := WeaponArt.fx("ring_%d" % fr)
+			if tex == null:
+				draw_arc(Vector2.ZERO, radius * k, 0.0, TAU, 36, c, 5.0)
+				return
+			var sc := maxf(radius * k, 6.0) / 54.0
+			draw_texture_rect(tex, Rect2(-70.0 * sc, -70.0 * sc, 140.0 * sc, 140.0 * sc), false, c)
 		"beam":
-			draw_line(Vector2.ZERO, dir * length, c, width * (1.0 - k) + 1.0)
+			var tex := WeaponArt.fx("beam")
+			if tex == null:
+				draw_line(Vector2.ZERO, dir * length, c, width * (1.0 - k) + 1.0)
+				return
+			var th := maxf(width * (1.0 - k) + 1.0, 4.0) * 2.4
+			draw_set_transform(Vector2.ZERO, dir.angle(), Vector2.ONE)
+			draw_texture_rect(tex, Rect2(0.0, -th * 0.5, length, th), false, c)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"burst":
+			var tex := WeaponArt.fx("shard_%d" % (0 if k < 0.5 else 1))
 			for i in int(width):
 				var a := TAU * i / width + 0.3
-				draw_line(Vector2.from_angle(a) * radius * k * 0.5, Vector2.from_angle(a) * radius * (0.4 + k), c, 3.0 * (1.0 - k) + 1.0)
+				var pos := Vector2.from_angle(a) * radius * (0.25 + k)
+				if tex == null:
+					draw_line(Vector2.from_angle(a) * radius * k * 0.5, Vector2.from_angle(a) * radius * (0.4 + k), c, 3.0 * (1.0 - k) + 1.0)
+				else:
+					draw_set_transform(pos, a, Vector2.ONE)
+					draw_texture_rect(tex, Rect2(-12.0, -12.0, 24.0, 24.0), false, c)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"text":
 			draw_string(ThemeDB.fallback_font, Vector2(-10, -22.0 * k), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
