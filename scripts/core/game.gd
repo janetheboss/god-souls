@@ -23,6 +23,11 @@ const KEEPER: Array = [
 func _ready() -> void:
 	InputSetup.ensure()
 	save = SaveService.load_data()
+	var fx := PixelFx.new()
+	fx.add_to_group("pixel_fx")
+	add_child(fx)
+	fx.set_size_level(int((save.settings as Dictionary).get("pixel", 2)))
+	get_viewport().size_changed.connect(func() -> void: fx.set_size_level(int((save.settings as Dictionary).get("pixel", 2))))
 	hud = Hud.new()
 	add_child(hud)
 	screens = Screens.new()

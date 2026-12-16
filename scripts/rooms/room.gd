@@ -21,6 +21,7 @@ var bounds: Rect2 = Rect2(Vector2.ZERO, FloorsData.ROOM_SIZE)
 var obstacles: Array[Rect2] = []
 var hazards: Array = []
 var decor: Array = []
+var decals: Array = []   # floor litter: {tex, pos, s}
 var cracks: Array = []
 var _t: float = 0.0
 var _spawned: bool = false
@@ -70,6 +71,22 @@ func _add_block(r: Rect2) -> void:
 
 func _build_layers() -> void:
 	var fi: int = def.floor
+	var dr := RandomNumberGenerator.new()
+	dr.randomize()
+	var tries := 0
+	while decals.size() < 22 and tries < 200:
+		tries += 1
+		var pos := Vector2(dr.randf_range(60, 1140), dr.randf_range(90, 610))
+		var ok := pos.distance_to(EXIT) > 110.0
+		for o in obstacles:
+			if (o as Rect2).grow(26.0).has_point(pos):
+				ok = false
+		for h in hazards:
+			if ((h as Dictionary).rect as Rect2).grow(20.0).has_point(pos):
+				ok = false
+		var tx := WeaponArt.decal(fi, dr.randi() % 6)
+		if ok and tx != null:
+			decals.append({"tex": tx, "pos": pos, "s": dr.randf_range(0.7, 1.0), "flip": dr.randf() < 0.5})
 	var glow := WeaponArt.floor_tex("glow", fi)
 	if glow != null:   # emissive cracks/veins/caustics, additive and slowly pulsing
 		var g := TexLayer.new()
@@ -236,6 +253,15 @@ func _draw() -> void:
 	else:
 		draw_rect(Rect2(-80, -80, S.x + 160, S.y + 160), (fd.wall as Color))
 		draw_rect(bounds, fd.floor as Color)
+	for dc in decals:
+		var dt: Texture2D = (dc as Dictionary).tex
+		var dw := dt.get_width() * 0.5 * ((dc as Dictionary).s as float)
+		var dh := dt.get_height() * 0.5 * ((dc as Dictionary).s as float)
+		var dp: Vector2 = (dc as Dictionary).pos
+		if (dc as Dictionary).flip:
+			draw_texture_rect(dt, Rect2(dp.x + dw * 0.5, dp.y - dh * 0.5, -dw, dh), false)
+		else:
+			draw_texture_rect(dt, Rect2(dp.x - dw * 0.5, dp.y - dh * 0.5, dw, dh), false)
 	for h in hazards:
 		var hc: Color = (h as Dictionary).color
 		draw_rect((h as Dictionary).rect as Rect2, Color(hc.r, hc.g, hc.b, 0.9), false, 3.0)

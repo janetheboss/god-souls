@@ -80,6 +80,18 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 		(save.settings as Dictionary).volume = v
 		AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.001))))
 	_box.add_child(sl)
+	_label("Pixel size (1 = off, 2 = fine, 4 = chunky)")
+	var px := HSlider.new()
+	px.min_value = 1
+	px.max_value = 4
+	px.step = 1
+	px.value = int((save.settings as Dictionary).get("pixel", 2))
+	px.value_changed.connect(func(v: float) -> void:
+		(save.settings as Dictionary).pixel = int(v)
+		var fx := get_tree().get_first_node_in_group("pixel_fx") as PixelFx
+		if fx != null:
+			fx.set_size_level(int(v)))
+	_box.add_child(px)
 	_button("Back", on_back)
 
 func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable) -> void:

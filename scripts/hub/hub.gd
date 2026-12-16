@@ -94,6 +94,12 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 150 + i * 3, SIZE.x, 3), Color(0, 0, 0, 0.32 - i * 0.03))
 	else:
 		draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.1, 0.06, 0.07))
+	for i in 16:   # floor litter at fixed spots
+		var tx := WeaponArt.decal(0, i % 6)
+		if tx != null:
+			var dp := Vector2(120.0 + fposmod(i * 211.0, 1040.0), 230.0 + fposmod(i * 137.0, 420.0))
+			if dp.distance_to(Vector2(640, 330)) > 90.0 and dp.distance_to(Vector2(640, 520)) > 90.0:
+				draw_texture_rect(tx, Rect2(dp.x - tx.get_width() * 0.2, dp.y - tx.get_height() * 0.2, tx.get_width() * 0.4, tx.get_height() * 0.4), false)
 	# back wall dressing: banners, columns, braziers
 	for x in [120.0, 400.0, 880.0, 1160.0]:
 		_spr("banner", Vector2(x, 100), 90.0)

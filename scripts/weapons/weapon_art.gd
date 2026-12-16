@@ -69,3 +69,6 @@ static func enemy(id: String, k: int) -> Texture2D:
 
 static func npc(id: String, k: int) -> Texture2D:
 	return _load("res://art/npcs/%s_%d.png" % [id, k])
+
+static func decal(floor_i: int, n: int) -> Texture2D:
+	return _load("res://art/decals/f%d_%d.png" % [floor_i, n])
