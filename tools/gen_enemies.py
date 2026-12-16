@@ -1,0 +1,306 @@
+"""Generates 20 floor-themed pixel-art enemies (art/enemies/<id>_0..3.png = idle, walk, telegraph, hurt).
+Run: python tools/gen_enemies.py   (needs pillow, numpy, scipy)"""
+import math, os, sys
+import numpy as np
+sys.path.insert(0, os.path.dirname(__file__))
+import pixel_engine as pe
+from pixel_engine import Canvas, ramp, poly, ell, line, limb, curve, arcmask, W, H, G, CX
+
+OUT = os.path.join(os.path.dirname(__file__), "..", "art", "enemies")
+POSES = ["idle", "walk", "tele", "hurt"]
+GOLD = ramp("#d9a83a"); STEEL = ramp("#6b6a78"); DARK = ramp("#2a2530"); BONE = ramp("#cfc3a8")
+EMB = ramp("#ff7a22"); 
+
+def R(c): return ramp(c) if isinstance(c, str) else c
+def P(*a): return [np.array(x, float) for x in a]
+
+# ---------------------------------------------------------------- weapons
+def weapon(c, kind, hand, ang, s, col, pose):
+    hx, hy = hand; d = np.array([math.cos(ang), math.sin(ang)]); n = np.array([-d[1], d[0]])
+    if kind == "sword":
+        L = 40 * s; tip = hand + d * L
+        c.add(poly([hand + n * 2.5 * s, hand + d * L * 0.9 + n * 2 * s, tip, hand + d * L * 0.9 - n * 2 * s, hand - n * 2.5 * s]), R(col or STEEL))
+        c.add(line(hand - n * 6 * s, hand + n * 6 * s, 3 * s), GOLD)
+    elif kind == "club":
+        L = 34 * s; c.add(limb(hand, hand + d * L, 4 * s, 10 * s), R(col or "#6b4a2a"))
+        for t in (0.6, 0.8, 0.95): c.add(poly([hand + d * L * t + n * 5 * s, hand + d * (L * t + 5 * s), hand + d * L * t - n * 5 * s]), R("#b0a890"))
+    elif kind == "polearm":
+        L = 70 * s; tip = hand + d * L * 0.75
+        c.add(line(hand - d * L * 0.3, hand + d * L * 0.72, 3 * s), R("#4a3a2e"))
+        c.add(poly([hand + d * L * 0.7 + n * 5 * s, tip + d * 14 * s, hand + d * L * 0.7 - n * 5 * s]), R(col or STEEL))
+        c.add(poly([hand + d * L * 0.7, hand + d * L * 0.6 + n * 9 * s, hand + d * L * 0.65]), R(col or STEEL))
+    elif kind == "staff":
+        L = 62 * s; top = hand + d * L * 0.6; bot = hand - d * L * 0.4
+        c.add(line(bot, top, 3 * s), R("#4a3a2e"))
+        c.add(arcmask(top, 5 * s, 0, 6.28, 2 * s), GOLD)
+        big = 1.0 + (0.7 if pose == "tele" else 0)
+        c.add(ell(top[0], top[1], 4.5 * s * big, 4.5 * s * big), R(col or EMB), emit=True)
+    elif kind == "bow":
+        c.add(curve([hand + d * 26 * s + n * 0, hand + n * 9 * s + d * 17 * s, hand + n * 12 * s, hand + n * 9 * s - d * 17 * s, hand - d * 26 * s], 3 * s), R("#5a3a22"))
+        c.add(line(hand + d * 26 * s, hand - d * 26 * s, 1), R("#d8d0c0"), ol=False, noise=0)
+        if pose == "tele": c.add(line(hand, hand + n * 30 * s, 2), R("#ffb040"), emit=True, ol=False)
+    elif kind == "trident":
+        L = 56 * s; top = hand + d * L * 0.7
+        c.add(line(hand - d * L * 0.3, top, 3 * s), R("#3a5a5a"))
+        for o in (-6, 0, 6): c.add(limb(top + n * o * s, top + n * o * s + d * (14 if o == 0 else 10) * s, 2.5 * s, 1.5 * s), R("#9fd8d0"))
+        c.add(line(top - n * 6 * s, top + n * 6 * s, 2.5 * s), R("#9fd8d0"))
+    elif kind == "chain":
+        pts = [hand + np.array([math.sin(i * 0.9 + (1 if pose == "walk" else 0)) * 4 * s + i * 1.5, i * 7 * s]) for i in range(6)]
+        for p in pts: c.add(arcmask(p, 3 * s, 0, 6.28, 1.6 * s), R("#9a9aa8"), noise=0)
+        c.add(ell(pts[-1][0], pts[-1][1] + 5 * s, 6 * s, 6 * s), R(STEEL), noise=0.2)
+
+# ---------------------------------------------------------------- heads
+def head(c, kind, pos, s, pose, col, col2=None):
+    x, y = pos; eye = EMB if col2 is None else R(col2)
+    if kind == "skull":
+        c.add(ell(x, y, 9 * s, 10 * s), BONE); c.add(poly([(x - 6 * s, y + 6 * s), (x + 6 * s, y + 6 * s), (x + 4 * s, y + 13 * s), (x - 4 * s, y + 13 * s)]), BONE)
+        for dx in (-4, 4): c.add(ell(x + dx * s + 1, y, 2.5 * s, 3 * s), DARK); c.add(ell(x + dx * s + 1, y, 1.2 * s, 1.2 * s), eye, emit=True, ol=False)
+    elif kind == "hood":
+        c.add(poly([(x - 11 * s, y + 12 * s), (x - 9 * s, y - 6 * s), (x, y - 15 * s), (x + 9 * s, y - 6 * s), (x + 11 * s, y + 12 * s), (x, y + 8 * s)]), R(col))
+        c.add(ell(x + 2 * s, y + 1 * s, 6 * s, 7 * s), ramp("#07050a"), ol=False, noise=0)
+        for dx in (-2, 5): c.add(ell(x + dx * s + 1, y, 1.6 * s, 1.2 * s), eye, emit=True, ol=False)
+    elif kind == "helm":
+        c.add(ell(x, y, 10 * s, 11 * s), R(col)); c.add(poly([(x - 10 * s, y + 3 * s), (x + 10 * s, y + 3 * s), (x + 8 * s, y + 13 * s), (x - 8 * s, y + 13 * s)]), R(col))
+        c.add(line((x - 7 * s, y + 1 * s), (x + 8 * s, y + 1 * s), 2.5 * s), ramp("#07050a"), ol=False, noise=0)
+        c.add(line((x - 4 * s, y + 1 * s), (x + 7 * s, y + 1 * s), 1.4 * s), eye, emit=True, ol=False)
+    elif kind == "fish":
+        c.add(ell(x, y, 12 * s, 9 * s), R(col)); c.add(poly([(x + 8 * s, y - 4 * s), (x + 18 * s, y + 1 * s), (x + 8 * s, y + 6 * s)]), R(col))
+        mouth = 3 + (5 if pose == "tele" else 0)
+        c.add(poly([(x + 6 * s, y + 2 * s), (x + 17 * s, y + 3 * s), (x + 7 * s, y + (2 + mouth) * s)]), ramp("#1a0a14"), ol=False)
+        c.add(ell(x + 2 * s, y - 3 * s, 3 * s, 3 * s), ramp("#e8e0a0")); c.add(ell(x + 3 * s, y - 3 * s, 1.2 * s, 1.5 * s), DARK, ol=False)
+        c.add(poly([(x - 4 * s, y - 9 * s), (x, y - 17 * s), (x + 6 * s, y - 8 * s)]), R(col2 or col)); c.add(poly([(x - 10 * s, y - 2 * s), (x - 18 * s, y - 6 * s), (x - 11 * s, y + 5 * s)]), R(col2 or col))
+    elif kind == "mushroom":
+        c.add(ell(x, y + 3 * s, 7 * s, 8 * s), ramp("#b8a890"))
+        for dx in (-3, 4): c.add(ell(x + dx * s, y + 3 * s, 1.5 * s, 2 * s), eye, emit=True, ol=False)
+        c.add(poly([(x - 20 * s, y - 2 * s), (x - 14 * s, y - 14 * s), (x, y - 20 * s), (x + 14 * s, y - 14 * s), (x + 20 * s, y - 2 * s), (x, y - 5 * s)]), R(col))
+        for dx, dy, r in ((-9, -10, 3), (4, -14, 3.5), (11, -8, 2.5), (-1, -8, 2)): c.add(ell(x + dx * s, y + dy * s, r * s, r * s), ramp("#ece4c8"), ol=False)
+    elif kind == "wood":
+        c.add(ell(x, y, 9 * s, 11 * s), R(col)); c.add(poly([(x - 5 * s, y + 3 * s), (x + 6 * s, y + 3 * s), (x, y + 13 * s)]), R(col))
+        for dx in (-4, 4): c.add(poly([(x + dx * s - 2.5 * s, y - 2 * s), (x + dx * s + 2.5 * s, y - 2 * s), (x + dx * s, y + 3 * s)]), eye, emit=True, ol=False)
+        for sd in (-1, 1):
+            c.add(curve([(x + sd * 5 * s, y - 8 * s), (x + sd * 9 * s, y - 18 * s), (x + sd * 15 * s, y - 22 * s)], 2.5 * s), ramp("#5a3a20"))
+            c.add(curve([(x + sd * 9 * s, y - 18 * s), (x + sd * 7 * s, y - 25 * s)], 2 * s), ramp("#5a3a20"))
+    elif kind == "horned":
+        head(c, "helm", pos, s, pose, col, col2)
+        for sd in (-1, 1): c.add(curve([(x + sd * 8 * s, y - 6 * s), (x + sd * 16 * s, y - 12 * s), (x + sd * 14 * s, y - 24 * s)], 4 * s), BONE)
+
+# ---------------------------------------------------------------- humanoid
+def humanoid(pose, p):
+    s = p.get("s", 1.0); c = Canvas(); wide = p.get("wide", 1.0)
+    stride = {"idle": 0, "walk": 1, "tele": 0.2, "hurt": -0.3}[pose]
+    lean = {"idle": 0, "walk": 2, "tele": -3, "hurt": -6}[pose] * s
+    bob = {"idle": 0, "walk": -2, "tele": 3, "hurt": 2}[pose]
+    flo = p.get("float", 0)
+    hipy = G - 40 * s + bob - flo; hip = np.array([CX + lean * 0.3, hipy]); neck = np.array([CX + lean, hipy - 34 * s]); hd = neck + np.array([2 * s, -9 * s])
+    body = p["body"]; cloth = p["cloth"]; skin = p.get("skin", body)
+    # back layers: wings / cape / aura
+    if p.get("wings"):
+        fl = 1 if pose != "walk" else 1.25
+        for sd in (-1, 1):
+            c.add(poly([neck + np.array([sd * 6 * s, 6 * s]), neck + np.array([sd * 46 * s * fl, -30 * s]), neck + np.array([sd * 52 * s * fl, 0]), neck + np.array([sd * 36 * s, 34 * s]), neck + np.array([sd * 8 * s, 26 * s])]), R(p["wings"]), noise=0.2)
+    if p.get("cape"):
+        sway = math.sin(stride * 2 + 1) * 4 + lean * -0.5
+        c.add(poly([neck + np.array([-12 * s, 4]), neck + np.array([12 * s, 4]), np.array([CX + 20 * s + sway, G - 10 * s]), np.array([CX - 26 * s + sway * 1.4 - 6, G - 4]), np.array([CX - 6 * s, G - 22 * s])]), R(p["cape"]), noise=0.18)
+    # arms (back)
+    arm_up = {"tele": 1.0}.get(pose, 0.0)
+    sh_b = neck + np.array([-13 * s * wide, 8 * s]); sh_f = neck + np.array([13 * s * wide, 8 * s])
+    hand_b = sh_b + np.array([-6 * s - stride * 3, 22 * s])
+    c.add(limb(sh_b, hand_b, 8 * s, 6 * s), R(skin if not p.get("sleeve") else p["sleeve"]))
+    # legs
+    if p.get("robe"):
+        sway = math.sin(stride * 2) * 3
+        c.add(poly([neck + np.array([-12 * s, 6]), neck + np.array([12 * s, 6]), np.array([CX + 20 * s * wide, G - 2]), np.array([CX + sway, G + 1]), np.array([CX - 20 * s * wide, G - 2])]), R(cloth), noise=0.2)
+        c.add(line((CX - 12 * s, G - 18 * s), (CX + 14 * s, G - 18 * s), 2.5 * s), R(p.get("trim", GOLD)), ol=False)
+    elif flo:
+        c.add(poly([hip + np.array([-12 * s, -4]), hip + np.array([12 * s, -4]), hip + np.array([3 * s, 40 * s]), hip + np.array([-2 * s, 52 * s])]), R(cloth), noise=0.2)
+    else:
+        for sd in (-1, 1):
+            fx = CX + sd * 7 * s + stride * sd * 12 * s; fy = G - max(0, -sd * stride) * 6 * s
+            knee = (hip + np.array([fx, fy])) / 2 + np.array([4 * s, 0])
+            c.add(limb(hip + np.array([sd * 5 * s, 0]), knee, 11 * s, 9 * s), R(p.get("legs", cloth)))
+            c.add(limb(knee, np.array([fx, fy - 3]), 8 * s, 6 * s), R(p.get("legs", cloth)))
+            c.add(poly([(fx - 5 * s, fy - 4), (fx + 9 * s, fy - 2), (fx + 8 * s, fy + 1), (fx - 5 * s, fy + 1)]), R(p.get("boots", DARK)))
+    # torso
+    tw = 13 * s * wide
+    if not p.get("robe"):
+        c.add(poly([neck + np.array([-tw, 4]), neck + np.array([tw, 4]), hip + np.array([tw * 0.7, 0]), hip + np.array([-tw * 0.7, 0])]), R(p.get("torso", body)), noise=0.15)
+        if p.get("ribs"):
+            for i in range(4): c.add(line(neck + np.array([-tw * 0.7, 9 + i * 6 * s]), neck + np.array([tw * 0.7, 9 + i * 6 * s]), 1.5), ramp("#0a0608"), ol=False, noise=0)
+        if p.get("belt"): c.add(line(hip + np.array([-tw * 0.75, -2]), hip + np.array([tw * 0.75, -2]), 3.5 * s), R(p.get("trim", GOLD)))
+        if p.get("loin"): c.add(poly([hip + np.array([-8 * s, -2]), hip + np.array([8 * s, -2]), hip + np.array([5 * s, 22 * s]), hip + np.array([-6 * s, 20 * s])]), R(p["loin"]), noise=0.25)
+    else:
+        c.add(poly([neck + np.array([-tw, 4]), neck + np.array([tw, 4]), neck + np.array([tw * 0.8, 30 * s]), neck + np.array([-tw * 0.8, 30 * s])]), R(p.get("torso", cloth)), noise=0.15)
+    if p.get("plate"):
+        c.add(poly([neck + np.array([-tw * 0.9, 5]), neck + np.array([tw * 0.9, 5]), neck + np.array([tw * 0.7, 26 * s]), neck + np.array([0, 31 * s]), neck + np.array([-tw * 0.7, 26 * s])]), R(p["plate"]))
+        c.add(line(neck + np.array([0, 6]), neck + np.array([0, 28 * s]), 1.5), R(p.get("trim", GOLD)), ol=False)
+    if p.get("core"): c.add(ell(neck[0], neck[1] + 17 * s, 4 * s, 4 * s), R(p["core"]), emit=True, ol=False)
+    if p.get("cracks"):
+        for i in range(3):
+            y0 = neck[1] + 8 * s + i * 8 * s
+            c.add(curve([(neck[0] - 6 * s + i * 4, y0), (neck[0] + 2 * s, y0 + 5 * s), (neck[0] - 3 * s + i * 3, y0 + 9 * s)], 1.5), R(p["cracks"]), emit=True, ol=False)
+    # pauldrons / extras at shoulders
+    if p.get("pauld"):
+        for sh in (sh_b, sh_f):
+            c.add(ell(sh[0], sh[1], 9 * s, 7 * s), R(p["pauld"]))
+            if p.get("spikes"): c.add(poly([sh + np.array([-3 * s, -5 * s]), sh + np.array([0, -15 * s]), sh + np.array([4 * s, -5 * s])]), R(p.get("trim", STEEL)))
+    if p.get("thorns"):
+        for sh in (sh_b, sh_f, neck + np.array([0, 20 * s]), neck + np.array([-10 * s, 22 * s])):
+            c.add(poly([sh + np.array([-3 * s, -2]), sh + np.array([2 * s, -12 * s]), sh + np.array([5 * s, -1])]), ramp("#7a5a30"))
+    if p.get("tendrils"):
+        for i, o in enumerate((-8, -2, 5)):
+            t = math.sin(stride * 3 + i) * 3
+            c.add(curve([hd + np.array([o * s, 9 * s]), hd + np.array([o * s + t, 18 * s]), hd + np.array([o * s - t, 27 * s])], 2.5 * s), R(p["tendrils"]))
+    # front arm + weapon
+    wd = p.get("weapon")
+    a_ang = {"idle": -1.15, "walk": -1.0, "tele": -2.0, "hurt": -0.6}[pose]
+    if p.get("wang") is not None and pose in ("idle", "walk"): a_ang = p["wang"]
+    if pose == "tele" and wd in ("bow", "staff", "trident"): a_ang = {"bow": -0.05, "staff": -1.3, "trident": -1.3}[wd]
+    hand_f = sh_f + (np.array([20 * s, -34 * s]) if (pose == "tele" and wd in (None, "sword", "club", "chain", "polearm")) else
+                     np.array([22 * s, -3 * s]) if (pose == "tele" and wd == "bow") else np.array([13 * s, 18 * s - stride * 2]))
+    if pose == "hurt": hand_f = sh_f + np.array([-4 * s, 10 * s])
+    c.add(limb(sh_f, hand_f, 8 * s, 6 * s), R(p.get("sleeve", skin)))
+    if wd: weapon(c, wd, hand_f, a_ang if wd != "chain" else 1.57, s, p.get("wcol"), pose)
+    c.add(ell(hand_f[0], hand_f[1], 4 * s, 4 * s), R(skin))
+    if p.get("shield"):
+        sc = neck + np.array([20 * s, 20 * s])
+        c.add(poly([sc + np.array([-10 * s, -22 * s]), sc + np.array([12 * s, -22 * s]), sc + np.array([12 * s, 10 * s]), sc + np.array([0, 26 * s]), sc + np.array([-10 * s, 10 * s])]), R(p["shield"]))
+        c.add(ell(sc[0], sc[1] - 2 * s, 4 * s, 4 * s), R(p.get("trim", GOLD)))
+    # head and head extras
+    head(c, p["head"], hd, s * p.get("hs", 1.0), pose, p.get("hcol", cloth), p.get("eye"))
+    if p.get("halo"):
+        c.add(arcmask(hd + np.array([0, -16 * s]), 9 * s, 0, 6.28, 2.5), R(p["halo"]), emit=True, ol=False)
+    if p.get("broken_halo"):
+        c.add(arcmask(hd + np.array([0, -16 * s]), 10 * s, 0.4, 5.4, 2.5), R(p["broken_halo"]), emit=True, ol=False)
+    if p.get("flame"):
+        for i, dx in enumerate((-5, 0, 6)):
+            h = (12 + math.sin(stride * 3 + i * 2) * 3 + (6 if pose == "tele" else 0)) * s
+            c.add(poly([hd + np.array([(dx - 4) * s, -9 * s]), hd + np.array([dx * s + 1, -9 * s - h]), hd + np.array([(dx + 4) * s, -9 * s])]), R(p["flame"]), emit=True, ol=False)
+    if p.get("orbit"):
+        for i in range(3):
+            a = i * 2.1 + (1.5 if pose == "walk" else 0); q = neck + np.array([math.cos(a) * 26 * s, math.sin(a) * 18 * s + 10 * s])
+            c.add(ell(q[0], q[1], 3.5 * s, 3.5 * s), R(p["orbit"]), emit=True, ol=False)
+    if p.get("spores"):
+        for i in range(5): q = hd + np.array([(i * 9 - 18) * s, (-14 - (i % 3) * 7) * s]); c.add(ell(q[0], q[1], 2 * s, 2 * s), R(p["spores"]), emit=True, ol=False)
+    return c
+
+# ---------------------------------------------------------------- quadruped
+def beast(pose, p):
+    s = p.get("s", 1.0); c = Canvas(); col = p["body"]
+    crouch = {"idle": 0, "walk": -2, "tele": 9, "hurt": -3}[pose] * s
+    ph = {"idle": 0, "walk": 1, "tele": 0, "hurt": 0}[pose]
+    by = G - 30 * s + crouch
+    body_c = np.array([CX, by]); L = 30 * s
+    if p.get("flameback"):
+        for i in range(6):
+            x = CX - 22 * s + i * 8 * s; h = (13 + (i % 2) * 5 + math.sin(ph * 2 + i) * 2) * s
+            c.add(poly([(x - 4 * s, by - 8 * s), (x + 1, by - 8 * s - h), (x + 5 * s, by - 8 * s)]), R(p["flameback"]), emit=True, ol=False)
+    # tail
+    tail = [(CX - L, by), (CX - L - 12 * s, by - 6 * s + math.sin(ph) * 3), (CX - L - 22 * s, by + 4 * s - math.cos(ph) * 3)]
+    c.add(curve(tail, 5 * s), R(p.get("tail", col)))
+    if p.get("tailtip"): c.add(ell(tail[-1][0], tail[-1][1], 4 * s, 4 * s), R(p["tailtip"]), emit=True, ol=False)
+    # legs: back pair then front pair
+    for i, (lx, back) in enumerate(((-18, True), (-8, True), (12, False), (22, False))):
+        sw = ph * (1 if i % 2 == 0 else -1) * 9 * s; lift = max(0, -sw) * 0.4
+        hipp = np.array([CX + lx * s, by + 4 * s]); foot = np.array([CX + lx * s + sw, G - lift]); knee = (hipp + foot) / 2 + np.array([-4 * s if back else 3 * s, 0])
+        r = R(p.get("legs", col)) if i % 2 == 0 else R(p.get("legs", col))
+        c.add(limb(hipp, knee, 8 * s, 6 * s), r); c.add(limb(knee, foot, 6 * s, 4 * s), r)
+        c.add(poly([(foot[0] - 3 * s, foot[1] - 2), (foot[0] + 7 * s, foot[1] - 1), (foot[0] + 6 * s, foot[1] + 1), (foot[0] - 3 * s, foot[1] + 1)]), R(p.get("claw", BONE)))
+    # body
+    c.add(ell(CX, by, 30 * s, 15 * s), R(col), noise=0.18)
+    if p.get("belly"): c.add(ell(CX + 2 * s, by + 8 * s, 22 * s, 7 * s), R(p["belly"]), noise=0.2)
+    if p.get("armor"):
+        for i in range(4): c.add(poly([(CX - 24 * s + i * 13 * s, by - 13 * s), (CX - 14 * s + i * 13 * s, by - 13 * s), (CX - 12 * s + i * 13 * s, by + 5 * s), (CX - 24 * s + i * 13 * s, by + 5 * s)]), R(p["armor"]), noise=0.1)
+    if p.get("spikes"):
+        for i in range(5):
+            x = CX - 22 * s + i * 11 * s; c.add(poly([(x - 4 * s, by - 12 * s), (x + 1, by - 25 * s - (i % 2) * 5 * s), (x + 5 * s, by - 12 * s)]), R(p["spikes"]))
+    if p.get("fins"):
+        c.add(poly([(CX - 26 * s, by - 8 * s), (CX - 12 * s, by - 30 * s), (CX + 6 * s, by - 24 * s), (CX + 16 * s, by - 10 * s)]), R(p["fins"]), noise=0.22)
+    if p.get("cracks"):
+        for i in range(3): c.add(curve([(CX - 18 * s + i * 14 * s, by - 6 * s), (CX - 12 * s + i * 14 * s, by + 2 * s), (CX - 17 * s + i * 14 * s, by + 8 * s)], 1.6), R(p["cracks"]), emit=True, ol=False)
+    if p.get("wisp"):
+        for i in range(4): c.add(ell(CX - 20 * s - i * 6 * s, by - 10 * s + math.sin(ph * 2 + i) * 5, (5 - i) * s, (4 - i * 0.6) * s), R(p["wisp"]), emit=True, ol=False, noise=0)
+    # head
+    hx = CX + 34 * s; hy = by - 8 * s + (6 * s if pose == "tele" else 0) - (4 * s if pose == "hurt" else 0)
+    c.add(limb((CX + 22 * s, by - 4 * s), (hx, hy), 14 * s, 11 * s), R(col))
+    c.add(ell(hx + 4 * s, hy, 11 * s, 9 * s), R(col))
+    jaw = 3 + (8 if pose == "tele" else 0)
+    c.add(poly([(hx + 8 * s, hy - 1 * s), (hx + 24 * s, hy + 2 * s), (hx + 22 * s, hy + (4 + jaw) * s), (hx + 6 * s, hy + (6 + jaw) * s)]), R(p.get("snout", col)))
+    c.add(poly([(hx + 9 * s, hy + 3 * s), (hx + 22 * s, hy + 3 * s), (hx + 20 * s, hy + (4 + jaw * 0.7) * s)]), ramp("#1a0a12"), ol=False)
+    for i in range(3): c.add(poly([(hx + (11 + i * 4) * s, hy + 3 * s), (hx + (12 + i * 4) * s, hy + (3 + 3 + jaw * 0.4) * s), (hx + (13 + i * 4) * s, hy + 3 * s)]), ramp("#e8e0d0"), ol=False, noise=0)
+    c.add(ell(hx + 5 * s, hy - 3 * s, 2.6 * s, 2 * s), R(p.get("eye", EMB)), emit=True, ol=False)
+    for sd, ang in ((-1, 0), (1, 0)):
+        c.add(poly([(hx - 3 * s, hy - 7 * s), (hx - 6 * s, hy - 19 * s), (hx + 3 * s, hy - 8 * s)]), R(p.get("horn", BONE)))
+    if p.get("lance"): c.add(poly([(hx + 18 * s, hy - 2 * s), (hx + 48 * s, hy - 6 * s), (hx + 20 * s, hy + 2 * s)]), R(p["lance"]))
+    if p.get("lure"):
+        c.add(curve([(hx, hy - 8 * s), (hx + 8 * s, hy - 28 * s), (hx + 20 * s, hy - 24 * s)], 1.8), DARK)
+        c.add(ell(hx + 20 * s, hy - 24 * s, 4 * s, 4 * s), R(p["lure"]), emit=True, ol=False)
+    if p.get("mane"):
+        for i in range(4): c.add(poly([(hx - 8 * s, hy - 4 * s + i * 4 * s), (hx - 20 * s - math.sin(ph * 2 + i) * 4, hy - 8 * s + i * 5 * s), (hx - 8 * s, hy + 3 * s + i * 4 * s)]), R(p["mane"]), emit=True, ol=False)
+    return c
+
+# ---------------------------------------------------------------- wisp (floating spirit)
+def wisp(pose, p):
+    s = p.get("s", 1.0); c = Canvas(); bob = {"idle": 0, "walk": -4, "tele": 4, "hurt": 3}[pose]
+    cy = G - 52 * s + bob; col = p["body"]
+    for i in range(5): c.add(ell(CX - 6 * s - i * 5 * s, cy + 14 * s + i * 7 * s, (11 - i * 2) * s, (9 - i * 1.6) * s), R(col), noise=0.25)
+    c.add(ell(CX, cy, 20 * s, 20 * s), R(col), noise=0.2)
+    big = 1 + (0.3 if pose == "tele" else 0)
+    c.add(ell(CX, cy, 12 * s * big, 12 * s * big), R(p["core"]), emit=True, ol=False)
+    for dx in (-5, 5): c.add(ell(CX + dx * s, cy - 2 * s, 2.2 * s, 3 * s), DARK, ol=False)
+    for i in range(5):
+        a = i * 1.26 + (0.5 if pose == "walk" else 0); r1 = 22 * s; r2 = 32 * s
+        pts = [(CX + math.cos(a) * r1, cy + math.sin(a) * r1), (CX + math.cos(a + 0.2) * (r1 + 5 * s), cy + math.sin(a + 0.2) * (r1 + 5 * s)), (CX + math.cos(a - 0.1) * (r2 - 2 * s), cy + math.sin(a - 0.1) * (r2 - 2 * s)), (CX + math.cos(a + 0.15) * r2, cy + math.sin(a + 0.15) * r2)]
+        c.add(curve(pts, 2.2), R(p["arc"]), emit=True, ol=False)
+    return c
+
+# ---------------------------------------------------------------- the 20 enemies
+def pal(hexs): return ramp(hexs)
+ENEMIES = {
+ # ---- Floor 1: Ashen Threshold (charred undead, embers, chains)
+ "ash_thrall": (humanoid, dict(body="#3a302e", torso="#3a302e", cloth="#2a2220", legs="#2a2220", head="skull", ribs=True, cracks="#ff7a22", loin="#4a2a22", weapon="sword", wcol="#7a6a60", flame="#ff7a22", s=0.95)),
+ "cinder_archer": (humanoid, dict(body="#4a2a28", cloth="#3a1c1c", robe=True, head="hood", hcol="#4a1c1c", eye="#ffb040", weapon="bow", skin="#5a3a30", trim="#b06a30", belt=True, flame=None, s=0.95)),
+ "gate_hound": (beast, dict(body="#2e2624", legs="#2e2624", belly="#4a2a22", horn="#cfc3a8", eye="#ff4a20", flameback="#ff7a22", cracks="#ff7a22", spikes=None, s=1.0)),
+ "chain_warden": (humanoid, dict(body="#4a4a58", cloth="#2e2d38", legs="#2e2d38", plate="#3e3d4c", pauld="#55546a", spikes=True, trim="#8a8a98", head="horned", hcol="#3e3d4c", eye="#ff5a20", weapon="chain", belt=True, core="#ff5a20", s=1.0, wide=1.25, skin="#3e3d4c")),
+ # ---- Floor 2: Drowned Reliquary (waterlogged cultists, fish-folk, coral)
+ "drowned_acolyte": (humanoid, dict(body="#4a7a78", cloth="#2a5a58", robe=True, head="hood", hcol="#2a5a58", eye="#b0fff0", weapon="trident", skin="#7aa8a0", tendrils="#3a8a6a", trim="#9fd8d0", s=0.95)),
+ "brine_spitter": (humanoid, dict(body="#6a9a78", torso="#7aa888", cloth="#3a5a4e", legs="#4a6a58", head="fish", hcol="#6a9a78", hs=1.0, wide=1.45, loin="#2a4a40", skin="#6a9a78", spores="#9ff0c0", s=0.9)),
+ "tide_lurker": (beast, dict(body="#2a5a78", legs="#1e4660", belly="#5a8aa8", fins="#3a7a98", eye="#e8ff90", lure="#90fff0", horn="#7ab8d0", spikes="#3a7a98", s=1.0)),
+ "reliquary_guard": (humanoid, dict(body="#6a8a8a", cloth="#3a5058", legs="#3a5058", plate="#587a7a", pauld="#6a9a98", trim="#d8c070", head="helm", hcol="#587a7a", eye="#b0fff0", weapon="staff", wcol="#b0fff0", shield="#587a7a", belt=True, thorns=False, skin="#587a7a", s=1.0, wide=1.2)),
+ # ---- Floor 3: Thornwild Expanse (living wood, spores, thorns)
+ "thorn_crawler": (beast, dict(body="#4a5a26", legs="#3a4a1e", belly="#7a8a3a", spikes="#7a5a30", horn="#c8b070", eye="#ffe040", armor="#5a4a24", s=1.0)),
+ "spore_shaman": (humanoid, dict(body="#8a7a5a", cloth="#4a5a2e", robe=True, head="mushroom", hcol="#a04a3a", eye="#e8ff60", weapon="staff", wcol="#b8ff60", skin="#a89a78", spores="#c8ff70", trim="#8a6a30", s=0.9)),
+ "root_stalker": (humanoid, dict(body="#5a3a22", torso="#5a3a22", cloth="#3a2616", legs="#4a2e1a", head="wood", hcol="#6a4a2a", eye="#ffe040", weapon="club", wcol="#4a3018", thorns=True, ribs=False, loin="#3a5a22", skin="#6a4a2a", s=1.0)),
+ "bramble_brute": (humanoid, dict(body="#3a5a2a", torso="#3a5a2a", cloth="#2a4020", legs="#2a4020", head="wood", hcol="#4a3a22", eye="#ffb030", weapon="club", wcol="#5a3a1e", thorns=True, pauld="#4a6a30", plate="#4a6a30", wide=1.6, trim="#7a5a30", skin="#4a6a30", s=1.05)),
+ # ---- Floor 4: Astral Citadel (gilded constructs, storms, seraphs)
+ "astral_sentinel": (humanoid, dict(body="#d8d0b0", cloth="#a8a090", legs="#a8a090", plate="#cfc8a8", pauld="#e8d8a0", trim="#f0c050", head="helm", hcol="#cfc8a8", eye="#80d8ff", weapon="staff", wcol="#80d8ff", halo="#f8e8a0", float=14, belt=False, skin="#cfc8a8", s=0.95)),
+ "storm_wisp": (wisp, dict(body="#3a5ab0", core="#b8d8ff", arc="#e8f4ff", s=0.9)),
+ "gilded_lancer": (beast, dict(body="#d8b040", legs="#a88030", belly="#f0e0a0", armor="#f0d070", horn="#fff4c8", eye="#80d8ff", lance="#fff0b0", mane="#fff0a0", s=1.05)),
+ "seraph_knight": (humanoid, dict(body="#e0dcd0", cloth="#a8a8b8", legs="#a8a8b8", plate="#d8d4c8", pauld="#f0e8c8", trim="#f0c050", head="helm", hcol="#d8d4c8", eye="#ffe880", weapon="sword", wcol="#f0f4ff", shield="#d8d4c8", wings="#f0ecd8", halo="#f8e060", cape=None, belt=True, skin="#d8d4c8", s=1.0, wide=1.2)),
+ # ---- Floor 5: Blackened Throne (void cultists, crimson guard, fallen god)
+ "void_acolyte": (humanoid, dict(body="#3a2250", cloth="#1c1028", robe=True, head="hood", hcol="#2a1840", eye="#e060ff", weapon="staff", wcol="#c050ff", skin="#5a3a70", orbit="#a040e0", trim="#8a40c0", s=0.95)),
+ "throne_guard": (humanoid, dict(body="#701020", cloth="#2a1018", legs="#2a1018", plate="#8a1428", pauld="#a01830", trim="#d8a840", head="helm", hcol="#8a1428", eye="#ff4060", weapon="polearm", wcol="#b8b0b8", belt=True, spikes=True, cape="#5a0a18", skin="#8a1428", s=1.0, wide=1.15)),
+ "shade_stalker": (beast, dict(body="#1e1030", legs="#160a24", belly="#341a50", horn="#6a4a90", eye="#ff50c0", wisp="#9040d0", cracks="#c060ff", tailtip="#c060ff", s=1.0)),
+ "fallen_champion": (humanoid, dict(body="#caa24a", cloth="#2a2230", legs="#2a2230", plate="#3a3040", pauld="#caa24a", trim="#f0c050", head="helm", hcol="#3a3040", eye="#ff5030", weapon="sword", wcol="#d8d0e0", broken_halo="#f0c050", cape="#5a0a18", belt=True, cracks="#ff5030", skin="#3a3040", s=1.0, wide=1.3)),
+}
+
+def bake():
+    os.makedirs(OUT, exist_ok=True)
+    for eid, (fn, params) in ENEMIES.items():
+        pe.rng = np.random.default_rng(abs(hash(eid)) % 1000)
+        pe.rng = np.random.default_rng(sum(map(ord, eid)))
+        frames = [fn(pose, params).render() for pose in POSES]
+        boxes = [np.array(f)[..., 3] > 0 for f in frames]
+        un = np.any(boxes, axis=0); ys, xs = np.where(un)
+        box = (max(xs.min() - 2, 0), max(ys.min() - 2, 0), min(xs.max() + 3, W), G + 3)
+        for i, f in enumerate(frames):
+            f.crop(box).save(os.path.join(OUT, f"{eid}_{i}.png"))
+    print("baked", len(ENEMIES))
+
+if __name__ == "__main__":
+    bake()
+    from PIL import Image
+    ids = list(ENEMIES); rev = os.path.join(os.path.dirname(__file__), "_review"); os.makedirs(rev, exist_ok=True)
+    sheet = Image.new("RGBA", (5 * 170, 4 * 160), (40, 34, 40, 255))
+    for i, e in enumerate(ids):
+        im = Image.open(os.path.join(OUT, f"{e}_{1 if i % 2 else 0}.png")); sheet.paste(im, ((i % 5) * 170 + 8, (i // 5) * 160 + 150 - im.height), im)
+    sheet.save(os.path.join(rev, "enemies_sheet.png"))

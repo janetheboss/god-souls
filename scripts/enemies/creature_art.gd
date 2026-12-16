@@ -235,7 +235,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var tex := WeaponArt.enemy(e.def_id, k)
 	if tex == null:
 		return false
-	var h := e.hit_radius * (4.0 if e.def.behavior == "charger" else 6.0) * clampf(e._age / 0.3, 0.0, 1.0) * (1.25 if k == 2 and e.def.behavior == "lobber" else 1.0)
+	var h := tex.get_height() * (e.hit_radius / 15.0) * 0.95 * clampf(e._age / 0.3, 0.0, 1.0)
 	var w := tex.get_width() * h / tex.get_height()
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + 6.0 + bob
@@ -243,14 +243,10 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(_L, 1.0))
 	_ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var cc: Color = e.def.get("color", Color.WHITE)
-	if k == 2:
-		_glow(Vector2(_L * 10.0, -h * 0.5 + feet) / _u * Vector2(1, 1), 8.0 + 6.0 * (1.0 - clampf(e.state_t / maxf(e.def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)), cc.lightened(0.3))
-	if e.elite:
-		var top := feet - h
-		for i in 5:
-			var x := (-8.0 + i * 4.0) * _u
-			_ci.draw_colored_polygon(PackedVector2Array([Vector2(x - 2.5, top + 6.0), Vector2(x, top - (4.0 if i % 2 else 8.0)), Vector2(x + 2.5, top + 6.0)]), Color(1.0, 0.8, 0.25))
+	if e.elite:   # gold ground ring marks elites
+		_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))
+		_ci.draw_arc(Vector2.ZERO, e.hit_radius * 1.5, 0.0, TAU, 28, Color(1.0, 0.8, 0.25, 0.9), 3.0)
+		_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
 # --- bosses (each a distinct silhouette) -------------------------------------------
