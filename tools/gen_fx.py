@@ -72,13 +72,29 @@ def warn():
         a = k * math.tau / 6 + 0.3; c.add(line((CX + math.cos(a) * 20, CY + math.sin(a) * 20), (CX + math.cos(a + 2.1) * 20, CY + math.sin(a + 2.1) * 20), 1.4), WH, emit=True, ol=False)
     save(c, "warn.png")
     for f in range(4):   # blast
-        c = Canvas(); r = [30, 44, 54, 58][f]
+        c = Canvas(); r = [26, 38, 46, 50][f]
         c.add(ell(CX, CY, r, r), GR, noise=0.04, tex="rough"); c.add(ell(CX, CY, r * (0.78 - f * 0.12), r * (0.78 - f * 0.12)), WH, emit=True, ol=False)
         for k in range(14):
             a = k * math.tau / 14 + f * 0.2; c.add(poly([(CX + math.cos(a - 0.1) * r, CY + math.sin(a - 0.1) * r), (CX + math.cos(a) * (r + 10 + (k % 3) * 4), CY + math.sin(a) * (r + 10 + (k % 3) * 4)), (CX + math.cos(a + 0.1) * r, CY + math.sin(a + 0.1) * r)]), WH, emit=True, ol=False)
         save(c, f"blast_{f}.png")
 
+def rune():
+    c = Canvas(); R = 62
+    for rr, w in ((R, 3.0), (R - 9, 1.6), (R - 26, 2.2)):
+        c.add(arcmask((CX, CY), rr, 0, math.tau, w, 64), WH, emit=True, ol=False)
+    for k in range(24):   # outer glyph ticks, alternating long/short
+        a = k * math.tau / 24; r0 = R - 8; r1 = R + (4 if k % 2 else -2)
+        c.add(line((CX + math.cos(a) * r0, CY + math.sin(a) * r0), (CX + math.cos(a) * r1, CY + math.sin(a) * r1), 1.6), WH, emit=True, ol=False)
+    for k in range(12):   # inner rune blocks between the rings
+        a = k * math.tau / 12 + 0.13
+        c.add(arcmask((CX, CY), R - 17, a, a + 0.16, 4.0, 4), GR, ol=False, noise=0)
+    for ph in (0.0, math.pi / 6):   # hexagram
+        pts = [(CX + math.cos(ph - math.pi / 2 + j * 2.094) * (R - 26), CY + math.sin(ph - math.pi / 2 + j * 2.094) * (R - 26)) for j in range(3)]
+        for j in range(3): c.add(line(pts[j], pts[(j + 1) % 3], 1.4), WH, emit=True, ol=False)
+    c.add(ell(CX, CY, 6, 6), WH, emit=True, ol=False)
+    save(c, "rune.png")
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    slash("slash_n", 0.85); slash("slash_w", 1.15); ring(); beam(); shard(); orb(); warn()
+    slash("slash_n", 0.85); slash("slash_w", 1.15); ring(); beam(); shard(); orb(); warn(); rune()
     print(len(os.listdir(OUT)), "fx sprites")

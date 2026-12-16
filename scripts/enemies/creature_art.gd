@@ -243,6 +243,8 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	if tex == null:
 		return false
 	var h := tex.get_height() * ART_SCALE * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
+	if e is Boss:
+		h = minf(h, 280.0 * clampf(e._age / 0.3, 0.0, 1.0))   # tall bosses (Heart-Tree) must not clip the top of the room
 	var w := tex.get_width() * h / tex.get_height()
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob

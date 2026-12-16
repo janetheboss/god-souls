@@ -284,11 +284,12 @@ func _draw() -> void:
 				draw_texture_rect(ctex, Rect2(c.x - cw * 0.5, c.y + 16.0 - ch, cw, ch), false, ctint)
 	for d in decor:
 		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float)
-	var rune := WeaponArt.prop("rune")
+	var rune := WeaponArt.fx("rune")
 	var cen := bounds.get_center()
 	if rune != null and type in ["reward", "event", "boss"]:
-		var rw := 380.0 if type == "boss" else 150.0
-		draw_texture_rect(rune, Rect2(cen.x - rw * 0.5, cen.y - rw * 0.5 * rune.get_height() / rune.get_width() + 20.0, rw, rw * rune.get_height() / rune.get_width()), false, Color(1, 1, 1, 0.7))
+		var rw := (380.0 if type == "boss" else 150.0) * 140.0 / 124.0   # sprite ring spans 124 of its 140 units
+		var ac: Color = (fd.accent as Color).lightened(0.35)
+		draw_texture_rect(rune, Rect2(cen.x - rw * 0.5, cen.y + 20.0 - rw * 0.5, rw, rw), false, Color(ac.r, ac.g, ac.b, 0.6 + 0.12 * sin(_t * 2.0)))
 	if type in ["reward", "event"]:
 		var br := WeaponArt.prop("brazier")
 		if br != null:

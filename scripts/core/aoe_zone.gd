@@ -40,7 +40,7 @@ func _draw() -> void:
 		if bt == null:
 			draw_circle(Vector2.ZERO, radius, Color(color.r, color.g, color.b, 0.7))
 		else:
-			var bs := radius * 2.0 * 70.0 / 58.0
+			var bs := radius * 2.0 * 70.0 / 50.0
 			draw_texture_rect(bt, Rect2(-bs * 0.5, -bs * 0.5, bs, bs), false, Color(color.r, color.g, color.b, 0.95))
 		return
 	var k := _t / delay
