@@ -24,10 +24,15 @@ var _tilt: float = 0.0
 var _bob: float = 0.0
 var _dust_t: float = 0.0
 var _death_t: float = 0.0
+var _form_mat: ShaderMaterial
 
 func _ready() -> void:
 	InputSetup.ensure()
 	add_to_group("player")
+	_form_mat = ShaderMaterial.new()
+	_form_mat.shader = Shader.new()
+	_form_mat.shader.code = FORM_SHADER
+	material = _form_mat
 	var shape := CollisionShape2D.new()
 	var circle := CircleShape2D.new()
 	circle.radius = 14.0
@@ -333,6 +338,28 @@ func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
 		draw_texture_rect_region(tex, Rect2(-w * 0.5, -h + h * band.x, w, h * (band.y - band.x)), Rect2(0.0, th * band.x, tex.get_width(), th * (band.y - band.x)), Color(c.r, c.g, c.b, 0.42))
 
 const SWORD_ATTACKS := [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]]   # combo step -> frames of the supplied sheet
+const FORM_HUE := [0.0, 0.6, 0.78, 0.12]   # hue shift of the red sword effects per weapon tier (silver keeps the sheet's red, then blue, purple, gold)
+## Recolours only the bright red slash effects of the sword frames (the hero's cape is darker, so it stays); shift 0 = untouched.
+const FORM_SHADER := """
+shader_type canvas_item;
+uniform float shift = 0.0;
+void fragment() {
+	vec4 c = texture(TEXTURE, UV) * COLOR;
+	if (shift > 0.0) {
+		float mx = max(c.r, max(c.g, c.b));
+		float mn = min(c.r, min(c.g, c.b));
+		float d = mx - mn + 1e-5;
+		float h = (mx == c.r) ? mod((c.g - c.b) / d, 6.0) : ((mx == c.g) ? (c.b - c.r) / d + 2.0 : (c.r - c.g) / d + 4.0);
+		h = h / 6.0;
+		float red = 1.0 - smoothstep(0.07, 0.1, min(h, 1.0 - h));
+		float eff = red * smoothstep(0.4, 0.6, d / (mx + 1e-5)) * smoothstep(0.42, 0.62, mx);
+		vec3 k = vec3(1.0, 2.0 / 3.0, 1.0 / 3.0);
+		vec3 rot = mx * mix(vec3(1.0), clamp(abs(fract(vec3(h + shift) + k) * 6.0 - 3.0) - 1.0, 0.0, 1.0), d / (mx + 1e-5));
+		c.rgb = mix(c.rgb, rot, eff);
+	}
+	COLOR = c;
+}
+"""
 const SWORD_REF_H := 135.0   # figure height in those frames (px) -> on-screen hero height
 
 ## Sword swings drawn from the supplied sword sheet: light / upward / heavy for the 3-hit combo, spin for the special, dash attack after a dash.
@@ -344,6 +371,7 @@ func _draw_sword_attack(mod: Color) -> bool:
 	var tex := WeaponArt.sword_frame(name, frames[mini(int(pp * frames.size()), frames.size() - 1)] as int)
 	if tex == null:
 		return false
+	_form_mat.set_shader_parameter("shift", float(FORM_HUE[clampi(weapons.form_index / 2, 0, 3)]))
 	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
 	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), Vector2.ONE, 0.0, SWORD_REF_H)
 	return true
@@ -361,6 +389,7 @@ func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector
 ## Sprite rendering: hero gif frames for idle/walk/run/dash/hurt/death, weapon-board frames while attacking.
 func _draw_sprites() -> void:
 	var dead := health != null and health.is_dead()
+	_form_mat.set_shader_parameter("shift", 0.0)
 	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))   # ground shadow
 	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
 	var tc := weapons.tier_color() if weapons != null else Color.WHITE
