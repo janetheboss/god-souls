@@ -292,7 +292,6 @@ func _draw() -> void:
 			draw_texture_rect(wall, o, true, Color(0.8, 0.8, 0.85))
 		else:
 			draw_rect(o, (fd.wall as Color).darkened(0.35))
-		draw_rect(o, (fd.accent as Color).darkened(0.35), false, 2.0)
 		if ctex != null:   # dress the collision block with column art: one per ~64px along the long side
 			var long_x := o.size.x >= o.size.y
 			var n := maxi(int((o.size.x if long_x else o.size.y) / 64.0), 1)
