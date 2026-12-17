@@ -210,6 +210,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
 		_draw_sprites()
+		_draw_weapon_aura()
 		return
 	for i in _trail.size():
 		var a := float(i + 1) / float(_trail.size() + 1) * 0.4
@@ -347,6 +348,30 @@ const ATTACKS := {
 	"claws": {"ref": 105.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["burst", [0, 1]]},
 	"hammer": {"ref": 140.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
 }
+const FORM_AURA := [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.4, 0.7, 1.0), Color(1.0, 0.85, 0.4), Color(0.95, 0.15, 0.15), Color(0.65, 0.4, 1.0), Color(1.0, 0.8, 0.25), Color(0.55, 0.2, 0.95)]
+
+## Glow at the weapon's business end for forms 2+, with orbiting sparks on the two legendary forms. Pure overlay: the hero art is untouched.
+func _draw_weapon_aura() -> void:
+	var f := weapons.form_index
+	if f < 2 or (health != null and health.is_dead()):
+		return
+	var col: Color = FORM_AURA[clampi(f, 0, 7)]
+	var attacking := weapons.anim > 0.0 or weapons.charging
+	var reach := (float(weapons.def.get("range", 60.0)) * 0.55 if weapons.def.get("kind", "") in ["arc", "thrust", "slam"] else 40.0) if attacking else 22.0
+	var tip := Vector2(_look_x * reach, 4.0 if attacking else 2.0)
+	var pulse := 1.0 + 0.12 * sin(_t * 7.0)
+	var base := (9.0 + 2.5 * f) * (1.5 if attacking else 0.8) * pulse
+	for i in 5:
+		var k := float(i) / 4.0
+		draw_circle(tip, base * (1.0 - k * 0.7), Color(col.r, col.g, col.b, (0.05 + 0.07 * k) * (1.4 if f >= 6 else 1.0)))
+	if f >= 6:
+		var n := 6 if f == 6 else 7
+		for j in n:   # legendary: orbiting embers (gold) / void motes (black-violet)
+			var an := _t * (2.2 if f == 6 else -1.6) + TAU * float(j) / float(n)
+			var r := base * (0.9 + 0.35 * sin(_t * 3.0 + float(j)))
+			var c2 := col if f == 6 else (Color(0.1, 0.05, 0.15, 0.9) if j % 2 == 0 else col)
+			draw_circle(tip + Vector2(cos(an), sin(an) * 0.7) * r, 1.8 if f == 6 else 2.4, Color(c2.r, c2.g, c2.b, 0.85))
+
 ## Weapon look per evolution form (0..7): [effect hue shift, steel colour, steel mix, steel gain]. The form changes the weapon (blade metal and slash effects), never the hero.
 const FORM_LOOK := [
 	[0.0, Color(1, 1, 1), 0.0, 1.0],        # base steel, red slashes
