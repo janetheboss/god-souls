@@ -405,7 +405,11 @@ func _draw_sprites() -> void:
 		return
 	var speed := velocity.length()
 	if is_dashing():
-		_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.12, 0.94))
+		for j in 6:   # speed streaks trailing behind the dash
+			var off := _dash_dir.orthogonal() * (float(j) - 2.5) * 6.0 + Vector2(0, -26)
+			var ln := 26.0 + float((j * 7) % 5) * 8.0
+			draw_line(off - _dash_dir * 8.0, off - _dash_dir * ln, Color(0.7, 0.9, 1.0, 0.45), 2.0)
+		_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.18, 0.92), 0.18)
 	elif _hurt_flash > 0.12:
 		_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:

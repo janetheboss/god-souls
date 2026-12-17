@@ -13,3 +13,12 @@ Floors 1-3 tuning (bot skill 0.3 and 0.8): +1 enemy in combat/traversal/elite ro
 Floors 4-5 tuning (bot skill 0.3/0.5/0.8): Storm Archon and God-King attack damage -10%, spear damage 23, Astral Sentinel projectile speed 340, Gilded Lancer damage 18. Bow bot (skill 0.5) still dies around 4-3; spear takes the most boss damage (close range).
 Dagger backstab: hit an enemy from >105 degrees behind its facing for x2 damage (x1.4 on bosses). Enemies turn toward you at ~4 rad/s, so dash through them to get behind; telegraphing/charging enemies keep their locked direction.
 Bow\/gun floors 4-5 (bot 0.5 and 0.8): the bow and gun bots were dying/stalling because their shots were blocked by pillars; player projectiles now ignore obstacles. Both now clear all five floors; bosses take 26-91s.
+
+## Update: dash / armor / tree / hitboxes
+- Dash phases through enemies, pillars and walls (room bounds still clamp); i-frames unchanged. Ending a dash inside a pillar pushes the hero out the nearest edge.
+- All 8 weapons are unlocked from the start; the 8 visual forms are no longer shown in the weapon select (they still evolve in-run).
+- Enemies, bosses and the dummy are hit on their whole sprite body (ellipse from the drawn sprite), not just a foot circle; enemy sprites get a pale rim-light shader.
+- Wager Tree: tabs for General, Armor and each weapon (4 tiers x 2 specific nodes, tiers gate on the previous one). Totals are modest on purpose; NOT yet re-run through the balance sim.
+- Armor: helm / chest / boots x 4 tiers, bought in the tree, worn pieces tint that band of the hero sprite in the tier colour (not new hand-drawn armour art; weapon-attack frames are not tinted).
+- Structure outlines and hub labels removed; enemy "!" markers kept.
+- NOT done: new hand-painted hero walk/attack/dash frames and re-drawn enemy/boss sprites. Those need an art pipeline with new generation; only code-side polish was possible this pass.

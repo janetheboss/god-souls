@@ -46,6 +46,7 @@ func _ready() -> void:
 	hit_radius = def.get("radius", 16.0) as float
 	body_rx = hit_radius
 	body_ry = hit_radius
+	material = Outline.material()
 	collision_layer = 2
 	collision_mask = 1
 	var shape := CollisionShape2D.new()

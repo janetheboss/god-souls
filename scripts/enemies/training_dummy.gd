@@ -12,6 +12,7 @@ var _flash: float = 0.0
 
 func _ready() -> void:
 	add_to_group("damageable")
+	material = Outline.material()
 	var shape := CollisionShape2D.new()
 	var c := CircleShape2D.new()
 	c.radius = 18.0
