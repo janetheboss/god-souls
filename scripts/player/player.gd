@@ -7,6 +7,7 @@ extends CharacterBody2D
 var health: Health
 var weapons: WeaponController
 var mods := Modifiers.new()
+var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from the save's equipped armor
 var facing: Vector2 = Vector2.RIGHT
 var dash_cooldown_left: float = 0.0
 var dash_since: float = 99.0
@@ -95,8 +96,12 @@ func lunge(dir: Vector2, distance: float) -> void:
 	_lunge_vel = dir.normalized() * distance / 0.12
 
 ## Hostile damage entry point. Returns true if the hit landed.
+func set_gear(equipped: Dictionary) -> void:
+	gear = ArmorData.gear_tiers(equipped)
+	queue_redraw()
+
 func hurt(amount: float, from: Vector2) -> bool:
-	if not health.take_damage(amount):
+	if not health.take_damage(amount * (1.0 - minf(mods.total("armor"), 0.6))):
 		return false
 	_hurt_flash = 0.2
 	velocity += (global_position - from).normalized() * 200.0
@@ -321,7 +326,19 @@ func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector
 	# lean shears the top of the sprite toward the facing direction (in world x)
 	draw_set_transform_matrix(Transform2D(Vector2(_look_x * stretch.x, 0.0), Vector2(-_look_x * lean, stretch.y), at + Vector2(0, 17)))
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
+	if alpha >= 0.99 and not gear.is_empty():
+		_draw_gear(tex, w, h)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Armor read at a glance: each equipped slot re-tints its band of the hero sprite (head / torso / legs) in the tier colour,
+## drawn over the same pixels so it follows every pose. Called inside _draw_hero's transform.
+func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
+	var bands := {"helm": Vector2(0.0, 0.2), "chest": Vector2(0.2, 0.55), "boots": Vector2(0.8, 1.0)}
+	for slot in gear:
+		var c: Color = WeaponsData.TIER_COLORS[gear[slot] as int]
+		var band: Vector2 = bands[slot]
+		var th := float(tex.get_height())
+		draw_texture_rect_region(tex, Rect2(-w * 0.5, -h + h * band.x, w, h * (band.y - band.x)), Rect2(0.0, th * band.x, tex.get_width(), th * (band.y - band.x)), Color(c.r, c.g, c.b, 0.42))
 
 ## One weapon-board frame, flipped to face _look_x, with forward offset, squash/stretch and lean.
 func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector2, lean: float) -> void:

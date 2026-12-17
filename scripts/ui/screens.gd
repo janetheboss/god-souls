@@ -135,9 +135,9 @@ func perm_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4)
 	_box.add_child(tabs)
-	for id in ["general"] + WeaponsData.ORDER:
+	for id in ["general", "armor"] + WeaponsData.ORDER:
 		var tb := Button.new()
-		tb.text = "General" if id == "general" else (WeaponsData.get_def(id).family as String)
+		tb.text = "General" if id == "general" else ("Armor" if id == "armor" else (WeaponsData.get_def(id).family as String))
 		tb.disabled = id == tab
 		tb.pressed.connect(func() -> void: perm_tree(save, on_done, id))
 		tabs.add_child(tb)
@@ -155,6 +155,36 @@ func perm_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 					SaveService.save_data(save)
 					perm_tree(save, on_done, tab))
 			b.disabled = maxed or (save.shards as int) < cost
+	elif tab == "armor":
+		_label("Buy pieces, then equip one per slot. Armor applies to every weapon.", 14)
+		var ar: Dictionary = save.armor
+		for slot in ArmorData.SLOTS:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 6)
+			_box.add_child(row)
+			var sl := Label.new()
+			sl.text = (slot as String).capitalize()
+			sl.custom_minimum_size = Vector2(70, 0)
+			row.add_child(sl)
+			for t in 4:
+				var pid := ArmorData.piece_id(slot, t)
+				var has: bool = (ar.owned as Array).has(pid)
+				var worn: bool = (ar.equipped as Dictionary).get(slot, "") == pid
+				var cost: int = ArmorData.COST[t]
+				var b := Button.new()
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				b.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
+				b.text = "%s\n%s  %s" % [ArmorData.name_of(pid), TreeData.describe(ArmorData.mods_of(pid)), "(worn)" if worn else ("Equip" if has else "[%d]" % cost)]
+				b.disabled = worn or (not has and (save.shards as int) < cost)
+				b.pressed.connect(func() -> void:
+					if not has:
+						save.shards = (save.shards as int) - cost
+						(ar.owned as Array).append(pid)
+					(ar.equipped as Dictionary)[slot] = pid
+					SaveService.save_data(save)
+					get_tree().call_group("player", "set_gear", ar.equipped)
+					perm_tree(save, on_done, tab))
+				row.add_child(b)
 	else:
 		var owned: Array = (save.tree as Dictionary).get(tab, [])
 		_label("%s - each tier opens once you own one node of the tier before it." % WeaponsData.get_def(tab).name, 14)

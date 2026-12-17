@@ -72,6 +72,7 @@ func go_hub() -> void:
 	_swap(hub)
 	hub.interacted.connect(_on_interact)
 	hub.player.equip(save.selected_weapon as String)
+	hub.player.set_gear((save.armor as Dictionary).equipped as Dictionary)
 	hud.bind(hub.player, save)
 	hub.player.health.died.connect(func() -> void: hub.player.health.reset())
 

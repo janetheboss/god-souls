@@ -28,6 +28,9 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1) -> void:
 		var d: Dictionary = ProgressionData.PERM[id]
 		player.mods.add(d.stat as String, (d.per as float) * ((save.perm as Dictionary)[id] as int))
 	player.mods.add_all(TreeData.mods_for(((save.get("tree", {}) as Dictionary).get(weapon_id, []) as Array), weapon_id))
+	var eq: Dictionary = (save.get("armor", {}) as Dictionary).get("equipped", {})
+	player.mods.add_all(ArmorData.total_mods(eq))
+	player.set_gear(eq)
 	player.apply_mods()
 	player.reset_for_run()
 	player.health.died.connect(_on_player_died)

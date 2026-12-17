@@ -87,6 +87,22 @@ func _init() -> void:
 	check(TreeData.tier_open([], "sword", 0) and not TreeData.tier_open([], "sword", 1) and TreeData.tier_open(["sword_0_1"], "sword", 1), "tree tiers gate on the previous tier")
 	check(is_equal_approx(TreeData.mods_for(["sword_0_0", "sword_1_1"], "sword").get("damage", 0.0) as float, 0.05) and (TreeData.mods_for(["sword_0_0", "sword_1_1"], "sword").get("attack_speed", 0.0) as float) > 0.0, "tree mods sum")
 	check(SaveService.validate({"tree": {"sword": ["sword_0_0", "bogus", "spear_0_0", "sword_9_0"], "zzz": ["x"]}}).tree == {"sword": ["sword_0_0"]}, "tree save validation")
+	# --- armor: pieces validate, mods sum, save sanitizes, damage reduction applies
+	var ar_ok := true
+	for sl in ArmorData.SLOTS:
+		for ti in 4:
+			ar_ok = ar_ok and ArmorData.is_piece(ArmorData.piece_id(sl, ti)) and not ArmorData.mods_of(ArmorData.piece_id(sl, ti)).is_empty()
+	check(ar_ok, "armor: 3 slots x 4 tiers defined")
+	check(is_equal_approx(ArmorData.total_mods({"helm": "helm_1", "chest": "chest_0"}).get("armor", 0.0) as float, 0.04), "armor: mods sum")
+	var av := SaveService.validate({"armor": {"owned": ["helm_0", "bogus"], "equipped": {"helm": "helm_0", "chest": "chest_3"}}})
+	check((av.armor.owned as Array) == ["helm_0"] and (av.armor.equipped as Dictionary) == {"helm": "helm_0"}, "armor: save only equips owned pieces")
+	var hp0: float = p.health.current
+	p.mods.add("armor", 0.5)
+	p.health.invulnerable = false
+	p.hurt(20.0, p.global_position + Vector2(10, 0))
+	check(absf((hp0 - p.health.current) - 10.0) < 0.01, "armor: 50% reduction halves damage")
+	p.mods.add("armor", -0.5)
+	p.health.heal(100.0)
 	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
 	p.weapons.anim = 0.0
 	p.velocity = Vector2(-200, 0)

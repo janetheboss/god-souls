@@ -6,7 +6,7 @@ static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
 	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws", "whip"],
-		"selected_weapon": "sword", "perm": {}, "tree": {}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
+		"selected_weapon": "sword", "perm": {}, "tree": {}, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false}
 
 static func exists() -> bool:
@@ -48,6 +48,19 @@ static func validate(raw: Variant) -> Dictionary:
 						ids.append(id)
 				tree[w] = ids
 	d["tree"] = tree
+	var ar: Dictionary = {"owned": [], "equipped": {}}
+	if r.get("armor") is Dictionary:
+		var ra: Dictionary = r["armor"]
+		if ra.get("owned") is Array:
+			for id in ra["owned"] as Array:
+				if id is String and ArmorData.is_piece(id) and not (ar.owned as Array).has(id):
+					(ar.owned as Array).append(id)
+		if ra.get("equipped") is Dictionary:
+			for sl in ra["equipped"] as Dictionary:
+				var pid: Variant = (ra["equipped"] as Dictionary)[sl]
+				if pid is String and (ar.owned as Array).has(pid) and ArmorData.slot_of(pid) == sl:
+					(ar.equipped as Dictionary)[sl] = pid
+	d["armor"] = ar
 	if r.get("settings") is Dictionary:
 		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
 	if r.get("stats") is Dictionary:
