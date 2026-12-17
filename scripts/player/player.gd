@@ -344,6 +344,7 @@ const ATTACKS := {
 	"bow": {"ref": 120.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1]], "special": ["heavy", [0, 1, 2, 3, 4]]},
 	"gun": {"ref": 115.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1, 2]], "special": ["overload", [0, 1]]},
 	"daggers": {"ref": 112.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["blades", [0, 1, 2, 3]]},
+	"claws": {"ref": 105.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["burst", [0, 1]]},
 	"hammer": {"ref": 140.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
 }
 const FORM_HUE := [0.0, 0.6, 0.78, 0.12]   # hue shift of the red sword effects per weapon tier (silver keeps the sheet's red, then blue, purple, gold)
