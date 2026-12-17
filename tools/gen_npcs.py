@@ -100,11 +100,13 @@ def ferryman(near):
     S.line([(53, 56), (57, 66), (60, 70), (63, 66), (67, 56)], gold[2], 1, clip=False)
     S.paint(S.ell(60, 72.5, 3, 3), gold, flat=True, bias=0.05); S.px(59, 71, gold[5]); S.px(60, 74, gold[1])
     # left arm: bell sleeve, torn cuff, bony hand holding a rope coil
-    S.paint(S.limb((40, 64), (33, 92), 12, 13), cloak, tex=cloth + fine, tamp=0.15, bias=-0.1)
-    S.line([(38, 70), (34, 90)], cloak[1], 1); S.line([(42, 72), (38, 92)], cloak[4], 1)
-    S.paint(S.poly([(25, 89), (42, 89), (41, 99), (38, 97), (35, 100), (32, 97), (28, 100)]), cloak_d, tex=cloth, tamp=0.12)
-    bony_hand(S, 33.5, 99, bone)
-    S.line([(30, 112), (30, 118)], rope[1], 1, clip=False)
+    S.paint(S.limb((41, 64), (36, 82), 10, 9), cloak, tex=cloth + fine, tamp=0.15, bias=-0.1)
+    S.paint(S.poly([(31, 79), (41, 80), (43, 96), (40, 102), (36, 99), (33, 104), (28, 100), (26, 104), (24, 98)], 1), cloak, tex=cloth + fine, tamp=0.15, bias=-0.12)
+    for x0, x1 in ((35, 33), (39, 37), (31, 28)): S.line([(x0, 82), ((x0 + x1) / 2, 92), (x1, 100)], cloak[0], 1)
+    S.line([(37, 84), (36, 96)], cloak[4], 1); S.line([(33, 86), (30, 97)], cloak[4], 1)
+    S.paint(S.poly([(27, 100), (40, 100), (38, 104), (33, 102), (29, 105)]), cloak_d, flat=True, bias=-.3, rim=False)
+    bony_hand(S, 33.5, 101, bone)
+    S.line([(30, 114), (30, 119)], rope[1], 1, clip=False)
     S.paint(S.ell(33, 122, 8, 5), rope, flat=True); S.paint(S.ell(33, 122, 4.5, 2.4), cloak_d, flat=True, rim=False)
     S.paint(S.ell(33, 120, 6.5, 3.7), rope, flat=True, ol=False, rim=False, bias=-.1) if False else None
     # boat pole: carved notches, cloth charms
@@ -114,10 +116,12 @@ def ferryman(near):
     for k, (cy, col) in enumerate(((52, "#6a2030"), (60, "#2b4a52"))):
         S.line([(92, cy), (96 + k, cy + 5), (95, cy + 10)], ramp(col)[3], 1, clip=False)
     # right arm gripping the pole
-    S.paint(S.limb((78, 63), (87, 80), 12, 10), cloak, tex=cloth + fine, tamp=0.15, bias=-0.1)
-    S.paint(S.limb((87, 80), (89, 94), 11, 12), cloak, tex=cloth + fine, tamp=0.15, bias=-0.1)
-    S.paint(S.poly([(81, 90), (98, 90), (97, 98), (93, 96), (91, 99), (88, 96), (85, 99)]), cloak_d, tex=cloth, tamp=0.12)
-    bony_hand(S, 90.5, 99, bone, grip=True)
+    S.paint(S.limb((79, 64), (86, 80), 10, 9), cloak, tex=cloth + fine, tamp=0.15, bias=-0.1)
+    S.paint(S.poly([(81, 78), (92, 79), (95, 96), (92, 102), (88, 99), (85, 104), (81, 99), (79, 92)], 1), cloak, tex=cloth + fine, tamp=0.15, bias=-0.12)
+    for x0, x1 in ((84, 83), (88, 88), (91, 92)): S.line([(x0, 81), ((x0 + x1) / 2, 91), (x1, 99)], cloak[0], 1)
+    S.line([(86, 83), (85, 95)], cloak[4], 1)
+    S.paint(S.poly([(81, 100), (94, 100), (92, 104), (87, 102), (83, 105)]), cloak_d, flat=True, bias=-.3, rim=False)
+    bony_hand(S, 90.5, 101, bone, grip=True, k=1.2)
     # hood with drape folds and a lighter frayed rim
     hood = [(46, 54), (41, 42), (43, 29), (49, 18), (57, 10), (63, 8), (68, 13), (73, 23), (76, 36), (75, 48), (72, 55), (66, 49), (60, 52), (54, 49)]
     S.paint(S.poly(hood, 2), cloak, tex=cloth + fine, tamp=0.12)
@@ -222,7 +226,10 @@ def keeper(near):
         S.paint(S.ell(ex, 62, 8, 4), gold, tex=S.noise(0.6, 0.6, 5), tamp=0.2)
         for k in range(5): S.line([(ex - 6 + k * 3, 64), (ex - 6 + k * 3 + sd, 70 + (k % 2))], gold[2], 1, clip=False)
     # left arm (hangs, flips a coin)
-    S.paint(S.limb((40, 64), (34, 92), 11, 9), wine, tex=cloth, tamp=0.15, bias=-0.06)
+    S.paint(S.limb((40, 64), (35, 80), 11, 9), wine, tex=cloth, tamp=0.15, bias=-0.06)
+    S.paint(S.limb((35, 80), (34, 92), 9.5, 8), wine, tex=cloth, tamp=0.15, bias=-0.1)
+    for (a_, b_) in (((31, 76), (36, 80)), ((32, 79), (37, 83)), ((33, 82), (37, 85))): S.line([a_, b_], wine[0], 1)
+    S.line([(38, 68), (35, 88)], wine[4], 1)
     S.paint(S.poly([(28, 89), (40, 89), (39, 95), (29, 95)]), gold, flat=True, bias=-0.05)
     bony_hand(S, 34.5, 96, skin, k=1.15)
     for fx in (31, 33.5, 36, 38.5): S.px(fx, 108.5, ink[1])
@@ -231,8 +238,10 @@ def keeper(near):
     S.px(33, coin_y - 8, gold[5]); S.px(35, coin_y - 4, gold[1])
     S.glow(34, coin_y - 6, 12 if near else 8, glow_c, 0.9, 0.3)
     # right arm holding the ledger
-    S.paint(S.limb((80, 63), (89, 82), 11, 9), wine, tex=cloth, tamp=0.15, bias=-0.06)
-    S.paint(S.limb((89, 82), (86, 95), 10, 8), wine, tex=cloth, tamp=0.15, bias=-0.06)
+    S.paint(S.limb((80, 63), (88, 80), 11, 9), wine, tex=cloth, tamp=0.15, bias=-0.06)
+    S.paint(S.limb((88, 80), (86, 94), 9.5, 8), wine, tex=cloth, tamp=0.15, bias=-0.1)
+    for (a_, b_) in (((83, 76), (89, 79)), ((84, 79), (90, 82)), ((85, 82), (89, 85))): S.line([a_, b_], wine[0], 1)
+    S.line([(84, 68), (87, 88)], wine[4], 1)
     S.paint(S.poly([(80, 92), (92, 92), (91, 98), (81, 98)]), gold, flat=True, bias=-0.05)
     book = [(72, 96), (84, 93), (97, 96), (97, 117), (84, 115), (72, 117)]
     S.paint(S.poly(book), wine_d, flat=True, rim=False)
@@ -247,40 +256,46 @@ def keeper(near):
     S.glow(84, 100, 22 if near else 16, glow_c, 0.9, 0.3)
     for (mx, my) in (((80, 80), (90, 76), (76, 88), (95, 84)) if near else ((82, 82), (92, 80))): S.px(mx, my, glow_c)
     # horns, ears, head
-    for sd in (-1, 1):
-        cx = 60
-        S.paint(S.limb((cx + sd * 6, 20), (cx + sd * 14, 11), 6, 5), ivory, tex=S.noise(0.5, 3, 8), tamp=0.15)
-        S.paint(S.limb((cx + sd * 14, 11), (cx + sd * 22, 14), 5, 3.5), ivory, tex=S.noise(0.5, 3, 8), tamp=0.15)
-        S.paint(S.limb((cx + sd * 22, 14), (cx + sd * 24, 24), 3.5, 1.2), ivory, tex=S.noise(0.5, 3, 8), tamp=0.15)
-        S.paint(S.poly([(cx + sd * 7, 30), (cx + sd * 13, 25), (cx + sd * 9, 36)]), skin, bias=-0.12)
-    S.paint(S.poly([(55.5, 44), (64.5, 44), (64, 57), (56, 57)]), skin, bias=-0.12, rim=False)
-    S.paint(S.poly([(53, 26), (55, 42), (60, 51), (65, 42), (67, 26), (63, 20), (57, 20)], 1), skin, tex=S.noise(1, 1, 2), tamp=0.1, sig=3)
-    S.paint(S.poly([(52, 30), (51, 19), (56, 12), (64, 12), (69, 19), (68, 30), (66, 22), (60, 19), (54, 24)], 1), ink, tex=S.noise(0.5, 3, 10), tamp=0.2)
-    for k in range(4): S.line([(54 + k * 3, 14 + k % 2), (52 + k * 4, 22)], ink[4], 1)
-    S.paint(S.poly([(58, 47), (62, 47), (61, 52), (60, 55), (59, 52)]), ink, flat=True, ol=False, rim=False)
-    S.line([(56, 31), (59, 32)], ink[0], 1); S.line([(61, 32), (64, 31)], ink[0], 1)
-    for ex in (56, 61):
-        for dx in (0, 1):
-            S.px(ex + dx, 34, glow_c); S.px(ex + dx, 35, glow_c * 0.8)
-    S.glow(58, 34, 6, glow_c, 0.7 if near else 0.45, 0.15); S.glow(63, 34, 6, glow_c, 0.7 if near else 0.45, 0.15)
-    S.px(60, 38, skin[1]); S.px(60, 39, skin[0]); S.line([(58, 44), (62, 44)], ink[1], 1, clip=True)
-    S.line([(54, 36), (55, 41)], skin[4], 1)
-    ring = S.ell(63, 34, 4.5, 4.5) & ~S.ell(63, 34, 3.2, 3.2)
-    S.draw(ring, gold[4])
-    S.line([(66, 38), (69, 52), (66, 66)], gold[3], 1, clip=False)
-    for sd in (-1, 1):
-        for k in range(4):                                       # horn growth ridges
-            t = (k + 1) / 5.0
-            hx_ = 60 + sd * (6 + t * 16); hy_ = 20 - 9 * math.sin(t * 2.4) + t * 4
-            S.line([(hx_ - sd * 1.2, hy_ - 2.6), (hx_ + sd * 0.8, hy_ + 2.6)], ivory[1], 1)
-        for o in (0, 1.6): S.line([(60 + sd * (9 + o * .3) - 1.5, 12.2 + o), (60 + sd * (9 + o * .3) + 1.5, 17.8 + o)], gold[4], 1)   # gold horn bands
-        S.px(60 + sd * 7.4, 33, gold[5]); S.px(60 + sd * 7.4, 35, gold[3])                         # ear studs
-    for k in range(7): S.line([(53 + k * 2.2, 13 + (k % 2)), (51 + k * 2.7, 24 + (k % 3))], ink[3 + k % 2], 1)   # hair strands
-    S.px(58, 38, skin[0]); S.px(62, 38, skin[0])                 # nostrils
-    S.line([(56, 41), (57, 44)], skin[1], 1); S.line([(64, 41), (63, 44)], skin[1], 1)           # cheek creases
-    S.line([(57, 31), (59, 29)], ink[0], 1); S.line([(61, 30), (64, 29)], ink[0], 1)             # brows
-    S.px(58, 44, ivory[5]); S.px(62, 44, ivory[5])                                                # fangs
-    for k in range(3): S.line([(59 + (k - 1) * 1.2, 50), (59 + (k - 1) * 2, 55)], ink[3], 1)       # goatee strands
+    with S.xf((60, 57), 1.2, (0, 6.5)):
+        for sd in (-1, 1):
+            cx = 60
+            S.paint(S.limb((cx + sd * 6, 20), (cx + sd * 14, 11), 6, 5), ivory, tex=S.noise(0.5, 3, 8), tamp=0.15)
+            S.paint(S.limb((cx + sd * 14, 11), (cx + sd * 22, 14), 5, 3.5), ivory, tex=S.noise(0.5, 3, 8), tamp=0.15)
+            S.paint(S.limb((cx + sd * 22, 14), (cx + sd * 24, 24), 3.5, 1.2), ivory, tex=S.noise(0.5, 3, 8), tamp=0.15)
+            S.paint(S.poly([(cx + sd * 7, 30), (cx + sd * 13, 25), (cx + sd * 9, 36)]), skin, bias=-0.12)
+        S.paint(S.poly([(55.5, 44), (64.5, 44), (64, 57), (56, 57)]), skin, bias=-0.12, rim=False)
+        S.paint(S.poly([(51.5, 26), (53.5, 42), (60, 52), (66.5, 42), (68.5, 26), (63, 20), (57, 20)], 1), skin, tex=S.noise(1, 1, 2), tamp=0.1, sig=3)
+        S.paint(S.poly([(52, 30), (51, 19), (56, 12), (64, 12), (69, 19), (68, 30), (66, 22), (60, 19), (54, 24)], 1), ink, tex=S.noise(0.5, 3, 10), tamp=0.2)
+        for k in range(4): S.line([(54 + k * 3, 14 + k % 2), (52 + k * 4, 22)], ink[4], 1)
+        S.paint(S.poly([(58, 47), (62, 47), (61, 52), (60, 55), (59, 52)]), ink, flat=True, ol=False, rim=False)
+        S.line([(56, 31), (59, 32)], ink[0], 1); S.line([(61, 32), (64, 31)], ink[0], 1)
+        for ex in (56, 61):
+            for dx in (0, 1):
+                S.px(ex + dx, 34, glow_c); S.px(ex + dx, 35, glow_c * 0.8)
+        S.glow(58, 34, 6, glow_c, 0.7 if near else 0.45, 0.15); S.glow(63, 34, 6, glow_c, 0.7 if near else 0.45, 0.15)
+        S.px(60, 38, skin[1]); S.px(60, 39, skin[0]); S.line([(58, 44), (62, 44)], ink[1], 1, clip=True)
+        S.line([(54, 36), (55, 41)], skin[4], 1)
+        ring = S.ell(63, 34, 4.5, 4.5) & ~S.ell(63, 34, 3.2, 3.2)
+        S.draw(ring, gold[4])
+        S.line([(66, 38), (69, 52), (66, 66)], gold[3], 1, clip=False)
+        for sd in (-1, 1):
+            for k in range(4):                                       # horn growth ridges
+                t = (k + 1) / 5.0
+                hx_ = 60 + sd * (6 + t * 16); hy_ = 20 - 9 * math.sin(t * 2.4) + t * 4
+                S.line([(hx_ - sd * 1.2, hy_ - 2.6), (hx_ + sd * 0.8, hy_ + 2.6)], ivory[1], 1)
+            for o in (0, 1.6): S.line([(60 + sd * (9 + o * .3) - 1.5, 12.2 + o), (60 + sd * (9 + o * .3) + 1.5, 17.8 + o)], gold[4], 1)   # gold horn bands
+            S.px(60 + sd * 7.4, 33, gold[5]); S.px(60 + sd * 7.4, 35, gold[3])                         # ear studs
+        for k in range(7): S.line([(53 + k * 2.2, 13 + (k % 2)), (51 + k * 2.7, 24 + (k % 3))], ink[3 + k % 2], 1)   # hair strands
+        S.px(58, 38, skin[0]); S.px(62, 38, skin[0])                 # nostrils
+        S.line([(56, 41), (57, 44)], skin[1], 1); S.line([(64, 41), (63, 44)], skin[1], 1)           # cheek creases
+        S.line([(57, 31), (59, 29)], ink[0], 1); S.line([(61, 30), (64, 29)], ink[0], 1)             # brows
+        S.px(58, 44, ivory[5]); S.px(62, 44, ivory[5])                                                # fangs
+        for k in range(3): S.line([(59 + (k - 1) * 1.2, 50), (59 + (k - 1) * 2, 55)], ink[3], 1)       # goatee strands
+        for ex in (55.5, 61.5):                                  # eyes last so nothing paints over them
+            S.paint(S.poly([(ex - 1.2, 34.8), (ex + 1.5, 33.2), (ex + 3.2, 34.4), (ex + 1.4, 35.9)]), ink, flat=True, bias=-.3, ol=False, rim=False)
+            for dx in (0.6, 1.6, 2.4): S.px(ex + dx, 34.4, glow_c)
+            S.px(ex + 1.6, 34.9, np.array([255, 245, 200.0]))
+        S.glow(57.5, 34.4, 6, glow_c, 0.8 if near else 0.55, 0.25); S.glow(63.5, 34.4, 6, glow_c, 0.8 if near else 0.55, 0.25)
     # floating coins
     for (cx_, cy_) in ((102, 70), (14, 80), (100, 130)) if not near else ((102, 66), (12, 76), (104, 124), (18, 130), (96, 40)):
         S.paint(S.ell(cx_, cy_, 4, 4), gold, flat=True, bias=0.05)

@@ -3,6 +3,7 @@ organic outlines (no boxes), form shading from a blurred height field lit from t
 hue-shifted palette, hand-placed stroke detail, rim light and a dark selective outline - the same recipe as the hero sprite.
 Sprites are upscaled with NEAREST at the end so pixels stay crisp."""
 import math
+from contextlib import contextmanager
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as ndi
@@ -43,6 +44,7 @@ def chaikin(pts, it=2):
 
 class Sprite:
     def __init__(s, w, h, seed=1, zoom=1.0):
+        s.xa = (0.0, 0.0); s.xs = 1.0; s.xo = (0.0, 0.0)
         s.z = zoom; w = int(round(w * zoom)); h = int(round(h * zoom))
         s.w, s.h = w, h
         s.rgb = np.zeros((h, w, 3)); s.a = np.zeros((h, w), bool)
@@ -50,22 +52,32 @@ class Sprite:
         s.rng = np.random.default_rng(seed)
         s.by = BAYER[np.arange(h)[:, None] % 4, np.arange(w)[None, :] % 4]
 
+    @contextmanager
+    def xf(s, anchor, scale=1.0, shift=(0, 0)):
+        """Scale/shift everything drawn inside the block around an anchor (logical coords) - e.g. to enlarge a head."""
+        old = (s.xa, s.xs, s.xo); s.xa, s.xs, s.xo = anchor, scale, shift
+        try: yield
+        finally: s.xa, s.xs, s.xo = old
+
+    def T(s, x, y):
+        return (s.xa[0] + (x - s.xa[0]) * s.xs + s.xo[0]) * s.z, (s.xa[1] + (y - s.xa[1]) * s.xs + s.xo[1]) * s.z
+
     # ---- shapes (bool masks on the native grid) ----
     def poly(s, pts, smooth=0):
-        pts = [(x * s.z, y * s.z) for x, y in pts]
+        pts = [s.T(x, y) for x, y in pts]
         if smooth: pts = chaikin(pts, smooth)
         im = Image.new("L", (s.w, s.h), 0)
         ImageDraw.Draw(im).polygon([(round(x), round(y)) for x, y in pts], fill=255)
         return np.array(im) > 0
 
     def ell(s, cx, cy, rx, ry):
-        cx, cy, rx, ry = cx * s.z, cy * s.z, rx * s.z, ry * s.z
+        (cx, cy), rx, ry = s.T(cx, cy), rx * s.z * s.xs, ry * s.z * s.xs
         yy, xx = np.mgrid[0:s.h, 0:s.w]
         return ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1.0
 
     def stroke(s, pts, w=1):
         im = Image.new("L", (s.w, s.h), 0)
-        ImageDraw.Draw(im).line([(round(x * s.z), round(y * s.z)) for x, y in pts], fill=255, width=w)
+        ImageDraw.Draw(im).line([tuple(round(v) for v in s.T(x, y)) for x, y in pts], fill=255, width=w)
         return np.array(im) > 0
 
     def limb(s, a, b, w0, w1):
@@ -109,7 +121,7 @@ class Sprite:
             s.rgb[hl] = P[1] * 1.15 if olc is None else c
 
     def px(s, x, y, c):
-        b = max(1, int(round(s.z * 0.85))); x, y = int(x * s.z), int(y * s.z)
+        b = max(1, int(round(s.z * 0.85))); x, y = (int(v) for v in s.T(x, y))
         s.rgb[max(y, 0):y + b, max(x, 0):x + b] = np.array(c, float); s.a[max(y, 0):y + b, max(x, 0):x + b] = True
 
     def draw(s, m, c, clip=False):
@@ -121,7 +133,7 @@ class Sprite:
 
     def glow(s, cx, cy, r, c, strength=1.0, tint=0.35):
         """Dithered pixel halo + warm tint spilled onto already-painted pixels."""
-        cx, cy, r = cx * s.z, cy * s.z, r * s.z
+        (cx, cy), r = s.T(cx, cy), r * s.z * s.xs
         yy, xx = np.mgrid[0:s.h, 0:s.w]
         d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
         k = np.clip(1 - d / r, 0, 1) ** 1.6 * strength
