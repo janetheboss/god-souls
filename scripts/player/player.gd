@@ -303,68 +303,14 @@ func _draw_weapon() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 const HERO_H := 84.0
-
-## The equipped weapon's base-design icon, carried at the hand while not attacking (so the loadout is always visible).
-func _draw_held_icon(at: Vector2) -> void:
-	if weapons == null or weapons.weapon_id.is_empty():
-		return
-	var ic := WeaponArt.icon(weapons.weapon_id, weapons.form_index)
-	if ic == null:
-		return
-	var h := 34.0
-	var w := ic.get_width() * h / maxf(ic.get_height(), 1.0)
-	w = minf(w, 52.0)
-	draw_set_transform(at + Vector2(_look_x * 15.0, 2.0), _look_x * 0.5 + _tilt, Vector2(_look_x, 1.0))
-	draw_texture_rect(ic, Rect2(-w * 0.35, -h * 0.5, w, h), false, Color(1, 1, 1, 0.95))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-## Pointing direction of each icon as drawn on its sheet (degrees clockwise from up), so a weapon can be aimed exactly.
-const ICON_UP := {"sword": 20.0, "spear": 20.0, "hammer": -25.0, "bow": 30.0, "gun": -70.0, "daggers": 15.0}
-
-## The equipped weapon held in the rig frame's weapon hand, aimed `aim` degrees clockwise from up (90 = straight ahead).
-func _icon_in_hand(tex: Texture2D, key: String, aim: float, at: Vector2) -> void:
-	var hp := WeaponArt.hand(key)
-	if hp == Vector2.ZERO or weapons == null or weapons.weapon_id.is_empty():
-		return
-	var ic := WeaponArt.icon(weapons.weapon_id, weapons.form_index)
-	if ic == null:
-		return
-	var k := HERO_H / float(WeaponArt.hero(0).get_height())
-	var pos := at + Vector2((hp.x - tex.get_width() * 0.5) * k * _look_x, (hp.y - tex.get_height()) * k + 17.0)
-	var h := 40.0
-	var w := minf(ic.get_width() * h / maxf(ic.get_height(), 1.0), 56.0)
-	draw_set_transform(pos, deg_to_rad(aim - float(ICON_UP.get(weapons.weapon_id, 0.0))) * _look_x, Vector2(_look_x, 1.0))
-	draw_texture_rect(ic, Rect2(-w * 0.5, -h * 0.75, w, h), false, Color(1, 1, 1, 0.97))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-## Attack drawn from the hero's own rigged frames: coil -> strike -> follow-through -> recover, weapon aimed per phase.
-func _draw_attack_rig(mod: Color, pp: float) -> void:
-	var kind: String = weapons.def.kind
-	var ph := 0 if (weapons.charging or pp < 0.15) else (1 if pp < 0.5 else (2 if pp < 0.75 else 3))
-	var tex := WeaponArt.rig("atk", ph)
-	var slam := kind == "slam"
-	var aim := [-115.0, 150.0 if slam else 92.0, 165.0 if slam else 125.0, 60.0][ph] as float
-	if weapons.charging:
-		aim = 70.0
-	var surge := 0.0 if weapons.charging else (6.0 if ph == 1 else (3.0 if ph == 2 else 0.0))
-	var at := Vector2(surge * _look_x, 0.0)
-	_draw_tex(tex, 1.0, mod, at, Vector2.ONE, 0.0)
-	var key := "atk_%02d" % ph
-	var hp := WeaponArt.hand(key)
-	if kind in ["arc", "slam", "thrust"] and (ph == 1 or ph == 2) and hp != Vector2.ZERO:   # smear in the tier colour
-		var k := HERO_H / float(WeaponArt.hero(0).get_height())
-		var c := weapons.tier_color()
-		var ctr := at + Vector2((hp.x - tex.get_width() * 0.5) * k * _look_x, (hp.y - tex.get_height()) * k + 17.0)
-		var a0 := (-0.9 if ph == 1 else 0.1) * (1.0 if _look_x > 0.0 else -1.0)
-		var base := 0.0 if _look_x > 0.0 else PI
-		draw_arc(ctr + Vector2(-_look_x * 18.0, 6.0), 46.0, base + a0, base + a0 + 1.0 * (1.0 if _look_x > 0.0 else -1.0), 12, Color(c.r, c.g, c.b, 0.65 if ph == 1 else 0.35), 4.0)
-	_icon_in_hand(tex, key, aim, at)
+const BOARD_SCALE := {"hammer": 1.3, "spear": 1.12}   # heavy/long weapons are drawn bigger so their reach reads on screen
+const SHEET_H := 270.0   # figure height in the idle/walk sheet frames, so they match the hero's on-screen size
 
 func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO, stretch: Vector2 = Vector2.ONE, lean: float = 0.0) -> void:
 	_draw_tex(WeaponArt.hero(i), alpha, mod, at, stretch, lean)
 
-func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: Vector2, lean: float) -> void:
-	var k := HERO_H / float(WeaponArt.hero(0).get_height())
+func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: Vector2, lean: float, ref_h: float = 0.0) -> void:
+	var k := HERO_H / (ref_h if ref_h > 0.0 else float(WeaponArt.hero(0).get_height()))
 	var w := tex.get_width() * k
 	var h := tex.get_height() * k
 	# lean shears the top of the sprite toward the facing direction (in world x)
@@ -389,6 +335,7 @@ func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector
 	var sheet := WeaponArt.sheet(id)
 	var cell: Vector2 = WeaponArt.CELL[id]
 	var sc := HERO_H / (cell.y * 0.8)
+	sc *= float(BOARD_SCALE.get(id, 1.0))
 	draw_set_transform_matrix(Transform2D(Vector2(_look_x * sc * stretch.x, 0.0), Vector2(-_look_x * lean * sc, sc * stretch.y), Vector2(off.x * _look_x, 17.0 + off.y)))
 	draw_texture_rect_region(sheet, Rect2(-cell.x * 0.30, -cell.y * 0.93, cell.x, cell.y), WeaponArt.frame_rect(id, weapons.form_index, col), mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -430,9 +377,6 @@ func _draw_sprites() -> void:
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
-	if col >= 0 and WeaponArt.rig("atk", 0) != null:
-		_draw_attack_rig(mod, pp)
-		return
 	if col >= 0:
 		# wind-up (pull back) -> strike (surge forward) -> settle; frames are held, so body motion carries the swing
 		var surge := 0.0
@@ -467,30 +411,28 @@ func _draw_sprites() -> void:
 			draw_line(off - _dash_dir * 8.0, off - _dash_dir * ln, Color(0.7, 0.9, 1.0, 0.45), 2.0)
 		var dp := 1.0 - clampf(_dash_left / maxf(stats.dash_time, 0.01), 0.0, 1.0)   # 0 -> 1 across the dash
 		var df := 0 if dp < 0.12 else (1 if dp < 0.55 else (2 if dp < 0.85 else 3))
-		var dt := WeaponArt.rig("dash", df)
-		if dt != null:
-			_draw_tex(dt, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0)
+		var dsh := WeaponArt.hero_sheet("walk", 1 + df)   # a long-stride frame, stretched and leaned into the dash
+		if dsh != null:
+			_draw_tex(dsh, 1.0, mod, Vector2.ZERO, Vector2(1.16, 0.93), 0.2, SHEET_H)
 		else:
 			_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.18, 0.92), 0.18)
 	elif _hurt_flash > 0.12:
-		_draw_hero(12, 1.0, mod)
-	elif speed > 30.0:
-		# rigged walk/run cycle (8 frames cut from the hero's own painted frame); stride rate follows ground speed so feet don't skate
-		var run := speed > 150.0
-		var fr := int(_t * clampf(speed / 7.0, 6.0, 44.0)) % 8
-		var wt := WeaponArt.rig("run" if run else "walk", fr)
-		var at := Vector2.ZERO
-		if wt != null:
-			_draw_tex(wt, 1.0, mod, at, Vector2.ONE, 0.0)
+		var hs := WeaponArt.hero_sheet("idle", 0)
+		if hs != null:
+			_draw_tex(hs, 1.0, mod, Vector2(-_look_x * 3.0, 0.0), Vector2(1.04, 0.95), -0.08, SHEET_H)
 		else:
-			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, at, Vector2.ONE, 0.07)
-		_icon_in_hand(wt, "%s_%02d" % ["run" if run else "walk", fr], 40.0, at)
+			_draw_hero(12, 1.0, mod)
+	elif speed > 30.0:
+		# 12-frame walk from the supplied sheet; the stride rate follows ground speed so feet don't skate. Mirrored to face the travel direction.
+		var wt := WeaponArt.hero_sheet("walk", int(_t * clampf(speed / 9.0, 6.0, 36.0)) % 12)
+		if wt != null:
+			_draw_tex(wt, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
+		else:
+			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.07)
 	else:
-		var ik := int(_t * 1.6) % 4
-		var it := WeaponArt.rig("idle", ik)
+		var it := WeaponArt.hero_sheet("idle", int(_t * 5.0) % 8)
 		if it != null:
-			_draw_tex(it, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0)
-			_icon_in_hand(it, "idle_%02d" % ik, 38.0, Vector2.ZERO)
+			_draw_tex(it, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
 		else:
 			_draw_hero(0, 1.0, mod, Vector2(0, _bob), Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.5)))
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:

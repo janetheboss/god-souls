@@ -8,6 +8,7 @@ const CELL: Dictionary = {"claws": Vector2(246, 95), "spear": Vector2(264, 116),
 	"sword": Vector2(188, 88), "bow": Vector2(254, 114), "daggers": Vector2(253, 116), "whip": Vector2(253, 90)}  # must match tools/extract_art.py
 
 ## Frame indexes (columns 0-4) used per action. basic has 2 alternating chains (combo sides).
+const ICON_TOP: Dictionary = {"daggers": 10.0, "whip": 10.0}   # sheets whose cells carry bleed from the row above
 const ICON_W: Dictionary = {"claws": 128, "spear": 74, "hammer": 108, "gun": 136, "sword": 48, "bow": 106, "daggers": 114, "whip": 128}  # base-design icon width per sheet
 
 const SEQ: Dictionary = {
@@ -45,18 +46,9 @@ static func hero(i: int) -> Texture2D:
 static func rig(set_name: String, i: int) -> Texture2D:
 	return _load("res://art/hero/rig/%s_%02d.png" % [set_name, i])
 
-static var _hands: Dictionary = {}
-
-## Weapon-hand position (canvas px) of a rig frame, e.g. hand("atk_01"); ZERO if unknown.
-static func hand(key: String) -> Vector2:
-	if _hands.is_empty():
-		var f := FileAccess.open("res://art/hero/rig/hands.json", FileAccess.READ)
-		if f != null:
-			var d: Variant = JSON.parse_string(f.get_as_text())
-			if d is Dictionary:
-				_hands = d
-	var a: Variant = _hands.get(key)
-	return Vector2(a[0], a[1]) if a is Array else Vector2.ZERO
+## Idle (0-7) / walk (0-11) frames of the supplied hero sheet (art/hero/sheet), all facing right; the player mirrors them.
+static func hero_sheet(set_name: String, i: int) -> Texture2D:
+	return _load("res://art/hero/sheet/%s_%02d.png" % [set_name, i])
 
 static func prop(name: String) -> Texture2D:
 	return _load("res://art/props/%s.png" % name)
@@ -73,7 +65,8 @@ static func icon(weapon_id: String, form: int) -> AtlasTexture:
 	var a := AtlasTexture.new()
 	a.atlas = icon_sheet(weapon_id)
 	var c: Vector2 = CELL[weapon_id]
-	a.region = Rect2(0, form * c.y, ICON_W[weapon_id] as int, c.y - 14.0)   # trim row-bleed at the bottom
+	var top: float = ICON_TOP.get(weapon_id, 0.0)
+	a.region = Rect2(0, form * c.y + top, ICON_W[weapon_id] as int, c.y - 14.0 - top)   # trim row-bleed at the bottom (and the top where a sheet has it)
 	return a
 
 static func floor_tex(kind: String, i: int) -> Texture2D:

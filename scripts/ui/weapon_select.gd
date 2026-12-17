@@ -87,6 +87,8 @@ func _refresh() -> void:
 	var cur: bool = save.selected_weapon == _id()
 	_action.text = "Equipped" if cur else "Equip"
 	_action.disabled = cur
+	if _view != null:
+		_view.queue_redraw()   # the picker image must follow the selection
 
 func _on_action() -> void:
 	save.selected_weapon = _id()
