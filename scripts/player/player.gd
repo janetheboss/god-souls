@@ -140,6 +140,9 @@ func _physics_process(delta: float) -> void:
 		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if aim.length() > 4.0 and not is_dashing():
 			facing = aim.normalized()
+	if controls_enabled and Input.is_action_just_pressed("dash") and not is_dashing():
+		if try_dash(input):
+			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
 	if is_dashing():
 		_dash_left -= delta
 		velocity = _dash_dir * stats.dash_speed
@@ -157,9 +160,6 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.move_toward(input * move_speed(), stats.acceleration * delta)
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
-		if controls_enabled:
-			if Input.is_action_just_pressed("dash"):
-				try_dash(input)
 	if controls_enabled and not is_dashing():
 		if Input.is_action_pressed("attack"):
 			weapons.press_primary(aim)
@@ -536,9 +536,12 @@ func _draw_sprites() -> void:
 			_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:
 		# 12-frame run cycle from the supplied sheet; the stride rate follows ground speed so feet don't skate. Mirrored to face the travel direction.
-		var wt := WeaponArt.hero_sheet("run", int(_t * clampf(speed / 8.0, 8.0, 30.0)) % 12)
+		var rate := clampf(speed / 8.0, 8.0, 30.0)
+		var wt := WeaponArt.hero_sheet("run", int(_t * rate) % 12)
 		if wt != null:
-			_draw_tex(wt, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, RUN_H)
+			# reads as a run, not a walk: forward lean, a bounce on each footfall (two per 12-frame cycle) and a stretch in the air
+			var st := absf(sin(_t * rate / 12.0 * TAU))
+			_draw_tex(wt, 1.0, mod, Vector2(0.0, -st * 6.0), Vector2(1.0 - 0.03 * st, 1.0 + 0.05 * st), 0.1, RUN_H)
 		else:
 			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.07)
 	else:

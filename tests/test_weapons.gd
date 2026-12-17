@@ -206,5 +206,25 @@ func _init() -> void:
 	for i in 60: await physics_frame
 	p.health.take_damage(500.0)
 	check(died[0] and p.health.is_dead(), "player dies at 0 health")
+	# --- dash input is not swallowed by an attack lunge (spacebar dash bug) and the claws dash is nerfed
+	p.equip("claws")
+	p.health.reset()
+	p.dash_cooldown_left = 0.0
+	p.lunge(Vector2.RIGHT, 200.0)
+	await physics_frame
+	var ev := InputEventAction.new()
+	ev.action = "dash"
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	Input.flush_buffered_events()
+	await process_frame
+	var saw := false
+	for i in 4:
+		await physics_frame
+		saw = saw or p.is_dashing()
+	check(saw, "dash during a lunge starts and cancels it")
+	ev.pressed = false
+	Input.parse_input_event(ev)
+	check((WeaponsData.get_def("claws").dash as Dictionary).lunge <= 60.0, "claws dash lunge nerfed")
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
