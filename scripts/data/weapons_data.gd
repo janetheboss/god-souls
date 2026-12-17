@@ -4,7 +4,7 @@ extends RefCounted
 ## forms[0..7]: Common x2, Rare x2, Epic x2, Legendary x2. Gun/Claws/Whip names come from the
 ## reference boards; the other families use PLACEHOLDER form names (see ASSET_MANIFEST.md).
 
-const ORDER: Array[String] = ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws", "whip"]
+const ORDER: Array[String] = ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"]
 const TIER_COLORS: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.3, 0.6, 1.0), Color(0.7, 0.3, 1.0), Color(1.0, 0.75, 0.2)]
 
 const WEAPONS: Dictionary = {
@@ -43,11 +43,6 @@ const WEAPONS: Dictionary = {
 		"special": {"type": "lunge", "mult": 2.0, "cooldown": 1.4, "lunge": 200.0, "range": 85.0, "charge": 0.0, "burn": 4.0},
 		"dash": {"mult": 1.4, "lunge": 110.0},
 		"forms": ["Wildshaper", "Beastfang", "Stormclaw", "Infernclaw", "Bloodwing", "Shadowclaw", "Dragonfang", "Apex Talon"]},
-	"whip": {"name": "Living Chain", "family": "Chain Whip", "blurb": "Long sweeping lashes. Special: pull enemies in.",
-		"kind": "arc", "damage": 23.0, "cooldown": 0.45, "range": 210.0, "arc": 130.0, "windup": 0.1, "combo": [1.0, 1.0], "color": Color(0.8, 0.8, 0.9), "unlock": 350,
-		"special": {"type": "pull", "mult": 0.7, "cooldown": 2.0, "range": 320.0, "arc": 44.0, "stop": 70.0, "charge": 0.0},
-		"dash": {"mult": 1.3, "lunge": 0.0},
-		"forms": ["Chainbinder", "Soultether", "Skyreach", "Sunspiral", "Bloodchain", "Voidwhip", "Dragon's Grasp", "Etherbound"]},
 }
 
 static func get_def(id: String) -> Dictionary:

@@ -54,10 +54,6 @@ const LIST: Array = [
 	["claw_hunger", "Beastfang Hunger", "epic", "claws", "Heal 3% of damage, +10% attack speed", {"lifesteal": 0.03, "attack_speed": 0.10}, "blood"],
 	["claw_dragon", "Dragonfang", "legendary", "claws", "Burn +8 damage/sec, +20% damage", {"burn": 8.0, "damage": 0.20}, "gold"],
 
-	["whip_chain", "Longer Chain", "common", "whip", "+15% reach", {"range": 0.15}, "whip"],
-	["whip_barbs", "Barbed Links", "rare", "whip", "+18% damage", {"damage": 0.18}, "whip"],
-	["whip_bind", "Binding Pull", "epic", "whip", "Special cooldown -25%", {"special_cd": 0.25}, "whip"],
-	["whip_ether", "Etherbound", "legendary", "whip", "+25% reach, +25% damage", {"range": 0.25, "damage": 0.25}, "gold"],
 ]
 
 ## Stats each weapon actually honors (used by tests to catch dead upgrades).
@@ -65,7 +61,7 @@ const WEAPON_STATS: Dictionary = {
 	"sword": ["damage", "range", "crit", "lifesteal"], "spear": ["range", "damage", "special_cd"],
 	"hammer": ["damage", "special_cd", "range"], "bow": ["damage", "pierce", "proj_count"],
 	"gun": ["damage", "attack_speed", "proj_count"], "daggers": ["damage", "attack_speed", "lifesteal", "crit"],
-	"claws": ["damage", "burn", "lifesteal", "attack_speed"], "whip": ["range", "damage", "special_cd"],
+	"claws": ["damage", "burn", "lifesteal", "attack_speed"],
 }
 
 static var _cache: Dictionary = {}

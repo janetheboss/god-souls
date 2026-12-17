@@ -46,11 +46,6 @@ const NODES: Dictionary = {
 		[["Rending Strikes", {"attack_speed": 0.07}], ["Cinder Claws", {"burn": 3.0}]],
 		[["Bloodthirst", {"lifesteal": 0.02}], ["Savage Combo", {"damage": 0.08, "crit": 0.04}]],
 		[["Wildfire", {"burn": 6.0, "damage": 0.06}], ["Apex Predator", {"attack_speed": 0.10, "lifesteal": 0.015}]]],
-	"whip": [
-		[["Barbed Links", {"damage": 0.05}], ["Long Reach", {"range": 0.06}]],
-		[["Hooked Pull", {"special_cd": 0.12}], ["Lash Rhythm", {"attack_speed": 0.06}]],
-		[["Living Chain", {"range": 0.10, "damage": 0.05}], ["Soul Siphon", {"lifesteal": 0.015}]],
-		[["Chain of Ruin", {"damage": 0.12, "special_cd": 0.10}], ["Leviathan Coil", {"range": 0.12, "crit": 0.06}]]],
 }
 
 static func node_id(weapon: String, tier: int, slot: int) -> String:

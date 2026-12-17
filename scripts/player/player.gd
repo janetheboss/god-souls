@@ -347,24 +347,43 @@ const ATTACKS := {
 	"claws": {"ref": 105.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["burst", [0, 1]]},
 	"hammer": {"ref": 140.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
 }
-const FORM_HUE := [0.0, 0.6, 0.78, 0.12]   # hue shift of the red sword effects per weapon tier (silver keeps the sheet's red, then blue, purple, gold)
-## Recolours only the bright red slash effects of the sword frames (the hero's cape is darker, so it stays); shift 0 = untouched.
+## Weapon look per evolution form (0..7): [effect hue shift, steel colour, steel mix, steel gain]. The form changes the weapon (blade metal and slash effects), never the hero.
+const FORM_LOOK := [
+	[0.0, Color(1, 1, 1), 0.0, 1.0],        # base steel, red slashes
+	[0.0, Color(0.72, 0.76, 0.86), 0.6, 0.9],   # reinforced: dark iron
+	[0.6, Color(0.55, 0.78, 1.0), 0.7, 1.1],    # frost blue
+	[0.12, Color(1.0, 0.84, 0.4), 0.7, 1.1],    # divine gold
+	[0.0, Color(0.85, 0.12, 0.14), 0.8, 1.0],   # blood red
+	[0.78, Color(0.6, 0.4, 1.0), 0.8, 1.0],     # spectral violet
+	[0.13, Color(1.0, 0.78, 0.18), 0.9, 1.35],  # legendary: radiant gold
+	[0.82, Color(0.05, 0.05, 0.07), 0.95, 0.55],# legendary: pure black, violet effects
+]
+## Recolours (a) the bright red slash effects by hue and (b) bright low-saturation steel pixels in the forward half of the frame (where the weapon is,
+## not the face/body). The hero's dark-red cape and armour stay untouched. shift 0 and steel_mix 0 = untouched.
 const FORM_SHADER := """
 shader_type canvas_item;
 uniform float shift = 0.0;
+uniform vec3 steel = vec3(1.0);
+uniform float steel_mix = 0.0;
+uniform float gain = 1.0;
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
+	float mx = max(c.r, max(c.g, c.b));
+	float mn = min(c.r, min(c.g, c.b));
+	float d = mx - mn + 1e-5;
+	float sat = d / (mx + 1e-5);
 	if (shift > 0.0) {
-		float mx = max(c.r, max(c.g, c.b));
-		float mn = min(c.r, min(c.g, c.b));
-		float d = mx - mn + 1e-5;
 		float h = (mx == c.r) ? mod((c.g - c.b) / d, 6.0) : ((mx == c.g) ? (c.b - c.r) / d + 2.0 : (c.r - c.g) / d + 4.0);
 		h = h / 6.0;
 		float red = 1.0 - smoothstep(0.07, 0.1, min(h, 1.0 - h));
-		float eff = red * smoothstep(0.4, 0.6, d / (mx + 1e-5)) * smoothstep(0.42, 0.62, mx);
+		float eff = red * smoothstep(0.4, 0.6, sat) * smoothstep(0.42, 0.62, mx);
 		vec3 k = vec3(1.0, 2.0 / 3.0, 1.0 / 3.0);
-		vec3 rot = mx * mix(vec3(1.0), clamp(abs(fract(vec3(h + shift) + k) * 6.0 - 3.0) - 1.0, 0.0, 1.0), d / (mx + 1e-5));
+		vec3 rot = mx * mix(vec3(1.0), clamp(abs(fract(vec3(h + shift) + k) * 6.0 - 3.0) - 1.0, 0.0, 1.0), sat);
 		c.rgb = mix(c.rgb, rot, eff);
+	}
+	if (steel_mix > 0.0) {
+		float m = smoothstep(0.5, 0.62, mx) * (1.0 - smoothstep(0.25, 0.4, sat)) * smoothstep(0.5, 0.64, UV.x) * steel_mix;
+		c.rgb = mix(c.rgb, clamp(steel * mx * gain, 0.0, 1.0), m);
 	}
 	COLOR = c;
 }
@@ -380,7 +399,11 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 	var tex := WeaponArt.attack_frame(id, pick[0] as String, frames[mini(int(pp * frames.size()), frames.size() - 1)] as int)
 	if tex == null:
 		return false
-	_form_mat.set_shader_parameter("shift", float(FORM_HUE[clampi(weapons.form_index / 2, 0, 3)]) if def.get("tint", true) else 0.0)
+	var look: Array = FORM_LOOK[clampi(weapons.form_index, 0, 7)]
+	_form_mat.set_shader_parameter("shift", float(look[0]) if def.get("tint", true) else 0.0)
+	_form_mat.set_shader_parameter("steel", Vector3((look[1] as Color).r, (look[1] as Color).g, (look[1] as Color).b))
+	_form_mat.set_shader_parameter("steel_mix", float(look[2]))
+	_form_mat.set_shader_parameter("gain", float(look[3]))
 	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
 	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), Vector2.ONE, 0.0, def.ref as float)
 	return true
@@ -399,6 +422,7 @@ func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector
 func _draw_sprites() -> void:
 	var dead := health != null and health.is_dead()
 	_form_mat.set_shader_parameter("shift", 0.0)
+	_form_mat.set_shader_parameter("steel_mix", 0.0)
 	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))   # ground shadow
 	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
 	var tc := weapons.tier_color() if weapons != null else Color.WHITE
