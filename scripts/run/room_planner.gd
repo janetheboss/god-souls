@@ -21,7 +21,7 @@ static func plan(floor_i: int, seed_val: int) -> Array:
 		var normals: Array = fd.enemies
 		match type:
 			"combat":
-				for i in 4 + floor_i / 2 + rng.randi() % 2:
+				for i in 4 + floor_i / 2 + rng.randi() % 2 + (2 if floor_i == 0 else 0):   # floor 1 has a wide, mostly light pool, so it fields more bodies
 					enemies.append(normals[rng.randi() % normals.size()] as String)
 			"traversal":
 				for i in 3:

@@ -1,11 +1,12 @@
 extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
-##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <runs> [skill 0..1]
+##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <runs> [skill 0..1] [floors]
 ## Prints per-room clear time, damage taken and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
 
 var weapon := "sword"
 var runs := 1
 var skill := 0.7
+var floors := 5
 var rng := RandomNumberGenerator.new()
 
 func _init() -> void:
@@ -13,6 +14,7 @@ func _init() -> void:
 	if a.size() > 0: weapon = a[0]
 	if a.size() > 1: runs = int(a[1])
 	if a.size() > 2: skill = float(a[2])
+	if a.size() > 3: floors = int(a[3])   # stop once this many floors are cleared
 	rng.seed = 7
 	await process_frame
 	SaveService.path = "user://sim_save.json"
@@ -39,7 +41,7 @@ func _one_run(idx: int) -> void:
 	var last_key := ""
 	var hp_prev := p.health.current
 	var total_t := 0.0
-	while not run.over and total_t < 1500.0:
+	while not run.over and total_t < 1500.0 and run.rs.floor_i < floors:
 		await physics_frame
 		var dt := 1.0 / 60.0
 		total_t += dt
