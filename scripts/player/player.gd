@@ -319,7 +319,9 @@ func _draw_held_icon(at: Vector2) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO, stretch: Vector2 = Vector2.ONE, lean: float = 0.0) -> void:
-	var tex := WeaponArt.hero(i)
+	_draw_tex(WeaponArt.hero(i), alpha, mod, at, stretch, lean)
+
+func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: Vector2, lean: float) -> void:
 	var k := HERO_H / float(WeaponArt.hero(0).get_height())
 	var w := tex.get_width() * k
 	var h := tex.get_height() * k
@@ -409,19 +411,25 @@ func _draw_sprites() -> void:
 			var off := _dash_dir.orthogonal() * (float(j) - 2.5) * 6.0 + Vector2(0, -26)
 			var ln := 26.0 + float((j * 7) % 5) * 8.0
 			draw_line(off - _dash_dir * 8.0, off - _dash_dir * ln, Color(0.7, 0.9, 1.0, 0.45), 2.0)
-		_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.18, 0.92), 0.18)
+		var dp := 1.0 - clampf(_dash_left / maxf(stats.dash_time, 0.01), 0.0, 1.0)   # 0 -> 1 across the dash
+		var df := 0 if dp < 0.12 else (1 if dp < 0.55 else (2 if dp < 0.85 else 3))
+		var dt := WeaponArt.rig("dash", df)
+		if dt != null:
+			_draw_tex(dt, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0)
+		else:
+			_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.18, 0.92), 0.18)
 	elif _hurt_flash > 0.12:
 		_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:
-		# procedural walk/run cycle: foot-strike squash, hop, sway and forward lean, alternating the gif's pose frames
+		# rigged walk/run cycle (8 frames cut from the hero's own painted frame); stride rate follows ground speed so feet don't skate
 		var run := speed > 150.0
-		var ph := _t * (9.0 + speed / 45.0)
-		var hop := absf(sin(ph))
-		var st := Vector2(1.0 + 0.025 * sin(ph * 2.0), 1.0 - 0.06 * (1.0 - hop) + 0.015)
-		var fr := (2 if sin(ph) > 0.0 else 1) if run else (1 if sin(ph) > 0.0 else 0)
-		var lean := (0.13 if run else 0.07) + 0.03 * sin(ph)
-		var at := Vector2(0, -hop * (4.0 if run else 3.0))
-		_draw_hero(fr, 1.0, mod, at, st, lean)
+		var fr := int(_t * clampf(speed / 7.0, 6.0, 44.0)) % 8
+		var wt := WeaponArt.rig("run" if run else "walk", fr)
+		var at := Vector2.ZERO
+		if wt != null:
+			_draw_tex(wt, 1.0, mod, at, Vector2.ONE, 0.0)
+		else:
+			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, at, Vector2.ONE, 0.07)
 		_draw_held_icon(at)
 	else:
 		_draw_hero(0, 1.0, mod, Vector2(0, _bob), Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.5)))

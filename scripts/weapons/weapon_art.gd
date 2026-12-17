@@ -41,6 +41,10 @@ static func sheet(weapon_id: String) -> Texture2D:
 static func hero(i: int) -> Texture2D:
 	return _load("res://art/hero/f%02d.png" % i)
 
+## Puppet-rigged hero frames (tools/rig_hero.py): set is "walk", "run" (8 frames) or "dash" (4).
+static func rig(set_name: String, i: int) -> Texture2D:
+	return _load("res://art/hero/rig/%s_%02d.png" % [set_name, i])
+
 static func prop(name: String) -> Texture2D:
 	return _load("res://art/props/%s.png" % name)
 
