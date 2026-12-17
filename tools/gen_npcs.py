@@ -72,7 +72,7 @@ def ferryman(near):
             S.line([(x0, 60 + i * 2), (x0 - 12 - i * 2.4, 110 + i * 3), (x0 - 14 - i * 3, 160 + (i % 3) * 6)], cloak[0], 1)
             if i % 2 == 0: S.line([(x0 + 1, 66 + i * 2), (x0 - 10 - i * 2.4, 112 + i * 3)], cloak[4], 1)
         # legs: relaxed left, weight on right; lamed greaves, spiked knee plates, segmented sabatons
-        for (hip, knee, ank, hw, kw, aw, sd) in (((63, 104), (54, 150), (42, 198), 23, 17, 11, -1), ((88, 104), (92, 151), (96, 198), 24, 18, 11, 1)):
+        for (hip, knee, ank, hw, kw, aw, sd) in (((63, 104), (49, 147), (30, 197), 23, 17, 11, -1), ((88, 104), (99, 146), (90, 198), 24, 18, 11, 1)):
             mid = ((hip[0] + knee[0]) / 2 - sd * 1.5, (hip[1] + knee[1]) / 2)
             S.paint(S.chain([hip, mid, knee], [hw, hw - 1, kw]), arm_d, tex=cloth, tamp=.12)
             kx, ky = knee; ax, ay = ank
@@ -87,7 +87,7 @@ def ferryman(near):
             S.paint(S.ell(kx, ky, 8.6, 7.6), bone, tex=S.noise(.8, .8, 6), tamp=.15)
             S.paint(S.poly([(kx + sd * 5, ky - 3), (kx + sd * 14, ky - 6), (kx + sd * 6, ky + 3)]), bone, tex=S.noise(.4, .4, 7), tamp=.15)
             S.px(kx - 2, ky - 2, bone[5]); S.px(kx + 2, ky + 1, bone[0]); S.line([(kx - 5, ky + 3), (kx + 4, ky + 4)], bone[1], 1)
-        for (bx, sd) in ((42, -1), (96, 1)):
+        for (bx, sd) in ((30, -1), (90, 1)):
             S.paint(S.poly([(bx - 9, 194), (bx + 9, 193), (bx + 10, 201), (bx + sd * 18, 205), (bx + sd * 19, 211), (bx - sd * 8, 211), (bx - 10, 203)], 1), arm_d, tex=cloth, tamp=.15)
             for j in range(3): S.paint(S.poly([(bx + sd * (7 + j * 4), 202 + j * .6), (bx + sd * (10 + j * 4), 203 + j * .6), (bx + sd * (10 + j * 4), 211), (bx + sd * (7 + j * 4), 211)]), silver, tex=S.noise(.4, .4, 4 + j), tamp=.2, bias=.04 * j)
             S.paint(S.poly([(bx + sd * 19, 206), (bx + sd * 24, 209), (bx + sd * 19, 211)]), silver, flat=True, bias=.1, rim=False)
@@ -99,10 +99,15 @@ def ferryman(near):
             x0 = 46 + i * 4.2; sw = (x0 - 77) * .3
             S.line([(x0, 112), (x0 + sw * .5, 134), (x0 + sw, 152 + (i % 4) * 4)], cloak[0], 1)
             if i % 2: S.line([(x0 + 1, 116), (x0 + sw * .5 + 1, 136)], cloak[4], 1)
-        for i in range(9):
-            x = 60 + i * 3.9; lg = (i % 3) * 4; sk = (i - 4) * 1.4
-            S.paint(S.poly([(x - 2.4, 102), (x + 2.4, 102), (x + 2.8 + sk * .4, 122 + lg), (x + sk * .7, 130 + lg), (x - 2.8 + sk * .4, 122 + lg)]), silver, tex=S.noise(.4, 3, 20 + i), tamp=.22, bias=-.06 + (i % 2) * .08)
-            S.px(x, 108, gold[4])
+        for t in (2, 1, 0):                                            # fauld tiers, lowest first so the upper ones overlap them
+            y0 = 101 + t * 9.5; n = 5 + t; sp = 7.0 + t * 1.5
+            for i in range(n):
+                x = 77 + (i - (n - 1) / 2) * sp; sk = (i - (n - 1) / 2) * .5 * t
+                S.paint(S.poly([(x - 3.9, y0), (x + 3.9, y0), (x + 4 + sk * .3, y0 + 8), (x + sk * .5, y0 + 12.5), (x - 4 + sk * .3, y0 + 8)], 1), silver, tex=S.noise(.5, 2, 20 + i + t * 9), tamp=.2, bias=-.08 * t + (i % 2) * .05)
+                S.line([(x - 3, y0 + 1.5), (x + 3, y0 + 1.5)], silver[5], 1); S.px(x, y0 + 4, gold[4]); S.px(x - 1.5, y0 + 8, silver[1])
+        for sd in (-1, 1):                                                # large hip guards
+            S.paint(S.poly([(77 + sd * 12, 100), (77 + sd * 25, 104), (77 + sd * 28, 124), (77 + sd * 20, 134), (77 + sd * 12, 120)], 1), silver, tex=S.noise(.6, 2, 33 + sd), tamp=.22, bias=-.1)
+            S.line([(77 + sd * 13, 103), (77 + sd * 25, 107), (77 + sd * 27, 122)], silver[5], 1); S.px(77 + sd * 19, 112, gold[5]); S.px(77 + sd * 19, 122, gold[4])
         S.stack = [((77, 104), 1.0, 0.10, (4, 0)), S.stack[-1]]      # torso leans and twists toward the staff side
         # cuirass: dark under-layer, ribbed bone plates, pectoral and abdominal lames, gorget straps
         chest = [(55, 49), (99, 48), (95, 66), (88, 84), (85, 104), (69, 104), (64, 84), (58, 66)]
@@ -208,8 +213,8 @@ def keeper(near):
         S.paint(S.poly(body, 2, rag=.8), robe, tex=cloth + fine, tamp=.18)
         for i in range(14):
             x0 = 46 + i * 5; sw = (x0 - 78) * .5
-            S.line([(x0 + (x0 - 78) * .15, 130), (x0 + sw * .6, 170), (x0 + sw, 204)], robe[0], 1)
-            if i % 3 == 0: S.line([(x0 + 1 + (x0 - 78) * .15, 134), (x0 + sw * .6 + 1, 172)], robe[4], 1)
+            S.line([(x0 + (x0 - 78) * .15, 130), (x0 + sw * .6 + 3, 170), (x0 + sw + 9, 204)], robe[0], 1)
+            if i % 3 == 0: S.line([(x0 + 1 + (x0 - 78) * .15, 134), (x0 + sw * .6 + 4, 172)], robe[4], 1)
         S.paint(S.poly([(72, 70), (86, 70), (90, 106), (98, 150), (104, 206), (76, 208), (60, 206), (66, 150), (70, 106)], 1), wine, tex=cloth, tamp=.15, rim=False)
         for j in range(14):                                              # embroidered gold lozenges down the panel
             yy = 80 + j * 9
@@ -220,13 +225,14 @@ def keeper(near):
             for j, (vx, vy) in enumerate(pts):
                 if j % 2: S.line([(vx, vy), (vx + sd * 4, vy - 3)], gold[4], 1); S.px(vx + sd * 4, vy - 3, gold[5])
         for i in range(11):                                            # hem triangles
-            x0 = 44 + i * 6.6
-            S.paint(S.poly([(x0, 196), (x0 + 6.6, 196), (x0 + 3.3, 203)]), gold, flat=True, bias=-.1 + (i % 2) * .12, rim=False)
+            x0 = 44 + i * 6.6; yy_ = 190 + i * .75
+            S.paint(S.poly([(x0, yy_), (x0 + 6.6, yy_), (x0 + 3.3, yy_ + 7)]), gold, flat=True, bias=-.1 + (i % 2) * .12, rim=False)
         for sd in (-1, 1):                                             # overlapping tabard panels with tassel cords at the hips
-            S.paint(S.poly([(79 + sd * 9, 108), (79 + sd * 21, 112), (79 + sd * 25, 150), (79 + sd * 16, 156), (79 + sd * 11, 140)], 1, rag=.6), wine, tex=cloth, tamp=.18, bias=-.05)
-            S.line([(79 + sd * 10, 110), (79 + sd * 24, 114), (79 + sd * 24, 148)], gold[4], 1)
-            for j in range(3): S.line([(79 + sd * (13 + j * 3), 150), (79 + sd * (13 + j * 3) + sd, 162 + j)], gold[3], 1); S.paint(S.ell(79 + sd * (13 + j * 3) + sd, 163 + j, 1.5, 1.5), gold, flat=True, rim=False)
-        S.paint(S.poly([(38, 200), (116, 200), (118, 207), (98, 212), (78, 208), (54, 212), (36, 207)]), gold, tex=S.noise(3, .5, 2), tamp=.2, rim=False)
+            S.paint(S.poly([(79 + sd * 4, 108), (79 + sd * 14, 111), (79 + sd * 19, 150), (79 + sd * 11, 162), (79 + sd * 5, 148)], 1, rag=.6), wine, tex=cloth, tamp=.18, bias=-.05)
+            S.line([(79 + sd * 5, 110), (79 + sd * 14, 113), (79 + sd * 18, 148)], gold[4], 1)
+            for j in range(3): S.line([(79 + sd * (8 + j * 3), 158), (79 + sd * (8 + j * 3) + sd, 168 + j)], gold[3], 1); S.paint(S.ell(79 + sd * (8 + j * 3) + sd, 169 + j, 1.5, 1.5), gold, flat=True, rim=False)
+        S.paint(S.poly([(44, 200), (58, 198), (60, 206), (67, 210), (42, 212)], 1), gold, flat=True, bias=-.05)
+        S.paint(S.poly([(36, 192), (118, 200), (120, 206), (98, 210), (78, 206), (54, 208), (34, 199)]), gold, tex=S.noise(3, .5, 2), tamp=.2, rim=False)
         S.paint(S.poly([(60, 98), (98, 98), (96, 106), (79, 110), (62, 106)], 1), wine, tex=cloth, tamp=.2)
         S.paint(S.ell(79, 103, 4.5, 4), gold, flat=True, bias=.05)
         S.stack = [((77, 104), 1.0, -0.07, (-2, 0)), S.stack[-1]]       # torso leans back, chest open to the heavens
