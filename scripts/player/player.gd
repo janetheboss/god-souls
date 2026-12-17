@@ -337,7 +337,12 @@ func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
 		var th := float(tex.get_height())
 		draw_texture_rect_region(tex, Rect2(-w * 0.5, -h + h * band.x, w, h * (band.y - band.x)), Rect2(0.0, th * band.x, tex.get_width(), th * (band.y - band.x)), Color(c.r, c.g, c.b, 0.42))
 
-const SWORD_ATTACKS := [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]]   # combo step -> frames of the supplied sheet
+## Per weapon: figure height in its supplied-sheet frames (px, -> on-screen hero height), combo steps, dash-attack and special as [attack name, frames].
+const ATTACKS := {
+	"sword": {"ref": 135.0, "steps": [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3, 4]], "special": ["spin", [0, 1, 2, 3, 4, 5]]},
+	"spear": {"ref": 93.0, "steps": [["light", [0, 1, 2, 3, 4]], ["pierce", [0, 1, 2]], ["heavy", [0, 1]]], "dash": ["lunge", [0, 1]], "special": ["ranged", [0, 1, 2]]},
+	"hammer": {"ref": 140.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
+}
 const FORM_HUE := [0.0, 0.6, 0.78, 0.12]   # hue shift of the red sword effects per weapon tier (silver keeps the sheet's red, then blue, purple, gold)
 ## Recolours only the bright red slash effects of the sword frames (the hero's cape is darker, so it stays); shift 0 = untouched.
 const FORM_SHADER := """
@@ -360,20 +365,20 @@ void fragment() {
 	COLOR = c;
 }
 """
-const SWORD_REF_H := 135.0   # figure height in those frames (px) -> on-screen hero height
 
-## Sword swings drawn from the supplied sword sheet: light / upward / heavy for the 3-hit combo, spin for the special, dash attack after a dash.
+## Sword and spear swings drawn from the supplied sheets (see ATTACKS), tinted per weapon tier by the form shader.
 ## Returns false if the frames are missing (the weapon board is used instead).
-func _draw_sword_attack(mod: Color) -> bool:
-	var name := "dash" if weapons.anim_dash else ("spin" if weapons.anim_special else str((SWORD_ATTACKS[weapons.anim_step % 3] as Array)[0]))
-	var frames: Array = ([0, 1, 2, 3, 4] if name == "dash" else ([0, 1, 2, 3, 4, 5] if name == "spin" else (SWORD_ATTACKS[weapons.anim_step % 3] as Array)[1])) as Array
+func _draw_sheet_attack(id: String, mod: Color) -> bool:
+	var def: Dictionary = ATTACKS[id]
+	var pick: Array = def.dash if weapons.anim_dash else (def.special if weapons.anim_special else (def.steps as Array)[weapons.anim_step % (def.steps as Array).size()])
+	var frames := pick[1] as Array
 	var pp := 1.0 - weapons.anim
-	var tex := WeaponArt.sword_frame(name, frames[mini(int(pp * frames.size()), frames.size() - 1)] as int)
+	var tex := WeaponArt.attack_frame(id, pick[0] as String, frames[mini(int(pp * frames.size()), frames.size() - 1)] as int)
 	if tex == null:
 		return false
-	_form_mat.set_shader_parameter("shift", float(FORM_HUE[clampi(weapons.form_index / 2, 0, 3)]))
+	_form_mat.set_shader_parameter("shift", float(FORM_HUE[clampi(weapons.form_index / 2, 0, 3)]) if def.get("tint", true) else 0.0)
 	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
-	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), Vector2.ONE, 0.0, SWORD_REF_H)
+	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), Vector2.ONE, 0.0, def.ref as float)
 	return true
 
 ## One weapon-board frame, flipped to face _look_x, with forward offset, squash/stretch and lean.
@@ -429,7 +434,7 @@ func _draw_sprites() -> void:
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
-	if col >= 0 and id == "sword" and not weapons.charging and _draw_sword_attack(mod):
+	if col >= 0 and ATTACKS.has(id) and not weapons.charging and _draw_sheet_attack(id, mod):
 		return
 	if col >= 0:
 		# wind-up (pull back) -> strike (surge forward) -> settle; frames are held, so body motion carries the swing

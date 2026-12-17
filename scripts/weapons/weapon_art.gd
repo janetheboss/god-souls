@@ -54,9 +54,9 @@ static func hero_sheet(set_name: String, i: int) -> Texture2D:
 static func pick(weapon_id: String) -> Texture2D:
 	return _load("res://art/ui/pick_%s.png" % weapon_id)
 
-## Sword attack frames cut from the supplied sheet (tools/extract_sword_attacks.py), e.g. sword_frame("light", 3).
-static func sword_frame(attack: String, i: int) -> Texture2D:
-	return _load("res://art/hero/sword/%s_%02d.png" % [attack, i])
+## Attack frames cut from the supplied sheets (tools/extract_sword_attacks.py, extract_spear_attacks.py), e.g. attack_frame("sword", "light", 3).
+static func attack_frame(weapon_id: String, attack: String, i: int) -> Texture2D:
+	return _load("res://art/hero/%s/%s_%02d.png" % [weapon_id, attack, i])
 
 static func prop(name: String) -> Texture2D:
 	return _load("res://art/props/%s.png" % name)
