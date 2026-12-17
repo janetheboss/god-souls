@@ -60,6 +60,23 @@ def tex_field(kind):
                       "scale": np.abs(_noise(1.6 * K, 7)) * -0.9 + 0.4}[kind]
     return _TEX[kind]
 
+def finish(out):
+    """Whole-sprite grade: S-curve contrast, a touch more saturation, a warm key rim on the upper-left silhouette edge
+    and a cool bounce rim on the lower-right, so every creature reads with the same lighting as the hero."""
+    rgb = out[..., :3].astype(float) / 255.0; a = out[..., 3] > 0
+    lum = rgb @ np.array([0.299, 0.587, 0.114])
+    rgb = rgb * 0.0 + np.clip(lum[..., None] + (rgb - lum[..., None]) * 1.14, 0, 1)
+    rgb = np.clip(rgb, 0, 1); rgb = rgb * rgb * (3 - 2 * rgb) * 0.55 + rgb * 0.45
+    inner = a & ~ndi.binary_erosion(a, iterations=max(2, K))
+    gy, gx = np.gradient(ndi.gaussian_filter(a.astype(float), 1.5 * K))
+    n = np.sqrt(gx ** 2 + gy ** 2) + 1e-9
+    face = (-gx * -0.6 + -gy * -0.8) / n          # >0 when the outward normal points up-left
+    key = inner & (face > 0.35); bounce = inner & (face < -0.45)
+    rgb[key] = np.clip(rgb[key] * 0.8 + np.array([1.0, 0.82, 0.6]) * 0.3, 0, 1)
+    rgb[bounce] = np.clip(rgb[bounce] * 0.85 + np.array([0.35, 0.55, 0.9]) * 0.18, 0, 1)
+    out = out.copy(); out[..., :3] = (rgb * 255).astype(np.uint8)
+    return out
+
 class Canvas:
     def __init__(self): self.parts = []
     def add(self, m, rp, emit=False, ol=True, noise=0.025, bias=0.0, tex="rough"):
@@ -104,4 +121,4 @@ class Canvas:
         _, (iy, ix) = ndi.distance_transform_edt(~alpha, return_indices=True)
         near = out[iy, ix, :3].astype(float) * 0.2 + np.array([14, 7, 8])      # dark outline tinted by the part it borders
         out[o, :3] = np.clip(near[o], 0, 255).astype(np.uint8); out[o, 3] = 255
-        return Image.fromarray(out, "RGBA")
+        return Image.fromarray(finish(out), "RGBA")
