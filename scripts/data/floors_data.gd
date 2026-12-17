@@ -24,7 +24,7 @@ const HAZARD_LAYOUTS: Dictionary = {
 
 const FLOORS: Array = [
 	{"name": "The Ashen Threshold", "tag": "Ruined underworld halls", "boss": "gate_warden", "elite": "chain_warden",
-		"enemies": ["ash_thrall", "cinder_archer", "gate_hound"], "templates": ["pillars", "side_walls", "ring"],
+		"enemies": ["ash_thrall", "cinder_archer", "gate_hound", "soul_wraith", "cursed_sentinel", "spawnling", "soul_leaper", "infernal_slime", "voidbeast"], "templates": ["pillars", "side_walls", "ring"],
 		"floor": Color(0.13, 0.1, 0.11), "floor_alt": Color(0.17, 0.12, 0.12), "line": Color(0.3, 0.1, 0.06), "wall": Color(0.22, 0.2, 0.22),
 		"accent": Color(1.0, 0.4, 0.15), "tint": Color(1.0, 0.9, 0.85), "particle": Color(1.0, 0.45, 0.15), "gravity": -20.0,
 		"hazard": {"name": "Magma fissure", "dps": 10.0, "slow": 1.0, "color": Color(1.0, 0.35, 0.1)},

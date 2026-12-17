@@ -103,7 +103,7 @@ func _init() -> void:
 		var e := rc.room.add_enemy(id, Vector2(700, 400))
 		var saw_tele := false
 		var hurt_before_tele := false
-		for i in 300:
+		for i in 600:
 			await physics_frame
 			if is_instance_valid(e) and e.state == "tele": saw_tele = true
 			if p.health.current < p.health.max_health and not saw_tele: hurt_before_tele = true

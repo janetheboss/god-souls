@@ -6,6 +6,10 @@ extends RefCounted
 
 ## Enemy/boss sprites are baked at 4 px per design unit (tools/gen_enemies.py, PE_K=4); 0.25 maps them back to world size.
 const ART_SCALE := 0.25
+## On-screen fit box (w, h) in px for the floor-1 sprites cut from the supplied enemy boards (baked 2x, shared canvas per enemy).
+const FIT := {"ash_thrall": Vector2(84, 108), "cinder_archer": Vector2(84, 108), "gate_hound": Vector2(124, 66), "chain_warden": Vector2(128, 124),
+	"soul_wraith": Vector2(84, 112), "cursed_sentinel": Vector2(76, 98), "spawnling": Vector2(52, 50), "soul_leaper": Vector2(84, 96),
+	"infernal_slime": Vector2(88, 56), "voidbeast": Vector2(116, 78)}
 
 const MOTIF: Dictionary = {
 	"ash_thrall": "embers", "chain_warden": "chains", "drowned_acolyte": "tendrils", "root_stalker": "thorns", "bramble_brute": "thorns",
@@ -243,6 +247,9 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	if tex == null:
 		return false
 	var h := tex.get_height() * ART_SCALE * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
+	if FIT.has(e.def_id) and not e is Boss:
+		var fit: Vector2 = (FIT[e.def_id] as Vector2) * 1.25
+		h = minf(fit.y, fit.x * tex.get_height() / tex.get_width()) * clampf(e._age / 0.3, 0.0, 1.0)
 	if e is Boss:
 		h = minf(h, 280.0 * clampf(e._age / 0.3, 0.0, 1.0))   # tall bosses (Heart-Tree) must not clip the top of the room
 	var w := tex.get_width() * h / tex.get_height()
