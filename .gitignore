@@ -1,3 +1,4 @@
 *.import
 .godot/
 third_party/
+tools/comfyui/
