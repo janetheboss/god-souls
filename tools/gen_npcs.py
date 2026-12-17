@@ -103,7 +103,7 @@ def ferryman(near):
             x = 60 + i * 3.9; lg = (i % 3) * 4; sk = (i - 4) * 1.4
             S.paint(S.poly([(x - 2.4, 102), (x + 2.4, 102), (x + 2.8 + sk * .4, 122 + lg), (x + sk * .7, 130 + lg), (x - 2.8 + sk * .4, 122 + lg)]), silver, tex=S.noise(.4, 3, 20 + i), tamp=.22, bias=-.06 + (i % 2) * .08)
             S.px(x, 108, gold[4])
-        S.xo = (3, 12)      # the upper body twists a little toward the staff side
+        S.stack = [((77, 104), 1.0, 0.10, (4, 0)), S.stack[-1]]      # torso leans and twists toward the staff side
         # cuirass: dark under-layer, ribbed bone plates, pectoral and abdominal lames, gorget straps
         chest = [(55, 49), (99, 48), (95, 66), (88, 84), (85, 104), (69, 104), (64, 84), (58, 66)]
         S.paint(S.poly(chest, 2), arm, tex=cloth + fine, tamp=.18)
@@ -134,20 +134,20 @@ def ferryman(near):
             S.paint(S.poly([(sx + sd * 4, 40), (sx + sd * 11, 24), (sx + sd * 12, 40)]), bone, tex=S.noise(.4, .4, 8), tamp=.15)
             for (bx, by) in ((sx - 6, 47), (sx + 1, 50), (sx + 7, 45), (sx - 1, 43), (sx + 3, 55), (sx - 4, 55)): S.paint(S.ell(bx, by, 2.1, 1.7), bone, flat=True, rim=False)
         # arms: bulged sleeves, lamed vambraces with rivets, spiked couters
-        S.paint(S.chain([(54, 52), (47, 64), (41, 76)], [15, 14.5, 11]), arm_d, tex=cloth + fine, tamp=.16)
-        S.paint(S.chain([(41, 76), (39, 89), (37, 101)], [11, 11.5, 8.5]), arm_d, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(54, 52), (45, 62), (37, 72)], [15, 14.5, 11]), arm_d, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(37, 72), (32, 86), (28, 100)], [11, 11.5, 8.5]), arm_d, tex=cloth + fine, tamp=.16)
         S.paint(S.chain([(100, 51), (105, 62), (108, 74)], [15, 14.5, 11]), arm_d, tex=cloth + fine, tamp=.16)
         S.paint(S.chain([(108, 74), (110, 87), (111, 98)], [11, 11.5, 8.5]), arm_d, tex=cloth + fine, tamp=.16)
-        for (ex_, ey_, sd) in ((41, 76, -1), (108, 74, 1)):
+        for (ex_, ey_, sd) in ((37, 72, -1), (108, 74, 1)):
             S.paint(S.ell(ex_, ey_, 6.5, 6), silver, tex=S.noise(.6, .6, 50), tamp=.22)
             S.paint(S.poly([(ex_ + sd * 3, ey_ - 3), (ex_ + sd * 11, ey_ - 1), (ex_ + sd * 3, ey_ + 3)]), bone, tex=S.noise(.4, .4, 51), tamp=.15)
-        for (vx, vy0, vy1) in ((37, 86, 102), (111, 84, 100)):
+        for (vx, vy0, vy1) in ((28, 86, 102), (111, 84, 100)):
             for j in range(3):
                 y0 = vy0 + j * 5.4
                 S.paint(S.poly([(vx - 7 + j * .6, y0), (vx + 7 - j * .6, y0), (vx + 6.4 - j * .6, y0 + 6.2), (vx - 6.4 + j * .6, y0 + 6.2)], 1), silver, tex=S.noise(.5, 3, 60 + j), tamp=.2, bias=-.04 * j)
                 S.line([(vx - 5, y0 + 1), (vx + 5, y0 + 1)], silver[5], 1); S.px(vx - 5, y0 + 3, gold[4]); S.px(vx + 4, y0 + 3, gold[4])
-        hand_open(S, 37.5, 101, bone, ang=0.3, k=1.0)
-        wx, wy = 30, 127
+        hand_open(S, 28.5, 101, bone, ang=0.5, k=1.0)
+        wx, wy = 20, 127
         S.paint(S.ell(wx, wy, 5 + near, 5 + near), [cyan_d * .7, cyan_d, cyan * .8, cyan, np.array([235, 255, 255.]), np.array([255, 255, 255.])], sig=1.8, ol=False, rim=False, bias=.2)
         for k in range(6): S.line([(wx + 2 * k - 5, wy - 8 - k * 2), (wx + 2 * k - 3, wy - 12 - k * 2.4)], cyan_d, 1, clip=False)          # rising wisp
         S.glow(wx, wy, 22 if near else 16, cyan, 1.0 if near else .8, .35)
@@ -160,7 +160,7 @@ def ferryman(near):
         S.glow(126.5, 24, 28 if near else 22, cyan, 1.0 if near else .8, .35)
         S.paint(S.ell(115, 97, 5.2, 5), bone, tex=S.noise(.5, .5, 11), tamp=.15)               # gripping fist
         for i in range(4): S.line([(110, 94 + i * 2.1), (120, 94 + i * 2.1)], bone[0], 1)
-        S.xo = (6, 12)      # head turned further
+        S.stack = [((77, 46), 1.0, -0.17, (-1, 2)), ((77, 104), 1.0, 0.10, (4, 0)), S.stack[-1]]   # head dips toward the wisp
         # head: horned skull with a crown of bone tines, glowing sockets, gorget
         S.paint(S.poly([(68, 40), (86, 40), (88, 52), (66, 52)], 1), arm_d, tex=cloth, tamp=.1)
         S.paint(S.ell(77, 22, 9.5, 11), bone, tex=S.noise(.7, .7, 13), tamp=.16, bias=-.08)
@@ -229,20 +229,20 @@ def keeper(near):
         S.paint(S.poly([(38, 200), (116, 200), (118, 207), (98, 212), (78, 208), (54, 212), (36, 207)]), gold, tex=S.noise(3, .5, 2), tamp=.2, rim=False)
         S.paint(S.poly([(60, 98), (98, 98), (96, 106), (79, 110), (62, 106)], 1), wine, tex=cloth, tamp=.2)
         S.paint(S.ell(79, 103, 4.5, 4), gold, flat=True, bias=.05)
-        S.xo = (3, 12)
+        S.stack = [((77, 104), 1.0, -0.07, (-2, 0)), S.stack[-1]]       # torso leans back, chest open to the heavens
         # sleeves: bell-mouthed, gold-cuffed; left arm raised under the scales, right arm lowered
         S.paint(S.chain([(55, 52), (47, 62), (40, 70)], [15, 15.5, 13]), robe, tex=cloth + fine, tamp=.16)
         S.paint(S.poly([(28, 58), (46, 56), (50, 72), (40, 84), (36, 74), (30, 82), (24, 70)], 1, rag=.9), robe, tex=cloth + fine, tamp=.16)
         S.line([(30, 60), (28, 76)], robe[0], 1); S.line([(38, 60), (38, 80)], robe[4], 1); S.line([(26, 72), (32, 82), (40, 84), (48, 72)], gold[4], 1)
-        S.paint(S.chain([(100, 52), (105, 64), (110, 76)], [15, 15.5, 13]), robe, tex=cloth + fine, tamp=.16)
-        S.paint(S.poly([(104, 74), (120, 76), (124, 94), (116, 104), (112, 96), (106, 104), (102, 92)], 1, rag=.9), robe, tex=cloth + fine, tamp=.16)
-        S.line([(108, 76), (108, 96)], robe[0], 1); S.line([(116, 78), (118, 96)], robe[4], 1); S.line([(102, 94), (108, 104), (116, 104), (124, 94)], gold[4], 1)
+        S.paint(S.chain([(100, 52), (109, 58), (118, 68)], [15, 15, 13]), robe, tex=cloth + fine, tamp=.16)
+        S.paint(S.poly([(112, 66), (128, 68), (136, 86), (130, 98), (125, 90), (119, 100), (110, 86)], 1, rag=.9), robe, tex=cloth + fine, tamp=.16)
+        S.line([(116, 70), (120, 92)], robe[0], 1); S.line([(124, 70), (129, 90)], robe[4], 1); S.line([(110, 88), (119, 100), (125, 90), (131, 98), (136, 86)], gold[4], 1)
         hand_open(S, 34, 36 + 24, skin, ang=3.14, k=0.95)
-        hand_open(S, 112, 104, skin, ang=0.0, k=1.0)
-        for (bx, by, sd) in ((38, 78, -1), (112, 98, 1)):             # gold bracers and finger rings
+        hand_open(S, 124, 98, skin, ang=-2.4, k=1.0)
+        for (bx, by, sd) in ((38, 78, -1), (121, 88, 1)):             # gold bracers and finger rings
             S.paint(S.poly([(bx - 8, by - 6), (bx + 8, by - 6), (bx + 7, by + 3), (bx - 7, by + 3)], 1), gold, tex=S.noise(.5, 3, 70), tamp=.2)
             S.line([(bx - 6, by - 3), (bx + 6, by - 3)], gold[5], 1); S.px(bx, by - 1, wine[4]); S.px(bx - 4, by - 1, gold[1]); S.px(bx + 4, by - 1, gold[1])
-        for (rx_, ry_) in ((30, 67), (36, 66), (111, 117), (115, 116)): S.px(rx_, ry_, gold[5])
+        for (rx_, ry_) in ((30, 67), (36, 66), (131, 88), (129, 84)): S.px(rx_, ry_, gold[5])
         # floating balance above the left hand, glowing die above the right
         sx, sy = 34, 30 - (3 if near else 0)
         S.paint(S.limb((sx, sy + 3), (sx, sy + 24), 2, 2), gold, flat=True, rim=False)
@@ -253,19 +253,19 @@ def keeper(near):
             S.paint(S.poly([(px_ - 6, py_ + dy_), (px_ + 6, py_ + dy_), (px_ + 4, py_ + dy_ + 3), (px_ - 4, py_ + dy_ + 3)], 1), gold, flat=True, bias=.05)
             S.paint(S.ell(px_, py_ + dy_ - 1.4, 3.4, 1.5), ramp("#ffe9a0"), flat=True, ol=False, rim=False)
         S.glow(sx, sy + 10, 22 if near else 16, glow_c, .8, .3)
-        dx_, dy_ = 112, 118 - (4 if near else 0)
+        dx_, dy_ = 136, 78 - (4 if near else 0)
         S.paint(S.poly([(dx_ - 6, dy_ - 2), (dx_, dy_ - 6), (dx_ + 6, dy_ - 2), (dx_ + 6, dy_ + 5), (dx_, dy_ + 9), (dx_ - 6, dy_ + 5)]), ramp("#fff0c0"), flat=True, bias=-.05)
         for (qx, qy) in ((dx_ - 2, dy_ + 1), (dx_ + 3, dy_ - 1), (dx_ + 1, dy_ + 5)): S.px(qx, qy, wine[1])
         S.glow(dx_, dy_ + 2, 20 if near else 14, glow_c, .9, .3)
         # wesekh collar: three beaded gold arcs over the shoulders
-        S.xo = (3, 12)
+        S.stack = [((77, 104), 1.0, -0.07, (-2, 0)), S.stack[-1]]
         for r, cb in ((15, 3), (21, 2), (27, 1)):
             pts = [(79 + r * math.cos(3.1416 + t / 16 * 3.1416), 50 + r * .55 * math.sin(3.1416 + t / 16 * 3.1416) * -1 + 6) for t in range(17)]
             S.paint(S.poly(pts + [(79 + (r - 5) * math.cos(t / 16 * 3.1416), 50 + (r - 5) * .5 * math.sin(t / 16 * 3.1416) + 6) for t in range(16, -1, -1)], 1), gold, tex=S.noise(.6, .6, cb), tamp=.2, bias=-.05 + cb * .04)
         S.paint(S.poly([(70, 46), (88, 46), (90, 56), (79, 62), (68, 56)], 1), wine, flat=True, bias=-.05)
         S.paint(S.ell(79, 56, 3, 3), ramp("#ff6a7a"), flat=True, rim=False)
         # head: long dark hair, gold mask, crown of rays
-        S.xo = (6, 12)
+        S.stack = [((80, 46), 1.0, 0.16, (0, 1)), ((77, 104), 1.0, -0.07, (-2, 0)), S.stack[-1]]       # chin lifted
         for sd in (-1, 1):
             S.paint(S.poly([(79 + sd * 9, 12), (79 + sd * 14, 30), (79 + sd * 17, 58), (79 + sd * 13, 80), (79 + sd * 9, 56), (79 + sd * 8, 30)], 2), hair, tex=S.noise(.4, 4, 3 + sd), tamp=.25)
             for k in range(4): S.px(79 + sd * (13 + (k % 2)), 36 + k * 11, gold[5])

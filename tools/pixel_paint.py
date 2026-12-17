@@ -44,7 +44,7 @@ def chaikin(pts, it=2):
 
 class Sprite:
     def __init__(s, w, h, seed=1, zoom=1.0):
-        s.xa = (0.0, 0.0); s.xs = 1.0; s.xo = (0.0, 0.0); s.cs = 0.0
+        s.stack = []; s.cs = 0.0
         s.z = zoom; w = int(round(w * zoom)); h = int(round(h * zoom))
         s.w, s.h = w, h
         s.rgb = np.zeros((h, w, 3)); s.a = np.zeros((h, w), bool)
@@ -53,14 +53,24 @@ class Sprite:
         s.by = BAYER[np.arange(h)[:, None] % 4, np.arange(w)[None, :] % 4]
 
     @contextmanager
-    def xf(s, anchor, scale=1.0, shift=(0, 0)):
-        """Scale/shift everything drawn inside the block around an anchor (logical coords) - e.g. to enlarge a head."""
-        old = (s.xa, s.xs, s.xo); s.xa, s.xs, s.xo = anchor, scale, shift
+    def xf(s, anchor, scale=1.0, shift=(0, 0), rot=0.0):
+        """Scale / rotate (radians, about anchor) / shift everything drawn inside the block. Blocks nest: inner transforms apply first."""
+        old = list(s.stack); s.stack.append((anchor, scale, rot, shift))
         try: yield
-        finally: s.xa, s.xs, s.xo = old
+        finally: s.stack = old
+
+    @property
+    def xs(s):
+        k = 1.0
+        for (_, sc, _, _) in s.stack: k *= sc
+        return k
 
     def T(s, x, y):
-        return (s.xa[0] + (x - s.xa[0]) * s.xs + s.xo[0]) * s.z, (s.xa[1] + (y - s.xa[1]) * s.xs + s.xo[1]) * s.z
+        for (a, sc, rot, sh) in s.stack:
+            dx, dy = (x - a[0]) * sc, (y - a[1]) * sc
+            if rot: c, sn = math.cos(rot), math.sin(rot); dx, dy = dx * c - dy * sn, dx * sn + dy * c
+            x, y = a[0] + dx + sh[0], a[1] + dy + sh[1]
+        return x * s.z, y * s.z
 
     # ---- shapes (bool masks on the native grid) ----
     def poly(s, pts, smooth=0, rag=0.0):
