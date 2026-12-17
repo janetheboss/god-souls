@@ -96,10 +96,22 @@ def pose(im, parts, p):
     blit(cv, im, parts["arm_L"], U @ Rot(d(-p.get("arm_L", 0)), SH_L), sx, bob)
     blit(cv, im, parts["arm_R"], U @ Rot(d(-p.get("arm_R", 0)), SH_R), sx, bob)
     blit(cv, im, parts["head"], U @ Rot(d(p.get("head", 0)), NECK), sx, bob)
+    lab, n = ndi.label(cv[..., 3] > 0, structure=np.ones((3, 3)))               # drop stray specks left where cut pieces fray
+    if n:
+        keep = np.isin(lab, [i + 1 for i, c in enumerate(ndi.sum(np.ones_like(lab), lab, range(1, n + 1))) if c >= 40])
+        cv[~keep] = 0
     return Image.fromarray(cv)
 
 
-def walk_params(i, n=8, amp=24, flex=42, run=False):
+def hand(p):
+    """Where the weapon hand ends up in the output canvas, same maths as pose()."""
+    d = math.radians
+    M = T(OFX + p.get("sx", 0.0), p.get("bob", 0.0)) @ Rot(d(p.get("lean", 0)), HIP) @ Rot(d(-p.get("arm_R", 0)), SH_R)
+    v = M @ np.array([HAND_R[0], HAND_R[1], 1.0])
+    return [round(float(v[0]), 1), round(float(v[1]), 1)]
+
+
+def walk_params(i, n=8, amp=21, flex=34, run=False):
     ph = 2 * math.pi * i / n
     a = amp * (1.45 if run else 1.0); f = flex * (1.3 if run else 1.0)
     pr = {
@@ -111,6 +123,17 @@ def walk_params(i, n=8, amp=24, flex=42, run=False):
     }
     return pr
 
+
+IDLE = [{"bob": b, "arm_R": a, "arm_L": -a, "head": h, "cape": c, "lean": l} for b, a, h, c, l in
+        ((0.0, 0, 0, -3, 0), (-0.8, 1.5, -0.6, -4, 0.4), (-1.2, 2.5, -1.0, -5, 0.6), (-0.6, 1.2, -0.4, -4, 0.3))]   # slow breathing
+
+# weapon-arm attack poses: coil -> strike -> follow-through -> recover (arm_R positive = forward/up)
+ATK = [
+    {"lean": -9, "thigh_R": -10, "thigh_L": 14, "flex_R": 22, "flex_L": 6, "arm_R": -55, "arm_L": 20, "bob": 3, "cape": 2, "head": -3, "sx": -3},       # coil: weight back, weapon arm drawn behind
+    {"lean": 20, "thigh_R": 26, "thigh_L": -30, "flex_R": 30, "flex_L": 10, "arm_R": 88, "arm_L": -30, "bob": 2, "cape": -14, "head": 6, "sx": 5},      # strike: lunge, arm fully forward
+    {"lean": 28, "thigh_R": 32, "thigh_L": -36, "flex_R": 38, "flex_L": 14, "arm_R": 125, "arm_L": -40, "bob": 5, "cape": -18, "head": 9, "sx": 7},     # follow-through: low and long
+    {"lean": 8, "thigh_R": 12, "thigh_L": -14, "flex_R": 14, "flex_L": 4, "arm_R": 30, "arm_L": -10, "bob": 1, "cape": -7, "head": 2, "sx": 2},         # recover
+]
 
 DASH = [
     {"lean": 14, "thigh_R": 18, "thigh_L": 10, "flex_R": 40, "flex_L": 55, "arm_R": 25, "arm_L": 22, "bob": 7, "cape": -6, "head": 3},           # crouch / wind-up
@@ -134,6 +157,15 @@ def build(debug=False):
         pose(im, parts, walk_params(i, run=True)).save(os.path.join(OUT, f"run_{i:02d}.png"))
     for i, p in enumerate(DASH): pose(im, parts, p).save(os.path.join(OUT, f"dash_{i:02d}.png"))
     pose(im, parts, {}).save(os.path.join(OUT, "rest.png"))
+    for i, pr in enumerate(IDLE): pose(im, parts, pr).save(os.path.join(OUT, f"idle_{i:02d}.png"))
+    import json
+    hands = {f"idle_{i:02d}": hand(pr) for i, pr in enumerate(IDLE)}
+    for i in range(8): hands[f"walk_{i:02d}"] = hand(walk_params(i)); hands[f"run_{i:02d}"] = hand(walk_params(i, run=True))
+    global CW, OFX
+    CW, OFX = 270, 67                    # attack frames: wider canvas (still centred on the body) so the extended arm isn't clipped
+    for i, pr in enumerate(ATK):
+        pose(im, parts, pr).save(os.path.join(OUT, f"atk_{i:02d}.png")); hands[f"atk_{i:02d}"] = hand(pr)
+    json.dump(hands, open(os.path.join(OUT, "hands.json"), "w"))
     print("rig frames written to", OUT)
 
 

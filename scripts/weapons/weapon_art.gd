@@ -45,6 +45,19 @@ static func hero(i: int) -> Texture2D:
 static func rig(set_name: String, i: int) -> Texture2D:
 	return _load("res://art/hero/rig/%s_%02d.png" % [set_name, i])
 
+static var _hands: Dictionary = {}
+
+## Weapon-hand position (canvas px) of a rig frame, e.g. hand("atk_01"); ZERO if unknown.
+static func hand(key: String) -> Vector2:
+	if _hands.is_empty():
+		var f := FileAccess.open("res://art/hero/rig/hands.json", FileAccess.READ)
+		if f != null:
+			var d: Variant = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				_hands = d
+	var a: Variant = _hands.get(key)
+	return Vector2(a[0], a[1]) if a is Array else Vector2.ZERO
+
 static func prop(name: String) -> Texture2D:
 	return _load("res://art/props/%s.png" % name)
 
