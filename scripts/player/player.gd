@@ -124,6 +124,7 @@ func _physics_process(delta: float) -> void:
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	if health.is_dead():
 		velocity = Vector2.ZERO
+		queue_redraw()   # keep drawing so the death animation plays
 		return
 	var aim := get_global_mouse_position() - global_position
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
@@ -354,7 +355,12 @@ func _draw_sprites() -> void:
 	if _hurt_flash > 0.0:
 		mod = Color(1.6, 0.7, 0.7)
 	if dead:
-		_draw_hero(12 if _death_t < 0.25 else (13 if _death_t < 0.7 else 14))
+		var di := 0 if _death_t < 0.1 else (1 if _death_t < 0.24 else (2 if _death_t < 0.42 else (3 if _death_t < 0.6 else (4 if _death_t < 0.78 else 5))))
+		var dtex := WeaponArt.hero_sheet("dead", di)
+		if dtex != null:
+			_draw_tex(dtex, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
+		else:
+			_draw_hero(12 if _death_t < 0.25 else (13 if _death_t < 0.7 else 14))
 		return
 	var id := weapons.weapon_id
 	var seq: Dictionary = WeaponArt.SEQ[id]
