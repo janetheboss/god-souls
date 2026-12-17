@@ -341,6 +341,7 @@ func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
 const ATTACKS := {
 	"sword": {"ref": 135.0, "steps": [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3, 4]], "special": ["spin", [0, 1, 2, 3, 4, 5]]},
 	"spear": {"ref": 93.0, "steps": [["light", [0, 1, 2, 3, 4]], ["pierce", [0, 1, 2]], ["heavy", [0, 1]]], "dash": ["lunge", [0, 1]], "special": ["ranged", [0, 1, 2]]},
+	"bow": {"ref": 120.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1]], "special": ["heavy", [0, 1, 2, 3, 4]]},
 	"hammer": {"ref": 140.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
 }
 const FORM_HUE := [0.0, 0.6, 0.78, 0.12]   # hue shift of the red sword effects per weapon tier (silver keeps the sheet's red, then blue, purple, gold)
