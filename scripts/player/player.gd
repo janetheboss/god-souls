@@ -46,6 +46,49 @@ func _ready() -> void:
 	weapons.player = self
 	add_child(weapons)
 	weapons.equip("sword")
+	_build_atmosphere()
+
+const VIGNETTE_SHADER := "shader_type canvas_item;\nvoid fragment() { float d = distance(UV, vec2(0.5)); COLOR = vec4(0.0, 0.0, 0.0, smoothstep(0.38, 0.85, d) * 0.55); }"
+
+## Hades-style atmosphere: a warm light pool that follows the hero (lights the dark room tint) and a screen vignette.
+func _build_atmosphere() -> void:
+	var tex := GradientTexture2D.new()
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = 256
+	tex.height = 256
+	tex.gradient = Gradient.new()
+	tex.gradient.set_color(0, Color.WHITE)
+	tex.gradient.set_color(1, Color(1, 1, 1, 0))
+	var lamp := PointLight2D.new()
+	lamp.texture = tex
+	lamp.texture_scale = 2.6
+	lamp.color = Color(1.0, 0.78, 0.55)
+	lamp.energy = 0.85
+	lamp.position = Vector2(0, -20)
+	add_child(lamp)
+	var layer := CanvasLayer.new()
+	layer.layer = 2
+	var v := ColorRect.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var m := ShaderMaterial.new()
+	m.shader = Shader.new()
+	m.shader.code = VIGNETTE_SHADER
+	v.material = m
+	layer.add_child(v)
+	add_child(layer)
+
+## Camera leans a little toward where the hero aims and drifts with their position in the room (never past the room edge).
+func _lead_camera(delta: float) -> void:
+	var cam := get_viewport().get_camera_2d()
+	var rm := get_parent() as Room
+	if cam == null or rm == null:
+		return
+	var aim := (get_global_mouse_position() - global_position).limit_length(260.0)
+	var want := rm.bounds.get_center() + (global_position - rm.bounds.get_center()) * 0.1 + aim * 0.09
+	cam.position = cam.position.lerp(want, minf(delta * 4.0, 1.0))
 
 func equip(id: String) -> void:
 	weapons.equip(id)
@@ -202,6 +245,7 @@ func _process(delta: float) -> void:
 		_look_x = signf(facing.x)
 	_tilt = lerpf(_tilt, clampf(velocity.x / 300.0, -1.0, 1.0) * 0.1, minf(delta * 12.0, 1.0)) if not is_dashing() else _tilt
 	_bob = -absf(sin(_t * 11.0)) * 2.4 if (speed > 30.0 and not is_dashing()) else sin(_t * 2.5) * 0.8
+	_lead_camera(delta)
 	_dust_t -= delta
 	if speed > 150.0 and not is_dashing() and _dust_t <= 0.0 and get_parent() != null and not (health != null and health.is_dead()):
 		_dust_t = 0.17
