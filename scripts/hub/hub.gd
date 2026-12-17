@@ -75,7 +75,7 @@ func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 	if tex == null:
 		draw_rect(Rect2(p.x - 9, p.y - 14, 18, 26), Color(0.6, 0.6, 0.7))
 	else:
-		var h := tex.get_height() * 0.25 * 0.88 + sin(t * 2.0 + p.x) * 1.5
+		var h := tex.get_height() * 0.25 * 0.92 + sin(t * 2.0 + p.x) * 1.5
 		var w := tex.get_width() * h / tex.get_height()
 		var face := signf(player.global_position.x - p.x)
 		draw_set_transform(p + Vector2(0, 26), 0.0, Vector2(face if face != 0.0 else 1.0, 1.0))

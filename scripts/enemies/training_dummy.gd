@@ -34,7 +34,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var tex := WeaponArt.npc("dummy", 1 if _flash > 0.0 else 0)
 	if tex != null:
-		var h := tex.get_height() * 0.25 * 1.0
+		var h := tex.get_height() * 0.25 * 0.95
 		var w := tex.get_width() * h / tex.get_height()
 		body_c = Vector2(0, 24.0 - h * 0.5)
 		body_rx = w * 0.42

@@ -42,7 +42,8 @@ def chaikin(pts, it=2):
 
 
 class Sprite:
-    def __init__(s, w, h, seed=1):
+    def __init__(s, w, h, seed=1, zoom=1.0):
+        s.z = zoom; w = int(round(w * zoom)); h = int(round(h * zoom))
         s.w, s.h = w, h
         s.rgb = np.zeros((h, w, 3)); s.a = np.zeros((h, w), bool)
         s.halo = np.zeros((h, w)); s.halo_c = np.zeros((h, w, 3))
@@ -51,18 +52,20 @@ class Sprite:
 
     # ---- shapes (bool masks on the native grid) ----
     def poly(s, pts, smooth=0):
+        pts = [(x * s.z, y * s.z) for x, y in pts]
         if smooth: pts = chaikin(pts, smooth)
         im = Image.new("L", (s.w, s.h), 0)
         ImageDraw.Draw(im).polygon([(round(x), round(y)) for x, y in pts], fill=255)
         return np.array(im) > 0
 
     def ell(s, cx, cy, rx, ry):
+        cx, cy, rx, ry = cx * s.z, cy * s.z, rx * s.z, ry * s.z
         yy, xx = np.mgrid[0:s.h, 0:s.w]
         return ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2 <= 1.0
 
     def stroke(s, pts, w=1):
         im = Image.new("L", (s.w, s.h), 0)
-        ImageDraw.Draw(im).line([(round(x), round(y)) for x, y in pts], fill=255, width=w)
+        ImageDraw.Draw(im).line([(round(x * s.z), round(y * s.z)) for x, y in pts], fill=255, width=w)
         return np.array(im) > 0
 
     def limb(s, a, b, w0, w1):
@@ -70,6 +73,7 @@ class Sprite:
         return s.poly([a + p * w0 / 2, b + p * w1 / 2, b - p * w1 / 2, a - p * w0 / 2]) | s.ell(a[0], a[1], w0 / 2, w0 / 2) | s.ell(b[0], b[1], w1 / 2, w1 / 2)
 
     def noise(s, sx, sy, seed=0):
+        sx *= s.z; sy *= s.z
         r = np.random.default_rng(seed + 11).standard_normal((s.h, s.w))
         n = ndi.gaussian_filter(r, (sy, sx))
         return n / (n.std() + 1e-6)
@@ -79,7 +83,7 @@ class Sprite:
         if not m.any(): return
         ys, xs = np.where(m)
         size = max(np.ptp(xs), np.ptp(ys)) + 1
-        sg = sig or max(1.4, size / 6.0)
+        sg = sig * s.z if sig else max(1.4, size / 6.0)
         f = ndi.gaussian_filter(m.astype(float), sg, mode="constant")
         gy, gx = np.gradient(f)
         mg = max(np.abs(gx).max(), np.abs(gy).max(), 1e-6)
@@ -105,7 +109,8 @@ class Sprite:
             s.rgb[hl] = P[1] * 1.15 if olc is None else c
 
     def px(s, x, y, c):
-        if 0 <= x < s.w and 0 <= y < s.h: s.rgb[int(y), int(x)] = np.array(c, float); s.a[int(y), int(x)] = True
+        b = max(1, int(round(s.z * 0.85))); x, y = int(x * s.z), int(y * s.z)
+        s.rgb[max(y, 0):y + b, max(x, 0):x + b] = np.array(c, float); s.a[max(y, 0):y + b, max(x, 0):x + b] = True
 
     def draw(s, m, c, clip=False):
         if clip: m = m & s.a
@@ -116,6 +121,7 @@ class Sprite:
 
     def glow(s, cx, cy, r, c, strength=1.0, tint=0.35):
         """Dithered pixel halo + warm tint spilled onto already-painted pixels."""
+        cx, cy, r = cx * s.z, cy * s.z, r * s.z
         yy, xx = np.mgrid[0:s.h, 0:s.w]
         d = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2)
         k = np.clip(1 - d / r, 0, 1) ** 1.6 * strength
