@@ -127,21 +127,65 @@ func weapon_select(save: Dictionary, on_done: Callable) -> void:
 	_box.add_child(ws)
 	ws.setup(save, on_done)
 
-func perm_tree(save: Dictionary, on_done: Callable) -> void:
-	_panel("Wager Tree")
+func perm_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
+	if tab == "":
+		tab = save.get("selected_weapon", "sword") as String
+	_panel("Wager Tree", 900.0)
 	_label("Shards: %d" % save.shards)
-	for id in ProgressionData.PERM:
-		var d: Dictionary = ProgressionData.PERM[id]
-		var lvl: int = (save.perm as Dictionary).get(id, 0)
-		var maxed: bool = lvl >= (d.max as int)
-		var cost := 0 if maxed else ProgressionData.perm_cost(id as String, lvl)
-		var b := _button("%s  Lv %d/%d - %s  %s" % [d.name, lvl, d.max, d.desc, "(MAX)" if maxed else "[%d shards]" % cost], func() -> void:
-			if not maxed and (save.shards as int) >= cost:
-				save.shards = (save.shards as int) - cost
-				(save.perm as Dictionary)[id] = lvl + 1
-				SaveService.save_data(save)
-				perm_tree(save, on_done))
-		b.disabled = maxed or (save.shards as int) < cost
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4)
+	_box.add_child(tabs)
+	for id in ["general"] + WeaponsData.ORDER:
+		var tb := Button.new()
+		tb.text = "General" if id == "general" else (WeaponsData.get_def(id).family as String)
+		tb.disabled = id == tab
+		tb.pressed.connect(func() -> void: perm_tree(save, on_done, id))
+		tabs.add_child(tb)
+	if tab == "general":
+		_label("Permanent boosts for every weapon.", 14)
+		for id in ProgressionData.PERM:
+			var d: Dictionary = ProgressionData.PERM[id]
+			var lvl: int = (save.perm as Dictionary).get(id, 0)
+			var maxed: bool = lvl >= (d.max as int)
+			var cost := 0 if maxed else ProgressionData.perm_cost(id as String, lvl)
+			var b := _button("%s  Lv %d/%d - %s  %s" % [d.name, lvl, d.max, d.desc, "(MAX)" if maxed else "[%d shards]" % cost], func() -> void:
+				if not maxed and (save.shards as int) >= cost:
+					save.shards = (save.shards as int) - cost
+					(save.perm as Dictionary)[id] = lvl + 1
+					SaveService.save_data(save)
+					perm_tree(save, on_done, tab))
+			b.disabled = maxed or (save.shards as int) < cost
+	else:
+		var owned: Array = (save.tree as Dictionary).get(tab, [])
+		_label("%s - each tier opens once you own one node of the tier before it." % WeaponsData.get_def(tab).name, 14)
+		for t in 4:
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			_box.add_child(row)
+			var open_t := TreeData.tier_open(owned, tab, t)
+			var tl := Label.new()
+			tl.text = TreeData.TIER_NAMES[t]
+			tl.custom_minimum_size = Vector2(90, 0)
+			tl.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
+			row.add_child(tl)
+			for slot in 2:
+				var nd := TreeData.node(tab, t, slot)
+				var nid := TreeData.node_id(tab, t, slot)
+				var has := owned.has(nid)
+				var cost: int = TreeData.TIER_COST[t]
+				var b := Button.new()
+				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+				b.text = "%s\n%s  %s" % [nd[0], TreeData.describe(nd[1] as Dictionary), "(owned)" if has else ("[%d]" % cost if open_t else "(locked)")]
+				b.disabled = has or not open_t or (save.shards as int) < cost
+				b.pressed.connect(func() -> void:
+					save.shards = (save.shards as int) - cost
+					var arr: Array = (save.tree as Dictionary).get(tab, [])
+					arr.append(nid)
+					(save.tree as Dictionary)[tab] = arr
+					SaveService.save_data(save)
+					perm_tree(save, on_done, tab))
+				row.add_child(b)
 	_button("Close", on_done)
 
 func reward(choices: Array[String], rs: RunState, on_pick: Callable) -> void:

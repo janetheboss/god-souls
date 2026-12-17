@@ -76,6 +76,17 @@ func _init() -> void:
 	check(p.collision_mask == 0 and p.collision_layer == 0, "dash disables collision")
 	for i in 40: await physics_frame
 	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
+	# --- wager tree: every weapon has 4 tiers x 2 nodes, tiers gate, ids validate, mods sum
+	var tree_ok := true
+	for w in WeaponsData.ORDER:
+		for ti in 4:
+			for si in 2:
+				if not TreeData.is_node(TreeData.node_id(w, ti, si)) or (TreeData.node(w, ti, si)[1] as Dictionary).is_empty():
+					tree_ok = false
+	check(tree_ok, "tree has 8 specific nodes per weapon")
+	check(TreeData.tier_open([], "sword", 0) and not TreeData.tier_open([], "sword", 1) and TreeData.tier_open(["sword_0_1"], "sword", 1), "tree tiers gate on the previous tier")
+	check(is_equal_approx(TreeData.mods_for(["sword_0_0", "sword_1_1"], "sword").get("damage", 0.0) as float, 0.05) and (TreeData.mods_for(["sword_0_0", "sword_1_1"], "sword").get("attack_speed", 0.0) as float) > 0.0, "tree mods sum")
+	check(SaveService.validate({"tree": {"sword": ["sword_0_0", "bogus", "spear_0_0", "sword_9_0"], "zzz": ["x"]}}).tree == {"sword": ["sword_0_0"]}, "tree save validation")
 	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
 	p.weapons.anim = 0.0
 	p.velocity = Vector2(-200, 0)

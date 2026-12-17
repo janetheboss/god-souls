@@ -7,7 +7,7 @@ signal exit_entered
 signal enemy_died(e: Enemy)
 
 const SPAWN := Vector2(600, 590)
-const EXIT := Vector2(600, 44)
+const EXIT := Vector2(600, 92)
 
 var def: Dictionary = {}
 var fd: Dictionary = {}
@@ -219,7 +219,7 @@ func _physics_process(delta: float) -> void:
 		_finish()
 	_hazards(delta)
 	_strikes(delta)
-	if exit_open and not _exit_fired and player.global_position.distance_to(EXIT) < 46.0:
+	if exit_open and not _exit_fired and player.global_position.distance_to(EXIT) < 62.0:
 		_exit_fired = true
 		exit_entered.emit()
 	queue_redraw()
@@ -318,11 +318,11 @@ func _draw() -> void:
 	var gate := WeaponArt.prop("gate")
 	var open_col := Color(1.2, 1.1, 1.0) if exit_open else Color(0.55, 0.3, 0.3)
 	if gate != null:
-		var gh := 96.0
+		var gh := 124.0
 		var gw := gate.get_width() * gh / gate.get_height()
 		draw_texture_rect(gate, Rect2(EXIT.x - gw * 0.5, EXIT.y + 28.0 - gh, gw, gh), false, open_col)
 	if exit_open:
-		draw_circle(EXIT + Vector2(0, 6), 34.0 + 3.0 * sin(_t * 4.0), Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.28))
+		draw_circle(EXIT + Vector2(0, 6), 46.0 + 3.0 * sin(_t * 4.0), Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.28))
 	var lbl := "%s - %s" % [fd.name, type.capitalize()]
 	if fd.has("strike") and type != "boss":
 		lbl += "  |  Hazard: %s" % (fd.strike as Dictionary).name

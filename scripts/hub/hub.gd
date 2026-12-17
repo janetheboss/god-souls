@@ -7,7 +7,7 @@ signal interacted(id: String)
 const SIZE := Vector2(1280, 720)
 var player: Player
 var spots: Array = [
-	{"id": "gate", "pos": Vector2(640, 110), "label": "Descend (start run)", "color": Color(0.9, 0.2, 0.15)},
+	{"id": "gate", "pos": Vector2(640, 225), "label": "Descend (start run)", "color": Color(0.9, 0.2, 0.15)},
 	{"id": "weapons", "pos": Vector2(200, 360), "label": "Weapon Altar", "color": Color(0.9, 0.8, 0.4)},
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Wager Tree (permanent upgrades)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
@@ -53,7 +53,7 @@ func _ready() -> void:
 func _physics_process(_d: float) -> void:
 	near = {}
 	for s in spots:
-		if player.global_position.distance_to((s as Dictionary).pos as Vector2) < 80.0:
+		if player.global_position.distance_to((s as Dictionary).pos as Vector2) < 110.0:
 			near = s
 	if not near.is_empty() and Input.is_action_just_pressed("interact") and player.controls_enabled:
 		interacted.emit(near.id as String)
@@ -113,25 +113,20 @@ func _draw() -> void:
 		var d := s as Dictionary
 		var p: Vector2 = d.pos
 		var c: Color = d.color
-		var pulse := 0.5 + 0.5 * sin(t * 2.0 + p.x)
 		var sid: String = d.id
-		if sid in ["gate", "weapons", "tree"]:
-			_spr("rune", p + Vector2(0, 34), 56.0 + 6.0 * pulse, Color(1, 1, 1, 0.55 + 0.3 * pulse))
 		match sid:
 			"gate":
-				_spr("gate", p + Vector2(0, 30), 150.0)
+				_spr("gate", p + Vector2(0, 30), 230.0)
 			"weapons":
-				_spr("brazier", p + Vector2(-34, 30), 64.0)
-				_spr("statue", p + Vector2(34, 30), 96.0)
+				_spr("brazier", p + Vector2(-60, 30), 110.0)
+				_spr("statue", p + Vector2(50, 30), 170.0)
 			"tree":
-				_spr("tree", p + Vector2(0, 40), 140.0)
+				_spr("tree", p + Vector2(0, 40), 230.0)
 			"ferryman":
 				_npc(p, "ferryman", "Ferryman", t)
 			"keeper":
 				_spr("chest", p + Vector2(50, 22), 40.0)
 				_npc(p, "keeper", "Keeper of Wagers", t)
-		if sid in ["gate", "weapons", "tree"]:
-			draw_string(ThemeDB.fallback_font, p + Vector2(-90, 64), (d.label as String).get_slice(" (", 0), HORIZONTAL_ALIGNMENT_CENTER, 180, 16, UiTheme.GOLD)
 		if near == d and (sid == "ferryman" or sid == "keeper"):
 			draw_string(ThemeDB.fallback_font, p + Vector2(-8, -100 + sin(t * 5.0) * 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.3))
 	if not near.is_empty():
