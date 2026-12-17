@@ -120,6 +120,16 @@ class Sprite:
             hl = e & (lam > 0.55)               # lit edge keeps a hint of the material colour, like the hero's rim
             s.rgb[hl] = P[1] * 1.15 if olc is None else c
 
+    def specks(s, m, colors, n, seed=0):
+        """Scatter n 1-2px accent specks inside mask m (the hero's armour is covered in tiny bright fittings)."""
+        ys, xs = np.where(m & s.a)
+        if len(xs) == 0: return
+        r = np.random.default_rng(seed)
+        for i in r.choice(len(xs), size=min(n, len(xs)), replace=False):
+            c = np.array(colors[r.integers(len(colors))], float); x, y = xs[i], ys[i]
+            s.rgb[y, x] = c; s.a[y, x] = True
+            if r.random() < 0.5 and x + 1 < s.w and m[y, x + 1]: s.rgb[y, x + 1] = c * 0.8
+
     def px(s, x, y, c):
         b = max(1, int(round(s.z * 0.85))); x, y = (int(v) for v in s.T(x, y))
         s.rgb[max(y, 0):y + b, max(x, 0):x + b] = np.array(c, float); s.a[max(y, 0):y + b, max(x, 0):x + b] = True
