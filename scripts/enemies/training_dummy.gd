@@ -5,6 +5,9 @@ extends StaticBody2D
 var health: Health
 var total_damage: float = 0.0
 var hit_radius: float = 18.0
+var body_c: Vector2 = Vector2(0, -10)
+var body_rx: float = 18.0
+var body_ry: float = 30.0
 var _flash: float = 0.0
 
 func _ready() -> void:
@@ -32,6 +35,9 @@ func _draw() -> void:
 	if tex != null:
 		var h := tex.get_height() * 0.25 * 1.0
 		var w := tex.get_width() * h / tex.get_height()
+		body_c = Vector2(0, 24.0 - h * 0.5)
+		body_rx = w * 0.42
+		body_ry = h * 0.46
 		draw_set_transform(Vector2(0, 24), 0.0, Vector2(1.0, 0.3))
 		draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.45))
 		draw_set_transform(Vector2(0, 24), 0.0, Vector2.ONE)

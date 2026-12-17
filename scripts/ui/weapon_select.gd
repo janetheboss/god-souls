@@ -106,14 +106,14 @@ func _refresh() -> void:
 	var id := _id()
 	var d := WeaponsData.get_def(id)
 	_name.text = (d.forms as Array)[form] as String
-	_fam.text = "%s  -  %s" % [d.family, ["Common", "Common", "Rare", "Rare", "Epic", "Epic", "Legendary", "Legendary"][form]]
+	_fam.text = str(d.family)
 	_counter.text = "%d / %d      Shards: %d" % [idx + 1, WeaponsData.ORDER.size(), save.shards]
 	_blurb.text = d.blurb as String
 	var sp: Dictionary = d.special
 	_stats.text = "Damage %d   Speed %.1f/s   Special: %s   Dash bonus x%.1f" % [d.damage, 1.0 / (d.cooldown as float), (sp.type as String).replace("_", " "), (d.dash as Dictionary).get("mult", 1.0)]
 	for c in _forms.get_children():
 		c.queue_free()
-	for i in 8:
+	for i in 0:   # forms are earned in a run, not previewed here: only the base weapon shows
 		var b := Button.new()
 		b.icon = WeaponArt.icon(id, i)
 		b.expand_icon = true

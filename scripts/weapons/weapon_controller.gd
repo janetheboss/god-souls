@@ -171,7 +171,27 @@ func _targets() -> Array[Node2D]:
 		out.append(n as Node2D)
 	return out
 
+## Targets expose body_c (offset of the body centre from their origin) and body_rx/body_ry (half extents of the
+## sprite's body), so hits land on the whole body, not just the feet. Others fall back to a circle at the origin.
+static func center_of(t: Node2D) -> Vector2:
+	var c: Variant = t.get("body_c")
+	return t.global_position + (c as Vector2 if c != null else Vector2.ZERO)
+
+## Distance from point p to the target's body ellipse (<= 0 when inside).
+static func gap(t: Node2D, p: Vector2) -> float:
+	var rx: Variant = t.get("body_rx")
+	if rx == null:
+		var r: Variant = t.get("hit_radius")
+		return p.distance_to(t.global_position) - (r as float if r != null else 18.0)
+	var ry := t.get("body_ry") as float
+	var q := p - center_of(t)
+	q.y *= (rx as float) / maxf(ry, 1.0)   # squash the ellipse into a circle of radius rx
+	return q.length() - (rx as float)
+
 func _radius_of(t: Node2D) -> float:
+	var rx: Variant = t.get("body_rx")
+	if rx != null:
+		return ((rx as float) + (t.get("body_ry") as float)) * 0.5
 	var r: Variant = t.get("hit_radius")
 	return r as float if r != null else 18.0
 
@@ -179,9 +199,9 @@ func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: floa
 	Fx.slash(player.get_parent(), origin, d, rng_len, arc_deg, col)
 	var half := deg_to_rad(arc_deg) * 0.5
 	for t in _targets():
-		var to := t.global_position - origin
-		var r := _radius_of(t)
-		if to.length() <= rng_len + r and (arc_deg >= 360.0 or to.length() <= r + 12.0 or absf(d.angle_to(to)) <= half):
+		var to := center_of(t) - origin
+		var g := gap(t, origin)
+		if g <= rng_len and (arc_deg >= 360.0 or g <= 12.0 or absf(d.angle_to(to)) <= half + asin(clampf(_radius_of(t) / maxf(to.length(), 1.0), 0.0, 1.0))):   # the body's angular width counts
 			if _hit(t, dmg, origin, burn) and pull_stop > 0.0 and t.has_method("pull_to"):
 				t.pull_to(origin + d * pull_stop)
 
@@ -189,7 +209,7 @@ func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
 	var o := player.global_position
 	Fx.beam(player.get_parent(), o, d, length, width, tier_color())
 	for t in _targets():
-		var to := t.global_position - o
+		var to := center_of(t) - o
 		var r := _radius_of(t)
 		var along := to.dot(d)
 		if along > -r and along <= length + r and absf(to.cross(d)) <= width * 0.5 + r:
@@ -198,7 +218,7 @@ func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
 func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> void:
 	Fx.ring(player.get_parent(), center, radius, tier_color())
 	for t in _targets():
-		if t.global_position.distance_to(center) <= radius + _radius_of(t):
+		if gap(t, center) <= radius:
 			if _hit(t, dmg, center) and t.has_method("knockback"):
 				t.knockback((t.global_position - center).normalized() * kb)
 
@@ -233,7 +253,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
-	Fx.popup(player.get_parent(), t.global_position, ("BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.55, 0.9) if stab else (Color(1, 0.9, 0.3) if crit else Color.WHITE))
+	Fx.popup(player.get_parent(), center_of(t), ("BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.55, 0.9) if stab else (Color(1, 0.9, 0.3) if crit else Color.WHITE))
 	if stab:
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)

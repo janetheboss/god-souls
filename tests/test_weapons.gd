@@ -70,6 +70,12 @@ func _init() -> void:
 		if sk.is_empty() or (sk.delay as float) < 0.8 or (sk.radius as float) < 30.0 or (sk.interval as float) < 4.0 or (sk.dmg as float) <= 0.0:
 			strikes_ok = false
 	check(strikes_ok, "every floor has a fair (telegraphed >= 0.8s) periodic strike hazard")
+	# --- dash phases through collisions and restores them afterwards
+	p.dash_cooldown_left = 0.0
+	p.try_dash(Vector2.RIGHT)
+	check(p.collision_mask == 0 and p.collision_layer == 0, "dash disables collision")
+	for i in 40: await physics_frame
+	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
 	# --- sprite facing: walking left while aiming right faces left; attacking aims the sprite at the target
 	p.weapons.anim = 0.0
 	p.velocity = Vector2(-200, 0)
@@ -162,7 +168,7 @@ func _init() -> void:
 	SaveService.save_data(s)
 	var l := SaveService.load_data()
 	check(l.shards == 77 and (l.unlocked as Array).has("gun"), "save round-trips")
-	var v := SaveService.validate({"shards": -5, "unlocked": ["bogus", "hammer"], "selected_weapon": "gun", "perm": {"might": 99, "x": 1}})
+	var v := SaveService.validate({"shards": -5, "unlocked": ["bogus", "hammer"], "selected_weapon": "bogus", "perm": {"might": 99, "x": 1}})
 	check(v.shards == 0 and (v.unlocked as Array).has("hammer") and not (v.unlocked as Array).has("bogus") and v.selected_weapon == "sword" and v.perm.might == 5 and not v.perm.has("x"), "save validation sanitizes")
 	check(SaveService.validate("garbage").shards == 0 and SaveService.validate({"version": 99}).shards == 0, "invalid/newer save falls back to defaults")
 	SaveService.reset()

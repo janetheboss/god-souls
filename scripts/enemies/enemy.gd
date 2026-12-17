@@ -9,6 +9,9 @@ var def: Dictionary = {}
 var elite: bool = false
 var health: Health
 var hit_radius: float = 16.0
+var body_c: Vector2 = Vector2.ZERO   ## whole-body hit ellipse, refreshed from the drawn sprite (see WeaponController.gap)
+var body_rx: float = 16.0
+var body_ry: float = 16.0
 var state: String = "move"     ## move | tele | charge | recover
 var state_t: float = 0.0
 var cd: float = 1.0
@@ -41,6 +44,8 @@ func _ready() -> void:
 	def = _init_def()
 	display_name = def.get("name", def_id) as String
 	hit_radius = def.get("radius", 16.0) as float
+	body_rx = hit_radius
+	body_ry = hit_radius
 	collision_layer = 2
 	collision_mask = 1
 	var shape := CollisionShape2D.new()

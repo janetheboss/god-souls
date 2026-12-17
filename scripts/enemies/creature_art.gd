@@ -288,6 +288,9 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		sx *= 1.06
 		sy *= 0.94
 		off.x -= td.x * 3.0
+	e.body_c = Vector2(0, feet - h * 0.5)
+	e.body_rx = maxf(w * 0.42, e.hit_radius)
+	e.body_ry = maxf(h * 0.46, e.hit_radius)
 	e._sprite_info = {"tex": tex, "w": w, "h": h, "feet": feet, "L": _L}
 	_ci.draw_set_transform_matrix(Transform2D(Vector2(_L * sx, 0.0), Vector2(-lean, sy), Vector2(0, feet) + off))
 	_ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, col)

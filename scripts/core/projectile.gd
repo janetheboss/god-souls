@@ -47,8 +47,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		for n in get_tree().get_nodes_in_group("damageable"):
 			var t := n as Node2D
-			var tr: float = t.get("hit_radius") if t.get("hit_radius") != null else 18.0
-			if position.distance_to(t.global_position) <= radius + tr and not _hit_ids.has(t.get_instance_id()):
+			if WeaponController.gap(t, position) <= radius and not _hit_ids.has(t.get_instance_id()):
 				_hit_ids[t.get_instance_id()] = true
 				if on_hit.is_valid():
 					on_hit.call(t, damage)

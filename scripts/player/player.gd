@@ -66,8 +66,28 @@ func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
 	dash_cooldown_left = dash_cooldown()
 	dash_since = 0.0
 	health.invulnerable = true
+	collision_layer = 0   # a dash phases through enemies, pillars and walls (kept inside the room)
+	collision_mask = 0
 	Sfx.play("dash")
 	return true
+
+## After a dash ends inside a pillar block, slide out through the nearest edge so the player is never stuck in scenery.
+func _leave_scenery() -> void:
+	var rm := get_parent() as Room
+	if rm == null:
+		return
+	for o in rm.obstacles:
+		var r := o.grow(16.0)
+		if r.has_point(position):
+			var dl := position.x - r.position.x
+			var dr := r.end.x - position.x
+			var dt := position.y - r.position.y
+			var db := r.end.y - position.y
+			var m := minf(minf(dl, dr), minf(dt, db))
+			if m == dl: position.x = r.position.x
+			elif m == dr: position.x = r.end.x
+			elif m == dt: position.y = r.position.y
+			else: position.y = r.end.y
 
 ## Short burst of movement (attack lunges, recoil).
 func lunge(dir: Vector2, distance: float) -> void:
@@ -89,6 +109,8 @@ func reset_for_run() -> void:
 	dash_cooldown_left = 0.0
 	dash_since = 99.0
 	_dash_left = 0.0
+	collision_layer = 1
+	collision_mask = 1
 	velocity = Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
@@ -113,6 +135,9 @@ func _physics_process(delta: float) -> void:
 		_trail.append(global_position)
 		if _dash_left <= 0.0:
 			health.invulnerable = false
+			collision_layer = 1
+			collision_mask = 1
+			_leave_scenery()
 	elif _lunge_left > 0.0:
 		_lunge_left -= delta
 		velocity = _lunge_vel
@@ -136,6 +161,10 @@ func _physics_process(delta: float) -> void:
 	if not _trail.is_empty() and not is_dashing():
 		_trail.pop_front()
 	move_and_slide()
+	if is_dashing():
+		var rm := get_parent() as Room
+		if rm != null:
+			position = position.clamp(rm.bounds.position + Vector2(30, 80), rm.bounds.end - Vector2(30, 30))
 	slow = 1.0
 	queue_redraw()
 
