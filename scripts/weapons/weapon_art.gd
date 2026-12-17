@@ -50,6 +50,14 @@ static func rig(set_name: String, i: int) -> Texture2D:
 static func hero_sheet(set_name: String, i: int) -> Texture2D:
 	return _load("res://art/hero/sheet/%s_%02d.png" % [set_name, i])
 
+## Large cleaned weapon image for the picker (tools/bake_icons.py).
+static func pick(weapon_id: String) -> Texture2D:
+	return _load("res://art/ui/pick_%s.png" % weapon_id)
+
+## Sword attack frames cut from the supplied sheet (tools/extract_sword_attacks.py), e.g. sword_frame("light", 3).
+static func sword_frame(attack: String, i: int) -> Texture2D:
+	return _load("res://art/hero/sword/%s_%02d.png" % [attack, i])
+
 static func prop(name: String) -> Texture2D:
 	return _load("res://art/props/%s.png" % name)
 

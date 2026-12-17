@@ -305,6 +305,7 @@ func _draw_weapon() -> void:
 
 const HERO_H := 84.0
 const BOARD_SCALE := {"hammer": 1.3, "spear": 1.12}   # heavy/long weapons are drawn bigger so their reach reads on screen
+const RUN_H := 300.0     # run-sheet frame figure height (same on-screen size as the idle)
 const SHEET_H := 270.0   # figure height in the idle/walk sheet frames, so they match the hero's on-screen size
 
 func _draw_hero(i: int, alpha: float = 1.0, mod: Color = Color.WHITE, at: Vector2 = Vector2.ZERO, stretch: Vector2 = Vector2.ONE, lean: float = 0.0) -> void:
@@ -330,6 +331,22 @@ func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
 		var band: Vector2 = bands[slot]
 		var th := float(tex.get_height())
 		draw_texture_rect_region(tex, Rect2(-w * 0.5, -h + h * band.x, w, h * (band.y - band.x)), Rect2(0.0, th * band.x, tex.get_width(), th * (band.y - band.x)), Color(c.r, c.g, c.b, 0.42))
+
+const SWORD_ATTACKS := [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]]   # combo step -> frames of the supplied sheet
+const SWORD_REF_H := 135.0   # figure height in those frames (px) -> on-screen hero height
+
+## Sword swings drawn from the supplied sword sheet: light / upward / heavy for the 3-hit combo, spin for the special, dash attack after a dash.
+## Returns false if the frames are missing (the weapon board is used instead).
+func _draw_sword_attack(mod: Color) -> bool:
+	var name := "dash" if weapons.anim_dash else ("spin" if weapons.anim_special else str((SWORD_ATTACKS[weapons.anim_step % 3] as Array)[0]))
+	var frames: Array = ([0, 1, 2, 3, 4] if name == "dash" else ([0, 1, 2, 3, 4, 5] if name == "spin" else (SWORD_ATTACKS[weapons.anim_step % 3] as Array)[1])) as Array
+	var pp := 1.0 - weapons.anim
+	var tex := WeaponArt.sword_frame(name, frames[mini(int(pp * frames.size()), frames.size() - 1)] as int)
+	if tex == null:
+		return false
+	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
+	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), Vector2.ONE, 0.0, SWORD_REF_H)
+	return true
 
 ## One weapon-board frame, flipped to face _look_x, with forward offset, squash/stretch and lean.
 func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector2, lean: float) -> void:
@@ -383,6 +400,8 @@ func _draw_sprites() -> void:
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
+	if col >= 0 and id == "sword" and not weapons.charging and _draw_sword_attack(mod):
+		return
 	if col >= 0:
 		# wind-up (pull back) -> strike (surge forward) -> settle; frames are held, so body motion carries the swing
 		var surge := 0.0
@@ -417,9 +436,9 @@ func _draw_sprites() -> void:
 			draw_line(off - _dash_dir * 8.0, off - _dash_dir * ln, Color(0.7, 0.9, 1.0, 0.45), 2.0)
 		var dp := 1.0 - clampf(_dash_left / maxf(stats.dash_time, 0.01), 0.0, 1.0)   # 0 -> 1 across the dash
 		var df := 0 if dp < 0.12 else (1 if dp < 0.55 else (2 if dp < 0.85 else 3))
-		var dsh := WeaponArt.hero_sheet("walk", 1 + df)   # a long-stride frame, stretched and leaned into the dash
+		var dsh := WeaponArt.hero_sheet("run", 3)   # a long-stride run frame, stretched and leaned into the dash
 		if dsh != null:
-			_draw_tex(dsh, 1.0, mod, Vector2.ZERO, Vector2(1.16, 0.93), 0.2, SHEET_H)
+			_draw_tex(dsh, 1.0, mod, Vector2.ZERO, Vector2(1.14, 0.94), 0.12, RUN_H)
 		else:
 			_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.18, 0.92), 0.18)
 	elif _hurt_flash > 0.12:
@@ -429,10 +448,10 @@ func _draw_sprites() -> void:
 		else:
 			_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:
-		# 12-frame walk from the supplied sheet; the stride rate follows ground speed so feet don't skate. Mirrored to face the travel direction.
-		var wt := WeaponArt.hero_sheet("walk", int(_t * clampf(speed / 9.0, 6.0, 36.0)) % 12)
+		# 12-frame run cycle from the supplied sheet; the stride rate follows ground speed so feet don't skate. Mirrored to face the travel direction.
+		var wt := WeaponArt.hero_sheet("run", int(_t * clampf(speed / 8.0, 8.0, 30.0)) % 12)
 		if wt != null:
-			_draw_tex(wt, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
+			_draw_tex(wt, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, RUN_H)
 		else:
 			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.07)
 	else:

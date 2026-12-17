@@ -28,7 +28,7 @@ func setup(save_data: Dictionary, done: Callable) -> void:
 	add_child(row)
 	row.add_child(_arrow("◀", -1))
 	_view = Control.new()
-	_view.custom_minimum_size = Vector2(620, 250)
+	_view.custom_minimum_size = Vector2(660, 300)
 	_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_view.draw.connect(_draw_view)
 	row.add_child(_view)
@@ -97,10 +97,22 @@ func _on_action() -> void:
 
 func _draw_view() -> void:
 	var S := _view.size
-	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.03, 0.02, 0.04, 0.9))
+	var col: Color = WeaponsData.get_def(_id()).color
+	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.03, 0.02, 0.04, 0.92))
 	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.4, 0.3, 0.2), false, 2.0)
-	var ic := WeaponArt.icon(_id(), 0)
-	if ic.atlas != null:
-		var r := ic.region
-		var sz := r.size * minf((S.x - 40.0) / r.size.x, (S.y - 30.0) / r.size.y)
-		_view.draw_texture_rect(ic, Rect2(S * 0.5 - sz * 0.5, sz), false)
+	# left: the weapon itself, large, on a soft glow in its colour
+	var c := Vector2(S.x * 0.24, S.y * 0.5)
+	for i in 6:
+		_view.draw_circle(c, 120.0 - i * 18.0, Color(col.r, col.g, col.b, 0.045))
+	var pk := WeaponArt.pick(_id())
+	if pk != null:
+		var box := Vector2(S.x * 0.4 - 20.0, S.y - 40.0)
+		var sz := pk.get_size() * minf(box.x / pk.get_width(), box.y / pk.get_height())
+		_view.draw_texture_rect(pk, Rect2(c - sz * 0.5, sz), false)
+	# right: the hero swinging it (strike frame of the base form)
+	var sh := WeaponArt.sheet(_id())
+	if sh != null:
+		var r := WeaponArt.frame_rect(_id(), 0, 2)
+		var box2 := Vector2(S.x * 0.56 - 20.0, S.y - 40.0)
+		var sz2 := r.size * minf(box2.x / r.size.x, box2.y / r.size.y)
+		_view.draw_texture_rect_region(sh, Rect2(Vector2(S.x * 0.44, S.y * 0.5 - sz2.y * 0.5), sz2), r)

@@ -21,6 +21,8 @@ var anim: float = 0.0          ## 1 -> 0 swing animation progress (read by Playe
 var anim_dur: float = 0.25
 var anim_side: float = 1.0
 var anim_special: bool = false
+var anim_step: int = 0          ## combo step (0-based) of the current basic swing
+var anim_dash: bool = false     ## the current basic swing started inside the dash window
 var _cd: float = 0.0
 var _special_cd: float = 0.0
 var _combo: int = 0
@@ -75,6 +77,8 @@ func press_primary(dir: Vector2) -> bool:
 		_combo = 0
 	var combo: Array = def.get("combo", [1.0]) as Array
 	var cm: float = combo[_combo % combo.size()] as float
+	anim_step = _combo % combo.size()
+	anim_dash = dash
 	_combo = (_combo + 1) % combo.size()
 	_combo_t = 0.8
 	_start_anim(false, _basic_cd())
@@ -130,6 +134,7 @@ func _fire_special(power: float) -> void:
 	var d := player.facing
 	var dmg := _dmg() * (sp.mult as float) * power
 	_special_cd = _special_cooldown(sp.cooldown as float)
+	anim_dash = false
 	_start_anim(true, 0.35)
 	Sfx.play("special_" + weapon_id)
 	match sp.type as String:
