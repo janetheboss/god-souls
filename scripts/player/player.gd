@@ -382,7 +382,9 @@ func _draw_sprites() -> void:
 			var basics: Array = seq.basic as Array
 			chain = basics[0 if weapons.anim_side > 0.0 else (1 if basics.size() > 1 else 0)] as Array
 		pp = 1.0 - weapons.anim
-		var ci := mini(int(pp * chain.size()), chain.size() - 1)
+		# strike frames play over the first 78% with ease-out (fast contact, lingering follow-through); the tail recovers to ready
+		var fp := 1.0 - pow(1.0 - clampf(pp / 0.78, 0.0, 1.0), 1.6)
+		var ci := mini(int(fp * chain.size()), chain.size() - 1)
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
@@ -398,12 +400,19 @@ func _draw_sprites() -> void:
 		else:
 			var kind: String = weapons.def.kind
 			var amp := 14.0 if kind in ["thrust", "slam", "arc"] else 5.0
-			surge = (-0.25 if pp < 0.12 else 1.0) * sin(clampf((pp - 0.1) / 0.9, 0.0, 1.0) * PI) * amp
-			lean = 0.1 * sin(clampf(pp * 1.4, 0.0, 1.0) * PI)
-			sq = Vector2(1.0 + 0.06 * sin(pp * PI), 1.0 - 0.03 * sin(pp * PI))
-		if prev >= 0 and pp > 0.0:   # smear: previous frame ghosted behind the new one
-			_draw_board(id, prev, Color(mod.r, mod.g, mod.b, 0.35), Vector2(surge - 8.0, 0.0), sq, lean)
+			# anticipation (0-0.12): coil back and down; strike (0.12-0.4): lunge + stretch; recovery (0.4-1): overshoot, settle
+			var coil := sin(clampf(pp / 0.12, 0.0, 1.0) * PI * 0.5) * (1.0 - clampf((pp - 0.12) / 0.06, 0.0, 1.0))
+			var strike := sin(clampf((pp - 0.1) / 0.3, 0.0, 1.0) * PI * 0.5)
+			var settle := 1.0 - clampf((pp - 0.4) / 0.6, 0.0, 1.0)
+			surge = amp * strike * settle * settle - 5.0 * coil - amp * 0.18 * sin(clampf((pp - 0.4) / 0.6, 0.0, 1.0) * PI)
+			lean = 0.13 * strike * settle - 0.07 * coil
+			var dip := 0.035 * sin(clampf((pp - 0.55) / 0.45, 0.0, 1.0) * PI)   # weight drops as the body catches itself
+			sq = Vector2(1.0 + 0.07 * strike * settle + 0.03 * coil, 1.0 - 0.04 * strike * settle - 0.04 * coil - dip)
+		if prev >= 0 and pp > 0.0 and pp < 0.5:   # smear: previous frame ghosted behind the new one
+			_draw_board(id, prev, Color(mod.r, mod.g, mod.b, 0.35 * (1.0 - pp * 2.0)), Vector2(surge - 8.0, 0.0), sq, lean)
 		_draw_board(id, col, mod, Vector2(surge, 0.0), sq, lean)
+		if not weapons.charging and pp > 0.78 and col != 0:   # recover: crossfade into the ready stance
+			_draw_board(id, 0, Color(mod.r, mod.g, mod.b, (pp - 0.78) / 0.22), Vector2(surge, 0.0), sq, lean)
 		return
 	var speed := velocity.length()
 	if is_dashing():
