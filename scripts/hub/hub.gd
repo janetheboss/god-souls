@@ -121,7 +121,7 @@ func _draw() -> void:
 				_spr("brazier", p + Vector2(-60, 30), 110.0)
 				_spr("statue", p + Vector2(50, 30), 170.0)
 			"tree":
-				_spr("tree", p + Vector2(0, 40), 230.0)
+				_spr("tree", p + Vector2(0, 40), 280.0)
 			"ferryman":
 				_npc(p, "ferryman", "Ferryman", t)
 			"keeper":
