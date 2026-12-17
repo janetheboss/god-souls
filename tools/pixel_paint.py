@@ -44,7 +44,7 @@ def chaikin(pts, it=2):
 
 class Sprite:
     def __init__(s, w, h, seed=1, zoom=1.0):
-        s.xa = (0.0, 0.0); s.xs = 1.0; s.xo = (0.0, 0.0)
+        s.xa = (0.0, 0.0); s.xs = 1.0; s.xo = (0.0, 0.0); s.cs = 0.0
         s.z = zoom; w = int(round(w * zoom)); h = int(round(h * zoom))
         s.w, s.h = w, h
         s.rgb = np.zeros((h, w, 3)); s.a = np.zeros((h, w), bool)
@@ -63,12 +63,28 @@ class Sprite:
         return (s.xa[0] + (x - s.xa[0]) * s.xs + s.xo[0]) * s.z, (s.xa[1] + (y - s.xa[1]) * s.xs + s.xo[1]) * s.z
 
     # ---- shapes (bool masks on the native grid) ----
-    def poly(s, pts, smooth=0):
+    def poly(s, pts, smooth=0, rag=0.0):
         pts = [s.T(x, y) for x, y in pts]
         if smooth: pts = chaikin(pts, smooth)
+        if rag:                                   # torn / organic edge: resample and jitter the outline
+            r = np.random.default_rng(len(pts) * 7 + int(pts[0][0]))
+            out = []
+            for i in range(len(pts)):
+                a, b = pts[i], pts[(i + 1) % len(pts)]
+                n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / (2.2 * s.z)))
+                for k in range(n):
+                    t = k / n
+                    out.append((a[0] + (b[0] - a[0]) * t + r.normal(0, rag * s.z), a[1] + (b[1] - a[1]) * t + r.normal(0, rag * s.z)))
+            pts = out
         im = Image.new("L", (s.w, s.h), 0)
         ImageDraw.Draw(im).polygon([(round(x), round(y)) for x, y in pts], fill=255)
         return np.array(im) > 0
+
+    def chain(s, pts, widths):
+        """Limb with a varying profile (e.g. shoulder 15 -> bicep 14 -> elbow 10): union of tapered segments."""
+        m = np.zeros((s.h, s.w), bool)
+        for i in range(len(pts) - 1): m |= s.limb(pts[i], pts[i + 1], widths[i], widths[i + 1])
+        return m
 
     def ell(s, cx, cy, rx, ry):
         (cx, cy), rx, ry = s.T(cx, cy), rx * s.z * s.xs, ry * s.z * s.xs
@@ -93,6 +109,11 @@ class Sprite:
     # ---- painting ----
     def paint(s, m, pal, tex=None, tamp=0.1, sig=None, bias=0.0, ol=True, rim=True, dith=0.55, flat=False, olc=None):
         if not m.any(): return
+        if s.cs:                                  # contact shadow cast by this part onto what is already painted
+            sh = np.zeros_like(m); d = max(1, int(round(1.6 * s.z)))
+            sh[d:, d:] = m[:-d, :-d]
+            sh &= s.a & ~m
+            s.rgb[sh] *= 1.0 - s.cs
         ys, xs = np.where(m)
         size = max(np.ptp(xs), np.ptp(ys)) + 1
         sg = sig * s.z if sig else max(1.4, size / 6.0)

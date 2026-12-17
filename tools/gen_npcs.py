@@ -51,7 +51,7 @@ def hand_open(S, wx, wy, pal, ang=0.0, k=1.0):
 def ferryman(near):
     """River-of-the-dead god: tall bone-crowned figure in ribbed teal-black plate, tattered tide-cloak, halo of drowned light,
     soul-lantern staff and a wisp resting on an open palm. Painted at the hero's pixel density with scattered fittings."""
-    S = Sprite(150, 225, seed=3, zoom=1.0)
+    S = Sprite(150, 225, seed=3, zoom=2.0); S.cs = 0.34
     arm = ramp("#2a4650"); arm_d = ramp("#14262d"); cloak = ramp("#1d3842"); bone = ramp("#bfc9bd"); silver = ramp("#8fa6ab"); gold = ramp("#c79a45")
     wood = ramp("#4d3a26"); cyan = np.array([150, 242, 255.0]); cyan_d = np.array([40, 150, 190.0])
     cloth = S.noise(0.8, 3.5, 1) * 0.6 + S.noise(2, 2, 2) * 0.3; fine = S.noise(0.6, 0.6, 12) * 0.5
@@ -66,58 +66,90 @@ def ferryman(near):
         S.glow(hx, hy, 34, cyan, 0.7 if not near else 1.0, 0.0)
         # tattered tide-cloak streaming to the left
         capeP = [(60, 48), (44, 56), (26, 92), (12, 138), (6, 176), (16, 168), (18, 192), (29, 176), (36, 198), (48, 178), (58, 186), (70, 160), (80, 110), (82, 56)]
-        S.paint(S.poly(capeP, 2), cloak, tex=cloth + fine, tamp=0.2, bias=-0.05)
+        S.paint(S.poly(capeP, 2, rag=1.1), cloak, tex=cloth + fine, tamp=0.2, bias=-0.05)
         for i in range(9):
             x0 = 66 - i * 5.5
             S.line([(x0, 60 + i * 2), (x0 - 12 - i * 2.4, 110 + i * 3), (x0 - 14 - i * 3, 160 + (i % 3) * 6)], cloak[0], 1)
             if i % 2 == 0: S.line([(x0 + 1, 66 + i * 2), (x0 - 10 - i * 2.4, 112 + i * 3)], cloak[4], 1)
-        # legs: relaxed left, weight on right; greaves, knee plates, sea-worn boots
-        for (hip, knee, ank, hw, kw, aw) in (((63, 104), (54, 150), (42, 198), 23, 17, 11), ((88, 104), (92, 151), (96, 198), 24, 18, 11)):
-            S.paint(S.limb(hip, knee, hw, kw), arm_d, tex=cloth, tamp=.12)
-            S.paint(S.limb(knee, ank, kw - 1, aw), arm_d, tex=cloth, tamp=.12)
+        # legs: relaxed left, weight on right; lamed greaves, spiked knee plates, segmented sabatons
+        for (hip, knee, ank, hw, kw, aw, sd) in (((63, 104), (54, 150), (42, 198), 23, 17, 11, -1), ((88, 104), (92, 151), (96, 198), 24, 18, 11, 1)):
+            mid = ((hip[0] + knee[0]) / 2 - sd * 1.5, (hip[1] + knee[1]) / 2)
+            S.paint(S.chain([hip, mid, knee], [hw, hw - 1, kw]), arm_d, tex=cloth, tamp=.12)
             kx, ky = knee; ax, ay = ank
-            S.paint(S.poly([(kx - 7, ky + 6), (kx + 7, ky + 6), (ax + 5, ay - 6), (ax - 5, ay - 6)], 1), silver, tex=S.noise(.5, 4, 5), tamp=.2)
-            S.line([(kx, ky + 8), (ax, ay - 8)], silver[5], 1)
-            S.paint(S.ell(kx, ky, 8, 7), bone, tex=S.noise(.8, .8, 6), tamp=.15)
-            S.px(kx - 2, ky - 2, bone[5]); S.px(kx + 2, ky + 1, bone[0])
+            S.paint(S.chain([knee, ((kx + ax) / 2 + sd * 1.4, (ky + ay) / 2), ank], [kw - 1, kw - 4, aw]), arm_d, tex=cloth, tamp=.12)
+            for j in range(4):
+                t0 = j / 4.4; t1 = (j + 1.2) / 4.4
+                y0 = ky + 8 + (ay - ky - 14) * t0; y1 = ky + 8 + (ay - ky - 14) * t1
+                x0_ = kx + (ax - kx) * t0; x1_ = kx + (ax - kx) * t1
+                w0 = 7.4 - 2.2 * t0; w1 = 7.4 - 2.2 * t1
+                S.paint(S.poly([(x0_ - w0, y0), (x0_ + w0, y0), (x1_ + w1 + .8, y1), (x1_, y1 + 2.2), (x1_ - w1 - .8, y1)], 1), silver, tex=S.noise(.5, 3, 5 + j), tamp=.22, bias=-.04 * j)
+                S.line([(x0_ - w0 + 1, y0 + 1), (x0_ + w0 - 1, y0 + 1)], silver[5], 1); S.px(x0_ - w0 + 2, y0 + 3, gold[4]); S.px(x0_ + w0 - 3, y0 + 3, gold[4])
+            S.paint(S.ell(kx, ky, 8.6, 7.6), bone, tex=S.noise(.8, .8, 6), tamp=.15)
+            S.paint(S.poly([(kx + sd * 5, ky - 3), (kx + sd * 14, ky - 6), (kx + sd * 6, ky + 3)]), bone, tex=S.noise(.4, .4, 7), tamp=.15)
+            S.px(kx - 2, ky - 2, bone[5]); S.px(kx + 2, ky + 1, bone[0]); S.line([(kx - 5, ky + 3), (kx + 4, ky + 4)], bone[1], 1)
         for (bx, sd) in ((42, -1), (96, 1)):
             S.paint(S.poly([(bx - 9, 194), (bx + 9, 193), (bx + 10, 201), (bx + sd * 18, 205), (bx + sd * 19, 211), (bx - sd * 8, 211), (bx - 10, 203)], 1), arm_d, tex=cloth, tamp=.15)
-            S.paint(S.poly([(bx + sd * 8, 203), (bx + sd * 19, 206), (bx + sd * 19, 211), (bx + sd * 9, 211)]), silver, tex=S.noise(.5, .5, 4), tamp=.2)
-            S.line([(bx - 9, 197), (bx + 9, 196)], silver[4], 1); S.px(bx, 199, gold[5]); S.px(bx + 3, 199, gold[4])
-        # layered tattered tassets over the thighs
+            for j in range(3): S.paint(S.poly([(bx + sd * (7 + j * 4), 202 + j * .6), (bx + sd * (10 + j * 4), 203 + j * .6), (bx + sd * (10 + j * 4), 211), (bx + sd * (7 + j * 4), 211)]), silver, tex=S.noise(.4, .4, 4 + j), tamp=.2, bias=.04 * j)
+            S.paint(S.poly([(bx + sd * 19, 206), (bx + sd * 24, 209), (bx + sd * 19, 211)]), silver, flat=True, bias=.1, rim=False)
+            S.line([(bx - 9, 197), (bx + 9, 196)], silver[4], 1); S.px(bx, 199, gold[5]); S.px(bx + 3, 199, gold[4]); S.px(bx - 4, 199, gold[3])
+        # cloth skirt behind, then hanging tasset plates overlapping like scales
         sk2 = [(64, 100), (90, 100), (100, 124), (108, 150), (100, 146), (98, 168), (90, 152), (84, 172), (76, 154), (70, 170), (62, 152), (54, 166), (50, 150), (42, 156), (48, 126)]
-        S.paint(S.poly(sk2, 1), cloak, tex=cloth + fine, tamp=.18, bias=.02)
-        for i in range(10):
-            x0 = 54 + i * 4.6; sw = (x0 - 77) * .25
-            S.line([(x0, 112), (x0 + sw * .5, 132), (x0 + sw, 150 + (i % 3) * 3)], cloak[0], 1)
-            if i % 2: S.line([(x0 + 1, 116), (x0 + sw * .5 + 1, 134)], cloak[4], 1)
+        S.paint(S.poly(sk2, 1, rag=1.0), cloak, tex=cloth + fine, tamp=.18, bias=.02)
+        for i in range(12):
+            x0 = 46 + i * 4.2; sw = (x0 - 77) * .3
+            S.line([(x0, 112), (x0 + sw * .5, 134), (x0 + sw, 152 + (i % 4) * 4)], cloak[0], 1)
+            if i % 2: S.line([(x0 + 1, 116), (x0 + sw * .5 + 1, 136)], cloak[4], 1)
+        for i in range(9):
+            x = 60 + i * 3.9; lg = (i % 3) * 4; sk = (i - 4) * 1.4
+            S.paint(S.poly([(x - 2.4, 102), (x + 2.4, 102), (x + 2.8 + sk * .4, 122 + lg), (x + sk * .7, 130 + lg), (x - 2.8 + sk * .4, 122 + lg)]), silver, tex=S.noise(.4, 3, 20 + i), tamp=.22, bias=-.06 + (i % 2) * .08)
+            S.px(x, 108, gold[4])
         S.xo = (3, 12)      # the upper body twists a little toward the staff side
-        # ribbed bone-plate cuirass, narrowing to the waist
+        # cuirass: dark under-layer, ribbed bone plates, pectoral and abdominal lames, gorget straps
         chest = [(55, 49), (99, 48), (95, 66), (88, 84), (85, 104), (69, 104), (64, 84), (58, 66)]
         S.paint(S.poly(chest, 2), arm, tex=cloth + fine, tamp=.18)
+        for sd in (-1, 1):
+            S.paint(S.poly([(77 + sd * 1.5, 54), (77 + sd * 18, 51), (77 + sd * 19, 65), (77 + sd * 11, 73), (77 + sd * 1.5, 71)], 2), ramp("#3a6068"), tex=S.noise(.6, .6, 30 + sd), tamp=.2)
+            S.line([(77 + sd * 3, 56), (77 + sd * 16, 54)], silver[5], 1)
         for k in range(6):
-            yy = 56 + k * 7.2; w_ = 17 - k * 2.2
-            S.line([(77 - w_, yy + 4), (77 - w_ * .55, yy), (77, yy + 1.5)], bone[2 + k % 2], 1)
-            S.line([(77 + w_, yy + 4), (77 + w_ * .55, yy), (77, yy + 1.5)], bone[1 + k % 2], 1)
+            yy = 56 + k * 5.4; w_ = 16 - k * 1.5
+            S.line([(77 - w_, yy + 3), (77 - w_ * .55, yy), (77, yy + 1.5)], bone[2 + k % 2], 1)
+            S.line([(77 + w_, yy + 3), (77 + w_ * .55, yy), (77, yy + 1.5)], bone[1 + k % 2], 1)
+        for k in range(4):
+            y0 = 75 + k * 6.6; w = 14 - k * 1.8
+            S.paint(S.poly([(77 - w, y0), (77 + w, y0), (77 + w - 1, y0 + 7.4), (77 - w + 1, y0 + 7.4)], 1), ramp("#2f5058"), tex=S.noise(.6, .6, 40 + k), tamp=.2, bias=.02 * k)
+            S.line([(77 - w + 1, y0 + 1), (77 + w - 1, y0 + 1)], silver[4], 1); S.px(77 - w + 2, y0 + 3, gold[4]); S.px(77 + w - 3, y0 + 3, gold[4])
         S.line([(77, 52), (77, 98)], bone[3], 1)
+        for sd in (-1, 1): S.line([(66 if sd < 0 else 88, 52), (77 + sd * 6, 60)], silver[3], 1)
         S.paint(S.poly([(64, 100), (90, 100), (88, 108), (77, 112), (66, 108)], 1), arm_d, tex=cloth, tamp=.1)
         S.paint(S.ell(77, 104, 5, 4), bone, tex=S.noise(.5, .5, 3), tamp=.15)                  # belt-skull
         S.px(75, 103, arm_d[0]); S.px(79, 103, arm_d[0]); S.px(77, 106, arm_d[0])
-        # pauldrons with barnacle crust and spikes
+        # dangling chain of obols from pauldron to belt
+        for t in range(0, 15):
+            S.px(52 + t * 1.6, 60 + 6 * math.sin(t / 14 * 3.14) + t * 2.2, silver[4])
+        for (cx, cy) in ((57, 71), (66, 84), (73, 92)): S.paint(S.ell(cx, cy, 2.2, 2.2), gold, flat=True, rim=False); S.px(cx - .5, cy - .5, gold[5])
+        # pauldrons: stacked lames with barnacle crust and a bone spike
         for sd, sx in ((-1, 48), (1, 106)):
-            S.paint(S.poly([(sx - 10, 52), (sx - 6, 41), (sx + 4, 38), (sx + 12, 44), (sx + 10, 58), (sx, 62)], 2), silver, tex=S.noise(.7, .7, 7), tamp=.25)
-            S.paint(S.poly([(sx + sd * 4, 40), (sx + sd * 10, 26), (sx + sd * 11, 40)]), bone, tex=S.noise(.4, .4, 8), tamp=.15)
-            for (bx, by) in ((sx - 5, 48), (sx + 2, 52), (sx + 6, 46), (sx - 1, 44)): S.paint(S.ell(bx, by, 2.2, 1.8), bone, flat=True, rim=False)
-        # arms: dark sleeves, bone bracers; left hand offers a soul-wisp, right grips the staff
-        S.paint(S.limb((54, 52), (41, 76), 14, 12), arm_d, tex=cloth + fine, tamp=.16)
-        S.paint(S.limb((41, 76), (37, 101), 11, 9), arm_d, tex=cloth + fine, tamp=.16)
-        S.paint(S.poly([(31, 88), (44, 88), (43, 101), (32, 101)], 1), silver, tex=S.noise(.5, 4, 9), tamp=.2)
-        S.paint(S.limb((100, 51), (108, 74), 14, 12), arm_d, tex=cloth + fine, tamp=.16)
-        S.paint(S.limb((108, 74), (111, 98), 11, 9), arm_d, tex=cloth + fine, tamp=.16)
-        S.paint(S.poly([(103, 86), (116, 86), (115, 99), (104, 99)], 1), silver, tex=S.noise(.5, 4, 10), tamp=.2)
+            for j in range(3):
+                S.paint(S.poly([(sx - 11 + j, 50 + j * 5), (sx - 6, 40 + j * 5 - j), (sx + 5, 37 + j * 5), (sx + 13 - j, 44 + j * 5), (sx + 11 - j, 56 + j * 5), (sx, 61 + j * 5)], 2), silver, tex=S.noise(.7, .7, 7 + j), tamp=.25, bias=-.05 * j)
+            S.paint(S.poly([(sx + sd * 4, 40), (sx + sd * 11, 24), (sx + sd * 12, 40)]), bone, tex=S.noise(.4, .4, 8), tamp=.15)
+            for (bx, by) in ((sx - 6, 47), (sx + 1, 50), (sx + 7, 45), (sx - 1, 43), (sx + 3, 55), (sx - 4, 55)): S.paint(S.ell(bx, by, 2.1, 1.7), bone, flat=True, rim=False)
+        # arms: bulged sleeves, lamed vambraces with rivets, spiked couters
+        S.paint(S.chain([(54, 52), (47, 64), (41, 76)], [15, 14.5, 11]), arm_d, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(41, 76), (39, 89), (37, 101)], [11, 11.5, 8.5]), arm_d, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(100, 51), (105, 62), (108, 74)], [15, 14.5, 11]), arm_d, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(108, 74), (110, 87), (111, 98)], [11, 11.5, 8.5]), arm_d, tex=cloth + fine, tamp=.16)
+        for (ex_, ey_, sd) in ((41, 76, -1), (108, 74, 1)):
+            S.paint(S.ell(ex_, ey_, 6.5, 6), silver, tex=S.noise(.6, .6, 50), tamp=.22)
+            S.paint(S.poly([(ex_ + sd * 3, ey_ - 3), (ex_ + sd * 11, ey_ - 1), (ex_ + sd * 3, ey_ + 3)]), bone, tex=S.noise(.4, .4, 51), tamp=.15)
+        for (vx, vy0, vy1) in ((37, 86, 102), (111, 84, 100)):
+            for j in range(3):
+                y0 = vy0 + j * 5.4
+                S.paint(S.poly([(vx - 7 + j * .6, y0), (vx + 7 - j * .6, y0), (vx + 6.4 - j * .6, y0 + 6.2), (vx - 6.4 + j * .6, y0 + 6.2)], 1), silver, tex=S.noise(.5, 3, 60 + j), tamp=.2, bias=-.04 * j)
+                S.line([(vx - 5, y0 + 1), (vx + 5, y0 + 1)], silver[5], 1); S.px(vx - 5, y0 + 3, gold[4]); S.px(vx + 4, y0 + 3, gold[4])
         hand_open(S, 37.5, 101, bone, ang=0.3, k=1.0)
         wx, wy = 30, 127
         S.paint(S.ell(wx, wy, 5 + near, 5 + near), [cyan_d * .7, cyan_d, cyan * .8, cyan, np.array([235, 255, 255.]), np.array([255, 255, 255.])], sig=1.8, ol=False, rim=False, bias=.2)
+        for k in range(6): S.line([(wx + 2 * k - 5, wy - 8 - k * 2), (wx + 2 * k - 3, wy - 12 - k * 2.4)], cyan_d, 1, clip=False)          # rising wisp
         S.glow(wx, wy, 22 if near else 16, cyan, 1.0 if near else .8, .35)
         # staff, drowned-lantern crescent
         S.paint(S.limb((115, 14), (116, 214), 3.4, 3.8), wood, tex=S.noise(.5, 5, 7), tamp=.25)
@@ -152,7 +184,7 @@ def ferryman(near):
 def keeper(near):
     """God of fate: serene gold-masked deity under a sunburst halo, wesekh mantle, floor-length black-and-gold robes, a floating
     balance in one hand, a glowing die in the other and rings of fate turning around the body."""
-    S = Sprite(150, 225, seed=5, zoom=1.0)
+    S = Sprite(150, 225, seed=5, zoom=2.0); S.cs = 0.34
     robe = ramp("#2a1a2e"); robe_d = ramp("#150d19"); gold = ramp("#e0ad43"); wine = ramp("#7a2438"); hair = ramp("#1d1824"); skin = ramp("#d0a589")
     glow_c = np.array([255, 214, 110.0]); cloth = S.noise(0.8, 3.5, 1) * 0.6 + S.noise(2, 2, 2) * 0.3; fine = S.noise(0.6, 0.6, 12) * 0.5
     with S.xf((0, 0), 1.0, (0, 12)):
@@ -165,7 +197,7 @@ def keeper(near):
         S.glow(hx, hy, 40, glow_c, .75 if not near else 1.0, 0.0)
         # cape streaming to the right, edged in gold
         capeP = [(94, 50), (110, 60), (130, 100), (142, 150), (146, 192), (134, 184), (128, 204), (116, 188), (106, 200), (96, 178), (84, 150), (78, 100)]
-        S.paint(S.poly(capeP, 2), robe_d, tex=cloth + fine, tamp=.2, bias=-.05)
+        S.paint(S.poly(capeP, 2, rag=1.1), robe_d, tex=cloth + fine, tamp=.2, bias=-.05)
         for i in range(8):
             x0 = 94 + i * 4.6
             S.line([(x0, 62 + i * 3), (x0 + 12 + i * 2.4, 112 + i * 3), (x0 + 16 + i * 2.8, 170 + (i % 3) * 6)], robe_d[0], 1)
@@ -173,7 +205,7 @@ def keeper(near):
         S.line(capeP[:7] if False else [(94, 50), (110, 60), (130, 100), (142, 150), (146, 192)], gold[3], 1)
         # floor-length robe: taper from the waist, pooled hem, central embroidered panel
         body = [(58, 50), (99, 48), (95, 80), (90, 106), (104, 150), (116, 204), (98, 210), (78, 206), (54, 210), (38, 204), (52, 150), (66, 106), (61, 80)]
-        S.paint(S.poly(body, 2), robe, tex=cloth + fine, tamp=.18)
+        S.paint(S.poly(body, 2, rag=.8), robe, tex=cloth + fine, tamp=.18)
         for i in range(14):
             x0 = 46 + i * 5; sw = (x0 - 78) * .5
             S.line([(x0 + (x0 - 78) * .15, 130), (x0 + sw * .6, 170), (x0 + sw, 204)], robe[0], 1)
@@ -182,19 +214,35 @@ def keeper(near):
         for j in range(14):                                              # embroidered gold lozenges down the panel
             yy = 80 + j * 9
             for xx in (-6, 0, 6): S.px(79 + xx * (1 + (yy - 80) / 200) , yy, gold[4]); S.px(79 + xx * (1 + (yy - 80) / 200), yy + 1, gold[2])
+        for sd in (-1, 1):                                             # gold vines climbing the skirt sides, with leaf specks
+            pts = [(79 + sd * (16 + j * 1.6) + math.sin(j * .9) * 3 * sd, 204 - j * 8) for j in range(0, 14)]
+            S.line(pts, gold[3], 1)
+            for j, (vx, vy) in enumerate(pts):
+                if j % 2: S.line([(vx, vy), (vx + sd * 4, vy - 3)], gold[4], 1); S.px(vx + sd * 4, vy - 3, gold[5])
+        for i in range(11):                                            # hem triangles
+            x0 = 44 + i * 6.6
+            S.paint(S.poly([(x0, 196), (x0 + 6.6, 196), (x0 + 3.3, 203)]), gold, flat=True, bias=-.1 + (i % 2) * .12, rim=False)
+        for sd in (-1, 1):                                             # overlapping tabard panels with tassel cords at the hips
+            S.paint(S.poly([(79 + sd * 9, 108), (79 + sd * 21, 112), (79 + sd * 25, 150), (79 + sd * 16, 156), (79 + sd * 11, 140)], 1, rag=.6), wine, tex=cloth, tamp=.18, bias=-.05)
+            S.line([(79 + sd * 10, 110), (79 + sd * 24, 114), (79 + sd * 24, 148)], gold[4], 1)
+            for j in range(3): S.line([(79 + sd * (13 + j * 3), 150), (79 + sd * (13 + j * 3) + sd, 162 + j)], gold[3], 1); S.paint(S.ell(79 + sd * (13 + j * 3) + sd, 163 + j, 1.5, 1.5), gold, flat=True, rim=False)
         S.paint(S.poly([(38, 200), (116, 200), (118, 207), (98, 212), (78, 208), (54, 212), (36, 207)]), gold, tex=S.noise(3, .5, 2), tamp=.2, rim=False)
         S.paint(S.poly([(60, 98), (98, 98), (96, 106), (79, 110), (62, 106)], 1), wine, tex=cloth, tamp=.2)
         S.paint(S.ell(79, 103, 4.5, 4), gold, flat=True, bias=.05)
         S.xo = (3, 12)
         # sleeves: bell-mouthed, gold-cuffed; left arm raised under the scales, right arm lowered
-        S.paint(S.limb((55, 52), (40, 70), 15, 13), robe, tex=cloth + fine, tamp=.16)
-        S.paint(S.poly([(28, 58), (46, 56), (50, 72), (40, 84), (36, 74), (30, 82), (24, 70)], 1), robe, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(55, 52), (47, 62), (40, 70)], [15, 15.5, 13]), robe, tex=cloth + fine, tamp=.16)
+        S.paint(S.poly([(28, 58), (46, 56), (50, 72), (40, 84), (36, 74), (30, 82), (24, 70)], 1, rag=.9), robe, tex=cloth + fine, tamp=.16)
         S.line([(30, 60), (28, 76)], robe[0], 1); S.line([(38, 60), (38, 80)], robe[4], 1); S.line([(26, 72), (32, 82), (40, 84), (48, 72)], gold[4], 1)
-        S.paint(S.limb((100, 52), (110, 76), 15, 13), robe, tex=cloth + fine, tamp=.16)
-        S.paint(S.poly([(104, 74), (120, 76), (124, 94), (116, 104), (112, 96), (106, 104), (102, 92)], 1), robe, tex=cloth + fine, tamp=.16)
+        S.paint(S.chain([(100, 52), (105, 64), (110, 76)], [15, 15.5, 13]), robe, tex=cloth + fine, tamp=.16)
+        S.paint(S.poly([(104, 74), (120, 76), (124, 94), (116, 104), (112, 96), (106, 104), (102, 92)], 1, rag=.9), robe, tex=cloth + fine, tamp=.16)
         S.line([(108, 76), (108, 96)], robe[0], 1); S.line([(116, 78), (118, 96)], robe[4], 1); S.line([(102, 94), (108, 104), (116, 104), (124, 94)], gold[4], 1)
         hand_open(S, 34, 36 + 24, skin, ang=3.14, k=0.95)
         hand_open(S, 112, 104, skin, ang=0.0, k=1.0)
+        for (bx, by, sd) in ((38, 78, -1), (112, 98, 1)):             # gold bracers and finger rings
+            S.paint(S.poly([(bx - 8, by - 6), (bx + 8, by - 6), (bx + 7, by + 3), (bx - 7, by + 3)], 1), gold, tex=S.noise(.5, 3, 70), tamp=.2)
+            S.line([(bx - 6, by - 3), (bx + 6, by - 3)], gold[5], 1); S.px(bx, by - 1, wine[4]); S.px(bx - 4, by - 1, gold[1]); S.px(bx + 4, by - 1, gold[1])
+        for (rx_, ry_) in ((30, 67), (36, 66), (111, 117), (115, 116)): S.px(rx_, ry_, gold[5])
         # floating balance above the left hand, glowing die above the right
         sx, sy = 34, 30 - (3 if near else 0)
         S.paint(S.limb((sx, sy + 3), (sx, sy + 24), 2, 2), gold, flat=True, rim=False)
@@ -226,6 +274,13 @@ def keeper(near):
         for ex in (75, 84): S.px(ex, 27.5, glow_c); S.px(ex + 1, 27.5, glow_c)
         S.line([(80, 28), (80, 34)], gold[1], 1); S.line([(77, 38), (83, 38)], wine[1], 1)
         S.paint(S.ell(80, 15, 2.2, 2.6), ramp("#ff6a7a"), flat=True, rim=False)
+        S.line([(72, 22), (76, 20), (80, 21.5)], gold[5], 1); S.line([(80, 21.5), (84, 20), (88, 22)], gold[5], 1)        # brow arches
+        S.line([(73, 24.5), (77, 26.5), (79, 24.5)], robe_d[0], 1); S.line([(82, 24.5), (84, 26.5), (88, 24.5)], robe_d[0], 1)  # closed-eye lids
+        S.paint(S.poly([(79, 27), (81, 27), (82, 36), (78, 36)]), gold, flat=True, bias=.18, ol=False, rim=False)           # nose ridge
+        S.px(78, 36, robe_d[1]); S.px(82, 36, robe_d[1]); S.line([(76, 38.5), (80, 40), (84, 38.5)], wine[2], 1)           # nostrils, lips
+        S.line([(72, 30), (74, 36)], gold[5], 1); S.line([(88, 30), (86, 36)], gold[1], 1)                                   # cheekbones
+        for q in range(7): S.line([(80 + (q - 3) * 2.2, 11), (80 + (q - 3) * 2.6, 14)], gold[5] if q % 2 else gold[1], 1)    # engraved radiance on the brow
+        S.line([(71, 10), (70, 26), (74, 36), (80, 42), (86, 36), (90, 26), (89, 10)], robe_d[1], 1)                         # mask rim
         for (tx, ty) in ((60, -2), (68, -9), (80, -13), (92, -9), (100, -2)):
             S.paint(S.limb((80 + (tx - 80) * .35, 8), (tx, ty), 5, 1), gold, tex=S.noise(.4, 3, 15), tamp=.15, bias=.04)
         S.paint(S.poly([(70, 8), (90, 8), (91, 12), (69, 12)]), gold, flat=True, bias=.1, rim=False)
@@ -311,7 +366,7 @@ def bake(only=None):
     for nid, fn in NPCS.items():
         if only and nid not in only: continue
         for i, near in enumerate((False, True)):
-            im = fn(near).finish(2)
+            im = fn(near).finish(1 if nid in ('ferryman', 'keeper') else 2)
             im.save(os.path.join(OUT, f"{nid}_{i}.png"))
             print(nid, i, im.size)
 
