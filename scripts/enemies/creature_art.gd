@@ -9,7 +9,8 @@ const ART_SCALE := 0.25
 ## On-screen fit box (w, h) in px for the floor-1 sprites cut from the supplied enemy boards (baked 2x, shared canvas per enemy).
 const FIT := {"ash_thrall": Vector2(84, 108), "cinder_archer": Vector2(84, 108), "gate_hound": Vector2(124, 66), "chain_warden": Vector2(128, 124),
 	"soul_wraith": Vector2(84, 112), "cursed_sentinel": Vector2(76, 98), "spawnling": Vector2(52, 50), "soul_leaper": Vector2(84, 96),
-	"infernal_slime": Vector2(88, 56), "voidbeast": Vector2(116, 78)}
+	"infernal_slime": Vector2(88, 56), "voidbeast": Vector2(116, 78),
+	"drowned_acolyte": Vector2(80, 110), "brine_spitter": Vector2(78, 100), "tide_lurker": Vector2(128, 74), "reliquary_guard": Vector2(86, 114)}
 
 const MOTIF: Dictionary = {
 	"ash_thrall": "embers", "chain_warden": "chains", "drowned_acolyte": "tendrils", "root_stalker": "thorns", "bramble_brute": "thorns",
