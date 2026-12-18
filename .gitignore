@@ -2,3 +2,7 @@
 .godot/
 third_party/
 tools/comfyui/
+tools/_gen/
+tools/_x2/
+tools/_xb/
+tools/_review/
