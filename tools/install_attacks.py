@@ -28,6 +28,22 @@ def peak(d, n):
 FIRST_PASS_ONLY = {"storm_wisp", "fallen_champion"}   # their second-pass clips drifted into a different creature / pose
 
 
+LEAN = {"forge_sentinel": 14.0}   # clips never gave a usable attack: the attack pose leans the standing pose forward from the feet
+
+
+def lean_pose(eid, deg):
+    idle = Image.open(os.path.join(OUT, f"{eid}_0.png")).convert("RGBA")
+    w, h = idle.size
+    big = Image.new("RGBA", (w * 2, h), (0, 0, 0, 0)); big.alpha_composite(idle, (w // 2, 0))
+    lean = big.rotate(-deg, resample=Image.BICUBIC, center=(w, h - 4), translate=(12, 0))
+    spill = max(0, lean.getbbox()[2] - (w // 2 + w))
+    cw = w + 2 * spill
+    stand = Image.new("RGBA", (cw, h), (0, 0, 0, 0)); stand.alpha_composite(idle, (spill, 0))
+    strike = Image.new("RGBA", (cw, h), (0, 0, 0, 0)); strike.alpha_composite(lean.crop((w // 2 - spill, 0, w // 2 + w + spill, h)), (0, 0))
+    for slot, f in zip(range(4), (stand, stand, strike, stand)):
+        f.save(os.path.join(OUT, f"{eid}_{slot}.png"))
+
+
 def install(eid):
     dirs = [os.path.join(GEN, f"{p}_{eid}") for p in ("atk3", "atk2", "atk")]
     best = (-1.0, next(d for d in dirs if os.path.isdir(d)), 0)   # no clean peak anywhere: the attack slot falls back to the standing pose
@@ -56,3 +72,5 @@ if __name__ == "__main__":
         if len(sys.argv) > 1 and eid not in sys.argv[1:]: continue
         if any(os.path.exists(os.path.join(GEN, d, f)) for d, f in ((f"atk_{eid}", "f016.png"), (f"atk2_{eid}", "f032.png"), (f"atk3_{eid}", "f032.png"))):
             print(eid, install(eid))
+        if eid in LEAN:
+            lean_pose(eid, LEAN[eid])

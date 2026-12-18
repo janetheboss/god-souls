@@ -78,7 +78,13 @@ def frames():
 
 
 if __name__ == "__main__":
-    fs = sys.argv[1:] or frames()
-    for f in fs:
-        style(Image.open(f), block_for(f)).save(f)
-    print(len(fs), "frames styled")
+    a = sys.argv[1:]
+    if a and a[0].isdigit():   # explicit block for other art: python tools/deadcells_hero.py 4 file.png ...
+        for f in a[1:]:
+            style(Image.open(f), int(a[0])).save(f)
+        print(len(a) - 1, "images styled, block", a[0])
+    else:
+        fs = a or frames()
+        for f in fs:
+            style(Image.open(f), block_for(f)).save(f)
+        print(len(fs), "frames styled")
