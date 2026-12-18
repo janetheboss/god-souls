@@ -20,6 +20,7 @@ var display_name: String = ""
 var _hit_done: bool = false
 var _flash: float = 0.0
 var _kb: Vector2 = Vector2.ZERO
+var _ignores_player: bool = false
 var _burn_dps: float = 0.0
 var _burn_t: float = 0.0
 var _player: Player
@@ -120,6 +121,9 @@ func _physics_process(delta: float) -> void:
 	state_t -= delta
 	cd -= delta
 	var p := player_ref()
+	if p != null and not _ignores_player:   # the hero's body must never shove an enemy out of the way
+		add_collision_exception_with(p)
+		_ignores_player = true
 	if p != null and not p.health.is_dead():
 		if absf(p.global_position.x - global_position.x) > 6.0 and state != "charge":
 			_look = signf(p.global_position.x - global_position.x)

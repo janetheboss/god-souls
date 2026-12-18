@@ -17,7 +17,6 @@ var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled whe
 var _wave_gap: int = 0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _next_dash: float = 1.2
-var _ignores_player: bool = false
 
 ## Bosses are fast and relentless: attacks come at 0.6x the data cadence, wind-ups are short, and between attacks they dash around the arena.
 const CADENCE_K := 0.6
@@ -67,9 +66,6 @@ func _update_phase() -> void:
 		phase_changed.emit(phase)
 
 func _think(delta: float, p: Player, to: Vector2) -> void:
-	if not _ignores_player:   # stop the player's collision body from depenetrating (pushing) the boss
-		add_collision_exception_with(p)
-		_ignores_player = true
 	_update_phase()
 	if _stun > 0.0:
 		_stun -= delta

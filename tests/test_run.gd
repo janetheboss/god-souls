@@ -109,6 +109,7 @@ func _init() -> void:
 			if p.health.current < p.health.max_health and not saw_tele: hurt_before_tele = true
 			if p.health.current < p.health.max_health: break
 		check(saw_tele and not hurt_before_tele and p.health.current < p.health.max_health, "enemy %s telegraphs then hurts" % id)
+		check(not is_instance_valid(e) or e.get_collision_exceptions().has(p), "enemy %s cannot be shoved by the hero's body" % id)
 		rc.queue_free()
 		await frames(1)
 	# ---- bosses: attack, phase change
