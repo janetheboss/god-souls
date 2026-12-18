@@ -7,6 +7,9 @@ import os
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
+import sys
+sys.path.insert(0, os.path.dirname(__file__))
+import hero_cut
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 OUT = os.path.join(ROOT, "art", "hero", "hammer")
@@ -29,23 +32,4 @@ for name, (y0, y1, xs) in ATT.items():
     solid = ndi.binary_opening(ndi.binary_fill_holes(closed) & ~big, iterations=1)
     solid &= ndi.binary_dilation(ndi.binary_fill_holes(ndi.binary_closing(mx > 45, iterations=5)), iterations=10)   # drop background haze far from the figure's lit detail
     alpha_full = np.where(solid, 255, np.clip((mx.astype(float) - 30) * 6, 0, 255) * ndi.binary_dilation(solid, iterations=3)).astype(np.uint8)
-    slots = list(zip(xs[:-1], xs[1:]))
-    cw = max(b - a_ for a_, b in slots)
-    bottoms = []
-    for (xa, xb) in slots:
-        lab, n = ndi.label(solid[:, xa:xb])
-        keep = np.isin(lab, [i + 1 for i, s in enumerate(ndi.sum(solid[:, xa:xb], lab, range(1, n + 1))) if s >= 500])
-        if keep.any(): bottoms.append(np.where(keep.any(axis=1))[0].max())
-    base = int(np.percentile(bottoms, 70)) + 3                 # ground line shared by the whole attack
-    base = min(base, y1 - y0 - 1)
-    ch = base + 1
-    for k, (xa, xb) in enumerate(slots):
-        lab, n = ndi.label(solid[:, xa:xb])
-        keep = np.isin(lab, [i + 1 for i, s in enumerate(ndi.sum(solid[:, xa:xb], lab, range(1, n + 1))) if s >= 500])
-        keep = ndi.binary_dilation(keep, iterations=3)
-        rgba = np.dstack([a[:, xa:xb], np.where(keep, alpha_full[:, xa:xb], 0)])[:ch]
-        cv = np.zeros((ch, cw, 4), np.uint8)
-        ox = (cw - (xb - xa)) // 2
-        cv[:, ox:ox + (xb - xa)] = rgba
-        Image.fromarray(cv, "RGBA").save(os.path.join(OUT, f"{name}_{k:02d}.png"))
-    print(name, len(slots), "frames, canvas", (cw, ch), "ground", base)
+    hero_cut.cut_panel(a, xs, solid, alpha_full, y1 - y0, OUT, name)   # whole figures, no slot clipping, no ground line
