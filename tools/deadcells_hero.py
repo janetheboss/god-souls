@@ -19,7 +19,7 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 RIM = np.array([120.0, 205.0, 255.0])
 
 
-def style(im, block=BLOCK, colors=48, keep=0.5):
+def style(im, block=BLOCK, colors=48, keep=0.5, outline=True):
     im = im.convert("RGBA")
     w, h = im.size
     sw, sh = max(1, round(w / block)), max(1, round(h / block))
@@ -50,7 +50,7 @@ def style(im, block=BLOCK, colors=48, keep=0.5):
     out[..., :3] = q
     out[..., 3] = np.where(solid, 255, 0)
     # selective outline: darkened neighbour colour, not black
-    ring = ndi.binary_dilation(solid) & ~solid
+    ring = (ndi.binary_dilation(solid) & ~solid) if outline else np.zeros_like(solid)
     nb = np.dstack([ndi.maximum_filter(np.where(solid, q[..., c], 0), size=3) for c in range(3)])
     out[ring, :3] = (nb[ring] * 0.28 + np.array([12, 6, 14]) * 0.72).astype(np.uint8)
     out[ring, 3] = 255

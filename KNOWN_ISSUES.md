@@ -1,9 +1,14 @@
 # Known Issues / Limitations
-- Player, weapon attacks and room props now use sprites cut from the supplied boards (see ASSET_MANIFEST.md). Enemies and bosses are hand-coded animated vector creatures (scripts/enemies/creature_art.gd), NOT painterly sprites like the supplied boards; NPCs are recolored hero sprites; floor tiles are still flat. Attack sprites only flip left/right (they do not rotate to aim up/down). Audio is fully procedural (scripts/core/audio.gd: 19 synthesized effects + a looping drone), not recorded sound.
+- Art: the hero, weapon attacks and the floor 2 board are the supplied art; enemies, bosses, NPCs, structures, floor tiles and altar
+  weapons are local ComfyUI (Wan 2.2 5B) renders. Everything gets a Dead Cells-style pass (tools/deadcells_hero.py: pixel grid, banded
+  pseudo normal-map light, rim, palette, coloured outline). Rebuild order: extract_* + gen_death + deadcells_hero (hero);
+  install_hades + install_attacks + the style loop in the commit history (enemies); install_world (NPCs, structures); install_tiles (floors).
+- Enemies/bosses have one painted standing pose and one attack pose each; walk, hurt and the strike motion are code-animated
+  (lean, surge, bob, flash). The hero's attack frames only flip left/right (no up/down aim poses). Audio is procedural.
 - Weapon "forms" (8/weapon) are names + tier tint driven by weapon upgrades taken; no unique models. Sword/spear/hammer/bow/daggers form names are placeholders (only gun/claws/whip names come from the boards).
 - Boss differences are pattern mix, stats and colors, not unique animations/mechanics.
 - Floor hazards: static damage/slow rects plus per-floor periodic telegraphed strikes (Magma vents, Tidal geysers, Thorn eruptions, Lightning strikes, Void rifts; FloorsData "strike"), player-only damage, not in boss rooms. Enemy projectiles are stopped by obstacles (cover); the player's own arrows and bullets fly over scenery.
-- Floor 2-5 props are simple shapes; fog/lighting is a tint + particles only.
+- Rooms are octagonal platforms over an abyss; lighting is a tint + particles + the hero's light, not per-pixel normal-map lighting.
 - Balance is untuned; gamepad mapped but untested on hardware (left stick move, right stick aim, RT/RB attack, LT/LB special, A dash, X interact); settings only has volume and pixel filter.
 - Only part of the art boards was inspected visually (Floor_1 terrain board and one weapon overview).
 - tests/test_run.gd takes ~2.5 minutes.
@@ -21,4 +26,4 @@ Bow\/gun floors 4-5 (bot 0.5 and 0.8): the bow and gun bots were dying/stalling 
 - Wager Tree: tabs for General, Armor and each weapon (4 tiers x 2 specific nodes, tiers gate on the previous one). Totals are modest on purpose; NOT yet re-run through the balance sim.
 - Armor: helm / chest / boots x 4 tiers, bought in the tree, worn pieces tint that band of the hero sprite in the tier colour (not new hand-drawn armour art; weapon-attack frames are not tinted).
 - Structure outlines and hub labels removed; enemy "!" markers kept.
-- NOT done: new hand-painted hero walk/attack/dash frames and re-drawn enemy/boss sprites. Those need an art pipeline with new generation; only code-side polish was possible this pass.
+- NOT done: a full redraw of the hero's animations (the installed model cannot keep one character consistent across frames).
