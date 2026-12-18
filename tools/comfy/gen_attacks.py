@@ -1,0 +1,45 @@
+"""Attack poses for the Hades-style characters: Wan 2.2 animates a short clip from each installed sprite (art/enemies/<id>_0.png)
+with an attack prompt; frames go to tools/_gen/atk_<id>/. tools/install_attacks.py then picks the peak frame.
+Run (ComfyUI on 127.0.0.1:8188): python tools/comfy/gen_attacks.py [id ...]"""
+import os, sys
+sys.path.insert(0, os.path.dirname(__file__))
+import i2v
+from gen_hades import CREATURES
+
+ROOT = os.path.join(os.path.dirname(__file__), "..", "..")
+BOSSES = {"heart_tree", "storm_archon", "god_king"}
+ACT = ("{d}, lunges forward and strikes hard in a powerful attack, dynamic action pose, same character, same colours, "
+       "hand-painted with bold ink outlines, static camera, plain flat grey background")
+CAST = ("{d}, unleashes a powerful magic attack with a burst of energy, dramatic action pose, same character, same colours, "
+        "hand-painted with bold ink outlines, static camera, plain flat grey background")
+
+
+HARD = ("{d}, winds up and swings its weapon in a huge fast sweeping attack, big body motion, the whole body twists into the strike, "
+        "same character, same colours, hand-painted with bold ink outlines, static camera, plain flat grey background")
+HARD_CAST = ("{d}, thrusts both arms forward and blasts a huge glowing energy bolt, big body motion, bright magic burst, "
+             "same character, same colours, hand-painted with bold ink outlines, static camera, plain flat grey background")
+
+
+def retry(ids):
+    """Second pass for clips that barely moved: longer clip, stronger action, another seed (tools/_gen/atk2_<id>/)."""
+    for eid in ids:
+        out = os.path.join(ROOT, "tools", "_gen", f"atk2_{eid}")
+        if os.path.exists(os.path.join(out, "f032.png")): continue
+        caster = eid in BOSSES or eid in ("spore_shaman", "storm_wisp", "void_acolyte")
+        n = i2v.run(os.path.join(ROOT, "art", "enemies", f"{eid}_0.png"), out, (HARD_CAST if caster else HARD).format(d=CREATURES[eid]), 9, 512, 33)
+        print(eid, n, flush=True)
+
+
+def main(only):
+    for eid, desc in CREATURES.items():
+        if only and eid not in only: continue
+        out = os.path.join(ROOT, "tools", "_gen", f"atk_{eid}")
+        if os.path.exists(os.path.join(out, "f016.png")): continue
+        prompt = (CAST if eid in BOSSES or eid in ("spore_shaman", "storm_wisp", "void_acolyte") else ACT).format(d=desc)
+        n = i2v.run(os.path.join(ROOT, "art", "enemies", f"{eid}_0.png"), out, prompt, 3, 512, 17)
+        print(eid, n, flush=True)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["retry"]: retry(sys.argv[2:])
+    else: main(sys.argv[1:])

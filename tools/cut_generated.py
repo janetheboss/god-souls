@@ -27,6 +27,8 @@ def cut(src, size, drop_black=False):
     alpha = (np.clip(soft * 1.6 - 0.3, 0, 1) * 255).astype(np.uint8)
     rgba = Image.fromarray(np.dstack([a.astype(np.uint8), alpha]), "RGBA")
     rgba = rgba.crop(rgba.getbbox())
+    if size <= 0:                                  # native size (callers that need several frames at one scale)
+        return rgba
     k = size / max(rgba.size)
     out = rgba.resize((max(1, round(rgba.width * k)), max(1, round(rgba.height * k))), Image.LANCZOS)
     out = out.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=2))
