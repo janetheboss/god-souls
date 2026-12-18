@@ -30,8 +30,10 @@ FIRST_PASS_ONLY = {"storm_wisp", "fallen_champion"}   # their second-pass clips 
 
 def install(eid):
     best = (-1.0, os.path.join(GEN, f"atk_{eid}"), 0)   # no clean peak anywhere: the attack slot falls back to the standing pose
-    for d, n in ((os.path.join(GEN, f"atk2_{eid}"), 33), (os.path.join(GEN, f"atk_{eid}"), 17)):
-        if n == 33 and eid in FIRST_PASS_ONLY: continue
+    for d, n in ((os.path.join(GEN, f"atk3_{eid}"), 33), (os.path.join(GEN, f"atk2_{eid}"), 33), (os.path.join(GEN, f"atk_{eid}"), 17)):
+        if os.path.exists(os.path.join(GEN, f"atk3_{eid}", "f032.png")) and "atk3_" not in d:
+            continue                                   # a specific-action clip exists: it replaces the generic ones
+        if n == 33 and eid in FIRST_PASS_ONLY and "atk2_" in d: continue
         if os.path.exists(os.path.join(d, f"f{n - 1:03d}.png")):
             i, sc = peak(d, n)
             if sc > best[0]: best = (sc, d, i)

@@ -30,6 +30,22 @@ def retry(ids):
         print(eid, n, flush=True)
 
 
+SPECIFIC = {   # third pass: one concrete, big action per character that barely moved in the generic clips
+    "spore_shaman": "{d}, slams its staff into the ground and a huge cloud of glowing green spores bursts out around it",
+    "fallen_champion": "{d}, raises its burning greatsword high overhead with both hands and slashes it down hard",
+    "god_king": "{d}, raises its great sceptre high and slams it down, crimson fire erupting around it",
+}
+TAIL = ", big body motion, same character, same colours, hand-painted with bold ink outlines, static camera, plain flat grey background"
+
+
+def specific(ids):
+    for eid in ids:
+        out = os.path.join(ROOT, "tools", "_gen", f"atk3_{eid}")
+        if os.path.exists(os.path.join(out, "f032.png")): continue
+        n = i2v.run(os.path.join(ROOT, "art", "enemies", f"{eid}_0.png"), out, SPECIFIC[eid].format(d=CREATURES[eid]) + TAIL, 21, 512, 33)
+        print(eid, n, flush=True)
+
+
 def main(only):
     for eid, desc in CREATURES.items():
         if only and eid not in only: continue
@@ -42,4 +58,5 @@ def main(only):
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["retry"]: retry(sys.argv[2:])
+    elif sys.argv[1:2] == ["specific"]: specific(sys.argv[2:] or list(SPECIFIC))
     else: main(sys.argv[1:])
