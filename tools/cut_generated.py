@@ -7,7 +7,7 @@ from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
 
 
-def cut(src, size, drop_black=False):
+def cut(src, size, drop_black=False, trim=True):
     im = Image.open(src).convert("RGB"); a = np.array(im).astype(float)
     border = np.concatenate([a[:6].reshape(-1, 3), a[-6:].reshape(-1, 3), a[:, :6].reshape(-1, 3), a[:, -6:].reshape(-1, 3)])
     bg = np.median(border, axis=0)
@@ -26,7 +26,8 @@ def cut(src, size, drop_black=False):
     soft = ndi.gaussian_filter(fg.astype(float), 0.8)
     alpha = (np.clip(soft * 1.6 - 0.3, 0, 1) * 255).astype(np.uint8)
     rgba = Image.fromarray(np.dstack([a.astype(np.uint8), alpha]), "RGBA")
-    rgba = rgba.crop(rgba.getbbox())
+    if trim:
+        rgba = rgba.crop(rgba.getbbox())
     if size <= 0:                                  # native size (callers that need several frames at one scale)
         return rgba
     k = size / max(rgba.size)
