@@ -28,12 +28,30 @@ CREATURES = {
     "heart_tree": "a colossal corrupted tree monster with a glowing crimson heart in its trunk and grasping root arms",
     "storm_archon": "a giant storm archon god in gold armour with lightning wings and a thunderbolt spear, facing right",
     "god_king": "a colossal fallen god-king on foot in blackened gold armour with a crimson cape, a burning crown and a great sceptre, facing right",
+    # floor 1 (designs from the supplied Floor 1 boards) and its boss
+    "ash_thrall": "a hooded ash-grey cultist thrall in tattered crimson robes holding a curved blade, facing right",
+    "cinder_archer": "a hooded cultist archer in black and crimson robes drawing a bow with a burning arrow, facing right",
+    "gate_hound": "a lean infernal hellhound with cracked black hide, glowing ember veins and a fiery mane, facing right",
+    "chain_warden": "a hulking abyssal brute in heavy black armour with chains wrapped around its fists, facing right",
+    "soul_wraith": "a ghostly hooded purple soul wraith with trailing spectral tatters and glowing eyes",
+    "cursed_sentinel": "an undead cursed knight in rusted black plate armour with a tower shield and a sword, facing right",
+    "spawnling": "a small horned red imp spawnling with claws and a spiked tail, facing right",
+    "soul_leaper": "a lean crouching demon leaper with long clawed limbs and glowing violet eyes, facing right",
+    "infernal_slime": "a bubbling blob of molten lava slime with a dark crust and glowing eyes",
+    "voidbeast": "a huge shadowy void wolf beast with violet glowing cracks and wisps of black smoke, facing right",
+    "gate_warden": "a towering armoured warden of the sealed gate in black and crimson plate with a red cape and a giant stone war hammer, facing right",
+}
+
+
+NPCS = {
+    "ferryman": "a tall gaunt skeletal ferryman god of the river of the dead in a tattered teal-black hooded cloak, holding a long oar-staff with a glowing soul lantern, facing right",
+    "keeper": "an elegant gambler god in a deep crimson and black robe with a golden mask, holding golden scales and a deck of cards, gold jewellery, facing right",
 }
 
 
 def main(kind, only):
     os.makedirs(OUT, exist_ok=True)
-    items = PROPS if kind == "props" else CREATURES
+    items = {"props": PROPS, "npcs": NPCS}.get(kind, CREATURES)
     for name, desc in items.items():
         if only and name not in only: continue
         for seed in (5, 17):
