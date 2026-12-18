@@ -67,6 +67,16 @@ func _spr(name: String, bottom_center: Vector2, h: float, tint: Color = Color.WH
 	var w := tex.get_width() * h / tex.get_height()
 	draw_texture_rect(tex, Rect2(bottom_center.x - w * 0.5, bottom_center.y - h, w, h), false, tint)
 
+## Raised round stone dais with a gold rim (stations and NPCs stand on these, like the House of Hades).
+func _dais(p: Vector2, r: float) -> void:
+	draw_set_transform(p + Vector2(0, 6), 0.0, Vector2(1.0, 0.34))
+	draw_circle(Vector2(0, 14), r + 6.0, Color(0, 0, 0, 0.45))
+	draw_circle(Vector2.ZERO, r, Color(0.16, 0.12, 0.12))
+	draw_circle(Vector2.ZERO, r - 10.0, Color(0.22, 0.17, 0.16))
+	draw_arc(Vector2.ZERO, r, 0.0, TAU, 64, UiTheme.GOLD, 3.0)
+	draw_arc(Vector2.ZERO, r - 10.0, 0.0, TAU, 64, Color(0.6, 0.45, 0.2, 0.6), 1.5)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 ## NPC drawn from the generated pixel-art sprite (art/npcs); falls back to a block if missing.
 func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 	var tex := WeaponArt.npc(id, 1 if (not near.is_empty() and near.id == id) else 0)
@@ -95,21 +105,29 @@ func _draw() -> void:
 			draw_rect(Rect2(0, 150 + i * 3, SIZE.x, 3), Color(0, 0, 0, 0.32 - i * 0.03))
 	else:
 		draw_rect(Rect2(Vector2.ZERO, SIZE), Color(0.1, 0.06, 0.07))
-	for i in 16:   # floor litter at fixed spots
-		var tx := WeaponArt.decal(0, i % 6)
-		if tx != null:
-			var dp := Vector2(120.0 + fposmod(i * 211.0, 1040.0), 230.0 + fposmod(i * 137.0, 420.0))
-			if dp.distance_to(Vector2(640, 330)) > 90.0 and dp.distance_to(Vector2(640, 520)) > 90.0:
-				draw_texture_rect(tx, Rect2(dp.x - tx.get_width() * 0.1, dp.y - tx.get_height() * 0.1, tx.get_width() * 0.2, tx.get_height() * 0.2), false)
-	# back wall dressing: banners, columns, braziers
+	# Hades-style great hall: crimson runner to the gate, colonnade along both walls, warm pools of brazier light
+	draw_rect(Rect2(570, 240, 140, SIZE.y - 240), Color(0.24, 0.03, 0.05))
+	draw_rect(Rect2(582, 240, 116, SIZE.y - 240), Color(0.36, 0.05, 0.07))
+	for x in [570.0, 706.0]:
+		draw_rect(Rect2(x, 240, 4, SIZE.y - 240), UiTheme.GOLD)
+	for y in range(280, int(SIZE.y), 56):   # woven diamond motif down the runner
+		draw_colored_polygon(PackedVector2Array([Vector2(640, y - 12), Vector2(652, y), Vector2(640, y + 12), Vector2(628, y)]), Color(0.75, 0.55, 0.22, 0.55))
+		draw_colored_polygon(PackedVector2Array([Vector2(640, y - 5), Vector2(645, y), Vector2(640, y + 5), Vector2(635, y)]), Color(0.36, 0.05, 0.07))
+	for x in [520.0, 760.0]:
+		draw_circle(Vector2(x, 190), 120.0, Color(1.0, 0.45, 0.15, 0.05))
+	for p in [Vector2(200, 390), Vector2(1080, 400), Vector2(400, 606), Vector2(880, 606)]:   # raised daises under the stations
+		_dais(p, 120.0 if p.y < 500 else 95.0)
+	# back wall dressing: banners, braziers, candelabras by the gate; a colonnade down both side walls
 	for x in [120.0, 400.0, 880.0, 1160.0]:
 		_spr("banner", Vector2(x, 100), 90.0)
-	for x in [60.0, 1220.0]:
-		_spr("column_ornate", Vector2(x, 200), 150.0)
-		_spr("column_ornate", Vector2(x, 690), 150.0)
+	for y in [230.0, 400.0, 570.0, 715.0]:
+		_spr("column_ornate", Vector2(50, y), 150.0)
+		_spr("column_ornate", Vector2(1230, y), 150.0)
 	for x in [520.0, 760.0]:
 		draw_circle(Vector2(x, 70), 40.0 * (0.85 + 0.15 * sin(t * 9.0 + x)), Color(1.0, 0.4, 0.1, 0.07))
 		_spr("brazier", Vector2(x, 100), 70.0)
+	for x in [540.0, 740.0]:
+		_spr("candelabra", Vector2(x, 262), 64.0)
 	for s in spots:
 		var d := s as Dictionary
 		var p: Vector2 = d.pos
