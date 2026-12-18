@@ -140,6 +140,8 @@ func _leave_scenery() -> void:
 
 ## Short burst of movement (attack lunges, recoil).
 func lunge(dir: Vector2, distance: float) -> void:
+	if is_dashing():   # a dash is just a dash: no attack lunge stacks on top of it or fires when it ends
+		return
 	_lunge_left = 0.12
 	_lunge_vel = dir.normalized() * distance / 0.12
 

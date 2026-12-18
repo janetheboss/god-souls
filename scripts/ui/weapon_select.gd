@@ -2,10 +2,6 @@ class_name WeaponSelect
 extends VBoxContainer
 ## Weapon Altar: left/right arrows (or A/D, arrow keys) cycle the eight weapons. Shows the weapon art and a short description; all are unlocked.
 
-## Attack-sheet frame shown for each weapon: the hero in a readied pose with the weapon clearly visible [attack, frame].
-const POSE: Dictionary = {"sword": ["light", 3], "spear": ["light", 1], "hammer": ["basic", 0], "bow": ["light", 0], "gun": ["light", 1],
-	"daggers": ["light", 0], "claws": ["light", 1]}
-
 var save: Dictionary = {}
 var on_done: Callable
 var idx: int = 0
@@ -134,11 +130,9 @@ func _draw_view() -> void:
 	_view.draw_circle(Vector2.ZERO, 110.0, Color(0, 0, 0, 0.55))
 	_view.draw_arc(Vector2.ZERO, 110.0, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.6), 3.0)
 	_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var pk: Texture2D = WeaponArt.attack_frame(_id(), (POSE[_id()] as Array)[0] as String, (POSE[_id()] as Array)[1] as int)
-	if pk == null:
-		pk = WeaponArt.pick(_id())
+	var pk := WeaponArt.pick(_id())
 	if pk != null:
-		_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # keep the painted pixels crisp
+		_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		var box := Vector2(S.x * 0.62 - 20.0, S.y - 40.0)
 		var sz := pk.get_size() * minf(box.x / pk.get_width(), box.y / pk.get_height())
 		_view.draw_texture_rect(pk, Rect2(c - sz * 0.5, sz), false)

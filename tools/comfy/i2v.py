@@ -30,6 +30,32 @@ def graph(image_name, prompt, seed, size, frames):
     }
 
 
+def graph_t2i(prompt, seed, w, h, neg=NEG):
+    """Single still image: the same Wan 2.2 5B graph with no start image and a 1-frame latent."""
+    g = graph("", prompt, seed, w, 1)
+    del g["7"]
+    g["8"]["inputs"].pop("start_image"); g["8"]["inputs"]["height"] = h
+    g["6"]["inputs"]["text"] = neg
+    return g
+
+
+def t2i(out_png, prompt, seed=1, w=512, h=512, neg=NEG, timeout=900):
+    pid = _json("/prompt", {"prompt": graph_t2i(prompt, seed, w, h, neg)})["prompt_id"]
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        hh = _json(f"/history/{pid}")
+        if pid in hh:
+            st = hh[pid].get("status", {})
+            if st.get("status_str") == "error":
+                raise RuntimeError(json.dumps(st.get("messages", [])[-1])[:800])
+            i = [i for o in hh[pid]["outputs"].values() for i in o.get("images", [])][0]
+            q = urllib.parse.urlencode({"filename": i["filename"], "subfolder": i["subfolder"], "type": i["type"]})
+            open(out_png, "wb").write(urllib.request.urlopen(f"{URL}/view?{q}", timeout=60).read())
+            return out_png
+        time.sleep(2)
+    raise TimeoutError("ComfyUI run timed out")
+
+
 def _json(path, data=None):
     req = urllib.request.Request(URL + path, None if data is None else json.dumps(data).encode(),
                                  {"Content-Type": "application/json"})

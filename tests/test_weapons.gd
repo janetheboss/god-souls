@@ -225,7 +225,17 @@ func _init() -> void:
 	check(saw, "dash during a lunge starts and cancels it")
 	ev.pressed = false
 	Input.parse_input_event(ev)
-	check((WeaponsData.get_def("claws").dash as Dictionary).lunge <= 60.0, "claws dash lunge nerfed")
+	var no_dash_lunge := true
+	for wid in WeaponsData.ORDER:
+		if (WeaponsData.get_def(wid).dash as Dictionary).has("lunge"): no_dash_lunge = false
+	check(no_dash_lunge, "dash attacks never lunge the hero (no flying after a dash)")
+	p.health.reset()
+	p._dash_left = 0.0
+	p.dash_cooldown_left = 0.0
+	p.try_dash(Vector2.RIGHT)
+	p.lunge(Vector2.LEFT, 300.0)
+	check(p._lunge_left == 0.0, "a lunge requested during a dash is ignored")
+	for i in 20: await physics_frame
 	# space dash: short burst (Hades style) that ends at walking speed, no long slide afterwards
 	p.health.reset()
 	p.dash_cooldown_left = 0.0

@@ -67,9 +67,6 @@ func press_primary(dir: Vector2) -> bool:
 	var mult := 1.0
 	if dash:
 		mult = dash_def.get("mult", 1.0) as float
-		var lunge: float = dash_def.get("lunge", 0.0) as float
-		if lunge > 0.0:
-			player.lunge(d, lunge)
 		if dash_def.get("reload", false) as bool and def.has("mag"):
 			ammo = def.mag
 	_cd = _basic_cd()
