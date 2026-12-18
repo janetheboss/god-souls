@@ -14,6 +14,7 @@ var spots: Array = [
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
 ]
 var near: Dictionary = {}
+var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
 
 func _ready() -> void:
 	for r in [Rect2(-60, -60, SIZE.x + 120, 60), Rect2(-60, SIZE.y, SIZE.x + 120, 60), Rect2(-60, 0, 60, SIZE.y), Rect2(SIZE.x, 0, 60, SIZE.y)]:
@@ -127,7 +128,7 @@ func _draw() -> void:
 			"keeper":
 				_spr("chest", p + Vector2(50, 22), 40.0)
 				_npc(p, "keeper", "Keeper of Wagers", t)
-		if near == d and (sid == "ferryman" or sid == "keeper"):
+		if (sid == "ferryman" or sid == "keeper") and StoryData.has_new(save, sid):
 			draw_string(ThemeDB.fallback_font, p + Vector2(-8, -100 + sin(t * 5.0) * 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.3))
 	if not near.is_empty():
 		draw_rect(Rect2(420, 655, 440, 40), Color(0, 0, 0, 0.7))

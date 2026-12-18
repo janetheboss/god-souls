@@ -11,16 +11,6 @@ var hub: Hub
 var run: RunController
 var scene: Node
 
-const FERRYMAN: Array = [
-	"Move with WASD, aim with the mouse. Left click attacks, right click is your special (hold to charge bows and spears).",
-	"Space dashes and makes you untouchable for an instant. Attack right after a dash for a bonus strike. Q reloads a gun.",
-	"Five floors, five rooms each. The fifth room is always a guardian. Clear a room, take a boon, step through the glowing door.",
-]
-const KEEPER: Array = [
-	"Boons are lost when you fall, but shards are not. Spend them at the Wager Tree for lasting strength.",
-	"Weapons beyond the first three must be bought at the Altar. Die with half your shards; win and keep them all, plus a bounty.",
-]
-
 func _ready() -> void:
 	InputSetup.ensure()
 	save = SaveService.load_data()
@@ -69,6 +59,7 @@ func go_hub() -> void:
 	run = null
 	audio.set_mood(0)
 	hub = Hub.new()
+	hub.save = save
 	_swap(hub)
 	hub.interacted.connect(_on_interact)
 	hub.player.equip(save.selected_weapon as String)
@@ -86,10 +77,10 @@ func _on_interact(id: String) -> void:
 				hub.player.equip(save.selected_weapon as String))
 		"tree":
 			screens.perm_tree(save, screens.close)
-		"ferryman":
-			screens.dialogue("Ferryman", FERRYMAN, screens.close)
-		"keeper":
-			screens.dialogue("Keeper of Wagers", KEEPER, screens.close)
+		"ferryman", "keeper":
+			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
+			SaveService.save_data(save)
+			screens.dialogue("Ferryman" if id == "ferryman" else "Keeper of Wagers", lines, screens.close)
 
 func start_run() -> void:
 	screens.close()

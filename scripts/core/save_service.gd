@@ -7,7 +7,8 @@ static var path: String = "user://demons_wager_save.json"
 static func defaults() -> Dictionary:
 	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"],
 		"selected_weapon": "sword", "perm": {}, "tree": {}, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
-		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false}
+		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
+		"story": {}, "gifts": []}
 
 static func exists() -> bool:
 	return FileAccess.file_exists(path)
@@ -67,6 +68,14 @@ static func validate(raw: Variant) -> Dictionary:
 		for k in (d["stats"] as Dictionary):
 			(d["stats"] as Dictionary)[k] = maxi(int((r["stats"] as Dictionary).get(k, 0)), 0)
 	d["tutorial_seen"] = bool(r.get("tutorial_seen", false))
+	if r.get("story") is Dictionary:
+		for npc in r["story"] as Dictionary:
+			if StoryData.CONVOS.has(npc):
+				(d["story"] as Dictionary)[npc] = clampi(int((r["story"] as Dictionary)[npc]), 0, (StoryData.CONVOS[npc] as Array).size())
+	if r.get("gifts") is Array:
+		for g in r["gifts"] as Array:
+			if g is String and StoryData.GIFTS.has(g) and not (d["gifts"] as Array).has(g):
+				(d["gifts"] as Array).append(g)
 	return d
 
 static func load_data() -> Dictionary:

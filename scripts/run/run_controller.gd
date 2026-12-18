@@ -30,6 +30,7 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1) -> void:
 	player.mods.add_all(TreeData.mods_for(((save.get("tree", {}) as Dictionary).get(weapon_id, []) as Array), weapon_id))
 	var eq: Dictionary = (save.get("armor", {}) as Dictionary).get("equipped", {})
 	player.mods.add_all(ArmorData.total_mods(eq))
+	player.mods.add_all(StoryData.gift_mods(save))   # NPC gifts last every run
 	player.set_gear(eq)
 	player.apply_mods()
 	player.reset_for_run()

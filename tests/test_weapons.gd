@@ -269,5 +269,24 @@ func _init() -> void:
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)
+	# --- NPC story: beats unlock from run history, play once, and some grant a lasting gift
+	var sv := SaveService.defaults()
+	check(StoryData.has_new(sv, "ferryman"), "story: first conversation available on a fresh save")
+	var first := StoryData.talk(sv, "ferryman")
+	check(first.size() >= 2 and int(sv.story.ferryman) == 1 and not StoryData.has_new(sv, "ferryman"), "story: a beat plays once, then waits for more runs")
+	check(StoryData.talk(sv, "ferryman").size() == 1, "story: with nothing new the NPC gives one idle line")
+	sv.stats.runs = 1
+	sv.stats.deaths = 2
+	StoryData.talk(sv, "ferryman")
+	var gifted := StoryData.talk(sv, "ferryman")
+	check((sv.gifts as Array).has("obol") and str(gifted[-1]).begins_with("Received:"), "story: a milestone beat grants its gift")
+	check(absf(float(StoryData.gift_mods(sv).get("max_health", 0.0)) - 0.10) < 0.001, "story: gifts become run modifiers")
+	var round_trip := SaveService.validate(JSON.parse_string(JSON.stringify(sv)))
+	check(int(round_trip.story.ferryman) == 3 and (round_trip.gifts as Array) == ["obol"], "story: save keeps progress and gifts")
+	var forged := sv.duplicate(true)
+	forged.gifts = ["obol", "fake_gift"]
+	forged.story = {"ferryman": 999, "nobody": 3}
+	var clean := SaveService.validate(forged)
+	check((clean.gifts as Array) == ["obol"] and int(clean.story.ferryman) == StoryData.CONVOS.ferryman.size() and not (clean.story as Dictionary).has("nobody"), "story: save validation drops forged gifts and clamps progress")
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
