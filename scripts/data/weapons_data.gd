@@ -40,7 +40,7 @@ const WEAPONS: Dictionary = {
 		"forms": ["Soulreapers", "Night Fangs", "Frostbites", "Sunshards", "Bloodthorns", "Voidslicers", "Reaper's Kiss", "Apex Reap"]},
 	"claws": {"name": "Wildshaper", "family": "Elemental Claws", "lore": "Tear free of the flesh and the elements answer. Each swipe leaves fire in the air.", "blurb": "Rapid combo with elemental trails. Special: lunge that burns.",
 		"kind": "arc", "damage": 11.0, "cooldown": 0.2, "range": 72.0, "arc": 120.0, "windup": 0.04, "combo": [1.0, 1.0, 1.5], "color": Color(1.0, 0.6, 0.3), "unlock": 250,
-		"special": {"type": "lunge", "mult": 2.0, "cooldown": 1.4, "lunge": 200.0, "range": 85.0, "charge": 0.0, "burn": 4.0},
+		"special": {"type": "lunge", "mult": 2.0, "cooldown": 1.8, "lunge": 110.0, "seek": 320.0, "range": 85.0, "charge": 0.0, "burn": 4.0},
 		"dash": {"mult": 1.1, "lunge": 60.0},
 		"forms": ["Wildshaper", "Beastfang", "Stormclaw", "Infernclaw", "Bloodwing", "Shadowclaw", "Dragonfang", "Apex Talon"]},
 }

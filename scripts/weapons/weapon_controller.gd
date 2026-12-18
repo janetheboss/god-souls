@@ -164,10 +164,30 @@ func _fire_special(power: float) -> void:
 			for i in hits:
 				_later(0.06 * i, func() -> void: _arc(player.global_position, d, _reach(sp.range), 120.0, dmg, tier_color()))
 		"lunge":
-			player.lunge(d, sp.lunge as float)
+			var tgt := _nearest_target(sp.seek as float)
+			var plan := lunge_plan(d, center_of(tgt) - player.global_position if tgt != null else Vector2.ZERO, tgt != null, sp.lunge as float)
+			d = plan[0] as Vector2
+			player.lunge(d, plan[1] as float)
 			_later(0.08, func() -> void: _arc(player.global_position, d, _reach(sp.range), 130.0, dmg, Color(1.0, 0.5, 0.2), sp.burn as float))
 		"pull":
 			_arc(player.global_position, d, _reach(sp.range), sp.arc, dmg, tier_color(), 0.0, sp.stop as float)
+
+## Closest damageable target within `seek` px (by body gap), or null.
+func _nearest_target(seek: float) -> Node2D:
+	var best: Node2D = null
+	var best_gap := seek
+	for t in _targets():
+		var g := gap(t, player.global_position)
+		if g < best_gap:
+			best_gap = g
+			best = t
+	return best
+
+## Claws special: aim at the closest enemy instead of the cursor and stop next to it (never longer than max_len). Returns [direction, distance].
+static func lunge_plan(aim: Vector2, to_enemy: Vector2, has_enemy: bool, max_len: float) -> Array:
+	if not has_enemy or to_enemy.length() < 1.0:
+		return [aim, max_len]
+	return [to_enemy.normalized(), minf(max_len, maxf(to_enemy.length() - 40.0, 0.0))]
 
 # --- hit shapes ----------------------------------------------------------------
 func _targets() -> Array[Node2D]:

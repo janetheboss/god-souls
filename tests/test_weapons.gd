@@ -226,6 +226,14 @@ func _init() -> void:
 	ev.pressed = false
 	Input.parse_input_event(ev)
 	check((WeaponsData.get_def("claws").dash as Dictionary).lunge <= 60.0, "claws dash lunge nerfed")
+	var csp: Dictionary = WeaponsData.get_def("claws").special
+	check((csp.lunge as float) <= 110.0 and (csp.cooldown as float) >= 1.8, "claws special lunge nerfed (shorter, slower)")
+	var lp := WeaponController.lunge_plan(Vector2.RIGHT, Vector2(0, 300), true, 110.0)
+	check((lp[0] as Vector2).is_equal_approx(Vector2.DOWN) and absf((lp[1] as float) - 110.0) < 0.01, "claws special lunges at the closest enemy, not the cursor")
+	lp = WeaponController.lunge_plan(Vector2.RIGHT, Vector2(0, 80), true, 110.0)
+	check(absf((lp[1] as float) - 40.0) < 0.01, "claws special stops next to a near enemy instead of overshooting")
+	lp = WeaponController.lunge_plan(Vector2.LEFT, Vector2.ZERO, false, 110.0)
+	check((lp[0] as Vector2) == Vector2.LEFT and (lp[1] as float) == 110.0, "claws special falls back to the aim with no enemy")
 	check(absf(p._run_rate(260.0) - 260.0 / 7.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 38.0, "run cycle rate follows speed within bounds")
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
