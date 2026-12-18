@@ -1,6 +1,6 @@
 """Dead Cells-style pass over the hero's frames (his own sheet art, so the design and every animation stay his). Dead Cells renders
 3D models to low-res pixel sprites with normal-map lighting; this approximates that look on 2D art:
-  - chunky pixels: the frame is reduced to a coarse grid (BLOCK source px per art pixel, ~65 art px for the hero's height),
+  - pixels: the frame is reduced to a pixel grid (BLOCK source px per art pixel, ~130 art px for the hero's height),
   - volumetric light: a pseudo normal map from the silhouette's distance field plus the art's own luminance, lit from the upper
     left/front and banded into 3 cel steps, with deep shadows,
   - a cool rim light on the far edge, saturated colour, a small palette (no dithering),
@@ -19,7 +19,7 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 RIM = np.array([120.0, 205.0, 255.0])
 
 
-def style(im, block=BLOCK, colors=28):
+def style(im, block=BLOCK, colors=48, keep=0.5):
     im = im.convert("RGBA")
     w, h = im.size
     sw, sh = max(1, round(w / block)), max(1, round(h / block))
@@ -37,7 +37,8 @@ def style(im, block=BLOCK, colors=28):
     diff = np.clip((n * LIGHT).sum(-1), 0, 1)
     band = np.where(diff > 0.78, 1.25, np.where(diff > 0.5, 1.0, 0.7))   # 3 cel steps, deep shadow
     g = rgb.mean(-1, keepdims=True)
-    col = (g + (rgb - g) * 1.35) * band[..., None]
+    vivid = g + (rgb - g) * 1.35
+    col = vivid * (band[..., None] * (1 - keep) + keep * (0.85 + 0.3 * diff[..., None]))   # keep part of the painting's own shading/detail
     # cool rim light on the edge turned away from the key light
     edge = solid & ~ndi.binary_erosion(solid)
     away = np.clip(n[..., 0] * 0.9 + n[..., 1] * 0.2, 0, 1)
@@ -59,9 +60,9 @@ def style(im, block=BLOCK, colors=28):
     return canvas
 
 
-## Source px per art pixel per frame set, so the hero is ~60 art pixels tall in every set (the sets were drawn at different
+## Source px per art pixel per frame set, so the hero is ~130 art pixels tall in every set (the sets were drawn at different
 ## scales: Player draws idle/walk/death with ref 270 px, the run with 300, each weapon's attacks with ATTACKS[w].ref ~93-140).
-BLOCKS = {"idle": 4, "walk": 4, "dead": 4, "run": 5, "sword": 2, "hammer": 2,
+BLOCKS = {"idle": 2, "walk": 2, "dead": 2, "run": 3, "sword": 1, "hammer": 1,
           "spear": 1, "bow": 1, "gun": 1, "daggers": 1, "claws": 1}   # these sheets are already small and noisy: light and palette only
 
 
