@@ -23,7 +23,10 @@ def make(kind, i, seed):
     a = np.array(Image.open(src).convert("RGB").resize((512, 512), Image.LANCZOS)).astype(float)
     old = np.array(Image.open(dst).convert("RGB")).astype(float)
     a = seamless(a)
-    a *= (old.mean() + 6.0) / max(a.mean(), 1.0)    # a touch brighter than before, never washed out
+    v = a.max(-1, keepdims=True)                     # tame glowing seams so enemies stay readable on top of them
+    a = np.where(v > 90, a * (90 + (v - 90) * 0.35) / np.maximum(v, 1), a)
+    a = a * 0.8 + a.mean(-1, keepdims=True) * 0.2    # a little desaturation
+    a *= (old.mean() + 8.0) / max(a.mean(), 1.0)    # a touch brighter than before, never washed out
     Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(dst)
     return dst
 

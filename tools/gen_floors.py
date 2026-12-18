@@ -57,7 +57,7 @@ def save(arr, name, mode="RGB"):
 def floor_tex(i):
     cfg = [  # slab, dark, light, mortar, crack glow color
         dict(slab=128, dark=(0.06, 0.05, 0.065), light=(0.27, 0.21, 0.21), mortar=(0.02, 0.015, 0.02), glow=(1.0, 0.35, 0.1)),
-        dict(slab=64, dark=(0.05, 0.1, 0.11), light=(0.2, 0.32, 0.33), mortar=(0.015, 0.04, 0.045), glow=(0.2, 0.9, 0.85)),
+        dict(slab=64, dark=(0.06, 0.045, 0.04), light=(0.25, 0.17, 0.13), mortar=(0.03, 0.012, 0.0), glow=(1.0, 0.45, 0.1)),   # 1 = the Eternal Forge
         dict(slab=128, dark=(0.07, 0.09, 0.06), light=(0.22, 0.26, 0.18), mortar=(0.02, 0.03, 0.02), glow=(0.6, 1.0, 0.3)),
         dict(slab=128, dark=(0.17, 0.18, 0.24), light=(0.5, 0.52, 0.62), mortar=(0.3, 0.26, 0.12), glow=(0.5, 0.7, 1.0)),
         dict(slab=256, dark=(0.03, 0.025, 0.04), light=(0.2, 0.14, 0.2), mortar=(0.0, 0.0, 0.0), glow=(1.0, 0.15, 0.25)),
@@ -76,10 +76,10 @@ def floor_tex(i):
     if i == 0:      # red fissures in cracks
         glow = ndi.gaussian_filter(cracks(7, 26, 2), 1.5, mode="wrap")[..., None] * np.array(cfg["glow"])
         glow += ndi.gaussian_filter(cracks(7, 26, 2), 7, mode="wrap")[..., None] * np.array(cfg["glow"]) * 0.6
-    elif i == 1:    # caustic light
-        c = np.abs(noise(10) - 0.5) < 0.02
-        glow = ndi.gaussian_filter(c.astype(float), 1.5, mode="wrap")[..., None] * np.array(cfg["glow"]) * 0.22
-        img = img * 0.8 + ndi.gaussian_filter(noise(30), 3)[..., None] * np.array([0.0, 0.05, 0.05])
+    elif i == 1:    # thin ember seams + soot (same noise draws as before, so the other floors keep their exact output)
+        c = np.abs(noise(10) - 0.5) < 0.012
+        glow = ndi.gaussian_filter(c.astype(float), 1.2, mode="wrap")[..., None] * np.array(cfg["glow"]) * 0.3
+        img = img * (0.75 + 0.25 * ndi.gaussian_filter(noise(30), 3)[..., None])
     elif i == 2:    # moss + grass specks
         moss = np.clip((noise(22) - 0.52) * 4, 0, 1) * (0.6 + 0.4 * noise(3))
         img = img * (1 - moss[..., None] * 0.8) + moss[..., None] * 0.8 * np.array([0.12, 0.3, 0.1]) * (0.6 + noise(2)[..., None])
@@ -94,7 +94,7 @@ def floor_tex(i):
     save(glow, f"glow_{i}.png")
 
 def wall_tex(i):
-    cols = [((0.07, 0.06, 0.07), (0.2, 0.17, 0.18)), ((0.06, 0.1, 0.11), (0.17, 0.26, 0.27)), ((0.08, 0.09, 0.06), (0.2, 0.24, 0.16)),
+    cols = [((0.07, 0.06, 0.07), (0.2, 0.17, 0.18)), ((0.07, 0.05, 0.045), (0.22, 0.15, 0.12)), ((0.08, 0.09, 0.06), (0.2, 0.24, 0.16)),
             ((0.17, 0.18, 0.24), (0.42, 0.44, 0.54)), ((0.04, 0.03, 0.05), (0.14, 0.1, 0.15)), ((0.08, 0.06, 0.07), (0.24, 0.18, 0.18))][i]
     bright, mortar, bevel = slabs(64, 0.6)
     base = 0.5 * fbm() + 0.4 * bright + 0.1 * noise(1.5)
@@ -111,7 +111,7 @@ def hazard_tex(name, kind):
         img = img * (1 - crust[..., None] * 0.8) + crust[..., None] * 0.04
     elif kind == "water":
         c = np.abs(noise(9) - 0.5) < 0.04; c = ndi.gaussian_filter(c.astype(float), 1.5, mode="wrap")
-        img = ramp(n, (0.02, 0.14, 0.18), (0.08, 0.42, 0.48)) + c[..., None] * np.array([0.3, 0.7, 0.7])
+        img = ramp(n, (0.12, 0.04, 0.02), (0.42, 0.17, 0.06)) + c[..., None] * np.array([0.7, 0.35, 0.08])   # floor 2 hazard: molten slag
     elif kind == "thorns":
         v = cracks(18, 20, 3); v = ndi.gaussian_filter(v, 0.8, mode="wrap")
         img = ramp(n * 0.6, (0.04, 0.09, 0.03), (0.16, 0.3, 0.08)) * (1 - v[..., None] * 0.6) + v[..., None] * np.array([0.35, 0.55, 0.12]) * 0.8
