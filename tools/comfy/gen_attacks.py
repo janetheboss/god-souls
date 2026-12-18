@@ -34,6 +34,12 @@ SPECIFIC = {   # third pass: one concrete, big action per character that barely 
     "spore_shaman": "{d}, slams its staff into the ground and a huge cloud of glowing green spores bursts out around it",
     "fallen_champion": "{d}, raises its burning greatsword high overhead with both hands and slashes it down hard",
     "god_king": "{d}, raises its great sceptre high and slams it down, crimson fire erupting around it",
+    "ash_thrall": "{d}, lunges forward slashing its curved blade in a wide arc",
+    "cinder_archer": "{d}, draws the bow fully back and looses a blazing fire arrow",
+    "cursed_sentinel": "{d}, raises its sword high overhead behind the shield and chops down hard",
+    "spawnling": "{d}, pounces forward with claws outstretched and mouth wide open",
+    "soul_leaper": "{d}, leaps high into the air with claws raised to strike",
+    "infernal_slime": "{d}, swells up and erupts a spray of molten lava",
 }
 TAIL = ", big body motion, same character, same colours, hand-painted with bold ink outlines, static camera, plain flat grey background"
 

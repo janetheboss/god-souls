@@ -12,8 +12,10 @@ OUT = os.path.join(ROOT, "art", "enemies")
 # id -> chosen seed
 PICK = {"thorn_crawler": 5, "spore_shaman": 5, "root_stalker": 5, "bramble_brute": 17, "astral_sentinel": 5, "storm_wisp": 5,
         "gilded_lancer": 17, "seraph_knight": 5, "void_acolyte": 5, "throne_guard": 17, "shade_stalker": 5, "fallen_champion": 5,
-        "heart_tree": 5, "storm_archon": 5, "god_king": 5}
-BOSS_H = {"heart_tree": 690, "storm_archon": 880, "god_king": 720}   # source px so the boss lands ~190 px tall on screen
+        "heart_tree": 5, "storm_archon": 5, "god_king": 5,
+        "ash_thrall": 5, "cinder_archer": 5, "gate_hound": 41, "chain_warden": 5, "soul_wraith": 5, "cursed_sentinel": 5,
+        "spawnling": 5, "soul_leaper": 5, "infernal_slime": 5, "voidbeast": 17, "gate_warden": 41}
+BOSS_H = {"heart_tree": 690, "storm_archon": 880, "god_king": 720, "gate_warden": 830}   # source px so the boss lands ~190 px tall on screen
 
 
 def install(eid, seed):

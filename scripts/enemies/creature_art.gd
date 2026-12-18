@@ -7,9 +7,9 @@ extends RefCounted
 ## Enemy/boss sprites are baked at 4 px per design unit (tools/gen_enemies.py, PE_K=4); 0.25 maps them back to world size.
 const ART_SCALE := 0.25
 ## On-screen fit box (w, h) in px for the floor-1 sprites cut from the supplied enemy boards (baked 2x, shared canvas per enemy).
-const FIT := {"ash_thrall": Vector2(84, 108), "cinder_archer": Vector2(84, 108), "gate_hound": Vector2(124, 66), "chain_warden": Vector2(128, 124),
-	"soul_wraith": Vector2(84, 112), "cursed_sentinel": Vector2(76, 98), "spawnling": Vector2(52, 50), "soul_leaper": Vector2(84, 96),
-	"infernal_slime": Vector2(88, 56), "voidbeast": Vector2(116, 78),
+const FIT := {"ash_thrall": Vector2(120, 70), "cinder_archer": Vector2(120, 70), "gate_hound": Vector2(120, 62), "chain_warden": Vector2(120, 70),
+	"soul_wraith": Vector2(120, 70), "cursed_sentinel": Vector2(120, 70), "spawnling": Vector2(80, 44), "soul_leaper": Vector2(120, 62),
+	"infernal_slime": Vector2(110, 48), "voidbeast": Vector2(120, 66),
 	"forge_cultist": Vector2(100, 70), "ash_archer": Vector2(110, 70), "lava_hound": Vector2(170, 56), "forge_sentinel": Vector2(100, 70), "soulforge_mage": Vector2(150, 70),
 	"thorn_crawler": Vector2(120, 70), "spore_shaman": Vector2(120, 70), "root_stalker": Vector2(120, 70), "bramble_brute": Vector2(120, 70),
 	"astral_sentinel": Vector2(120, 70), "storm_wisp": Vector2(120, 70), "gilded_lancer": Vector2(120, 70), "seraph_knight": Vector2(120, 70),
