@@ -118,6 +118,19 @@ func _build_walls() -> void:
 	var S := bounds.size
 	for r in [Rect2(-t, -t, S.x + 2 * t, t), Rect2(-t, S.y, S.x + 2 * t, t), Rect2(-t, 0, t, S.y), Rect2(S.x, 0, t, S.y)]:
 		_add_block(r as Rect2)
+	for c in [Vector2(0, 0), Vector2(S.x, 0), Vector2(0, S.y), Vector2(S.x, S.y)]:   # cut corners over the abyss: two blocks approximate each triangle
+		var fx := 1.0 if c.x == 0.0 else -1.0
+		var fy := 1.0 if c.y == 0.0 else -1.0
+		for sz in [Vector2(CORNER * 0.66, CORNER * 0.34), Vector2(CORNER * 0.34, CORNER * 0.66)]:
+			_add_block(Rect2(c + Vector2(minf(0.0, fx * sz.x), minf(0.0, fy * sz.y)), sz))
+
+## Hades-style chamber: an octagonal floor platform (cut corners) over a dark abyss.
+const CORNER := 150.0
+
+func _octagon() -> PackedVector2Array:
+	var S := bounds.size
+	return PackedVector2Array([Vector2(CORNER, 0), Vector2(S.x - CORNER, 0), Vector2(S.x, CORNER), Vector2(S.x, S.y - CORNER),
+		Vector2(S.x - CORNER, S.y), Vector2(CORNER, S.y), Vector2(0, S.y - CORNER), Vector2(0, CORNER)])
 
 func _build_decor() -> void:
 	var kinds: Array = fd.props
@@ -125,10 +138,10 @@ func _build_decor() -> void:
 		var pos := Vector2.ZERO
 		if _rng.randf() < 0.5:
 			pos = Vector2(_rng.randf_range(40, 1160), _rng.randf_range(34, 70))
-			if absf(pos.x - EXIT.x) < 90.0:
+			if absf(pos.x - EXIT.x) < 90.0 or pos.x < CORNER or pos.x > bounds.size.x - CORNER:   # not over the cut corners
 				continue
 		else:
-			pos = Vector2(40.0 if _rng.randf() < 0.5 else 1160.0, _rng.randf_range(110, 610))
+			pos = Vector2(40.0 if _rng.randf() < 0.5 else 1160.0, _rng.randf_range(CORNER + 20.0, bounds.size.y - CORNER - 10.0))
 		decor.append({"kind": kinds[_rng.randi() % kinds.size()], "pos": pos, "s": _rng.randf_range(0.8, 1.2)})
 	for i in 18:
 		var a := Vector2(_rng.randf_range(60, 1140), _rng.randf_range(80, 600))
@@ -264,12 +277,30 @@ func _draw() -> void:
 	var wall := WeaponArt.floor_tex("wall", fi)
 	var flo := WeaponArt.floor_tex("floor", fi)
 	if wall != null and flo != null:
-		draw_texture_rect(wall, Rect2(-80, -80, S.x + 160, S.y + 160), true)
+		# Hades-style chamber: the floor is a platform over a dark abyss, with a stone cliff face below its lower edges and a lit rim
+		draw_rect(Rect2(-400, -400, S.x + 800, S.y + 800), Color(0.015, 0.01, 0.02))
+		var oct := _octagon()
+		var cliff := PackedVector2Array()
+		for i in [6, 5, 4, 3]:
+			cliff.append(oct[i])
+		for i in [3, 4, 5, 6]:
+			cliff.append(oct[i] + Vector2(0, 26))
+		draw_colored_polygon(cliff, (fd.wall as Color).darkened(0.55))
 		draw_texture_rect(flo, bounds, true)
-		draw_rect(bounds, Color(0, 0, 0, 0.0), false)
-		# soft inner shadow where the floor meets the wall
-		for i in 8:
-			draw_rect(bounds.grow(-float(i) * 2.0), Color(0, 0, 0, 0.09), false, 3.0)
+		for i in 4:   # the abyss swallows the four corners
+			var c := Vector2(0.0 if i % 2 == 0 else S.x, 0.0 if i < 2 else S.y)
+			var a := Vector2(CORNER * (1.0 if c.x == 0.0 else -1.0), 0)
+			var b := Vector2(0, CORNER * (1.0 if c.y == 0.0 else -1.0))
+			draw_colored_polygon(PackedVector2Array([c, c + a, c + b]), Color(0.015, 0.01, 0.02))
+		for i in 8:   # soft inner shadow, then a lit stone rim along the edge
+			var sh := PackedVector2Array()
+			for v in oct:
+				sh.append(v.lerp(bounds.get_center(), float(i) * 0.004))
+			sh.append(sh[0])
+			draw_polyline(sh, Color(0, 0, 0, 0.1), 3.0)
+		var rim := oct.duplicate()
+		rim.append(oct[0])
+		draw_polyline(rim, (fd.wall as Color).lightened(0.35), 4.0)
 	else:
 		draw_rect(Rect2(-80, -80, S.x + 160, S.y + 160), (fd.wall as Color))
 		draw_rect(bounds, fd.floor as Color)
