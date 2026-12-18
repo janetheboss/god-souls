@@ -84,6 +84,70 @@ def clean_edges(im, passes=2, dark=46):
     return Image.fromarray(a, "RGBA")
 
 
+## Stray-bit removal for attack frames: sheet divider bars, ground lines, and pieces of neighbouring poses that the slot cut left
+## hanging on the hero (recognised by the straight side where the slot boundary clipped them).
+def _run(col):
+    best = cur = 0
+    for v in col:
+        cur = cur + 1 if v else 0
+        best = max(best, cur)
+    return best
+
+def _clipped(m, run=12):
+    """A piece with a long straight vertical side: a neighbouring pose cut off at its slot boundary on the sheet."""
+    return max(_run(m[:, 0]), _run(m[:, -1])) >= run
+
+def _lines(solid, rgb):
+    """Sheet panel dividers (straight vertical strokes <=3 px wide) and ground lines (flat strokes in the bottom tenth)."""
+    out = np.zeros_like(solid)
+    h = solid.shape[0]
+    for axis, gap, maxw in ((1, 3, 3), (1, 6, 9), (0, 3, 3)):
+        thin = solid & ~np.roll(solid, gap, axis) & ~np.roll(solid, -gap, axis)
+        lab, n = ndi.label(thin, np.ones((3, 3)))
+        for i, sl in enumerate(ndi.find_objects(lab), 1):
+            ln = (sl[0] if axis == 1 else sl[1]).stop - (sl[0] if axis == 1 else sl[1]).start
+            wd = (sl[1] if axis == 1 else sl[0]).stop - (sl[1] if axis == 1 else sl[0]).start
+            if rgb[sl][lab[sl] == i].mean() > 110:   # bright: an effect spike, not a dark sheet line
+                continue
+            if axis == 1 and ln >= 30 and wd <= maxw or axis == 0 and ln >= 40 and wd <= 3 and sl[0].start >= 0.9 * h:
+                out[sl] |= lab[sl] == i
+    return ndi.binary_dilation(out, iterations=1) & solid
+
+def drop_strays(im, big=0.25, crumb=0.004, necks=(2, 4)):
+    a = np.array(im.convert("RGBA"))
+    solid = a[..., 3] > 0
+    if not solid.any(): return im
+    solid &= ~_lines(solid, a[..., :3].astype(float))
+    # neighbouring poses' pieces hang on the hero by thin necks: split at 4 px then 8 px necks and cut away pieces with a straight
+    # slot-boundary side (big effects are never cut)
+    for r in necks:
+        core = ndi.binary_opening(solid, iterations=r)
+        lab, n = ndi.label(core, np.ones((3, 3)))
+        if n < 2: continue
+        sizes = ndi.sum(core, lab, range(1, n + 1))
+        main = 1 + int(np.argmax(sizes))
+        guard = ndi.binary_dilation(lab == main, iterations=r)
+        for i, sl in enumerate(ndi.find_objects(lab), 1):
+            m = lab[sl] == i
+            if i != main and sizes[i - 1] < big * sizes[main - 1] and _clipped(m):
+                piece = np.zeros_like(solid); piece[sl] = m
+                solid &= ~(ndi.binary_dilation(piece, iterations=r + 1) & ~guard)
+    lab, n = ndi.label(solid, np.ones((3, 3)))   # crumbs left floating on their own
+    if n > 1:
+        sizes = ndi.sum(solid, lab, range(1, n + 1))
+        solid &= np.concatenate([[False], sizes >= crumb * sizes.sum()])[lab]
+    a[~solid] = 0
+    return Image.fromarray(a, "RGBA")
+
+SAFE = {"hammer/basic_03"}   # its hammer head is clipped by the slot boundary itself: only split at thin necks there
+
+
+def strays_for(path):
+    d = os.path.basename(os.path.dirname(path))
+    key = d + "/" + os.path.basename(path)[:-4]
+    return (2,) if key in SAFE else (2, 4)
+
+
 def frames():
     out = []
     for d in ["sheet", "sword", "spear", "hammer", "bow", "gun", "daggers", "claws"]:
@@ -93,12 +157,24 @@ def frames():
 
 if __name__ == "__main__":
     a = sys.argv[1:]
-    if a and a[0].isdigit():   # explicit block for other art: python tools/deadcells_hero.py 4 file.png ...
+    if a and a[0] == "strays":   # only the stray-bit pass, on the current attack frames
+        fs = [f for f in frames() if os.path.basename(os.path.dirname(f)) != "sheet"]
+        for f in fs:
+            for _ in range(5):
+                try:
+                    drop_strays(Image.open(f), necks=strays_for(f)).save(f); break
+                except OSError:
+                    import time; time.sleep(0.5)
+        print(len(fs), "attack frames cleaned of stray bits")
+    elif a and a[0].isdigit():   # explicit block for other art: python tools/deadcells_hero.py 4 file.png ...
         for f in a[1:]:
             style(Image.open(f), int(a[0])).save(f)
         print(len(a) - 1, "images styled, block", a[0])
     else:
         fs = a or frames()
         for f in fs:
-            clean_edges(style(clean_edges(Image.open(f), 3), block_for(f), outline=False), 2).save(f)   # hero: no extra outline
+            im = clean_edges(style(clean_edges(Image.open(f), 3), block_for(f), outline=False), 2)   # hero: no extra outline
+            if os.path.basename(os.path.dirname(f)) != "sheet":
+                im = drop_strays(im, necks=strays_for(f))
+            im.save(f)
         print(len(fs), "frames styled")

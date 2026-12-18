@@ -398,7 +398,7 @@ const ATTACKS := {
 	"gun": {"ref": 115.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1, 2]], "special": ["overload", [0, 1]]},
 	"daggers": {"ref": 112.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["blades", [0, 1, 2, 3]]},
 	"claws": {"ref": 105.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["burst", [0, 1]]},
-	"hammer": {"ref": 140.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
+	"hammer": {"ref": 116.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
 }
 const FORM_AURA := [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.4, 0.7, 1.0), Color(1.0, 0.85, 0.4), Color(0.95, 0.15, 0.15), Color(0.65, 0.4, 1.0), Color(1.0, 0.8, 0.25), Color(0.55, 0.2, 0.95)]
 
@@ -473,7 +473,15 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 	var pick: Array = def.dash if weapons.anim_dash else (def.special if weapons.anim_special else (def.steps as Array)[weapons.anim_step % (def.steps as Array).size()])
 	var frames := pick[1] as Array
 	var pp := 1.0 - weapons.anim
-	var tex := WeaponArt.attack_frame(id, pick[0] as String, frames[mini(int(pp * frames.size()), frames.size() - 1)] as int)
+	var fi := mini(int(pp * frames.size()), frames.size() - 1)
+	var stretch := Vector2.ONE
+	if id == "hammer" and not weapons.anim_special:
+		# heavy timing: the swing frames fill the wind-up and the impact frame lands exactly when the damage does, then squash on contact
+		var hit := clampf(float(weapons.def.windup) / maxf(weapons.anim_dur, 0.01), 0.2, 0.9) * 0.9   # a hair early, so the hit-stop freezes on the impact frame
+		fi = heavy_frame(pp, hit, frames.size())
+		var k := 1.0 - clampf((pp - hit) / 0.3, 0.0, 1.0) if pp >= hit else 0.0
+		stretch = Vector2(1.0 + 0.14 * k, 1.0 - 0.12 * k) if pp >= hit else Vector2(1.0 - 0.03 * pp / hit, 1.0 + 0.06 * pp / hit)
+	var tex := WeaponArt.attack_frame(id, pick[0] as String, frames[fi] as int)
 	if tex == null:
 		return false
 	var look: Array = FORM_LOOK[clampi(weapons.form_index, 0, 7)]
@@ -482,8 +490,12 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 	_form_mat.set_shader_parameter("steel_mix", float(look[2]))
 	_form_mat.set_shader_parameter("gain", float(look[3]))
 	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
-	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), Vector2.ONE, 0.0, def.ref as float)
+	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), stretch, 0.0, def.ref as float)
 	return true
+
+## Hammer frame index at progress pp: swing frames spread over [0, hit), the last (impact) frame from hit on.
+static func heavy_frame(pp: float, hit: float, n: int) -> int:
+	return mini(int(pp / hit * (n - 1)), n - 2) if pp < hit else n - 1
 
 ## One weapon-board frame, flipped to face _look_x, with forward offset, squash/stretch and lean.
 func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector2, lean: float) -> void:

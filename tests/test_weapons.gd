@@ -55,6 +55,7 @@ func _init() -> void:
 		if not au.streams.has(k) or (au.streams[k] as AudioStreamWAV).data.size() < 100:
 			audio_ok = false
 	check(audio_ok, "all %d synthesized sfx exist" % keys.size())
+	check(Player.heavy_frame(0.0, 0.6, 5) == 0 and Player.heavy_frame(0.59, 0.6, 5) == 3 and Player.heavy_frame(0.6, 0.6, 5) == 4 and Player.heavy_frame(1.0, 0.6, 5) == 4, "hammer impact frame lands with the damage")
 	check(Audio._family("hammer") == "heavy" and Audio._family("sword") == "blade", "weapon -> sfx family mapping")
 	au.queue_free()
 	# --- dagger backstab geometry: facing right, a hit from the left is behind, from the right/side is not

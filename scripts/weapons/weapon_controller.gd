@@ -86,7 +86,9 @@ func press_primary(dir: Vector2) -> bool:
 		"thrust":
 			_later(def.windup, func() -> void: _line(d, _reach(def.range), def.width, _dmg() * mult * cm))
 		"slam":
-			_later(def.windup, func() -> void: _circle(player.global_position + d * _reach(def.offset), _reach(def.range), _dmg() * mult, 120.0))
+			_later(def.windup, func() -> void:
+				var at := player.global_position + d * _reach(def.offset)
+				_impact(at, _reach(def.range), _circle(at, _reach(def.range), _dmg() * mult, 120.0), false))
 		"projectile":
 			if def.has("mag"):
 				if ammo <= 0:
@@ -141,7 +143,7 @@ func _fire_special(power: float) -> void:
 			player.lunge(d, 90.0)
 			_line(d, _reach(sp.range), 40.0, dmg)
 		"shockwave":
-			_circle(player.global_position, _reach(sp.radius), dmg, sp.knockback as float)
+			_impact(player.global_position, _reach(sp.radius), _circle(player.global_position, _reach(sp.radius), dmg, sp.knockback as float), true)
 		"charge_shot":
 			var n := 1 + int(_m("proj_count"))
 			_fire(d, n, 0.0, sp.speed, dmg, (sp.pierce as int) + int(_m("pierce")), _spread_for(n))
@@ -237,12 +239,27 @@ func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
 		if along > -r and along <= length + r and absf(to.cross(d)) <= width * 0.5 + r:
 			_hit(t, dmg, o)
 
-func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> void:
+## Returns how many targets were hit.
+func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> int:
 	Fx.ring(player.get_parent(), center, radius, tier_color())
+	var hits := 0
 	for t in _targets():
-		if gap(t, center) <= radius:
-			if _hit(t, dmg, center) and t.has_method("knockback"):
+		if gap(t, center) <= radius and _hit(t, dmg, center):
+			hits += 1
+			if t.has_method("knockback"):
 				t.knockback((t.global_position - center).normalized() * kb)
+	return hits
+
+## Hammer weight: every slam shakes the screen and throws up a shock ring and debris; a slam that connects freezes for a beat.
+func _impact(center: Vector2, radius: float, hits: int, big: bool) -> void:
+	var fx := player.get_parent()
+	Fx.shake(player, 16.0 if big else 9.0, 0.38 if big else 0.26)
+	Fx.ring(fx, center, radius * 0.55, Color(1.0, 0.85, 0.5), 0.22)
+	Fx.burst(fx, center, Color(0.55, 0.45, 0.35), 16 if big else 11, radius * 0.6)
+	Fx.burst(fx, center, Color(1.0, 0.7, 0.3), 8, radius * 0.35)
+	player.queue_redraw()   # physics barely ticks during the hit-stop: draw the impact frame now so the freeze holds it
+	if hits > 0:
+		Fx.hitstop(player, 0.11 if big else 0.075)
 
 func _spread_for(n: int) -> float:
 	return 12.0 if n > 1 else 0.0
