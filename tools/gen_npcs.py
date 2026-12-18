@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from PIL import Image
 from pixel_paint import Sprite, ramp, hexc
+from scipy import ndimage as ndi
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "art", "npcs")
 W, H = 120, 172
@@ -364,6 +365,28 @@ def dummy(hurt):
     return S
 
 
+"""Final pass that pulls the banded ramps toward the hero's painted look: smoothed gradients, richer colour, a 2px dark outline."""
+def hero_grade(im, sat=1.22, val=0.86, blur=0.9, outline=(10, 6, 14)):
+    a = np.array(im.convert("RGBA")); m = a[..., 3] > 200
+    rgb = a[..., :3].astype(float)
+    # smooth the banded/dithered ramp into painted gradients, inside the silhouette only
+    w = m.astype(float)
+    sm = np.stack([ndi.gaussian_filter(rgb[..., c] * w, blur) / np.maximum(ndi.gaussian_filter(w, blur), 1e-3) for c in range(3)], -1)
+    # keep crisp edges/details: blend back where local contrast is high
+    hi = np.abs(rgb - sm).sum(-1); keep = np.clip((hi - 40) / 80, 0, 1)[..., None]
+    out = sm * (1 - keep * 0.6) + rgb * keep * 0.6
+    hsv = np.array(Image.fromarray(out.clip(0, 255).astype(np.uint8)).convert("HSV")).astype(float)
+    hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 255); hsv[..., 2] = np.clip(hsv[..., 2] * val, 0, 255)
+    out = np.array(Image.fromarray(hsv.astype(np.uint8), "HSV").convert("RGB")).astype(float)
+    # 2px dark outline like the hero
+    for _ in range(2):
+        edge = ndi.binary_dilation(m, structure=ndi.generate_binary_structure(2, 1)) & ~m
+        out[edge] = outline; m = m | edge
+    res = np.zeros_like(a); res[..., :3] = out.clip(0, 255).astype(np.uint8); res[..., 3] = np.where(m, 255, a[..., 3])
+    res[~m & (a[..., 3] > 0)] = a[~m & (a[..., 3] > 0)]  # keep halos
+    return Image.fromarray(res)
+
+
 NPCS = {"ferryman": ferryman, "keeper": keeper, "dummy": dummy}
 
 
@@ -372,7 +395,7 @@ def bake(only=None):
     for nid, fn in NPCS.items():
         if only and nid not in only: continue
         for i, near in enumerate((False, True)):
-            im = fn(near).finish(1 if nid in ('ferryman', 'keeper') else 2)
+            im = hero_grade(fn(near).finish(1 if nid in ('ferryman', 'keeper') else 2))
             im.save(os.path.join(OUT, f"{nid}_{i}.png"))
             print(nid, i, im.size)
 
