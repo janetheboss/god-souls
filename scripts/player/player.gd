@@ -191,6 +191,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * stats.dash_speed
 		_trail.append(global_position)
 		if _dash_left <= 0.0:
+			velocity = _dash_dir * minf(move_speed(), velocity.length())   # stop crisply: no slide carrying the dash's speed on
 			health.invulnerable = false
 			collision_layer = 1
 			collision_mask = 1

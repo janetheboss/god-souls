@@ -226,6 +226,21 @@ func _init() -> void:
 	ev.pressed = false
 	Input.parse_input_event(ev)
 	check((WeaponsData.get_def("claws").dash as Dictionary).lunge <= 60.0, "claws dash lunge nerfed")
+	# space dash: short burst (Hades style) that ends at walking speed, no long slide afterwards
+	p.health.reset()
+	p.dash_cooldown_left = 0.0
+	p.velocity = Vector2.ZERO
+	await physics_frame
+	Input.action_release("dash")
+	p.position = Vector2(400, 330)
+	p.velocity = Vector2.ZERO
+	p._dash_left = 0.0
+	p.dash_cooldown_left = 0.0
+	var dash_from := p.global_position
+	var dashed := p.try_dash(Vector2.RIGHT)
+	for i in 40: await physics_frame
+	var dash_len := p.global_position.x - dash_from.x
+	check(dashed and dash_len > 70.0 and dash_len < 170.0, "space dash is short (%.0f px incl. stop)" % dash_len)
 	var csp: Dictionary = WeaponsData.get_def("claws").special
 	check((csp.lunge as float) <= 110.0 and (csp.cooldown as float) >= 1.8, "claws special lunge nerfed (shorter, slower)")
 	var lp := WeaponController.lunge_plan(Vector2.RIGHT, Vector2(0, 300), true, 110.0)
