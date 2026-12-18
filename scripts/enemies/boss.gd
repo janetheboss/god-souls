@@ -15,6 +15,26 @@ var _stun: float = 0.0
 var _wind_total: float = 0.9
 var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled when the wind-up starts so they can be shown
 var _wave_gap: int = 0
+var _dash_dir: Vector2 = Vector2.ZERO
+var _next_dash: float = 1.2
+var _ignores_player: bool = false
+
+## Bosses are fast and relentless: attacks come at 0.6x the data cadence, wind-ups are short, and between attacks they dash around the arena.
+const CADENCE_K := 0.6
+const SPEED_K := 1.7
+const DASH_SPEED := 640.0
+const DASH_TIME := 0.26
+const DASH_TOUCH_DMG := 10.0
+
+## Bosses are immovable: no knockback, and the player's body never shoves them (see _think).
+func knockback(_v: Vector2) -> void:
+	pass
+
+func pull_to(_pos: Vector2) -> void:
+	pass
+
+func _cadence_of(ph: Dictionary) -> float:
+	return (ph.cadence as float) * CADENCE_K
 
 func tele_k() -> float:
 	return 1.0 - clampf(_wind / maxf(_wind_total, 0.01), 0.0, 1.0)
@@ -25,7 +45,7 @@ func _init_def() -> Dictionary:
 func _ready() -> void:
 	super._ready()
 	title = def.get("name", def_id) as String
-	cd = 1.5
+	cd = 0.8
 
 func _phases() -> Array:
 	return def.phases as Array
@@ -47,6 +67,9 @@ func _update_phase() -> void:
 		phase_changed.emit(phase)
 
 func _think(delta: float, p: Player, to: Vector2) -> void:
+	if not _ignores_player:   # stop the player's collision body from depenetrating (pushing) the boss
+		add_collision_exception_with(p)
+		_ignores_player = true
 	_update_phase()
 	if _stun > 0.0:
 		_stun -= delta
@@ -56,13 +79,21 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 	var dist := to.length()
 	match state:
 		"move":
-			velocity = to.normalized() * (def.speed as float) if dist > 160.0 else Vector2.ZERO
+			velocity = to.normalized() * (def.speed as float) * (SPEED_K + 0.3 * phase) if dist > 90.0 else Vector2.ZERO
+			_next_dash -= delta
+			if _next_dash <= 0.0 and cd > 0.35:   # a repositioning dash: flank the player, or peel away when crowded
+				_dash_dir = to.normalized().rotated(randf_range(0.7, 1.4) * (1.0 if randf() < 0.5 else -1.0))
+				if dist < 120.0:
+					_dash_dir = -to.normalized().rotated(randf_range(-0.6, 0.6))
+				state = "dash"
+				state_t = DASH_TIME
+				_hit_done = false
 			if cd <= 0.0:
 				var pats: Array = ph.patterns
 				_pending = pats[_pat_i % pats.size()] as Dictionary
 				_pat_i += 1
 				state = "tele"
-				_wind_total = 0.9 if phase == 0 else 0.75
+				_wind_total = 0.55 if phase == 0 else 0.42
 				_wind = _wind_total
 				tele_dir = to.normalized()
 				_radial_off = randf() * TAU
@@ -76,13 +107,20 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 				tele_dir = to.normalized()
 			if _wind <= 0.0:
 				_cast(p)
+		"dash":
+			velocity = _dash_dir * DASH_SPEED
+			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
+				_hit_done = p.hurt(DASH_TOUCH_DMG, global_position)
+			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
+				state = "move"
+				_next_dash = randf_range(0.8, 1.6) / (1.0 + 0.3 * phase)
 		"charge":
-			velocity = tele_dir * 520.0
+			velocity = tele_dir * 720.0
 			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
 				_hit_done = p.hurt(_pending.dmg as float, global_position)
 			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
 				state = "move"
-				cd = (ph.cadence as float)
+				cd = _cadence_of(ph)
 		_:
 			state = "move"
 
@@ -90,7 +128,7 @@ func _cast(p: Player) -> void:
 	var ph: Dictionary = _phases()[phase]
 	var pat := _pending
 	var par := get_parent()
-	cd = ph.cadence as float
+	cd = _cadence_of(ph)
 	_strike_t = 0.3
 	state = "move"
 	match pat.t as String:
