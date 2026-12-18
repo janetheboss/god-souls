@@ -11,7 +11,8 @@ const FIT := {"ash_thrall": Vector2(84, 108), "cinder_archer": Vector2(84, 108),
 	"soul_wraith": Vector2(84, 112), "cursed_sentinel": Vector2(76, 98), "spawnling": Vector2(52, 50), "soul_leaper": Vector2(84, 96),
 	"infernal_slime": Vector2(88, 56), "voidbeast": Vector2(116, 78),
 	"drowned_acolyte": Vector2(80, 110), "brine_spitter": Vector2(78, 100), "tide_lurker": Vector2(128, 74), "reliquary_guard": Vector2(86, 114),
-	"thorn_crawler": Vector2(124, 74), "spore_shaman": Vector2(80, 110), "root_stalker": Vector2(84, 112), "bramble_brute": Vector2(112, 124)}
+	"thorn_crawler": Vector2(124, 74), "spore_shaman": Vector2(80, 110), "root_stalker": Vector2(84, 112), "bramble_brute": Vector2(112, 124),
+	"astral_sentinel": Vector2(80, 112), "storm_wisp": Vector2(76, 76), "gilded_lancer": Vector2(136, 76), "seraph_knight": Vector2(100, 112)}
 
 const MOTIF: Dictionary = {
 	"ash_thrall": "embers", "chain_warden": "chains", "drowned_acolyte": "tendrils", "root_stalker": "thorns", "bramble_brute": "thorns",
