@@ -22,7 +22,7 @@ os.makedirs(OUT, exist_ok=True)
 for name, (y0, y1, xs) in ATT.items():
     a = im[y0:y1]
     mx = a.max(axis=2)
-    closed = ndi.binary_closing(mx > 38, iterations=2)
+    closed = ndi.binary_closing(mx > 18, iterations=2)
     holes, hn = ndi.label(ndi.binary_fill_holes(closed) & ~closed)
     big = np.isin(holes, [i + 1 for i, v in enumerate(ndi.sum(holes > 0, holes, range(1, hn + 1))) if v > 1500])   # a big enclosed hole is background inside a slash arc, not armour
     solid = ndi.binary_opening(ndi.binary_fill_holes(closed) & ~big, iterations=1)

@@ -23,7 +23,7 @@ os.makedirs(OUT, exist_ok=True)
 for name, (y0, y1, xs) in ATT.items():
     a = im[y0:y1]
     mx = a.max(axis=2)
-    closed = ndi.binary_closing(mx > (62 if name == "heavy" else 38), iterations=2)
+    closed = ndi.binary_closing(mx > (40 if name == "heavy" else 18), iterations=2)
     holes, hn = ndi.label(ndi.binary_fill_holes(closed) & ~closed)
     big = np.isin(holes, [i + 1 for i, v in enumerate(ndi.sum(holes > 0, holes, range(1, hn + 1))) if v > 1500])   # a big enclosed hole is background inside a slash arc, not armour
     solid = ndi.binary_opening(ndi.binary_fill_holes(closed) & ~big, iterations=1)
@@ -44,6 +44,6 @@ for name, (y0, y1, xs) in ATT.items():
         rgba = np.dstack([a[:, xa:xb], np.where(keep, alpha_full[:, xa:xb], 0)])[:ch]
         cv = np.zeros((ch, cw, 4), np.uint8)
         ox = (cw - (xb - xa)) // 2
-        cv[:, ox:ox + (xb - xa)] = rgba
+        cv[:rgba.shape[0], ox:ox + (xb - xa)] = rgba
         Image.fromarray(cv, "RGBA").save(os.path.join(OUT, f"{name}_{k:02d}.png"))
     print(name, len(slots), "frames, canvas", (cw, ch), "ground", base)

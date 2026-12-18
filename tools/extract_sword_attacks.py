@@ -26,7 +26,7 @@ os.makedirs(OUT, exist_ok=True)
 for name, (y0, y1, xs) in ATT.items():
     a = im[y0:y1]
     mx = a.max(axis=2)
-    solid = ndi.binary_opening(ndi.binary_fill_holes(ndi.binary_closing(mx > 38, iterations=2)), iterations=1)
+    solid = ndi.binary_opening(ndi.binary_fill_holes(ndi.binary_closing(mx > 18, iterations=2)), iterations=1)
     alpha_full = np.where(solid, 255, np.clip((mx.astype(float) - 30) * 6, 0, 255) * ndi.binary_dilation(solid, iterations=3)).astype(np.uint8)
     slots = list(zip(xs[:-1], xs[1:]))
     cw = max(b - a_ for a_, b in slots)
@@ -44,6 +44,6 @@ for name, (y0, y1, xs) in ATT.items():
         rgba = np.dstack([a[:, xa:xb], np.where(keep, alpha_full[:, xa:xb], 0)])[:ch]
         cv = np.zeros((ch, cw, 4), np.uint8)
         ox = (cw - (xb - xa)) // 2
-        cv[:, ox:ox + (xb - xa)] = rgba
+        cv[:rgba.shape[0], ox:ox + (xb - xa)] = rgba
         Image.fromarray(cv, "RGBA").save(os.path.join(OUT, f"{name}_{k:02d}.png"))
     print(name, len(slots), "frames, canvas", (cw, ch), "ground", base)
