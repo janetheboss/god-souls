@@ -226,5 +226,9 @@ func _init() -> void:
 	ev.pressed = false
 	Input.parse_input_event(ev)
 	check((WeaponsData.get_def("claws").dash as Dictionary).lunge <= 60.0, "claws dash lunge nerfed")
+	check(absf(p._run_rate(260.0) - 260.0 / 7.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 38.0, "run cycle rate follows speed within bounds")
+	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
+		var st := WeaponSelect.stats(id)
+		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

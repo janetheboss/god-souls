@@ -22,7 +22,7 @@ var _trail: Array[Vector2] = []
 var _look_x: float = 1.0
 var _tilt: float = 0.0
 var _bob: float = 0.0
-var _dust_t: float = 0.0
+var _last_run_frame: int = -1
 var _death_t: float = 0.0
 var _form_mat: ShaderMaterial
 
@@ -246,10 +246,15 @@ func _process(delta: float) -> void:
 	_tilt = lerpf(_tilt, clampf(velocity.x / 300.0, -1.0, 1.0) * 0.1, minf(delta * 12.0, 1.0)) if not is_dashing() else _tilt
 	_bob = -absf(sin(_t * 11.0)) * 2.4 if (speed > 30.0 and not is_dashing()) else sin(_t * 2.5) * 0.8
 	_lead_camera(delta)
-	_dust_t -= delta
-	if speed > 150.0 and not is_dashing() and _dust_t <= 0.0 and get_parent() != null and not (health != null and health.is_dead()):
-		_dust_t = 0.17
-		Fx.burst(get_parent(), global_position + Vector2(-_look_x * 8.0, 16.0), Color(0.62, 0.56, 0.5), 3, 18.0)
+	# a dust kick on each footfall of the run cycle (frames 3 and 9 are the push-off frames), not on a timer
+	var rf := int(_t * _run_rate(speed)) % 12
+	if speed > 150.0 and not is_dashing() and (rf == 3 or rf == 9) and rf != _last_run_frame and get_parent() != null and not (health != null and health.is_dead()):
+		Fx.burst(get_parent(), global_position + Vector2(-_look_x * 8.0, 16.0), Color(0.62, 0.56, 0.5), 4, 24.0)
+	_last_run_frame = rf
+
+## Run-cycle frames per second: one 12-frame cycle covers two strides (~84 px on screen), so rate = speed / 7 keeps the feet planted on the ground.
+func _run_rate(speed: float) -> float:
+	return clampf(speed / 7.0, 8.0, 38.0)
 
 func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
@@ -580,7 +585,7 @@ func _draw_sprites() -> void:
 			_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:
 		# 12-frame run cycle from the supplied sheet; the stride rate follows ground speed so feet don't skate. Mirrored to face the travel direction.
-		var rate := clampf(speed / 8.0, 8.0, 30.0)
+		var rate := _run_rate(speed)
 		var wt := WeaponArt.hero_sheet("run", int(_t * rate) % 12)
 		if wt != null:
 			# reads as a run, not a walk: forward lean, a bounce on each footfall (two per 12-frame cycle) and a stretch in the air

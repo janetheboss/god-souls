@@ -9,6 +9,7 @@ var _view: Control
 var _name: Label
 var _fam: Label
 var _blurb: Label
+var _lore: Label
 var _action: Button
 
 func setup(save_data: Dictionary, done: Callable) -> void:
@@ -37,6 +38,11 @@ func setup(save_data: Dictionary, done: Callable) -> void:
 	_blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_blurb.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_blurb)
+	_lore = Label.new()
+	_lore.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lore.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lore.add_theme_color_override("font_color", Color(0.78, 0.68, 0.55))
+	add_child(_lore)
 	var bottom := HBoxContainer.new()
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_theme_constant_override("separation", 12)
@@ -84,6 +90,7 @@ func _refresh() -> void:
 	_name.text = (d.forms as Array)[0] as String
 	_fam.text = str(d.family)
 	_blurb.text = d.blurb as String
+	_lore.text = d.lore as String
 	var cur: bool = save.selected_weapon == _id()
 	_action.text = "Equipped" if cur else "Equip"
 	_action.disabled = cur
@@ -95,24 +102,47 @@ func _on_action() -> void:
 	SaveService.save_data(save)
 	_refresh()
 
+## Damage / speed / reach of weapon `id`, each 0-1 relative to the best of the eight (so the bars compare families fairly).
+static func stats(id: String) -> Array[float]:
+	var raw := _raw_stats(id)
+	var best := [0.0, 0.0, 0.0]
+	for w in WeaponsData.ORDER:
+		var r := _raw_stats(w)
+		for i in 3:
+			best[i] = maxf(best[i], r[i])
+	return [raw[0] / best[0], raw[1] / best[1], raw[2] / best[2]]
+
+static func _raw_stats(id: String) -> Array[float]:
+	var d := WeaponsData.get_def(id)
+	var reach: float = d.range if d.has("range") else float(d.speed) * 0.25   # projectiles: bullet speed stands in for reach
+	return [float(d.damage), 1.0 / float(d.cooldown), reach]
+
 func _draw_view() -> void:
 	var S := _view.size
 	var col: Color = WeaponsData.get_def(_id()).color
 	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.03, 0.02, 0.04, 0.92))
 	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.4, 0.3, 0.2), false, 2.0)
-	# left: the weapon itself, large, on a soft glow in its colour
-	var c := Vector2(S.x * 0.24, S.y * 0.5)
-	for i in 6:
-		_view.draw_circle(c, 120.0 - i * 18.0, Color(col.r, col.g, col.b, 0.045))
+	# the weapon itself, large, on a soft aura in its colour above a dais
+	var c := Vector2(S.x * 0.36, S.y * 0.5)
+	for i in 9:
+		_view.draw_circle(c, 150.0 - i * 15.0, Color(col.r, col.g, col.b, 0.05))
+	_view.draw_set_transform(c + Vector2(0, S.y * 0.4), 0.0, Vector2(1.0, 0.22))
+	_view.draw_circle(Vector2.ZERO, 110.0, Color(0, 0, 0, 0.55))
+	_view.draw_arc(Vector2.ZERO, 110.0, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.6), 3.0)
+	_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var pk := WeaponArt.pick(_id())
 	if pk != null:
-		var box := Vector2(S.x * 0.4 - 20.0, S.y - 40.0)
+		var box := Vector2(S.x * 0.62 - 20.0, S.y - 40.0)
 		var sz := pk.get_size() * minf(box.x / pk.get_width(), box.y / pk.get_height())
 		_view.draw_texture_rect(pk, Rect2(c - sz * 0.5, sz), false)
-	# right: the hero swinging it (strike frame of the base form)
-	var sh := WeaponArt.sheet(_id())
-	if sh != null:
-		var r := WeaponArt.frame_rect(_id(), 0, 2)
-		var box2 := Vector2(S.x * 0.56 - 20.0, S.y - 40.0)
-		var sz2 := r.size * minf(box2.x / r.size.x, box2.y / r.size.y)
-		_view.draw_texture_rect_region(sh, Rect2(Vector2(S.x * 0.44, S.y * 0.5 - sz2.y * 0.5), sz2), r)
+	# right: stat bars
+	var st := stats(_id())
+	var x0 := S.x * 0.68
+	var bw := S.x * 0.28
+	var font := ThemeDB.fallback_font
+	for i in 3:
+		var y := S.y * 0.3 + i * 52.0
+		_view.draw_string(font, Vector2(x0, y), ["Damage", "Speed", "Reach"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.85, 0.75, 0.6))
+		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.12, 0.09, 0.12))
+		_view.draw_rect(Rect2(x0, y + 8.0, bw * st[i], 10.0), col)
+		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.4, 0.3, 0.2), false, 1.0)
