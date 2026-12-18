@@ -14,8 +14,9 @@ PICK = {"thorn_crawler": 5, "spore_shaman": 5, "root_stalker": 5, "bramble_brute
         "gilded_lancer": 17, "seraph_knight": 5, "void_acolyte": 5, "throne_guard": 17, "shade_stalker": 5, "fallen_champion": 5,
         "heart_tree": 5, "storm_archon": 5, "god_king": 5,
         "ash_thrall": 5, "cinder_archer": 5, "gate_hound": 41, "chain_warden": 5, "soul_wraith": 5, "cursed_sentinel": 5,
-        "spawnling": 5, "soul_leaper": 5, "infernal_slime": 5, "voidbeast": 17, "gate_warden": 41}
-BOSS_H = {"heart_tree": 690, "storm_archon": 880, "god_king": 720, "gate_warden": 830}   # source px so the boss lands ~190 px tall on screen
+        "spawnling": 5, "soul_leaper": 5, "infernal_slime": 5, "voidbeast": 17, "gate_warden": 41,
+        "forge_cultist": 5, "ash_archer": 5, "soulforge_mage": 17, "lava_hound": 17, "forge_sentinel": 5, "forge_titan": 17}
+BOSS_H = {"heart_tree": 690, "storm_archon": 880, "god_king": 720, "gate_warden": 830, "forge_titan": 760}   # source px so the boss lands ~190 px tall on screen
 
 
 def install(eid, seed):

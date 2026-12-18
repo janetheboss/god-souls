@@ -40,6 +40,12 @@ SPECIFIC = {   # third pass: one concrete, big action per character that barely 
     "spawnling": "{d}, pounces forward with claws outstretched and mouth wide open",
     "soul_leaper": "{d}, leaps high into the air with claws raised to strike",
     "infernal_slime": "{d}, swells up and erupts a spray of molten lava",
+    "forge_cultist": "{d}, lunges forward thrusting its spear hard",
+    "ash_archer": "{d}, draws the bow fully back and looses a glowing ember arrow",
+    "soulforge_mage": "{d}, thrusts its hand forward and blasts the violet soul orb as a bolt of energy",
+    "lava_hound": "{d}, leaps forward with jaws wide open and molten sparks flying",
+    "forge_sentinel": "{d}, braces behind its shield and stabs its spear forward",
+    "forge_titan": "{d}, raises the huge forge hammer overhead and slams it down, molten sparks bursting",
 }
 TAIL = ", big body motion, same character, same colours, hand-painted with bold ink outlines, static camera, plain flat grey background"
 

@@ -40,6 +40,13 @@ CREATURES = {
     "infernal_slime": "a bubbling blob of molten lava slime with a dark crust and glowing eyes",
     "voidbeast": "a huge shadowy void wolf beast with violet glowing cracks and wisps of black smoke, facing right",
     "gate_warden": "a towering armoured warden of the sealed gate in black and crimson plate with a red cape and a giant stone war hammer, facing right",
+    # floor 2, the Eternal Forge (designs from the supplied Floor 2 board) and its boss
+    "forge_cultist": "a hooded forge cultist in black and crimson robes with bronze armour plates holding a spear, facing right",
+    "ash_archer": "a hooded ash archer in dark crimson robes drawing a bow with a glowing ember arrow, facing right",
+    "soulforge_mage": "a hooded soulforge mage in crimson robes channeling a swirling violet soul orb in one hand, facing right",
+    "lava_hound": "a lean lava hound with black volcanic hide split by glowing molten cracks and a burning mane, four legs, facing right",
+    "forge_sentinel": "an armoured forge sentinel knight in black and bronze plate with a crimson cape, a tall shield and a spear, facing right",
+    "forge_titan": "a colossal forge titan in blackened molten-cracked armour with horns, a red cape and a huge glowing forge hammer, facing right",
 }
 
 

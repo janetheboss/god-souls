@@ -10,7 +10,7 @@ const ART_SCALE := 0.25
 const FIT := {"ash_thrall": Vector2(120, 70), "cinder_archer": Vector2(120, 70), "gate_hound": Vector2(120, 62), "chain_warden": Vector2(120, 70),
 	"soul_wraith": Vector2(120, 70), "cursed_sentinel": Vector2(120, 70), "spawnling": Vector2(80, 44), "soul_leaper": Vector2(120, 62),
 	"infernal_slime": Vector2(110, 48), "voidbeast": Vector2(120, 66),
-	"forge_cultist": Vector2(100, 70), "ash_archer": Vector2(110, 70), "lava_hound": Vector2(170, 56), "forge_sentinel": Vector2(100, 70), "soulforge_mage": Vector2(150, 70),
+	"forge_cultist": Vector2(120, 70), "ash_archer": Vector2(120, 70), "lava_hound": Vector2(120, 62), "forge_sentinel": Vector2(120, 70), "soulforge_mage": Vector2(120, 70),
 	"thorn_crawler": Vector2(120, 70), "spore_shaman": Vector2(120, 70), "root_stalker": Vector2(120, 70), "bramble_brute": Vector2(120, 70),
 	"astral_sentinel": Vector2(120, 70), "storm_wisp": Vector2(120, 70), "gilded_lancer": Vector2(120, 70), "seraph_knight": Vector2(120, 70),
 	"void_acolyte": Vector2(120, 70), "throne_guard": Vector2(120, 70), "shade_stalker": Vector2(120, 70), "fallen_champion": Vector2(120, 70)}
