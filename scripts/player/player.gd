@@ -597,9 +597,9 @@ func _draw_sprites() -> void:
 		else:
 			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.07)
 	else:
-		var it := WeaponArt.hero_sheet("idle", int(_t * 5.0) % 8)
+		var it := WeaponArt.hero_sheet("idle", 0)   # the supplied idle frames are each redrawn (head, cape, stance shift), so cycling them made him wander
 		if it != null:
-			_draw_tex(it, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
+			_draw_tex(it, 1.0, mod, Vector2.ZERO, Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.2)), 0.0, SHEET_H)   # breathing, scaled from the feet so he stays planted
 		else:
 			_draw_hero(0, 1.0, mod, Vector2(0, _bob), Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.5)))
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
