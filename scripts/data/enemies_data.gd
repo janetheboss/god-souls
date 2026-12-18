@@ -15,11 +15,12 @@ const ENEMIES: Dictionary = {
 	"soul_leaper": {"name": "Soul Leaper", "hp": 100.0, "speed": 105.0, "behavior": "charger", "damage": 12.0, "range": 360.0, "tele": 0.5, "cd": 2.2, "radius": 14.0, "color": Color(0.5, 0.35, 1.0)},
 	"infernal_slime": {"name": "Infernal Slime", "hp": 160.0, "speed": 45.0, "behavior": "melee", "damage": 11.0, "range": 44.0, "tele": 0.55, "cd": 1.4, "radius": 17.0, "color": Color(1.0, 0.3, 0.15)},
 	"voidbeast": {"name": "Voidbeast", "hp": 170.0, "speed": 90.0, "behavior": "charger", "damage": 16.0, "range": 340.0, "tele": 0.55, "cd": 2.4, "radius": 17.0, "color": Color(0.55, 0.2, 0.9)},
-	# Floor 2 - Drowned Reliquary
-	"drowned_acolyte": {"name": "Drowned Acolyte", "hp": 100.0, "speed": 80.0, "behavior": "melee", "damage": 12.0, "range": 50.0, "tele": 0.5, "cd": 1.2, "radius": 15.0, "color": Color(0.2, 0.6, 0.6)},
-	"brine_spitter": {"name": "Brine Spitter", "hp": 75.0, "speed": 60.0, "behavior": "lobber", "damage": 14.0, "range": 480.0, "pref": 320.0, "tele": 0.9, "cd": 2.6, "aoe": 70.0, "radius": 14.0, "color": Color(0.3, 0.9, 0.8)},
-	"tide_lurker": {"name": "Tide Lurker", "hp": 110.0, "speed": 100.0, "behavior": "charger", "damage": 16.0, "range": 340.0, "tele": 0.55, "cd": 2.3, "radius": 16.0, "color": Color(0.15, 0.45, 0.7)},
-	"reliquary_guard": {"name": "Reliquary Guard", "hp": 370.0, "speed": 65.0, "behavior": "ranged", "damage": 14.0, "range": 440.0, "pref": 300.0, "tele": 0.6, "cd": 1.6, "proj_speed": 340.0, "radius": 20.0, "color": Color(0.6, 0.85, 0.9)},
+	# Floor 2 - The Eternal Forge
+	"forge_cultist": {"name": "Forge Cultist", "hp": 100.0, "speed": 80.0, "behavior": "melee", "damage": 12.0, "range": 50.0, "tele": 0.5, "cd": 1.2, "radius": 15.0, "color": Color(0.8, 0.2, 0.25)},
+	"soulforge_mage": {"name": "Soulforge Mage", "hp": 75.0, "speed": 60.0, "behavior": "lobber", "damage": 14.0, "range": 480.0, "pref": 320.0, "tele": 0.9, "cd": 2.6, "aoe": 70.0, "radius": 14.0, "color": Color(0.6, 0.3, 0.9)},
+	"lava_hound": {"name": "Lava Hound", "hp": 110.0, "speed": 100.0, "behavior": "charger", "damage": 16.0, "range": 340.0, "tele": 0.55, "cd": 2.3, "radius": 16.0, "color": Color(1.0, 0.45, 0.15)},
+	"ash_archer": {"name": "Ash Archer", "hp": 80.0, "speed": 70.0, "behavior": "ranged", "damage": 11.0, "range": 480.0, "pref": 340.0, "tele": 0.7, "cd": 1.7, "proj_speed": 420.0, "radius": 14.0, "color": Color(0.9, 0.35, 0.25)},
+	"forge_sentinel": {"name": "Forge Sentinel", "hp": 370.0, "speed": 65.0, "behavior": "ranged", "damage": 14.0, "range": 440.0, "pref": 300.0, "tele": 0.6, "cd": 1.6, "proj_speed": 340.0, "radius": 20.0, "color": Color(0.8, 0.6, 0.3)},
 	# Floor 3 - Thornwild Expanse
 	"thorn_crawler": {"name": "Thorn Crawler", "hp": 120.0, "speed": 105.0, "behavior": "charger", "damage": 17.0, "range": 320.0, "tele": 0.5, "cd": 2.2, "radius": 15.0, "color": Color(0.4, 0.7, 0.2)},
 	"spore_shaman": {"name": "Spore Shaman", "hp": 100.0, "speed": 60.0, "behavior": "lobber", "damage": 16.0, "range": 500.0, "pref": 340.0, "tele": 0.85, "cd": 2.3, "aoe": 80.0, "radius": 14.0, "color": Color(0.7, 0.9, 0.3)},

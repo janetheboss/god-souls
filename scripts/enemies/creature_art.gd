@@ -10,7 +10,7 @@ const ART_SCALE := 0.25
 const FIT := {"ash_thrall": Vector2(84, 108), "cinder_archer": Vector2(84, 108), "gate_hound": Vector2(124, 66), "chain_warden": Vector2(128, 124),
 	"soul_wraith": Vector2(84, 112), "cursed_sentinel": Vector2(76, 98), "spawnling": Vector2(52, 50), "soul_leaper": Vector2(84, 96),
 	"infernal_slime": Vector2(88, 56), "voidbeast": Vector2(116, 78),
-	"drowned_acolyte": Vector2(80, 110), "brine_spitter": Vector2(78, 100), "tide_lurker": Vector2(128, 74), "reliquary_guard": Vector2(86, 114),
+	"forge_cultist": Vector2(100, 70), "ash_archer": Vector2(110, 70), "lava_hound": Vector2(170, 56), "forge_sentinel": Vector2(100, 70), "soulforge_mage": Vector2(150, 70),
 	"thorn_crawler": Vector2(124, 74), "spore_shaman": Vector2(80, 110), "root_stalker": Vector2(84, 112), "bramble_brute": Vector2(112, 124),
 	"astral_sentinel": Vector2(80, 112), "storm_wisp": Vector2(76, 76), "gilded_lancer": Vector2(136, 76), "seraph_knight": Vector2(100, 112)}
 
@@ -238,6 +238,12 @@ static func _beast(e: Enemy, c: Color, m: String, ph: float, k: float, flash: bo
 		_glow(Vector2(15 * stretch, -4 + crouch), 6.0 + 8.0 * k, Color(1.0, 0.2, 0.15))
 
 ## Hero-derived sprite (art/enemies, baked by tools/bake_enemies.py). Returns false if the art is missing.
+## Regular enemies never stand taller than the hero (HERO_PX on screen) nor wider than HERO_PX * 1.8 (long beasts, casting poses); smaller ones keep their size. Bosses are exempt.
+const HERO_PX := 86.0
+static func fit_to_hero(h: float, aspect: float) -> float:
+	h = minf(h, HERO_PX)
+	return minf(h, HERO_PX * 1.8 / aspect)
+
 static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var k := 0
 	if e.state == "tele" or e.state == "charge":
@@ -255,6 +261,8 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		h = minf(fit.y, fit.x * tex.get_height() / tex.get_width()) * clampf(e._age / 0.3, 0.0, 1.0)
 	if e is Boss:
 		h = minf(h, 280.0 * clampf(e._age / 0.3, 0.0, 1.0))   # tall bosses (Heart-Tree) must not clip the top of the room
+	else:
+		h = fit_to_hero(h, float(tex.get_width()) / float(tex.get_height()))
 	var w := tex.get_width() * h / tex.get_height()
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob
@@ -325,7 +333,7 @@ static func _boss(b: Boss) -> void:
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	match b.def_id:
 		"gate_warden": _warden(b, c, t, flash, ph, cast)
-		"tide_leviathan": _leviathan(b, c, t, flash, ph, cast)
+		"forge_titan": _leviathan(b, c, t, flash, ph, cast)
 		"heart_tree": _tree(b, c, t, flash, ph, cast)
 		"storm_archon": _archon(b, c, t, flash, ph, cast)
 		"god_king": _king(b, c, t, flash, ph, cast)
