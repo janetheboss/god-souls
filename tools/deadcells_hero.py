@@ -71,6 +71,19 @@ def block_for(path):
     return BLOCKS[os.path.basename(path).split("_")[0]] if d == "sheet" else BLOCKS[d]
 
 
+def clean_edges(im, passes=2, dark=46):
+    """Peel near-black pixels off the silhouette's outer edge (leftover sheet background), a pass at a time."""
+    a = np.array(im.convert("RGBA"))
+    for _ in range(passes):
+        solid = a[..., 3] > 0
+        edge = solid & ~ndi.binary_erosion(solid)
+        kill = edge & (a[..., :3].max(-1) < dark)
+        if not kill.any():
+            break
+        a[kill] = 0
+    return Image.fromarray(a, "RGBA")
+
+
 def frames():
     out = []
     for d in ["sheet", "sword", "spear", "hammer", "bow", "gun", "daggers", "claws"]:
@@ -87,5 +100,5 @@ if __name__ == "__main__":
     else:
         fs = a or frames()
         for f in fs:
-            style(Image.open(f), block_for(f)).save(f)
+            clean_edges(style(clean_edges(Image.open(f), 3), block_for(f), outline=False), 2).save(f)   # hero: no extra outline
         print(len(fs), "frames styled")

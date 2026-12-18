@@ -28,6 +28,6 @@ for name, (y0, y1, xs) in ATT.items():
     holes, hn = ndi.label(ndi.binary_fill_holes(closed) & ~closed)
     big = np.isin(holes, [i + 1 for i, v in enumerate(ndi.sum(holes > 0, holes, range(1, hn + 1))) if v > 1500])   # a big enclosed hole is background inside a slash arc, not armour
     solid = ndi.binary_opening(ndi.binary_fill_holes(closed) & ~big, iterations=1)
-    solid &= ndi.binary_dilation(ndi.binary_fill_holes(ndi.binary_closing(mx > 45, iterations=5)), iterations=10)   # drop background haze far from the figure's lit detail
+    solid &= ndi.binary_dilation(ndi.binary_fill_holes(ndi.binary_closing(mx > 45, iterations=7)), iterations=3)   # drop background haze far from the figure's lit detail
     alpha_full = np.where(solid, 255, np.clip((mx.astype(float) - 30) * 6, 0, 255) * ndi.binary_dilation(solid, iterations=3)).astype(np.uint8)
     hero_cut.cut_panel(a, xs, solid, alpha_full, y1 - y0, OUT, name)   # whole figures, no slot clipping, no ground line
