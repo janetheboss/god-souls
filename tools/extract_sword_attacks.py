@@ -27,6 +27,7 @@ for name, (y0, y1, xs) in ATT.items():
     a = im[y0:y1]
     mx = a.max(axis=2)
     solid = ndi.binary_opening(ndi.binary_fill_holes(ndi.binary_closing(mx > 18, iterations=2)), iterations=1)
+    solid &= ndi.binary_dilation(ndi.binary_fill_holes(ndi.binary_closing(mx > 45, iterations=5)), iterations=10)   # drop background haze far from the figure's lit detail
     alpha_full = np.where(solid, 255, np.clip((mx.astype(float) - 30) * 6, 0, 255) * ndi.binary_dilation(solid, iterations=3)).astype(np.uint8)
     slots = list(zip(xs[:-1], xs[1:]))
     cw = max(b - a_ for a_, b in slots)
