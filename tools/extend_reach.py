@@ -17,10 +17,10 @@ HERO_H = 84.0    # on-screen hero height (player.gd HERO_H)
 BODY = 14.0      # on-screen half-width of the hero's body: the weapon starts past this
 # weapon: (figure height in its frames = player.gd ATTACKS ref, hit reach on screen from weapons_data.gd, attacks the game plays)
 # reach: the attack's range. The hammer is left out: its head is not a thin shaft to lengthen, and its frames are
-# already drawn bigger (player.gd ATTACKS ref) so the head lands near the slam point.
+# already drawn bigger (player.gd ATTACKS ref) so the head lands near the slam point. The spear is left out too:
+# player.gd draws a held spear sprite over its frames, out to its reach (tools/make_spear_held.py).
 ATTACKS = {
     "sword": (135.0, 95.0, {"light": [0, 2, 3, 4, 5, 6], "upward": [0, 1, 2, 3, 4], "heavy": [0, 1, 2, 3, 4], "dash": [0, 1, 2, 3, 4]}),
-    "spear": (93.0, 150.0, {"pierce": [0, 1, 2], "heavy": [0, 1], "lunge": [0, 1]}),
     "daggers": (112.0, 62.0, {"light": [0, 1, 2, 3, 4, 5, 6], "heavy": [0, 1, 2, 3, 4], "dash": [0, 1, 2, 3]}),
     "claws": (105.0, 72.0, {"light": [0, 1, 2, 3, 4, 5, 6], "heavy": [0, 1, 2, 3, 4], "dash": [0, 1, 2, 3]}),
 }

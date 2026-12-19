@@ -164,6 +164,8 @@ func _fire_special(power: float) -> void:
 			var n: int = (sp.count as int) + int(_m("proj_count"))
 			_fire(d, n, sp.spread, def.speed, dmg, 0, sp.spread as float)
 			player.lunge(-d, 40.0)
+			Fx.shake(player, 7.0, 0.2)
+			Fx.hitstop(player, 0.035)
 		"flurry":
 			var hits: int = sp.hits
 			for i in hits:
