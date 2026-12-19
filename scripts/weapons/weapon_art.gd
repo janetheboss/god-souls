@@ -68,8 +68,11 @@ static func frame_rect(weapon_id: String, form: int, col: int) -> Rect2:
 static func icon_sheet(weapon_id: String) -> Texture2D:
 	return _load("res://art/icons/%s.png" % weapon_id)
 
-## Base-design icon of weapon form `form` (0-7).
-static func icon(weapon_id: String, form: int) -> AtlasTexture:
+## HUD icon: the revamped weapon art (tools/paint_weapons.py, same for every form, like the weapon in his hands);
+## the whip has no new art yet, so it keeps its base-design icon of form `form` (0-7).
+static func icon(weapon_id: String, form: int) -> Texture2D:
+	if weapon_id != "whip" and pick(weapon_id) != null:
+		return pick(weapon_id)
 	var a := AtlasTexture.new()
 	a.atlas = icon_sheet(weapon_id)
 	var c: Vector2 = CELL[weapon_id]

@@ -29,6 +29,7 @@ func _ready() -> void:
 	_icon.size = Vector2(72, 80)
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # the new weapon art is drawn well under its pixel size here
 	add_child(_icon)
 	_hp = HudBar.new()
 	_hp.position = Vector2(100, 20)
