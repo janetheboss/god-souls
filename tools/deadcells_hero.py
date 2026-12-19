@@ -181,3 +181,5 @@ if __name__ == "__main__":
         if not a:   # full rebuild only: lengthening is not safe to run twice on the same frames
             import extend_reach
             extend_reach.run()
+            import make_bow_aim
+            make_bow_aim.run()

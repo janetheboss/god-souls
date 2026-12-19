@@ -84,7 +84,11 @@ func press_primary(dir: Vector2) -> bool:
 		"arc":
 			_later(def.windup, func() -> void: _arc(player.global_position, d, _reach(def.range), def.arc, _dmg() * mult * cm, _combo_color()))
 		"thrust":
-			_later(def.windup, func() -> void: _line(d, _reach(def.range), def.width, _dmg() * mult * cm))
+			var fin: Dictionary = def.get("finisher", {})
+			if not fin.is_empty() and anim_step == combo.size() - 1:   # last hit of the combo: a wide sweep instead of a thrust
+				_later(def.windup, func() -> void: _arc(player.global_position, d, _reach(fin.range), fin.arc, _dmg() * mult * cm, _combo_color()))
+			else:
+				_later(def.windup, func() -> void: _line(d, _reach(def.range), def.width, _dmg() * mult * cm))
 		"slam":
 			_later(def.windup, func() -> void:
 				var at := player.global_position + d * _reach(def.offset)

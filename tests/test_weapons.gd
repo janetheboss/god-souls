@@ -138,6 +138,23 @@ func _init() -> void:
 	p.weapons.press_primary(Vector2.RIGHT)
 	for i in 10: await physics_frame
 	check(dummy.total_damage - d0 > normal * 1.5, "dagger dash attack hits harder")
+	# --- spear: mid range thrusts, the third hit sweeps wide
+	p.equip("spear")
+	p.dash_since = 99.0
+	var dc := WeaponController.center_of(dummy)
+	p.global_position = dc - Vector2(150.0 + (dummy.body_rx + dummy.body_ry) * 0.5 + 30.0, 0)   # thrusts count the body's size
+	d0 = dummy.total_damage
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 30: await physics_frame
+	check(dummy.total_damage == d0, "spear thrust stops 30 px short of a target just past its 150 px range")
+	p.global_position = dc + Vector2(0, 115)
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 30: await physics_frame
+	check(dummy.total_damage == d0, "spear thrust misses a target to the side")
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 30: await physics_frame
+	check(dummy.total_damage > d0, "spear third hit sweeps and catches a target to the side")
+	for i in 60: await physics_frame
 	# --- gun ammo / reload
 	p.equip("gun")
 	p.dash_since = 99.0
@@ -267,7 +284,7 @@ func _init() -> void:
 	check(Boss.CADENCE_K < 0.7 and Boss.SPEED_K > 1.5 and BossesData.get_def("gate_warden").hp >= 5000.0, "bosses attack faster, move faster and are tankier")
 	lp = WeaponController.lunge_plan(Vector2.LEFT, Vector2.ZERO, false, 110.0)
 	check((lp[0] as Vector2) == Vector2.LEFT and (lp[1] as float) == 110.0, "claws special falls back to the aim with no enemy")
-	check(absf(p._run_rate(260.0) - 260.0 / 7.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 38.0, "run cycle rate follows speed within bounds")
+	check(absf(p._run_rate(290.0) - 290.0 / 12.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 30.0, "walk cycle rate follows speed within bounds")
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)

@@ -20,7 +20,7 @@ BODY = 14.0      # on-screen half-width of the hero's body: the weapon starts pa
 # already drawn bigger (player.gd ATTACKS ref) so the head lands near the slam point.
 ATTACKS = {
     "sword": (135.0, 95.0, {"light": [0, 2, 3, 4, 5, 6], "upward": [0, 1, 2, 3, 4], "heavy": [0, 1, 2, 3, 4], "dash": [0, 1, 2, 3, 4]}),
-    "spear": (93.0, 205.0, {"light": [0, 1, 2, 3, 4], "pierce": [0, 1, 2], "heavy": [0, 1], "lunge": [0, 1]}),
+    "spear": (93.0, 150.0, {"pierce": [0, 1, 2], "heavy": [0, 1], "lunge": [0, 1]}),
     "daggers": (112.0, 62.0, {"light": [0, 1, 2, 3, 4, 5, 6], "heavy": [0, 1, 2, 3, 4], "dash": [0, 1, 2, 3]}),
     "claws": (105.0, 72.0, {"light": [0, 1, 2, 3, 4, 5, 6], "heavy": [0, 1, 2, 3, 4], "dash": [0, 1, 2, 3]}),
 }

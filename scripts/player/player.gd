@@ -255,9 +255,9 @@ func _process(delta: float) -> void:
 		Fx.burst(get_parent(), global_position + Vector2(-_look_x * 8.0, 16.0), Color(0.62, 0.56, 0.5), 4, 24.0)
 	_last_run_frame = rf
 
-## Run-cycle frames per second: one 12-frame cycle covers two strides (~84 px on screen), so rate = speed / 7 keeps the feet planted on the ground.
+## Walk-cycle frames per second: a brisk walk, faster as ground speed rises (one 12-frame cycle = two steps).
 func _run_rate(speed: float) -> float:
-	return clampf(speed / 7.0, 8.0, 38.0)
+	return clampf(speed / 12.0, 8.0, 30.0)
 
 func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
@@ -393,7 +393,7 @@ func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
 ## Per weapon: figure height in its supplied-sheet frames (px, -> on-screen hero height), combo steps, dash-attack and special as [attack name, frames].
 const ATTACKS := {
 	"sword": {"ref": 135.0, "steps": [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3, 4]], "special": ["spin", [0, 1, 2, 3, 4, 5]]},
-	"spear": {"ref": 93.0, "steps": [["light", [0, 1, 2, 3, 4]], ["pierce", [0, 1, 2]], ["heavy", [0, 1]]], "dash": ["lunge", [0, 1]], "special": ["ranged", [0, 1, 2]]},
+	"spear": {"ref": 93.0, "steps": [["pierce", [0, 1, 2]], ["pierce", [0, 1, 2]], ["heavy", [0, 1]]], "dash": ["lunge", [0, 1]], "special": ["ranged", [0, 1, 2]]},
 	"bow": {"ref": 120.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1]], "special": ["heavy", [0, 1, 2, 3, 4]]},
 	"gun": {"ref": 115.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1, 2]], "special": ["overload", [0, 1]]},
 	"daggers": {"ref": 112.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["blades", [0, 1, 2, 3]]},
@@ -484,13 +484,107 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 	var tex := WeaponArt.attack_frame(id, pick[0] as String, frames[fi] as int)
 	if tex == null:
 		return false
+	_form_look(def.get("tint", true))
+	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
+	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), stretch, 0.0, def.ref as float)
+	return true
+
+func _form_look(tint: bool) -> void:
 	var look: Array = FORM_LOOK[clampi(weapons.form_index, 0, 7)]
-	_form_mat.set_shader_parameter("shift", float(look[0]) if def.get("tint", true) else 0.0)
+	_form_mat.set_shader_parameter("shift", float(look[0]) if tint else 0.0)
 	_form_mat.set_shader_parameter("steel", Vector3((look[1] as Color).r, (look[1] as Color).g, (look[1] as Color).b))
 	_form_mat.set_shader_parameter("steel_mix", float(look[2]))
 	_form_mat.set_shader_parameter("gain", float(look[3]))
-	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
-	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), stretch, 0.0, def.ref as float)
+
+const BOW_REF := 120.0                        # figure height in the bow frames (as ATTACKS.bow.ref)
+const BOW_GRIP := Vector2(105.0, 44.0)        # bow hand in aim_00.png (tools/make_bow_aim.py cuts the old bow off past x=101)
+const BOW_SHOULDER := Vector2(94.0, 37.0)     # front shoulder, and the draw hand's shoulder, in aim_00.png
+const BOW_BACK := Vector2(84.0, 40.0)
+
+## Bow: the aim body plus a drawn bow. Charging pulls the string back with the charge and gathers light on the arrowhead;
+## a shot snaps the string (it keeps quivering), kicks the bow back, then nocks the next arrow.
+func _draw_bow(mod: Color) -> bool:
+	var tex := WeaponArt.attack_frame("bow", "aim", 0)
+	if tex == null:
+		return false
+	var pull := 0.0
+	var glow := 0.0
+	var since := -1.0   # seconds since the release, -1 while drawing
+	if weapons.charging:
+		glow = clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
+		pull = 0.3 + 0.7 * glow
+	else:
+		var pp := 1.0 - weapons.anim
+		since = pp * weapons.anim_dur
+		pull = clampf((pp - 0.55) / 0.45, 0.0, 1.0) * 0.45   # nock and half-draw the next arrow
+	var kick := exp(-since * 16.0) * (1.8 if weapons.anim_special else 1.0) if since >= 0.0 else 0.0
+	var shake := sin(_t * 70.0) * 0.7 if glow >= 1.0 else 0.0   # full draw trembles
+	var at := Vector2((shake - kick * 6.0) * _look_x, 0.0)
+	_form_look(true)
+	_draw_tex(tex, 1.0, mod, at, Vector2.ONE, -0.05 * kick, BOW_REF)
+	var k := HERO_H / BOW_REF
+	var px := func(v: Vector2) -> Vector2: return Vector2((v.x - tex.get_width() * 0.5) * k, (v.y - tex.get_height()) * k)
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)))
+	var g: Vector2 = px.call(BOW_GRIP) + Vector2(kick * -2.0, 0.0)
+	var steel := Color(0.16, 0.18, 0.28) * mod
+	var ink := Color(0.04, 0.03, 0.06) * mod
+	var crimson := Color(0.78, 0.1, 0.16) * mod
+	var gold := Color(0.98, 0.78, 0.32) * mod
+	var tc := weapons.tier_color().lerp(Color(1.0, 0.25, 0.25), 0.55)   # crimson energy, tinted by the weapon tier
+	# bow arm
+	draw_line(px.call(BOW_SHOULDER), g, ink, 5.5)
+	draw_line(px.call(BOW_SHOULDER), g, steel, 3.5)
+	# limbs: bend back toward the archer, recurved tips; they flex further as the string is drawn
+	var bend := 8.0 + 6.0 * pull
+	var half := 26.0
+	var limb := PackedVector2Array()
+	var trim := PackedVector2Array()
+	for i in 17:
+		var t := lerpf(-1.0, 1.0, float(i) / 16.0)
+		var curl := pow(maxf(absf(t) - 0.72, 0.0) / 0.28, 2.0) * 5.0
+		var pt := g + Vector2(-bend * t * t + curl + 3.0, t * half)
+		limb.append(pt)
+		trim.append(pt + Vector2(1.6, 0.0))
+	var top := limb[0]
+	var bot := limb[16]
+	var tip_x := top.x - 1.0
+	var quiver := sin(_t * 95.0) * 3.0 * exp(-since * 9.0) if since >= 0.0 else 0.0
+	var nock := Vector2(tip_x - pull * 22.0 + quiver, g.y)
+	draw_polyline(PackedVector2Array([top, nock, bot]), Color(0.95, 0.92, 0.85, 0.95) * mod, 1.2)
+	draw_polyline(limb, ink, 6.5)        # dark outline so the bow reads on any floor
+	draw_polyline(limb, crimson, 3.5)
+	draw_polyline(trim, gold, 1.3)
+	draw_circle(top, 2.6, ink)
+	draw_circle(bot, 2.6, ink)
+	draw_circle(top, 1.7, gold)
+	draw_circle(bot, 1.7, gold)
+	draw_rect(Rect2(g + Vector2(1.0, -4.0), Vector2(5.0, 8.0)), Color(0.62, 0.08, 0.14) * mod)   # crimson grip wrap
+	# draw hand on the string
+	draw_line(px.call(BOW_BACK), nock + Vector2(-2.0, 0.0), steel, 3.5)
+	draw_circle(nock + Vector2(-1.0, 0.0), 2.4, steel)
+	if pull > 0.2:   # nocked arrow
+		var head := nock + Vector2(40.0, 0.0)
+		draw_line(nock, head, Color(0.82, 0.74, 0.6) * mod, 1.6)
+		draw_colored_polygon(PackedVector2Array([head + Vector2(7, 0), head + Vector2(0, -3), head + Vector2(0, 3)]), tc.lightened(0.3))
+		draw_colored_polygon(PackedVector2Array([nock + Vector2(1, 0), nock + Vector2(7, -3.5), nock + Vector2(9, 0)]), Color(0.8, 0.12, 0.2) * mod)
+		draw_colored_polygon(PackedVector2Array([nock + Vector2(1, 0), nock + Vector2(9, 0), nock + Vector2(7, 3.5)]), Color(0.6, 0.08, 0.15) * mod)
+		if glow > 0.0:   # charge gathering on the arrowhead
+			var c := head + Vector2(4, 0)
+			draw_circle(c, 4.0 + 9.0 * glow, Color(tc.r, tc.g, tc.b, 0.28 * glow))
+			draw_circle(c, 2.0 + 3.0 * glow, Color(1.0, 0.85, 0.6, 0.8 * glow))
+			for j in 6:
+				var a := TAU * float(j) / 6.0 + _t * 3.0
+				var r := (1.0 - fmod(_t * 2.2 + float(j) / 6.0, 1.0)) * 26.0 * glow
+				draw_circle(c + Vector2(cos(a), sin(a)) * r, 1.6, Color(tc.r, tc.g, tc.b, 0.9 * glow))
+			if glow >= 1.0:
+				draw_arc(c, 14.0 + 3.0 * sin(_t * 12.0), 0.0, TAU, 20, Color(tc.r, tc.g, tc.b, 0.8), 1.5)
+	if since >= 0.0 and since < 0.16:   # release flash, bigger for the charged shot
+		var f := since / 0.16
+		var big := 2.2 if weapons.anim_special else 1.0
+		var c2 := Vector2(tip_x + 6.0, g.y)
+		draw_arc(c2, (6.0 + 26.0 * f) * big, 0.0, TAU, 24, Color(tc.r, tc.g, tc.b, 1.0 - f), 2.5)
+		draw_line(c2, c2 + Vector2((30.0 + 60.0 * f) * big, 0.0), Color(1, 1, 1, (1.0 - f) * 0.8), 2.0 * big)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
 ## Hammer frame index at progress pp: swing frames spread over [0, hit), the last (impact) frame from hit on.
@@ -551,6 +645,8 @@ func _draw_sprites() -> void:
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
+	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
+		return
 	if col >= 0 and ATTACKS.has(id) and not weapons.charging and _draw_sheet_attack(id, mod):
 		return
 	if col >= 0:
@@ -599,13 +695,13 @@ func _draw_sprites() -> void:
 		else:
 			_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:
-		# 12-frame run cycle from the supplied sheet; the stride rate follows ground speed so feet don't skate. Mirrored to face the travel direction.
+		# 12-frame walk cycle from the supplied sheet (two steps); the step rate follows ground speed. Mirrored to face the travel direction.
 		var rate := _run_rate(speed)
-		var wt := WeaponArt.hero_sheet("run", int(_t * rate) % 12)
+		var wt := WeaponArt.hero_sheet("walk", int(_t * rate) % 12)
 		if wt != null:
-			# reads as a run, not a walk: forward lean, a bounce on each footfall (two per 12-frame cycle) and a stretch in the air
+			# a walk, not a run: upright, feet stay down, only a small rise as each leg passes under the body
 			var st := absf(sin(_t * rate / 12.0 * TAU))
-			_draw_tex(wt, 1.0, mod, Vector2(0.0, -st * 6.0), Vector2(1.0 - 0.03 * st, 1.0 + 0.05 * st), 0.1, RUN_H)
+			_draw_tex(wt, 1.0, mod, Vector2(0.0, -st * 1.5), Vector2.ONE, 0.02, SHEET_H)
 		else:
 			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.07)
 	else:
