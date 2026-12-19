@@ -86,8 +86,10 @@ static func floor_tex(kind: String, i: int) -> Texture2D:
 static func vignette() -> Texture2D:
 	return _load("res://art/floors/vignette.png")
 
+## The detailed version (tools/detail_enemies.py) when it exists, else the original cut from the enemy sheets.
 static func enemy(id: String, k: int) -> Texture2D:
-	return _load("res://art/enemies/%s_%d.png" % [id, k])
+	var d := _load("res://art/enemies/detail/%s_%d.png" % [id, k])
+	return d if d != null else _load("res://art/enemies/%s_%d.png" % [id, k])
 
 static func npc(id: String, k: int) -> Texture2D:
 	return _load("res://art/npcs/%s_%d.png" % [id, k])
