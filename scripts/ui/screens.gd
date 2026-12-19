@@ -115,8 +115,10 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 	_box.add_child(px)
 	_button("Back", on_back)
 
-func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable) -> void:
-	_panel("Paused")
+func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: RunState = null) -> void:
+	_panel("Paused", 900.0 if rs != null else 560.0)
+	if rs != null:
+		_box.add_child(relic_doll(rs))
 	_button("Resume", on_resume)
 	_button("Settings", on_settings)
 	_button("Abandon run / Return to hub", on_hub)
@@ -218,15 +220,142 @@ func perm_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 				row.add_child(b)
 	_button("Close", on_done)
 
+const STAT_BLUE := Color(0.5, 0.62, 1.0)
+const MUTED := Color(0.62, 0.58, 0.52)
+
 func reward(choices: Array[String], rs: RunState, on_pick: Callable) -> void:
-	_panel("Choose a Relic")
+	_panel("Choose a Relic", 1060.0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_box.add_child(row)
 	for id in choices:
-		var d := RelicsData.get_def(id)
-		var b := _button("[%s] %s\n%s" % [(d.rarity as String).to_upper(), d.name, RelicsData.describe(d.mods)], func() -> void:
-			close()
-			on_pick.call(id, rs.auto_slot(id)))
-		b.add_theme_color_override("font_color", RelicsData.RARITY_COLOR[d.rarity] as Color)
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		row.add_child(relic_card(id, rs, on_pick))
+
+## An item card: icon, name in its rarity colour, type, stats, set progress, myth, what it replaces, and take buttons.
+func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
+	var d := RelicsData.get_def(id)
+	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(330, 0)
+	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.022, 0.02, 0.98), col.darkened(0.25), 2, 12, 0))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	pc.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 10)
+	v.add_child(head)
+	var ic := TextureRect.new()
+	ic.texture = WeaponArt.relic_icon(id)
+	ic.custom_minimum_size = Vector2(84, 84)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	head.add_child(ic)
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(names)
+	names.add_child(_line(d.name as String, col, 20))
+	var kind := RelicsData.KIND_NAME[d.kind] as String
+	if d.kind == "weapon":
+		kind = (WeaponsData.get_def(d.weapon as String).family as String)
+	names.add_child(_line("%s %s" % [("Set" if d.rarity == "set" else (d.rarity as String).capitalize()), kind], MUTED, 15))
+	for part in RelicsData.describe(d.mods).split(", "):
+		v.add_child(_line(part.left(1).to_upper() + part.substr(1), STAT_BLUE, 16))
+	if d.set != "":
+		var st: Dictionary = RelicsData.SETS[d.set]
+		var have := RelicsData.set_count(rs.relics, d.set as String) + 1
+		v.add_child(_line("%s (%d/4)" % [st.name, mini(have, 4)], RelicsData.RARITY_COLOR.set, 16))
+		v.add_child(_line("(2) " + RelicsData.describe(st.two), RelicsData.RARITY_COLOR.set if have >= 2 else MUTED, 14))
+		v.add_child(_line("(4) " + RelicsData.describe(st.four) + ": " + (st.spirit as String), RelicsData.RARITY_COLOR.set if have >= 4 else MUTED, 14))
+	v.add_child(_line(d.myth as String, Color(0.78, 0.6, 0.36), 14))
+	var slots := rs.slots_for(id)
+	var full := slots.all(func(sl: String) -> bool: return rs.relics.has(sl))
+	if not full:
+		v.add_child(_line("Fills an empty %s slot" % (RelicsData.SLOT_NAME[slots[0]] as String).to_lower(), Color(0.6, 0.85, 0.6), 14))
+		_take(v, "Take", func() -> void: on_pick.call(id, rs.auto_slot(id)))
+	else:
+		for sl in slots:   # two rings or two arms: the player picks which one goes
+			var old := RelicsData.get_def(rs.relics[sl] as String)
+			v.add_child(_line("Replaces %s (%s)" % [old.name, RelicsData.describe(old.mods)], Color(0.95, 0.45, 0.4), 14))
+			_take(v, "Take" if slots.size() == 1 else "Replace %s" % old.name, func() -> void: on_pick.call(id, sl))
+	return pc
+
+func _take(v: VBoxContainer, text: String, cb: Callable) -> void:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(func() -> void:
+		close()
+		cb.call())
+	v.add_child(b)
+
+func _line(text: String, col: Color, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", col)
+	return l
+
+## The worn relics around the hero (Esc during a run): hover a slot for its stats; set bonuses listed beside.
+func relic_doll(rs: RunState) -> Control:
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 18)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	hb.add_child(grid)
+	for sl in ["weapon", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "", "legs", ""]:
+		grid.add_child(_slot_box(rs, sl))
+	var side := VBoxContainer.new()
+	side.custom_minimum_size = Vector2(330, 0)
+	side.add_theme_constant_override("separation", 4)
+	hb.add_child(side)
+	side.add_child(_line("Relics %d/10" % rs.relics.size(), UiTheme.GOLD, 20))
+	var shown := {}
+	for sl in rs.relics:
+		var sid: String = RelicsData.get_def(rs.relics[sl] as String).set
+		if sid != "" and not shown.has(sid):
+			shown[sid] = true
+			var st: Dictionary = RelicsData.SETS[sid]
+			var n := RelicsData.set_count(rs.relics, sid)
+			side.add_child(_line("%s (%d/4)" % [st.name, n], RelicsData.RARITY_COLOR.set, 17))
+			side.add_child(_line("(2) " + RelicsData.describe(st.two), RelicsData.RARITY_COLOR.set if n >= 2 else MUTED, 14))
+			side.add_child(_line("(4) " + RelicsData.describe(st.four), RelicsData.RARITY_COLOR.set if n >= 4 else MUTED, 14))
+	var tot := {}
+	for sl in rs.relics:
+		var m: Dictionary = RelicsData.get_def(rs.relics[sl] as String).mods
+		for k in m: tot[k] = (tot.get(k, 0.0) as float) + (m[k] as float)
+	var sm := RelicsData.set_mods(rs.relics)
+	for k in sm: tot[k] = (tot.get(k, 0.0) as float) + (sm[k] as float)
+	if not tot.is_empty():
+		side.add_child(_line("Relic powers", UiTheme.GOLD, 17))
+		for part in RelicsData.describe(tot).split(", "):
+			side.add_child(_line(part, STAT_BLUE, 14))
+	return hb
+
+func _slot_box(rs: RunState, sl: String) -> Control:
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(92, 92)
+	if sl == "":
+		pc.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+		return pc
+	var id: String = rs.relics.get(sl, "")
+	var d := RelicsData.get_def(id)
+	var col: Color = RelicsData.RARITY_COLOR.get(d.get("rarity", ""), Color(0.3, 0.26, 0.22))
+	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.04, 0.04, 0.95), col.darkened(0.2), 2, 2, 0))
+	if id == "":
+		var l := _line(RelicsData.SLOT_NAME[sl] as String, Color(0.4, 0.36, 0.32), 13)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		pc.add_child(l)
+		return pc
+	var ic := TextureRect.new()
+	ic.texture = WeaponArt.relic_icon(id)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.tooltip_text = "%s\n%s %s\n%s\n%s" % [d.name, (d.rarity as String).capitalize(), RelicsData.SLOT_NAME[sl], RelicsData.describe(d.mods), d.myth]
+	pc.add_child(ic)
+	return pc
 
 func event(options: Array, on_pick: Callable) -> void:
 	_panel("A Quiet Shrine")

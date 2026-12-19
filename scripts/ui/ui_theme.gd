@@ -1,6 +1,7 @@
 class_name UiTheme
 extends RefCounted
-## Shared dark/gold look for every menu, built in code (no font/UI assets supplied).
+## Shared dark/gold gothic look for every menu, built in code (no font/UI assets supplied): square bevelled
+## panels and a serif system font.
 
 const GOLD := Color(0.95, 0.78, 0.38)
 const INK := Color(0.93, 0.88, 0.8)
@@ -22,6 +23,9 @@ static func get_theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
+	var serif := SystemFont.new()
+	serif.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+	t.default_font = serif
 	t.default_font_size = 20
 	t.set_stylebox("normal", "Button", box(Color(0.09, 0.06, 0.08, 0.95), Color(0.5, 0.36, 0.18)))
 	t.set_stylebox("hover", "Button", box(Color(0.28, 0.08, 0.06, 0.98), GOLD))
@@ -31,7 +35,7 @@ static func get_theme() -> Theme:
 	t.set_color("font_color", "Button", INK)
 	t.set_color("font_hover_color", "Button", Color.WHITE)
 	t.set_color("font_disabled_color", "Button", Color(0.5, 0.47, 0.45))
-	t.set_stylebox("panel", "PanelContainer", box(Color(0.045, 0.035, 0.055, 0.96), Color(0.6, 0.45, 0.22), 2, 14, 6))
+	t.set_stylebox("panel", "PanelContainer", box(Color(0.035, 0.028, 0.03, 0.97), Color(0.55, 0.4, 0.2), 3, 14, 0))
 	t.set_color("font_color", "Label", INK)
 	_theme = t
 	return t

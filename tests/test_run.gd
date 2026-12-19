@@ -189,6 +189,17 @@ func _init() -> void:
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass)
 	game.screens.end_screen(true, {"floor": 4, "room": 4, "kills": 1}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
+	var rsd := RunState.new()
+	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "s_pen_head", "weapon": "w_sword_excalibur"}
+	game.screens.pause(game.screens.close, game.screens.close, game.screens.close, rsd)
+	var icons := game.screens.find_children("*", "TextureRect", true, false).filter(func(n): return n.texture != null and n.tooltip_text != "")
+	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
+	var picked := []
+	game.screens.reward(["r_draupnir"], rsd, func(i, sl): picked.append(sl))
+	var btns := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Replace"))
+	check(btns.size() == 2, "a ring with both ring slots full asks which ring to replace")
+	btns[1].pressed.emit()
+	check(picked == ["ring_2"], "choosing the second ring replaces the second ring")
 	game.screens.close()
 	check(not paused, "UI screens build and close cleanly")
 	SaveService.reset()

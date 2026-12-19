@@ -114,4 +114,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		screens.pause(screens.close, func() -> void:
 			screens.settings(save, func() -> void:
 				SaveService.save_data(save)
-				screens.close()), go_hub)
+				screens.close()), go_hub, run.rs if run != null else null)

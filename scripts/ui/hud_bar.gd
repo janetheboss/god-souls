@@ -41,7 +41,7 @@ func _draw() -> void:
 	draw_rect(Rect2(0, 0, w, h), Color(0.72, 0.52, 0.22), false, 1.0)
 	draw_rect(Rect2(1, 1, w - 2, h - 2), Color(0, 0, 0, 0.6), false, 1.0)
 	if show_text:
-		var t := "%d / %d" % [ceili(value), int(max_value)]
+		var t := "%d / %d" % [ceili(value), ceili(max_value)]   # same rounding both sides: never 110 / 109
 		var f := ThemeDB.fallback_font
 		var fs := int(minf(h - 4.0, 14.0))
 		var sz := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
