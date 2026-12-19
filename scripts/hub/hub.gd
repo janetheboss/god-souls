@@ -15,6 +15,15 @@ var spots: Array = [
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
+## Practice at the dummy: 1-7 swap weapon, T toggles slow motion (to watch the attack frames); a readout shows the combo hit and its damage.
+const SLOW := 0.25
+var slow := false
+var dummy: TrainingDummy
+var _readout: Label
+var _dmg_seen := 0.0
+var _last_hit := 0.0
+var _streak := 0.0
+var _streak_t := 0.0
 
 func _ready() -> void:
 	for r in [Rect2(-60, -60, SIZE.x + 120, 60), Rect2(-60, SIZE.y, SIZE.x + 120, 60), Rect2(-60, 0, 60, SIZE.y), Rect2(SIZE.x, 0, 60, SIZE.y)]:
@@ -29,9 +38,18 @@ func _ready() -> void:
 	player = Player.new()
 	player.position = Vector2(640, 520)
 	add_child(player)
-	var d := TrainingDummy.new()
-	d.position = Vector2(640, 330)
-	add_child(d)
+	dummy = TrainingDummy.new()
+	dummy.position = Vector2(640, 330)
+	add_child(dummy)
+	_readout = Label.new()
+	_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_readout.position = Vector2(440, 440)
+	_readout.size = Vector2(400, 40)
+	_readout.add_theme_font_size_override("font_size", 13)
+	_readout.add_theme_color_override("font_outline_color", Color.BLACK)
+	_readout.add_theme_constant_override("outline_size", 4)
+	_readout.z_index = 40
+	add_child(_readout)
 	var glow := WeaponArt.floor_tex("glow", 5)
 	if glow != null:
 		var g := TexLayer.new()
@@ -50,6 +68,45 @@ func _ready() -> void:
 	var cam := Camera2D.new()
 	cam.position = SIZE / 2
 	add_child(cam)
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+
+func _unhandled_input(ev: InputEvent) -> void:
+	var k := ev as InputEventKey
+	if k == null or not k.pressed or k.echo or not player.controls_enabled:
+		return
+	var i := int(k.physical_keycode) - KEY_1
+	if i >= 0 and i < WeaponsData.ORDER.size():
+		set_weapon(WeaponsData.ORDER[i])
+	elif k.physical_keycode == KEY_T:
+		slow = not slow
+		Engine.time_scale = SLOW if slow else 1.0
+
+## Practice: equip weapon id here and keep it as the selected weapon (as the altar does).
+func set_weapon(id: String) -> void:
+	save.selected_weapon = id
+	SaveService.save_data(save)
+	player.equip(id)
+	_streak = 0.0
+
+func _process(delta: float) -> void:
+	if slow and Engine.time_scale == 1.0:   # hit-stop resets the clock to 1: keep slow motion on
+		Engine.time_scale = SLOW
+	var got := dummy.total_damage - _dmg_seen
+	_dmg_seen = dummy.total_damage
+	if got > 0.0:
+		_last_hit = got
+		_streak += got
+		_streak_t = 1.5
+	_streak_t = maxf(_streak_t - delta / maxf(Engine.time_scale, 0.01), 0.0)
+	if _streak_t <= 0.0:
+		_streak = 0.0
+	var w := player.weapons
+	var n := (w.def.get("combo", [1.0]) as Array).size()
+	var move := "special" if w.anim_special else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
+	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\n1-7 weapon   T slow motion%s" % [
+		w.def.get("name", ""), move, _last_hit, _streak, " (ON)" if slow else ""]
 
 func _physics_process(_d: float) -> void:
 	near = {}

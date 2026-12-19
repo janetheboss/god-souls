@@ -28,12 +28,24 @@ func _init() -> void:
 	game.go_hub()
 	await frames(3)
 	check(game.hub != null and game.hub.player != null, "hub loads with player")
+	var key := InputEventKey.new()   # practice at the dummy: 3 picks the hammer, T slows time, leaving the hub restores it
+	key.pressed = true
+	key.physical_keycode = KEY_3
+	game.hub._unhandled_input(key)
+	check(game.hub.player.weapons.weapon_id == "hammer" and game.save.selected_weapon == "hammer", "hub practice: number keys swap the weapon")
+	key.physical_keycode = KEY_T
+	game.hub._unhandled_input(key)
+	check(is_equal_approx(Engine.time_scale, Hub.SLOW), "hub practice: T turns on slow motion")
+	game.hub.dummy.take_hit(12.0, Vector2.ZERO)
+	game.hub._process(0.016)
+	check(game.hub._readout.text.contains("last 12"), "hub practice: the readout shows the last hit")
 	game.save.shards = 100
 	(game.save.perm as Dictionary)["vitality"] = 2
 	game.save.selected_weapon = "spear"
 	game.start_run()
 	await frames(2)
 	var run := game.run
+	check(Engine.time_scale == 1.0, "slow motion ends when leaving the hub")
 	run.auto_pick = true
 	check(run.player.health.max_health > 100.0, "permanent upgrade applied to run (vitality)")
 	check(run.player.weapons.weapon_id == "spear", "selected weapon equipped")
