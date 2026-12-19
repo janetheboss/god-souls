@@ -96,9 +96,10 @@ func _process(_d: float) -> void:
 	if rs != null:
 		line += "\nFloor %d/5 - Room %d/5   Shards %d" % [rs.floor_i + 1, rs.room_i + 1, rs.shards]
 		var names: Array[String] = []
-		for id in rs.owned:
-			names.append("%s x%d" % [UpgradesData.get_def(id as String).name, rs.owned[id]])
-		_ups.text = "Boons\n" + "\n".join(names)
+		for s in RelicsData.SLOTS:
+			if rs.relics.has(s):
+				names.append(RelicsData.get_def(rs.relics[s] as String).name as String)
+		_ups.text = "Relics\n" + "\n".join(names)
 		_ups_panel.visible = not names.is_empty()
 	else:
 		_ups_panel.visible = false

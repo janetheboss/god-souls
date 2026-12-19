@@ -7,31 +7,71 @@ var floor_i: int = 0
 var room_i: int = 0
 var shards: int = 0
 var kills: int = 0
-var owned: Dictionary = {}     ## upgrade id -> stacks
-var weapon_upgrades: int = 0   ## weapon-specific picks; drives weapon form (0..7)
+var relics: Dictionary = {}    ## slot -> relic id (RelicsData.SLOTS)
 var plan: Array = []           ## 5 room defs of current floor
 var seed: int = 0
+var _applied: Dictionary = {}  ## the relic + set-bonus stats currently added to the player's mods
 
+## The weapon's form (its art, name and aura) follows the rarity of the weapon relic.
 func form_index() -> int:
-	return clampi(weapon_upgrades, 0, 7)
+	return RelicsData.FORM_OF.get(RelicsData.get_def(relics.get("weapon", "")).get("rarity", ""), 0) as int
+
+## Slots this relic could go in, empty ones first (rings and arms have two).
+func slots_for(id: String) -> Array[String]:
+	var d := RelicsData.get_def(id)
+	if d.is_empty():
+		return []
+	var out := RelicsData.slots_for(d.kind as String)
+	out.sort_custom(func(a: String, b: String) -> bool: return not relics.has(a) and relics.has(b))
+	return out
+
+## The slot a pick goes to when nobody chooses: an empty one, else the one holding the weaker relic.
+func auto_slot(id: String) -> String:
+	var ss := slots_for(id)
+	if ss.is_empty():
+		return ""
+	var best := ss[0]
+	for s in ss:
+		if not relics.has(s):
+			return s
+		if _rank(s) < _rank(best):
+			best = s
+	return best
+
+func _rank(slot: String) -> int:
+	return RelicsData.RARITY_RANK.get(RelicsData.get_def(relics.get(slot, "")).get("rarity", ""), -1) as int
 
 func can_take(id: String) -> bool:
-	return not UpgradesData.get_def(id).is_empty() and (owned.get(id, 0) as int) < UpgradesData.max_stacks(id)
+	var d := RelicsData.get_def(id)
+	return not d.is_empty() and (d.weapon == "" or d.weapon == weapon_id) and not relics.values().has(id)
 
-## Applies an upgrade to mods; returns false if illegal (wrong weapon / maxed).
-func apply_upgrade(id: String, player: Player) -> bool:
-	var d := UpgradesData.get_def(id)
-	if d.is_empty() or not can_take(id):
+## Puts a relic in a slot (replacing what was there) and re-applies all relic and set stats. False if illegal.
+func equip(id: String, player: Player, slot: String = "") -> bool:
+	if not can_take(id):
 		return false
-	if d.weapon != "" and d.weapon != weapon_id:
+	if slot == "":
+		slot = auto_slot(id)
+	if not slots_for(id).has(slot):
 		return false
-	owned[id] = (owned.get(id, 0) as int) + 1
-	player.mods.add_all(d.mods as Dictionary)
-	if d.weapon != "":
-		weapon_upgrades += 1
-		player.weapons.form_index = form_index()
-	player.apply_mods()
+	relics[slot] = id
+	refresh(player)
 	return true
+
+func refresh(player: Player) -> void:
+	for k in _applied:
+		player.mods.add(k, -(_applied[k] as float))
+	_applied = RelicsData.set_mods(relics)
+	for s in relics:
+		var m: Dictionary = RelicsData.get_def(relics[s] as String).mods
+		for k in m:
+			_applied[k] = (_applied.get(k, 0.0) as float) + (m[k] as float)
+	player.mods.add_all(_applied)
+	player.weapons.form_index = form_index()
+	player.apply_mods()
+	player.relics = relics.duplicate()
+	for sid in RelicsData.SETS:
+		if RelicsData.set_count(relics, sid) >= 4:
+			player.effects.ghost_color = RelicsData.SETS[sid].color as Color
 
 func shard_total() -> int:
 	return shards

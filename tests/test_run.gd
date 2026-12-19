@@ -90,7 +90,7 @@ func _init() -> void:
 	game.start_run()
 	await frames(2)
 	game.run.rs.shards = 40
-	game.run.rs.apply_upgrade("u_edge", game.run.player)
+	game.run.rs.equip("r_tyr", game.run.player)
 	game.run.player.health.take_damage(9999.0)
 	await create_timer(1.3).timeout
 	check(game.run.over and (game.save.stats as Dictionary).deaths == 1 and game.save.shards == before + 20, "death banks 50%% of run shards (got +%d)" % (game.save.shards - before))
@@ -98,7 +98,7 @@ func _init() -> void:
 	await frames(2)
 	game.start_run()
 	await frames(2)
-	check(game.run.rs.owned.is_empty() and game.run.player.mods.total("damage") == 0.0 and game.run.rs.floor_i == 0, "new run starts clean (boons gone)")
+	check(game.run.rs.relics.is_empty() and game.run.player.mods.total("damage") == 0.0 and game.run.rs.floor_i == 0, "new run starts clean (relics gone)")
 	game.scene.queue_free()
 	game.hub = null
 	game.run = null
@@ -185,7 +185,7 @@ func _init() -> void:
 	# ---- UI smoke
 	game.screens.weapon_select(game.save, game.screens.close)
 	game.screens.perm_tree(game.save, game.screens.close)
-	game.screens.reward(["u_edge", "sword_keen"], RunState.new(), func(_i): pass)
+	game.screens.reward(["r_tyr", "w_sword_excalibur", "s_pen_head"], RunState.new(), func(_i, _s): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass)
 	game.screens.end_screen(true, {"floor": 4, "room": 4, "kills": 1}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)

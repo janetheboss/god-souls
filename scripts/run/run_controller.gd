@@ -72,32 +72,33 @@ func _on_cleared() -> void:
 			if rs.floor_i >= 4:
 				finish(true)
 				return
-			_offer(RewardRoller.roll(rs.weapon_id, rs.owned, rng, 3, "epic"))
+			_offer(RewardRoller.roll(rs.weapon_id, rs.relics, rng, 3, "epic"))
 		"event":
 			_event()
 		"reward":
 			player.health.heal(player.health.max_health * 0.25)
-			_offer(RewardRoller.roll(rs.weapon_id, rs.owned, rng, 3, "rare"))
+			_offer(RewardRoller.roll(rs.weapon_id, rs.relics, rng, 3, "rare"))
 		"elite":
-			_offer(RewardRoller.roll(rs.weapon_id, rs.owned, rng, 3, "rare"))
+			_offer(RewardRoller.roll(rs.weapon_id, rs.relics, rng, 3, "rare"))
 		_:
-			_offer(RewardRoller.roll(rs.weapon_id, rs.owned, rng, 3))
+			_offer(RewardRoller.roll(rs.weapon_id, rs.relics, rng, 3))
 
 func _offer(choices: Array[String]) -> void:
 	if choices.is_empty():
 		room.exit_open = true
 	elif screens == null or auto_pick:
-		pick_upgrade(choices[0])
+		pick_relic(choices[0])
 	else:
-		screens.reward(choices, rs, pick_upgrade)
+		screens.reward(choices, rs, pick_relic)
 
-func pick_upgrade(id: String) -> void:
-	rs.apply_upgrade(id, player)
+## slot "" = the automatic choice (an empty slot, else the weaker of a pair).
+func pick_relic(id: String, slot: String = "") -> void:
+	rs.equip(id, player, slot)
 	room.exit_open = true
 
 func _event() -> void:
 	var opts := [{"id": "heal", "label": "Drink from the shrine: heal 40%"},
-		{"id": "wager", "label": "Wager: lose 20% health, claim an Epic+ upgrade"},
+		{"id": "wager", "label": "Wager: lose 20% health, claim an Epic+ relic"},
 		{"id": "shards", "label": "Take the offering: +25 shards"}]
 	if screens == null or auto_pick:
 		event_choice("heal")
@@ -116,7 +117,7 @@ func event_choice(id: String) -> void:
 			player.health.take_damage(player.health.max_health * 0.2, true)
 			if player.health.is_dead():
 				return
-			_offer(RewardRoller.roll(rs.weapon_id, rs.owned, rng, 3, "epic"))
+			_offer(RewardRoller.roll(rs.weapon_id, rs.relics, rng, 3, "epic"))
 
 func _advance() -> void:
 	if over:

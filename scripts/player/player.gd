@@ -8,6 +8,8 @@ var health: Health
 var weapons: WeaponController
 var mods := Modifiers.new()
 var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from the save's equipped armor
+var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refresh), for drawing
+var effects: RelicEffects
 var facing: Vector2 = Vector2.RIGHT
 var dash_cooldown_left: float = 0.0
 var dash_since: float = 99.0
@@ -46,6 +48,9 @@ func _ready() -> void:
 	weapons.player = self
 	add_child(weapons)
 	weapons.equip("sword")
+	effects = RelicEffects.new()
+	effects.player = self
+	add_child(effects)
 	_build_atmosphere()
 
 const VIGNETTE_SHADER := "shader_type canvas_item;\nvoid fragment() { float d = distance(UV, vec2(0.5)); COLOR = vec4(0.0, 0.0, 0.0, smoothstep(0.38, 0.85, d) * 0.55); }"

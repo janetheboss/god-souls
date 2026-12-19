@@ -219,15 +219,13 @@ func perm_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	_button("Close", on_done)
 
 func reward(choices: Array[String], rs: RunState, on_pick: Callable) -> void:
-	_panel("Choose a Boon")
-	var cols := {"common": Color(0.85, 0.85, 0.9), "rare": Color(0.4, 0.7, 1.0), "epic": Color(0.75, 0.4, 1.0), "legendary": Color(1.0, 0.8, 0.3)}
+	_panel("Choose a Relic")
 	for id in choices:
-		var d := UpgradesData.get_def(id)
-		var owned := rs.owned.get(id, 0) as int
-		var b := _button("[%s] %s%s\n%s" % [(d.rarity as String).to_upper(), d.name, " (x%d)" % owned if owned > 0 else "", d.desc], func() -> void:
+		var d := RelicsData.get_def(id)
+		var b := _button("[%s] %s\n%s" % [(d.rarity as String).to_upper(), d.name, RelicsData.describe(d.mods)], func() -> void:
 			close()
-			on_pick.call(id))
-		b.add_theme_color_override("font_color", cols[d.rarity] as Color)
+			on_pick.call(id, rs.auto_slot(id)))
+		b.add_theme_color_override("font_color", RelicsData.RARITY_COLOR[d.rarity] as Color)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 func event(options: Array, on_pick: Callable) -> void:

@@ -5,6 +5,7 @@ extends RefCounted
 const CAPS: Dictionary = {
 	"damage": 5.0, "attack_speed": 1.0, "range": 0.8, "pierce": 6.0, "crit": 0.75, "lifesteal": 0.15,
 	"max_health": 3.0, "move_speed": 0.5, "dash_cd": 0.6, "special_cd": 0.6, "proj_count": 4.0, "burn": 20.0,
+	"thunder": 0.5, "echo": 0.4, "nova": 80.0, "ghost": 2.0, "armor": 0.6,
 }
 
 var values: Dictionary = {}

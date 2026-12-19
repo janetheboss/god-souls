@@ -1,9 +1,9 @@
 class_name RewardRoller
 extends RefCounted
-## Rarity weights + upgrade selection. Weights are normalized in exactly one place (normalized_weights).
+## Rarity weights + relic selection (RelicsData). Weights are normalized in exactly one place (normalized_weights).
 
-const RARITIES: Array[String] = ["common", "rare", "epic", "legendary"]
-const DEFAULT_WEIGHTS: Dictionary = {"common": 50.0, "rare": 25.0, "epic": 15.0, "legendary": 10.0}
+const RARITIES: Array[String] = ["common", "rare", "epic", "set", "legendary"]
+const DEFAULT_WEIGHTS: Dictionary = {"common": 46.0, "rare": 26.0, "epic": 14.0, "set": 8.0, "legendary": 6.0}
 
 static func normalized_weights(w: Dictionary = DEFAULT_WEIGHTS) -> Dictionary:
 	var sum := 0.0
@@ -11,7 +11,7 @@ static func normalized_weights(w: Dictionary = DEFAULT_WEIGHTS) -> Dictionary:
 		sum += maxf(w.get(r, 0.0) as float, 0.0)
 	var out: Dictionary = {}
 	for r in RARITIES:
-		out[r] = maxf(w.get(r, 0.0) as float, 0.0) / sum if sum > 0.0 else 0.25
+		out[r] = maxf(w.get(r, 0.0) as float, 0.0) / sum if sum > 0.0 else 1.0 / RARITIES.size()
 	return out
 
 static func roll_rarity(rng: RandomNumberGenerator, min_rarity: String = "common") -> String:
@@ -27,20 +27,17 @@ static func roll_rarity(rng: RandomNumberGenerator, min_rarity: String = "common
 			return RARITIES[i]
 	return RARITIES[RARITIES.size() - 1]
 
-## Upgrades legal for this weapon: universal or matching weapon, not at max stacks.
-static func eligible(weapon_id: String, owned: Dictionary) -> Array[String]:
+## Relics that can drop for this weapon and are not already worn (equipped: {slot: id}).
+static func eligible(weapon_id: String, equipped: Dictionary) -> Array[String]:
 	var out: Array[String] = []
-	var all := UpgradesData.all()
-	for id in all:
-		var d: Dictionary = all[id]
-		var w: String = d.weapon
-		if (w == "" or w == weapon_id) and (owned.get(id, 0) as int) < UpgradesData.max_stacks(id as String):
-			out.append(id as String)
+	for id in RelicsData.pool(weapon_id):
+		if not equipped.values().has(id):
+			out.append(id)
 	return out
 
-## Returns up to n distinct upgrade ids. Falls back to lower rarities if a pool is empty.
-static func roll(weapon_id: String, owned: Dictionary, rng: RandomNumberGenerator, n: int = 3, min_rarity: String = "common") -> Array[String]:
-	var pool := eligible(weapon_id, owned)
+## Returns up to n distinct relic ids. Falls back to whatever is left if a rarity's pool is empty.
+static func roll(weapon_id: String, equipped: Dictionary, rng: RandomNumberGenerator, n: int = 3, min_rarity: String = "common") -> Array[String]:
+	var pool := eligible(weapon_id, equipped)
 	var picks: Array[String] = []
 	var tries := 0
 	while picks.size() < n and not pool.is_empty() and tries < 100:
@@ -48,7 +45,7 @@ static func roll(weapon_id: String, owned: Dictionary, rng: RandomNumberGenerato
 		var r := roll_rarity(rng, min_rarity)
 		var cands: Array[String] = []
 		for id in pool:
-			if UpgradesData.get_def(id).rarity == r and not picks.has(id):
+			if RelicsData.get_def(id).rarity == r and not picks.has(id):
 				cands.append(id)
 		if cands.is_empty():
 			continue

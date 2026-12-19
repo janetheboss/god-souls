@@ -166,47 +166,120 @@ func _init() -> void:
 	check(not p.weapons.press_primary(Vector2.RIGHT) and p.weapons.reload_left > 0.0, "empty gun starts reload")
 	for i in 100: await physics_frame
 	check(p.weapons.ammo == 24, "gun reload refills magazine")
-	# --- upgrades
+	# --- relics
 	var rs := RunState.new()
 	rs.weapon_id = "sword"
 	p.equip("sword")
 	var base_hp := p.health.max_health
-	check(rs.apply_upgrade("u_hardy", p) and p.health.max_health > base_hp, "universal upgrade applies (max health)")
-	check(not rs.apply_upgrade("bow_twin", p), "wrong-weapon upgrade refused")
-	for i in 20: rs.apply_upgrade("u_edge", p)
-	check(rs.owned["u_edge"] == 5, "stack cap enforced (common = 5)")
+	check(rs.equip("a_khepri", p) and p.health.max_health > base_hp and rs.relics.amulet == "a_khepri", "a relic goes in its slot and applies (max health)")
+	check(not rs.equip("w_bow_gandiva", p), "another weapon's relic is refused")
+	check(not rs.equip("a_khepri", p), "the same relic can't be worn twice")
+	var hp_amulet := p.health.max_health
+	check(rs.equip("a_horus", p) and rs.relics.amulet == "a_horus" and p.health.max_health < hp_amulet and absf(p.mods.total("crit") - 0.06) < 0.0001, "a new amulet replaces the old one (its stats go with it)")
+	check(rs.equip("r_tyr", p) and rs.equip("r_freyja", p) and rs.relics.ring_1 == "r_tyr" and rs.relics.ring_2 == "r_freyja", "two rings fill both ring slots")
+	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_freyja", "a third ring replaces the weaker one by default")
+	check(rs.equip("r_solomon", p, "ring_2") and rs.relics.ring_2 == "r_solomon", "the player can choose which ring to replace")
+	check(not rs.equip("m_hermes", p, "head"), "a relic can't go in the wrong slot")
+	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == 7 and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 1, "the weapon relic's rarity sets the weapon's form")
+	var dmg0 := p.mods.total("damage")
+	for id in ["s_pen_head", "s_pen_torso"]: rs.equip(id, p)
+	check(absf(p.mods.total("damage") - dmg0 - 0.06) < 0.0001, "two set pieces give the 2-piece bonus")
+	check(p.mods.total("ghost") == 0.0 and rs.equip("s_pen_arm", p) and rs.equip("s_pen_legs", p) and p.mods.total("ghost") == 1.0, "the full set summons its spirit")
+	rs.equip("h_ajax", p)
+	check(p.mods.total("ghost") == 0.0 and absf(p.mods.total("damage") - dmg0 - 0.10) < 0.0001, "breaking the set takes the spirit away (3 pieces keep the 2-piece bonus)")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
 	check(m.total("attack_speed") == 1.0, "stat cap enforced")
 	var w := RewardRoller.normalized_weights()
-	check(absf((w.values() as Array).reduce(func(a, c): return a + c) - 1.0) < 0.0001 and absf(w["common"] - 0.5) < 0.0001, "rarity weights normalize (50/25/15/10)")
+	check(absf((w.values() as Array).reduce(func(a, c): return a + c) - 1.0) < 0.0001 and absf(w["common"] - 0.46) < 0.0001, "rarity weights normalize (46/26/14/8/6)")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var bad := 0
-	var counts := {"common": 0, "rare": 0, "epic": 0, "legendary": 0}
+	var counts := {"common": 0, "rare": 0, "epic": 0, "set": 0, "legendary": 0}
 	for i in 4000: counts[RewardRoller.roll_rarity(rng)] += 1
-	check(absf(counts.common / 4000.0 - 0.5) < 0.04 and absf(counts.legendary / 4000.0 - 0.1) < 0.03, "rarity roll distribution matches weights")
+	check(absf(counts.common / 4000.0 - 0.46) < 0.04 and absf(counts.legendary / 4000.0 - 0.06) < 0.03, "rarity roll distribution matches weights")
 	for wid in WeaponsData.ORDER:
 		for i in 50:
 			for id in RewardRoller.roll(wid, {}, rng, 3):
-				var uw: String = UpgradesData.get_def(id).weapon
+				var uw: String = RelicsData.get_def(id).weapon
 				if uw != "" and uw != wid: bad += 1
-		var n := 0
-		for id in UpgradesData.all():
-			if UpgradesData.get_def(id).weapon == wid: n += 1
-		check(n >= 2, "%s has >=2 weapon upgrades" % wid)
-	check(bad == 0, "rewards never offer incompatible upgrades")
+		var n := {}
+		var set_pieces := {}
+		for id in RelicsData.all():
+			var d: Dictionary = RelicsData.get_def(id)
+			if d.weapon == wid and d.rarity != "set": n[d.rarity] = (n.get(d.rarity, 0) as int) + 1
+			if d.weapon == wid and d.rarity == "set": set_pieces[d.kind] = true
+		check(n == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s has 8 weapon relics, 2 per rarity" % wid)
+		check(set_pieces.size() == 4, "%s has a 4-piece set in 4 different slots" % wid)
+	for kind in ["ring", "amulet", "head", "torso", "arm", "pants", "legs"]:
+		var n2 := {}
+		for id in RelicsData.all():
+			var d: Dictionary = RelicsData.get_def(id)
+			if d.kind == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
+		check(n2 == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s pool has 8 relics, 2 per rarity" % kind)
+	check(bad == 0, "rewards never offer another weapon's relics")
+	check(RewardRoller.roll("sword", {"amulet": "a_khepri"}, rng, 200).has("a_khepri") == false, "rewards never offer a relic already worn")
 	var dead := 0
-	for id in UpgradesData.all():
-		var d: Dictionary = UpgradesData.get_def(id)
-		if d.weapon != "":
-			var ok := false
-			for k in d.mods:
-				if (UpgradesData.WEAPON_STATS[d.weapon] as Array).has(k): ok = true
+	for id in RelicsData.all():
+		var d: Dictionary = RelicsData.get_def(id)
+		for k in d.mods:
+			var ok: bool = RelicsData.EFFECT_STATS.has(k) or (d.weapon != "" and (RelicsData.WEAPON_STATS[d.weapon] as Array).has(k))
 			if not ok: dead += 1
 		if (d.mods as Dictionary).is_empty(): dead += 1
-	check(dead == 0, "every upgrade changes a stat its weapon honors")
-	check(RewardRoller.roll("sword", {}, rng, 3, "epic").all(func(id): return ["epic", "legendary"].has(UpgradesData.get_def(id).rarity)), "min_rarity respected")
+	check(dead == 0, "every relic changes a stat its weapon honors")
+	check(RewardRoller.roll("sword", {}, rng, 3, "epic").all(func(id): return ["epic", "set", "legendary"].has(RelicsData.get_def(id).rarity)), "min_rarity respected")
+	# power ceiling: the best relic in every slot plus the best set bonus, per stat (the old boons stacked well past this)
+	for wid in WeaponsData.ORDER:
+		var best := {}
+		for sl in RelicsData.SLOTS:
+			var top := {}
+			for id in RelicsData.pool(wid):
+				var d: Dictionary = RelicsData.get_def(id)
+				if d.kind == RelicsData.SLOT_KIND[sl]:
+					for k in d.mods: top[k] = maxf(top.get(k, 0.0) as float, d.mods[k] as float)
+			for k in top: best[k] = (best.get(k, 0.0) as float) + (top[k] as float)
+		for sid in RelicsData.SETS:   # only this weapon's set can drop
+			if not RelicsData.pool(wid).any(func(i): return RelicsData.get_def(i).set == sid):
+				continue
+			for tier in ["two", "four"]:
+				for k in RelicsData.SETS[sid][tier]: best[k] = (best.get(k, 0.0) as float) + (RelicsData.SETS[sid][tier][k] as float)
+		var ceil := {"damage": 1.0, "crit": 0.5, "lifesteal": 0.12, "armor": 0.45, "attack_speed": 0.45, "max_health": 0.9, "move_speed": 0.45}
+		var over := []
+		for k in ceil:
+			if (best.get(k, 0.0) as float) > (ceil[k] as float): over.append("%s %.2f" % [k, best[k]])
+		check(over.is_empty(), "%s: even a perfect relic build stays under the power ceiling %s" % [wid, over])
+	# --- relic effects land real damage (thunder, echo, nova, set spirit)
+	var fx := p.effects
+	fx.rng.seed = 7
+	var d1 := TrainingDummy.new(); d1.position = Vector2(200, 600); room.add_child(d1)
+	var d2 := TrainingDummy.new(); d2.position = Vector2(330, 600); room.add_child(d2)
+	p.global_position = Vector2(1100, 100)
+	var pm := p.mods
+	p.mods = Modifiers.new()
+	p.mods.add("thunder", 0.5)
+	for i in 20: fx._on_hit(d1, 20.0, false)
+	check(d2.total_damage > 0.0 and d1.total_damage == 0.0, "thunder: hits leap as lightning to a nearby foe")
+	p.mods = Modifiers.new()
+	p.mods.add("echo", 0.4)
+	for i in 20: fx._on_hit(d1, 20.0, false)
+	for i in 20: await physics_frame
+	check(d1.total_damage > 0.0, "echo: hits strike again")
+	p.mods = Modifiers.new()
+	p.mods.add("nova", 30.0)
+	var foe := Enemy.new(); foe.setup("spawnling"); foe.position = Vector2(270, 600); room.add_child(foe)
+	await physics_frame
+	foe.health.take_damage(9999.0)
+	var before2 := d2.total_damage
+	fx._on_hit(foe, 10.0, false)
+	check(d2.total_damage - before2 >= 30.0, "nova: a slain foe bursts and hurts foes around it")
+	p.mods = Modifiers.new()
+	p.mods.add("ghost", 1.0)
+	p.global_position = Vector2(200, 480)
+	var before3 := d1.total_damage + d2.total_damage
+	for i in 150: await physics_frame
+	check(d1.total_damage + d2.total_damage > before3 and fx.ghosts() == 1, "set spirit: floats beside the hero and shoots foes")
+	p.mods = pm
+	d1.queue_free(); d2.queue_free()
 	# --- save
 	var s := SaveService.defaults()
 	s.shards = 77

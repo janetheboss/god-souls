@@ -18,7 +18,7 @@ const CONVOS: Dictionary = {
 		{"need": {}, "lines": [
 			"Another soul at the river's edge. You walk like someone who still thinks he can win.",
 			"Move with WASD, aim with the mouse. Left click strikes, right click is your special. Space dashes, and for an instant nothing can touch you.",
-			"Five floors below, each ending in a guardian. Clear a chamber, take a boon, step through the glowing door. Go on."]},
+			"Five floors below, each ending in a guardian. Clear a chamber, take a relic, step through the glowing door. Go on."]},
 		{"need": {"runs": 1}, "lines": [
 			"Back already. The river remembers every soul it carries. Yours it carries often.",
 			"Dash, then strike at once: the blow lands harder. The dead learn that slowly. Learn it quickly."]},
@@ -47,7 +47,7 @@ const CONVOS: Dictionary = {
 			"A loaded die. Do not ask what it is loaded with. Roll it in your pocket before every swing."]},
 		{"need": {"kills": 60}, "lines": [
 			"Sixty of the damned sent back to the dark. The house is keeping count, you know. The house always keeps count.",
-			"Every boon you take below is a wager too. The gods who gave them expect to collect."]},
+			"Every relic you take below is a wager too. The gods who gave them expect to collect."]},
 		{"need": {"best_floor": 3}, "gift": "marked_card", "lines": [
 			"Past the Forge, into the Thornwild. The odds against you just got longer, which means the payout did too.",
 			"A marked card. It always turns up when you need it. Mostly. Strike true and it will not let you down."]},
