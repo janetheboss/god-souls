@@ -285,6 +285,12 @@ func _init() -> void:
 	lp = WeaponController.lunge_plan(Vector2.LEFT, Vector2.ZERO, false, 110.0)
 	check((lp[0] as Vector2) == Vector2.LEFT and (lp[1] as float) == 110.0, "claws special falls back to the aim with no enemy")
 	check(absf(p._run_rate(290.0) - 290.0 / 12.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 30.0, "walk cycle rate follows speed within bounds")
+	var bsz := Vector2(168, 126)
+	var head := Vector2(90, 25)
+	var foot := Vector2(90, 123)
+	check(Player.bow_pose(head, bsz, 0.0, 0.0, 0.0, 1.0).is_equal_approx(head), "bow body pose: neutral leaves the frame untouched")
+	check(Player.bow_pose(foot, bsz, -0.2, 0.0, 0.0, 1.0).is_equal_approx(foot) and Player.bow_pose(head, bsz, -0.2, 0.0, 0.0, 1.0).x < head.x - 5.0, "bow body pose: drawing leans the head back, feet stay planted")
+	check(Player.bow_pose(head, bsz, 0.0, 0.1, 0.0, 1.0).y > head.y + 5.0, "bow body pose: crouch lowers the torso")
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)

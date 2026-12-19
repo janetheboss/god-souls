@@ -519,12 +519,20 @@ func _draw_bow(mod: Color) -> bool:
 		pull = clampf((pp - 0.55) / 0.45, 0.0, 1.0) * 0.45   # nock and half-draw the next arrow
 	var kick := exp(-since * 16.0) * (1.8 if weapons.anim_special else 1.0) if since >= 0.0 else 0.0
 	var shake := sin(_t * 70.0) * 0.7 if glow >= 1.0 else 0.0   # full draw trembles
-	var at := Vector2((shake - kick * 6.0) * _look_x, 0.0)
-	_form_look(true)
-	_draw_tex(tex, 1.0, mod, at, Vector2.ONE, -0.05 * kick, BOW_REF)
+	var bob := -absf(sin(_t * 10.0)) * 3.0 if velocity.length() > 10.0 else 0.0
+	var at := Vector2((shake - kick * 6.0) * _look_x, bob)
+	# body: leans back into the draw, sinks into the stance, jerks back on the release; the cape sways and whips
+	var ang := -0.16 * pull - 0.14 * kick + sin(_t * 2.5) * 0.015
+	var crouch := 0.07 * pull + 0.05 * kick
+	var cape := 2.0 + 2.0 * pull + 6.0 * kick
 	var k := HERO_H / BOW_REF
-	var px := func(v: Vector2) -> Vector2: return Vector2((v.x - tex.get_width() * 0.5) * k, (v.y - tex.get_height()) * k)
+	var sz := tex.get_size()
+	var px := func(v: Vector2) -> Vector2:
+		var q := bow_pose(v, sz, ang, crouch, cape, _t)
+		return Vector2((q.x - sz.x * 0.5) * k, (q.y - sz.y) * k)
+	_form_look(true)
 	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)))
+	_draw_bow_body(tex, px, mod)
 	var g: Vector2 = px.call(BOW_GRIP) + Vector2(kick * -2.0, 0.0)
 	var steel := Color(0.16, 0.18, 0.28) * mod
 	var ink := Color(0.04, 0.03, 0.06) * mod
@@ -586,6 +594,44 @@ func _draw_bow(mod: Color) -> bool:
 		draw_line(c2, c2 + Vector2((30.0 + 60.0 * f) * big, 0.0), Color(1, 1, 1, (1.0 - f) * 0.8), 2.0 * big)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
+
+const BOW_HIP := Vector2(85.0, 80.0)      # hip in aim_00.png: the torso bends about it
+const BOW_COLS := [0.0, 33.0, 50.0, 67.0, 84.0, 110.0, 168.0]
+const BOW_ROWS := [0.0, 25.2, 44.1, 56.7, 69.3, 80.0, 100.8, 126.0]   # 0.2 / 0.55 / 0.8 rows line up with the gear bands
+
+## Where pixel p of the bow aim frame (size sz) lands in the posed body: legs squash toward the feet by crouch,
+## everything above the hip rotates about it by ang (more toward the head), the cape (left of the body) sways by cape px.
+static func bow_pose(p: Vector2, sz: Vector2, ang: float, crouch: float, cape: float, t: float) -> Vector2:
+	var s := 1.0 - crouch
+	var q := Vector2(p.x, sz.y - (sz.y - p.y) * s)
+	var hip := Vector2(BOW_HIP.x, sz.y - (sz.y - BOW_HIP.y) * s)
+	if q.y < hip.y:
+		var w := smoothstep(0.0, 1.0, (hip.y - q.y) / (hip.y - 22.0))
+		q = hip + (q - hip).rotated(ang * w)
+	if p.x < 75.0 and p.y > 30.0:
+		q.x += sin(t * 6.0 + p.y * 0.08) * cape * (75.0 - p.x) / 40.0
+	return q
+
+## The aim frame drawn as a bent grid so the body can pose; armor tints redrawn over their bands like _draw_gear.
+func _draw_bow_body(tex: Texture2D, px: Callable, mod: Color) -> void:
+	var sz := tex.get_size()
+	var bands := {"helm": Vector2(0.0, 0.2), "chest": Vector2(0.2, 0.55), "boots": Vector2(0.8, 1.0)}
+	for r in BOW_ROWS.size() - 1:
+		var y0: float = BOW_ROWS[r]
+		var y1: float = BOW_ROWS[r + 1]
+		var tints: Array[Color] = [mod]
+		for slot in gear:
+			var b: Vector2 = bands[slot]
+			if y0 >= b.x * sz.y - 0.5 and y1 <= b.y * sz.y + 0.5:
+				var c: Color = WeaponsData.TIER_COLORS[gear[slot] as int]
+				tints.append(Color(c.r, c.g, c.b, 0.42))
+		for c in BOW_COLS.size() - 1:
+			var x0: float = BOW_COLS[c]
+			var x1: float = BOW_COLS[c + 1]
+			var pts := PackedVector2Array([px.call(Vector2(x0, y0)), px.call(Vector2(x1, y0)), px.call(Vector2(x1, y1)), px.call(Vector2(x0, y1))])
+			var uvs := PackedVector2Array([Vector2(x0, y0) / sz, Vector2(x1, y0) / sz, Vector2(x1, y1) / sz, Vector2(x0, y1) / sz])
+			for tc in tints:
+				draw_primitive(pts, PackedColorArray([tc, tc, tc, tc]), uvs, tex)
 
 ## Hammer frame index at progress pp: swing frames spread over [0, hit), the last (impact) frame from hit on.
 static func heavy_frame(pp: float, hit: float, n: int) -> int:
