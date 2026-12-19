@@ -255,9 +255,9 @@ func _process(delta: float) -> void:
 		Fx.burst(get_parent(), global_position + Vector2(-_look_x * 8.0, 16.0), Color(0.62, 0.56, 0.5), 4, 24.0)
 	_last_run_frame = rf
 
-## Walk-cycle frames per second: a brisk walk, faster as ground speed rises (one 12-frame cycle = two steps).
+## Run-cycle frames per second, following ground speed (one 12-frame cycle = two strides; ~21 at full sprint).
 func _run_rate(speed: float) -> float:
-	return clampf(speed / 12.0, 8.0, 30.0)
+	return clampf(speed / 16.0, 8.0, 26.0)
 
 func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
@@ -517,15 +517,15 @@ static func rig_key(combo: Array, dash: bool, special: bool, step: int, pp: floa
 
 ## Rig frame for the current spear action: the charge hold, or a move's frame at progress pp.
 static func spear_key(charging: bool, dash: bool, special: bool, step: int, pp: float) -> String:
-	return "hold_00" if charging else rig_key(["thrust1", "thrust2", "thrust3", "sweep"], dash, special, step, pp)
+	return "hold_00" if charging else rig_key(["thrust1", "thrust2", "sweep"], dash, special, step, pp)
 
 ## Melee weapons rigged on the hero (tools/rig_spear.py -> art/hero/<id>_rig/), each drawn in his hand from its painted
 ## sprite (tools/paint_weapons.py; grip = paint_weapons.ANCHORS). dual: a second one in the off hand.
 const MELEE_RIG := {
-	"sword": {"tex": "res://art/hero/sword/held.png", "grip": Vector2(30.0, 30.0), "combo": ["cut1", "cut2", "cut3", "cut4", "cut5"], "dual": false},
+	"sword": {"tex": "res://art/hero/sword/held.png", "grip": Vector2(30.0, 30.0), "combo": ["cut1", "cut2", "cut3"], "dual": false},
 	"hammer": {"tex": "res://art/hero/hammer/held.png", "grip": Vector2(104.0, 54.0), "combo": ["slam", "swing", "quake"], "dual": false},
-	"daggers": {"tex": "res://art/hero/daggers/held.png", "grip": Vector2(18.0, 17.0), "combo": ["stab1", "stab2", "stab3", "stab4", "stab5", "stab6"], "dual": true},
-	"claws": {"tex": "res://art/hero/claws/held.png", "grip": Vector2(28.0, 22.0), "combo": ["rake1", "rake2", "rake3", "rake4", "rake5"], "dual": true},
+	"daggers": {"tex": "res://art/hero/daggers/held.png", "grip": Vector2(18.0, 17.0), "combo": ["stab1", "stab2", "stab3"], "dual": true},
+	"claws": {"tex": "res://art/hero/claws/held.png", "grip": Vector2(28.0, 22.0), "combo": ["rake1", "rake2", "rake3"], "dual": true},
 }
 
 ## Where weapon `id`'s tip is (facing space, world px) in rig frame key, frame size sz; rear = the off hand's.
@@ -537,7 +537,7 @@ static func melee_tip(id: String, key: String, sz: Vector2, rear: bool = false) 
 	return rig_point(hold[2 if rear else 0] as Array, sz) + Vector2.from_angle(deg_to_rad(hold[3 if rear else 1] as float)) * reach
 
 ## Sword, hammer, daggers, claws: the hero's rigged frames with the weapon (both, for a pair) in his hands, and a smear
-## behind the blade that follows its real path over the last frames while it moves fast.
+## crescent along the blade's strike arc.
 func _draw_melee_rig(id: String, mod: Color) -> bool:
 	var spec: Dictionary = MELEE_RIG[id]
 	var rig := "res://art/hero/%s_rig/" % id
@@ -559,34 +559,48 @@ func _draw_melee_rig(id: String, mod: Color) -> bool:
 	_draw_tex(body, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
 	draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[1] as float), rig_point(hold[0] as Array, sz)))
 	draw_texture_rect(tex, Rect2(-grip * k, tex.get_size() * k), false, mod)
-	# smear: each blade's path over the last quarter of a frame set of the strike (not the recovery), fading with age
+	# crescent smear: the blade's whole strike arc (frames split finely, so a one-frame snap still draws a full curve),
+	# white at the leading edge, the weapon's colour behind, gone soon after contact
 	var fi := mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)
 	var move := key.substr(0, key.length() - 3)
 	var tc: Color = weapons._combo_color() if id == "claws" else Color(0.6, 0.02, 0.08).lerp(weapons.tier_color(), 0.25)   # deep: the room's warm light lifts it
 	var contact := float(weapons.def.windup) / maxf(weapons.anim_dur, 0.01)
-	var strike_start := 0.0 if weapons.anim_special else contact * 0.55   # not the backswing
-	var strike_end := 0.6 if weapons.anim_special else contact + 0.25   # contact + follow-through
+	var fade := 1.0
+	var j0 := maxi(fi - SPEAR_FRAMES / 4, 0)
+	if weapons.anim_special or weapons.anim_dash:
+		fade = 1.0 - clampf((pp - 0.45) / 0.15, 0.0, 1.0)
+	else:
+		j0 = maxi(int(contact * 0.55 * SPEAR_FRAMES), 0)   # from the held coil, never the backswing
+		fade = 1.0 - clampf((pp - contact) / 0.2, 0.0, 1.0)
+		if pp < contact - 1.5 / SPEAR_FRAMES:
+			fade = 0.0
+	var reach := (tex.get_width() - grip.x) * k
 	draw_set_transform_matrix(base)
-	for rear in ([false, true] if spec.dual else [false]):
-		var pts: Array[Vector2] = []
-		var mids: Array[Vector2] = []
-		var j0 := maxi(fi - SPEAR_FRAMES / 4, 0)
+	for rear in ([false, true] if spec.dual and fade > 0.0 else ([false] if fade > 0.0 else [])):
+		var outer: Array[Vector2] = []
+		var inner: Array[Vector2] = []
 		for j in range(j0, fi + 1):
-			var kj := "%s_%02d" % [move, j]
-			var h := rig_hold(rig, kj)
-			var hand := rig_point(h[2 if rear else 0] as Array, sz)
-			pts.append(melee_tip(id, kj, sz, rear))
-			mids.append(hand.lerp(pts[-1], 0.55))
-		for j in range(1, pts.size()):
-			var tj := (float(j0 + j) + 0.5) / SPEAR_FRAMES
-			if pts[j].distance_to(pts[j - 1]) < 84.0 / SPEAR_FRAMES or tj > strike_end or tj - 1.0 / SPEAR_FRAMES < strike_start:   # slow, winding up or recovering: no smear
+			var h0 := rig_hold(rig, "%s_%02d" % [move, j])
+			var h1 := rig_hold(rig, "%s_%02d" % [move, mini(j + 1, fi)])
+			for q in (4 if j < fi else 1):
+				var u := float(q) / 4.0
+				var hand := rig_point(h0[2 if rear else 0] as Array, sz).lerp(rig_point(h1[2 if rear else 0] as Array, sz), u)
+				var dir := Vector2.from_angle(deg_to_rad(lerpf(h0[3 if rear else 1] as float, h1[3 if rear else 1] as float, u)))
+				outer.append(hand + dir * reach)
+				inner.append(hand + dir * reach * 0.3)
+		var n := outer.size()
+		for j in range(1, n):
+			if outer[j].distance_to(outer[j - 1]) < 1.5:   # held: no smear where the blade is still
 				continue
-			var a := float(j) / float(pts.size() - 1)
-			var col := Color(tc.r, tc.g, tc.b, 0.7 * a)
-			for tri in [[mids[j - 1], pts[j - 1], pts[j]], [mids[j - 1], pts[j], mids[j]]]:   # two triangles: a quad can fold over itself
+			var u := float(j) / float(n - 1)
+			var col := tc.lerp(Color(1.0, 0.92, 0.85), pow(u, 3.0) * 0.8)
+			col.a = 0.85 * fade * pow(u, 0.6)
+			var mid0 := inner[j - 1].lerp(outer[j - 1], 0.35 + 0.4 * (1.0 - u))   # thin at the tail, full width at the head
+			var mid1 := inner[j].lerp(outer[j], 0.35 + 0.4 * (1.0 - u))
+			for tri in [[mid0, outer[j - 1], outer[j]], [mid0, outer[j], mid1]]:   # two triangles: a quad can fold over itself
 				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 1.0:
 					draw_colored_polygon(PackedVector2Array(tri), col)
-			draw_line(pts[j - 1], pts[j], Color(1.0, 0.95, 0.9, 0.7 * a), 1.5)
+			draw_line(outer[j - 1], outer[j], Color(1.0, 1.0, 1.0, 0.9 * fade * u), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
@@ -927,10 +941,15 @@ func _draw_sprites() -> void:
 		else:
 			_draw_hero(12, 1.0, mod)
 	elif speed > 30.0:
-		# 12-frame walk cycle from the supplied sheet (two steps); the step rate follows ground speed. Mirrored to face the travel direction.
+		# 12-frame cycles from the supplied sheet (two strides each), the rate following ground speed, mirrored to face
+		# the travel direction: the sprint at speed, the walk while he is only getting going or slowed
 		var rate := _run_rate(speed)
+		var rt := WeaponArt.hero_sheet("run", int(_t * rate) % 12)
 		var wt := WeaponArt.hero_sheet("walk", int(_t * rate) % 12)
-		if wt != null:
+		if rt != null and speed > 180.0:
+			var lift := absf(sin(_t * rate / 12.0 * TAU))   # airborne mid-stride
+			_draw_tex(rt, 1.0, mod, Vector2(_look_x * 6.0, -lift * 3.0), Vector2.ONE, 0.0, RUN_H)   # the run frames sit his body left of centre (the cape streams behind)
+		elif wt != null:
 			# a walk, not a run: upright, feet stay down, only a small rise as each leg passes under the body
 			var st := absf(sin(_t * rate / 12.0 * TAU))
 			_draw_tex(wt, 1.0, mod, Vector2(0.0, -st * 1.5), Vector2.ONE, 0.02, SHEET_H)
