@@ -681,16 +681,18 @@ const GUN_REF := 115.0                         # figure height in the gun frames
 const GUN_MUZZLE := [Vector2(182.0, 46.0), Vector2(187.0, 52.0)]   # barrel mouth in gun heavy_00 / heavy_01
 const GUN_PORT := Vector2(165.0, 48.0)          # where spent shells leave the gun in heavy_01
 
-## Gun special (shotgun burst): the two-handed braced pose kicks back, a crimson-gold blast cone fans out at the
+## Gun shots, in the two-handed braced pose. Normal shots: a small kick, a short muzzle flash, one shell.
+## Special (shotgun burst): the pose kicks back, a crimson-gold blast cone fans out at the
 ## real spread and pellet count, embers fly, smoke rolls off the barrel and spent shells spin away.
 func _draw_gun_blast(mod: Color) -> bool:
 	var pp := 1.0 - weapons.anim
-	var fi := 1 if pp < 0.7 else 0   # braced while firing, lowers into the recovery
+	var big := weapons.anim_special
+	var fi := 1 if pp < 0.7 or not big else 0   # braced while firing; only the burst lowers into a recovery (rapid fire stays aimed)
 	var tex := WeaponArt.attack_frame("gun", "heavy", fi)
 	if tex == null:
 		return false
 	var since := pp * weapons.anim_dur
-	var kick := exp(-since * 14.0)
+	var kick := exp(-since * 14.0) * (1.0 if big else 0.35)
 	var lean := -0.1 * kick
 	var at := Vector2(-kick * 12.0 * _look_x, 0.0)
 	_form_look(true)
@@ -702,16 +704,18 @@ func _draw_gun_blast(mod: Color) -> bool:
 		return Vector2(q.x - lean * q.y, q.y)
 	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)))
 	var m: Vector2 = local.call(GUN_MUZZLE[fi])
-	var sp: Dictionary = weapons.def.special
+	var sp: Dictionary = weapons.def.special if big else weapons.def
 	var n := maxi((sp.count as int) + int(weapons._m("proj_count")), 1)
-	var half := deg_to_rad(sp.spread as float) * 0.5
+	var half := maxf(deg_to_rad(sp.spread as float) * 0.5, 0.12)
+	var size := 1.0 if big else 0.4
+	var flash_t := 0.16 if big else 0.07
 	var crimson := Color(0.85, 0.1, 0.16)
 	var gold := Color(1.0, 0.8, 0.35)
 	var tc := weapons.tier_color().lerp(crimson, 0.6)
-	if since < 0.16:   # blast: jagged crimson star, orange body, gold-white core, all inside the real spread
-		var f := since / 0.16
+	if since < flash_t:   # blast: jagged crimson star, orange body, gold-white core, all inside the real spread
+		var f := since / flash_t
 		var a := 1.0 - f
-		var L := 30.0 + 55.0 * sqrt(f)
+		var L := (30.0 + 55.0 * sqrt(f)) * size
 		var layers := [[1.0, 1.0, Color(tc.r * 0.85, tc.g * 0.5, tc.b * 0.5, a)], [0.72, 0.7, Color(0.95, 0.32, 0.05, a)], [0.45, 0.4, Color(1.0, 0.93, 0.7, a)]]
 		for ly in layers:
 			var pts := PackedVector2Array([m + Vector2(-3.0, 0.0)])
@@ -720,31 +724,32 @@ func _draw_gun_blast(mod: Color) -> bool:
 				var r := L * (ly[0] as float) * (1.0 if q % 2 == 0 else 0.62) * (1.0 - 0.25 * u * u)
 				pts.append(m + Vector2.from_angle(u * half * 1.25 * (ly[1] as float + 0.3)) * r)
 			draw_colored_polygon(pts, ly[2] as Color)
-		draw_circle(m, 3.0 + 4.0 * a, Color(1.0, 0.97, 0.85, a))
-		draw_arc(m + Vector2(4.0, 0.0), 10.0 + 34.0 * f, -half - 0.35, half + 0.35, 14, Color(1.0, 0.75, 0.4, a), 2.0)
+		draw_circle(m, (3.0 + 4.0 * a) * maxf(size, 0.6), Color(1.0, 0.97, 0.85, a))
+		if big:
+			draw_arc(m + Vector2(4.0, 0.0), 10.0 + 34.0 * f, -half - 0.35, half + 0.35, 14, Color(1.0, 0.75, 0.4, a), 2.0)
 	if since < 0.09:   # pellet tracers at the real spread, one per pellet
 		for i in n:
 			var ang := lerpf(-half, half, float(i) / float(maxi(n - 1, 1)))
 			var dir := Vector2.from_angle(ang)
 			var d0 := since * 900.0
 			draw_line(m + dir * d0, m + dir * (d0 + 26.0), Color(1.0, 0.9, 0.6, 1.0 - since / 0.09), 2.0)
-	for i in 8:   # embers thrown along the cone
+	for i in (8 if big else 3):   # embers thrown along the cone
 		var ea := lerpf(-half * 1.3, half * 1.3, fmod(float(i) * 0.618, 1.0))
 		var dist := since * (260.0 + 90.0 * float(i % 3))
 		var ep := m + Vector2.from_angle(ea) * dist + Vector2(0.0, 300.0 * since * since)
 		var life := 1.0 - clampf(since / 0.3, 0.0, 1.0)
 		if life > 0.0:
 			draw_circle(ep, 1.4 + float(i % 2), Color(gold.r, gold.g * 0.8, gold.b * 0.5, life))
-	for i in 5:   # smoke rolling off the barrel
+	for i in (5 if big else 1):   # smoke rolling off the barrel
 		var t0 := float(i) * 0.025
 		if since > t0:
 			var st := since - t0
 			var sp2 := m + Vector2(6.0 + float(i) * 9.0 + st * 40.0, -st * 55.0 - float(i % 2) * 4.0)
 			var al := 0.55 * (1.0 - clampf(pp * 1.15, 0.0, 1.0))
-			draw_circle(sp2, 4.0 + st * 45.0, Color(0.42, 0.38, 0.4, al))
-			draw_circle(sp2 + Vector2(-1.5, -1.5), 2.5 + st * 30.0, Color(0.6, 0.55, 0.55, al * 0.6))
+			draw_circle(sp2, (4.0 + st * 45.0) * maxf(size, 0.6), Color(0.42, 0.38, 0.4, al))
+			draw_circle(sp2 + Vector2(-1.5, -1.5), (2.5 + st * 30.0) * maxf(size, 0.6), Color(0.6, 0.55, 0.55, al * 0.6))
 	var port: Vector2 = local.call(GUN_PORT)
-	for i in 2:   # spent shells spin up and back
+	for i in (2 if big else 1):   # spent shells spin up and back
 		var st := since - 0.05 * float(i)
 		if st > 0.0:
 			var sh := port + Vector2(-70.0 * st - 10.0 * float(i), -150.0 * st + 0.5 * 1100.0 * st * st)
@@ -816,7 +821,7 @@ func _draw_sprites() -> void:
 			prev = chain[ci - 1] as int
 	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
 		return
-	if id == "gun" and weapons.anim_special and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
+	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
 		return
 	if col >= 0 and ATTACKS.has(id) and not weapons.charging and _draw_sheet_attack(id, mod):
 		return
