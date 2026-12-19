@@ -138,9 +138,29 @@ func _init() -> void:
 		var atks := 0
 		await frames(400)
 		check(Sfx.played.has("boss_attack"), "boss %s attacks" % boss.def_id)
+		if bi == 0:   # the Warden: posed frames, and a gate slam lands where aimed and throws its ring
+			check(CreatureArt.boss_pose(boss, {"walk": 6, "idle": 4})[0] in ["idle", "walk", "slam_hit", "cast", "bash", "slam_wind", "bash_wind", "cast_wind", "hurt"], "warden: picks a pose")
+			check(WeaponArt._load("res://art/bosses/gate_warden/broken_slam_hit_0.png") != null and boss._sprite_info.h > 200.0, "warden: new posed art is drawn")
+			var slam: Dictionary = (BossesData.get_def("gate_warden").phases[0].patterns as Array)[0]
+			boss.state = "tele"
+			boss._pending = slam
+			boss._wind = 0.0
+			boss.tele_dir = Vector2.RIGHT
+			check(CreatureArt.boss_pose(boss, {})[0] == "slam_wind", "warden: winds up the slam")
+			var shots := boss.get_parent().get_children().filter(func(n: Node) -> bool: return n is Projectile).size()
+			boss._cast(rc.player)
+			var after := boss.get_parent().get_children().filter(func(n: Node) -> bool: return n is Projectile).size()
+			check(after - shots >= int(slam.n) and boss.get_parent().get_children().any(func(n: Node) -> bool: return n is AoeZone and n.global_position.distance_to(boss.global_position + Vector2.RIGHT * float(slam.reach)) < 1.0), "warden: the slam lands ahead and throws a ring")
+			check(boss.last_t == "slam" and CreatureArt.boss_pose(boss, {})[0] == "slam_hit", "warden: strike pose after the slam")
 		boss.health.take_damage(boss.health.max_health * 0.55)
 		await frames(5)
 		check(boss.phase >= 1, "boss %s enters phase 2" % boss.def_id)
+		if bi == 0:
+			var slam2: Dictionary = (BossesData.get_def("gate_warden").phases[1].patterns as Array)[0]
+			boss._stun = 0.0
+			boss._pending = slam2
+			boss._cast(rc.player)
+			check(boss.state == "tele" and int(boss._pending.repeat) == 1, "warden phase 2: the slam comes twice")
 		if bi == 4:
 			boss.health.take_damage(boss.health.max_health * 0.3)
 			await frames(5)

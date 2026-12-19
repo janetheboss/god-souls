@@ -67,6 +67,12 @@ static func _draw_boss(b: Boss, k: float) -> void:
 	var col := Color(RED.r, RED.g, RED.b)
 	var dir := b.tele_dir
 	match t:
+		"slam":   # the landing circle fills in as the key comes down
+			var lp := b.to_local(b.slam_point(pat))
+			var r := pat.radius as float
+			b.draw_circle(lp, r, Color(col.r, col.g, col.b, 0.08 + 0.12 * k))
+			b.draw_circle(lp, r * k, Color(col.r, col.g, col.b, 0.18 + 0.15 * k))
+			b.draw_arc(lp, r, 0.0, TAU, 36, Color(col.r, col.g, col.b, 0.6 + 0.4 * k), 3.0)
 		"charge":
 			_lane(b, dir, 520.0 * 0.7 + b.hit_radius, b.hit_radius * 2.0 + 14.0, k, col)
 		"volley":
@@ -110,7 +116,7 @@ static func _draw_boss(b: Boss, k: float) -> void:
 static func overlay(e: Enemy) -> void:
 	if e.state != "tele":
 		return
-	var top := -(float(e._sprite_info.get("h", e.hit_radius * 4.0)) - float(e._sprite_info.get("feet", e.hit_radius))) - 30.0
+	var top := -(float(e._sprite_info.get("top_h", e._sprite_info.get("h", e.hit_radius * 4.0))) - float(e._sprite_info.get("feet", e.hit_radius))) - 30.0   # top_h: a figure on a taller canvas
 	if not (e is Boss):
 		_marker(e, Vector2(0, top), e.tele_k())
 		return
@@ -119,7 +125,7 @@ static func overlay(e: Enemy) -> void:
 		return
 	var t := b._pending.t as String
 	var k := b.tele_k()
-	var label := LABELS.get(t, "ATTACK") as String
+	var label := str(b._pending.get("label", LABELS.get(t, "ATTACK")))
 	var f := ThemeDB.fallback_font
 	var sz := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 	var lp3 := Vector2(-sz.x * 0.5, minf(top, -b.hit_radius * 3.0) - 10.0)

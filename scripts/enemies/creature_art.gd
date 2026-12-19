@@ -64,7 +64,9 @@ static func draw(e: Enemy) -> void:
 	if e is Boss:
 		_u = e.hit_radius / 40.0 * 1.5
 		var bph := e._age * (6.0 if e.velocity.length() > 10.0 else 2.0)
-		if not _sprite(e, e.velocity.length() > 10.0, bph, e._flash > 0.0):
+		if _boss_rig(e as Boss):
+			pass
+		elif not _sprite(e, e.velocity.length() > 10.0, bph, e._flash > 0.0):
 			_boss(e as Boss)
 		elif e._stun > 0.0:
 			_ci.draw_arc(Vector2.ZERO, e.hit_radius * 1.6, 0.0, TAU, 28, Color(1, 1, 1, 0.8), 3.0)
@@ -318,6 +320,63 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))
 		_ci.draw_arc(Vector2.ZERO, e.hit_radius * 1.5, 0.0, TAU, 28, Color(1.0, 0.8, 0.25, 0.9), 3.0)
 		_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+# --- posed boss frames (art/bosses/<id>/, e.g. tools/paint_gate_warden.py) ---------
+static var _rig_meta: Dictionary = {}
+const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
+
+## The pose for what the boss is doing: winding up (by attack), striking, charging, staggered, walking or idle.
+## Phase two and on uses the "broken" set. Returns [pose, frame].
+static func boss_pose(b: Boss, counts: Dictionary) -> Array:
+	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t
+	var k := b.tele_k()
+	if b._stun > 0.0:
+		return ["hurt", 0]
+	if b.state == "tele":
+		if t == "slam":
+			return ["slam_wind", mini(int(k * 3.0), 2)]
+		if t == "charge":
+			return ["bash_wind", 0]
+		return ["cast_wind", 0 if k < 0.5 else 1]
+	if b.state == "charge":
+		return ["bash", 0]
+	if b._strike_t > 0.0:
+		var s := 1.0 - b._strike_t / 0.3
+		if t == "slam":
+			return ["slam_hit", mini(int(s * 3.0), 2)]
+		if t != "charge":
+			return ["cast", mini(int(s * 2.0), 1)]
+	if b.velocity.length() > 10.0:
+		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0)) % int(counts.get("walk", 6))]
+	return ["idle", int(b._age * 3.0) % int(counts.get("idle", 4))]
+
+static func _boss_rig(b: Boss) -> bool:
+	var dir := "res://art/bosses/%s/" % b.def_id
+	if not _rig_meta.has(dir):
+		var f := FileAccess.open(dir + "frames.json", FileAccess.READ)
+		_rig_meta[dir] = JSON.parse_string(f.get_as_text()) if f != null else null
+	var meta = _rig_meta[dir]
+	if meta == null:
+		return false
+	var pz := boss_pose(b, meta.frames as Dictionary)
+	var tex := WeaponArt._load("%s%s_%s_%d.png" % [dir, "broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
+	if tex == null:
+		return false
+	var anchor := Vector2((meta.anchor as Array)[0], (meta.anchor as Array)[1])
+	var s := BOSS_FIG_H / 770.0 * clampf(b._age / 0.3, 0.0, 1.0)   # the figure stands ~770 px tall in its canvas
+	var feet := b.hit_radius + 14.0
+	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))   # shadow
+	_ci.draw_circle(Vector2.ZERO, b.hit_radius * 1.9, Color(0, 0, 0, 0.5))
+	var col := Color(3, 3, 3) if b._flash > 0.0 else Color.WHITE
+	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(s * _L, s))
+	_ci.draw_texture(tex, -anchor, col)
+	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var h := BOSS_FIG_H
+	b.body_c = Vector2(0, feet - h * 0.5)
+	b.body_rx = maxf(h * 0.28, b.hit_radius)
+	b.body_ry = maxf(h * 0.46, b.hit_radius)
+	b._sprite_info = {"tex": tex, "w": tex.get_width() * s, "h": tex.get_height() * s, "feet": feet + (tex.get_height() - anchor.y) * s, "L": _L, "top_h": h + (tex.get_height() - anchor.y) * s}   # the death ghost redraws the whole canvas
 	return true
 
 # --- bosses (each a distinct silhouette) -------------------------------------------

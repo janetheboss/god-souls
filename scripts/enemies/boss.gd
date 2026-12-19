@@ -17,6 +17,7 @@ var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled whe
 var _wave_gap: int = 0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _next_dash: float = 1.2
+var last_t: String = ""   ## the pattern that fired last (drives the strike pose)
 
 ## Bosses are fast and relentless: attacks come at 0.6x the data cadence, wind-ups are short, and between attacks they dash around the arena.
 const CADENCE_K := 0.6
@@ -89,7 +90,7 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 				_pending = pats[_pat_i % pats.size()] as Dictionary
 				_pat_i += 1
 				state = "tele"
-				_wind_total = 0.55 if phase == 0 else 0.42
+				_wind_total = float(_pending.get("wind", 0.55 if phase == 0 else 0.42))
 				_wind = _wind_total
 				tele_dir = to.normalized()
 				_radial_off = randf() * TAU
@@ -99,7 +100,7 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 		"tele":
 			velocity = Vector2.ZERO
 			_wind -= delta
-			if (_pending.t as String) == "charge":
+			if (_pending.t as String) == "charge" or ((_pending.t as String) == "slam" and tele_k() < 0.6):   # aim follows, then commits
 				tele_dir = to.normalized()
 			if _wind <= 0.0:
 				_cast(p)
@@ -127,7 +128,23 @@ func _cast(p: Player) -> void:
 	cd = _cadence_of(ph)
 	_strike_t = 0.3
 	state = "move"
+	last_t = pat.t as String
 	match pat.t as String:
+		"slam":
+			var at := slam_point(pat)
+			AoeZone.spawn(par, at, pat.radius as float, 0.05, pat.dmg as float, def.color as Color)
+			var off2 := randf() * TAU
+			for i in (pat.n as int):
+				var d2 := Vector2.RIGHT.rotated(off2 + TAU * i / (pat.n as int))
+				Projectile.spawn(par, at + d2 * 20.0, d2 * (pat.speed as float), pat.ring_dmg as float, def.color as Color, true)
+			Fx.shake(self, 9.0, 0.3)
+			if int(pat.get("repeat", 1)) > 1:   # follow straight up with the next slam, a shorter wind-up
+				_pending = pat.duplicate()
+				_pending.repeat = int(pat.repeat) - 1
+				state = "tele"
+				_wind_total = 0.38
+				_wind = _wind_total
+				cd = 0.0
 		"radial":
 			var n: int = pat.n
 			var off := _radial_off
@@ -169,6 +186,10 @@ func _cast(p: Player) -> void:
 				var x := arena.position.x + arena.size.x * (float(i) + 0.5) / n
 				Projectile.spawn(par, Vector2(x, arena.position.y + 20.0), Vector2.DOWN * (pat.speed as float), pat.dmg as float, def.color as Color, true).radius = 12.0
 	Sfx.play("boss_attack")
+
+## Where a slam lands: `reach` ahead along the aim.
+func slam_point(pat: Dictionary) -> Vector2:
+	return global_position + tele_dir * float(pat.get("reach", 120.0))
 
 func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
