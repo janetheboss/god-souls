@@ -491,8 +491,8 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 
 const SPEAR_HELD := "res://art/hero/spear/held.png"   # tools/make_spear_held.py: painted at hero-sheet pixel size, tip right
 const SPEAR_GRIP_PX := Vector2(230.0, 26.0)            # front hand and shaft axis in held.png (make_spear_held.GRIP / AXIS)
-const SPEAR_RIG := "res://art/hero/spear_rig/"         # tools/rig_spear.py: full-body frames (12 per move) + hold.json
-const SPEAR_FRAMES := 12
+const SPEAR_RIG := "res://art/hero/spear_rig/"         # tools/rig_spear.py: full-body frames (24 per move) + hold.json
+const SPEAR_FRAMES := 24
 static var _rig_holds: Dictionary = {}
 
 ## A rig frame's [front hand, weapon angle (degrees, + = tip / muzzle down), rear hand] (hands in canvas px), from <rig>hold.json.
@@ -517,15 +517,15 @@ static func rig_key(combo: Array, dash: bool, special: bool, step: int, pp: floa
 
 ## Rig frame for the current spear action: the charge hold, or a move's frame at progress pp.
 static func spear_key(charging: bool, dash: bool, special: bool, step: int, pp: float) -> String:
-	return "hold_00" if charging else rig_key(["thrust1", "thrust2", "sweep"], dash, special, step, pp)
+	return "hold_00" if charging else rig_key(["thrust1", "thrust2", "thrust3", "sweep"], dash, special, step, pp)
 
 ## Melee weapons rigged on the hero (tools/rig_spear.py -> art/hero/<id>_rig/), each drawn in his hand from its painted
 ## sprite (tools/paint_weapons.py; grip = paint_weapons.ANCHORS). dual: a second one in the off hand.
 const MELEE_RIG := {
-	"sword": {"tex": "res://art/hero/sword/held.png", "grip": Vector2(30.0, 30.0), "combo": ["cut1", "cut2", "cut3"], "dual": false},
-	"hammer": {"tex": "res://art/hero/hammer/held.png", "grip": Vector2(104.0, 54.0), "combo": ["slam"], "dual": false},
-	"daggers": {"tex": "res://art/hero/daggers/held.png", "grip": Vector2(18.0, 17.0), "combo": ["stab1", "stab2", "stab3", "stab4"], "dual": true},
-	"claws": {"tex": "res://art/hero/claws/held.png", "grip": Vector2(28.0, 22.0), "combo": ["rake1", "rake2", "rake3"], "dual": true},
+	"sword": {"tex": "res://art/hero/sword/held.png", "grip": Vector2(30.0, 30.0), "combo": ["cut1", "cut2", "cut3", "cut4", "cut5"], "dual": false},
+	"hammer": {"tex": "res://art/hero/hammer/held.png", "grip": Vector2(104.0, 54.0), "combo": ["slam", "swing", "quake"], "dual": false},
+	"daggers": {"tex": "res://art/hero/daggers/held.png", "grip": Vector2(18.0, 17.0), "combo": ["stab1", "stab2", "stab3", "stab4", "stab5", "stab6"], "dual": true},
+	"claws": {"tex": "res://art/hero/claws/held.png", "grip": Vector2(28.0, 22.0), "combo": ["rake1", "rake2", "rake3", "rake4", "rake5"], "dual": true},
 }
 
 ## Where weapon `id`'s tip is (facing space, world px) in rig frame key, frame size sz; rear = the off hand's.
@@ -559,16 +559,18 @@ func _draw_melee_rig(id: String, mod: Color) -> bool:
 	_draw_tex(body, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.0, SHEET_H)
 	draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[1] as float), rig_point(hold[0] as Array, sz)))
 	draw_texture_rect(tex, Rect2(-grip * k, tex.get_size() * k), false, mod)
-	# smear: each blade's path over the last three frames of the strike (not the recovery), fading with age
+	# smear: each blade's path over the last quarter of a frame set of the strike (not the recovery), fading with age
 	var fi := mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)
 	var move := key.substr(0, key.length() - 3)
 	var tc: Color = weapons._combo_color() if id == "claws" else Color(0.6, 0.02, 0.08).lerp(weapons.tier_color(), 0.25)   # deep: the room's warm light lifts it
-	var strike_end := 0.6 if weapons.anim_special else float(weapons.def.windup) / maxf(weapons.anim_dur, 0.01) + 0.25   # contact + follow-through
+	var contact := float(weapons.def.windup) / maxf(weapons.anim_dur, 0.01)
+	var strike_start := 0.0 if weapons.anim_special else contact * 0.55   # not the backswing
+	var strike_end := 0.6 if weapons.anim_special else contact + 0.25   # contact + follow-through
 	draw_set_transform_matrix(base)
 	for rear in ([false, true] if spec.dual else [false]):
 		var pts: Array[Vector2] = []
 		var mids: Array[Vector2] = []
-		var j0 := maxi(fi - 3, 0)
+		var j0 := maxi(fi - SPEAR_FRAMES / 4, 0)
 		for j in range(j0, fi + 1):
 			var kj := "%s_%02d" % [move, j]
 			var h := rig_hold(rig, kj)
@@ -576,10 +578,14 @@ func _draw_melee_rig(id: String, mod: Color) -> bool:
 			pts.append(melee_tip(id, kj, sz, rear))
 			mids.append(hand.lerp(pts[-1], 0.55))
 		for j in range(1, pts.size()):
-			if pts[j].distance_to(pts[j - 1]) < 7.0 or (float(j0 + j) + 0.5) / SPEAR_FRAMES > strike_end:   # slow, or recovering: no smear
+			var tj := (float(j0 + j) + 0.5) / SPEAR_FRAMES
+			if pts[j].distance_to(pts[j - 1]) < 84.0 / SPEAR_FRAMES or tj > strike_end or tj - 1.0 / SPEAR_FRAMES < strike_start:   # slow, winding up or recovering: no smear
 				continue
 			var a := float(j) / float(pts.size() - 1)
-			draw_colored_polygon(PackedVector2Array([mids[j - 1], pts[j - 1], pts[j], mids[j]]), Color(tc.r, tc.g, tc.b, 0.7 * a))
+			var col := Color(tc.r, tc.g, tc.b, 0.7 * a)
+			for tri in [[mids[j - 1], pts[j - 1], pts[j]], [mids[j - 1], pts[j], mids[j]]]:   # two triangles: a quad can fold over itself
+				if absf((tri[1] - tri[0]).cross(tri[2] - tri[0])) > 1.0:
+					draw_colored_polygon(PackedVector2Array(tri), col)
 			draw_line(pts[j - 1], pts[j], Color(1.0, 0.95, 0.9, 0.7 * a), 1.5)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
@@ -647,7 +653,7 @@ func _form_look(tint: bool) -> void:
 	_form_mat.set_shader_parameter("steel_mix", float(look[2]))
 	_form_mat.set_shader_parameter("gain", float(look[3]))
 
-const BOW_RIG := "res://art/hero/bow_rig/"         # tools/rig_spear.py: draw_00..05 by charge, shoot / special 12 each
+const BOW_RIG := "res://art/hero/bow_rig/"         # tools/rig_spear.py: draw_00..05 by charge, shoot / special 24 each
 const BOW_TEX := "res://art/hero/bow/held.png"   # the hero's bow, string left off (tools/paint_weapons.py)
 const BOW_TEX_GRIP := Vector2(34.0, 60.0)        # its grip, and the string ends at the tips (paint_weapons.ANCHORS["bow"])
 const BOW_TEX_TOP := Vector2(12.0, 6.0)
@@ -720,7 +726,7 @@ func _draw_bow(mod: Color) -> bool:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
-const GUN_RIG := "res://art/hero/gun_rig/"         # tools/rig_spear.py: shot / special, 12 frames each
+const GUN_RIG := "res://art/hero/gun_rig/"         # tools/rig_spear.py: shot / special, 24 frames each
 const GUN_TEX := "res://art/hero/gun/held.png"   # tools/make_gun_held.py, in the hero's palette
 const GUN_GRIP_PX := Vector2(74.0, 14.0)         # front hand on the foregrip, on the barrel line (make_gun_held.FORE / AXIS)
 const GUN_MUZZLE_PX := Vector2(123.0, 14.0)

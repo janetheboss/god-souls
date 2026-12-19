@@ -92,7 +92,7 @@ func press_primary(dir: Vector2) -> bool:
 		"slam":
 			_later(def.windup, func() -> void:
 				var at := player.global_position + d * _reach(def.offset)
-				_impact(at, _reach(def.range), _circle(at, _reach(def.range), _dmg() * mult, 120.0), false))
+				_impact(at, _reach(def.range), _circle(at, _reach(def.range), _dmg() * mult * cm, 120.0), false))
 		"projectile":
 			if def.has("mag"):
 				if ammo <= 0:

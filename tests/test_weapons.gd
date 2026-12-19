@@ -138,7 +138,7 @@ func _init() -> void:
 	p.weapons.press_primary(Vector2.RIGHT)
 	for i in 10: await physics_frame
 	check(dummy.total_damage - d0 > normal * 1.5, "dagger dash attack hits harder")
-	# --- spear: mid range thrusts, the third hit sweeps wide
+	# --- spear: mid range thrusts, the fourth hit sweeps wide
 	p.equip("spear")
 	p.dash_since = 99.0
 	var dc := WeaponController.center_of(dummy)
@@ -153,7 +153,10 @@ func _init() -> void:
 	check(dummy.total_damage == d0, "spear thrust misses a target to the side")
 	p.weapons.press_primary(Vector2.RIGHT)
 	for i in 30: await physics_frame
-	check(dummy.total_damage > d0, "spear third hit sweeps and catches a target to the side")
+	check(dummy.total_damage == d0, "the third spear hit is still a thrust and misses to the side")
+	p.weapons.press_primary(Vector2.RIGHT)
+	for i in 30: await physics_frame
+	check(dummy.total_damage > d0, "spear fourth hit sweeps and catches a target to the side")
 	for i in 60: await physics_frame
 	# --- gun ammo / reload
 	p.equip("gun")
@@ -290,17 +293,17 @@ func _init() -> void:
 	check(not b0.is_empty() and (b5[2][0] as float) < (b0[2][0] as float) - 10.0, "bow: the draw hand pulls the string back as the charge builds")
 	var g0: Array = Player.rig_hold(Player.GUN_RIG, "shot_00")
 	var gs: Array = Player.rig_hold(Player.GUN_RIG, "special_00")
-	check(not g0.is_empty() and (gs[1] as float) < (g0[1] as float) and (g0[1] as float) < 0.0 and absf(Player.rig_hold(Player.GUN_RIG, "shot_11")[1] as float) < 1.0, "gun: a shot kicks the muzzle up, the burst harder, and both settle level")
-	check(WeaponArt._load(Player.BOW_RIG + "shoot_00.png") != null and WeaponArt._load(Player.GUN_RIG + "special_11.png") != null and WeaponArt._load(Player.GUN_TEX) != null, "bow and gun rig frames and the painted gun load")
+	check(not g0.is_empty() and (gs[1] as float) < (g0[1] as float) and (g0[1] as float) < 0.0 and absf(Player.rig_hold(Player.GUN_RIG, "shot_%02d" % (Player.SPEAR_FRAMES - 1))[1] as float) < 1.0, "gun: a shot kicks the muzzle up, the burst harder, and both settle level")
+	check(WeaponArt._load(Player.BOW_RIG + "shoot_00.png") != null and WeaponArt._load(Player.GUN_RIG + "special_%02d.png" % (Player.SPEAR_FRAMES - 1)) != null and WeaponArt._load(Player.GUN_TEX) != null, "bow and gun rig frames and the painted gun load")
 	var rsz := WeaponArt._load(Player.SPEAR_RIG + "thrust1_00.png").get_size()
 	var peak := 0.0
 	for fi in Player.SPEAR_FRAMES:
 		peak = maxf(peak, Player.spear_tip("thrust1_%02d" % fi, rsz).x)
 	check(absf(peak - (WeaponsData.WEAPONS.spear.range as float)) < 15.0, "spear tip reaches the spear's range at full thrust (%.0f)" % peak)
 	check(Player.spear_tip(Player.spear_key(false, false, false, 0, 0.21), rsz).x > peak - 25.0, "the thrust is near full extension when the hit lands")
-	check(Player.spear_key(false, false, false, 2, 0.5).begins_with("sweep") and Player.spear_key(true, false, false, 0, 0.0) == "hold_00" and Player.spear_key(false, true, false, 0, 0.99) == "dash_11", "spear frames: combo step, charge hold and dash pick their moves")
+	check(Player.spear_key(false, false, false, 3, 0.5).begins_with("sweep") and Player.spear_key(true, false, false, 0, 0.0) == "hold_00" and Player.spear_key(false, true, false, 0, 0.99) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "spear frames: combo step, charge hold and dash pick their moves")
 	var r0: Array = Player.spear_hold("thrust1_00")[0]
-	var r1: Array = Player.spear_hold("sweep_11")[0]
+	var r1: Array = Player.spear_hold("sweep_%02d" % (Player.SPEAR_FRAMES - 1))[0]
 	check(Vector2(r0[0], r0[1]).distance_to(Vector2(r1[0], r1[1])) < 12.0, "spear combo returns to the ready pose it started from (one motion)")
 	for id in Player.MELEE_RIG:   # sword, hammer, daggers, claws: their own rigged moves, each weapon's reach matching where it hits
 		var spec: Dictionary = Player.MELEE_RIG[id]
@@ -314,7 +317,10 @@ func _init() -> void:
 				if spec.dual:
 					far = maxf(far, Player.melee_tip(id, "%s_%02d" % [mv, fi], msz, true).x)
 			check(far > hits * 0.8 and far < hits * 1.25, "%s %s: the weapon reaches its hit range (%.0f of %.0f)" % [id, mv, far, hits])
-	check(Player.rig_key(["cut1", "cut2", "cut3"], false, false, 4, 0.2) == "cut2_02" and Player.rig_key(["slam"], true, false, 0, 1.0) == "dash_11", "melee frames: combo step and dash pick their moves")
+	check(Player.rig_key(["cut1", "cut2", "cut3"], false, false, 4, 0.2) == "cut2_%02d" % int(0.2 * Player.SPEAR_FRAMES) and Player.rig_key(["slam"], true, false, 0, 1.0) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "melee frames: combo step and dash pick their moves")
+	for id in Player.MELEE_RIG:   # every combo step has its own move, and every move a damage step
+		check((Player.MELEE_RIG[id].combo as Array).size() == (WeaponsData.get_def(id).combo as Array).size(), "%s: one rigged move per combo step" % id)
+	check((WeaponsData.get_def("spear").combo as Array).size() == 4 and Player.spear_key(false, false, false, 2, 0.5).begins_with("thrust3"), "spear: three thrusts, then the sweep")
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)
