@@ -183,7 +183,9 @@ if __name__ == "__main__":
             extend_reach.run()
             import make_bow_aim
             make_bow_aim.run()
-            import make_bow_held   # painted bow and long spear the game draws in the hand, from the picker art
+            import make_bow_held   # bow and spear the game draws in the hand, in the hero's palette
             make_bow_held.run()
             import make_spear_held
             make_spear_held.run()
+            import rig_spear       # full-body spear moves, rigged from the rebuilt walk frames
+            rig_spear.build()

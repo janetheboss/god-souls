@@ -1,0 +1,263 @@
+"""Full-body spear animation for the current hero, puppet-rigged from his own side-view walk frame (art/hero/sheet/walk_03.png).
+
+The frame is cut into head, near arm (upper + forearm), legs (thigh + shin), cape and torso; the torso is under-painted where
+the arm and thighs lay over it, so moving them never opens holes. Both hands are solved onto the spear shaft (two-bone IK;
+the far arm is a darkened copy of the near one, drawn behind the body). Each move is a few keyposes eased into 12 frames,
+and every move starts and ends on the same ready pose, so the combo reads as one motion.
+
+Writes art/hero/spear_rig/<move>_00..11.png (canvas = walk frame padded PAD_X each side and PAD_T on top, feet on the same
+bottom row, so it draws exactly like the walk sheet at SHEET_H) and hold.json: per frame the front hand (canvas px) and the
+spear angle (degrees, + = tip down); player.gd draws the spear from it.
+Run: python tools/rig_spear.py [--debug]
+"""
+import json
+import math
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "art", "hero", "sheet", "walk_03.png")
+OUT = os.path.join(ROOT, "art", "hero", "spear_rig")
+PAD_X, PAD_T = 90, 40
+N = 12                     # frames per move
+
+# joints in walk_03 pixels
+HEAD_C = (178, 50); NECK = (172, 76)
+ARM_SRC = os.path.join(ROOT, "art", "hero", "sheet", "walk_08.png")   # its arm swings clear of the body: the arm pieces come from it
+SH = (156, 100); EL = (175, 121); HAND = (194, 131)          # near arm joints, in walk_08 pixels
+SH_BODY = (176, 99)                                           # where the near shoulder sits on walk_03
+SH_REAR = (163, 101)                                          # far shoulder, on walk_03
+HIP = (152, 186)
+HIP_B = (142, 188); KNEE_B = (102, 213); ANK_B = (74, 243)    # back leg
+HIP_F = (163, 190); KNEE_F = (176, 222); ANK_F = (175, 252)   # front leg
+GRIP_GAP = 44.0            # rear hand sits this far back along the shaft from the front hand
+
+
+def seg_dist(px, py, a, b):
+    ax, ay = a; bx, by = b
+    dx, dy = bx - ax, by - ay
+    t = np.clip(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy + 1e-9), 0, 1)
+    return np.hypot(px - (ax + t * dx), py - (ay + t * dy))
+
+
+def load_parts():
+    im = np.array(Image.open(SRC).convert("RGBA"))
+    H, W = im.shape[:2]
+    al = im[..., 3] > 100
+    yy, xx = np.mgrid[0:H, 0:W].astype(float)
+    r, g, b = (im[..., i].astype(int) for i in range(3))
+    red = (r > g + 40) & (r > b + 40)
+    parts, taken = {}, np.zeros_like(al)
+
+    def take(name, m):
+        m = m & al & ~taken
+        parts[name] = m
+        taken[:] |= m
+
+    take("armgone", (xx > 178) & (yy > 92) & (yy < 172) & ~red)     # walk_03's own hanging arm: dropped, the posed arm replaces it
+    take("head", (np.hypot(xx - HEAD_C[0], yy - HEAD_C[1]) < 25) & (yy < NECK[1]) & ~red)
+    take("shin_F", ((seg_dist(xx, yy, KNEE_F, ANK_F) < 12) & (yy > KNEE_F[1]) | (xx > 160) & (yy > 244)) & ~red)
+    take("shin_B", ((seg_dist(xx, yy, KNEE_B, ANK_B) < 12) & (yy > KNEE_B[1] - 2) | (xx < 100) & (yy > 230)) & ~red)
+    take("thigh_F", (seg_dist(xx, yy, HIP_F, KNEE_F) < 14) & (yy > HIP_F[1] - 4) & ~red)
+    take("thigh_B", (seg_dist(xx, yy, HIP_B, KNEE_B) < 14) & (yy > HIP_B[1] - 4) & ~red)
+    lab, n = ndi.label(red & (xx < 150) & (yy > 84))
+    take("cape", np.isin(lab, [i for i in range(1, n + 1) if (lab == i).sum() > 150]))
+    take("torso", al)
+    # under-paint: torso pixels hidden by the arm / upper thighs get the colour of the nearest torso pixel
+    body = ndi.binary_closing(parts["torso"] | parts["cape"], structure=np.ones((15, 15)))
+    hole = (parts["armgone"] | parts["thigh_F"] | parts["thigh_B"]) & body & (yy < HIP[1] + 12)
+    src = parts["torso"] & ~hole
+    _, (iy, ix) = ndi.distance_transform_edt(~src, return_indices=True)
+    under = im.copy()
+    under[hole] = im[iy[hole], ix[hole]]
+    under[hole, :3] = (under[hole, :3] * 0.8).astype(np.uint8)        # a touch darker: it is in shadow behind the limb
+    parts["torso"] = parts["torso"] | hole
+    # the arm, from walk_08
+    arm = np.array(Image.open(ARM_SRC).convert("RGBA"))
+    aal = arm[..., 3] > 100
+    ah, aw = arm.shape[:2]
+    ay, ax = np.mgrid[0:ah, 0:aw].astype(float)
+    parts["fore"] = aal & ((seg_dist(ax, ay, EL, HAND) < 9.5) | (np.hypot(ax - HAND[0], ay - HAND[1]) < 8)) & (ax > EL[0] - 6)
+    parts["upper"] = aal & (seg_dist(ax, ay, SH, EL) < 10.5) & ~parts["fore"]
+    return im, under, parts, arm
+
+
+# ---------- 2D affine helpers (3x3, source space) ----------
+def T(x, y): return np.array([[1, 0, x], [0, 1, y], [0, 0, 1.0]])
+def R(a): c, s = math.cos(a), math.sin(a); return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1.0]])
+def Rot(a, p): return T(*p) @ R(a) @ T(-p[0], -p[1])
+def Shear(k, y0): return T(0, y0) @ np.array([[1, k, 0], [0, 1, 0], [0, 0, 1.0]]) @ T(0, -y0)
+def apply(M, p): v = M @ np.array([p[0], p[1], 1.0]); return np.array([v[0], v[1]])
+def ang(v): return math.atan2(v[1], v[0])
+
+
+def blit(cv, im, mask, M, tint=1.0):
+    piece = im.copy()
+    piece[~mask] = 0
+    if tint != 1.0:
+        piece[..., :3] = (piece[..., :3] * tint).astype(np.uint8)
+    full = T(PAD_X, PAD_T) @ M
+    inv = np.linalg.inv(full)
+    h, w = cv.shape[:2]
+    img = Image.fromarray(piece).transform((w, h), Image.AFFINE, tuple(inv[:2].ravel()), Image.NEAREST)
+    a = np.array(img)
+    m = a[..., 3] > 100
+    cv[m] = a[m]
+
+
+def ik(s, target, a, b):
+    """Two-bone IK: elbow position for shoulder s reaching target, elbow bent downward."""
+    d = target - s
+    L = min(max(np.hypot(*d), abs(a - b) + 1e-3), a + b - 1e-3)
+    base = ang(d)
+    al = math.acos((a * a + L * L - b * b) / (2 * a * L))
+    cands = [s + a * np.array([math.cos(base + k * al), math.sin(base + k * al)]) for k in (1, -1)]
+    return max(cands, key=lambda e: e[1])
+
+
+def arm_mats(S, P):
+    S = np.asarray(S, float)
+    """Forward matrices for upper arm and forearm, the shoulder moved to S and the hand reaching P."""
+    a = np.hypot(EL[0] - SH[0], EL[1] - SH[1])
+    b = np.hypot(HAND[0] - EL[0], HAND[1] - EL[1])
+    E = ik(S, P, a, b)
+    Hn = E + (P - E) / max(np.hypot(*(P - E)), 1e-6) * b
+    mu = T(*S) @ R(ang(E - S) - ang(np.subtract(EL, SH))) @ T(-SH[0], -SH[1])
+    mf = T(*E) @ R(ang(Hn - E) - ang(np.subtract(HAND, EL))) @ T(-EL[0], -EL[1])
+    return mu, mf, Hn
+
+
+def pose(im, under, parts, arm, p):
+    """p: lean, sx, bob, thigh_B/F, flex_B/F, head, cape (shear %), hand (x, y source px), ang (deg, + = tip down)."""
+    d = math.radians
+    cv = np.zeros((im.shape[0] + PAD_T, im.shape[1] + 2 * PAD_X, 4), np.uint8)
+    move = T(p["sx"], p["bob"])
+    U = move @ Rot(d(p["lean"]), HIP)
+    hand = np.array(p["hand"], float)
+    sdir = np.array([math.cos(d(p["ang"])), math.sin(d(p["ang"]))])
+    rear = hand - sdir * GRIP_GAP
+    # far arm behind everything (darker copy of the near arm, on the far shoulder)
+    mu, mf, _ = arm_mats(apply(U, SH_REAR), rear)
+    blit(cv, arm, parts["upper"], mu, 0.55)
+    blit(cv, arm, parts["fore"], mf, 0.55)
+    for leg, hip, knee in (("B", HIP_B, KNEE_B), ("F", HIP_F, KNEE_F)):
+        th = move @ Rot(d(-p.get("thigh_" + leg, 0)), hip)
+        sh = th @ Rot(d(p.get("flex_" + leg, 0)), knee)
+        blit(cv, im, parts["shin_" + leg], sh)
+        blit(cv, im, parts["thigh_" + leg], th)
+    blit(cv, im, parts["cape"], U @ Shear(p["cape"] / 100.0, 90))
+    blit(cv, under, parts["torso"] & ~parts["armgone"], U)
+    blit(cv, im, parts["head"], U @ Rot(d(p["head"]), NECK))
+    mu, mf, hn = arm_mats(apply(U, SH_BODY), hand)
+    blit(cv, arm, parts["upper"], mu)
+    blit(cv, arm, parts["fore"], mf)
+    lab, n = ndi.label(cv[..., 3] > 0, structure=np.ones((3, 3)))
+    if n:
+        sizes = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
+        cv[~np.isin(lab, [i + 1 for i, c in enumerate(sizes) if c >= 30])] = 0
+    return Image.fromarray(cv), [round(float(hn[0] + PAD_X), 1), round(float(hn[1] + PAD_T), 1)]
+
+
+READY = {"lean": 0, "sx": 0, "bob": 0, "thigh_B": 0, "flex_B": 0, "thigh_F": 0, "flex_F": 0, "head": 0, "cape": 0, "hand": (206, 150), "ang": -6}
+
+
+def k(**kw):
+    p = dict(READY)
+    p.update(kw)
+    return p
+
+
+# move: [(time 0..1, pose)], first and last are READY. The hit lands at windup / anim_dur = 0.08 / 0.38 = 0.21.
+MOVES = {
+    "thrust1": [(0.0, READY),
+                (0.10, k(lean=-7, sx=-6, bob=2, thigh_F=-6, flex_B=8, hand=(176, 142), ang=-4, cape=5, head=-2)),
+                (0.21, k(lean=12, sx=10, bob=3, thigh_F=10, flex_F=6, thigh_B=-6, hand=(252, 130), ang=-1, cape=-10, head=4)),
+                (0.42, k(lean=15, sx=13, bob=4, thigh_F=12, flex_F=8, thigh_B=-8, hand=(258, 132), ang=0, cape=-15, head=5)),
+                (1.0, READY)],
+    "thrust2": [(0.0, READY),
+                (0.10, k(lean=-5, sx=-5, bob=4, flex_B=12, flex_F=6, hand=(180, 162), ang=2, cape=6, head=-1)),
+                (0.21, k(lean=14, sx=12, bob=6, thigh_F=12, flex_F=12, thigh_B=-8, hand=(254, 152), ang=3, cape=-12, head=5)),
+                (0.42, k(lean=17, sx=14, bob=7, thigh_F=14, flex_F=14, thigh_B=-10, hand=(259, 154), ang=3, cape=-16, head=6)),
+                (1.0, READY)],
+    "sweep":   [(0.0, READY),
+                (0.13, k(lean=-10, sx=-4, bob=1, thigh_F=-4, hand=(186, 88), ang=-68, cape=6, head=-4)),
+                (0.21, k(lean=2, sx=2, bob=3, hand=(222, 112), ang=-10, cape=-4, head=1)),
+                (0.32, k(lean=14, sx=9, bob=7, thigh_F=10, flex_F=16, flex_B=10, hand=(238, 152), ang=22, cape=-14, head=5)),
+                (0.52, k(lean=17, sx=11, bob=8, thigh_F=11, flex_F=18, flex_B=12, hand=(232, 162), ang=32, cape=-17, head=6)),
+                (1.0, READY)],
+    "dash":    [(0.0, k(lean=10, sx=4, bob=3, flex_F=8, hand=(196, 146), ang=-3, cape=-8)),
+                (0.21, k(lean=22, sx=18, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, hand=(262, 138), ang=0, cape=-20, head=6)),
+                (0.45, k(lean=22, sx=19, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, hand=(265, 139), ang=0, cape=-22, head=6)),
+                (1.0, READY)],
+    "hold":    [(0.0, k(lean=-9, sx=-8, bob=4, thigh_F=-6, flex_B=14, hand=(172, 140), ang=-3, cape=7, head=-3)),
+                (1.0, k(lean=-9, sx=-8, bob=4, thigh_F=-6, flex_B=14, hand=(172, 140), ang=-3, cape=7, head=-3))],
+    "special": [(0.0, k(lean=-9, sx=-8, bob=4, thigh_F=-6, flex_B=14, hand=(172, 140), ang=-3, cape=7, head=-3)),
+                (0.10, k(lean=24, sx=20, bob=6, thigh_F=18, flex_F=10, thigh_B=-14, hand=(266, 136), ang=-1, cape=-22, head=6)),
+                (0.45, k(lean=24, sx=21, bob=6, thigh_F=18, flex_F=10, thigh_B=-14, hand=(268, 137), ang=-1, cape=-24, head=6)),
+                (1.0, READY)],
+}
+CAPE_LAG = 0.08            # the cape follows the body this much later
+
+
+def ease(t):
+    return t * t * (3 - 2 * t)
+
+
+def sample(keys, t):
+    t = min(max(t, 0.0), 1.0)
+    for (t0, a), (t1, b) in zip(keys, keys[1:]):
+        if t <= t1:
+            u = ease((t - t0) / max(t1 - t0, 1e-6))
+            out = {}
+            for key in a:
+                va, vb = a[key], b[key]
+                out[key] = tuple(x + (y - x) * u for x, y in zip(va, vb)) if isinstance(va, tuple) else va + (vb - va) * u
+            return out
+    return dict(keys[-1][1])
+
+
+def frames(name):
+    keys = MOVES[name]
+    n = 1 if name == "hold" else N
+    for i in range(n):
+        t = (i + 0.5) / n          # frame i is on screen for progress [i/n, (i+1)/n): sample its middle, so frame 2 shows the hit (0.21)
+        p = sample(keys, t)
+        p["cape"] = sample(keys, t - CAPE_LAG)["cape"]
+        yield i, p
+
+
+def build(debug=False):
+    im, under, parts, arm = load_parts()
+    os.makedirs(OUT, exist_ok=True)
+    if debug:
+        cols = {"fore": (255, 80, 255), "upper": (255, 255, 80), "head": (80, 160, 255), "shin_F": (255, 80, 80), "shin_B": (80, 255, 80),
+                "thigh_F": (255, 160, 80), "thigh_B": (160, 255, 80), "cape": (200, 40, 40), "torso": (90, 90, 110)}
+        dbg = np.zeros(im.shape, np.uint8)
+        for key, m in parts.items():
+            if key in cols:
+                dbg[m] = (*cols[key], 255)
+        Image.fromarray(dbg).resize((im.shape[1] * 3, im.shape[0] * 3), Image.NEAREST).save(os.path.join(OUT, "_parts.png"))
+    hold = {}
+    for name in MOVES:
+        for i, p in frames(name):
+            img, hand = pose(im, under, parts, arm, p)
+            key = f"{name}_{i:02d}"
+            img.save(os.path.join(OUT, key + ".png"))
+            hold[key] = [hand, round(float(p["ang"]), 1)]
+    json.dump(hold, open(os.path.join(OUT, "hold.json"), "w"), indent=0)
+    return hold
+
+
+if __name__ == "__main__":
+    hold = build("--debug" in sys.argv)
+    # self-check: every move starts and ends ready (one motion), and the thrust reaches its farthest at the hit
+    t1 = [hold[f"thrust1_{i:02d}"][0][0] for i in range(N)]
+    for m in ("thrust1", "thrust2", "sweep"):   # the combo moves leave and return to the one ready pose (frames sample mid-interval: a few px)
+        for key in (f"{m}_00", f"{m}_{N - 1:02d}"):
+            assert np.hypot(*np.subtract(hold[key][0], hold["thrust1_00"][0])) < 12, (key, hold[key][0])
+    assert max(range(N), key=lambda i: t1[i]) in (2, 3, 4, 5), t1
+    print("ok", len(hold), "frames")

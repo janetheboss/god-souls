@@ -291,12 +291,16 @@ func _init() -> void:
 	check(Player.bow_pose(head, bsz, 0.0, 0.0, 0.0, 1.0).is_equal_approx(head), "bow body pose: neutral leaves the frame untouched")
 	check(Player.bow_pose(foot, bsz, -0.2, 0.0, 0.0, 1.0).is_equal_approx(foot) and Player.bow_pose(head, bsz, -0.2, 0.0, 0.0, 1.0).x < head.x - 5.0, "bow body pose: drawing leans the head back, feet stay planted")
 	check(Player.bow_pose(head, bsz, 0.0, 0.1, 0.0, 1.0).y > head.y + 5.0, "bow body pose: crouch lowers the torso")
-	var held := WeaponArt._load(Player.SPEAR_HELD)
-	var shold: Array = Player.SPEAR_HOLD["pierce_00"]
-	var sbody := WeaponArt.attack_frame("spear", "pierce", 0)
-	var stip := ((shold[0] as Vector2).x - sbody.get_width() * 0.5) * Player.HERO_H / 93.0 + held.get_width() * Player.SPEAR_SCALE * (1.0 - Player.SPEAR_GRIP) + Player.spear_slide(0.32)
-	check(held != null and absf(stip - (WeaponsData.WEAPONS.spear.range as float)) < 15.0, "held spear tip reaches the spear's range at the thrust peak (%.0f)" % stip)
-	check(Player.spear_slide(0.1) < 0.0 and absf(Player.spear_slide(1.0)) < 0.01 and Player.spear_sweep_angle(0.2) < -40.0 and Player.spear_sweep_angle(0.6) > 15.0, "spear draws back then drives out; the sweep cuts from high to low")
+	var rsz := WeaponArt._load(Player.SPEAR_RIG + "thrust1_00.png").get_size()
+	var peak := 0.0
+	for fi in Player.SPEAR_FRAMES:
+		peak = maxf(peak, Player.spear_tip("thrust1_%02d" % fi, rsz).x)
+	check(absf(peak - (WeaponsData.WEAPONS.spear.range as float)) < 15.0, "spear tip reaches the spear's range at full thrust (%.0f)" % peak)
+	check(Player.spear_tip(Player.spear_key(false, false, false, 0, 0.21), rsz).x > peak - 25.0, "the thrust is near full extension when the hit lands")
+	check(Player.spear_key(false, false, false, 2, 0.5).begins_with("sweep") and Player.spear_key(true, false, false, 0, 0.0) == "hold_00" and Player.spear_key(false, true, false, 0, 0.99) == "dash_11", "spear frames: combo step, charge hold and dash pick their moves")
+	var r0: Array = Player.spear_hold("thrust1_00")[0]
+	var r1: Array = Player.spear_hold("sweep_11")[0]
+	check(Vector2(r0[0], r0[1]).distance_to(Vector2(r1[0], r1[1])) < 12.0, "spear combo returns to the ready pose it started from (one motion)")
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)

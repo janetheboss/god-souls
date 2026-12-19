@@ -393,7 +393,7 @@ func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
 ## Per weapon: figure height in its supplied-sheet frames (px, -> on-screen hero height), combo steps, dash-attack and special as [attack name, frames].
 const ATTACKS := {
 	"sword": {"ref": 135.0, "steps": [["light", [0, 2, 3, 4, 5, 6]], ["upward", [0, 1, 2, 3, 4]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3, 4]], "special": ["spin", [0, 1, 2, 3, 4, 5]]},
-	"spear": {"ref": 93.0, "steps": [["pierce", [0]], ["pierce", [1]], ["heavy", [0, 1, 1, 1]]], "dash": ["pierce", [1]], "special": ["ranged", [0, 1, 2]]},   # the held spear (_draw_held_spear) carries the motion
+	"spear": {"ref": 93.0, "steps": [["pierce", [0]], ["pierce", [1]], ["heavy", [0, 1, 1, 1]]], "dash": ["pierce", [1]], "special": ["ranged", [0, 1, 2]]},   # fallback only: _draw_spear_rig draws the spear
 	"bow": {"ref": 120.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1]], "special": ["heavy", [0, 1, 2, 3, 4]]},
 	"gun": {"ref": 115.0, "steps": [["light", [0, 1, 2, 3, 4, 5]]], "dash": ["multi", [0, 1, 2]], "special": ["heavy", [1, 0]]},
 	"daggers": {"ref": 112.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["blades", [0, 1, 2, 3]]},
@@ -487,84 +487,84 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 	_form_look(def.get("tint", true))
 	var surge := 7.0 * sin(clampf(pp * 1.6, 0.0, 1.0) * PI) * _look_x
 	_draw_tex(tex, 1.0, mod, Vector2(surge, 0.0), stretch, 0.0, def.ref as float)
-	if id == "spear":
-		_draw_held_spear("%s_%02d" % [pick[0], frames[fi]], tex, pp, Vector2(surge, 0.0), mod)
 	return true
 
-const SPEAR_HELD := "res://art/hero/spear/held.png"   # tools/make_spear_held.py: tip right, axis on the middle row
-const SPEAR_SCALE := 0.45     # held.png (380 px) is drawn 171 world px long
-const SPEAR_GRIP := 0.22      # hand position along the spear, from the butt
-## Hand (frame px) and spear angle (degrees, + = tip down) in each spear body frame.
-const SPEAR_HOLD := {"pierce_00": [Vector2(118, 33), 3.0], "pierce_01": [Vector2(122, 48), 4.0], "heavy_00": [Vector2(112, 57), -23.0],
-	"heavy_01": [Vector2(100, 40), 0.0], "lunge_00": [Vector2(150, 28), 0.0], "ranged_00": [Vector2(78, 60), 4.0], "ranged_01": [Vector2(85, 47), 0.0], "ranged_02": [Vector2(80, 46), 0.0]}
+const SPEAR_HELD := "res://art/hero/spear/held.png"   # tools/make_spear_held.py: painted at hero-sheet pixel size, tip right
+const SPEAR_GRIP_PX := Vector2(230.0, 26.0)            # front hand and shaft axis in held.png (make_spear_held.GRIP / AXIS)
+const SPEAR_RIG := "res://art/hero/spear_rig/"         # tools/rig_spear.py: full-body frames (12 per move) + hold.json
+const SPEAR_FRAMES := 12
+static var _spear_hold: Dictionary = {}
 
-## Spear slide along its shaft at progress pp of a thrust: draw back, drive out past the hand to the reach, ease home.
-static func spear_slide(pp: float) -> float:
-	if pp < 0.18:
-		return lerpf(0.0, -24.0, pp / 0.18)
-	if pp < 0.32:
-		return lerpf(-24.0, 6.0, (pp - 0.18) / 0.14)
-	return lerpf(6.0, 0.0, (pp - 0.32) / 0.68)
+## Front hand (canvas px) and spear angle (degrees, + = tip down) for a rig frame such as "thrust1_02".
+static func spear_hold(key: String) -> Array:
+	if _spear_hold.is_empty():
+		var f := FileAccess.open(SPEAR_RIG + "hold.json", FileAccess.READ)
+		if f != null:
+			_spear_hold = JSON.parse_string(f.get_as_text())
+	return _spear_hold.get(key, []) as Array
 
-## Holding the spear special: the special's opening pose, spear drawn back by the charge with light on the blade.
-func _draw_spear_charge(mod: Color) -> bool:
-	var tex := WeaponArt.attack_frame("spear", "ranged", 0)
-	if tex == null:
-		return false
-	var ch := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
-	var at := Vector2(-4.0 * ch * _look_x, 0.0)
-	_form_look(true)
-	_draw_tex(tex, 1.0, mod, at, Vector2(1.0 + 0.03 * ch, 1.0 - 0.04 * ch), 0.0, ATTACKS.spear.ref as float)
-	_draw_held_spear("ranged_00", tex, 0.0, at, mod, ch)
-	return true
+## Rig frame for the current spear action: the charge hold, or a move's frame at progress pp.
+static func spear_key(charging: bool, dash: bool, special: bool, step: int, pp: float) -> String:
+	if charging:
+		return "hold_00"
+	var move: String = "dash" if dash else ("special" if special else (["thrust1", "thrust2", "sweep"][step % 3] as String))
+	return "%s_%02d" % [move, mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)]
 
-## Sweep finisher spear angle (degrees) at progress pp: raise, cut down through the arc, settle low.
-static func spear_sweep_angle(pp: float) -> float:
-	if pp < 0.22:
-		return lerpf(-23.0, -70.0, pp / 0.22)
-	if pp < 0.55:
-		return lerpf(-70.0, 30.0, ease((pp - 0.22) / 0.33, 0.6))
-	return lerpf(30.0, 15.0, (pp - 0.55) / 0.45)
-
-## The long spear in the hero's hand, over the body frame: thrusts slide it out to the reach, the finisher swings it.
-func _draw_held_spear(key: String, body: Texture2D, pp: float, at: Vector2, mod: Color, charge: float = -1.0) -> void:
+## Where the spear tip is (facing space, world px) in rig frame key, frame size sz.
+static func spear_tip(key: String, sz: Vector2) -> Vector2:
+	var hold := spear_hold(key)
+	var k := HERO_H / SHEET_H
+	var hand := Vector2(((hold[0][0] as float) - sz.x * 0.5) * k, ((hold[0][1] as float) - sz.y) * k)
 	var tex := WeaponArt._load(SPEAR_HELD)
-	if tex == null or not SPEAR_HOLD.has(key):
-		return
-	var hold: Array = SPEAR_HOLD[key]
-	var k := HERO_H / (ATTACKS.spear.ref as float)
-	var bs := body.get_size()
-	var hand := Vector2(((hold[0] as Vector2).x - bs.x * 0.5) * k, ((hold[0] as Vector2).y - bs.y) * k)
-	var sweep := key.begins_with("heavy")
-	var ang := deg_to_rad(spear_sweep_angle(pp) if sweep else float(hold[1]))
-	var slide := 0.0 if sweep else spear_slide(pp) + (14.0 if weapons.anim_special or weapons.anim_dash else 0.0)   # dash and special drive further
-	if charge >= 0.0:   # held special: drawn back with the charge, trembling when full
-		slide = -42.0 * charge + (sin(_t * 70.0) * 1.2 if charge >= 1.0 else 0.0)
-	var w := tex.get_width() * SPEAR_SCALE
-	var h := tex.get_height() * SPEAR_SCALE
+	return hand + Vector2.from_angle(deg_to_rad(hold[1] as float)) * (tex.get_width() - SPEAR_GRIP_PX.x) * k
+
+## Spear: the hero's own rigged frames (one fluid motion per move) with the painted spear in his hand.
+func _draw_spear_rig(mod: Color) -> bool:
+	var pp := 1.0 - weapons.anim
+	var key := spear_key(weapons.charging, weapons.anim_dash, weapons.anim_special, weapons.anim_step, pp)
+	var body := WeaponArt._load(SPEAR_RIG + key + ".png")
+	var spear := WeaponArt._load(SPEAR_HELD)
+	var hold := spear_hold(key)
+	if body == null or spear == null or hold.is_empty():
+		return false
+	var ch := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0) if weapons.charging else 0.0
+	var at := Vector2((sin(_t * 70.0) * 0.8 if ch >= 1.0 else 0.0) * _look_x, 0.0)   # full charge trembles
+	_form_look(true)
+	_draw_tex(body, 1.0, mod, at, Vector2.ONE, 0.0, SHEET_H)
+	var k := HERO_H / SHEET_H
+	var sz := body.get_size()
+	var hand := Vector2(((hold[0][0] as float) - sz.x * 0.5) * k, ((hold[0][1] as float) - sz.y) * k)
+	var ang := deg_to_rad(hold[1] as float)
 	var dir := Vector2.from_angle(ang)
 	var base := Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17))
-	if charge > 0.0:   # crimson light gathering on the blade
-		var tc := weapons.tier_color().lerp(Color(1.0, 0.25, 0.25), 0.55)
-		var c := hand + dir * (w * (1.0 - SPEAR_GRIP) + slide - 10.0)
-		draw_set_transform_matrix(base)
-		draw_circle(c, 5.0 + 10.0 * charge, Color(tc.r, tc.g, tc.b, 0.3 * charge))
-		draw_circle(c, 2.0 + 3.0 * charge, Color(1.0, 0.85, 0.6, 0.8 * charge))
-		for j in 5:
-			var a2 := TAU * float(j) / 5.0 + _t * 3.0
-			var r := (1.0 - fmod(_t * 2.2 + float(j) / 5.0, 1.0)) * 24.0 * charge
-			draw_circle(c + Vector2(cos(a2), sin(a2)) * r, 1.5, Color(tc.r, tc.g, tc.b, 0.9 * charge))
-		if charge >= 1.0:
-			draw_arc(c, 13.0 + 3.0 * sin(_t * 12.0), 0.0, TAU, 20, Color(tc.r, tc.g, tc.b, 0.8), 1.5)
-	if charge < 0.0 and not sweep and pp > 0.16 and pp < 0.45:   # thrust streak along the shaft
-		var a := 1.0 - absf(pp - 0.3) / 0.15
-		var tip := hand + dir * (w * (1.0 - SPEAR_GRIP) + slide)
-		draw_set_transform_matrix(base)
-		draw_line(tip - dir * 70.0, tip + dir * 6.0, Color(1.0, 0.85, 0.6, 0.35 * a), 5.0)
-		draw_line(tip - dir * 50.0, tip + dir * 4.0, Color(1.0, 1.0, 0.95, 0.6 * a), 1.5)
+	var tip := hand + dir * (spear.get_width() - SPEAR_GRIP_PX.x) * k
+	var tc := weapons.tier_color().lerp(Color(1.0, 0.25, 0.25), 0.55)
 	draw_set_transform_matrix(base * Transform2D(ang, hand))
-	draw_texture_rect(tex, Rect2(-w * SPEAR_GRIP + slide, -h * 0.5, w, h), false, mod)
+	draw_texture_rect(spear, Rect2(-SPEAR_GRIP_PX * k, spear.get_size() * k), false, mod)
+	draw_set_transform_matrix(base)
+	var thrust := not weapons.charging and not key.begins_with("sweep")
+	if thrust and pp > 0.12 and pp < 0.45:   # thrust streak trailing the tip
+		var a := 1.0 - absf(pp - 0.26) / 0.19
+		draw_line(tip - dir * 60.0, tip + dir * 4.0, Color(tc.r, tc.g, tc.b, 0.35 * a), 4.0)
+		draw_line(tip - dir * 44.0, tip + dir * 2.0, Color(1.0, 1.0, 0.95, 0.6 * a), 1.2)
+	if key.begins_with("sweep") and pp > 0.12 and pp < 0.5:   # the cut's arc, swept by the tip
+		var a2 := 1.0 - absf(pp - 0.3) / 0.2
+		var r := (tip - hand).length()
+		var a1 := ang
+		draw_arc(hand, r, a1 - 1.6, a1, 24, Color(tc.r, tc.g, tc.b, 0.5 * a2), 5.0)
+		draw_arc(hand, r - 3.0, a1 - 1.2, a1, 24, Color(1.0, 0.95, 0.9, 0.55 * a2), 1.5)
+	if ch > 0.0:   # crimson light gathering on the blade
+		var c := tip - dir * 8.0
+		draw_circle(c, 4.0 + 9.0 * ch, Color(tc.r, tc.g, tc.b, 0.3 * ch))
+		draw_circle(c, 1.5 + 2.5 * ch, Color(1.0, 0.85, 0.6, 0.8 * ch))
+		for j in 5:
+			var a3 := TAU * float(j) / 5.0 + _t * 3.0
+			var rr := (1.0 - fmod(_t * 2.2 + float(j) / 5.0, 1.0)) * 22.0 * ch
+			draw_circle(c + Vector2(cos(a3), sin(a3)) * rr, 1.4, Color(tc.r, tc.g, tc.b, 0.9 * ch))
+		if ch >= 1.0:
+			draw_arc(c, 12.0 + 3.0 * sin(_t * 12.0), 0.0, TAU, 20, Color(tc.r, tc.g, tc.b, 0.8), 1.5)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
 
 func _form_look(tint: bool) -> void:
 	var look: Array = FORM_LOOK[clampi(weapons.form_index, 0, 7)]
@@ -581,7 +581,7 @@ const BOW_TEX := "res://art/hero/bow/held.png"   # painted bow, string removed (
 const BOW_TEX_GRIP := Vector2(88.0, 165.0)       # its grip, and the string ends at the tips (make_bow_held.GRIP / TIPS)
 const BOW_TEX_TOP := Vector2(33.0, 60.0)
 const BOW_TEX_BOT := Vector2(35.0, 270.0)
-const BOW_TEX_SCALE := 0.32                       # tip to tip about 67 world px
+const BOW_TEX_SCALE := HERO_H / SHEET_H         # one bow pixel = one hero-sheet pixel; tip to tip about 65 world px
 
 ## Bow: the aim body plus a drawn bow. Charging pulls the string back with the charge and gathers light on the arrowhead;
 ## a shot snaps the string (it keeps quivering), kicks the bow back, then nocks the next arrow.
@@ -849,7 +849,7 @@ func _draw_sprites() -> void:
 		return
 	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
 		return
-	if id == "spear" and weapons.charging and _draw_spear_charge(mod):
+	if id == "spear" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_spear_rig(mod):
 		return
 	if col >= 0 and ATTACKS.has(id) and not weapons.charging and _draw_sheet_attack(id, mod):
 		return
