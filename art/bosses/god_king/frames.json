@@ -1,0 +1,22 @@
+{
+ "frames": {
+  "idle": 4,
+  "walk": 6,
+  "cast_wind": 2,
+  "cast": 2,
+  "bash_wind": 1,
+  "bash": 1,
+  "hurt": 1
+ },
+ "size": [
+  1560,
+  1200
+ ],
+ "ground": 1160,
+ "anchor": [
+  660,
+  1160
+ ],
+ "fig_h": 829,
+ "screen_h": 285
+}

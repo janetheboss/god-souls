@@ -138,6 +138,8 @@ func _init() -> void:
 		var atks := 0
 		await frames(400)
 		check(Sfx.played.has("boss_attack"), "boss %s attacks" % boss.def_id)
+		var tall := float(boss._sprite_info.get("top_h", 0.0)) > 200.0
+		check(FileAccess.file_exists("res://art/bosses/%s/frames.json" % boss.def_id) and tall, "boss %s is drawn from its posed art" % boss.def_id)
 		if bi == 0:   # the Warden: posed frames, and a gate slam lands where aimed and throws its ring
 			check(CreatureArt.boss_pose(boss, {"walk": 6, "idle": 4})[0] in ["idle", "walk", "slam_hit", "cast", "bash", "slam_wind", "bash_wind", "cast_wind", "hurt"], "warden: picks a pose")
 			check(WeaponArt._load("res://art/bosses/gate_warden/broken_slam_hit_0.png") != null and boss._sprite_info.h > 200.0, "warden: new posed art is drawn")

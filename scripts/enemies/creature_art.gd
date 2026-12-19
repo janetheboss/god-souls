@@ -364,7 +364,8 @@ static func _boss_rig(b: Boss) -> bool:
 	if tex == null:
 		return false
 	var anchor := Vector2((meta.anchor as Array)[0], (meta.anchor as Array)[1])
-	var s := BOSS_FIG_H / 770.0 * clampf(b._age / 0.3, 0.0, 1.0)   # the figure stands ~770 px tall in its canvas
+	var fig_h := float(meta.get("screen_h", BOSS_FIG_H))
+	var s := fig_h / float(meta.get("fig_h", 770.0)) * clampf(b._age / 0.3, 0.0, 1.0)   # fig_h: the figure's height in its canvas (the Warden's ~770)
 	var feet := b.hit_radius + 14.0
 	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))   # shadow
 	_ci.draw_circle(Vector2.ZERO, b.hit_radius * 1.9, Color(0, 0, 0, 0.5))
@@ -372,7 +373,7 @@ static func _boss_rig(b: Boss) -> bool:
 	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(s * _L, s))
 	_ci.draw_texture(tex, -anchor, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var h := BOSS_FIG_H
+	var h := fig_h
 	b.body_c = Vector2(0, feet - h * 0.5)
 	b.body_rx = maxf(h * 0.28, b.hit_radius)
 	b.body_ry = maxf(h * 0.46, b.hit_radius)
