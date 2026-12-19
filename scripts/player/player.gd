@@ -604,6 +604,55 @@ func _draw_melee_rig(id: String, mod: Color) -> bool:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
+## Standing still: the weapon's ready stance (the last frame of its first move, which every move settles into) with the
+## weapon in hand, breathing. Bow: string straight, no arrow. Returns false where there is no rig.
+func _draw_ready(id: String, mod: Color) -> bool:
+	var rig: String
+	var key: String
+	var tex_path: String
+	var grip: Vector2
+	var dual := false
+	if MELEE_RIG.has(id):
+		var spec: Dictionary = MELEE_RIG[id]
+		rig = "res://art/hero/%s_rig/" % id
+		key = "%s_%02d" % [(spec.combo as Array)[0], SPEAR_FRAMES - 1]
+		tex_path = spec.tex
+		grip = spec.grip
+		dual = spec.dual
+	elif id == "spear":
+		rig = SPEAR_RIG; key = "thrust1_%02d" % (SPEAR_FRAMES - 1); tex_path = SPEAR_HELD; grip = SPEAR_GRIP_PX
+	elif id == "gun":
+		rig = GUN_RIG; key = "shot_%02d" % (SPEAR_FRAMES - 1); tex_path = GUN_TEX; grip = GUN_GRIP_PX
+	elif id == "bow":
+		rig = BOW_RIG; key = "draw_00"; tex_path = BOW_TEX; grip = BOW_TEX_GRIP
+	else:
+		return false
+	var body := WeaponArt._load(rig + key + ".png")
+	var tex := WeaponArt._load(tex_path)
+	var hold := rig_hold(rig, key)
+	if body == null or tex == null or hold.size() < 2:
+		return false
+	var k := HERO_H / SHEET_H
+	var sz := body.get_size()
+	var breath := 1.0 + 0.012 * sin(_t * 2.2)   # scaled from the feet so he stays planted
+	var base := Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, breath), Vector2(0, 17))
+	_form_look(true)
+	if dual and hold.size() >= 4:
+		draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[3] as float), rig_point(hold[2] as Array, sz)))
+		draw_texture_rect(tex, Rect2(-grip * k, tex.get_size() * k), false, mod * Color(0.55, 0.55, 0.6))
+	_draw_tex(body, 1.0, mod, Vector2.ZERO, Vector2(1.0, breath), 0.0, SHEET_H)
+	var hand := rig_point(hold[0] as Array, sz)
+	draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[1] as float), hand))
+	if id == "bow":
+		var bsc := Vector2(BOW_TEX_SCALE, BOW_TEX_SCALE)
+		draw_polyline(PackedVector2Array([(BOW_TEX_TOP - BOW_TEX_GRIP) * bsc, (BOW_TEX_BOT - BOW_TEX_GRIP) * bsc]), Color(0.95, 0.92, 0.85, 0.95) * mod, 1.2)
+		draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[1] as float), hand) * Transform2D(Vector2(bsc.x, 0.0), Vector2(0.0, bsc.y), -BOW_TEX_GRIP * bsc))
+		draw_texture(tex, Vector2.ZERO, mod)
+	else:
+		draw_texture_rect(tex, Rect2(-grip * k, tex.get_size() * k), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
 ## Where the spear tip is (facing space, world px) in rig frame key, frame size sz.
 static func spear_tip(key: String, sz: Vector2) -> Vector2:
 	var hold := spear_hold(key)
@@ -889,9 +938,10 @@ func _draw_sprites() -> void:
 		return
 	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
 		return
-	if id == "spear" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_spear_rig(mod):
+	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
+	if id == "spear" and (weapons.charging or attacking) and _draw_spear_rig(mod):
 		return
-	if MELEE_RIG.has(id) and weapons.anim > 0.0 and not is_dashing() and _draw_melee_rig(id, mod):
+	if MELEE_RIG.has(id) and attacking and _draw_melee_rig(id, mod):
 		return
 	if col >= 0 and ATTACKS.has(id) and not weapons.charging and _draw_sheet_attack(id, mod):
 		return
@@ -955,6 +1005,8 @@ func _draw_sprites() -> void:
 			_draw_tex(wt, 1.0, mod, Vector2(0.0, -st * 1.5), Vector2.ONE, 0.02, SHEET_H)
 		else:
 			_draw_hero(1 if sin(_t * 9.0) > 0.0 else 0, 1.0, mod, Vector2.ZERO, Vector2.ONE, 0.07)
+	elif _draw_ready(weapons.weapon_id, mod):
+		pass
 	else:
 		var it := WeaponArt.hero_sheet("idle", 0)   # the supplied idle frames are each redrawn (head, cape, stance shift), so cycling them made him wander
 		if it != null:
