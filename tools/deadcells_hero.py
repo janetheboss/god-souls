@@ -178,3 +178,6 @@ if __name__ == "__main__":
                 im = drop_strays(im, necks=strays_for(f))
             im.save(f)
         print(len(fs), "frames styled")
+        if not a:   # full rebuild only: lengthening is not safe to run twice on the same frames
+            import extend_reach
+            extend_reach.run()
