@@ -74,7 +74,7 @@ static func _draw_boss(b: Boss, k: float) -> void:
 			b.draw_circle(lp, r * k, Color(col.r, col.g, col.b, 0.18 + 0.15 * k))
 			b.draw_arc(lp, r, 0.0, TAU, 36, Color(col.r, col.g, col.b, 0.6 + 0.4 * k), 3.0)
 		"charge":
-			_lane(b, dir, 520.0 * 0.7 + b.hit_radius, b.hit_radius * 2.0 + 14.0, k, col)
+			_lane(b, dir, Boss.CHARGE_SPEED * Boss.CHARGE_TIME + b.hit_radius, b.hit_radius * 2.0 + 14.0, k, col)
 		"volley":
 			var half := deg_to_rad(pat.spread as float) * 0.5 + 0.07
 			_sector(b, dir.angle(), half, 560.0, Color(col.r, col.g, col.b, 0.06 + 0.1 * k), Color(col.r, col.g, col.b, 0.5 + 0.4 * k))

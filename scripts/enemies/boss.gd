@@ -25,6 +25,8 @@ const SPEED_K := 1.7
 const DASH_SPEED := 640.0
 const DASH_TIME := 0.26
 const DASH_TOUCH_DMG := 10.0
+const CHARGE_SPEED := 720.0
+const CHARGE_TIME := 0.7   ## a charge covers CHARGE_SPEED * CHARGE_TIME (the telegraph lane shows exactly that)
 
 ## Bosses are immovable: no knockback, and the player's body never shoves them (see _think).
 func knockback(_v: Vector2) -> void:
@@ -112,7 +114,7 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 				state = "move"
 				_next_dash = randf_range(0.8, 1.6) / (1.0 + 0.3 * phase)
 		"charge":
-			velocity = tele_dir * 720.0
+			velocity = tele_dir * CHARGE_SPEED
 			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
 				_hit_done = p.hurt(_pending.dmg as float, global_position)
 			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
@@ -171,7 +173,7 @@ func _cast(p: Player) -> void:
 				AoeZone.spawn(par, pos, pat.radius as float, pat.delay as float, pat.dmg as float, def.color as Color)
 		"charge":
 			state = "charge"
-			state_t = 0.7
+			state_t = CHARGE_TIME
 			_hit_done = false
 		"summon":
 			if spawn_cb.is_valid():
@@ -184,12 +186,15 @@ func _cast(p: Player) -> void:
 				if i >= gap and i < gap + (pat.gap as int):
 					continue
 				var x := arena.position.x + arena.size.x * (float(i) + 0.5) / n
-				Projectile.spawn(par, Vector2(x, arena.position.y + 20.0), Vector2.DOWN * (pat.speed as float), pat.dmg as float, def.color as Color, true).radius = 12.0
+				var bar := Projectile.spawn(par, Vector2(x, arena.position.y + 20.0), Vector2.DOWN * (pat.speed as float), pat.dmg as float, def.color as Color, true)
+				bar.radius = 12.0
+				bar.life = arena.size.y / (pat.speed as float) + 0.2   # all the way down the room (the default 2 s ran out partway)
 	Sfx.play("boss_attack")
 
-## Where a slam lands: `reach` ahead along the aim.
+## Where a slam lands: `reach` ahead along the aim, kept inside the room when he stands against a wall.
 func slam_point(pat: Dictionary) -> Vector2:
-	return global_position + tele_dir * float(pat.get("reach", 120.0))
+	var at := global_position + tele_dir * float(pat.get("reach", 120.0))
+	return at.clamp(arena.position + Vector2(30, 30), arena.end - Vector2(30, 30))
 
 func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
