@@ -252,7 +252,7 @@ func _strikes(delta: float) -> void:
 		if randf() < (st.aim as float):
 			pos = player.global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0))
 		pos = pos.clamp(bounds.position + Vector2(40, 90), bounds.end - Vector2(40, 40))
-		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, (fd.hazard as Dictionary).color as Color)
+		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, (fd.hazard as Dictionary).color as Color).art = st.get("art", "")
 	Sfx.play("hazard")
 
 func _finish() -> void:

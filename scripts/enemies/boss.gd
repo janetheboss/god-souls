@@ -134,11 +134,11 @@ func _cast(p: Player) -> void:
 	match pat.t as String:
 		"slam":
 			var at := slam_point(pat)
-			AoeZone.spawn(par, at, pat.radius as float, 0.05, pat.dmg as float, def.color as Color)
+			AoeZone.spawn(par, at, pat.radius as float, 0.05, pat.dmg as float, def.color as Color).art = pat.get("art", "")
 			var off2 := randf() * TAU
 			for i in (pat.n as int):
 				var d2 := Vector2.RIGHT.rotated(off2 + TAU * i / (pat.n as int))
-				Projectile.spawn(par, at + d2 * 20.0, d2 * (pat.speed as float), pat.ring_dmg as float, def.color as Color, true)
+				Projectile.spawn(par, at + d2 * 20.0, d2 * (pat.speed as float), pat.ring_dmg as float, def.color as Color, true).art = pat.get("art", "")
 			Fx.shake(self, 9.0, 0.3)
 			if int(pat.get("repeat", 1)) > 1:   # follow straight up with the next slam, a shorter wind-up
 				_pending = pat.duplicate()
@@ -152,7 +152,7 @@ func _cast(p: Player) -> void:
 			var off := _radial_off
 			for i in n:
 				var d := Vector2.RIGHT.rotated(off + TAU * i / n)
-				Projectile.spawn(par, global_position, d * (pat.speed as float), pat.dmg as float, def.color as Color, true)
+				Projectile.spawn(par, global_position, d * (pat.speed as float), pat.dmg as float, def.color as Color, true).art = pat.get("art", "")
 		"volley":
 			var n: int = pat.n
 			var base := (p.global_position - global_position).normalized()
@@ -170,7 +170,7 @@ func _cast(p: Player) -> void:
 						pos = p.global_position + Vector2.RIGHT.rotated(TAU * i / n) * 140.0
 					"player":
 						pos = p.global_position + (Vector2.ZERO if i == 0 else Vector2(randf_range(-160, 160), randf_range(-160, 160)))
-				AoeZone.spawn(par, pos, pat.radius as float, pat.delay as float, pat.dmg as float, def.color as Color)
+				AoeZone.spawn(par, pos, pat.radius as float, pat.delay as float, pat.dmg as float, def.color as Color).art = pat.get("art", "")
 		"charge":
 			state = "charge"
 			state_t = CHARGE_TIME
@@ -188,6 +188,7 @@ func _cast(p: Player) -> void:
 				var x := arena.position.x + arena.size.x * (float(i) + 0.5) / n
 				var bar := Projectile.spawn(par, Vector2(x, arena.position.y + 20.0), Vector2.DOWN * (pat.speed as float), pat.dmg as float, def.color as Color, true)
 				bar.radius = 12.0
+				bar.art = pat.get("art", "")
 				bar.life = arena.size.y / (pat.speed as float) + 0.2   # all the way down the room (the default 2 s ran out partway)
 	Sfx.play("boss_attack")
 

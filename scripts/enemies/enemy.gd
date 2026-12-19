@@ -182,13 +182,13 @@ func _think(_delta: float, p: Player, to: Vector2) -> void:
 					if dist <= (def.range as float) and cd <= 0.0:
 						_begin_tele(dir)
 						if def.behavior == "lobber":  # lobbed blast is aimed now; it lands after the telegraph
-							AoeZone.spawn(get_parent(), p.global_position, def.aoe as float, def.tele as float, _dmg(), def.color as Color)
+							AoeZone.spawn(get_parent(), p.global_position, def.aoe as float, def.tele as float, _dmg(), def.color as Color).art = def.get("spell", "")
 				"tele":
 					velocity = Vector2.ZERO
 					if state_t <= 0.0:
 						if def.behavior == "ranged":
 							var d := (p.global_position - global_position).normalized()
-							Projectile.spawn(get_parent(), global_position + d * hit_radius, d * (def.proj_speed as float), _dmg(), def.color as Color, true)
+							Projectile.spawn(get_parent(), global_position + d * hit_radius, d * (def.proj_speed as float), _dmg(), def.color as Color, true).art = def.get("spell", "")
 							Sfx.play("enemy_shoot")
 						_end_attack()
 		"charger":

@@ -6,10 +6,10 @@ extends RefCounted
 const ENEMIES: Dictionary = {
 	# Floor 1 - Ashen Threshold
 	"ash_thrall": {"name": "Ash Thrall", "hp": 110.0, "speed": 85.0, "behavior": "melee", "damage": 10.0, "range": 48.0, "tele": 0.5, "cd": 1.2, "radius": 15.0, "color": Color(0.55, 0.4, 0.35)},
-	"cinder_archer": {"name": "Cinder Archer", "hp": 80.0, "speed": 70.0, "behavior": "ranged", "damage": 9.0, "range": 420.0, "pref": 280.0, "tele": 0.55, "cd": 2.0, "proj_speed": 300.0, "radius": 13.0, "color": Color(1.0, 0.5, 0.2)},
+	"cinder_archer": {"name": "Cinder Archer", "hp": 80.0, "speed": 70.0, "behavior": "ranged", "damage": 9.0, "range": 420.0, "pref": 280.0, "tele": 0.55, "cd": 2.0, "proj_speed": 300.0, "radius": 13.0, "color": Color(1.0, 0.5, 0.2), "spell": "cinder"},
 	"gate_hound": {"name": "Gate Hound", "hp": 125.0, "speed": 95.0, "behavior": "charger", "damage": 14.0, "range": 320.0, "tele": 0.6, "cd": 2.5, "radius": 16.0, "color": Color(0.9, 0.25, 0.2)},
 	"chain_warden": {"name": "Abyssal Brute", "hp": 380.0, "speed": 70.0, "behavior": "melee", "damage": 18.0, "range": 62.0, "tele": 0.6, "cd": 1.4, "radius": 20.0, "color": Color(0.5, 0.5, 0.6)},
-	"soul_wraith": {"name": "Soul Wraith", "hp": 90.0, "speed": 60.0, "behavior": "lobber", "damage": 11.0, "range": 480.0, "pref": 330.0, "tele": 0.85, "cd": 2.4, "aoe": 60.0, "radius": 14.0, "color": Color(0.4, 0.4, 1.0)},
+	"soul_wraith": {"name": "Soul Wraith", "hp": 90.0, "speed": 60.0, "behavior": "lobber", "damage": 11.0, "range": 480.0, "pref": 330.0, "tele": 0.85, "cd": 2.4, "aoe": 60.0, "radius": 14.0, "color": Color(0.4, 0.4, 1.0), "spell": "soul"},
 	"cursed_sentinel": {"name": "Cursed Sentinel", "hp": 210.0, "speed": 55.0, "behavior": "melee", "damage": 14.0, "range": 58.0, "tele": 0.65, "cd": 1.6, "radius": 18.0, "color": Color(0.8, 0.3, 0.2)},
 	"spawnling": {"name": "Spawnling", "hp": 40.0, "speed": 125.0, "behavior": "charger", "damage": 7.0, "range": 220.0, "tele": 0.35, "cd": 1.8, "radius": 10.0, "color": Color(0.6, 0.3, 0.9)},
 	"soul_leaper": {"name": "Soul Leaper", "hp": 100.0, "speed": 105.0, "behavior": "charger", "damage": 12.0, "range": 360.0, "tele": 0.5, "cd": 2.2, "radius": 14.0, "color": Color(0.5, 0.35, 1.0)},

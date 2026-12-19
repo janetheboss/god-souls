@@ -11,6 +11,7 @@ var radius: float = 5.0
 var life: float = 2.0
 var color: Color = Color.WHITE
 var on_hit: Callable = Callable()
+var art: String = ""   ## a painted spell set (art/fx/spells/<art>_bolt_<0-3>, tools/paint_spells.py); empty = the tinted orb
 var bounds: Rect2 = Rect2(-60, -60, 1320, 780)
 var _hit_ids: Dictionary = {}
 
@@ -58,7 +59,15 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var tex := WeaponArt.fx("orb_%d" % (int(Time.get_ticks_msec() / 80.0) % 4))
+	var frame := int(Time.get_ticks_msec() / 80.0) % 4
+	var st := WeaponArt.fx("spells/%s_bolt_%d" % [art, frame]) if art != "" else null
+	if st != null:   # painted in its own colours, flying along +x
+		var ss := maxf(radius * 14.0, 48.0)
+		draw_set_transform(Vector2.ZERO, vel.angle(), Vector2.ONE)
+		draw_texture_rect(st, Rect2(-ss * 0.5, -ss * 0.5, ss, ss), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	var tex := WeaponArt.fx("orb_%d" % frame)
 	if tex == null:
 		draw_circle(Vector2.ZERO, radius, color)
 		draw_line(Vector2.ZERO, -vel.normalized() * radius * 3.0, Color(color.r, color.g, color.b, 0.4), radius * 0.8)

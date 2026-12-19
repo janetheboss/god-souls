@@ -7,6 +7,7 @@ var spawned: Array = []
 var n_zones := 0
 var n_shots := 0
 var first_zone_at := Vector2.INF
+var arts := {}   # spell art of everything spawned since the last reset
 
 func check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
@@ -54,11 +55,13 @@ func _init() -> void:
 		var res := await _fire(b, p, i, pat, 90)
 		match t:
 			"slam":
+				check(arts.keys() == ["seal"], "gate slam: painted seal strike and bolts (got %s)" % [arts.keys()])
 				check(res.zones == 1 and res.shots >= int(pat.n), "gate slam: one strike and a ring of %d (got %d zone, %d shots)" % [int(pat.n), res.zones, res.shots])
 				check(p.health.current < hp0, "gate slam: hurts the player standing where it lands")
 			"charge":
 				check(p.health.current < hp0, "shield bash: hits the player in its lane")
 			"wave":
+				check(arts.keys() == ["bar"], "portcullis: painted iron bars")
 				check(res.shots >= int(pat.n) - int(pat.gap), "portcullis: %d bars fall (got %d)" % [int(pat.n) - int(pat.gap), res.shots])
 			"radial":
 				check(res.shots == int(pat.n), "seal burst: %d bolts (got %d)" % [int(pat.n), res.shots])
@@ -120,11 +123,46 @@ func _init() -> void:
 			"slam":
 				check(res3.zones == 2 and res3.shots >= 2 * int(pat.n), "phase 2 gate slam comes twice (got %d strikes, %d shots)" % [res3.zones, res3.shots])
 			"zones":
+				check(arts.keys() == ["chain"], "chains: painted chain marks")
 				check(res3.zones == int(pat.count), "chains: %d marks around the player (got %d)" % [int(pat.count), res3.zones])
 			"summon":
 				check(rc.room.enemies.size() - e0 == int(pat.n), "the gate opens: %d thralls join (got %d)" % [int(pat.n), rc.room.enemies.size() - e0])
 
 	await _soak(b, p, arena)
+	# --- floor 1 casters cast their painted spells; other floors keep the plain look
+	b.process_mode = Node.PROCESS_MODE_DISABLED
+	for id in ["cinder_archer", "soul_wraith"]:
+		await _reset(b, p, arena)
+		p.health.god = true
+		var e := rc.room.add_enemy(id, p.global_position + Vector2(260, 0))
+		for f in 400:
+			await physics_frame
+			if not arts.is_empty():
+				break
+		check(arts.keys() == [EnemiesData.get_def(id).spell], "%s casts its painted spell (got %s)" % [id, arts.keys()])
+		e.queue_free()
+		p.health.god = false
+	check(not EnemiesData.get_def("ash_archer").has("spell") and Projectile.new().art == "", "other floors and the hero's shots keep the plain bolt")
+	var need := {}
+	for id in ["cinder_archer", "soul_wraith"]:
+		need[EnemiesData.get_def(id).spell] = "bolt" if EnemiesData.get_def(id).behavior == "ranged" else "zone"
+	need[FloorsData.get_floor(0).strike.art] = "zone"
+	for ph in b.def.phases:
+		for q in ph.patterns:
+			if q.has("art"):
+				need[q.art] = "zone" if q.t == "zones" else ("bolt" if q.t in ["wave", "radial"] else "both")
+	var missing := []
+	for a in need:
+		var files := []
+		if need[a] != "zone":
+			for i in 4: files.append("%s_bolt_%d" % [a, i])
+		if need[a] != "bolt":
+			files.append("%s_mark" % a)
+			for i in 4: files.append("%s_blast_%d" % [a, i])
+		for f in files:
+			if WeaponArt.fx("spells/" + f) == null:
+				missing.append(f)
+	check(missing.is_empty() and need.size() == 6, "every floor 1 spell has its painted frames (%d sets; missing %s)" % [need.size(), missing])
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -145,6 +183,7 @@ func _reset(b: Boss, p: Player, arena: Rect2) -> void:
 	p.velocity = Vector2.ZERO
 	spawned.clear()
 	n_zones = 0
+	arts.clear()
 	n_shots = 0
 	first_zone_at = Vector2.INF
 
@@ -200,6 +239,8 @@ func _soak(b: Boss, p: Player, arena: Rect2) -> void:
 	p.health.god = false
 
 func _on_spawn(n: Node) -> void:
+	if n is AoeZone or n is Projectile:   # read after the spawner has set it (it is added first)
+		(func() -> void: if is_instance_valid(n): arts[n.get("art")] = true).call_deferred()
 	if n is AoeZone:
 		n_zones += 1
 		if n_zones == 1:

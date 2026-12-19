@@ -28,7 +28,7 @@ const FLOORS: Array = [
 		"floor": Color(0.13, 0.1, 0.11), "floor_alt": Color(0.17, 0.12, 0.12), "line": Color(0.3, 0.1, 0.06), "wall": Color(0.22, 0.2, 0.22),
 		"accent": Color(1.0, 0.4, 0.15), "tint": Color(1.0, 0.9, 0.85), "particle": Color(1.0, 0.45, 0.15), "gravity": -20.0,
 		"hazard": {"name": "Magma fissure", "dps": 10.0, "slow": 1.0, "color": Color(1.0, 0.35, 0.1)},
-		"strike": {"name": "Magma vents", "interval": 8.0, "count": 2, "radius": 62.0, "dmg": 10.0, "delay": 1.3, "aim": 0.4},
+		"strike": {"name": "Magma vents", "interval": 8.0, "count": 2, "radius": 62.0, "dmg": 10.0, "delay": 1.3, "aim": 0.4, "art": "magma"},
 		"props": ["column", "brazier", "statue", "gate", "rune", "banner"]},
 	{"name": "The Eternal Forge", "tag": "Molten forge halls", "boss": "forge_titan", "elite": "forge_sentinel",
 		"enemies": ["forge_cultist", "ash_archer", "soulforge_mage", "lava_hound"], "templates": ["center_block", "corridors", "pillars"],

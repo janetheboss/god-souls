@@ -11,17 +11,17 @@ const BOSSES: Dictionary = {
 	"gate_warden": {"name": "Warden of the Sealed Gate", "hp": 5220.0, "speed": 55.0, "radius": 38.0, "color": Color(0.95, 0.42, 0.12), "reward": 60,
 		"phases": [
 			{"below": 1.0, "cadence": 2.2, "patterns": [
-				{"t": "slam", "dmg": 22.0, "radius": 95.0, "reach": 120.0, "n": 10, "speed": 200.0, "ring_dmg": 11.0, "wind": 0.75, "label": "GATE SLAM"},
+				{"t": "slam", "dmg": 22.0, "radius": 95.0, "reach": 120.0, "n": 10, "speed": 200.0, "ring_dmg": 11.0, "wind": 0.75, "label": "GATE SLAM", "art": "seal"},
 				{"t": "charge", "dmg": 18.0, "label": "SHIELD BASH"},
-				{"t": "wave", "n": 14, "gap": 3, "speed": 190.0, "dmg": 13.0, "label": "PORTCULLIS - FIND THE GAP"},
-				{"t": "radial", "n": 10, "speed": 210.0, "dmg": 12.0, "label": "SEAL BURST"}]},
+				{"t": "wave", "n": 14, "gap": 3, "speed": 190.0, "dmg": 13.0, "label": "PORTCULLIS - FIND THE GAP", "art": "bar"},
+				{"t": "radial", "n": 10, "speed": 210.0, "dmg": 12.0, "label": "SEAL BURST", "art": "seal"}]},
 			{"below": 0.5, "cadence": 1.6, "patterns": [
-				{"t": "slam", "dmg": 24.0, "radius": 100.0, "reach": 125.0, "n": 14, "speed": 230.0, "ring_dmg": 12.0, "wind": 0.65, "repeat": 2, "label": "GATE SLAM"},
-				{"t": "zones", "count": 6, "radius": 80.0, "delay": 0.9, "dmg": 18.0, "mode": "ring", "label": "CHAINS"},
+				{"t": "slam", "dmg": 24.0, "radius": 100.0, "reach": 125.0, "n": 14, "speed": 230.0, "ring_dmg": 12.0, "wind": 0.65, "repeat": 2, "label": "GATE SLAM", "art": "seal"},
+				{"t": "zones", "count": 6, "radius": 80.0, "delay": 0.9, "dmg": 18.0, "mode": "ring", "label": "CHAINS", "art": "chain"},
 				{"t": "charge", "dmg": 22.0, "label": "SHIELD BASH"},
 				{"t": "summon", "id": "ash_thrall", "n": 2, "label": "THE GATE OPENS"},
-				{"t": "wave", "n": 16, "gap": 2, "speed": 230.0, "dmg": 14.0, "label": "PORTCULLIS - FIND THE GAP"},
-				{"t": "radial", "n": 14, "speed": 230.0, "dmg": 12.0, "label": "SEAL BURST"}]}]},
+				{"t": "wave", "n": 16, "gap": 2, "speed": 230.0, "dmg": 14.0, "label": "PORTCULLIS - FIND THE GAP", "art": "bar"},
+				{"t": "radial", "n": 14, "speed": 230.0, "dmg": 12.0, "label": "SEAL BURST", "art": "seal"}]}]},
 	"forge_titan": {"name": "The Forge Titan", "hp": 6300.0, "speed": 45.0, "radius": 42.0, "color": Color(1.0, 0.4, 0.15), "reward": 80,
 		"phases": [
 			{"below": 1.0, "cadence": 2.0, "patterns": [{"t": "volley", "n": 5, "spread": 50.0, "speed": 320.0, "dmg": 12.0}, {"t": "wave", "n": 14, "gap": 3, "speed": 200.0, "dmg": 14.0}, {"t": "zones", "count": 3, "radius": 90.0, "delay": 1.0, "dmg": 20.0, "mode": "player"}]},

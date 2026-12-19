@@ -6,6 +6,7 @@ var radius: float = 70.0
 var delay: float = 0.8
 var damage: float = 15.0
 var color: Color = Color(1, 0.3, 0.2)
+var art: String = ""   ## a painted spell set (art/fx/spells/<art>_mark, <art>_blast_<0-3>); empty = the tinted rune and blast
 var _t: float = 0.0
 var _fired: bool = false
 
@@ -34,6 +35,8 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if art != "" and _draw_art():
+		return
 	var sz := radius * 2.0 * 70.0 / 54.0 / 1.0
 	if _fired:
 		var bt := WeaponArt.fx("blast_%d" % mini(int((_t - delay) / 0.15 * 4.0), 3))
@@ -52,3 +55,23 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, _t * 0.6, Vector2.ONE)
 		draw_texture_rect(wt, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, Color(color.r, color.g, color.b, 0.55 + 0.4 * k))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Painted set: the hit circle is 1/1.3 of each sprite's half width (tools/paint_spells.py MARK_R).
+func _draw_art() -> bool:
+	var sz := radius * 2.6
+	var r := Rect2(-sz * 0.5, -sz * 0.5, sz, sz)
+	if _fired:
+		var bt := WeaponArt.fx("spells/%s_blast_%d" % [art, mini(int((_t - delay) / 0.15 * 4.0), 3)])
+		if bt == null:
+			return false
+		draw_texture_rect(bt, r, false)
+		return true
+	var mt := WeaponArt.fx("spells/%s_mark" % art)
+	if mt == null:
+		return false
+	var k := _t / delay
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.62))   # the fill lies on the floor like the painted ring
+	draw_circle(Vector2.ZERO, radius * k, Color(color.r, color.g, color.b, 0.25))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_texture_rect(mt, r, false, Color(1, 1, 1, 0.6 + 0.4 * k))
+	return true
