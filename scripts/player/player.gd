@@ -493,15 +493,22 @@ const SPEAR_HELD := "res://art/hero/spear/held.png"   # tools/make_spear_held.py
 const SPEAR_GRIP_PX := Vector2(230.0, 26.0)            # front hand and shaft axis in held.png (make_spear_held.GRIP / AXIS)
 const SPEAR_RIG := "res://art/hero/spear_rig/"         # tools/rig_spear.py: full-body frames (12 per move) + hold.json
 const SPEAR_FRAMES := 12
-static var _spear_hold: Dictionary = {}
+static var _rig_holds: Dictionary = {}
 
-## Front hand (canvas px) and spear angle (degrees, + = tip down) for a rig frame such as "thrust1_02".
+## A rig frame's [front hand, weapon angle (degrees, + = tip / muzzle down), rear hand] (hands in canvas px), from <rig>hold.json.
+static func rig_hold(rig: String, key: String) -> Array:
+	if not _rig_holds.has(rig):
+		var f := FileAccess.open(rig + "hold.json", FileAccess.READ)
+		_rig_holds[rig] = JSON.parse_string(f.get_as_text()) if f != null else {}
+	return (_rig_holds[rig] as Dictionary).get(key, []) as Array
+
+## A rig canvas point -> facing space (feet at the bottom row, frame centred, as _draw_tex draws it at SHEET_H).
+static func rig_point(v: Array, sz: Vector2) -> Vector2:
+	var k := HERO_H / SHEET_H
+	return Vector2(((v[0] as float) - sz.x * 0.5) * k, ((v[1] as float) - sz.y) * k)
+
 static func spear_hold(key: String) -> Array:
-	if _spear_hold.is_empty():
-		var f := FileAccess.open(SPEAR_RIG + "hold.json", FileAccess.READ)
-		if f != null:
-			_spear_hold = JSON.parse_string(f.get_as_text())
-	return _spear_hold.get(key, []) as Array
+	return rig_hold(SPEAR_RIG, key)
 
 ## Rig frame for the current spear action: the charge hold, or a move's frame at progress pp.
 static func spear_key(charging: bool, dash: bool, special: bool, step: int, pp: float) -> String:
@@ -573,76 +580,57 @@ func _form_look(tint: bool) -> void:
 	_form_mat.set_shader_parameter("steel_mix", float(look[2]))
 	_form_mat.set_shader_parameter("gain", float(look[3]))
 
-const BOW_REF := 120.0                        # figure height in the bow frames (as ATTACKS.bow.ref)
-const BOW_GRIP := Vector2(105.0, 44.0)        # bow hand in aim_00.png (tools/make_bow_aim.py cuts the old bow off past x=101)
-const BOW_SHOULDER := Vector2(94.0, 37.0)     # front shoulder, and the draw hand's shoulder, in aim_00.png
-const BOW_BACK := Vector2(84.0, 40.0)
-const BOW_TEX := "res://art/hero/bow/held.png"   # painted bow, string removed (tools/make_bow_held.py)
+const BOW_RIG := "res://art/hero/bow_rig/"         # tools/rig_spear.py: draw_00..05 by charge, shoot / special 12 each
+const BOW_TEX := "res://art/hero/bow/held.png"   # painted bow in the hero's palette, string removed (tools/make_bow_held.py)
 const BOW_TEX_GRIP := Vector2(88.0, 165.0)       # its grip, and the string ends at the tips (make_bow_held.GRIP / TIPS)
 const BOW_TEX_TOP := Vector2(33.0, 60.0)
 const BOW_TEX_BOT := Vector2(35.0, 270.0)
-const BOW_TEX_SCALE := HERO_H / SHEET_H         # one bow pixel = one hero-sheet pixel; tip to tip about 65 world px
+const BOW_TEX_SCALE := 0.5 * HERO_H / SHEET_H   # tip to tip about 33 world px, sized to the hero's arm span
 
-## Bow: the aim body plus a drawn bow. Charging pulls the string back with the charge and gathers light on the arrowhead;
-## a shot snaps the string (it keeps quivering), kicks the bow back, then nocks the next arrow.
+## Bow: the hero's rigged frames (the draw hand pulls the string back with the charge; a shot snaps it, the hand flies back,
+## then nocks the next arrow) with the painted bow in his bow hand and the string run through his draw hand.
 func _draw_bow(mod: Color) -> bool:
-	var tex := WeaponArt.attack_frame("bow", "aim", 0)
-	if tex == null:
-		return false
 	var pull := 0.0
 	var glow := 0.0
 	var since := -1.0   # seconds since the release, -1 while drawing
+	var key: String
 	if weapons.charging:
 		glow = clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
 		pull = 0.3 + 0.7 * glow
+		key = "draw_%02d" % int(round(glow * 5.0))
 	else:
 		var pp := 1.0 - weapons.anim
 		since = pp * weapons.anim_dur
-		pull = clampf((pp - 0.55) / 0.45, 0.0, 1.0) * 0.45   # nock and half-draw the next arrow
-	var kick := exp(-since * 16.0) * (1.8 if weapons.anim_special else 1.0) if since >= 0.0 else 0.0
-	var shake := sin(_t * 70.0) * 0.7 if glow >= 1.0 else 0.0   # full draw trembles
-	var bob := -absf(sin(_t * 10.0)) * 3.0 if velocity.length() > 10.0 else 0.0
-	var at := Vector2((shake - kick * 6.0) * _look_x, bob)
-	# body: leans back into the draw, sinks into the stance, jerks back on the release; the cape sways and whips
-	var ang := -0.16 * pull - 0.14 * kick + sin(_t * 2.5) * 0.015
-	var crouch := 0.07 * pull + 0.05 * kick
-	var cape := 2.0 + 2.0 * pull + 6.0 * kick
-	var k := HERO_H / BOW_REF
-	var sz := tex.get_size()
-	var px := func(v: Vector2) -> Vector2:
-		var q := bow_pose(v, sz, ang, crouch, cape, _t)
-		return Vector2((q.x - sz.x * 0.5) * k, (q.y - sz.y) * k)
-	_form_look(true)
-	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)))
-	_draw_bow_body(tex, px, mod)
-	var g: Vector2 = px.call(BOW_GRIP) + Vector2(kick * -2.0, 0.0)
-	var steel := Color(0.16, 0.18, 0.28) * mod
-	var ink := Color(0.04, 0.03, 0.06) * mod
-	var tc := weapons.tier_color().lerp(Color(1.0, 0.25, 0.25), 0.55)   # crimson energy, tinted by the weapon tier
-	# bow arm
-	draw_line(px.call(BOW_SHOULDER), g, ink, 5.5)
-	draw_line(px.call(BOW_SHOULDER), g, steel, 3.5)
-	# the painted bow (tools/make_bow_held.py), held at the grip; it flexes deeper as the string is drawn
+		pull = 0.45 if pp > 0.62 else 0.0   # the next arrow is nocked and half drawn
+		key = "%s_%02d" % ["special" if weapons.anim_special else "shoot", mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)]
+	var body := WeaponArt._load(BOW_RIG + key + ".png")
 	var btex := WeaponArt._load(BOW_TEX)
-	var fx := 1.0 + 0.22 * pull
-	var fy := 1.0 - 0.05 * pull
-	var bsc := Vector2(BOW_TEX_SCALE * fx, BOW_TEX_SCALE * fy)
-	var top := g + (BOW_TEX_TOP - BOW_TEX_GRIP) * bsc
-	var bot := g + (BOW_TEX_BOT - BOW_TEX_GRIP) * bsc
-	var tip_x := top.x
+	var hold := rig_hold(BOW_RIG, key)
+	if body == null or btex == null or hold.is_empty():
+		return false
+	var at := Vector2((sin(_t * 70.0) * 0.7 if glow >= 1.0 else 0.0) * _look_x, 0.0)   # full draw trembles
+	_form_look(true)
+	_draw_tex(body, 1.0, mod, at, Vector2.ONE, 0.0, SHEET_H)
+	var sz := body.get_size()
+	var hand := rig_point(hold[0] as Array, sz)
+	var rear := rig_point(hold[2] as Array, sz)
+	var aim := deg_to_rad(hold[1] as float)
+	var frame := Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)) * Transform2D(aim, hand)   # +x = where the arrow flies
+	var tc := weapons.tier_color().lerp(Color(1.0, 0.25, 0.25), 0.55)   # crimson energy, tinted by the weapon tier
+	var bsc := Vector2(BOW_TEX_SCALE * (1.0 + 0.22 * pull), BOW_TEX_SCALE * (1.0 - 0.05 * pull))   # limbs flex as it is drawn
+	var top := (BOW_TEX_TOP - BOW_TEX_GRIP) * bsc
+	var bot := (BOW_TEX_BOT - BOW_TEX_GRIP) * bsc
+	var nocked := weapons.charging or pull > 0.0
 	var quiver := sin(_t * 95.0) * 3.0 * exp(-since * 9.0) if since >= 0.0 else 0.0
-	var nock := Vector2(tip_x - pull * 22.0 + quiver, g.y)
+	var nock := (rear - hand).rotated(-aim) if nocked else Vector2((top.x + bot.x) * 0.5 + quiver, (top.y + bot.y) * 0.5)
+	draw_set_transform_matrix(frame)
 	draw_polyline(PackedVector2Array([top, nock, bot]), Color(0.95, 0.92, 0.85, 0.95) * mod, 1.2)
-	if btex != null:
-		draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)) * Transform2D(Vector2(bsc.x, 0.0), Vector2(0.0, bsc.y), g - BOW_TEX_GRIP * bsc))
-		draw_texture(btex, Vector2.ZERO, mod)
-		draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)))
-	# draw hand on the string
-	draw_line(px.call(BOW_BACK), nock + Vector2(-2.0, 0.0), steel, 3.5)
-	draw_circle(nock + Vector2(-1.0, 0.0), 2.4, steel)
-	if pull > 0.2:   # nocked arrow
-		var head := Vector2(g.x + 16.0, g.y)   # the arrow always rests past the bow
-		draw_line(nock, head, Color(0.82, 0.74, 0.6) * mod, 1.6)
+	draw_set_transform_matrix(frame * Transform2D(Vector2(bsc.x, 0.0), Vector2(0.0, bsc.y), -BOW_TEX_GRIP * bsc))
+	draw_texture(btex, Vector2.ZERO, mod)
+	draw_set_transform_matrix(frame)
+	if nocked:   # the arrow, from the draw hand to past the bow
+		var head := Vector2(16.0, 0.0)
+		draw_line(nock, head, Color(0.75, 0.78, 0.9) * mod, 1.6)
 		draw_colored_polygon(PackedVector2Array([head + Vector2(7, 0), head + Vector2(0, -3), head + Vector2(0, 3)]), tc.lightened(0.3))
 		draw_colored_polygon(PackedVector2Array([nock + Vector2(1, 0), nock + Vector2(7, -3.5), nock + Vector2(9, 0)]), Color(0.8, 0.12, 0.2) * mod)
 		draw_colored_polygon(PackedVector2Array([nock + Vector2(1, 0), nock + Vector2(9, 0), nock + Vector2(7, 3.5)]), Color(0.6, 0.08, 0.15) * mod)
@@ -659,77 +647,43 @@ func _draw_bow(mod: Color) -> bool:
 	if since >= 0.0 and since < 0.16:   # release flash, bigger for the charged shot
 		var f := since / 0.16
 		var big := 2.2 if weapons.anim_special else 1.0
-		var c2 := Vector2(g.x + 12.0, g.y)
+		var c2 := Vector2(12.0, 0.0)
 		draw_arc(c2, (6.0 + 26.0 * f) * big, 0.0, TAU, 24, Color(tc.r, tc.g, tc.b, 1.0 - f), 2.5)
 		draw_line(c2, c2 + Vector2((30.0 + 60.0 * f) * big, 0.0), Color(1, 1, 1, (1.0 - f) * 0.8), 2.0 * big)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
-const BOW_HIP := Vector2(85.0, 80.0)      # hip in aim_00.png: the torso bends about it
-const BOW_COLS := [0.0, 33.0, 50.0, 67.0, 84.0, 110.0, 168.0]
-const BOW_ROWS := [0.0, 25.2, 44.1, 56.7, 69.3, 80.0, 100.8, 126.0]   # 0.2 / 0.55 / 0.8 rows line up with the gear bands
+const GUN_RIG := "res://art/hero/gun_rig/"         # tools/rig_spear.py: shot / special, 12 frames each
+const GUN_TEX := "res://art/hero/gun/held.png"   # tools/make_gun_held.py, in the hero's palette
+const GUN_GRIP_PX := Vector2(74.0, 14.0)         # front hand on the foregrip, on the barrel line (make_gun_held.FORE / AXIS)
+const GUN_MUZZLE_PX := Vector2(123.0, 14.0)
+const GUN_PORT_PX := Vector2(52.0, 7.0)
 
-## Where pixel p of the bow aim frame (size sz) lands in the posed body: legs squash toward the feet by crouch,
-## everything above the hip rotates about it by ang (more toward the head), the cape (left of the body) sways by cape px.
-static func bow_pose(p: Vector2, sz: Vector2, ang: float, crouch: float, cape: float, t: float) -> Vector2:
-	var s := 1.0 - crouch
-	var q := Vector2(p.x, sz.y - (sz.y - p.y) * s)
-	var hip := Vector2(BOW_HIP.x, sz.y - (sz.y - BOW_HIP.y) * s)
-	if q.y < hip.y:
-		var w := smoothstep(0.0, 1.0, (hip.y - q.y) / (hip.y - 22.0))
-		q = hip + (q - hip).rotated(ang * w)
-	if p.x < 75.0 and p.y > 30.0:
-		q.x += sin(t * 6.0 + p.y * 0.08) * cape * (75.0 - p.x) / 40.0
-	return q
-
-## The aim frame drawn as a bent grid so the body can pose; armor tints redrawn over their bands like _draw_gear.
-func _draw_bow_body(tex: Texture2D, px: Callable, mod: Color) -> void:
-	var sz := tex.get_size()
-	var bands := {"helm": Vector2(0.0, 0.2), "chest": Vector2(0.2, 0.55), "boots": Vector2(0.8, 1.0)}
-	for r in BOW_ROWS.size() - 1:
-		var y0: float = BOW_ROWS[r]
-		var y1: float = BOW_ROWS[r + 1]
-		var tints: Array[Color] = [mod]
-		for slot in gear:
-			var b: Vector2 = bands[slot]
-			if y0 >= b.x * sz.y - 0.5 and y1 <= b.y * sz.y + 0.5:
-				var c: Color = WeaponsData.TIER_COLORS[gear[slot] as int]
-				tints.append(Color(c.r, c.g, c.b, 0.42))
-		for c in BOW_COLS.size() - 1:
-			var x0: float = BOW_COLS[c]
-			var x1: float = BOW_COLS[c + 1]
-			var pts := PackedVector2Array([px.call(Vector2(x0, y0)), px.call(Vector2(x1, y0)), px.call(Vector2(x1, y1)), px.call(Vector2(x0, y1))])
-			var uvs := PackedVector2Array([Vector2(x0, y0) / sz, Vector2(x1, y0) / sz, Vector2(x1, y1) / sz, Vector2(x0, y1) / sz])
-			for tc in tints:
-				draw_primitive(pts, PackedColorArray([tc, tc, tc, tc]), uvs, tex)
-
-const GUN_REF := 115.0                         # figure height in the gun frames (as ATTACKS.gun.ref)
-const GUN_MUZZLE := [Vector2(182.0, 46.0), Vector2(187.0, 52.0)]   # barrel mouth in gun heavy_00 / heavy_01
-const GUN_PORT := Vector2(165.0, 48.0)          # where spent shells leave the gun in heavy_01
-
-## Gun shots, in the two-handed braced pose. Normal shots: a small kick, a short muzzle flash, one shell.
-## Special (shotgun burst): the pose kicks back, a crimson-gold blast cone fans out at the
+## Gun shots: the hero's rigged frames, both hands on the painted gun. Normal shots: the muzzle climbs a little, a short
+## flash, one shell. Special (shotgun burst): the whole body rocks back, a crimson-gold blast cone fans out at the
 ## real spread and pellet count, embers fly, smoke rolls off the barrel and spent shells spin away.
 func _draw_gun_blast(mod: Color) -> bool:
 	var pp := 1.0 - weapons.anim
 	var big := weapons.anim_special
-	var fi := 1 if pp < 0.7 or not big else 0   # braced while firing; only the burst lowers into a recovery (rapid fire stays aimed)
-	var tex := WeaponArt.attack_frame("gun", "heavy", fi)
-	if tex == null:
+	var key := "%s_%02d" % ["special" if big else "shot", mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)]
+	var body := WeaponArt._load(GUN_RIG + key + ".png")
+	var gun := WeaponArt._load(GUN_TEX)
+	var hold := rig_hold(GUN_RIG, key)
+	if body == null or gun == null or hold.is_empty():
 		return false
 	var since := pp * weapons.anim_dur
-	var kick := exp(-since * 14.0) * (1.0 if big else 0.35)
-	var lean := -0.1 * kick
-	var at := Vector2(-kick * 12.0 * _look_x, 0.0)
+	var at := Vector2.ZERO
 	_form_look(true)
-	_draw_tex(tex, 1.0, mod, at, Vector2(1.0 - 0.05 * kick, 1.0 + 0.03 * kick), lean, GUN_REF)
-	var k := HERO_H / GUN_REF
-	var sz := tex.get_size()
-	var local := func(v: Vector2) -> Vector2:   # frame pixel -> facing space, with the same lean shear as _draw_tex
-		var q := Vector2((v.x - sz.x * 0.5) * k, (v.y - sz.y) * k)
-		return Vector2(q.x - lean * q.y, q.y)
-	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)))
-	var m: Vector2 = local.call(GUN_MUZZLE[fi])
+	_draw_tex(body, 1.0, mod, at, Vector2.ONE, 0.0, SHEET_H)
+	var k := HERO_H / SHEET_H
+	var hand := rig_point(hold[0] as Array, body.get_size())
+	var gang := deg_to_rad(hold[1] as float)
+	var base := Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17))
+	draw_set_transform_matrix(base * Transform2D(gang, hand))
+	draw_texture_rect(gun, Rect2(-GUN_GRIP_PX * k, gun.get_size() * k), false, mod)
+	var port := hand + ((GUN_PORT_PX - GUN_GRIP_PX) * k).rotated(gang)
+	draw_set_transform_matrix(base * Transform2D(gang, hand + ((GUN_MUZZLE_PX - GUN_GRIP_PX) * k).rotated(gang)))   # effects fire along the barrel
+	var m := Vector2.ZERO
 	var sp: Dictionary = weapons.def.special if big else weapons.def
 	var n := maxi((sp.count as int) + int(weapons._m("proj_count")), 1)
 	var half := maxf(deg_to_rad(sp.spread as float) * 0.5, 0.12)
@@ -774,11 +728,10 @@ func _draw_gun_blast(mod: Color) -> bool:
 			var al := 0.55 * (1.0 - clampf(pp * 1.15, 0.0, 1.0))
 			draw_circle(sp2, (4.0 + st * 45.0) * maxf(size, 0.6), Color(0.42, 0.38, 0.4, al))
 			draw_circle(sp2 + Vector2(-1.5, -1.5), (2.5 + st * 30.0) * maxf(size, 0.6), Color(0.6, 0.55, 0.55, al * 0.6))
-	var port: Vector2 = local.call(GUN_PORT)
 	for i in (2 if big else 1):   # spent shells spin up and back
 		var st := since - 0.05 * float(i)
 		if st > 0.0:
-			var sh := port + Vector2(-70.0 * st - 10.0 * float(i), -150.0 * st + 0.5 * 1100.0 * st * st)
+			var sh := port + Vector2(-60.0 * st - 10.0 * float(i), -70.0 * st + 0.5 * 1100.0 * st * st)   # out the side, then down
 			var rot := st * 30.0
 			draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), at + Vector2(0, 17)) * Transform2D(rot, sh))
 			draw_rect(Rect2(-3.5, -2.0, 7.0, 4.0), Color(0.05, 0.03, 0.05) * mod)

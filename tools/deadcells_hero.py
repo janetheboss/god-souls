@@ -187,5 +187,7 @@ if __name__ == "__main__":
             make_bow_held.run()
             import make_spear_held
             make_spear_held.run()
-            import rig_spear       # full-body spear moves, rigged from the rebuilt walk frames
+            import make_gun_held
+            make_gun_held.run()
+            import rig_spear       # full-body spear, bow and gun moves, rigged from the rebuilt walk frames
             rig_spear.build()

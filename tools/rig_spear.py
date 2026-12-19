@@ -1,4 +1,4 @@
-"""Full-body spear animation for the current hero, puppet-rigged from his own side-view walk frame (art/hero/sheet/walk_03.png).
+"""Full-body spear, bow and gun animation for the current hero, puppet-rigged from his own side-view walk frame (art/hero/sheet/walk_03.png).
 
 The frame is cut into head, near arm (upper + forearm), legs (thigh + shin), cape and torso; the torso is under-painted where
 the arm and thighs lay over it, so moving them never opens holes. Both hands are solved onto the spear shaft (two-bone IK;
@@ -139,9 +139,12 @@ def pose(im, under, parts, arm, p):
     U = move @ Rot(d(p["lean"]), HIP)
     hand = np.array(p["hand"], float)
     sdir = np.array([math.cos(d(p["ang"])), math.sin(d(p["ang"]))])
-    rear = hand - sdir * GRIP_GAP
+    if "rear" in p:                                   # bow: the draw hand has its own target (the string)
+        rear = np.array(p["rear"], float)
+    else:                                             # spear / gun: on the weapon, gap back along it and drop below it
+        rear = hand - sdir * p.get("gap", GRIP_GAP) + np.array([-sdir[1], sdir[0]]) * p.get("drop", 0.0)
     # far arm behind everything (darker copy of the near arm, on the far shoulder)
-    mu, mf, _ = arm_mats(apply(U, SH_REAR), rear)
+    mu, mf, rn = arm_mats(apply(U, SH_REAR), rear)
     blit(cv, arm, parts["upper"], mu, 0.55)
     blit(cv, arm, parts["fore"], mf, 0.55)
     for leg, hip, knee in (("B", HIP_B, KNEE_B), ("F", HIP_F, KNEE_F)):
@@ -159,7 +162,7 @@ def pose(im, under, parts, arm, p):
     if n:
         sizes = ndi.sum(np.ones_like(lab), lab, range(1, n + 1))
         cv[~np.isin(lab, [i + 1 for i, c in enumerate(sizes) if c >= 30])] = 0
-    return Image.fromarray(cv), [round(float(hn[0] + PAD_X), 1), round(float(hn[1] + PAD_T), 1)]
+    return Image.fromarray(cv), [round(float(hn[0] + PAD_X), 1), round(float(hn[1] + PAD_T), 1)], [round(float(rn[0] + PAD_X), 1), round(float(rn[1] + PAD_T), 1)]
 
 
 READY = {"lean": 0, "sx": 0, "bob": 0, "thigh_B": 0, "flex_B": 0, "thigh_F": 0, "flex_F": 0, "head": 0, "cape": 0, "hand": (206, 150), "ang": -6}
@@ -200,6 +203,48 @@ MOVES = {
                 (0.45, k(lean=24, sx=21, bob=6, thigh_F=18, flex_F=10, thigh_B=-14, hand=(268, 137), ang=-1, cape=-24, head=6)),
                 (1.0, READY)],
 }
+
+# Bow: front hand holds the bow out at shoulder height (ang = aim, 0 = level), "rear" is the draw hand on the string.
+BOW_READY = k(hand=(238, 98), ang=0, rear=(204, 99), lean=0, cape=0)
+def kb(**kw):
+    p = dict(BOW_READY)
+    p.update(kw)
+    return p
+BOW_FULL = kb(rear=(182, 86), lean=-4, sx=-2, head=-2, thigh_F=-3, flex_B=5, cape=3)
+BOW_MOVES = {
+    "draw": [(0.0, BOW_READY), (1.0, BOW_FULL)],                                         # by charge: draw_00 (nocked) .. draw_05 (full)
+    "shoot": [(0.0, kb(rear=(166, 90), hand=(233, 96), lean=-2, sx=-1, cape=4)),        # release: the draw hand flies back past the cheek
+              (0.3, kb(rear=(170, 94), lean=-1, cape=2)),
+              (0.62, kb(rear=(204, 104), cape=0)),                                       # reach to nock the next arrow
+              (1.0, kb(rear=(194, 95), lean=-2, cape=1))],                               # half drawn again
+    "special": [(0.0, kb(rear=(160, 86), hand=(226, 92), ang=-6, lean=-9, sx=-9, head=-4, flex_B=10, thigh_F=-5, cape=9)),
+                (0.35, kb(rear=(166, 92), hand=(232, 96), ang=-2, lean=-4, sx=-4, cape=4)),
+                (0.7, kb(rear=(204, 104))),
+                (1.0, kb(rear=(194, 95), lean=-2, cape=1))],
+}
+
+# Gun: held level in both hands at shoulder height, rear hand on the grip (gap back, dropped below the barrel line).
+GUN_READY = k(hand=(236, 104), ang=0, gap=28, drop=7, lean=2, cape=-2)
+def kg(**kw):
+    p = dict(GUN_READY)
+    p.update(kw)
+    return p
+GUN_MOVES = {
+    "shot": [(0.0, kg(hand=(226, 98), ang=-11, lean=-4, sx=-3, head=-2, cape=2)),       # kick: muzzle climbs, weight rocks back
+             (0.35, kg(hand=(233, 102), ang=-3, lean=0, sx=-1)),
+             (1.0, GUN_READY)],
+    "special": [(0.0, kg(hand=(212, 88), ang=-26, lean=-13, sx=-13, head=-6, flex_B=12, thigh_F=-7, cape=10)),
+                (0.3, kg(hand=(220, 95), ang=-13, lean=-7, sx=-8, head=-3, flex_B=6, cape=5)),
+                (0.7, kg(hand=(233, 103), ang=-3, lean=0, sx=-2)),
+                (1.0, GUN_READY)],
+}
+
+# weapon -> (moves, output folder, {move: (frames, exact)})
+RIGS = {
+    "spear": (MOVES, OUT, {"hold": (1, False)}),
+    "bow": (BOW_MOVES, os.path.join(ROOT, "art", "hero", "bow_rig"), {"draw": (6, True)}),
+    "gun": (GUN_MOVES, os.path.join(ROOT, "art", "hero", "gun_rig"), {}),
+}
 CAPE_LAG = 0.08            # the cape follows the body this much later
 
 
@@ -220,20 +265,45 @@ def sample(keys, t):
     return dict(keys[-1][1])
 
 
-def frames(name):
-    keys = MOVES[name]
-    n = 1 if name == "hold" else N
+def frames(keys, n=N, exact=False):
     for i in range(n):
-        t = (i + 0.5) / n          # frame i is on screen for progress [i/n, (i+1)/n): sample its middle, so frame 2 shows the hit (0.21)
+        # frame i is on screen for progress [i/n, (i+1)/n): sample its middle, so frame 2 shows the hit (0.21).
+        # exact: frames are picked by a level (the bow's draw by charge), so frame i is that level exactly
+        t = i / max(n - 1, 1) if exact else (i + 0.5) / n
         p = sample(keys, t)
-        p["cape"] = sample(keys, t - CAPE_LAG)["cape"]
+        if not exact:
+            p["cape"] = sample(keys, t - CAPE_LAG)["cape"]
         yield i, p
 
 
-def build(debug=False):
+def build(debug=False, weapons=None):
     im, under, parts, arm = load_parts()
-    os.makedirs(OUT, exist_ok=True)
+    out = {}
+    for w in weapons or RIGS:
+        moves, folder, counts = RIGS[w]
+        out[w] = build_one(im, under, parts, arm, moves, folder, counts)
     if debug:
+        dump_parts(im, parts)
+    return out
+
+
+def build_one(im, under, parts, arm, moves, folder, counts):
+    """Writes <folder>/<move>_NN.png and hold.json: key -> [front hand, angle, rear hand] (canvas px, degrees)."""
+    os.makedirs(folder, exist_ok=True)
+    hold = {}
+    for name, keys in moves.items():
+        n, exact = counts.get(name, (N, False))
+        for i, p in frames(keys, n, exact):
+            img, hand, rear = pose(im, under, parts, arm, p)
+            key = f"{name}_{i:02d}"
+            img.save(os.path.join(folder, key + ".png"))
+            hold[key] = [hand, round(float(p["ang"]), 1), rear]
+    json.dump(hold, open(os.path.join(folder, "hold.json"), "w"), indent=0)
+    return hold
+
+
+def dump_parts(im, parts):
+    if True:
         cols = {"fore": (255, 80, 255), "upper": (255, 255, 80), "head": (80, 160, 255), "shin_F": (255, 80, 80), "shin_B": (80, 255, 80),
                 "thigh_F": (255, 160, 80), "thigh_B": (160, 255, 80), "cape": (200, 40, 40), "torso": (90, 90, 110)}
         dbg = np.zeros(im.shape, np.uint8)
@@ -241,23 +311,19 @@ def build(debug=False):
             if key in cols:
                 dbg[m] = (*cols[key], 255)
         Image.fromarray(dbg).resize((im.shape[1] * 3, im.shape[0] * 3), Image.NEAREST).save(os.path.join(OUT, "_parts.png"))
-    hold = {}
-    for name in MOVES:
-        for i, p in frames(name):
-            img, hand = pose(im, under, parts, arm, p)
-            key = f"{name}_{i:02d}"
-            img.save(os.path.join(OUT, key + ".png"))
-            hold[key] = [hand, round(float(p["ang"]), 1)]
-    json.dump(hold, open(os.path.join(OUT, "hold.json"), "w"), indent=0)
-    return hold
 
 
 if __name__ == "__main__":
-    hold = build("--debug" in sys.argv)
+    allh = build("--debug" in sys.argv)
+    hold = allh["spear"]
     # self-check: every move starts and ends ready (one motion), and the thrust reaches its farthest at the hit
     t1 = [hold[f"thrust1_{i:02d}"][0][0] for i in range(N)]
     for m in ("thrust1", "thrust2", "sweep"):   # the combo moves leave and return to the one ready pose (frames sample mid-interval: a few px)
         for key in (f"{m}_00", f"{m}_{N - 1:02d}"):
             assert np.hypot(*np.subtract(hold[key][0], hold["thrust1_00"][0])) < 12, (key, hold[key][0])
     assert max(range(N), key=lambda i: t1[i]) in (2, 3, 4, 5), t1
-    print("ok", len(hold), "frames")
+    bow = allh["bow"]
+    assert bow["draw_05"][2][0] < bow["draw_00"][2][0] - 10, "the bow's draw hand pulls back with the charge"
+    gun = allh["gun"]
+    assert gun["special_00"][1] < gun["shot_00"][1] < 0, "the burst kicks the muzzle up harder than a shot"
+    print("ok", sum(len(h) for h in allh.values()), "frames")
