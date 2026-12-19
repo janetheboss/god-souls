@@ -183,11 +183,11 @@ if __name__ == "__main__":
             extend_reach.run()
             import make_bow_aim
             make_bow_aim.run()
-            import make_bow_held   # bow and spear the game draws in the hand, in the hero's palette
-            make_bow_held.run()
             import make_spear_held
             make_spear_held.run()
             import make_gun_held
             make_gun_held.run()
+            import paint_weapons   # the rest of the set (and the bow), plus the altar pictures, in the hero's palette
+            paint_weapons.run()
             import rig_spear       # full-body spear, bow and gun moves, rigged from the rebuilt walk frames
             rig_spear.build()

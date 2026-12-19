@@ -239,11 +239,131 @@ GUN_MOVES = {
                 (1.0, GUN_READY)],
 }
 
+# Melee: hand / ang = the front hand and its weapon (0 = pointing forward, + = tip down, a full turn goes on past 360);
+# rear = the off hand (resting for the sword, on the haft for the hammer, holding the second blade for daggers and claws,
+# whose angle is rang). Each move's contact key sits at windup / anim_dur (weapons_data.gd; anim_dur = cooldown clamped
+# to 0.12..0.4, specials 0.35): sword 0.06/0.32, hammer 0.25/0.4, daggers 0.03/0.17, claws 0.04/0.2.
+def km(base, **kw):
+    p = dict(base)
+    p.update(kw)
+    return p
+
+
+SW = km(READY, hand=(198, 144), ang=-40, rear=(158, 150), rang=0)
+SWORD_MOVES = {
+    "cut1": [(0.0, SW),                                                               # downward diagonal
+             (0.10, km(SW, hand=(180, 84), ang=-125, rear=(150, 140), lean=-6, sx=-4, cape=5, head=-3, flex_B=6)),
+             (0.19, km(SW, hand=(226, 118), ang=5, lean=10, sx=8, thigh_F=8, flex_F=6, cape=-10, head=3)),
+             (0.36, km(SW, hand=(218, 152), ang=70, lean=13, sx=10, thigh_F=10, flex_F=8, cape=-13, head=4)),
+             (1.0, SW)],
+    "cut2": [(0.0, SW),                                                               # rising
+             (0.10, km(SW, hand=(194, 168), ang=65, lean=4, sx=2, bob=4, flex_F=10, flex_B=8, cape=2)),
+             (0.19, km(SW, hand=(230, 114), ang=-20, lean=10, sx=9, thigh_F=8, cape=-9, head=2)),
+             (0.36, km(SW, hand=(212, 78), ang=-100, lean=6, sx=10, cape=-11, head=-2)),
+             (1.0, SW)],
+    "cut3": [(0.0, SW),                                                               # heavy overhead finisher, a full step in
+             (0.10, km(SW, hand=(174, 76), ang=-150, rear=(170, 84), lean=-10, sx=-6, bob=2, flex_B=10, cape=7, head=-4)),
+             (0.19, km(SW, hand=(232, 132), ang=20, rear=(214, 140), lean=16, sx=16, bob=5, thigh_F=14, flex_F=10, thigh_B=-8, cape=-15, head=5)),
+             (0.40, km(SW, hand=(222, 166), ang=80, rear=(206, 160), lean=18, sx=17, bob=7, thigh_F=15, flex_F=12, thigh_B=-9, cape=-18, head=6)),
+             (1.0, SW)],
+    "dash": [(0.0, km(SW, hand=(184, 118), ang=-100, lean=12, sx=4, bob=3, cape=-8)),     # running cut
+             (0.19, km(SW, hand=(242, 128), ang=0, lean=22, sx=18, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, cape=-20, head=6)),
+             (0.45, km(SW, hand=(236, 150), ang=45, lean=22, sx=19, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, cape=-22, head=6)),
+             (1.0, SW)],
+    "special": [(0.0, km(SW, hand=(146, 118), ang=180, lean=-8, sx=-4, flex_B=8, cape=8)),   # spin: the blade goes once round, over the top
+                (0.15, km(SW, hand=(180, 62), ang=270, lean=-2, bob=-2, cape=2, head=-3)),
+                (0.30, km(SW, hand=(222, 104), ang=360, lean=12, sx=8, thigh_F=8, cape=-12, head=3)),
+                (0.45, km(SW, hand=(196, 146), ang=450, lean=6, sx=6, bob=6, flex_F=10, flex_B=10, cape=-6)),
+                (0.60, km(SW, hand=(150, 124), ang=540, lean=-4, sx=2, bob=3, cape=10)),
+                (1.0, SW)],
+}
+
+HM = km(READY, hand=(200, 146), ang=-70, gap=30, drop=0)
+HAMMER_MOVES = {
+    "slam": [(0.0, HM),                                                               # long lift, a hang at the top, then down hard
+             (0.30, km(HM, hand=(172, 72), ang=-150, lean=-12, sx=-8, bob=-2, flex_B=8, cape=8, head=-4)),
+             (0.50, km(HM, hand=(170, 64), ang=-165, lean=-14, sx=-9, bob=-3, flex_B=9, cape=9, head=-5)),
+             (0.62, km(HM, hand=(238, 164), ang=27, lean=22, sx=14, bob=12, thigh_F=14, flex_F=20, flex_B=16, cape=-16, head=6)),
+             (0.80, km(HM, hand=(236, 166), ang=28, lean=21, sx=14, bob=10, thigh_F=14, flex_F=18, flex_B=14, cape=-18, head=6)),
+             (1.0, HM)],
+    "dash": [(0.0, km(HM, hand=(182, 90), ang=-125, lean=8, sx=2, cape=-6)),
+             (0.30, km(HM, hand=(240, 164), ang=26, lean=22, sx=18, bob=8, thigh_F=16, flex_F=14, thigh_B=-10, cape=-20, head=6)),
+             (0.55, km(HM, hand=(238, 166), ang=27, lean=22, sx=18, bob=8, thigh_F=16, flex_F=14, thigh_B=-10, cape=-22, head=6)),
+             (1.0, HM)],
+    "special": [(0.0, km(HM, hand=(172, 60), ang=-160, lean=-10, sx=-6, bob=-12, flex_B=12, flex_F=8, cape=10, head=-5)),   # leap and slam
+                (0.35, km(HM, hand=(238, 166), ang=28, lean=24, sx=14, bob=12, thigh_F=16, flex_F=20, flex_B=16, cape=-18, head=6)),
+                (0.70, km(HM, hand=(236, 168), ang=29, lean=22, sx=14, bob=12, thigh_F=16, flex_F=20, flex_B=16, cape=-20, head=6)),
+                (1.0, HM)],
+}
+
+DG = km(READY, hand=(204, 140), ang=-20, rear=(188, 146), rang=-30)
+DAGGER_MOVES = {
+    "stab1": [(0.0, DG),                                                              # jab
+              (0.09, km(DG, hand=(186, 136), ang=-10, lean=-3, sx=-2)),
+              (0.18, km(DG, hand=(244, 128), ang=0, lean=10, sx=9, thigh_F=8, cape=-8, head=2)),
+              (0.36, km(DG, hand=(242, 130), ang=2, lean=10, sx=9, thigh_F=8, cape=-10, head=2)),
+              (1.0, DG)],
+    "stab2": [(0.0, DG),                                                              # off-hand cross cut
+              (0.09, km(DG, hand=(192, 150), rear=(176, 112), rang=-110, lean=-4)),
+              (0.18, km(DG, hand=(190, 152), rear=(234, 142), rang=30, lean=10, sx=8, thigh_F=8, cape=-8)),
+              (0.36, km(DG, hand=(192, 152), rear=(216, 164), rang=75, lean=11, sx=9, thigh_F=8, cape=-10)),
+              (1.0, DG)],
+    "stab3": [(0.0, DG),                                                              # rising backhand
+              (0.09, km(DG, hand=(200, 168), ang=70, bob=3, flex_F=8)),
+              (0.18, km(DG, hand=(236, 116), ang=-40, lean=9, sx=8, cape=-8, head=2)),
+              (0.36, km(DG, hand=(220, 88), ang=-85, lean=7, sx=8, cape=-10)),
+              (1.0, DG)],
+    "stab4": [(0.0, DG),                                                              # finisher: both blades cross down
+              (0.09, km(DG, hand=(182, 94), ang=-120, rear=(172, 98), rang=-130, lean=-6, sx=-4, flex_B=8, cape=6, head=-3)),
+              (0.18, km(DG, hand=(238, 150), ang=40, rear=(232, 138), rang=20, lean=14, sx=12, bob=4, thigh_F=10, flex_F=8, cape=-12, head=4)),
+              (0.36, km(DG, hand=(232, 160), ang=55, rear=(226, 150), rang=35, lean=15, sx=13, bob=5, thigh_F=11, flex_F=9, cape=-15, head=4)),
+              (1.0, DG)],
+    "dash": [(0.0, km(DG, lean=12, sx=4, bob=3, cape=-8, hand=(196, 140), rear=(186, 146))),   # both blades driven in
+             (0.18, km(DG, hand=(248, 132), ang=0, rear=(240, 140), rang=5, lean=22, sx=18, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, cape=-20, head=6)),
+             (0.45, km(DG, hand=(248, 134), ang=2, rear=(240, 142), rang=6, lean=22, sx=19, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, cape=-22, head=6)),
+             (1.0, DG)],
+}
+FL_OUT = dict(lean=12, sx=10, thigh_F=8, cape=-10, head=2)
+DAGGER_MOVES["special"] = [(0.0, DG)] + [
+    (t, km(DG, **FL_OUT, hand=(246, 128 + 6 * j), ang=2 * j) if j % 2 == 0 else km(DG, **FL_OUT, hand=(200, 146), rear=(240, 136 + 4 * j), rang=10))
+    for j, t in enumerate((0.12, 0.30, 0.48, 0.66))] + [(1.0, DG)]                     # flurry: four stabs, hand after hand
+
+CL = km(READY, hand=(206, 142), ang=-15, rear=(190, 148), rang=-20)
+CLAW_MOVES = {
+    "rake1": [(0.0, CL),
+              (0.10, km(CL, hand=(190, 90), ang=-65, lean=-4, sx=-3, cape=4, head=-2)),
+              (0.20, km(CL, hand=(238, 140), ang=30, lean=12, sx=10, thigh_F=8, cape=-10, head=3)),
+              (0.38, km(CL, hand=(224, 166), ang=62, lean=13, sx=11, thigh_F=9, cape=-12, head=3)),
+              (1.0, CL)],
+    "rake2": [(0.0, CL),
+              (0.10, km(CL, hand=(196, 150), rear=(182, 92), rang=-65, lean=-4, sx=-3, cape=4)),
+              (0.20, km(CL, hand=(198, 152), rear=(232, 146), rang=35, lean=12, sx=10, thigh_F=8, cape=-10, head=3)),
+              (0.38, km(CL, hand=(198, 152), rear=(216, 168), rang=70, lean=13, sx=11, thigh_F=9, cape=-12, head=3)),
+              (1.0, CL)],
+    "rake3": [(0.0, CL),                                                              # both claws over the top
+              (0.10, km(CL, hand=(186, 80), ang=-95, rear=(176, 84), rang=-105, lean=-8, sx=-5, bob=2, flex_B=10, cape=7, head=-4)),
+              (0.20, km(CL, hand=(242, 150), ang=45, rear=(234, 156), rang=55, lean=16, sx=14, bob=5, thigh_F=12, flex_F=10, thigh_B=-6, cape=-15, head=5)),
+              (0.40, km(CL, hand=(230, 170), ang=70, rear=(222, 172), rang=80, lean=17, sx=15, bob=7, thigh_F=13, flex_F=12, thigh_B=-7, cape=-18, head=6)),
+              (1.0, CL)],
+    "dash": [(0.0, km(CL, hand=(190, 130), rear=(182, 136), lean=12, sx=4, bob=3, cape=-8)),
+             (0.20, km(CL, hand=(250, 130), ang=5, rear=(242, 140), rang=12, lean=22, sx=18, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, cape=-20, head=6)),
+             (0.45, km(CL, hand=(248, 134), ang=10, rear=(240, 144), rang=16, lean=22, sx=19, bob=6, thigh_F=16, flex_F=10, thigh_B=-12, cape=-22, head=6)),
+             (1.0, CL)],
+    "special": [(0.0, km(CL, hand=(176, 132), rear=(168, 140), ang=-30, rang=-35, lean=-6, sx=-8, bob=8, flex_B=16, flex_F=12, cape=8, head=-3)),   # crouch, then pounce
+                (0.25, km(CL, hand=(254, 126), ang=10, rear=(246, 134), rang=15, lean=26, sx=22, bob=4, thigh_F=18, flex_F=10, thigh_B=-14, cape=-24, head=7)),
+                (0.55, km(CL, hand=(250, 140), ang=30, rear=(242, 146), rang=36, lean=24, sx=22, bob=6, thigh_F=18, flex_F=12, thigh_B=-14, cape=-24, head=7)),
+                (1.0, CL)],
+}
+
 # weapon -> (moves, output folder, {move: (frames, exact)})
 RIGS = {
     "spear": (MOVES, OUT, {"hold": (1, False)}),
     "bow": (BOW_MOVES, os.path.join(ROOT, "art", "hero", "bow_rig"), {"draw": (6, True)}),
     "gun": (GUN_MOVES, os.path.join(ROOT, "art", "hero", "gun_rig"), {}),
+    "sword": (SWORD_MOVES, os.path.join(ROOT, "art", "hero", "sword_rig"), {}),
+    "hammer": (HAMMER_MOVES, os.path.join(ROOT, "art", "hero", "hammer_rig"), {}),
+    "daggers": (DAGGER_MOVES, os.path.join(ROOT, "art", "hero", "daggers_rig"), {}),
+    "claws": (CLAW_MOVES, os.path.join(ROOT, "art", "hero", "claws_rig"), {}),
 }
 CAPE_LAG = 0.08            # the cape follows the body this much later
 
@@ -288,7 +408,7 @@ def build(debug=False, weapons=None):
 
 
 def build_one(im, under, parts, arm, moves, folder, counts):
-    """Writes <folder>/<move>_NN.png and hold.json: key -> [front hand, angle, rear hand] (canvas px, degrees)."""
+    """Writes <folder>/<move>_NN.png and hold.json: key -> [front hand, angle, rear hand, rear weapon angle] (canvas px, degrees)."""
     os.makedirs(folder, exist_ok=True)
     hold = {}
     for name, keys in moves.items():
@@ -297,7 +417,7 @@ def build_one(im, under, parts, arm, moves, folder, counts):
             img, hand, rear = pose(im, under, parts, arm, p)
             key = f"{name}_{i:02d}"
             img.save(os.path.join(folder, key + ".png"))
-            hold[key] = [hand, round(float(p["ang"]), 1), rear]
+            hold[key] = [hand, round(float(p["ang"]), 1), rear, round(float(p.get("rang", p["ang"])), 1)]
     json.dump(hold, open(os.path.join(folder, "hold.json"), "w"), indent=0)
     return hold
 
@@ -326,4 +446,9 @@ if __name__ == "__main__":
     assert bow["draw_05"][2][0] < bow["draw_00"][2][0] - 10, "the bow's draw hand pulls back with the charge"
     gun = allh["gun"]
     assert gun["special_00"][1] < gun["shot_00"][1] < 0, "the burst kicks the muzzle up harder than a shot"
+    for w, moves in (("sword", SWORD_MOVES), ("hammer", HAMMER_MOVES), ("daggers", DAGGER_MOVES), ("claws", CLAW_MOVES)):
+        h = allh[w]
+        first = next(iter(moves))
+        for m in moves:   # every move settles back into the weapon's one ready stance
+            assert np.hypot(*np.subtract(h[f"{m}_{N - 1:02d}"][0], h[f"{first}_{N - 1:02d}"][0])) < 10, (w, m)
     print("ok", sum(len(h) for h in allh.values()), "frames")

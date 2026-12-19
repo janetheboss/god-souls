@@ -302,6 +302,19 @@ func _init() -> void:
 	var r0: Array = Player.spear_hold("thrust1_00")[0]
 	var r1: Array = Player.spear_hold("sweep_11")[0]
 	check(Vector2(r0[0], r0[1]).distance_to(Vector2(r1[0], r1[1])) < 12.0, "spear combo returns to the ready pose it started from (one motion)")
+	for id in Player.MELEE_RIG:   # sword, hammer, daggers, claws: their own rigged moves, each weapon's reach matching where it hits
+		var spec: Dictionary = Player.MELEE_RIG[id]
+		var d: Dictionary = WeaponsData.get_def(id)
+		var msz := WeaponArt._load("res://art/hero/%s_rig/%s_00.png" % [id, spec.combo[0]]).get_size()
+		var hits := float(d.get("offset", d.range))   # the hammer slams a circle centred `offset` ahead
+		for mv in (spec.combo as Array) + ["dash", "special"]:
+			var far := -999.0
+			for fi in Player.SPEAR_FRAMES:
+				far = maxf(far, Player.melee_tip(id, "%s_%02d" % [mv, fi], msz).x)
+				if spec.dual:
+					far = maxf(far, Player.melee_tip(id, "%s_%02d" % [mv, fi], msz, true).x)
+			check(far > hits * 0.8 and far < hits * 1.25, "%s %s: the weapon reaches its hit range (%.0f of %.0f)" % [id, mv, far, hits])
+	check(Player.rig_key(["cut1", "cut2", "cut3"], false, false, 4, 0.2) == "cut2_02" and Player.rig_key(["slam"], true, false, 0, 1.0) == "dash_11", "melee frames: combo step and dash pick their moves")
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)
