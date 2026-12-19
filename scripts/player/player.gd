@@ -268,6 +268,7 @@ func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
 		_draw_sprites()
 		_draw_weapon_aura()
+		_draw_relic_flair()
 		return
 	for i in _trail.size():
 		var a := float(i + 1) / float(_trail.size() + 1) * 0.4
@@ -383,7 +384,64 @@ func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: V
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
 	if alpha >= 0.99 and not gear.is_empty():
 		_draw_gear(tex, w, h)
+	if alpha >= 0.99 and not relics.is_empty():
+		_draw_relic_bands(tex, w, h, k)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Worn relics recolour the part of him they sit on, in their rarity colour (set pieces green, legendaries orange):
+## bands measured from his feet in hero heights so they land on the body in every frame, arms as the sprite's sides.
+const RELIC_BANDS := {"head": Rect2(0.0, 0.0, 1.0, 0.2), "torso": Rect2(0.25, 0.2, 0.5, 0.3), "arm_l": Rect2(0.0, 0.22, 0.38, 0.3),
+	"arm_r": Rect2(0.62, 0.22, 0.38, 0.3), "pants": Rect2(0.0, 0.5, 1.0, 0.22), "legs": Rect2(0.0, 0.72, 1.0, 0.28)}
+func _draw_relic_bands(tex: Texture2D, w: float, h: float, k: float) -> void:
+	for slot in RELIC_BANDS:
+		if not relics.has(slot):
+			continue
+		var c: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relics[slot] as String).get("rarity", "common")]
+		var b: Rect2 = RELIC_BANDS[slot]
+		var y0 := -HERO_H * (1.0 - b.position.y)
+		var bh := HERO_H * b.size.y
+		var dst := Rect2(-w * 0.5 + w * b.position.x, y0, w * b.size.x, bh)
+		var src := Rect2(tex.get_width() * b.position.x, (h + y0) / k, tex.get_width() * b.size.x, bh / k)
+		draw_texture_rect_region(tex, dst, src, Color(c.r + 2.0, c.g + 2.0, c.b + 2.0, 0.55))   # +2: the form shader's relic-band flag
+
+## Relic flourishes over the hero: a crown of light for an epic+ helm, a glint on the amulet, motes circling for rings,
+## a ground sigil once a set is complete (its spirit is RelicEffects').
+func _draw_relic_flair() -> void:
+	if relics.is_empty() or (health != null and health.is_dead()):
+		return
+	var col := func(slot: String) -> Color: return RelicsData.RARITY_COLOR[RelicsData.get_def(relics.get(slot, "") as String).get("rarity", "common")]
+	var rank := func(slot: String) -> int: return RelicsData.RARITY_RANK.get(RelicsData.get_def(relics.get(slot, "") as String).get("rarity", ""), -1)
+	if rank.call("head") >= 2:
+		var c: Color = col.call("head")
+		draw_set_transform(Vector2(0, -HERO_H + 10.0), 0.0, Vector2(1.0, 0.35))
+		draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 24, Color(c.r, c.g, c.b, 0.85), 3.0)
+		draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 24, Color(c.r, c.g, c.b, 0.25), 4.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if relics.has("amulet"):
+		var c2: Color = col.call("amulet")
+		var p := Vector2(_look_x * 3.0, -HERO_H * 0.62 + 17.0)
+		var tw := 3.0 + 1.5 * sin(_t * 5.0)
+		draw_circle(p, tw + 3.0, Color(c2.r, c2.g, c2.b, 0.25))
+		draw_line(p - Vector2(tw * 2.0, 0), p + Vector2(tw * 2.0, 0), Color(1, 1, 1, 0.8), 1.5)
+		draw_line(p - Vector2(0, tw * 2.0), p + Vector2(0, tw * 2.0), Color(1, 1, 1, 0.8), 1.5)
+	var i := 0
+	for slot in ["ring_1", "ring_2"]:
+		if relics.has(slot):
+			var c3: Color = col.call(slot)
+			var a := _t * 2.4 + PI * i
+			var mp := Vector2(cos(a) * 22.0, -HERO_H * 0.4 + 17.0 + sin(a) * 6.0)
+			draw_circle(mp, 4.0, Color(c3.r, c3.g, c3.b, 0.3))
+			draw_circle(mp, 2.0, Color(c3.r, c3.g, c3.b, 0.95))
+		i += 1
+	for sid in RelicsData.SETS:
+		if RelicsData.set_count(relics, sid) >= 4:
+			var sc: Color = RelicsData.SETS[sid].color
+			draw_set_transform(Vector2(0, 17), _t * 0.5, Vector2(1.0, 0.4))
+			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.5), 2.0)
+			for j in 6:
+				var aa := TAU * j / 6.0
+				draw_line(Vector2.from_angle(aa) * 28.0, Vector2.from_angle(aa) * 40.0, Color(sc.r, sc.g, sc.b, 0.6), 2.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Armor read at a glance: each equipped slot re-tints its band of the hero sprite (head / torso / legs) in the tier colour,
 ## drawn over the same pixels so it follows every pose. Called inside _draw_hero's transform.
@@ -448,13 +506,15 @@ uniform float shift = 0.0;
 uniform vec3 steel = vec3(1.0);
 uniform float steel_mix = 0.0;
 uniform float gain = 1.0;
+varying vec4 vcol;
+void vertex() { vcol = COLOR; }
 void fragment() {
 	vec4 c = texture(TEXTURE, UV) * COLOR;
 	float mx = max(c.r, max(c.g, c.b));
 	float mn = min(c.r, min(c.g, c.b));
 	float d = mx - mn + 1e-5;
 	float sat = d / (mx + 1e-5);
-	if (shift > 0.0) {
+	if (shift > 0.0 && vcol.r <= 1.5) {
 		float h = (mx == c.r) ? mod((c.g - c.b) / d, 6.0) : ((mx == c.g) ? (c.b - c.r) / d + 2.0 : (c.r - c.g) / d + 4.0);
 		h = h / 6.0;
 		float red = 1.0 - smoothstep(0.07, 0.1, min(h, 1.0 - h));
@@ -466,6 +526,11 @@ void fragment() {
 	if (steel_mix > 0.0) {
 		float m = smoothstep(0.5, 0.62, mx) * (1.0 - smoothstep(0.25, 0.4, sat)) * smoothstep(0.5, 0.64, UV.x) * steel_mix;
 		c.rgb = mix(c.rgb, clamp(steel * mx * gain, 0.0, 1.0), m);
+	}
+	if (vcol.r > 1.5) {   // relic band (modulate r > 1.5 flags it): the sprite's shading, recoloured in the relic's colour
+		vec4 t = texture(TEXTURE, UV);
+		float l = max(t.r, max(t.g, t.b));
+		c = vec4(clamp((vcol.rgb - 2.0) * (0.1 + l * 1.25), 0.0, 1.0), t.a * vcol.a);
 	}
 	COLOR = c;
 }
