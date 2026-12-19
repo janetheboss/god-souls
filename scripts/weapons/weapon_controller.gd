@@ -147,6 +147,8 @@ func _fire_special(power: float) -> void:
 		"charge_shot":
 			var n := 1 + int(_m("proj_count"))
 			_fire(d, n, 0.0, sp.speed, dmg, (sp.pierce as int) + int(_m("pierce")), _spread_for(n))
+			Fx.shake(player, 3.0 + 6.0 * power, 0.2)
+			player.lunge(-d, 10.0 + 20.0 * power)
 		"shotgun":
 			var cost: int = sp.ammo
 			if def.has("mag"):
@@ -261,6 +263,25 @@ func _impact(center: Vector2, radius: float, hits: int, big: bool) -> void:
 	if hits > 0:
 		Fx.hitstop(player, 0.11 if big else 0.075)
 
+## Sword/bow weight (def.feel): a connecting hit freezes, shakes, flashes and shoves the target; harder hits push all of it further.
+func _feel(t: Node2D, amount: float, from: Vector2) -> void:
+	var f: Dictionary = def.get("feel", {})
+	if f.is_empty():
+		return
+	var s := feel_scale(amount, _dmg())
+	var at := center_of(t)
+	Fx.ring(player.get_parent(), at, 22.0 * s, Color(1.0, 0.95, 0.8), 0.14)
+	Fx.burst(player.get_parent(), at, Color(1.0, 0.95, 0.85), int(6 * s), 30.0 * s)
+	Fx.shake(player, (f.shake as float) * s, 0.14 + 0.05 * s)
+	if t.has_method("knockback"):
+		t.knockback((t.global_position - from).normalized() * (f.kb as float) * s)
+	player.queue_redraw()   # physics barely ticks during the hit-stop: draw the contact frame now
+	Fx.hitstop(player, (f.stop as float) * s)
+
+## 1 for a plain hit; finishers, crits, dash hits and charged shots go up to 2.5.
+static func feel_scale(amount: float, base: float) -> float:
+	return clampf(amount / maxf(base, 0.01), 1.0, 2.5)
+
 func _spread_for(n: int) -> float:
 	return 12.0 if n > 1 else 0.0
 
@@ -297,6 +318,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)
 	Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
+	_feel(t, amount, from)
 	Sfx.play("hit")
 	hit_landed.emit(t, amount, crit)
 	return true

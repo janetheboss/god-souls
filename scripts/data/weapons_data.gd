@@ -9,7 +9,7 @@ const TIER_COLORS: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.3, 0.6, 1.0),
 
 const WEAPONS: Dictionary = {
 	"sword": {"name": "Oathbreaker", "family": "Sword", "lore": "Forged to hold a vow no god would keep. Every oath it breaks leaves the edge a little sharper.", "blurb": "Balanced blade. 3-hit combo, spin special.",
-		"kind": "arc", "damage": 20.0, "cooldown": 0.32, "range": 95.0, "arc": 110.0, "windup": 0.06, "combo": [1.0, 1.0, 1.6], "color": Color(0.9, 0.9, 1.0), "unlock": 0,
+		"kind": "arc", "damage": 20.0, "cooldown": 0.32, "range": 95.0, "arc": 110.0, "windup": 0.06, "combo": [1.0, 1.0, 1.6], "color": Color(0.9, 0.9, 1.0), "unlock": 0, "feel": {"shake": 5.0, "stop": 0.045, "kb": 170.0},
 		"special": {"type": "spin", "mult": 1.5, "cooldown": 1.4, "range": 115.0, "charge": 0.0},
 		"dash": {"mult": 1.5},
 		"forms": ["Oathbreaker", "Ironbrand", "Frostbrand", "Sunblade", "Bloodedge", "Voidcleaver", "Dawnrender", "Apex Oath"]},
@@ -24,7 +24,7 @@ const WEAPONS: Dictionary = {
 		"dash": {"mult": 1.3},
 		"forms": ["Worldender", "Ironfall", "Glacial Maul", "Sunforge", "Bloodmaul", "Voidhammer", "Titan's Wrath", "Apex Quake"]},
 	"bow": {"name": "Starpiercer", "family": "Bow", "lore": "Its string hums with starlight. Every arrow finds the gap in a god's armour.", "blurb": "Precision arrows. Hold special to charge a piercing shot.",
-		"kind": "projectile", "damage": 26.0, "cooldown": 0.5, "speed": 820.0, "pierce": 0, "count": 1, "spread": 0.0, "windup": 0.0, "color": Color(0.7, 0.9, 1.0), "unlock": 0,
+		"kind": "projectile", "damage": 26.0, "cooldown": 0.5, "speed": 820.0, "pierce": 0, "count": 1, "spread": 0.0, "windup": 0.0, "recoil": 8.0, "color": Color(0.7, 0.9, 1.0), "unlock": 0, "feel": {"shake": 4.0, "stop": 0.04, "kb": 150.0},
 		"special": {"type": "charge_shot", "mult": 3.2, "cooldown": 0.8, "speed": 1150.0, "pierce": 3, "charge": 0.9},
 		"dash": {"mult": 1.0, "extra_count": 2},
 		"forms": ["Starpiercer", "Yew Vow", "Frostbow", "Sunstring", "Bloodbow", "Voidbow", "Skyfall", "Apex Star"]},

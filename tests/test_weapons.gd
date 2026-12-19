@@ -56,6 +56,7 @@ func _init() -> void:
 			audio_ok = false
 	check(audio_ok, "all %d synthesized sfx exist" % keys.size())
 	check(Player.heavy_frame(0.0, 0.6, 5) == 0 and Player.heavy_frame(0.59, 0.6, 5) == 3 and Player.heavy_frame(0.6, 0.6, 5) == 4 and Player.heavy_frame(1.0, 0.6, 5) == 4, "hammer impact frame lands with the damage")
+	check(WeaponController.feel_scale(20.0, 20.0) == 1.0 and WeaponController.feel_scale(32.0, 20.0) == 1.6 and WeaponController.feel_scale(200.0, 20.0) == 2.5 and WeaponController.feel_scale(5.0, 20.0) == 1.0, "sword/bow hit weight scales with how hard the hit is")
 	check(Audio._family("hammer") == "heavy" and Audio._family("sword") == "blade", "weapon -> sfx family mapping")
 	au.queue_free()
 	# --- dagger backstab geometry: facing right, a hit from the left is behind, from the right/side is not
