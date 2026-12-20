@@ -8,7 +8,7 @@ static func defaults() -> Dictionary:
 	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"],
 		"selected_weapon": "sword", "perm": {}, "tree": {}, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
-		"story": {}, "gifts": []}
+		"story": {}, "gifts": [], "relics_found": [], "relics_shrined": [], "start_relic": ""}
 
 static func exists() -> bool:
 	return FileAccess.file_exists(path)
@@ -76,6 +76,13 @@ static func validate(raw: Variant) -> Dictionary:
 		for g in r["gifts"] as Array:
 			if g is String and StoryData.GIFTS.has(g) and not (d["gifts"] as Array).has(g):
 				(d["gifts"] as Array).append(g)
+	for key in ["relics_found", "relics_shrined"]:   # relic ids: found in runs, and paid for at the Reliquary
+		if r.get(key) is Array:
+			for id in r[key] as Array:
+				if id is String and not RelicsData.get_def(id).is_empty() and not (d[key] as Array).has(id):
+					(d[key] as Array).append(id)
+	var sr: String = str(r.get("start_relic", ""))
+	d["start_relic"] = sr if (d["relics_shrined"] as Array).has(sr) else ""
 	return d
 
 static func load_data() -> Dictionary:

@@ -184,9 +184,14 @@ func _init() -> void:
 	var dmg0 := p.mods.total("damage")
 	for id in ["s_pen_head", "s_pen_torso"]: rs.equip(id, p)
 	check(absf(p.mods.total("damage") - dmg0 - 0.06) < 0.0001, "two set pieces give the 2-piece bonus")
-	check(p.mods.total("ghost") == 0.0 and rs.equip("s_pen_arm", p) and rs.equip("s_pen_legs", p) and p.mods.total("ghost") == 1.0, "the full set summons its spirit")
+	check(p.mods.total("ghost") == 0.0 and rs.equip("s_pen_arm", p) and rs.equip("s_pen_legs", p) and p.mods.total("ghost") == 1.0, "four set pieces summon its spirit")
+	check(p.mods.total("set_pendragon") == 0.0 and rs.equip("s_pen_amulet", p) and rs.equip("s_pen_pants", p) and p.mods.total("set_pendragon") == 4.0 and p.mods.total("ghost") == 1.0, "all six pieces add the (6) bonus on top")
+	rs.equip("a_horus", p)
 	rs.equip("h_ajax", p)
-	check(p.mods.total("ghost") == 0.0 and absf(p.mods.total("damage") - dmg0 - 0.10) < 0.0001, "breaking the set takes the spirit away (3 pieces keep the 2-piece bonus)")
+	rs.equip("p_megin", p)
+	check(p.mods.total("ghost") == 0.0 and p.mods.total("set_pendragon") == 0.0 and absf(p.mods.total("damage") - dmg0 - 0.10 - RelicsData.get_def("p_megin").mods.get("damage", 0.0)) < 0.0001, "breaking the set takes the spirit and the (6) away (3 pieces keep the 2-piece bonus)")
+	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == 0.6, "a pair (two rings) gives its bonus only together")
+	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("nyx") == 6 and RelicsData.pool("bow").has("c_castor"), "pairs have 2 pieces and drop for every weapon; sets have 6")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
 	check(m.total("attack_speed") == 1.0, "stat cap enforced")
@@ -210,7 +215,7 @@ func _init() -> void:
 			if d.weapon == wid and d.rarity != "set": n[d.rarity] = (n.get(d.rarity, 0) as int) + 1
 			if d.weapon == wid and d.rarity == "set": set_pieces[d.kind] = true
 		check(n == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s has 8 weapon relics, 2 per rarity" % wid)
-		check(set_pieces.size() == 4, "%s has a 4-piece set in 4 different slots" % wid)
+		check(set_pieces.size() == 6, "%s has a 6-piece set in 6 different slots" % wid)
 	for kind in ["ring", "amulet", "head", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
@@ -242,7 +247,7 @@ func _init() -> void:
 		for sid in RelicsData.SETS:   # only this weapon's set can drop
 			if not RelicsData.pool(wid).any(func(i): return RelicsData.get_def(i).set == sid):
 				continue
-			for tier in ["two", "four"]:
+			for tier in ["two", "four", "six"]:
 				for k in RelicsData.SETS[sid][tier]: best[k] = (best.get(k, 0.0) as float) + (RelicsData.SETS[sid][tier][k] as float)
 		var ceil := {"damage": 1.0, "crit": 0.5, "lifesteal": 0.12, "armor": 0.45, "attack_speed": 0.45, "max_health": 0.9, "move_speed": 0.45}
 		var over := []
@@ -294,7 +299,10 @@ func _init() -> void:
 		"sp_reach": ["spear", 0.35], "sp_gungnir": ["spear", 0.8], "sp_quake": ["hammer", 0.5], "sp_sunder": ["hammer", 0.08],
 		"sp_storm": ["hammer", 3.0], "sp_split": ["bow", 0.4], "sp_mark": ["bow", 0.4], "sp_plague": ["bow", 5.0], "sp_bolt": ["gun", 1.2],
 		"sp_static": ["gun", 1.5], "sp_chakra": ["gun", 14.0], "sp_execute": ["daggers", 1.5], "sp_mistletoe": ["daggers", 2.0],
-		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6]}
+		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6],
+		"set_pendragon": ["sword", 4.0], "set_ravens": ["spear", 0.25], "set_allfather": ["spear", 3.5], "set_thunderer": ["hammer", 3.0],
+		"set_volley": ["bow", 3.0], "set_huntress": ["bow", 3.5], "set_berserk": ["claws", 0.4], "set_ulfhednar": ["claws", 0.4],
+		"pair_thought": ["sword", 0.6], "pair_sunmoon": ["sword", 0.5], "pair_twins": ["sword", 1.0]}
 	for k in cases:
 		p.weapons.equip(cases[k][0])
 		p.mods = Modifiers.new()
@@ -306,7 +314,7 @@ func _init() -> void:
 		d1.health.reset(); d2.health.reset()
 		var before: float = tot.call()
 		match k:
-			"sp_windcut", "sp_quake":
+			"sp_windcut", "sp_quake", "set_pendragon":
 				p.weapons.anim_step = 2
 				fx._on_hit(d1, 20.0, false)
 			"sp_riposte":
@@ -316,6 +324,16 @@ func _init() -> void:
 				fx._on_hit(d1, 20.0, true)
 			"sp_storm":
 				fx._on_special()
+			"set_thunderer", "pair_thought":
+				fx._on_special()
+				fx._on_hit(d1, 20.0, false)
+			"set_huntress":
+				p.global_position = Vector2(-150, 600)
+				fx._on_hit(d1, 20.0, false)
+			"set_berserk":
+				p.health.current = p.health.max_health * 0.3
+				fx._on_hit(d1, 20.0, false)
+				p.health.reset()
 			"sp_mark":
 				fx._on_hit(d1, 20.0, true); fx._on_hit(d1, 20.0, false)
 			"sp_chakra":
@@ -345,6 +363,25 @@ func _init() -> void:
 	foe2.health.take_damage(9999.0)
 	fx._on_hit(foe2, 10.0, false)
 	check(foe3._burn_dps > 0.0, "sp_chimera: a slain foe breathes fire on those near")
+	foe3.health.max_health = 5000.0; foe3.health.reset()
+	foe3._burn_t = 0.0   # still alight from the Chimera check above
+	p.mods = Modifiers.new(); p.mods.add("set_firethief", 3.0)
+	var hp3 := foe3.health.current
+	fx._on_hit(foe3, 20.0, false)
+	var cold := hp3 - foe3.health.current
+	foe3.ignite(1.0, 3.0)
+	hp3 = foe3.health.current
+	fx._on_hit(foe3, 20.0, false)
+	check(cold == 0.0 and hp3 - foe3.health.current >= 59.0, "set_firethief (6): only burning foes take the extra 300%")
+	p.mods = Modifiers.new(); p.mods.add("set_nyx", 4.0); p.mods.add("set_veil", 0.03)
+	foe3.face_dir = Vector2.RIGHT
+	p.global_position = foe3.global_position + Vector2(-100, 0)
+	p.health.current = p.health.max_health * 0.5
+	var php := p.health.current
+	hp3 = foe3.health.current
+	fx._on_hit(foe3, 20.0, false)
+	check(hp3 - foe3.health.current >= 79.0 and p.health.current > php, "set_nyx: backstabs deal +400% (6) and heal (4)")
+	p.health.reset()
 	foe3.queue_free()
 	p.weapons.equip(w0)
 	p.mods = pm

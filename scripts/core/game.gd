@@ -77,6 +77,8 @@ func _on_interact(id: String) -> void:
 				hub.player.equip(save.selected_weapon as String))
 		"tree":
 			screens.perm_tree(save, screens.close)
+		"reliquary":
+			screens.reliquary(save, screens.close)
 		"ferryman", "keeper":
 			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
 			SaveService.save_data(save)

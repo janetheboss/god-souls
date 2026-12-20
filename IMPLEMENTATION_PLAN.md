@@ -18,4 +18,7 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   the hero's parts and add a crown, glints, motes and a set sigil.
 - Posed boss art for all five bosses (tools/paint_gate_warden.py, tools/paint_bosses.py); floor 1 spell sprites
   (tools/paint_spells.py); an enemy detail pass (tools/detail_enemies.py -> art/enemies/detail, originals kept).
+- Each weapon has 3 relic powers of its own; sets have 6 pieces with (2) stat, (4) power, (6) huge bonus; three 2-piece
+  pairs (Thought and Memory, Sun and Moon, the Dioscuri) drop for every weapon. The hub's Reliquary enshrines one found
+  relic (shards, once) to wear into every run.
 - Next: hand-play balance of relic stats and boss fights.

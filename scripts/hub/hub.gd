@@ -12,6 +12,7 @@ var spots: Array = [
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Wager Tree (permanent upgrades)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
+	{"id": "reliquary", "pos": Vector2(170, 585), "label": "Reliquary (keep one relic for every run)", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
@@ -198,6 +199,20 @@ func _draw() -> void:
 				_spr("statue", p + Vector2(50, 30), 170.0)
 			"tree":
 				_spr("tree", p + Vector2(0, 40), 280.0)
+			"reliquary":   # a dais between candles; the kept relic floats over it
+				_dais(p + Vector2(0, 20), 46.0)
+				_spr("candelabra", p + Vector2(-58, 26), 56.0)
+				_spr("candelabra", p + Vector2(58, 26), 56.0)
+				var kept: String = save.get("start_relic", "")
+				var bob := sin(t * 2.0) * 4.0
+				var gc: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(kept).get("rarity", ""), Color(0.35, 1.0, 0.45))
+				for k in 4:
+					draw_circle(p + Vector2(0, -30 + bob), 34.0 - k * 6.0, Color(gc.r, gc.g, gc.b, 0.05 + k * 0.04))
+				var ic := WeaponArt.relic_icon(kept) if kept != "" else null
+				if ic != null:
+					draw_texture_rect(ic, Rect2(p + Vector2(-24, -54 + bob), Vector2(48, 48)), false)
+				else:
+					draw_rect(Rect2(p + Vector2(-16, -46 + bob), Vector2(32, 32)), Color(gc.r, gc.g, gc.b, 0.6), false, 2.0)
 			"ferryman":
 				_npc(p, "ferryman", "Ferryman", t)
 			"keeper":

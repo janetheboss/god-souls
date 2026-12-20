@@ -203,6 +203,35 @@ func _init() -> void:
 	btns[1].pressed.emit()
 	check(picked == ["ring_2"], "choosing the second ring replaces the second ring")
 	game.screens.close()
+	# --- the Reliquary: one relic, found in a run and enshrined in the hub, is worn into every run
+	var vs := SaveService.validate({"relics_found": ["junk", "a_horus", "a_horus"], "relics_shrined": ["a_horus"], "start_relic": "w_sword_gram"})
+	check(vs.relics_found == ["a_horus"] and vs.start_relic == "", "save keeps only real relics, and only an enshrined one can be worn")
+	var sv := SaveService.defaults()
+	sv.shards = 450
+	sv.relics_found = ["w_sword_excalibur", "a_horus", "s_pen_head"]
+	check(Screens.enshrine(sv, "w_sword_excalibur") and sv.shards == 50 and sv.start_relic == "w_sword_excalibur", "enshrining a legendary costs 400 shards")
+	check(not Screens.enshrine(sv, "a_horus") and sv.start_relic == "w_sword_excalibur", "can't enshrine without the shards")
+	sv.shards = 0
+	check(Screens.enshrine(sv, "w_sword_excalibur") and sv.shards == 0, "wearing an enshrined relic again is free")
+	game.screens.reliquary(sv, game.screens.close)
+	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.icon != null)
+	check(rel.size() == 3 and rel.filter(func(b): return not b.disabled).size() == 1, "Reliquary shows found relics; only affordable or enshrined ones can be picked")
+	game.screens.close()
+	var rk := RunController.new()
+	game.add_child(rk)
+	rk.auto_pick = true
+	rk.start(sv, "sword", 3)
+	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur", "a new run begins wearing the enshrined relic")
+	rk.pick_relic("r_tyr")
+	check((sv.relics_found as Array).has("r_tyr"), "a relic picked in a run is recorded for the Reliquary")
+	rk.queue_free()
+	var rb := RunController.new()
+	game.add_child(rb)
+	rb.auto_pick = true
+	rb.start(sv, "bow", 3)
+	check(rb.rs.relics.is_empty(), "a sword relic isn't worn into a bow run")
+	rb.queue_free()
+	await process_frame
 	check(not paused, "UI screens build and close cleanly")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)

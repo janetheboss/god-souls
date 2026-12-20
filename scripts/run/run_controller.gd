@@ -13,6 +13,8 @@ var auto_pick: bool = false
 var rng := RandomNumberGenerator.new()
 var over: bool = false
 
+var save_ref = null   ## the save this run was started from (found relics go into it)
+
 func start(save: Dictionary, weapon_id: String, seed_val: int = -1) -> void:
 	if seed_val < 0:
 		rng.randomize()
@@ -35,6 +37,10 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1) -> void:
 	player.apply_mods()
 	player.reset_for_run()
 	player.health.died.connect(_on_player_died)
+	save_ref = save
+	var kept: String = save.get("start_relic", "")
+	if kept != "" and rs.can_take(kept):   # the Reliquary's relic (a weapon or set relic only with its weapon)
+		rs.equip(kept, player)
 	load_room()
 
 func jump(floor_i: int, room_i: int) -> void:
@@ -94,6 +100,10 @@ func _offer(choices: Array[String]) -> void:
 ## slot "" = the automatic choice (an empty slot, else the weaker of a pair).
 func pick_relic(id: String, slot: String = "") -> void:
 	rs.equip(id, player, slot)
+	var found: Array = save_ref.get("relics_found", []) if save_ref != null else []
+	if save_ref != null and not found.has(id):   # the Reliquary can enshrine any relic once found
+		found.append(id)
+		save_ref["relics_found"] = found
 	room.exit_open = true
 
 func _event() -> void:

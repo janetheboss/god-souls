@@ -26,6 +26,9 @@ var _riposte_t: float = -1.0       # Durendal: time a hit on you was taken
 var _frenzy: int = 0
 var _frenzy_t: float = 0.0
 var _dot_tick: float = 0.0
+var _special_t: float = -99.0      # when the special was last used (Thunderer, Thought and Memory)
+var _fury: int = 0                 # Ulfhednar (6)
+var _fury_t: float = 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -55,7 +58,7 @@ func _ready_once(key: String, cd: float) -> bool:
 
 func _st(t: Node2D) -> Dictionary:
 	if not _foe.has(t):
-		_foe[t] = {"sunder": 0, "sunder_t": -9.0, "mark_t": -9.0, "static": 0, "barbs": 0, "barbs_t": -9.0, "plague_t": -9.0}
+		_foe[t] = {"sunder": 0, "sunder_t": -9.0, "mark_t": -9.0, "static": 0, "barbs": 0, "barbs_t": -9.0, "plague_t": -9.0, "raven_t": -9.0}
 	return _foe[t]
 
 func _scale() -> float:
@@ -170,6 +173,49 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 		_chain_t = t
 		if _chain % 3 == 0:
 			bonus += _m("sp_maul"); tags.append("REND")
+	# sets and pairs
+	var tip: bool = w.def.has("range") and player.global_position.distance_to(at) >= w._reach(w.def.range) * 0.65   # bows and guns have no reach
+	var behind: bool = t is Enemy and (t as Enemy).is_behind(player.global_position)
+	if _m("set_pendragon") > 0.0 and finisher:
+		bonus += _m("set_pendragon"); tags.append("PENDRAGON")
+	if _m("set_ravens") > 0.0:
+		if _t <= (st.raven_t as float):
+			bonus += _m("set_ravens")
+		st.raven_t = _t + 3.0
+	if _m("set_allfather") > 0.0 and tip:
+		bonus += _m("set_allfather"); tags.append("ALLFATHER")
+	if _m("set_thunderer") > 0.0 and _t - _special_t <= 5.0:
+		bonus += _m("set_thunderer"); tags.append("THUNDER")
+		Fx.beam(par, at + Vector2(0, -240), Vector2.DOWN, 240.0, 5.0, Color(0.65, 0.85, 1.0), 0.15)
+	if _m("set_volley") > 0.0 and _hits % 3 == 0:
+		var near: Array = get_tree().get_nodes_in_group("damageable").filter(func(e: Node) -> bool:
+			return e.has_method("take_hit") and (e as Node2D).global_position.distance_to(player.global_position) <= 500.0)
+		var from := player.global_position + Vector2(0, -20)
+		for i in mini(int(_m("set_volley")), near.size()):
+			var f := near[i] as Node2D
+			_shot(from, (f.global_position + Vector2(0, -14) - from).normalized(), amount * 0.5, Color(0.85, 0.95, 1.0), 0)
+	if _m("set_huntress") > 0.0 and player.global_position.distance_to(at) > 300.0:
+		bonus += _m("set_huntress"); tags.append("HUNTRESS")
+	if _m("set_firethief") > 0.0 and t is Enemy and (t as Enemy)._burn_t > 0.0:
+		bonus += _m("set_firethief"); tags.append("FIRE-THIEF")
+	if behind and _m("set_veil") > 0.0:
+		player.health.heal(player.health.max_health * _m("set_veil"))
+	if behind and _m("set_nyx") > 0.0:
+		bonus += _m("set_nyx"); tags.append("NYX")
+	if _m("set_berserk") > 0.0 and player.health.current < player.health.max_health * 0.5:
+		bonus += _m("set_berserk"); tags.append("BERSERK")
+	if _m("set_ulfhednar") > 0.0:
+		bonus += _fury * _m("set_ulfhednar")
+		if _fury >= 3: tags.append("FURY x%d" % _fury)
+		_fury = mini(_fury + 1, 10); _fury_t = 3.0
+	if _m("pair_thought") > 0.0:
+		if _t - _special_t <= 3.0:
+			bonus += _m("pair_thought"); tags.append("THOUGHT")
+		w._special_cd = maxf(w._special_cd - 0.2, 0.0)
+	if _m("pair_sunmoon") > 0.0 and player.velocity.length() < 10.0:
+		bonus += _m("pair_sunmoon"); tags.append("SOL")
+	if _m("pair_twins") > 0.0 and rng.randf() < _m("pair_twins"):
+		bonus += 1.0; tags.append("TWIN")
 	if bonus > 0.0 and is_instance_valid(t) and t.take_hit(amount * bonus, at):
 		Fx.popup(par, at + Vector2(14, -40), "%s %d" % [" ".join(tags), int(round(amount * bonus))], Color(1.0, 0.7, 0.3))
 
@@ -194,6 +240,7 @@ func _on_kill(t: Node2D, at: Vector2) -> void:
 
 ## Mjolnir: the special calls lightning down on the nearest foes.
 func _on_special() -> void:
+	_special_t = _t
 	var n := int(_m("sp_storm"))
 	if n <= 0:
 		return
@@ -252,6 +299,11 @@ func _nearest(from: Vector2, within: float, skip: Node2D = null) -> Node2D:
 ## Bleeds and plague tick twice a second; the Sudarshana disc cuts what it passes.
 func _tick_specials(delta: float) -> void:
 	_frenzy_t -= delta
+	_fury_t -= delta
+	if _fury_t <= 0.0:
+		_fury = 0
+	if _m("pair_sunmoon") > 0.0 and player.velocity.length() >= 10.0:   # Mani: moving heals
+		player.health.heal(player.health.max_health * 0.01 * delta)
 	if _frenzy_t <= 0.0:
 		_frenzy = 0
 	_dot_tick -= delta

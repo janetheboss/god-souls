@@ -70,7 +70,7 @@ func refresh(player: Player) -> void:
 	player.apply_mods()
 	player.relics = relics.duplicate()
 	for sid in RelicsData.SETS:
-		if RelicsData.set_count(relics, sid) >= 4:
+		if RelicsData.set_count(relics, sid) >= 4 and (RelicsData.SETS[sid].four as Dictionary).has("ghost"):
 			player.effects.ghost_color = RelicsData.SETS[sid].color as Color
 
 func shard_total() -> int:

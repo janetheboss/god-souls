@@ -20,7 +20,7 @@ const FORM_OF: Dictionary = {"common": 1, "rare": 3, "epic": 5, "legendary": 7}
 ## Effect stats every weapon honours (RelicEffects reacts to any landed hit).
 const EFFECT_STATS: Array[String] = ["thunder", "echo", "nova", "ghost", "burn", "lifesteal", "crit", "damage", "max_health",
 	"armor", "move_speed", "dash_cd", "attack_speed", "special_cd"]
-## Each weapon's own three powers (its two epics and one legendary), read by RelicEffects. Values up to 2 show as percents.
+## Each weapon's own three powers (its two epics and one legendary), set and pair powers; read by RelicEffects.
 const SPECIAL_TEXT: Dictionary = {
 	"sp_windcut": "combo finishers loose a wind blade that cuts through foes for %d%% damage",
 	"sp_riposte": "after you are hit, your next hit within 3 s deals +%d%% damage",
@@ -43,6 +43,20 @@ const SPECIAL_TEXT: Dictionary = {
 	"sp_frenzy": "hits whip you into a frenzy: +%d%% attack speed a stack, up to 5, fading after 2 s",
 	"sp_maul": "every 3rd hit in a row on the same foe rends it for +%d%% damage",
 	"sp_chimera": "slain foes breathe fire: foes within 110 burn for %d a second",
+	"set_pendragon": "combo finishers deal +%d%% damage",
+	"set_ravens": "Odin's ravens mark every foe you hit: it takes +%d%% damage from you for 3 s",
+	"set_allfather": "hits with the spear's tip deal +%d%% damage",
+	"set_thunderer": "for 5 s after your special, every hit calls lightning down for +%d%% damage",
+	"set_volley": "every 3rd hit looses %d spirit arrows at nearby foes",
+	"set_huntress": "hits on foes more than 300 away deal +%d%% damage",
+	"set_firethief": "burning foes take +%d%% damage from your hits",
+	"set_veil": "backstabs heal %d%% of your health",
+	"set_nyx": "backstabs deal +%d%% damage",
+	"set_berserk": "below half health your hits deal +%d%% damage",
+	"set_ulfhednar": "each hit adds fury (up to 10, fading after 3 s): +%d%% damage a stack",
+	"pair_thought": "for 3 s after your special, hits deal +%d%% damage; every hit shortens the special's cooldown by 0.2 s",
+	"pair_sunmoon": "standing still, your hits deal +%d%% damage; moving, you heal 1%% of your health a second",
+	"pair_twins": "%d%% chance a hit strikes twice",
 }
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
@@ -206,18 +220,51 @@ const LIST: Array = [
 	["s_wolf_torso", "Wolf-Pelt of the Ulfhednar", "set", "torso", "claws", "ulfhednar", {"armor": 0.04}, "Norse"],
 	["s_wolf_arm", "Wolf-Paws of the Ulfhednar", "set", "arm", "claws", "ulfhednar", {"damage": 0.04}, "Norse"],
 	["s_wolf_legs", "Wolf-Legs of the Ulfhednar", "set", "legs", "claws", "ulfhednar", {"move_speed": 0.03}, "Norse"],
+	["s_pen_amulet", "Torc of Pendragon", "set", "amulet", "sword", "pendragon", {"max_health": 0.04}, "Arthurian"],
+	["s_pen_pants", "Sword-Belt of Pendragon", "set", "pants", "sword", "pendragon", {"damage": 0.04}, "Arthurian"],
+	["s_odin_arm", "Arm-Ring of the Allfather", "set", "arm", "spear", "allfather", {"damage": 0.04}, "Norse"],
+	["s_odin_legs", "Boots of the Wanderer", "set", "legs", "spear", "allfather", {"move_speed": 0.03}, "Norse"],
+	["s_thor_pants", "Belt of the Thunderer", "set", "pants", "hammer", "thunderer", {"damage": 0.04}, "Norse"],
+	["s_thor_legs", "Boots of the Thunderer", "set", "legs", "hammer", "thunderer", {"move_speed": 0.03}, "Norse"],
+	["s_art_arm", "Bracer of the Huntress", "set", "arm", "bow", "huntress", {"attack_speed": 0.03}, "Greek"],
+	["s_art_ring", "Silver Ring of the Huntress", "set", "ring", "bow", "huntress", {"crit": 0.03}, "Greek"],
+	["s_pro_head", "Brow of Prometheus", "set", "head", "gun", "firethief", {"crit": 0.03}, "Greek"],
+	["s_pro_torso", "Mail of Prometheus", "set", "torso", "gun", "firethief", {"armor": 0.04}, "Greek"],
+	["s_nyx_torso", "Robe of Nyx", "set", "torso", "daggers", "nyx", {"armor": 0.04}, "Greek"],
+	["s_nyx_legs", "Silent Steps of Nyx", "set", "legs", "daggers", "nyx", {"move_speed": 0.03}, "Greek"],
+	["s_wolf_amulet", "Fang-Torc of the Ulfhednar", "set", "amulet", "claws", "ulfhednar", {"max_health": 0.04}, "Norse"],
+	["s_wolf_ring", "Bone-Ring of the Ulfhednar", "set", "ring", "claws", "ulfhednar", {"lifesteal": 0.01}, "Norse"],
+	# --- pairs: two pieces any hero can find, worth wearing together
+	["c_huginn", "Band of Huginn", "set", "ring", "", "thought", {"crit": 0.03}, "Norse: Thought, the raven who flies out each dawn"],
+	["c_muninn", "Band of Muninn", "set", "ring", "", "thought", {"special_cd": 0.05}, "Norse: Memory, the raven Odin fears for most"],
+	["c_sol", "Amulet of Sol", "set", "amulet", "", "sunmoon", {"max_health": 0.04}, "Norse: the sun, driving her chariot ahead of the wolf"],
+	["c_mani", "Ring of Mani", "set", "ring", "", "sunmoon", {"armor": 0.03}, "Norse: the moon, her brother, chased by the other wolf"],
+	["c_castor", "Bracer of Castor", "set", "arm", "", "twins", {"damage": 0.04}, "Greek: the mortal twin, tamer of horses"],
+	["c_pollux", "Bracer of Pollux", "set", "arm", "", "twins", {"attack_speed": 0.04}, "Greek: the immortal twin, who shared his godhood"],
 ]
 
 ## set id -> name, 2-piece and 4-piece bonuses, the spirit the full set summons and its colour.
+## Sets: (2) a stat, (4) a power of their own, (6) a huge one. Pairs have only a (2). spirit: named on the card when a tier summons one.
 const SETS: Dictionary = {
-	"pendragon": {"name": "Regalia of Pendragon", "two": {"damage": 0.06}, "four": {"ghost": 1.0, "lifesteal": 0.01}, "spirit": "a spectral knight of the Round Table", "color": Color(0.6, 0.85, 1.0)},
-	"allfather": {"name": "Raiment of the Allfather", "two": {"range": 0.06}, "four": {"ghost": 1.0, "thunder": 0.10}, "spirit": "Huginn, Odin's raven", "color": Color(0.55, 0.6, 1.0)},
-	"thunderer": {"name": "Regalia of the Thunderer", "two": {"damage": 0.06}, "four": {"ghost": 1.0, "nova": 20.0}, "spirit": "a storm-spirit of Thrudheim", "color": Color(0.5, 0.8, 1.0)},
-	"huntress": {"name": "Garb of the Huntress", "two": {"damage": 0.06}, "four": {"ghost": 1.0, "pierce": 1.0}, "spirit": "the silver hind of Artemis", "color": Color(0.85, 0.95, 1.0)},
-	"firethief": {"name": "Bonds of the Fire-Thief", "two": {"attack_speed": 0.05}, "four": {"ghost": 1.0, "burn": 4.0}, "spirit": "an ember-titan", "color": Color(1.0, 0.6, 0.25)},
-	"nyx": {"name": "Mantle of Nyx", "two": {"crit": 0.04}, "four": {"ghost": 1.0, "echo": 0.10}, "spirit": "a shadow twin from the house of Night", "color": Color(0.7, 0.45, 1.0)},
-	"ulfhednar": {"name": "Pelts of the Ulfhednar", "two": {"attack_speed": 0.05}, "four": {"ghost": 1.0, "lifesteal": 0.015}, "spirit": "a spirit wolf", "color": Color(0.75, 1.0, 0.85)},
+	"pendragon": {"name": "Regalia of Pendragon", "two": {"damage": 0.06}, "four": {"ghost": 1.0, "lifesteal": 0.01}, "six": {"set_pendragon": 4.0}, "spirit": "a spectral knight of the Round Table", "color": Color(0.6, 0.85, 1.0)},
+	"allfather": {"name": "Raiment of the Allfather", "two": {"range": 0.06}, "four": {"set_ravens": 0.25}, "six": {"set_allfather": 3.5}, "spirit": "", "color": Color(0.55, 0.6, 1.0)},
+	"thunderer": {"name": "Regalia of the Thunderer", "two": {"special_cd": 0.08}, "four": {"thunder": 0.20}, "six": {"set_thunderer": 3.0}, "spirit": "", "color": Color(0.5, 0.8, 1.0)},
+	"huntress": {"name": "Garb of the Huntress", "two": {"pierce": 1.0}, "four": {"set_volley": 3.0}, "six": {"set_huntress": 3.5}, "spirit": "", "color": Color(0.85, 0.95, 1.0)},
+	"firethief": {"name": "Bonds of the Fire-Thief", "two": {"attack_speed": 0.05}, "four": {"burn": 6.0}, "six": {"set_firethief": 3.0}, "spirit": "", "color": Color(1.0, 0.6, 0.25)},
+	"nyx": {"name": "Mantle of Nyx", "two": {"crit": 0.04}, "four": {"set_veil": 0.03}, "six": {"set_nyx": 4.0}, "spirit": "", "color": Color(0.7, 0.45, 1.0)},
+	"ulfhednar": {"name": "Pelts of the Ulfhednar", "two": {"attack_speed": 0.05}, "four": {"set_berserk": 0.4}, "six": {"set_ulfhednar": 0.4}, "spirit": "", "color": Color(0.75, 1.0, 0.85)},
+	"thought": {"name": "Thought and Memory", "two": {"pair_thought": 0.6}, "four": {}, "six": {}, "spirit": "", "color": Color(0.6, 0.7, 1.0)},
+	"sunmoon": {"name": "Sun and Moon", "two": {"pair_sunmoon": 0.5}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.9, 0.55)},
+	"twins": {"name": "The Dioscuri", "two": {"pair_twins": 0.25}, "four": {}, "six": {}, "spirit": "", "color": Color(0.85, 0.85, 1.0)},
 }
+
+## Shards to enshrine a relic at the hub's Reliquary (paid once; after that it can be worn into any run for free).
+const ENSHRINE_COST: Dictionary = {"common": 60, "rare": 120, "epic": 220, "set": 220, "legendary": 400}
+
+## How many pieces a set has (6, or 2 for a pair).
+static func set_size(set_id: String) -> int:
+	return 6 if not (SETS[set_id].six as Dictionary).is_empty() else 2
+
 
 ## Weapon-only stats each weapon actually honours (tests catch dead relics; EFFECT_STATS work with every weapon).
 const WEAPON_STATS: Dictionary = {
@@ -266,7 +313,8 @@ static func describe(mods: Dictionary) -> String:
 			parts.append((EFFECT_TEXT[k] as String) % (int(round(v * 100.0)) if k in ["thunder", "echo"] else int(v)))
 		elif SPECIAL_TEXT.has(k):
 			var sv: float = mods[k]
-			parts.append((SPECIAL_TEXT[k] as String) % (int(round(sv * 100.0)) if sv <= 2.0 else int(sv)))
+			var txt: String = SPECIAL_TEXT[k]
+			parts.append(txt % (int(round(sv * 100.0)) if txt.contains("%d%%") else int(sv)))   # "%d%%" texts are percents, the rest counts
 		elif k == "lifesteal":   # whole percents would show 1.5% as 2%
 			parts.append("heal %s%% of damage dealt" % String.num(float(mods[k]) * 100.0, 1))
 		else:
@@ -278,7 +326,7 @@ static func set_mods(equipped: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for sid in SETS:
 		var n := set_count(equipped, sid)
-		for tier in [["two", 2], ["four", 4]]:
+		for tier in [["two", 2], ["four", 4], ["six", 6]]:
 			if n >= (tier[1] as int):
 				var m: Dictionary = SETS[sid][tier[0]]
 				for k in m:

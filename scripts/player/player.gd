@@ -438,6 +438,8 @@ func _draw_relic_flair() -> void:
 			var sc: Color = RelicsData.SETS[sid].color
 			draw_set_transform(Vector2(0, 17), _t * 0.5, Vector2(1.0, 0.4))
 			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.5), 2.0)
+			if RelicsData.set_count(relics, sid) >= 6:   # the full six: a second, wider ring turning the other way
+				draw_arc(Vector2.ZERO, 50.0, -_t, TAU - _t, 48, Color(sc.r, sc.g, sc.b, 0.4), 3.0)
 			for j in 6:
 				var aa := TAU * j / 6.0
 				draw_line(Vector2.from_angle(aa) * 28.0, Vector2.from_angle(aa) * 40.0, Color(sc.r, sc.g, sc.b, 0.6), 2.0)

@@ -50,7 +50,7 @@ def pick_colors(r):
     if any(w in name for w in ("tooth", "fang", "talon", "claw", "bone")):
         metal = "bone" if r["kind"] != "weapon" else metal
     if r["set"]:
-        metal = {"pendragon": "silver", "allfather": "iron", "thunderer": "iron", "huntress": "silver", "firethief": "bronze", "nyx": "iron", "ulfhednar": "leather"}[r["set"]]
+        metal = {"pendragon": "silver", "allfather": "iron", "thunderer": "iron", "huntress": "silver", "firethief": "bronze", "nyx": "iron", "ulfhednar": "leather", "thought": "iron", "sunmoon": "gold", "twins": "silver"}[r["set"]]
     return METALS[metal], GEMS[h(r["id"] + "g", len(GEMS))]
 
 
@@ -262,7 +262,7 @@ def paint(r):
 def main():
     os.makedirs(OUT, exist_ok=True)
     rs = relics()
-    assert len(rs) == 140, len(rs)
+    assert len(rs) == 160, len(rs)
     for r in rs:
         im = paint(r)
         assert im.size == (SIZE, SIZE)

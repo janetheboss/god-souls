@@ -263,9 +263,10 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 	if d.set != "":
 		var st: Dictionary = RelicsData.SETS[d.set]
 		var have := RelicsData.set_count(rs.relics, d.set as String) + 1
-		v.add_child(_line("%s (%d/4)" % [st.name, mini(have, 4)], RelicsData.RARITY_COLOR.set, 16))
-		v.add_child(_line("(2) " + RelicsData.describe(st.two), RelicsData.RARITY_COLOR.set if have >= 2 else MUTED, 14))
-		v.add_child(_line("(4) " + RelicsData.describe(st.four) + ": " + (st.spirit as String), RelicsData.RARITY_COLOR.set if have >= 4 else MUTED, 14))
+		var size := RelicsData.set_size(d.set as String)
+		v.add_child(_line("%s (%d/%d)" % [st.name, mini(have, size), size], RelicsData.RARITY_COLOR.set, 16))
+		for ln in _set_lines(st, have):
+			v.add_child(_line(ln[0], RelicsData.RARITY_COLOR.set if ln[1] else MUTED, 14))
 	v.add_child(_line(d.myth as String, Color(0.78, 0.6, 0.36), 14))
 	var slots := rs.slots_for(id)
 	var full := slots.all(func(sl: String) -> bool: return rs.relics.has(sl))
@@ -318,9 +319,9 @@ func relic_doll(rs: RunState) -> Control:
 			shown[sid] = true
 			var st: Dictionary = RelicsData.SETS[sid]
 			var n := RelicsData.set_count(rs.relics, sid)
-			side.add_child(_line("%s (%d/4)" % [st.name, n], RelicsData.RARITY_COLOR.set, 17))
-			side.add_child(_line("(2) " + RelicsData.describe(st.two), RelicsData.RARITY_COLOR.set if n >= 2 else MUTED, 14))
-			side.add_child(_line("(4) " + RelicsData.describe(st.four), RelicsData.RARITY_COLOR.set if n >= 4 else MUTED, 14))
+			side.add_child(_line("%s (%d/%d)" % [st.name, n, RelicsData.set_size(sid)], RelicsData.RARITY_COLOR.set, 17))
+			for ln in _set_lines(st, n):
+				side.add_child(_line(ln[0], RelicsData.RARITY_COLOR.set if ln[1] else MUTED, 14))
 	var tot := {}
 	for sl in rs.relics:
 		var m: Dictionary = RelicsData.get_def(rs.relics[sl] as String).mods
@@ -381,3 +382,70 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	_label("Enemies slain: %d" % summary.kills)
 	_label("Shards banked: +%d (permanent progress is kept)" % gained)
 	_button("Return to hub", on_done)
+
+## "(2) ...", "(4) ...", "(6) ..." for a set's tiers (pairs have only the first), each with whether `have` pieces earn it.
+static func _set_lines(st: Dictionary, have: int) -> Array:
+	var out := []
+	for tier in [["two", 2], ["four", 4], ["six", 6]]:
+		var m: Dictionary = st[tier[0]]
+		if not m.is_empty():
+			var txt := "(%d) %s" % [tier[1], RelicsData.describe(m)]
+			if m.has("ghost") and st.spirit != "":
+				txt += ": " + (st.spirit as String)
+			out.append([txt, have >= (tier[1] as int)])
+	return out
+
+## The hub's Reliquary: enshrine (once, for shards) a relic found in a run, and choose one to wear into every run.
+func reliquary(save: Dictionary, on_done: Callable) -> void:
+	_panel("Reliquary", 900.0)
+	_label("Enshrine a relic you have found and you begin every run wearing it. One at a time; a weapon or set relic only with its weapon.  Shards: %d" % save.shards)
+	var kept: String = save.get("start_relic", "")
+	_label("Worn into every run: " + (RelicsData.get_def(kept).name as String if kept != "" else "nothing"), 18)
+	var found: Array = (save.get("relics_found", []) as Array).duplicate()
+	if found.is_empty():
+		_label("No relics found yet: clear rooms in a run to find them.")
+	found.sort_custom(func(a: String, b: String) -> bool:
+		return RelicsData.RARITY_RANK[RelicsData.get_def(a).rarity] > RelicsData.RARITY_RANK[RelicsData.get_def(b).rarity])
+	var grid := GridContainer.new()
+	grid.columns = 10
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	_box.add_child(grid)
+	var shrined: Array = save.get("relics_shrined", [])
+	for id in found:
+		var d: Dictionary = RelicsData.get_def(id)
+		var cost: int = RelicsData.ENSHRINE_COST[d.rarity]
+		var cell := VBoxContainer.new()
+		var b := Button.new()
+		b.icon = WeaponArt.relic_icon(id)
+		b.expand_icon = true
+		b.custom_minimum_size = Vector2(68, 68)
+		b.tooltip_text = "%s (%s)\n%s" % [d.name, d.rarity, RelicsData.describe(d.mods)]
+		var state := "Worn" if id == kept else ("Wear" if shrined.has(id) else "%d shards" % cost)
+		b.disabled = id != kept and not shrined.has(id) and (save.shards as int) < cost
+		b.pressed.connect(func() -> void:
+			enshrine(save, id)
+			reliquary(save, on_done))
+		cell.add_child(b)
+		cell.add_child(_line(state, RelicsData.RARITY_COLOR[d.rarity] if id == kept else MUTED, 13))
+		grid.add_child(cell)
+	if kept != "":
+		_button("Wear nothing", func() -> void:
+			save.start_relic = ""
+			SaveService.save_data(save)
+			reliquary(save, on_done))
+	_button("Back", on_done)
+
+## Wear `id` into every run, paying its shards the first time. Returns false when it can't be afforded.
+static func enshrine(save: Dictionary, id: String) -> bool:
+	var shrined: Array = save.get("relics_shrined", [])
+	if not shrined.has(id):
+		var cost: int = RelicsData.ENSHRINE_COST[RelicsData.get_def(id).rarity]
+		if (save.shards as int) < cost:
+			return false
+		save.shards = (save.shards as int) - cost
+		shrined.append(id)
+		save["relics_shrined"] = shrined
+	save.start_relic = id
+	SaveService.save_data(save)
+	return true
