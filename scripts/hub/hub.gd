@@ -12,7 +12,7 @@ var spots: Array = [
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Wager Tree (permanent upgrades)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
-	{"id": "reliquary", "pos": Vector2(170, 585), "label": "Reliquary (keep one relic for every run)", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (keep one relic for every run)", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
@@ -221,6 +221,6 @@ func _draw() -> void:
 		if (sid == "ferryman" or sid == "keeper") and StoryData.has_new(save, sid):
 			draw_string(ThemeDB.fallback_font, p + Vector2(-8, -100 + sin(t * 5.0) * 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.3))
 	if not near.is_empty():
-		draw_rect(Rect2(420, 655, 440, 40), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(420, 655, 440, 40), UiTheme.GOLD, false, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(420, 683), "[E]  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 440, 20, Color(1, 0.95, 0.7))
+		draw_rect(Rect2(440, 590, 400, 40), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(440, 590, 400, 40), UiTheme.GOLD, false, 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(440, 617), "[E]  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(1, 0.95, 0.7))   # above the action bar

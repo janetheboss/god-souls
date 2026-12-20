@@ -356,8 +356,8 @@ func _draw() -> void:
 	var lbl := "%s - %s" % [fd.name, type.capitalize()]
 	if fd.has("strike") and type != "boss":
 		lbl += "  |  Hazard: %s" % (fd.strike as Dictionary).name
-	draw_string_outline(ThemeDB.fallback_font, Vector2(60, 676), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
-	draw_string(ThemeDB.fallback_font, Vector2(60, 676), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.8, 0.5, 0.75))
+	draw_string_outline(ThemeDB.fallback_font, Vector2(24, 26), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
+	draw_string(ThemeDB.fallback_font, Vector2(24, 26), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.8, 0.5, 0.75))
 
 const PROP_ART: Dictionary = {"column": ["column", 74.0], "brazier": ["brazier", 58.0], "statue": ["statue", 76.0], "gate": ["gate", 84.0],
 	"rune": ["rune", 36.0], "banner": ["banner", 84.0], "crystal": ["crystal", 40.0], "tree": ["tree", 96.0], "pot": ["urn", 40.0], "root": ["arch", 0.0]}

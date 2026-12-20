@@ -237,7 +237,10 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(330, 0)
-	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.03, 0.022, 0.02, 0.98), col.darkened(0.25), 2, 12, 0))
+	var cb := UiTheme.panel_box(16.0)
+	if cb is StyleBoxTexture:
+		(cb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.55)   # an item card framed in its rarity's metal
+	pc.add_theme_stylebox_override("panel", cb)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	pc.add_child(v)
@@ -343,7 +346,10 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	var id: String = rs.relics.get(sl, "")
 	var d := RelicsData.get_def(id)
 	var col: Color = RelicsData.RARITY_COLOR.get(d.get("rarity", ""), Color(0.3, 0.26, 0.22))
-	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.04, 0.04, 0.95), col.darkened(0.2), 2, 2, 0))
+	var sb := UiTheme.tex_box("slot", 12, Vector2(4, 4), UiTheme.box(Color(0.05, 0.04, 0.04, 0.95), col.darkened(0.2), 2, 2, 0))
+	if sb is StyleBoxTexture and id != "":
+		(sb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.45)   # the bronze rim takes the rarity's hue
+	pc.add_theme_stylebox_override("panel", sb)
 	if id == "":
 		var l := _line(RelicsData.SLOT_NAME[sl] as String, Color(0.4, 0.36, 0.32), 13)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
