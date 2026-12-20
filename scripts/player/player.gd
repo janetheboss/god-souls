@@ -600,6 +600,57 @@ const MELEE_RIG := {
 	"claws": {"tex": "res://art/hero/claws/held.png", "grip": Vector2(28.0, 22.0), "combo": ["rake1", "rake2", "rake3"], "dual": true},
 }
 
+## Painted attacks (tools/comfy/gen_hero_attacks.py -> tools/install_hero_attacks.py -> art/hero/<id>_paint/): a short
+## painted clip of the whole move, weapon in hand, played so its strike frame lands on the hit.
+const PAINT_COMBO := {"spear": ["thrust1", "thrust2", "sweep"], "bow": ["shoot"], "gun": ["shot"]}
+static var _paint_idx: Dictionary = {}
+
+static func paint_index(id: String) -> Dictionary:
+	if not _paint_idx.has(id):
+		var f := FileAccess.open("res://art/hero/%s_paint/index.json" % id, FileAccess.READ)
+		_paint_idx[id] = JSON.parse_string(f.get_as_text()) if f != null else {}
+	return _paint_idx[id]
+
+## The painted move's frame for this swing: [move record, frame index], or [] where there is no painted clip.
+func painted_frame(id: String) -> Array:
+	var idx := paint_index(id)
+	if idx.is_empty():
+		return []
+	var combo: Array = (MELEE_RIG[id] as Dictionary).combo if MELEE_RIG.has(id) else PAINT_COMBO.get(id, [])
+	if combo.is_empty():
+		return []
+	var move: String = "dash" if weapons.anim_dash else ("special" if weapons.anim_special else combo[weapons.anim_step % combo.size()] as String)
+	if not idx.has(move):
+		return []
+	if not weapons.anim_dash and not weapons.anim_special:   # a combo is all painted or all rigged: no style jump mid-combo
+		for m in combo:
+			if not idx.has(m):
+				return []
+	var rec: Dictionary = idx[move]
+	var n: int = rec.n
+	var hit: int = rec.hit
+	var pp := 1.0 - weapons.anim
+	var ct := float(hit) / float(n)   # specials and dashes play as painted
+	if not weapons.anim_special and not weapons.anim_dash:   # a basic swing's strike frame on its hit
+		ct = clampf(float(weapons.def.get("windup", 0.0)) / maxf(weapons.anim_dur, 0.01), 0.12, 0.6)
+	var f := pp / ct * hit if pp < ct else hit + (pp - ct) / (1.0 - ct) * (n - 1 - hit)
+	return [rec, clampi(int(f), 0, n - 1), move]
+
+func _draw_painted(id: String, mod: Color) -> bool:
+	var pf := painted_frame(id)
+	if pf.is_empty():
+		return false
+	var tex := WeaponArt._load("res://art/hero/%s_paint/%s_%02d.png" % [id, pf[2], pf[1]])
+	if tex == null:
+		return false
+	var feet: Array = ((pf[0] as Dictionary).feet as Array)[pf[1]]
+	var k := HERO_H / SHEET_H
+	_form_look(true)
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(0, 17)))
+	draw_texture_rect(tex, Rect2(-Vector2(feet[0], feet[1]) * k, tex.get_size() * k), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
 ## Where weapon `id`'s tip is (facing space, world px) in rig frame key, frame size sz; rear = the off hand's.
 static func melee_tip(id: String, key: String, sz: Vector2, rear: bool = false) -> Vector2:
 	var spec: Dictionary = MELEE_RIG[id]
@@ -1011,6 +1062,8 @@ func _draw_sprites() -> void:
 	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
 		return
 	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
+	if attacking and not weapons.charging and (MELEE_RIG.has(id) or id == "spear") and _draw_painted(id, mod):
+		return
 	if id == "spear" and (weapons.charging or attacking) and _draw_spear_rig(mod):
 		return
 	if MELEE_RIG.has(id) and attacking and _draw_melee_rig(id, mod):

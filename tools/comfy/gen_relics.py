@@ -31,17 +31,17 @@ KIND = {"ring": "fantasy finger ring", "amulet": "fantasy amulet pendant on a ch
         "torso": "knight's plate armor breastplate with shoulder pauldrons, shaped like a human torso, front view", "arm": "single armored gauntlet glove with forearm bracer, fingers visible",
         "pants": "medieval fantasy ornate belt with a large buckle", "legs": "pair of medieval fantasy armored boots, front three-quarter view"}
 WEAPON = {"sword": "ornate longsword", "spear": "ornate war spear", "hammer": "ornate two-handed war hammer", "bow": "ornate recurve longbow",
-          "gun": "ornate gothic flintlock pistol in side view", "daggers": "pair of crossed ornate daggers", "claws": "clawed gauntlet with four long curved blades"}
+          "gun": "ornate gothic flintlock pistol in side view", "daggers": "pair of crossed ornate daggers", "claws": "single armored metal glove gauntlet with four long curved steel claw blades extending from the knuckles"}
 LONG_KIND = ("sword", "spear", "hammer", "bow")
 NOUNS = [("trident", "a trident"), ("prong", "a trident"), ("axe", "a battle axe"), ("club", "a great studded club"), ("kanabo", "an iron studded club"),
          ("mallet", "a war mallet"), ("mace", "a heavy flanged mace"), ("chakra", "a spinning bladed war disc"), ("disc", "a bladed war disc"),
          ("vajra", "a golden thunderbolt sceptre"), ("keraunos", "a crackling thunderbolt"), ("feather", "a great feather crackling with lightning"),
          ("spark", "a pistol wreathed in fire"), ("fire of", "a pistol wreathed in fire"), ("bolt of", "a pistol with a lightning stone"),
          ("sickle", "a sickle blade"), ("harpe", "a curved sickle-sword"), ("kris", "a wavy-bladed kris dagger"), ("mistletoe", "a dagger carved from mistletoe wood"),
-         ("athame", "a ritual black-handled dagger"), ("hide of", "knight's breastplate shaped like a human torso with a lion pelt over the shoulders, front view"), ("pelt", "leather armor chest piece with a wolf pelt over the shoulders, front view"), ("fleece", "a golden fleece"),
+         ("athame", "a ritual black-handled dagger"), ("hide of", "knight's breastplate shaped like a human torso with a lion pelt over the shoulders, front view"), ("pelt", "leather armor chest piece with a wolf pelt over the shoulders, front view"), ("fleece", "knight's breastplate shaped like a human torso with a golden ram fleece draped over the shoulders, front view"),
          ("crown", "a crown"), ("circlet", "a circlet"), ("hood", "a hooded cowl"), ("veil", "a dark veil headdress"), ("mask", "a mask"),
          ("sandal", "winged sandals"), ("buskin", "laced hunting boots"), ("cloak", "a cloak"), ("robe", "a robe"), ("tunic", "a tunic"),
-         ("torc", "a twisted torc necklace"), ("valknut", "a valknut pendant"), ("scarab", "a scarab amulet"), ("eye of", "an eye amulet")]
+         ("torc", "a twisted torc necklace"), ("valknut", "a valknut pendant"), ("scarab", "a scarab beetle amulet pendant on a chain"), ("eye of", "an eye amulet")]
 ALTAR = {   # the seven altar weapons, in the hero's palette
     "pick_sword": "ornate longsword, blackened steel blade, gold crossguard, red leather grip, ruby pommel",
     "pick_spear": "ornate war spear, long leaf-shaped blackened steel blade, gold collar, dark wooden shaft, red tassel",
@@ -59,7 +59,7 @@ def prompt(r):
     deco = CULTURE.get(culture, "dark fantasy").split(",")[0]   # just the culture: its motifs make Wan draw a flat emblem
     name = r["name"].lower()
     noun = WEAPON[r["weapon"]] if r["kind"] == "weapon" else KIND[r["kind"]]
-    for key, n in NOUNS:
+    for key, n in ([] if r["weapon"] in ("gun", "claws") else NOUNS):   # a gun or claw relic is always that weapon (names like Vajra drew sceptres)
         if key in name:
             noun = n
             break

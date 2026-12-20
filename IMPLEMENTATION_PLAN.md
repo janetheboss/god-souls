@@ -26,5 +26,11 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   health / power orbs, an action bar and an ornate boss bar (tools/paint_ui.py, scripts/ui/hud.gd).
 - Hero attacks: the rigged moves (tools/rig_spear.py) now carry real body motion: AMP scales the step, crouch and lean
   per weapon (hands ride on the torso, feet planted, a jump lifts), and the blade trail is a smooth band.
-- Next: painted attack frames from Wan image-to-video (test clip: tools/_gen/hero_i2v); finish composing relic icons as
-  the render batch completes; hand-play balance of relic stats and boss fights.
+- Painted attacks: the local Wan 2.2 image-to-video animates the hero's own ready stance through each combo move
+  (tools/comfy/gen_hero_attacks.py, 704 px, several seeds per move); tools/install_hero_attacks.py keys out the
+  background, rejects frames that drift (size, colours, black slabs, sudden jumps) and takes that barely move, keeps the
+  best take, and holds his feet on his spot. A weapon plays painted frames only with its whole 3-hit combo painted:
+  sword, daggers and claws now; spear, hammer, bow and gun (and all specials and dash attacks) stay on the rig.
+  REJECT in the installer lists takes failed by eye. All 160 relic icons are painted renders.
+- Next: more seeds for spear thrust1 and hammer quake (then those combos go painted); specials and dash attacks;
+  hand-play balance of relic stats and boss fights.

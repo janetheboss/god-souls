@@ -383,6 +383,22 @@ func _init() -> void:
 	check(hp3 - foe3.health.current >= 79.0 and p.health.current > php, "set_nyx: backstabs deal +400% (6) and heal (4)")
 	p.health.reset()
 	foe3.queue_free()
+	# painted attacks: the strike frame shows when the hit lands; weapons without a full painted combo keep the rig
+	for id in ["sword", "daggers", "claws", "spear", "hammer"]:
+		p.weapons.equip(id)
+		var pw := p.weapons
+		pw.anim_dash = false
+		pw.anim_special = false
+		pw.anim_step = 1
+		pw.anim_dur = clampf(float(pw.def.cooldown), 0.12, 0.4)
+		var ct := clampf(float(pw.def.get("windup", 0.0)) / pw.anim_dur, 0.12, 0.6)
+		pw.anim = 1.0 - ct - 0.001
+		var pf := p.painted_frame(id)
+		if id in ["sword", "daggers", "claws"]:
+			check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == (Player.MELEE_RIG[id] as Dictionary).combo[1], "%s: painted combo, its strike frame on the hit" % id)
+		else:
+			check(pf.is_empty(), "%s: no full painted combo, the rig draws it" % id)
+	p.weapons.anim = 0.0
 	p.weapons.equip(w0)
 	p.mods = pm
 	d1.queue_free(); d2.queue_free()
