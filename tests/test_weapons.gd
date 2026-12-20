@@ -279,6 +279,74 @@ func _init() -> void:
 	var before3 := d1.total_damage + d2.total_damage
 	for i in 150: await physics_frame
 	check(d1.total_damage + d2.total_damage > before3 and fx.ghosts() == 1, "set spirit: floats beside the hero and shoots foes")
+	# --- every weapon's own three powers
+	var w0: String = p.weapons.weapon_id
+	for wid in RelicsData.WEAPON_STATS:
+		var sp := (RelicsData.WEAPON_STATS[wid] as Array).filter(func(k: String) -> bool: return k.begins_with("sp_"))
+		var on_relics := 0
+		for id in RelicsData.all():
+			var d: Dictionary = RelicsData.get_def(id)
+			if d.weapon == wid and (d.mods as Dictionary).keys().any(func(k: String) -> bool: return k.begins_with("sp_")): on_relics += 1
+		check(sp.size() == 3 and on_relics == 3 and sp.all(func(k: String) -> bool: return RelicsData.SPECIAL_TEXT.has(k)), "%s has 3 special powers of its own, each on a relic with card text" % wid)
+	check(RelicsData.describe({"sp_execute": 1.5}) == "hits on foes below 25% health deal +150% damage", "special text reads right")
+	var tot := func() -> float: return d1.total_damage + d2.total_damage
+	var cases := {"sp_windcut": ["sword", 0.7], "sp_riposte": ["sword", 1.0], "sp_radiance": ["sword", 0.6], "sp_barbs": ["spear", 4.0],
+		"sp_reach": ["spear", 0.35], "sp_gungnir": ["spear", 0.8], "sp_quake": ["hammer", 0.5], "sp_sunder": ["hammer", 0.08],
+		"sp_storm": ["hammer", 3.0], "sp_split": ["bow", 0.4], "sp_mark": ["bow", 0.4], "sp_plague": ["bow", 5.0], "sp_bolt": ["gun", 1.2],
+		"sp_static": ["gun", 1.5], "sp_chakra": ["gun", 14.0], "sp_execute": ["daggers", 1.5], "sp_mistletoe": ["daggers", 2.0],
+		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6]}
+	for k in cases:
+		p.weapons.equip(cases[k][0])
+		p.mods = Modifiers.new()
+		p.mods.add(k, cases[k][1])
+		p.global_position = Vector2(60, 600)
+		p.facing = Vector2.RIGHT
+		p.dash_since = 99.0
+		fx._riposte_t = -1.0
+		d1.health.reset(); d2.health.reset()
+		var before: float = tot.call()
+		match k:
+			"sp_windcut", "sp_quake":
+				p.weapons.anim_step = 2
+				fx._on_hit(d1, 20.0, false)
+			"sp_riposte":
+				fx._riposte_t = fx._t
+				fx._on_hit(d1, 20.0, false)
+			"sp_radiance":
+				fx._on_hit(d1, 20.0, true)
+			"sp_storm":
+				fx._on_special()
+			"sp_mark":
+				fx._on_hit(d1, 20.0, true); fx._on_hit(d1, 20.0, false)
+			"sp_chakra":
+				p.global_position = d1.global_position + Vector2(-72, 20)
+			"sp_execute":
+				d1.health.take_damage(170.0)
+				before = tot.call()
+				fx._on_hit(d1, 20.0, false)
+			"sp_answer":
+				p.dash_since = 0.0
+				fx._on_hit(d1, 20.0, false)
+			_:
+				for i in 6: fx._on_hit(d1, 20.0, false)
+		for i in 75: await physics_frame
+		check(tot.call() > before, "%s: the power lands damage" % k)
+	p.mods = Modifiers.new()
+	p.mods.add("sp_frenzy", 0.06)
+	p.weapons.equip("claws")
+	var cd0: float = p.weapons._basic_cd()
+	for i in 5: fx._on_hit(d1, 20.0, false)
+	check(absf(fx.haste() - 0.30) < 0.001 and p.weapons._basic_cd() < cd0, "sp_frenzy: hits speed up attacks (5 stacks)")
+	p.mods = Modifiers.new()
+	p.mods.add("sp_chimera", 8.0)
+	var foe2 := Enemy.new(); foe2.setup("spawnling"); foe2.position = Vector2(260, 600); room.add_child(foe2)
+	var foe3 := Enemy.new(); foe3.setup("spawnling"); foe3.position = Vector2(300, 600); room.add_child(foe3)
+	await physics_frame
+	foe2.health.take_damage(9999.0)
+	fx._on_hit(foe2, 10.0, false)
+	check(foe3._burn_dps > 0.0, "sp_chimera: a slain foe breathes fire on those near")
+	foe3.queue_free()
+	p.weapons.equip(w0)
 	p.mods = pm
 	d1.queue_free(); d2.queue_free()
 	# --- save

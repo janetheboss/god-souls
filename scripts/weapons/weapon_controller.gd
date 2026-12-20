@@ -4,6 +4,7 @@ extends Node
 ## Damage timing: attacks resolve after def.windup via a small action queue.
 
 signal hit_landed(target: Node2D, amount: float, crit: bool)
+signal special_used
 
 const DASH_WINDOW := 0.3
 
@@ -49,7 +50,7 @@ func form_name() -> String:
 func _m(stat: String) -> float: return player.mods.total(stat)
 func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage"))
 func _reach(base: float) -> float: return base * (1.0 + _m("range"))
-func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed"))
+func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0))
 func _special_cooldown(base: float) -> float: return base * (1.0 - _m("special_cd"))
 
 func can_act() -> bool:
@@ -133,6 +134,7 @@ func start_reload() -> void:
 
 # --- special attacks -----------------------------------------------------------
 func _fire_special(power: float) -> void:
+	special_used.emit()
 	var sp: Dictionary = def.special
 	var d := player.facing
 	var dmg := _dmg() * (sp.mult as float) * power

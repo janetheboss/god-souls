@@ -20,6 +20,30 @@ const FORM_OF: Dictionary = {"common": 1, "rare": 3, "epic": 5, "legendary": 7}
 ## Effect stats every weapon honours (RelicEffects reacts to any landed hit).
 const EFFECT_STATS: Array[String] = ["thunder", "echo", "nova", "ghost", "burn", "lifesteal", "crit", "damage", "max_health",
 	"armor", "move_speed", "dash_cd", "attack_speed", "special_cd"]
+## Each weapon's own three powers (its two epics and one legendary), read by RelicEffects. Values up to 2 show as percents.
+const SPECIAL_TEXT: Dictionary = {
+	"sp_windcut": "combo finishers loose a wind blade that cuts through foes for %d%% damage",
+	"sp_riposte": "after you are hit, your next hit within 3 s deals +%d%% damage",
+	"sp_radiance": "crits fire a ray of light through every foe ahead for %d%% damage",
+	"sp_barbs": "hits barb the foe: it bleeds %d a second for 3 s, stacking 3 times",
+	"sp_reach": "hits with the spear's tip (the far end of your reach) deal +%d%% damage",
+	"sp_gungnir": "every 4th hit hurls a spectral spear through the foes in its path for %d%% damage",
+	"sp_quake": "combo finishers crack the ground: foes within 150 take %d%% damage and are thrown back",
+	"sp_sunder": "hits sunder: the foe takes +%d%% damage from you for 4 s, stacking 5 times",
+	"sp_storm": "your special calls down %d lightning bolts on the nearest foes",
+	"sp_split": "arrows that hit split into 2 shards that fly on for %d%% damage",
+	"sp_mark": "crits mark the foe: it takes +%d%% damage from you for 4 s",
+	"sp_plague": "hits infect: %d damage a second for 4 s; a foe that dies infected passes it on",
+	"sp_bolt": "every 6th hit detonates a thunderbolt: %d%% damage to all foes within 90",
+	"sp_static": "hits charge the foe with static; the 5th charge discharges for %d%% damage",
+	"sp_chakra": "a spinning disc circles you, cutting foes it touches for %d damage",
+	"sp_execute": "hits on foes below 25%% health deal +%d%% damage",
+	"sp_mistletoe": "the first hit on an unhurt foe deals +%d%% damage",
+	"sp_answer": "the first hit after a dash deals +%d%% damage and strikes all foes within 90",
+	"sp_frenzy": "hits whip you into a frenzy: +%d%% attack speed a stack, up to 5, fading after 2 s",
+	"sp_maul": "every 3rd hit in a row on the same foe rends it for +%d%% damage",
+	"sp_chimera": "slain foes breathe fire: foes within 110 burn for %d a second",
+}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -94,64 +118,64 @@ const LIST: Array = [
 	["w_sword_joyeuse", "Joyeuse Hilt", "common", "weapon", "sword", "", {"crit": 0.04}, "French: Charlemagne's sword"],
 	["w_sword_gram", "Shard of Gram", "rare", "weapon", "sword", "", {"damage": 0.09}, "Norse: Sigurd's sword, reforged"],
 	["w_sword_caladbolg", "Caladbolg", "rare", "weapon", "sword", "", {"range": 0.10}, "Irish: the hard-cleaver"],
-	["w_sword_kusanagi", "Kusanagi", "epic", "weapon", "sword", "", {"thunder": 0.14}, "Japanese: the grass-cutter from the serpent's tail"],
-	["w_sword_durendal", "Durendal", "epic", "weapon", "sword", "", {"echo": 0.15}, "French: Roland's unbreakable blade"],
+	["w_sword_kusanagi", "Kusanagi", "epic", "weapon", "sword", "", {"sp_windcut": 0.7}, "Japanese: the grass-cutter from the serpent's tail"],
+	["w_sword_durendal", "Durendal", "epic", "weapon", "sword", "", {"sp_riposte": 1.0}, "French: Roland's unbreakable blade"],
 	["w_sword_excalibur", "Excalibur", "legendary", "weapon", "sword", "", {"damage": 0.12, "lifesteal": 0.02}, "Arthurian: from the Lady of the Lake"],
-	["w_sword_solais", "Claiomh Solais", "legendary", "weapon", "sword", "", {"crit": 0.08, "nova": 20.0}, "Irish: the sword of light"],
+	["w_sword_solais", "Claiomh Solais", "legendary", "weapon", "sword", "", {"crit": 0.08, "sp_radiance": 0.6}, "Irish: the sword of light"],
 
 	["w_spear_achilles", "Ash of Pelion", "common", "weapon", "spear", "", {"range": 0.08}, "Greek: Achilles' spear-shaft"],
 	["w_spear_ares", "Pike of Ares", "common", "weapon", "spear", "", {"damage": 0.06}, "Greek: the war god's"],
 	["w_spear_areadbhar", "Areadbhar", "rare", "weapon", "spear", "", {"damage": 0.09}, "Irish: the slaughterer, kept in a cauldron"],
 	["w_spear_trident", "Prong of Poseidon", "rare", "weapon", "spear", "", {"special_cd": 0.10}, "Greek: the earth-shaker's trident"],
-	["w_spear_gaebolg", "Gae Bolg", "epic", "weapon", "spear", "", {"echo": 0.15}, "Irish: Cu Chulainn's barbed spear"],
-	["w_spear_lugh", "Spear of Lugh", "epic", "weapon", "spear", "", {"thunder": 0.14}, "Irish: it hungered for battle"],
-	["w_spear_gungnir", "Gungnir", "legendary", "weapon", "spear", "", {"damage": 0.12, "thunder": 0.10}, "Norse: Odin's spear never misses"],
-	["w_spear_trishula", "Trishula", "legendary", "weapon", "spear", "", {"range": 0.10, "nova": 20.0}, "Hindu: Shiva's trident"],
+	["w_spear_gaebolg", "Gae Bolg", "epic", "weapon", "spear", "", {"sp_barbs": 4.0}, "Irish: Cu Chulainn's barbed spear"],
+	["w_spear_lugh", "Spear of Lugh", "epic", "weapon", "spear", "", {"sp_reach": 0.35}, "Irish: it hungered for battle"],
+	["w_spear_gungnir", "Gungnir", "legendary", "weapon", "spear", "", {"damage": 0.12, "sp_gungnir": 0.8}, "Norse: Odin's spear never misses"],
+	["w_spear_trishula", "Trishula", "legendary", "weapon", "spear", "", {"range": 0.10, "damage": 0.08}, "Hindu: Shiva's trident"],
 
 	["w_hammer_sucellus", "Mallet of Sucellus", "common", "weapon", "hammer", "", {"damage": 0.06}, "Gaulish: the good striker"],
 	["w_hammer_dagda", "Club of the Dagda", "common", "weapon", "hammer", "", {"range": 0.08}, "Irish: one end kills, the other revives"],
 	["w_hammer_sharur", "Sharur", "rare", "weapon", "hammer", "", {"damage": 0.09}, "Sumerian: Ninurta's talking mace"],
 	["w_hammer_vajra", "Head of the Vajra", "rare", "weapon", "hammer", "", {"special_cd": 0.10}, "Vedic: Indra's diamond club"],
-	["w_hammer_bhima", "Mace of Bhima", "epic", "weapon", "hammer", "", {"nova": 18.0}, "Indian: the strongest Pandava"],
-	["w_hammer_kanabo", "Oni Kanabo", "epic", "weapon", "hammer", "", {"echo": 0.15}, "Japanese: the demon's iron club"],
-	["w_hammer_mjolnir", "Mjolnir", "legendary", "weapon", "hammer", "", {"damage": 0.12, "thunder": 0.12}, "Norse: Thor's hammer"],
-	["w_hammer_perun", "Axe of Perun", "legendary", "weapon", "hammer", "", {"special_cd": 0.12, "nova": 22.0}, "Slavic: the thunderer's weapon"],
+	["w_hammer_bhima", "Mace of Bhima", "epic", "weapon", "hammer", "", {"sp_quake": 0.5}, "Indian: the strongest Pandava"],
+	["w_hammer_kanabo", "Oni Kanabo", "epic", "weapon", "hammer", "", {"sp_sunder": 0.08}, "Japanese: the demon's iron club"],
+	["w_hammer_mjolnir", "Mjolnir", "legendary", "weapon", "hammer", "", {"damage": 0.12, "sp_storm": 3.0}, "Norse: Thor's hammer"],
+	["w_hammer_perun", "Axe of Perun", "legendary", "weapon", "hammer", "", {"special_cd": 0.12, "damage": 0.08}, "Slavic: the thunderer's weapon"],
 
 	["w_bow_odysseus", "Bow of Odysseus", "common", "weapon", "bow", "", {"damage": 0.06}, "Greek: none other could string it"],
 	["w_bow_artemis", "Bow of Artemis", "common", "weapon", "bow", "", {"pierce": 1.0}, "Greek: the huntress"],
 	["w_bow_heracles", "Bow of Heracles", "rare", "weapon", "bow", "", {"damage": 0.09}, "Greek: it decided the Trojan war"],
 	["w_bow_failnot", "Fail-not", "rare", "weapon", "bow", "", {"pierce": 1.0, "damage": 0.04}, "Arthurian: Tristan's bow"],
-	["w_bow_pinaka", "Pinaka", "epic", "weapon", "bow", "", {"thunder": 0.14}, "Hindu: Shiva's bow"],
-	["w_bow_sharanga", "Sharanga", "epic", "weapon", "bow", "", {"echo": 0.15}, "Hindu: Vishnu's bow"],
+	["w_bow_pinaka", "Pinaka", "epic", "weapon", "bow", "", {"sp_split": 0.4}, "Hindu: Shiva's bow"],
+	["w_bow_sharanga", "Sharanga", "epic", "weapon", "bow", "", {"sp_mark": 0.4}, "Hindu: Vishnu's bow"],
 	["w_bow_gandiva", "Gandiva", "legendary", "weapon", "bow", "", {"proj_count": 1.0, "damage": 0.08}, "Indian: Arjuna's bow"],
-	["w_bow_apollo", "Silver Bow of Apollo", "legendary", "weapon", "bow", "", {"damage": 0.10, "nova": 18.0}, "Greek: its arrows brought plague"],
+	["w_bow_apollo", "Silver Bow of Apollo", "legendary", "weapon", "bow", "", {"damage": 0.10, "sp_plague": 5.0}, "Greek: its arrows brought plague"],
 
 	["w_gun_prometheus", "Spark of Prometheus", "common", "weapon", "gun", "", {"damage": 0.06}, "Greek: the stolen fire"],
 	["w_gun_perun", "Bolt of Perun", "common", "weapon", "gun", "", {"attack_speed": 0.05}, "Slavic: the thunderer's stone"],
 	["w_gun_agni", "Fire of Agni", "rare", "weapon", "gun", "", {"damage": 0.09}, "Vedic: the fire that carries offerings"],
 	["w_gun_thunderbird", "Thunderbird Feather", "rare", "weapon", "gun", "", {"attack_speed": 0.08}, "North American: wings of thunder"],
-	["w_gun_vajra", "Vajra", "epic", "weapon", "gun", "", {"thunder": 0.14}, "Vedic: the thunderbolt"],
-	["w_gun_keraunos", "Keraunos", "epic", "weapon", "gun", "", {"echo": 0.15}, "Greek: Zeus' thunderbolt"],
-	["w_gun_brahmastra", "Brahmastra", "legendary", "weapon", "gun", "", {"damage": 0.12, "nova": 20.0}, "Hindu: the creator's weapon"],
-	["w_gun_sudarshana", "Sudarshana Chakra", "legendary", "weapon", "gun", "", {"proj_count": 1.0, "attack_speed": 0.06}, "Hindu: Vishnu's spinning disc"],
+	["w_gun_vajra", "Vajra", "epic", "weapon", "gun", "", {"sp_bolt": 1.2}, "Vedic: the thunderbolt"],
+	["w_gun_keraunos", "Keraunos", "epic", "weapon", "gun", "", {"sp_static": 1.5}, "Greek: Zeus' thunderbolt"],
+	["w_gun_brahmastra", "Brahmastra", "legendary", "weapon", "gun", "", {"damage": 0.12, "proj_count": 1.0}, "Hindu: the creator's weapon"],
+	["w_gun_sudarshana", "Sudarshana Chakra", "legendary", "weapon", "gun", "", {"attack_speed": 0.06, "sp_chakra": 14.0}, "Hindu: Vishnu's spinning disc"],
 
 	["w_daggers_medea", "Knife of Medea", "common", "weapon", "daggers", "", {"damage": 0.06}, "Greek: the sorceress of Colchis"],
 	["w_daggers_loki", "Fang of Loki", "common", "weapon", "daggers", "", {"attack_speed": 0.05}, "Norse: the trickster's"],
 	["w_daggers_carnwennan", "Carnwennan", "rare", "weapon", "daggers", "", {"crit": 0.06}, "Arthurian: the little white-hilt"],
 	["w_daggers_hecate", "Athame of Hecate", "rare", "weapon", "daggers", "", {"lifesteal": 0.015}, "Greek: the goddess of crossroads"],
-	["w_daggers_harpe", "Harpe", "epic", "weapon", "daggers", "", {"echo": 0.15}, "Greek: the sickle that took Medusa's head"],
-	["w_daggers_baldr", "Mistletoe of Baldr", "epic", "weapon", "daggers", "", {"crit": 0.06, "nova": 16.0}, "Norse: the only thing that could kill him"],
-	["w_daggers_fragarach", "Fragarach", "legendary", "weapon", "daggers", "", {"damage": 0.12, "echo": 0.08}, "Irish: the answerer"],
+	["w_daggers_harpe", "Harpe", "epic", "weapon", "daggers", "", {"sp_execute": 1.5}, "Greek: the sickle that took Medusa's head"],
+	["w_daggers_baldr", "Mistletoe of Baldr", "epic", "weapon", "daggers", "", {"sp_mistletoe": 2.0}, "Norse: the only thing that could kill him"],
+	["w_daggers_fragarach", "Fragarach", "legendary", "weapon", "daggers", "", {"damage": 0.12, "sp_answer": 1.5}, "Irish: the answerer"],
 	["w_daggers_kris", "Kris of Mpu Gandring", "legendary", "weapon", "daggers", "", {"lifesteal": 0.02, "attack_speed": 0.08}, "Javanese: the cursed kris"],
 
 	["w_claws_roc", "Talons of the Roc", "common", "weapon", "claws", "", {"damage": 0.06}, "Arabian: the bird that carries elephants"],
 	["w_claws_sphinx", "Claws of the Sphinx", "common", "weapon", "claws", "", {"attack_speed": 0.05}, "Egyptian and Greek: the riddler"],
 	["w_claws_cerberus", "Fangs of Cerberus", "rare", "weapon", "claws", "", {"burn": 3.0}, "Greek: the hound of the underworld"],
 	["w_claws_garmr", "Claws of Garmr", "rare", "weapon", "claws", "", {"lifesteal": 0.015}, "Norse: the hound before Hel's gate"],
-	["w_claws_garuda", "Talons of Garuda", "epic", "weapon", "claws", "", {"thunder": 0.14}, "Hindu: king of birds"],
-	["w_claws_nemean", "Claws of the Nemean Lion", "epic", "weapon", "claws", "", {"echo": 0.15}, "Greek: the lion's own claws cut its hide"],
+	["w_claws_garuda", "Talons of Garuda", "epic", "weapon", "claws", "", {"sp_frenzy": 0.06}, "Hindu: king of birds"],
+	["w_claws_nemean", "Claws of the Nemean Lion", "epic", "weapon", "claws", "", {"sp_maul": 0.6}, "Greek: the lion's own claws cut its hide"],
 	["w_claws_fenrir", "Fangs of Fenrir", "legendary", "weapon", "claws", "", {"damage": 0.12, "lifesteal": 0.015}, "Norse: the wolf that swallows Odin"],
-	["w_claws_chimera", "Claws of the Chimera", "legendary", "weapon", "claws", "", {"burn": 5.0, "nova": 18.0}, "Greek: lion, goat and serpent"],
+	["w_claws_chimera", "Claws of the Chimera", "legendary", "weapon", "claws", "", {"burn": 5.0, "sp_chimera": 8.0}, "Greek: lion, goat and serpent"],
 
 	# --- sets: four pieces each, dropping only while their weapon is carried
 	["s_pen_head", "Crown of Pendragon", "set", "head", "sword", "pendragon", {"max_health": 0.04}, "Arthurian"],
@@ -197,10 +221,13 @@ const SETS: Dictionary = {
 
 ## Weapon-only stats each weapon actually honours (tests catch dead relics; EFFECT_STATS work with every weapon).
 const WEAPON_STATS: Dictionary = {
-	"sword": ["damage", "range", "crit", "lifesteal"], "spear": ["range", "damage", "special_cd"],
-	"hammer": ["damage", "special_cd", "range"], "bow": ["damage", "pierce", "proj_count"],
-	"gun": ["damage", "attack_speed", "proj_count"], "daggers": ["damage", "attack_speed", "lifesteal", "crit"],
-	"claws": ["damage", "burn", "lifesteal", "attack_speed"],
+	"sword": ["damage", "range", "crit", "lifesteal", "sp_windcut", "sp_riposte", "sp_radiance"],
+	"spear": ["range", "damage", "special_cd", "sp_barbs", "sp_reach", "sp_gungnir"],
+	"hammer": ["damage", "special_cd", "range", "sp_quake", "sp_sunder", "sp_storm"],
+	"bow": ["damage", "pierce", "proj_count", "sp_split", "sp_mark", "sp_plague"],
+	"gun": ["damage", "attack_speed", "proj_count", "sp_bolt", "sp_static", "sp_chakra"],
+	"daggers": ["damage", "attack_speed", "lifesteal", "crit", "sp_execute", "sp_mistletoe", "sp_answer"],
+	"claws": ["damage", "burn", "lifesteal", "attack_speed", "sp_frenzy", "sp_maul", "sp_chimera"],
 }
 
 static var _cache: Dictionary = {}
@@ -237,6 +264,9 @@ static func describe(mods: Dictionary) -> String:
 		if EFFECT_TEXT.has(k):
 			var v: float = mods[k]
 			parts.append((EFFECT_TEXT[k] as String) % (int(round(v * 100.0)) if k in ["thunder", "echo"] else int(v)))
+		elif SPECIAL_TEXT.has(k):
+			var sv: float = mods[k]
+			parts.append((SPECIAL_TEXT[k] as String) % (int(round(sv * 100.0)) if sv <= 2.0 else int(sv)))
 		elif k == "lifesteal":   # whole percents would show 1.5% as 2%
 			parts.append("heal %s%% of damage dealt" % String.num(float(mods[k]) * 100.0, 1))
 		else:
