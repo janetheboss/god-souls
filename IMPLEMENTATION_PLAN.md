@@ -21,4 +21,10 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - Each weapon has 3 relic powers of its own; sets have 6 pieces with (2) stat, (4) power, (6) huge bonus; three 2-piece
   pairs (Thought and Memory, Sun and Moon, the Dioscuri) drop for every weapon. The hub's Reliquary enshrines one found
   relic (shards, once) to wear into every run.
-- Next: hand-play balance of relic stats and boss fights.
+- Painted look: altar weapons and relic icons rendered by the local ComfyUI (tools/comfy/gen_relics.py ->
+  tools/compose_real_icons.py; relics without a render keep their painted icon); leather-and-bronze menus and a HUD with
+  health / power orbs, an action bar and an ornate boss bar (tools/paint_ui.py, scripts/ui/hud.gd).
+- Hero attacks: the rigged moves (tools/rig_spear.py) now carry real body motion: AMP scales the step, crouch and lean
+  per weapon (hands ride on the torso, feet planted, a jump lifts), and the blade trail is a smooth band.
+- Next: painted attack frames from Wan image-to-video (test clip: tools/_gen/hero_i2v); finish composing relic icons as
+  the render batch completes; hand-play balance of relic stats and boss fights.

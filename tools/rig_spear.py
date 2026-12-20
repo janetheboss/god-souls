@@ -14,6 +14,7 @@ import json
 import math
 import os
 import sys
+import time
 
 import numpy as np
 from PIL import Image
@@ -22,7 +23,7 @@ from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "hero", "sheet", "walk_03.png")
 OUT = os.path.join(ROOT, "art", "hero", "spear_rig")
-PAD_X, PAD_T = 90, 40
+PAD_X, PAD_T = 130, 40     # wide: an amplified lunge carries him ~45 px forward
 N = 24                     # frames per move
 
 # joints in walk_03 pixels
@@ -439,6 +440,13 @@ RIGS = {
     "daggers": (DAGGER_MOVES, os.path.join(ROOT, "art", "hero", "daggers_rig"), {}),
     "claws": (CLAW_MOVES, os.path.join(ROOT, "art", "hero", "claws_rig"), {}),
 }
+# Body amplitude per weapon: the keys were posed in source px, but the hero draws at HERO_H / SHEET_H = 0.31 of that,
+# so a 12 px step read as 4 px on screen. Body channels are scaled by this, the hands carried along with the torso.
+# Per channel: the step and the crouch can grow a lot; the joints only a little (a cut-out limb past ~25 degrees tears).
+_A = {"lean": 1.5, "sx": 2.6, "bob": 1.8, "thigh_B": 1.3, "flex_B": 1.3, "thigh_F": 1.4, "flex_F": 1.4, "head": 1.4, "cape": 1.6}
+AMP = {w: _A for w in ("sword", "spear", "hammer", "claws")}
+AMP["daggers"] = dict(_A, lean=1.1, sx=1.3)            # short blades: a long lunge would carry the tip past the stab's hit range
+AMP["bow"] = AMP["gun"] = dict(_A, lean=1.0, sx=3.2)   # recoil steps back; no extra lean, the aim stays level
 CAPE_LAG = 0.08            # the cape follows the body this much later
 HEAD_LAG = 0.03            # and the head a touch later
 
@@ -498,16 +506,64 @@ def build(debug=False, weapons=None):
     return out
 
 
+def amplify(p, a):
+    """p with its body motion scaled by a; the hand targets ride on the torso (same place relative to it) and the
+    weapon turns with the lean, so a bigger lunge carries the swing instead of tearing the arm off."""
+    if not a:
+        return p
+    q = dict(p)
+    for key, k in a.items():
+        q[key] = p[key] * k
+    old = T(p["sx"], p["bob"]) @ Rot(math.radians(p["lean"]), HIP)
+    new = T(q["sx"], q["bob"]) @ Rot(math.radians(q["lean"]), HIP)
+    M = new @ np.linalg.inv(old)
+    for key in ("hand", "rear"):
+        if key in q:
+            q[key] = tuple(apply(M, q[key]))
+    turn = q["lean"] - p["lean"]
+    q["ang"] = p["ang"] + turn
+    if "rang" in q:
+        q["rang"] = p["rang"] + turn
+    return q
+
+
+def plant(img, hand, rear, bob, ground):
+    """Feet back on the ground row (a crouch bends the knees instead of sinking him); a jump (bob < 0) lifts him."""
+    a = np.asarray(img)[..., 3]
+    rows = np.nonzero(a.max(1) > 100)[0]
+    dy = int(round(ground + min(bob, 0.0) - rows[-1])) if rows.size else 0
+    if dy:
+        img = img.transform(img.size, Image.AFFINE, (1, 0, 0, 0, 1, -dy), Image.NEAREST)
+        hand = [hand[0], round(hand[1] + dy, 1)]
+        rear = [rear[0], round(rear[1] + dy, 1)]
+    return img, hand, rear
+
+
 def build_one(im, under, parts, arm, moves, folder, counts):
     """Writes <folder>/<move>_NN.png and hold.json: key -> [front hand, angle, rear hand, rear weapon angle] (canvas px, degrees)."""
     os.makedirs(folder, exist_ok=True)
     hold = {}
+    a = AMP.get(os.path.basename(folder).replace("_rig", ""))
+    ground = None
+    if a:
+        r = np.asarray(pose(im, under, parts, arm, READY)[0])[..., 3]
+        ground = np.nonzero(r.max(1) > 100)[0][-1]
     for name, keys in moves.items():
         n, exact = counts.get(name, (N, False))
         for i, p in frames(keys, n, exact):
+            p = amplify(p, a)
             img, hand, rear = pose(im, under, parts, arm, p)
+            if ground is not None:
+                img, hand, rear = plant(img, hand, rear, p["bob"], ground)
             key = f"{name}_{i:02d}"
-            img.save(os.path.join(folder, key + ".png"))
+            for tries in range(6):   # Windows: a scanner or the editor's importer can hold the file a moment (Errno 22)
+                try:
+                    img.save(os.path.join(folder, key + ".png"))
+                    break
+                except OSError:
+                    if tries == 5:
+                        raise
+                    time.sleep(0.5)
             hold[key] = [hand, round(float(p["ang"]), 1), rear, round(float(p.get("rang", p["ang"])), 1)]
     json.dump(hold, open(os.path.join(folder, "hold.json"), "w"), indent=0)
     return hold

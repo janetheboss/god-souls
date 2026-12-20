@@ -654,19 +654,19 @@ func _draw_melee_rig(id: String, mod: Color) -> bool:
 		for j in range(j0, fi + 1):
 			var h0 := rig_hold(rig, "%s_%02d" % [move, j])
 			var h1 := rig_hold(rig, "%s_%02d" % [move, mini(j + 1, fi)])
-			for q in (4 if j < fi else 1):
-				var u := float(q) / 4.0
+			for q in (10 if j < fi else 1):   # fine steps: a snap of 100 degrees in one frame still draws a round arc
+				var u := float(q) / 10.0
 				var hand := rig_point(h0[2 if rear else 0] as Array, sz).lerp(rig_point(h1[2 if rear else 0] as Array, sz), u)
 				var dir := Vector2.from_angle(deg_to_rad(lerpf(h0[3 if rear else 1] as float, h1[3 if rear else 1] as float, u)))
 				outer.append(hand + dir * reach)
-				inner.append(hand + dir * reach * 0.3)
+				inner.append(hand + dir * reach * 0.45)   # a band along the outer blade, not a filled fan
 		var n := outer.size()
 		for j in range(1, n):
 			if outer[j].distance_to(outer[j - 1]) < 1.5:   # held: no smear where the blade is still
 				continue
 			var u := float(j) / float(n - 1)
 			var col := tc.lerp(Color(1.0, 0.92, 0.85), pow(u, 3.0) * 0.8)
-			col.a = 0.85 * fade * pow(u, 0.6)
+			col.a = 0.9 * fade * pow(u, 0.8)
 			var mid0 := inner[j - 1].lerp(outer[j - 1], 0.35 + 0.4 * (1.0 - u))   # thin at the tail, full width at the head
 			var mid1 := inner[j].lerp(outer[j], 0.35 + 0.4 * (1.0 - u))
 			for tri in [[mid0, outer[j - 1], outer[j]], [mid0, outer[j], mid1]]:   # two triangles: a quad can fold over itself
