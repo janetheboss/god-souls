@@ -237,6 +237,8 @@ static func describe(mods: Dictionary) -> String:
 		if EFFECT_TEXT.has(k):
 			var v: float = mods[k]
 			parts.append((EFFECT_TEXT[k] as String) % (int(round(v * 100.0)) if k in ["thunder", "echo"] else int(v)))
+		elif k == "lifesteal":   # whole percents would show 1.5% as 2%
+			parts.append("heal %s%% of damage dealt" % String.num(float(mods[k]) * 100.0, 1))
 		else:
 			parts.append(TreeData.describe({k: mods[k]}))
 	return ", ".join(parts)

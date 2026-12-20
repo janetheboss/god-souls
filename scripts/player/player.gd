@@ -514,7 +514,7 @@ void fragment() {
 	float mn = min(c.r, min(c.g, c.b));
 	float d = mx - mn + 1e-5;
 	float sat = d / (mx + 1e-5);
-	if (shift > 0.0 && vcol.r <= 1.5) {
+	if (shift > 0.0 && vcol.r <= 1.9) {
 		float h = (mx == c.r) ? mod((c.g - c.b) / d, 6.0) : ((mx == c.g) ? (c.b - c.r) / d + 2.0 : (c.r - c.g) / d + 4.0);
 		h = h / 6.0;
 		float red = 1.0 - smoothstep(0.07, 0.1, min(h, 1.0 - h));
@@ -527,7 +527,7 @@ void fragment() {
 		float m = smoothstep(0.5, 0.62, mx) * (1.0 - smoothstep(0.25, 0.4, sat)) * smoothstep(0.5, 0.64, UV.x) * steel_mix;
 		c.rgb = mix(c.rgb, clamp(steel * mx * gain, 0.0, 1.0), m);
 	}
-	if (vcol.r > 1.5) {   // relic band (modulate r > 1.5 flags it): the sprite's shading, recoloured in the relic's colour
+	if (vcol.r > 1.9) {   // relic band (modulate r >= 2 flags it; the hurt flash tops out at 1.6): the sprite's shading, recoloured in the relic's colour
 		vec4 t = texture(TEXTURE, UV);
 		float l = max(t.r, max(t.g, t.b));
 		c = vec4(clamp((vcol.rgb - 2.0) * (0.1 + l * 1.25), 0.0, 1.0), t.a * vcol.a);

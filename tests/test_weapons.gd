@@ -227,6 +227,7 @@ func _init() -> void:
 			if not ok: dead += 1
 		if (d.mods as Dictionary).is_empty(): dead += 1
 	check(dead == 0, "every relic changes a stat its weapon honors")
+	check(RelicsData.describe({"lifesteal": 0.015}) == "heal 1.5% of damage dealt", "relic text keeps half percents")
 	check(RewardRoller.roll("sword", {}, rng, 3, "epic").all(func(id): return ["epic", "set", "legendary"].has(RelicsData.get_def(id).rarity)), "min_rarity respected")
 	# power ceiling: the best relic in every slot plus the best set bonus, per stat (the old boons stacked well past this)
 	for wid in WeaponsData.ORDER:

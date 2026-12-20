@@ -486,10 +486,10 @@ def paint(bid):
                 ok = xs.min() > 0 and xs.max() < W - 1 and ys.min() > 0 and GROUND - 4 - cls.HOVER - 20 <= ys.max() < H   # inside, on (or just over) the ground
                 if not ok:
                     BAD.append((bid, tag, name, i, int(xs.min()), int(xs.max()), int(ys.min()), int(ys.max())))
-                img.save(os.path.join(out, f"{tag}_{name}_{i}.png"))
+                img.resize((W // 2, H // 2), Image.LANCZOS).save(os.path.join(out, f"{tag}_{name}_{i}.png"))   # half size: drawn at ~0.36 on screen; a quarter of the memory and load time
     ys = np.nonzero(np.array(Image.open(os.path.join(out, "sealed_idle_0.png")))[..., 3] > 128)[0]
     # fig_h: the standing figure's height in canvas px; screen_h: its height in game (later floors' bosses loom larger)
-    json.dump({"frames": counts, "size": [W, H], "ground": GROUND, "anchor": [HIP_X, GROUND], "fig_h": int(GROUND - ys.min()), "screen_h": 285},
+    json.dump({"frames": counts, "size": [W // 2, H // 2], "ground": GROUND // 2, "anchor": [HIP_X // 2, GROUND // 2], "fig_h": int(GROUND // 2 - ys.min()), "screen_h": 285},
               open(os.path.join(out, "frames.json"), "w"), indent=1)
     return sum(counts.values()) * 2
 
