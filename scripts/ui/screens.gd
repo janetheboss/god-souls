@@ -267,8 +267,8 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 		var st: Dictionary = RelicsData.SETS[d.set]
 		var have := RelicsData.set_count(rs.relics, d.set as String) + 1
 		var size := RelicsData.set_size(d.set as String)
-		v.add_child(_line("%s (%d/%d)" % [st.name, mini(have, size), size], RelicsData.RARITY_COLOR.set, 16))
-		for ln in _set_lines(st, have):
+		v.add_child(_line("%s - %d/%d with this piece" % [(st.name as String).to_upper(), mini(have, size), size], RelicsData.RARITY_COLOR.set, 16))
+		for ln in _set_lines(d.set as String, have):
 			v.add_child(_line(ln[0], RelicsData.RARITY_COLOR.set if ln[1] else MUTED, 14))
 	v.add_child(_line(d.myth as String, Color(0.78, 0.6, 0.36), 14))
 	var slots := rs.slots_for(id)
@@ -322,9 +322,12 @@ func relic_doll(rs: RunState) -> Control:
 			shown[sid] = true
 			var st: Dictionary = RelicsData.SETS[sid]
 			var n := RelicsData.set_count(rs.relics, sid)
-			side.add_child(_line("%s (%d/%d)" % [st.name, n, RelicsData.set_size(sid)], RelicsData.RARITY_COLOR.set, 17))
-			for ln in _set_lines(st, n):
+			side.add_child(_line("%s - %d/%d" % [(st.name as String).to_upper(), n, RelicsData.set_size(sid)], RelicsData.RARITY_COLOR.set, 17))
+			for ln in _set_lines(sid, n):
 				side.add_child(_line(ln[0], RelicsData.RARITY_COLOR.set if ln[1] else MUTED, 14))
+			var missing := missing_pieces(rs, sid)
+			if not missing.is_empty():
+				side.add_child(_line("Missing: " + ", ".join(missing), Color(0.75, 0.68, 0.55), 13))
 	var tot := {}
 	for sl in rs.relics:
 		var m: Dictionary = RelicsData.get_def(rs.relics[sl] as String).mods
@@ -390,15 +393,32 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	_button("Return to hub", on_done)
 
 ## "(2) ...", "(4) ...", "(6) ..." for a set's tiers (pairs have only the first), each with whether `have` pieces earn it.
-static func _set_lines(st: Dictionary, have: int) -> Array:
+## One line per tier: "2/6 The Unburied: ACTIVE - what it does", or LOCKED with how many pieces are still needed.
+static func _set_lines(sid: String, have: int) -> Array:
+	var st: Dictionary = RelicsData.SETS[sid]
+	var size := RelicsData.set_size(sid)
 	var out := []
+	var i := 0
 	for tier in [["two", 2], ["four", 4], ["six", 6]]:
 		var m: Dictionary = st[tier[0]]
 		if not m.is_empty():
-			var txt := "(%d) %s" % [tier[1], RelicsData.describe(m)]
+			var need: int = tier[1]
+			var what := ((RelicsData.TIER_TEXT[sid] as Array)[i] as String) if RelicsData.TIER_TEXT.has(sid) else RelicsData.describe(m)
 			if m.has("ghost") and st.spirit != "":
-				txt += ": " + (st.spirit as String)
-			out.append([txt, have >= (tier[1] as int)])
+				what += ": " + (st.spirit as String)
+			var title := "%d/%d %s" % [need, size, ((st.names as Array)[i] as String) if st.has("names") else "bonus"]
+			var state := "ACTIVE" if have >= need else "LOCKED (%d more)" % (need - have)
+			out.append(["%s: %s - %s" % [title, state, what], have >= need])
+		i += 1
+	return out
+
+## Names of a set's pieces the hero is not wearing (the equipment screen shows what would complete the next tier).
+static func missing_pieces(rs: RunState, sid: String) -> Array[String]:
+	var out: Array[String] = []
+	for id in RelicsData.all():
+		var d := RelicsData.get_def(id)
+		if d.set == sid and not rs.relics.values().has(id):
+			out.append(d.name as String)
 	return out
 
 ## The hub's Reliquary: enshrine (once, for shards) a relic found in a run, and choose one to wear into every run.

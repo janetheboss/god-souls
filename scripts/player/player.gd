@@ -10,6 +10,10 @@ var mods := Modifiers.new()
 var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from the save's equipped armor
 var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refresh), for drawing
 var effects: RelicEffects
+var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
+signal parried(from: Vector2)   ## a dash timed into an enemy blow (Cyber Samurai)
+var _dash_stock: int = 0          ## extra dashes left before the cooldown matters (dash_charges)
+var _parried: bool = false        ## one parry per dash
 var facing: Vector2 = Vector2.RIGHT
 var dash_cooldown_left: float = 0.0
 var dash_since: float = 99.0
@@ -51,6 +55,9 @@ func _ready() -> void:
 	effects = RelicEffects.new()
 	effects.player = self
 	add_child(effects)
+	set_fx = SetEffects.new()
+	set_fx.player = self
+	add_child(set_fx)
 	_build_atmosphere()
 
 const VIGNETTE_SHADER := "shader_type canvas_item;\nvoid fragment() { float d = distance(UV, vec2(0.5)); COLOR = vec4(0.0, 0.0, 0.0, smoothstep(0.38, 0.85, d) * 0.55); }"
@@ -101,6 +108,7 @@ func equip(id: String) -> void:
 ## Re-derives health from mods (call after mods change). Raises current by the gain.
 func apply_mods() -> void:
 	health.set_max(stats.max_health * (1.0 + mods.total("max_health")))
+	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
 	return stats.move_speed * (1.0 + mods.total("move_speed")) * slow
@@ -113,10 +121,15 @@ func is_dashing() -> bool:
 
 ## Starts a dash toward dir (or facing). Returns false if on cooldown/dead.
 func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
-	if dash_cooldown_left > 0.0 or is_dashing() or health.is_dead():
+	if is_dashing() or health.is_dead():
 		return false
+	if dash_cooldown_left > 0.0:   # extra dash charges let a dash fire while the cooldown runs
+		if _dash_stock <= 0:
+			return false
+		_dash_stock -= 1
+	_parried = false
 	_dash_dir = (dir if dir != Vector2.ZERO else facing).normalized()
-	_dash_left = stats.dash_time
+	_dash_left = stats.dash_time * (1.0 + mods.total("dash_dist"))
 	dash_cooldown_left = dash_cooldown()
 	dash_since = 0.0
 	health.invulnerable = true
@@ -156,6 +169,10 @@ func set_gear(equipped: Dictionary) -> void:
 	queue_redraw()
 
 func hurt(amount: float, from: Vector2) -> bool:
+	if is_dashing() and not _parried and dash_since < SetMechanicsData.PARRY_WINDOW * (1.0 + mods.total("parry_win")):
+		_parried = true   # a dash that meets the blow as it lands: a perfect parry
+		parried.emit(from)
+		return false
 	if not health.take_damage(amount * (1.0 - minf(mods.total("armor"), 0.6))):
 		return false
 	_hurt_flash = 0.2
@@ -165,6 +182,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 	return true
 
 func reset_for_run() -> void:
+	set_fx.clear_all()
 	health.reset()
 	dash_cooldown_left = 0.0
 	dash_since = 99.0
@@ -175,6 +193,8 @@ func reset_for_run() -> void:
 
 func _physics_process(delta: float) -> void:
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
+	if dash_cooldown_left <= 0.0:   # the cooldown has run out: every extra dash charge is back
+		_dash_stock = int(mods.total("dash_charges"))
 	dash_since += delta
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	if health.is_dead():
@@ -220,6 +240,10 @@ func _physics_process(delta: float) -> void:
 			weapons.release_special()
 		if Input.is_action_just_pressed("reload"):
 			weapons.start_reload()
+		if Input.is_action_just_pressed("ultimate"):
+			set_fx.press_ultimate()
+		if Input.is_action_just_pressed("summon"):
+			set_fx.press_summon()
 	if not _trail.is_empty() and not is_dashing():
 		_trail.pop_front()
 	move_and_slide()
@@ -396,7 +420,8 @@ func _draw_relic_bands(tex: Texture2D, w: float, h: float, k: float) -> void:
 	for slot in RELIC_BANDS:
 		if not relics.has(slot):
 			continue
-		var c: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relics[slot] as String).get("rarity", "common")]
+		var rd := RelicsData.get_def(relics[slot] as String)
+		var c: Color = RelicsData.SETS[rd.set].color if RelicsData.TIER_TEXT.has(rd.get("set", "")) else RelicsData.RARITY_COLOR[rd.get("rarity", "common")]   # the nine sets wear their own colours
 		var b: Rect2 = RELIC_BANDS[slot]
 		var y0 := -HERO_H * (1.0 - b.position.y)
 		var bh := HERO_H * b.size.y

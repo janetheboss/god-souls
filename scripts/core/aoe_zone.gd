@@ -28,6 +28,9 @@ func _process(delta: float) -> void:
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl and pl.global_position.distance_to(global_position) <= radius:
 			pl.hurt(damage, global_position)
+		for a in get_tree().get_nodes_in_group("ally"):
+			if (a as Node2D).global_position.distance_to(global_position) <= radius:
+				a.call("hurt", damage, global_position)
 		Sfx.play("aoe_blast")
 		Fx.shake(self, 3.0, 0.15)
 	if _t >= delay + 0.15:

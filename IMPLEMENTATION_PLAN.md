@@ -32,5 +32,12 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   best take, and holds his feet on his spot. A weapon plays painted frames only with its whole 3-hit combo painted:
   sword, daggers and claws now; spear, hammer, bow and gun (and all specials and dash attacks) stay on the rig.
   REJECT in the installer lists takes failed by eye. All 160 relic icons are painted renders.
+- Nine set-equipment sets (GAME_DESIGN.md "Equipment sets"): 54 pieces with painted icons (tools/comfy/gen_relics.py
+  SET_LOOK), tiers as "mech_<set>" stats so RunState.refresh turns every mechanic on and off; SetEffects runs the meters,
+  ultimates (F), summons (C), pets, procs and per-set auras; Ally is one data-driven body for all 12 summons and pets
+  (painted by tools/comfy/gen_allies.py); enemies gained poison, damage-taken amps (wound, curse, mark) and a short
+  aggro on nearby allies (never bosses); the equipment screen shows "2/6 Name: ACTIVE / LOCKED" and missing pieces;
+  the HUD shows the set's meter and what F and C do. tests/test_sets.gd covers every set.
 - Next: more seeds for spear thrust1 and hammer quake (then those combos go painted); specials and dash attacks;
-  hand-play balance of relic stats and boss fights.
+  set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
+  hand-play balance of relic stats, set mechanics and boss fights.

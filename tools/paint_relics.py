@@ -32,7 +32,7 @@ CULTURE_METAL = {"Greek": ["bronze", "gold"], "Norse": ["iron", "silver"], "Egyp
 
 
 def relics():
-    rows = re.findall(r'\["([a-z0-9_]+)", "([^"]+)", "(common|rare|epic|legendary|set)", "([a-z]+)", "([a-z]*)", "([a-z]*)", \{[^}]*\}, "([^"]*)"\]', open(SRC, encoding="utf-8").read())
+    rows = re.findall(r'\["([a-z0-9_]+)", "([^"]+)", "(common|rare|epic|legendary|set)", "([a-z_]+)", "([a-z]*)", "([a-z]*)", \{[^}]*\}, "([^"]*)"\]', open(SRC, encoding="utf-8").read())
     return [dict(id=r[0], name=r[1], rarity=r[2], kind=r[3], weapon=r[4], set=r[5], myth=r[6]) for r in rows]
 
 

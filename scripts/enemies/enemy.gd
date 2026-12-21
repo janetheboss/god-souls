@@ -32,6 +32,10 @@ var _detour_t: float = 0.0
 var _detour_side: float = 1.0
 var _strike_t: float = 0.0     ## >0 right after an attack fires: drives the lunge pose
 var _sprite_info: Dictionary = {}   ## last drawn sprite (for the death ghost)
+var status: Dictionary = {}   ## set effects on this foe: "poison" [dps, t]; damage-taken amps ("wound", "curse", "mark") [fraction, t]
+var _aggro: Node2D = null     ## an ally (summon or pet) this foe is fighting instead of the hero, for a while
+var _aggro_t: float = 0.0
+var _aggro_rest: float = 0.0
 
 func _init_def() -> Dictionary:
 	return EnemiesData.get_def(def_id)
@@ -77,7 +81,26 @@ func take_hit(amount: float, _from: Vector2) -> bool:
 	if health.is_dead():
 		return false
 	_flash = 0.1
-	return health.take_damage(amount)
+	return health.take_damage(amount * taken_mult())
+
+## 1 + every damage-taken amp on this foe (Sacred Wound, a Succubus' curse, a Crow's mark).
+func taken_mult() -> float:
+	var m := 1.0
+	for k in status:
+		if k != "poison":
+			m += (status[k] as Array)[0] as float
+	return m
+
+## Adds or refreshes a status: the stronger value and the longer time win (re-applying never stacks it up).
+func add_status(key: String, value: float, dur: float) -> void:
+	var old: Array = status.get(key, [0.0, 0.0])
+	status[key] = [maxf(old[0] as float, value), maxf(old[1] as float, dur)]
+
+func is_burning() -> bool:
+	return _burn_t > 0.0
+
+func is_poisoned() -> bool:
+	return status.has("poison")
 
 func knockback(v: Vector2) -> void:
 	_kb = v
@@ -118,13 +141,23 @@ func _physics_process(delta: float) -> void:
 		health.take_damage(_burn_dps * delta)
 		if _burn_t <= 0.0:
 			_burn_dps = 0.0
+	for k in status.keys():
+		var st: Array = status[k]
+		st[1] = (st[1] as float) - delta
+		if k == "poison" and not health.is_dead():
+			health.take_damage((st[0] as float) * delta)
+		if (st[1] as float) <= 0.0:
+			status.erase(k)
+	if health.is_dead():
+		return
 	state_t -= delta
 	cd -= delta
-	var p := player_ref()
-	if p != null and not _ignores_player:   # the hero's body must never shove an enemy out of the way
-		add_collision_exception_with(p)
+	var hero := player_ref()
+	if hero != null and not _ignores_player:   # the hero's body must never shove an enemy out of the way
+		add_collision_exception_with(hero)
 		_ignores_player = true
-	if p != null and not p.health.is_dead():
+	var p: Node2D = _target(hero, delta)
+	if p != null and not (p.get("health") as Health).is_dead():
 		if absf(p.global_position.x - global_position.x) > 6.0 and state != "charge":
 			_look = signf(p.global_position.x - global_position.x)
 		elif state == "charge" and absf(tele_dir.x) > 0.2:
@@ -155,7 +188,32 @@ func _physics_process(delta: float) -> void:
 		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
 	queue_redraw()
 
-func _think(_delta: float, p: Player, to: Vector2) -> void:
+## Who this foe fights: the hero, or for a few seconds a summon or pet that came close (bosses never turn away from the hero).
+func _target(hero: Player, delta: float) -> Node2D:
+	_aggro_rest = maxf(_aggro_rest - delta, 0.0)
+	if _aggro != null and (not is_instance_valid(_aggro) or (_aggro.get("health") as Health).is_dead()):
+		_aggro = null
+	if _aggro != null:
+		_aggro_t -= delta
+		if _aggro_t <= 0.0:
+			_aggro = null
+			_aggro_rest = SetMechanicsData.AGGRO.rest_s as float
+	if _aggro == null and _aggro_rest <= 0.0 and not self is Boss and state == "move":
+		var best := SetMechanicsData.AGGRO.range as float
+		for a in get_tree().get_nodes_in_group("ally"):
+			var n := a as Node2D
+			var dd := n.global_position.distance_to(global_position)
+			if dd < best and (hero == null or dd < hero.global_position.distance_to(global_position)):
+				best = dd
+				_aggro = n
+		if _aggro != null:
+			_aggro_t = SetMechanicsData.AGGRO.max_s as float
+	return _aggro if _aggro != null else hero
+
+static func _strike(t: Node2D, dmg: float, from: Vector2) -> bool:
+	return bool(t.call("hurt", dmg, from))
+
+func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 	var dist := to.length()
 	var dir := to.normalized()
 	var spd := def.speed as float
@@ -170,7 +228,7 @@ func _think(_delta: float, p: Player, to: Vector2) -> void:
 					velocity = Vector2.ZERO
 					if state_t <= 0.0:
 						if global_position.distance_to(p.global_position) <= (def.range as float) + 14.0 and absf(tele_dir.angle_to(p.global_position - global_position)) < 1.2:
-							p.hurt(_dmg(), global_position)
+							_strike(p, _dmg(), global_position)
 						_end_attack()
 		"ranged", "lobber":
 			var pref: float = def.get("pref", 280.0) as float
@@ -206,7 +264,7 @@ func _think(_delta: float, p: Player, to: Vector2) -> void:
 				"charge":
 					velocity = tele_dir * spd * 5.0
 					if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
-						_hit_done = p.hurt(_dmg(), global_position)
+						_hit_done = _strike(p, _dmg(), global_position)
 					if state_t <= 0.0:
 						state = "recover"
 						state_t = 0.6

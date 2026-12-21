@@ -12,6 +12,7 @@ signal died
 var current: float
 var invulnerable: bool = false  ## set externally (e.g. dash)
 var god: bool = false  ## debug
+var heal_scale: float = 1.0  ## healing received (heal_recv)
 var _iframes: float = 0.0
 
 func _ready() -> void:
@@ -44,7 +45,7 @@ func _process(delta: float) -> void:
 func heal(amount: float) -> void:
 	if is_dead():
 		return
-	current = minf(current + amount, max_health)
+	current = minf(current + amount * heal_scale, max_health)
 	changed.emit(current, max_health)
 
 ## Change max health, raising current by the same delta (used by upgrades).

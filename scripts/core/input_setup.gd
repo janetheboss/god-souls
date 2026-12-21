@@ -13,6 +13,8 @@ static func ensure() -> void:
 	_key("restart", KEY_R)
 	_key("reload", KEY_Q)
 	_key("interact", KEY_E)
+	_key("ultimate", KEY_F)
+	_key("summon", KEY_C)
 	_key("debug", KEY_F1)
 	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0); _pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_pad_axis("move_up", JOY_AXIS_LEFT_Y, -1.0); _pad_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
@@ -21,6 +23,7 @@ static func ensure() -> void:
 	_pad_axis("attack", JOY_AXIS_TRIGGER_RIGHT, 1.0); _pad_btn("attack", JOY_BUTTON_RIGHT_SHOULDER)
 	_pad_axis("special", JOY_AXIS_TRIGGER_LEFT, 1.0); _pad_btn("special", JOY_BUTTON_LEFT_SHOULDER)
 	_pad_btn("dash", JOY_BUTTON_A); _pad_btn("interact", JOY_BUTTON_X); _pad_btn("reload", JOY_BUTTON_Y); _pad_btn("pause", JOY_BUTTON_START)
+	_pad_btn("ultimate", JOY_BUTTON_B); _pad_btn("summon", JOY_BUTTON_DPAD_UP)
 	_mouse("attack", MOUSE_BUTTON_LEFT)
 	_mouse("special", MOUSE_BUTTON_RIGHT)
 

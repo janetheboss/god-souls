@@ -68,7 +68,7 @@ func _update_phase() -> void:
 		Sfx.play("boss_phase")
 		phase_changed.emit(phase)
 
-func _think(delta: float, p: Player, to: Vector2) -> void:
+func _think(delta: float, p: Node2D, to: Vector2) -> void:
 	_update_phase()
 	if _stun > 0.0:
 		_stun -= delta
@@ -109,21 +109,21 @@ func _think(delta: float, p: Player, to: Vector2) -> void:
 		"dash":
 			velocity = _dash_dir * DASH_SPEED
 			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
-				_hit_done = p.hurt(DASH_TOUCH_DMG, global_position)
+				_hit_done = _strike(p, DASH_TOUCH_DMG, global_position)
 			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
 				state = "move"
 				_next_dash = randf_range(0.8, 1.6) / (1.0 + 0.3 * phase)
 		"charge":
 			velocity = tele_dir * CHARGE_SPEED
 			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
-				_hit_done = p.hurt(_pending.dmg as float, global_position)
+				_hit_done = _strike(p, _pending.dmg as float, global_position)
 			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
 				state = "move"
 				cd = _cadence_of(ph)
 		_:
 			state = "move"
 
-func _cast(p: Player) -> void:
+func _cast(p: Node2D) -> void:
 	var ph: Dictionary = _phases()[phase]
 	var pat := _pending
 	var par := get_parent()

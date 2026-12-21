@@ -53,8 +53,42 @@ ALTAR = {   # the seven altar weapons, in the hero's palette
 }
 
 
+# The nine set-equipment sets: each piece is drawn in its set's own look (GAME_DESIGN.md "Equipment sets").
+SET_LOOK = {
+    "holy": "ivory and bone with aged gold decorations, sacred cloth, skeletal details, a broken golden halo motif, faint golden holy glow",
+    "dragon": "emerald green dragon scales, horns and claws, organic armour with vines and enchanted emeralds, volcanic stone and dark bronze, glowing molten orange cracks",
+    "demon": "obsidian black and crimson, cursed leather, chains, horns, glowing violet demonic runes, light armour",
+    "berserker": "black iron and charcoal steel, glowing crimson cracks, spikes and horns, cursed living armour",
+    "cyber": "sleek black and gunmetal cybernetic armour, silver segmented plates, glowing electric blue circuits, exposed cables, red optical light",
+    "metal": "black leather with metal spikes, chains and silver skulls, glowing red and purple energy, heavy metal style",
+    "revenant": "massive black iron and dark steel, heavy chains, glowing crimson runes, violet and green spectral fire",
+    "wildhunt": "dark green, brown and black layered leather, bronze animal decorations, glowing emerald runes, feathers, bones and claws",
+    "tempest": "dark metal and silver, glowing blue and violet runes, wind and lightning energy, floating arrow fragments",
+}
+SET_KIND = {"pants": "pair of fantasy armored trousers with leg armour plates, front view", "arm_l": "single armored gauntlet glove with forearm bracer, fingers visible",
+            "arm_r": "single armored gauntlet glove with forearm bracer, fingers visible", "legs": "pair of fantasy armored greaves and boots, front three-quarter view"}
+SET_NOUN = {"g_storm_armr": "a quiver full of glowing arrows", "g_cyber_weapon": "katana with a glowing blue plasma blade",
+            "g_demon_amulet": "fantasy amulet pendant on a chain", "g_metal_amulet": "fantasy amulet pendant on a chain shaped like a skull",
+            "g_holy_head": "crown with a broken halo", "g_dragon_head": "horned dragon crown", "g_berserk_head": "enclosed monstrous horned helmet with glowing red eyes",
+            "g_cyber_head": "cybernetic samurai helmet with a red visor", "g_metal_head": "spiked crown", "g_rev_head": "heavy iron crown",
+            "g_hunt_head": "antlered hunter's crown", "g_storm_head": "storm crown", "g_demon_head": "horned crown",
+            "g_holy_pants": "burial shroud cloth wrap skirt", "g_demon_pants": "dark robe skirt", "g_rev_pants": "iron shackles and chains",
+            "g_dragon_ring": "fantasy finger ring with a serpent eye gem", "g_hunt_arml": "clawed leather gauntlet",
+            "g_holy_armr": "single armored gauntlet glove clenched into a fist, bone knuckles", "g_cyber_ring": "fantasy finger ring, a single metal band",
+            "g_metal_ring": "fantasy finger ring shaped like a skull, a single band", "g_storm_head": "ornate crown with lightning spikes"}
+
+
+def set_prompt(r):
+    noun = SET_NOUN.get(r["id"]) or (WEAPON[r["weapon"]] if r["kind"] == "weapon" else SET_KIND.get(r["kind"], KIND.get(r["kind"], "")))
+    long = r["kind"] == "weapon" and r["weapon"] in LONG_KIND
+    neg = NEG + ("" if r["kind"] in ("amulet", "ring") else NEG_FLAT)
+    return f"{noun}, {LONG + ', ' if long else ''}{SET_LOOK[r['set']]}, {STYLE}", neg, (1024 if long else 512), (384 if long else 512)
+
+
 def prompt(r):
     """(prompt, negative, width, height) for one relic: the object first, then its metal, rarity and culture."""
+    if r["set"] in SET_LOOK:
+        return set_prompt(r)
     culture = r["myth"].split(":")[0].split(" ")[0]
     deco = CULTURE.get(culture, "dark fantasy").split(",")[0]   # just the culture: its motifs make Wan draw a flat emblem
     name = r["name"].lower()

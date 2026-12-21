@@ -29,6 +29,11 @@ var _special_cd: float = 0.0
 var _combo: int = 0
 var _combo_t: float = 0.0
 var _queue: Array = []
+var last_heavy: bool = false     ## the hit just landed was a heavy attack (see is_heavy)
+
+## The game's one meaning of a "heavy attack" (set powers read it): the combo's last hit, or the special.
+func is_heavy() -> bool:
+	return anim_special or anim_step == (def.get("combo", [1.0]) as Array).size() - 1
 
 func equip(id: String) -> void:
 	weapon_id = id
@@ -110,6 +115,10 @@ func press_primary(dir: Vector2) -> bool:
 func press_special(dir: Vector2) -> bool:
 	if not can_act() or _special_cd > 0.0 or charging or reload_left > 0.0:
 		return false
+	if player.set_fx != null and player.set_fx.tempest_special(dir):   # Tempest set: the bow's special becomes the barrage
+		special_used.emit()
+		_special_cd = _special_cooldown(def.special.cooldown as float)
+		return true
 	var sp: Dictionary = def.special
 	player.facing = dir.normalized() if dir != Vector2.ZERO else player.facing
 	if (sp.charge as float) > 0.0:
@@ -251,6 +260,7 @@ func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
 
 ## Returns how many targets were hit.
 func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> int:
+	dmg *= 1.0 + _m("area_dmg")
 	Fx.ring(player.get_parent(), center, radius, tier_color())
 	var hits := 0
 	for t in _targets():
@@ -299,7 +309,7 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 		if n > 1:
 			off = deg_to_rad(lerpf(-fan_deg, fan_deg, float(i) / float(n - 1)))
 		off += deg_to_rad(rng.randf_range(-random_spread, random_spread)) * (0.3 if n > 1 else 1.0)
-		var v := d.rotated(off) * speed
+		var v := d.rotated(off) * speed * (1.0 + _m("proj_speed"))
 		Projectile.spawn(player.get_parent(), player.global_position + d * 18.0, v, dmg, tier_color(), false, pierce,
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position))
 
@@ -308,7 +318,10 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
 		return false
 	var crit := rng.randf() < _m("crit")
-	var amount := dmg * (2.0 if crit else 1.0)
+	last_heavy = is_heavy()
+	var amount := dmg * (2.0 if crit else 1.0) * (1.0 + (_m("special_dmg") if anim_special else 0.0))
+	if player.set_fx != null:
+		amount *= player.set_fx.hit_mult(t, last_heavy)
 	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
 	if stab:
 		amount *= 1.4 if t is Boss else 2.0   # daggers' risk/reward: slip behind a target for double damage

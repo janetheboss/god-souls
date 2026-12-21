@@ -209,13 +209,15 @@ func _init() -> void:
 				var uw: String = RelicsData.get_def(id).weapon
 				if uw != "" and uw != wid: bad += 1
 		var n := {}
-		var set_pieces := {}
+		var set_pieces := {}   # set id -> {slot kind: true}
 		for id in RelicsData.all():
 			var d: Dictionary = RelicsData.get_def(id)
 			if d.weapon == wid and d.rarity != "set": n[d.rarity] = (n.get(d.rarity, 0) as int) + 1
-			if d.weapon == wid and d.rarity == "set": set_pieces[d.kind] = true
+			if d.weapon == wid and d.rarity == "set":
+				if not set_pieces.has(d.set): set_pieces[d.set] = {}
+				set_pieces[d.set][d.kind] = true
 		check(n == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s has 8 weapon relics, 2 per rarity" % wid)
-		check(set_pieces.size() == 6, "%s has a 6-piece set in 6 different slots" % wid)
+		check(not set_pieces.is_empty() and set_pieces.values().all(func(k: Dictionary) -> bool: return k.size() == 6), "%s: each of its sets has 6 pieces in 6 different slots (%d sets)" % [wid, set_pieces.size()])
 	for kind in ["ring", "amulet", "head", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
@@ -244,12 +246,17 @@ func _init() -> void:
 				if d.kind == RelicsData.SLOT_KIND[sl]:
 					for k in d.mods: top[k] = maxf(top.get(k, 0.0) as float, d.mods[k] as float)
 			for k in top: best[k] = (best.get(k, 0.0) as float) + (top[k] as float)
-		for sid in RelicsData.SETS:   # only this weapon's set can drop
+		var set_best := {}   # one full set at a time: six pieces fill six of the ten slots, so the strongest set's bonus, per stat
+		for sid in RelicsData.SETS:   # only this weapon's sets (and the pairs) can drop
 			if not RelicsData.pool(wid).any(func(i): return RelicsData.get_def(i).set == sid):
 				continue
+			var tot := {}
 			for tier in ["two", "four", "six"]:
-				for k in RelicsData.SETS[sid][tier]: best[k] = (best.get(k, 0.0) as float) + (RelicsData.SETS[sid][tier][k] as float)
-		var ceil := {"damage": 1.0, "crit": 0.5, "lifesteal": 0.12, "armor": 0.45, "attack_speed": 0.45, "max_health": 0.9, "move_speed": 0.45}
+				for k in RelicsData.SETS[sid][tier]: tot[k] = (tot.get(k, 0.0) as float) + (RelicsData.SETS[sid][tier][k] as float)
+			for k in tot: set_best[k] = maxf(set_best.get(k, 0.0) as float, tot[k] as float)
+		for k in set_best: best[k] = (best.get(k, 0.0) as float) + (set_best[k] as float)
+		# damage and attack speed sit higher since the nine set-equipment sets (their pieces' own values); Modifiers.CAPS still bounds them
+		var ceil := {"damage": 1.1, "crit": 0.5, "lifesteal": 0.12, "armor": 0.45, "attack_speed": 0.6, "max_health": 0.9, "move_speed": 0.45}
 		var over := []
 		for k in ceil:
 			if (best.get(k, 0.0) as float) > (ceil[k] as float): over.append("%s %.2f" % [k, best[k]])

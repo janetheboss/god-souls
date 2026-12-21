@@ -133,6 +133,37 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 		_canvas.draw_rect(Rect2(p + Vector2(3, 3), Vector2(s - 6, s - 6)), Color(1, 0.75, 0.35, 0.35 + 0.2 * sin(_t * 4.0)), false, 2.0)
 	_text(p + Vector2(5, s - 5), key, 11, Color(1, 0.92, 0.7))
 
+## The worn set's meter above the action bar, and its ultimate ([F]) or summons ([C]).
+func _draw_set_meter() -> void:
+	var fx := player.set_fx
+	if fx == null or fx.active().is_empty():
+		return
+	var at := BAR_POS + Vector2(40, -30)
+	var sid := fx.meter_set()
+	var line := ""
+	if sid != "":
+		var md: Dictionary = SetMechanicsData.METERS[sid]
+		var v: float = fx.meter.get(sid, 0.0) as float
+		_canvas.draw_rect(Rect2(at, Vector2(300, 12)), Color(0.04, 0.03, 0.03, 0.9))
+		_canvas.draw_rect(Rect2(at + Vector2(2, 2), Vector2(296 * v / SetMechanicsData.METER_CAP, 8)), md.color as Color)
+		_canvas.draw_rect(Rect2(at, Vector2(300, 12)), Color(0.75, 0.6, 0.35), false, 1.5)
+		line = "%s %d" % [md.name, int(v)]
+	if fx.ult_set != "":
+		line += "   %s  %.1f s" % [SetMechanicsData.ULTS[fx.ult_set].name, fx.ult_left]
+	else:
+		for s2 in fx.active():
+			if fx.ult_ready(s2):
+				line += "   [F] " + ("Dragon Breath" if s2 == "dragon" and fx.tier(s2) < 3 else SetMechanicsData.ULTS[s2].name as String)
+				break
+	if fx.tier("holy") >= 1:
+		line += "   Impalement %d/5" % fx.impale + ("   Offerings %d/3" % fx.offerings if fx.tier("holy") >= 3 else "")
+	for s3 in SetMechanicsData.SUMMONER:
+		if fx.tier(s3) >= 1:
+			line += "   [C] summon (%d)" % fx.allies.filter(func(a: Ally) -> bool: return is_instance_valid(a) and a.owner_set == s3).size()
+	if fx.storm_left > 0.0:
+		line += "   TEMPEST"
+	_text(at + Vector2(310, 11), line, 14, Color(0.95, 0.9, 0.8))
+
 func _draw_hud() -> void:
 	if player == null or not is_instance_valid(player):
 		return
@@ -158,6 +189,7 @@ func _draw_hud() -> void:
 	else:
 		line2 = "Shards %d      [E] interact" % (save.get("shards", 0) as int)
 	_text(Vector2(tx, y0 + 43), line2, 15, UiTheme.INK)
+	_draw_set_meter()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(HP_C, hr, _hp_trail, "orb_health", "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])

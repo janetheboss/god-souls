@@ -11,15 +11,19 @@ const SLOT_KIND: Dictionary = {"head": "head", "amulet": "amulet", "torso": "tor
 	"ring_1": "ring", "ring_2": "ring", "pants": "pants", "legs": "legs", "weapon": "weapon"}
 const SLOT_NAME: Dictionary = {"head": "Head", "amulet": "Amulet", "torso": "Torso", "arm_l": "Left Arm", "arm_r": "Right Arm",
 	"ring_1": "Ring", "ring_2": "Ring", "pants": "Pants", "legs": "Legs", "weapon": "Weapon"}
-const KIND_NAME: Dictionary = {"head": "Helm", "amulet": "Amulet", "torso": "Armor", "arm": "Bracers", "ring": "Ring", "pants": "Girdle", "legs": "Boots", "weapon": "Weapon"}
+const KIND_NAME: Dictionary = {"head": "Helm", "amulet": "Amulet", "torso": "Armor", "arm": "Bracers", "arm_l": "Left Arm", "arm_r": "Right Arm", "ring": "Ring", "pants": "Pants", "legs": "Legs", "weapon": "Weapon"}
 const RARITY_RANK: Dictionary = {"common": 0, "rare": 1, "epic": 2, "set": 3, "legendary": 4}
 const RARITY_COLOR: Dictionary = {"common": Color(0.85, 0.85, 0.9), "rare": Color(0.35, 0.62, 1.0), "epic": Color(0.72, 0.38, 1.0),
 	"set": Color(0.25, 0.95, 0.35), "legendary": Color(1.0, 0.55, 0.12)}
 ## The weapon relic's rarity sets the weapon's form (its art, name and aura).
-const FORM_OF: Dictionary = {"common": 1, "rare": 3, "epic": 5, "legendary": 7}
+const FORM_OF: Dictionary = {"common": 1, "rare": 3, "epic": 5, "set": 6, "legendary": 7}
 ## Effect stats every weapon honours (RelicEffects reacts to any landed hit).
 const EFFECT_STATS: Array[String] = ["thunder", "echo", "nova", "ghost", "burn", "lifesteal", "crit", "damage", "max_health",
-	"armor", "move_speed", "dash_cd", "attack_speed", "special_cd"]
+	"armor", "move_speed", "dash_cd", "attack_speed", "special_cd",
+	# set-equipment stats (SetEffects, Player, WeaponController and Ally read them)
+	"dmg_full", "dmg_marked", "dash_dist", "heal_recv", "dmg_burning", "dmg_poisoned", "status_dmg", "status_dur", "minion_dmg",
+	"summon_dur", "minion_hp", "summon_cdr", "minion_as", "minion_ms", "rage_gain", "parry_win", "dash_charges", "shock_dmg",
+	"meter_gain", "katana_slash", "wave_dmg", "area_dmg", "special_dmg", "proj_speed", "range"]
 ## Each weapon's own three powers (its two epics and one legendary), set and pair powers; read by RelicEffects.
 const SPECIAL_TEXT: Dictionary = {
 	"sp_windcut": "combo finishers loose a wind blade that cuts through foes for %d%% damage",
@@ -58,6 +62,15 @@ const SPECIAL_TEXT: Dictionary = {
 	"pair_sunmoon": "standing still, your hits deal +%d%% damage; moving, you heal 1%% of your health a second",
 	"pair_twins": "%d%% chance a hit strikes twice",
 }
+## Card text of the set-equipment stats (whole percents, but dash_charges and katana_slash are counts).
+const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "dmg_marked": "+%d%% damage to marked or wounded foes",
+	"dash_dist": "+%d%% dash distance", "heal_recv": "+%d%% healing received", "dmg_burning": "+%d%% damage to burning foes",
+	"dmg_poisoned": "+%d%% damage to poisoned foes", "status_dmg": "+%d%% burn and poison damage", "status_dur": "+%d%% burn and poison duration",
+	"minion_dmg": "+%d%% minion damage", "summon_dur": "+%d%% summon duration", "minion_hp": "+%d%% minion health",
+	"summon_cdr": "-%d%% summon cooldown", "minion_as": "+%d%% minion attack speed", "minion_ms": "+%d%% minion speed",
+	"rage_gain": "+%d%% Rage generation", "parry_win": "+%d%% parry window", "dash_charges": "+%d dash charge",
+	"shock_dmg": "+%d%% electric damage", "meter_gain": "+%d%% energy generation", "katana_slash": "every 5th hit releases an electric slash",
+	"wave_dmg": "+%d%% soundwave damage", "area_dmg": "+%d%% area damage", "special_dmg": "+%d%% special damage", "proj_speed": "+%d%% projectile speed"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -234,6 +247,61 @@ const LIST: Array = [
 	["s_nyx_legs", "Silent Steps of Nyx", "set", "legs", "daggers", "nyx", {"move_speed": 0.03}, "Greek"],
 	["s_wolf_amulet", "Fang-Torc of the Ulfhednar", "set", "amulet", "claws", "ulfhednar", {"max_health": 0.04}, "Norse"],
 	["s_wolf_ring", "Bone-Ring of the Ulfhednar", "set", "ring", "claws", "ulfhednar", {"lifesteal": 0.01}, "Norse"],
+	# --- the nine set-equipment sets (docs: GAME_DESIGN.md "Equipment sets"). kind "arm_l"/"arm_r" pins a piece to that arm.
+	["g_holy_head", "Crown of the Hollow Saint", "set", "head", "spear", "holy", {"crit": 0.10, "dmg_full": 0.15}, "Holy Corpse: a broken halo of aged gold"],
+	["g_holy_arml", "Hand of the Martyr", "set", "arm_l", "spear", "holy", {"armor": 0.12, "dmg_marked": 0.15}, "Holy Corpse: ivory bone and sacred cloth"],
+	["g_holy_armr", "Fist of the Undying", "set", "arm_r", "spear", "holy", {"attack_speed": 0.15, "damage": 0.10}, "Holy Corpse: the hand that would not stay buried"],
+	["g_holy_pants", "Shroud of the Forgotten Saint", "set", "pants", "spear", "holy", {"move_speed": 0.10, "dash_dist": 0.15}, "Holy Corpse: grave linen stitched with prayers"],
+	["g_holy_weapon", "Spear of the Hollow Saint", "set", "weapon", "spear", "holy", {"damage": 0.20, "range": 0.15}, "Holy Corpse: an ivory spear glowing gold"],
+	["g_holy_amulet", "Heart of the Buried God", "set", "amulet", "spear", "holy", {"max_health": 0.15, "heal_recv": 0.10}, "Holy Corpse: it still beats"],
+	["g_dragon_head", "Crown of the Verdant Dragon", "set", "head", "spear", "dragon", {"crit": 0.12, "dmg_burning": 0.15}, "Dragon Sovereign: emerald horns"],
+	["g_dragon_torso", "Heart of the Ancient Wyrm", "set", "torso", "spear", "dragon", {"max_health": 0.15, "armor": 0.12}, "Dragon Sovereign: scales over volcanic stone"],
+	["g_dragon_arml", "Claw of the Jungle Tyrant", "set", "arm_l", "spear", "dragon", {"armor": 0.12, "dmg_poisoned": 0.15}, "Dragon Sovereign: claws of dark bronze"],
+	["g_dragon_ring", "Eye of the World Serpent", "set", "ring", "spear", "dragon", {"status_dmg": 0.10, "status_dur": 0.15}, "Dragon Sovereign: an enchanted emerald eye"],
+	["g_dragon_legs", "Greaves of the Dragon's Talon", "set", "legs", "spear", "dragon", {"move_speed": 0.12, "dash_dist": 0.10}, "Dragon Sovereign: taloned greaves"],
+	["g_dragon_pants", "Scales of the Primordial Hunt", "set", "pants", "spear", "dragon", {"move_speed": 0.12, "dash_dist": 0.15}, "Dragon Sovereign: a scaled hunting kilt bound in vines"],
+	["g_demon_head", "Crown of the Demon Caller", "set", "head", "spear", "demon", {"minion_dmg": 0.15, "summon_dur": 0.10}, "Demon Sovereign: obsidian horns"],
+	["g_demon_amulet", "Soul of the Bound", "set", "amulet", "spear", "demon", {"minion_hp": 0.15, "summon_cdr": 0.10}, "Demon Sovereign: a chained violet soul"],
+	["g_demon_arml", "Hand of the Pact", "set", "arm_l", "spear", "demon", {"damage": 0.10, "minion_as": 0.15}, "Demon Sovereign: cursed leather and runes"],
+	["g_demon_armr", "Void Conduit", "set", "arm_r", "spear", "demon", {"minion_dmg": 0.15, "crit": 0.10}, "Demon Sovereign: void magic in chains"],
+	["g_demon_weapon", "Spear of the Forsaken Pact", "set", "weapon", "spear", "demon", {"damage": 0.15, "minion_dmg": 0.20}, "Demon Sovereign: a crimson-runed black spear"],
+	["g_demon_pants", "Robes of the Unholy Legion", "set", "pants", "spear", "demon", {"move_speed": 0.15, "minion_ms": 0.10}, "Demon Sovereign: light robes of the legion"],
+	["g_berserk_head", "Helm of the Dread Beast", "set", "head", "sword", "berserker", {"max_health": 0.10}, "Berserker: an enclosed horned helm with red eyes"],
+	["g_berserk_torso", "Living Armour of Ruin", "set", "torso", "sword", "berserker", {"armor": 0.12}, "Berserker: black iron with crimson cracks"],
+	["g_berserk_arml", "Gauntlet of the Unbroken", "set", "arm_l", "sword", "berserker", {"armor": 0.08}, "Berserker: charcoal steel"],
+	["g_berserk_armr", "Fist of the Blood Beast", "set", "arm_r", "sword", "berserker", {"rage_gain": 0.10}, "Berserker: spiked and living"],
+	["g_berserk_pants", "Legguards of Endless Suffering", "set", "pants", "sword", "berserker", {"max_health": 0.10}, "Berserker: cursed iron plates"],
+	["g_berserk_legs", "Greaves of the Last Stand", "set", "legs", "sword", "berserker", {"heal_recv": 0.08}, "Berserker: they never kneel"],
+	["g_cyber_head", "Visor of the Storm", "set", "head", "sword", "cyber", {"crit": 0.12, "attack_speed": 0.10}, "Cyber Samurai: a red optical visor"],
+	["g_cyber_torso", "Exoskeleton of the Ronin", "set", "torso", "sword", "cyber", {"armor": 0.12, "move_speed": 0.10}, "Cyber Samurai: a mechanical spine"],
+	["g_cyber_arml", "Cybernetic Blade Arm", "set", "arm_l", "sword", "cyber", {"damage": 0.15, "parry_win": 0.10}, "Cyber Samurai: blue circuits and cables"],
+	["g_cyber_legs", "Servo Greaves", "set", "legs", "sword", "cyber", {"dash_dist": 0.15, "dash_charges": 1.0}, "Cyber Samurai: silver segmented servos"],
+	["g_cyber_ring", "Circuit of the Fallen", "set", "ring", "sword", "cyber", {"shock_dmg": 0.15, "meter_gain": 0.10}, "Cyber Samurai: a humming circuit band"],
+	["g_cyber_weapon", "Katana of the Last Protocol", "set", "weapon", "sword", "cyber", {"damage": 0.20, "katana_slash": 1.0}, "Cyber Samurai: a plasma katana"],
+	["g_metal_head", "Crown of the Headbanger", "set", "head", "hammer", "metal", {"damage": 0.12}, "Metalhead: spikes and skulls"],
+	["g_metal_amulet", "Amplifier of Ruin", "set", "amulet", "hammer", "metal", {"wave_dmg": 0.15}, "Metalhead: a skull that hums"],
+	["g_metal_torso", "Jacket of the Last Encore", "set", "torso", "hammer", "metal", {"armor": 0.12}, "Metalhead: studded black leather"],
+	["g_metal_arml", "Chains of the Pit", "set", "arm_l", "hammer", "metal", {"attack_speed": 0.10}, "Metalhead: chains wound to the elbow"],
+	["g_metal_ring", "Ring of Endless Noise", "set", "ring", "hammer", "metal", {"area_dmg": 0.15}, "Metalhead: a silver skull ring"],
+	["g_metal_weapon", "Hammer of the Final Riff", "set", "weapon", "hammer", "metal", {"damage": 0.20}, "Metalhead: a brutal spiked warhammer"],
+	["g_rev_head", "Crown of the Iron Emperor", "set", "head", "hammer", "revenant", {"max_health": 0.12}, "Iron Revenant: a crown of black iron"],
+	["g_rev_amulet", "Soul Chain of the Fallen", "set", "amulet", "hammer", "revenant", {"summon_dur": 0.15}, "Iron Revenant: green soul-fire in a chain"],
+	["g_rev_torso", "Armour of the Eternal Prison", "set", "torso", "hammer", "revenant", {"armor": 0.15}, "Iron Revenant: massive shoulders, crimson runes"],
+	["g_rev_arml", "Gauntlet of the Soul King", "set", "arm_l", "hammer", "revenant", {"damage": 0.15}, "Iron Revenant: dark steel and violet fire"],
+	["g_rev_pants", "Shackles of the Damned", "set", "pants", "hammer", "revenant", {"move_speed": 0.10}, "Iron Revenant: heavy chains"],
+	["g_rev_weapon", "Worldbreaker of the Dead", "set", "weapon", "hammer", "revenant", {"damage": 0.20}, "Iron Revenant: an underworld warhammer"],
+	["g_hunt_head", "Crown of the Wild Hunt", "set", "head", "bow", "wildhunt", {"minion_dmg": 0.12}, "Wild Hunt: antlers, feathers and bone"],
+	["g_hunt_amulet", "Heart of the Beast Pact", "set", "amulet", "bow", "wildhunt", {"minion_hp": 0.15}, "Wild Hunt: an emerald rune on a claw"],
+	["g_hunt_arml", "Claw of the Forest Guardian", "set", "arm_l", "bow", "wildhunt", {"damage": 0.10, "minion_as": 0.10}, "Wild Hunt: bronze animal fittings"],
+	["g_hunt_torso", "Hide of the Ancient Hunter", "set", "torso", "bow", "wildhunt", {"armor": 0.12, "minion_hp": 0.10}, "Wild Hunt: layered dark leather"],
+	["g_hunt_pants", "Trousers of the Untamed", "set", "pants", "bow", "wildhunt", {"move_speed": 0.10, "minion_ms": 0.10}, "Wild Hunt: brown and black leather"],
+	["g_hunt_legs", "Greaves of the Wild Stalker", "set", "legs", "bow", "wildhunt", {"dash_dist": 0.10, "minion_ms": 0.10}, "Wild Hunt: clawed greaves"],
+	["g_storm_head", "Crown of the Endless Storm", "set", "head", "bow", "tempest", {"crit": 0.12, "special_dmg": 0.10}, "Tempest: silver with blue runes"],
+	["g_storm_armr", "Quiver of Infinite Arrows", "set", "arm_r", "bow", "tempest", {"attack_speed": 0.15, "proj_speed": 0.10}, "Tempest: a quiver that never empties"],
+	["g_storm_ring", "Ring of a Thousand Winds", "set", "ring", "bow", "tempest", {"special_dmg": 0.15}, "Tempest: violet wind in a band"],
+	["g_storm_torso", "Cloak of the Tempest", "set", "torso", "bow", "tempest", {"armor": 0.12, "move_speed": 0.10}, "Tempest: dark metal and lightning"],
+	["g_storm_legs", "Boots of the Wind Reaper", "set", "legs", "bow", "tempest", {"move_speed": 0.15, "dash_dist": 0.10}, "Tempest: winged boots"],
+	["g_storm_weapon", "Bow of Absolute Chaos", "set", "weapon", "bow", "tempest", {"damage": 0.20, "special_dmg": 0.10}, "Tempest: a mechanical enchanted bow"],
 	# --- pairs: two pieces any hero can find, worth wearing together
 	["c_huginn", "Band of Huginn", "set", "ring", "", "thought", {"crit": 0.03}, "Norse: Thought, the raven who flies out each dawn"],
 	["c_muninn", "Band of Muninn", "set", "ring", "", "thought", {"special_cd": 0.05}, "Norse: Memory, the raven Odin fears for most"],
@@ -256,6 +324,55 @@ const SETS: Dictionary = {
 	"thought": {"name": "Thought and Memory", "two": {"pair_thought": 0.6}, "four": {}, "six": {}, "spirit": "", "color": Color(0.6, 0.7, 1.0)},
 	"sunmoon": {"name": "Sun and Moon", "two": {"pair_sunmoon": 0.5}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.9, 0.55)},
 	"twins": {"name": "The Dioscuri", "two": {"pair_twins": 0.25}, "four": {}, "six": {}, "spirit": "", "color": Color(0.85, 0.85, 1.0)},
+	# the nine set-equipment sets: "mech_<set>" counts the tiers worn (1, 2, 3) and SetEffects runs that set's mechanic from it
+	"holy": {"name": "Holy Corpse: Saint of the Dead", "two": {"damage": 0.10, "mech_holy": 1.0}, "four": {"mech_holy": 1.0}, "six": {"mech_holy": 1.0},
+		"names": ["The Unburied", "Saint of the Spear", "Holy Corpse Reborn"], "spirit": "", "color": Color(1.0, 0.82, 0.35)},
+	"dragon": {"name": "Dragon Sovereign: King of the Jungle", "two": {"damage": 0.10, "dmg_burning": 0.10, "mech_dragon": 1.0}, "four": {"mech_dragon": 1.0}, "six": {"mech_dragon": 1.0},
+		"names": ["Blood of the Dragon", "King of the Jungle", "Primal Dragon Ascension"], "spirit": "", "color": Color(1.0, 0.45, 0.12)},
+	"demon": {"name": "Demon Sovereign: Master of the Forsaken", "two": {"minion_dmg": 0.15, "mech_demon": 1.0}, "four": {"minion_as": 0.20, "mech_demon": 1.0}, "six": {"mech_demon": 1.0},
+		"names": ["Pact of the Damned", "Legion of the Abyss", "Master of the Forsaken"], "spirit": "", "color": Color(0.7, 0.3, 1.0)},
+	"berserker": {"name": "Berserker Armour", "two": {"max_health": 0.15, "armor": 0.10, "mech_berserker": 1.0}, "four": {"mech_berserker": 1.0}, "six": {"mech_berserker": 1.0},
+		"names": ["Living Armour", "Blood-Fed Regeneration", "Dread Beast Unleashed"], "spirit": "", "color": Color(1.0, 0.15, 0.12)},
+	"cyber": {"name": "Cyber Samurai: Storm of the Shattered Blade", "two": {"mech_cyber": 1.0}, "four": {"attack_speed": 0.20, "mech_cyber": 1.0}, "six": {"mech_cyber": 1.0},
+		"names": ["Cybernetic Awakening", "Perfect Execution", "Storm of the Shattered Blade"], "spirit": "", "color": Color(0.3, 0.75, 1.0)},
+	"metal": {"name": "Symphony of Destruction: The Metalhead", "two": {"mech_metal": 1.0}, "four": {"wave_dmg": 0.40, "mech_metal": 1.0}, "six": {"mech_metal": 1.0},
+		"names": ["Opening Act", "Wall of Sound", "Symphony of Destruction"], "spirit": "", "color": Color(0.85, 0.3, 0.9)},
+	"revenant": {"name": "Emperor of the Forsaken: Iron Revenant", "two": {"mech_revenant": 1.0}, "four": {"minion_dmg": 0.25, "mech_revenant": 1.0}, "six": {"mech_revenant": 1.0},
+		"names": ["Lord of the Fallen", "Army of the Forsaken", "Emperor of the Dead"], "spirit": "", "color": Color(0.45, 1.0, 0.6)},
+	"wildhunt": {"name": "Pact of the Wild Hunt", "two": {"mech_wildhunt": 1.0}, "four": {"mech_wildhunt": 1.0}, "six": {"mech_wildhunt": 1.0},
+		"names": ["First Bond", "Unbreakable Pack", "Alpha of the Wild Hunt"], "spirit": "", "color": Color(0.35, 0.9, 0.45)},
+	"tempest": {"name": "Tempest of a Thousand Arrows", "two": {"mech_tempest": 1.0}, "four": {"special_cd": 0.40, "mech_tempest": 1.0}, "six": {"mech_tempest": 1.0},
+		"names": ["Whirlwind Archer", "Explosive Rain", "Avatar of a Thousand Arrows"], "spirit": "", "color": Color(0.5, 0.6, 1.0)},
+}
+## What each tier of the nine sets does, for the equipment screen (the numbers live in SetMechanicsData).
+const TIER_TEXT: Dictionary = {
+	"holy": ["+10% damage; consecutive hits on one foe build Sacred Impalement (5 max); a heavy attack at 5 stacks is a Holy Execution: 250% damage that pierces and leaves a Sacred Wound (+15% damage taken, 5 s)",
+		"+4% damage per stack; Holy Execution deals 350%, pierces every foe in its path, heals 3% health; Sacred Wound +25%, 7 s",
+		"executions give Soul Offerings; with 3, press F: Saint of the Dead for 10 s (+40% damage, +25% attack speed, +30% reach, spectral spears, golden spear on heavies, piercing heals capped at 8%); 30 s cooldown"],
+	"dragon": ["+10% damage, +10% vs burning; hits build Dragon's Fury (0-100); 15% chance to burn; at 100 press F: Dragon Breath, 300% fire cone that burns 5 s",
+		"burning spreads to nearby foes; burn and poison stack on one foe; Dragon Breath 400%; slaying a burning and poisoned foe heals 3%",
+		"press F at full Fury: Primal Dragon Ascension for 12 s (+40% damage, +25% attack speed, +20% speed, dragon waves, claws from the ground on heavies, burning foes explode, every 5th attack a spectral dragon); 30 s cooldown"],
+	"demon": ["+15% minion damage; hits build Soul Energy; press C to summon an Imp (20 Soul, 15 s, up to 2)",
+		"+20% minion attack speed; C also summons a Void Lord (50) or Succubus (40); up to 4 minions; minion kills restore 3 Soul; minions +15% vs bosses",
+		"press F: Army of the Damned for 15 s: 3 Imps, a Void Lord, a Succubus and a Dread Knight (+40% damage, +30% attack speed), your spear hits loose void bolts, minion kills heal 2%; 45 s cooldown"],
+	"berserker": ["+15% health, +10% damage reduction; Rage (0-100) builds from damage you take and from sword hits and kills",
+		"at 50 Rage regenerate 1% health every 2 s; at 75 Rage +10% damage reduction",
+		"at 100 Rage press F: Dread Beast for 8 s (+30% damage reduction, +25% damage, +20% attack speed, heal 3% a second, heavy impacts); Rage resets; 25 s cooldown"],
+	"cyber": ["Overcharge (0-100) from hits, crits, dashing through foes and perfect parries (a dash timed into an enemy blow); every 5th hit a small electric slash",
+		"+20% attack speed; a perfect parry counters for 200% damage; at full Overcharge your attacks pierce",
+		"at 100 Overcharge press F: Storm of the Shattered Blade for 10 s (+40% damage, +35% attack speed, +25% speed, longer blade, electric afterimages, every 3rd heavy a massive lightning slash, parries counter three times)"],
+	"metal": ["Riff Energy from hits, kills and crowds of 3+; every 3rd hit releases a soundwave",
+		"soundwaves +40%; heavy attacks loose two soundwaves; hits in a row add 2% damage each (up to 20%; a hit on you breaks the chain)",
+		"at 100 Riff press F: Symphony of Destruction for 12 s (+40% damage, +30% attack speed, +25% speed, every attack a soundwave, giant shockwaves on heavies, every 5th hit lightning; kills add 0.5 s, 3 s at most)"],
+	"revenant": ["hits build Soul Energy; press C to raise a Soulbound Soldier (20 Soul)",
+		"C also raises an Iron Executioner (50) or a Soul Wraith (35); up to 4 summons; +25% summon damage",
+		"press F: Emperor of the Dead for 12 s: 3 Soldiers, an Executioner, a Wraith and an Abyssal Guardian (+40% damage), hits throw spectral chains, heavies raise giant hands; 45 s cooldown"],
+	"wildhunt": ["a Shadow Bat flies with you and shoots; +5% damage, bat +10% damage",
+		"a Guardian Hound joins: it charges, bites and knocks foes back; +10% damage in all, pets +20% damage, +10% attack speed",
+		"a Spirit Crow (piercing feathers, marks) and an Emerald Fox (claws, curse) join; with all four alive +20% damage, pets +40%, +20% attack speed; press F: Call of the Wild for 12 s; 45 s cooldown"],
+	"tempest": ["your special becomes Tempest Barrage: you spin and loose arrows all around at nearby foes, moving slowly; arrows may pierce",
+		"special cooldown -40%; grenades (fire, lightning, void) fall around you and blow up",
+		"the barrage is a continuous storm: seeking arrows, every 5th explodes, every 10th is lightning, ready again when it ends; +30% attack speed and +20% speed while it runs; hitting 5+ foes calls one arrow storm"],
 }
 
 ## Shards to enshrine a relic at the hub's Reliquary (paid once; after that it can be worn into any run for free).
@@ -301,7 +418,7 @@ static func pool(weapon_id: String) -> Array[String]:
 static func slots_for(kind: String) -> Array[String]:
 	var out: Array[String] = []
 	for s in SLOTS:
-		if SLOT_KIND[s] == kind:
+		if SLOT_KIND[s] == kind or s == kind:   # "arm_l" pins a piece to the left arm
 			out.append(s)
 	return out
 
@@ -315,6 +432,11 @@ static func describe(mods: Dictionary) -> String:
 			var sv: float = mods[k]
 			var txt: String = SPECIAL_TEXT[k]
 			parts.append(txt % (int(round(sv * 100.0)) if txt.contains("%d%%") else int(sv)))   # "%d%%" texts are percents, the rest counts
+		elif (k as String).begins_with("mech_"):
+			continue   # a set's tier marker: TIER_TEXT tells what it does
+		elif SET_STAT_TEXT.has(k):
+			var st: String = SET_STAT_TEXT[k]
+			parts.append(st % int(mods[k]) if k == "dash_charges" else (st if not st.contains("%") else st % int(round(float(mods[k]) * 100.0))))
 		elif k == "lifesteal":   # whole percents would show 1.5% as 2%
 			parts.append("heal %s%% of damage dealt" % String.num(float(mods[k]) * 100.0, 1))
 		else:
