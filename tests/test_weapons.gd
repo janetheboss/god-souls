@@ -190,7 +190,7 @@ func _init() -> void:
 	rs.equip("l_achilles", p)
 	check(p.mods.total("mech_berserker") == 1.0, "breaking the set takes the (4) and (6) away (3 pieces keep the 2-piece bonus)")
 	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == 0.6, "a pair (two rings) gives its bonus only together")
-	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("nyx") == 6 and RelicsData.pool("bow").has("c_castor"), "pairs have 2 pieces and drop for every weapon; sets have 6")
+	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("berserker") == 6 and RelicsData.pool("bow").has("c_castor"), "pairs have 2 pieces and drop for every weapon; sets have 6")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
 	check(m.total("attack_speed") == 1.0, "stat cap enforced")
@@ -216,7 +216,7 @@ func _init() -> void:
 				if not set_pieces.has(d.set): set_pieces[d.set] = {}
 				set_pieces[d.set][d.kind] = true
 		check(n == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s has 8 weapon relics, 2 per rarity" % wid)
-		check(not set_pieces.is_empty() and set_pieces.values().all(func(k: Dictionary) -> bool: return k.size() == 6), "%s: each of its sets has 6 pieces in 6 different slots (%d sets)" % [wid, set_pieces.size()])
+		check((set_pieces.is_empty() == (wid in ["gun", "daggers", "claws"])) and set_pieces.values().all(func(k: Dictionary) -> bool: return k.size() == 6), "%s: each of its sets has 6 pieces in 6 different slots (%d sets)" % [wid, set_pieces.size()])
 	for kind in ["ring", "amulet", "head", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
@@ -306,7 +306,6 @@ func _init() -> void:
 		"sp_storm": ["hammer", 3.0], "sp_split": ["bow", 0.4], "sp_mark": ["bow", 0.4], "sp_plague": ["bow", 5.0], "sp_bolt": ["gun", 1.2],
 		"sp_static": ["gun", 1.5], "sp_chakra": ["gun", 14.0], "sp_execute": ["daggers", 1.5], "sp_mistletoe": ["daggers", 2.0],
 		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6],
-		"set_berserk": ["claws", 0.4], "set_ulfhednar": ["claws", 0.4],
 		"pair_thought": ["sword", 0.6], "pair_sunmoon": ["sword", 0.5], "pair_twins": ["sword", 1.0]}
 	for k in cases:
 		p.weapons.equip(cases[k][0])
@@ -332,10 +331,6 @@ func _init() -> void:
 			"pair_thought":
 				fx._on_special()
 				fx._on_hit(d1, 20.0, false)
-			"set_berserk":
-				p.health.current = p.health.max_health * 0.3
-				fx._on_hit(d1, 20.0, false)
-				p.health.reset()
 			"sp_mark":
 				fx._on_hit(d1, 20.0, true); fx._on_hit(d1, 20.0, false)
 			"sp_chakra":
@@ -367,22 +362,6 @@ func _init() -> void:
 	check(foe3._burn_dps > 0.0, "sp_chimera: a slain foe breathes fire on those near")
 	foe3.health.max_health = 5000.0; foe3.health.reset()
 	foe3._burn_t = 0.0   # still alight from the Chimera check above
-	p.mods = Modifiers.new(); p.mods.add("set_firethief", 3.0)
-	var hp3 := foe3.health.current
-	fx._on_hit(foe3, 20.0, false)
-	var cold := hp3 - foe3.health.current
-	foe3.ignite(1.0, 3.0)
-	hp3 = foe3.health.current
-	fx._on_hit(foe3, 20.0, false)
-	check(cold == 0.0 and hp3 - foe3.health.current >= 59.0, "set_firethief (6): only burning foes take the extra 300%")
-	p.mods = Modifiers.new(); p.mods.add("set_nyx", 4.0); p.mods.add("set_veil", 0.03)
-	foe3.face_dir = Vector2.RIGHT
-	p.global_position = foe3.global_position + Vector2(-100, 0)
-	p.health.current = p.health.max_health * 0.5
-	var php := p.health.current
-	hp3 = foe3.health.current
-	fx._on_hit(foe3, 20.0, false)
-	check(hp3 - foe3.health.current >= 79.0 and p.health.current > php, "set_nyx: backstabs deal +400% (6) and heal (4)")
 	p.health.reset()
 	foe3.queue_free()
 	# painted attacks: the strike frame shows when the hit lands; weapons without a full painted combo keep the rig

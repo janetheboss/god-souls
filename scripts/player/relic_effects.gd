@@ -27,8 +27,6 @@ var _frenzy: int = 0
 var _frenzy_t: float = 0.0
 var _dot_tick: float = 0.0
 var _special_t: float = -99.0      # when the special was last used (Thunderer, Thought and Memory)
-var _fury: int = 0                 # Ulfhednar (6)
-var _fury_t: float = 0.0
 
 func _ready() -> void:
 	rng.randomize()
@@ -174,19 +172,6 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 		if _chain % 3 == 0:
 			bonus += _m("sp_maul"); tags.append("REND")
 	# sets and pairs
-	var behind: bool = t is Enemy and (t as Enemy).is_behind(player.global_position)
-	if _m("set_firethief") > 0.0 and t is Enemy and (t as Enemy)._burn_t > 0.0:
-		bonus += _m("set_firethief"); tags.append("FIRE-THIEF")
-	if behind and _m("set_veil") > 0.0:
-		player.health.heal(player.health.max_health * _m("set_veil"))
-	if behind and _m("set_nyx") > 0.0:
-		bonus += _m("set_nyx"); tags.append("NYX")
-	if _m("set_berserk") > 0.0 and player.health.current < player.health.max_health * 0.5:
-		bonus += _m("set_berserk"); tags.append("BERSERK")
-	if _m("set_ulfhednar") > 0.0:
-		bonus += _fury * _m("set_ulfhednar")
-		if _fury >= 3: tags.append("FURY x%d" % _fury)
-		_fury = mini(_fury + 1, 10); _fury_t = 3.0
 	if _m("pair_thought") > 0.0:
 		if _t - _special_t <= 3.0:
 			bonus += _m("pair_thought"); tags.append("THOUGHT")
@@ -278,9 +263,6 @@ func _nearest(from: Vector2, within: float, skip: Node2D = null) -> Node2D:
 ## Bleeds and plague tick twice a second; the Sudarshana disc cuts what it passes.
 func _tick_specials(delta: float) -> void:
 	_frenzy_t -= delta
-	_fury_t -= delta
-	if _fury_t <= 0.0:
-		_fury = 0
 	if _m("pair_sunmoon") > 0.0 and player.velocity.length() >= 10.0:   # Mani: moving heals
 		player.health.heal(player.health.max_health * 0.01 * delta)
 	if _frenzy_t <= 0.0:

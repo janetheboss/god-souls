@@ -47,11 +47,6 @@ const SPECIAL_TEXT: Dictionary = {
 	"sp_frenzy": "hits whip you into a frenzy: +%d%% attack speed a stack, up to 5, fading after 2 s",
 	"sp_maul": "every 3rd hit in a row on the same foe rends it for +%d%% damage",
 	"sp_chimera": "slain foes breathe fire: foes within 110 burn for %d a second",
-	"set_firethief": "burning foes take +%d%% damage from your hits",
-	"set_veil": "backstabs heal %d%% of your health",
-	"set_nyx": "backstabs deal +%d%% damage",
-	"set_berserk": "below half health your hits deal +%d%% damage",
-	"set_ulfhednar": "each hit adds fury (up to 10, fading after 3 s): +%d%% damage a stack",
 	"pair_thought": "for 3 s after your special, hits deal +%d%% damage; every hit shortens the special's cooldown by 0.2 s",
 	"pair_sunmoon": "standing still, your hits deal +%d%% damage; moving, you heal 1%% of your health a second",
 	"pair_twins": "%d%% chance a hit strikes twice",
@@ -199,24 +194,6 @@ const LIST: Array = [
 	["w_claws_chimera", "Claws of the Chimera", "legendary", "weapon", "claws", "", {"burn": 5.0, "sp_chimera": 8.0}, "Greek: lion, goat and serpent"],
 
 	# --- sets: four pieces each, dropping only while their weapon is carried
-	["s_pro_amulet", "Chain of Prometheus", "set", "amulet", "gun", "firethief", {"max_health": 0.04}, "Greek"],
-	["s_pro_arm", "Fennel Stalk of Prometheus", "set", "arm", "gun", "firethief", {"damage": 0.04}, "Greek"],
-	["s_pro_ring", "Rock-Ring of Prometheus", "set", "ring", "gun", "firethief", {"attack_speed": 0.03}, "Greek"],
-	["s_pro_legs", "Sandals of Prometheus", "set", "legs", "gun", "firethief", {"move_speed": 0.03}, "Greek"],
-	["s_nyx_head", "Veil of Nyx", "set", "head", "daggers", "nyx", {"crit": 0.03}, "Greek"],
-	["s_nyx_amulet", "Star of Nyx", "set", "amulet", "daggers", "nyx", {"damage": 0.04}, "Greek"],
-	["s_nyx_ring", "Moon-Ring of Nyx", "set", "ring", "daggers", "nyx", {"attack_speed": 0.03}, "Greek"],
-	["s_nyx_pants", "Shroud of Nyx", "set", "pants", "daggers", "nyx", {"dash_cd": 0.04}, "Greek"],
-	["s_wolf_head", "Wolf-Head of the Ulfhednar", "set", "head", "claws", "ulfhednar", {"max_health": 0.04}, "Norse"],
-	["s_wolf_torso", "Wolf-Pelt of the Ulfhednar", "set", "torso", "claws", "ulfhednar", {"armor": 0.04}, "Norse"],
-	["s_wolf_arm", "Wolf-Paws of the Ulfhednar", "set", "arm", "claws", "ulfhednar", {"damage": 0.04}, "Norse"],
-	["s_wolf_legs", "Wolf-Legs of the Ulfhednar", "set", "legs", "claws", "ulfhednar", {"move_speed": 0.03}, "Norse"],
-	["s_pro_head", "Brow of Prometheus", "set", "head", "gun", "firethief", {"crit": 0.03}, "Greek"],
-	["s_pro_torso", "Mail of Prometheus", "set", "torso", "gun", "firethief", {"armor": 0.04}, "Greek"],
-	["s_nyx_torso", "Robe of Nyx", "set", "torso", "daggers", "nyx", {"armor": 0.04}, "Greek"],
-	["s_nyx_legs", "Silent Steps of Nyx", "set", "legs", "daggers", "nyx", {"move_speed": 0.03}, "Greek"],
-	["s_wolf_amulet", "Fang-Torc of the Ulfhednar", "set", "amulet", "claws", "ulfhednar", {"max_health": 0.04}, "Norse"],
-	["s_wolf_ring", "Bone-Ring of the Ulfhednar", "set", "ring", "claws", "ulfhednar", {"lifesteal": 0.01}, "Norse"],
 	# --- the nine set-equipment sets (docs: GAME_DESIGN.md "Equipment sets"). kind "arm_l"/"arm_r" pins a piece to that arm.
 	["g_holy_head", "Crown of the Hollow Saint", "set", "head", "spear", "holy", {"crit": 0.10, "dmg_full": 0.15}, "Holy Corpse: a broken halo of aged gold"],
 	["g_holy_arml", "Hand of the Martyr", "set", "arm_l", "spear", "holy", {"armor": 0.12, "dmg_marked": 0.15}, "Holy Corpse: ivory bone and sacred cloth"],
@@ -284,9 +261,6 @@ const LIST: Array = [
 ## set id -> name, 2-piece and 4-piece bonuses, the spirit the full set summons and its colour.
 ## Sets: (2) a stat, (4) a power of their own, (6) a huge one. Pairs have only a (2). spirit: named on the card when a tier summons one.
 const SETS: Dictionary = {
-	"firethief": {"name": "Bonds of the Fire-Thief", "two": {"attack_speed": 0.05}, "four": {"burn": 6.0}, "six": {"set_firethief": 3.0}, "spirit": "", "color": Color(1.0, 0.6, 0.25)},
-	"nyx": {"name": "Mantle of Nyx", "two": {"crit": 0.04}, "four": {"set_veil": 0.03}, "six": {"set_nyx": 4.0}, "spirit": "", "color": Color(0.7, 0.45, 1.0)},
-	"ulfhednar": {"name": "Pelts of the Ulfhednar", "two": {"attack_speed": 0.05}, "four": {"set_berserk": 0.4}, "six": {"set_ulfhednar": 0.4}, "spirit": "", "color": Color(0.75, 1.0, 0.85)},
 	"thought": {"name": "Thought and Memory", "two": {"pair_thought": 0.6}, "four": {}, "six": {}, "spirit": "", "color": Color(0.6, 0.7, 1.0)},
 	"sunmoon": {"name": "Sun and Moon", "two": {"pair_sunmoon": 0.5}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.9, 0.55)},
 	"twins": {"name": "The Dioscuri", "two": {"pair_twins": 0.25}, "four": {}, "six": {}, "spirit": "", "color": Color(0.85, 0.85, 1.0)},
