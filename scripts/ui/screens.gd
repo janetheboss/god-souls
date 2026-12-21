@@ -403,8 +403,6 @@ static func _set_lines(sid: String, have: int) -> Array:
 		if not m.is_empty():
 			var need: int = tier[1]
 			var what := ((RelicsData.TIER_TEXT[sid] as Array)[i] as String) if RelicsData.TIER_TEXT.has(sid) else RelicsData.describe(m)
-			if m.has("ghost") and st.spirit != "":
-				what += ": " + (st.spirit as String)
 			var title := "%d/%d %s" % [need, size, ((st.names as Array)[i] as String) if st.has("names") else "bonus"]
 			var state := "ACTIVE" if have >= need else "LOCKED (%d more)" % (need - have)
 			var next_locked: bool = have < need and (out.is_empty() or bool(out[-1][1]))   # the tier the next piece works toward

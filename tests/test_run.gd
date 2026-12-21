@@ -187,12 +187,12 @@ func _init() -> void:
 	# ---- UI smoke
 	game.screens.weapon_select(game.save, game.screens.close)
 	game.screens.perm_tree(game.save, game.screens.close)
-	game.screens.reward(["r_tyr", "w_sword_excalibur", "s_pen_head"], RunState.new(), func(_i, _s): pass)
+	game.screens.reward(["r_tyr", "w_sword_excalibur", "g_berserk_head"], RunState.new(), func(_i, _s): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass)
 	game.screens.end_screen(true, {"floor": 4, "room": 4, "kills": 1}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
 	var rsd := RunState.new()
-	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "s_pen_head", "weapon": "w_sword_excalibur"}
+	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "g_berserk_head", "weapon": "w_sword_excalibur"}
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close, rsd)
 	var icons := game.screens.find_children("*", "TextureRect", true, false).filter(func(n): return n.texture != null and n.tooltip_text != "")
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
@@ -208,7 +208,7 @@ func _init() -> void:
 	check(vs.relics_found == ["a_horus"] and vs.start_relic == "", "save keeps only real relics, and only an enshrined one can be worn")
 	var sv := SaveService.defaults()
 	sv.shards = 450
-	sv.relics_found = ["w_sword_excalibur", "a_horus", "s_pen_head"]
+	sv.relics_found = ["w_sword_excalibur", "a_horus", "g_berserk_head"]
 	check(Screens.enshrine(sv, "w_sword_excalibur") and sv.shards == 50 and sv.start_relic == "w_sword_excalibur", "enshrining a legendary costs 400 shards")
 	check(not Screens.enshrine(sv, "a_horus") and sv.start_relic == "w_sword_excalibur", "can't enshrine without the shards")
 	sv.shards = 0

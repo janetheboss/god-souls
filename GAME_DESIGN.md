@@ -14,8 +14,9 @@ Ascension), Demon Sovereign (Soul Energy, Imp / Void Lord / Succubus / Dread Kni
 Sword: Berserker Armour (Rage, regeneration, Dread Beast), Cyber Samurai (Overcharge, perfect parry, Storm of the Shattered Blade).
 Hammer: Metalhead (Riff Energy, soundwaves, combo chain, Symphony of Destruction), Iron Revenant (Soul Dominion, spectral
 soldiers, Emperor of the Dead). Bow: Wild Hunt (bat, hound, crow, fox pets; Pack Bond; Call of the Wild), Tempest
-(360-degree barrage special, grenades, Avatar storm). The older sets (Pendragon, Allfather, Thunderer, Huntress for those
-weapons; Fire-Thief, Nyx, Ulfhednar for gun, daggers, claws) and the three pairs stay; no new gun, daggers or claws sets.
+(360-degree barrage special, grenades, Avatar storm). These nine are the only sets for sword, spear, hammer and bow
+(the older Pendragon, Allfather, Thunderer and Huntress sets were removed); Fire-Thief, Nyx and Ulfhednar stay for gun,
+daggers and claws, and the three pairs stay.
 Keys: F = the set's ultimate / transformation, C = summon. "Heavy attack" = a combo's last hit or the special.
 Perfect parry = a dash that meets an enemy blow within 0.12 s of starting (the game has no block button).
 Caps: every damage reduction is one armor stat capped at 60%; set healing at most 8% of max health a second; meters 0-100

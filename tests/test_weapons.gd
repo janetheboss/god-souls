@@ -181,15 +181,14 @@ func _init() -> void:
 	check(rs.equip("r_solomon", p, "ring_2") and rs.relics.ring_2 == "r_solomon", "the player can choose which ring to replace")
 	check(not rs.equip("m_hermes", p, "head"), "a relic can't go in the wrong slot")
 	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == 7 and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 1, "the weapon relic's rarity sets the weapon's form")
-	var dmg0 := p.mods.total("damage")
-	for id in ["s_pen_head", "s_pen_torso"]: rs.equip(id, p)
-	check(absf(p.mods.total("damage") - dmg0 - 0.06) < 0.0001, "two set pieces give the 2-piece bonus")
-	check(p.mods.total("ghost") == 0.0 and rs.equip("s_pen_arm", p) and rs.equip("s_pen_legs", p) and p.mods.total("ghost") == 1.0, "four set pieces summon its spirit")
-	check(p.mods.total("set_pendragon") == 0.0 and rs.equip("s_pen_amulet", p) and rs.equip("s_pen_pants", p) and p.mods.total("set_pendragon") == 4.0 and p.mods.total("ghost") == 1.0, "all six pieces add the (6) bonus on top")
-	rs.equip("a_horus", p)
+	for id in ["g_berserk_head", "g_berserk_torso"]: rs.equip(id, p)
+	check(p.mods.total("mech_berserker") == 1.0, "two set pieces give the 2-piece bonus")
+	check(rs.equip("g_berserk_arml", p) and rs.equip("g_berserk_armr", p) and p.mods.total("mech_berserker") == 2.0, "four set pieces add the 4-piece bonus")
+	check(rs.equip("g_berserk_pants", p) and rs.equip("g_berserk_legs", p) and p.mods.total("mech_berserker") == 3.0, "all six pieces add the (6) bonus on top")
 	rs.equip("h_ajax", p)
 	rs.equip("p_megin", p)
-	check(p.mods.total("ghost") == 0.0 and p.mods.total("set_pendragon") == 0.0 and absf(p.mods.total("damage") - dmg0 - 0.10 - RelicsData.get_def("p_megin").mods.get("damage", 0.0)) < 0.0001, "breaking the set takes the spirit and the (6) away (3 pieces keep the 2-piece bonus)")
+	rs.equip("l_achilles", p)
+	check(p.mods.total("mech_berserker") == 1.0, "breaking the set takes the (4) and (6) away (3 pieces keep the 2-piece bonus)")
 	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == 0.6, "a pair (two rings) gives its bonus only together")
 	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("nyx") == 6 and RelicsData.pool("bow").has("c_castor"), "pairs have 2 pieces and drop for every weapon; sets have 6")
 	var m := Modifiers.new()
@@ -307,8 +306,7 @@ func _init() -> void:
 		"sp_storm": ["hammer", 3.0], "sp_split": ["bow", 0.4], "sp_mark": ["bow", 0.4], "sp_plague": ["bow", 5.0], "sp_bolt": ["gun", 1.2],
 		"sp_static": ["gun", 1.5], "sp_chakra": ["gun", 14.0], "sp_execute": ["daggers", 1.5], "sp_mistletoe": ["daggers", 2.0],
 		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6],
-		"set_pendragon": ["sword", 4.0], "set_ravens": ["spear", 0.25], "set_allfather": ["spear", 3.5], "set_thunderer": ["hammer", 3.0],
-		"set_volley": ["bow", 3.0], "set_huntress": ["bow", 3.5], "set_berserk": ["claws", 0.4], "set_ulfhednar": ["claws", 0.4],
+		"set_berserk": ["claws", 0.4], "set_ulfhednar": ["claws", 0.4],
 		"pair_thought": ["sword", 0.6], "pair_sunmoon": ["sword", 0.5], "pair_twins": ["sword", 1.0]}
 	for k in cases:
 		p.weapons.equip(cases[k][0])
@@ -321,7 +319,7 @@ func _init() -> void:
 		d1.health.reset(); d2.health.reset()
 		var before: float = tot.call()
 		match k:
-			"sp_windcut", "sp_quake", "set_pendragon":
+			"sp_windcut", "sp_quake":
 				p.weapons.anim_step = 2
 				fx._on_hit(d1, 20.0, false)
 			"sp_riposte":
@@ -331,11 +329,8 @@ func _init() -> void:
 				fx._on_hit(d1, 20.0, true)
 			"sp_storm":
 				fx._on_special()
-			"set_thunderer", "pair_thought":
+			"pair_thought":
 				fx._on_special()
-				fx._on_hit(d1, 20.0, false)
-			"set_huntress":
-				p.global_position = Vector2(-150, 600)
 				fx._on_hit(d1, 20.0, false)
 			"set_berserk":
 				p.health.current = p.health.max_health * 0.3
