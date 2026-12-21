@@ -12,6 +12,7 @@ var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refres
 var effects: RelicEffects
 var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
 signal parried(from: Vector2)   ## a dash timed into an enemy blow (Cyber Samurai)
+signal hurt_taken(amount: float)   ## health lost to an enemy blow (Player.hurt); hazards and wager costs are not blows
 var _dash_stock: int = 0          ## extra dashes left before the cooldown matters (dash_charges)
 var _parried: bool = false        ## one parry per dash
 var facing: Vector2 = Vector2.RIGHT
@@ -176,6 +177,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 	if not health.take_damage(amount * (1.0 - minf(mods.total("armor"), 0.6))):
 		return false
 	_hurt_flash = 0.2
+	hurt_taken.emit(health.hit_taken)
 	velocity += (global_position - from).normalized() * 200.0
 	Sfx.play("player_hurt")
 	Fx.shake(self, 5.0, 0.22)

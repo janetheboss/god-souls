@@ -159,7 +159,7 @@ func _draw_set_meter() -> void:
 		line += "   Impalement %d/5" % fx.impale + ("   Offerings %d/3" % fx.offerings if fx.tier("holy") >= 3 else "")
 	for s3 in SetMechanicsData.SUMMONER:
 		if fx.tier(s3) >= 1:
-			line += "   [C] summon (%d)" % fx.allies.filter(func(a: Ally) -> bool: return is_instance_valid(a) and a.owner_set == s3).size()
+			line += "   [C] summon (%d)" % fx.allies.filter(func(a) -> bool: return is_instance_valid(a) and a.owner_set == s3).size()
 	if fx.storm_left > 0.0:
 		line += "   TEMPEST"
 	_text(at + Vector2(310, 11), line, 14, Color(0.95, 0.9, 0.8))

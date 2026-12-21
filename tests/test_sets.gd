@@ -179,8 +179,9 @@ func _init() -> void:
 	check(p.weapons.press_special(Vector2.RIGHT) and fx.storm_left > 0.0, "tempest: the special starts the barrage")
 	var left := fx.storm_left
 	p.weapons._special_cd = 0.0
-	p.weapons.press_special(Vector2.RIGHT)
-	check(fx.storm_left <= left, "tempest: pressing again mid-barrage does not restart it")
+	var specials := [0]
+	p.weapons.special_used.connect(func() -> void: specials[0] += 1)
+	check(not p.weapons.press_special(Vector2.RIGHT) and fx.storm_left <= left and specials[0] == 0, "tempest: a press mid-barrage is refused (no restart, no second special signal)")
 	hp0 = e.health.current
 	await frames(90)
 	check(not is_instance_valid(e) or e.health.current < hp0, "tempest: the arrows hit")
@@ -214,5 +215,33 @@ func _init() -> void:
 	# --- equipment screen text
 	var lines := Screens._set_lines("berserker", 4)
 	check((lines[0][0] as String).begins_with("2/6 Living Armour: ACTIVE") and (lines[2][0] as String).contains("LOCKED (2 more)"), "set lines read 2/6 ... ACTIVE and 6/6 ... LOCKED")
+	# --- real room changes with summons and pets out (allies are freed with the old room)
+	room.queue_free()
+	for wid in ["bow", "spear"]:
+		var rc := RunController.new()
+		root.add_child(rc)
+		rc.start(SaveService.defaults(), wid, 7)
+		await frames(3)
+		var sid := "wildhunt" if wid == "bow" else "demon"
+		for id in pieces(sid): rc.rs.equip(id, rc.player)
+		var sfx := rc.player.set_fx
+		if sid == "demon":
+			sfx.meter["demon"] = 100.0
+			sfx.press_summon()
+			sfx.press_ultimate()
+		await frames(5)
+		var before := sfx.allies.size()
+		rc.jump(0, 1)
+		await process_frame
+		await frames(5)
+		var valid := sfx.allies.all(func(a) -> bool: return is_instance_valid(a))
+		var here := sfx.allies.all(func(a) -> bool: return is_instance_valid(a) and a.get_parent() == rc.room)
+		if sid == "wildhunt":
+			check(before == 4 and valid and here and sfx.allies.size() == 4, "wild hunt: after a room change the four pets come back in the new room")
+		else:
+			check(before >= 6 and valid and sfx.allies.is_empty(), "demon: summons are gone after a room change and the list holds no freed ones")
+			check(sfx.press_summon() or sfx.ult_set != "", "demon: summoning still works in the next room")
+		rc.queue_free()
+		await frames(2)
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

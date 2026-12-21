@@ -13,6 +13,7 @@ var current: float
 var invulnerable: bool = false  ## set externally (e.g. dash)
 var god: bool = false  ## debug
 var heal_scale: float = 1.0  ## healing received (heal_recv)
+var hit_taken: float = 0.0   ## the health the last damage actually took
 var _iframes: float = 0.0
 
 func _ready() -> void:
@@ -25,6 +26,7 @@ func is_dead() -> bool:
 func take_damage(amount: float, ignore_iframes: bool = false) -> bool:
 	if is_dead() or invulnerable or god or (_iframes > 0.0 and not ignore_iframes) or amount <= 0.0:
 		return false
+	hit_taken = minf(amount, current)
 	current = maxf(current - amount, 0.0)
 	_iframes = hit_invuln_time
 	damaged.emit(amount)

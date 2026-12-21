@@ -115,7 +115,9 @@ func press_primary(dir: Vector2) -> bool:
 func press_special(dir: Vector2) -> bool:
 	if not can_act() or _special_cd > 0.0 or charging or reload_left > 0.0:
 		return false
-	if player.set_fx != null and player.set_fx.tempest_special(dir):   # Tempest set: the bow's special becomes the barrage
+	if player.set_fx != null and player.set_fx.owns_special():   # Tempest set: the bow's special becomes the barrage
+		if not player.set_fx.tempest_special(dir):
+			return false
 		special_used.emit()
 		_special_cd = _special_cooldown(def.special.cooldown as float)
 		return true
@@ -314,7 +316,7 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position))
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
-func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool:
+func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
 		return false
 	var crit := rng.randf() < _m("crit")
@@ -339,7 +341,8 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0) -> bool
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)
 	Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
-	_feel(t, amount, from)
+	if not quiet:   # a barrage's dozens of arrows would freeze and shake the screen on every one
+		_feel(t, amount, from)
 	Sfx.play("hit")
 	hit_landed.emit(t, amount, crit)
 	return true

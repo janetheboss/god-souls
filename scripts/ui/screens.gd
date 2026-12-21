@@ -311,7 +311,7 @@ func relic_doll(rs: RunState) -> Control:
 	for sl in ["weapon", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "", "legs", ""]:
 		grid.add_child(_slot_box(rs, sl))
 	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(330, 0)
+	side.custom_minimum_size = Vector2(450, 0)
 	side.add_theme_constant_override("separation", 4)
 	hb.add_child(side)
 	side.add_child(_line("Relics %d/10" % rs.relics.size(), UiTheme.GOLD, 20))
@@ -336,8 +336,7 @@ func relic_doll(rs: RunState) -> Control:
 	for k in sm: tot[k] = (tot.get(k, 0.0) as float) + (sm[k] as float)
 	if not tot.is_empty():
 		side.add_child(_line("Relic powers", UiTheme.GOLD, 17))
-		for part in RelicsData.describe(tot).split(", "):
-			side.add_child(_line(part, STAT_BLUE, 14))
+		side.add_child(_line(RelicsData.describe(tot), STAT_BLUE, 14))   # one wrapped line: two sets' text already fills the screen
 	return hb
 
 func _slot_box(rs: RunState, sl: String) -> Control:
@@ -408,7 +407,8 @@ static func _set_lines(sid: String, have: int) -> Array:
 				what += ": " + (st.spirit as String)
 			var title := "%d/%d %s" % [need, size, ((st.names as Array)[i] as String) if st.has("names") else "bonus"]
 			var state := "ACTIVE" if have >= need else "LOCKED (%d more)" % (need - have)
-			out.append(["%s: %s - %s" % [title, state, what], have >= need])
+			var next_locked: bool = have < need and (out.is_empty() or bool(out[-1][1]))   # the tier the next piece works toward
+			out.append(["%s: %s - %s" % [title, state, what] if have >= need or next_locked else "%s: %s" % [title, state], have >= need])
 		i += 1
 	return out
 

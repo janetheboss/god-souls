@@ -11,7 +11,7 @@ const SLOT_KIND: Dictionary = {"head": "head", "amulet": "amulet", "torso": "tor
 	"ring_1": "ring", "ring_2": "ring", "pants": "pants", "legs": "legs", "weapon": "weapon"}
 const SLOT_NAME: Dictionary = {"head": "Head", "amulet": "Amulet", "torso": "Torso", "arm_l": "Left Arm", "arm_r": "Right Arm",
 	"ring_1": "Ring", "ring_2": "Ring", "pants": "Pants", "legs": "Legs", "weapon": "Weapon"}
-const KIND_NAME: Dictionary = {"head": "Helm", "amulet": "Amulet", "torso": "Armor", "arm": "Bracers", "arm_l": "Left Arm", "arm_r": "Right Arm", "ring": "Ring", "pants": "Pants", "legs": "Legs", "weapon": "Weapon"}
+const KIND_NAME: Dictionary = {"head": "Helm", "amulet": "Amulet", "torso": "Armor", "arm": "Bracers", "arm_l": "Left Arm", "arm_r": "Right Arm", "ring": "Ring", "pants": "Girdle", "legs": "Boots", "weapon": "Weapon"}
 const RARITY_RANK: Dictionary = {"common": 0, "rare": 1, "epic": 2, "set": 3, "legendary": 4}
 const RARITY_COLOR: Dictionary = {"common": Color(0.85, 0.85, 0.9), "rare": Color(0.35, 0.62, 1.0), "epic": Color(0.72, 0.38, 1.0),
 	"set": Color(0.25, 0.95, 0.35), "legendary": Color(1.0, 0.55, 0.12)}

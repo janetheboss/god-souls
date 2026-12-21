@@ -44,7 +44,7 @@ func _ready() -> void:
 	rng.randomize()
 	z_index = 4
 	player.weapons.hit_landed.connect(_on_hit)
-	player.health.damaged.connect(_on_hurt)
+	player.hurt_taken.connect(_on_hurt)   # enemy blows only: hazards neither build Rage nor break the Riff chain
 	player.parried.connect(_on_parry)
 
 func tier(sid: String) -> int:
@@ -234,7 +234,7 @@ func on_minion_kill(a: Ally, _t2: Node2D) -> void:
 func _on_hurt(amount: float) -> void:
 	_combat_t = 0.0
 	_chain = 0   # Metalhead: a hit on you breaks the combo chain (Riff Energy stays)
-	if tier("berserker") >= 1 and _hurt_cd <= 0.0:   # every hostile blow reaches the hero through Player.hurt: no scenery damage exists
+	if tier("berserker") >= 1 and _hurt_cd <= 0.0:   # the health actually lost (after armour), so armour can't be farmed
 		_hurt_cd = SetMechanicsData.METERS.berserker.hurt_cd as float
 		gain("berserker", "hurt", amount / player.health.max_health * 100.0)
 
@@ -433,7 +433,7 @@ func press_summon() -> bool:
 			continue
 		var s: Dictionary = SetMechanicsData.SUMMONER[sid]
 		var cap: int = (s.cap as Array)[tr] as int
-		var have := allies.filter(func(a: Ally) -> bool: return is_instance_valid(a) and a.owner_set == sid and not a.army).size()
+		var have := allies.filter(func(a) -> bool: return is_instance_valid(a) and a.owner_set == sid and not a.army).size()
 		if have >= cap:
 			Fx.popup(player.get_parent(), player.global_position + Vector2(0, -70), "TOO MANY", Color(0.8, 0.7, 0.9))
 			return false
@@ -455,16 +455,18 @@ func _summon(sid: String, kind: String, dur: float, army: bool) -> Ally:
 	a.army = army
 	if sid == "demon" and tier("demon") >= 2:
 		a.boss_bonus = SetMechanicsData.SUMMONER.demon.boss_bonus4 as float
-	a.gone.connect(func(x: Ally) -> void: allies.erase(x))
+	a.tree_exiting.connect(func() -> void: allies.erase(a))   # every way out (death, timeout, the room freed) leaves the list
 	allies.append(a)
 	return a
 
 ## Tempest set: the bow's special is the barrage. Returns true when it took the special (WeaponController).
+func owns_special() -> bool:
+	return tier("tempest") >= 1 and player.weapons.weapon_id == "bow"
+
+## Starts the barrage; false while one still runs (no restart, no cancel, no second special signal).
 func tempest_special(_dir: Vector2) -> bool:
-	if tier("tempest") < 1 or player.weapons.weapon_id != "bow":
-		return false
 	if storm_left > 0.0:
-		return true   # no restarting or cancelling a barrage that is still running
+		return false
 	var tp: Dictionary = SetMechanicsData.TEMPEST
 	storm_left = (tp.dur as float) * (1.8 if tier("tempest") >= 3 else 1.0)
 	_storm_n = 0
@@ -495,7 +497,7 @@ func _storm_arrow() -> void:
 			_storm_foes[f] = n
 			if f is Boss and n > (tp.boss_hit_cap as int):   # bosses: past the cap each arrow does a fifth
 				amount *= 0.2
-			player.weapons._hit(f, amount, player.global_position)
+			player.weapons._hit(f, amount, player.global_position, 0.0, true)
 			if boom:
 				_area(f.global_position, 60.0, _base() * 0.5, Color(0.6, 0.6, 1.0))
 			if not _storm_called and _storm_foes.size() >= (tp.storm_hits as int) and tier("tempest") >= 3:
@@ -589,7 +591,7 @@ func _pets(delta: float) -> void:
 		_set_temp("bond", stats)
 	for a in allies:
 		if a.owner_set == "wildhunt":
-			a.dmg_bonus = (bond.get("pet_dmg", 0.0) as float) + (0.30 if ult_set == "wildhunt" else 0.0)
+			a.dmg_bonus = bond.get("pet_dmg", 0.0) as float   # Call of the Wild's +30% comes from its ULTS mods (minion_dmg), once
 			a.rate_bonus = 1.0 if ult_set == "wildhunt" else 0.0   # Call of the Wild: barrages, charges, feather storms
 
 func _physics_process(delta: float) -> void:
