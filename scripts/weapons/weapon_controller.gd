@@ -25,11 +25,20 @@ var anim_special: bool = false
 var anim_step: int = 0          ## combo step (0-based) of the current basic swing
 var anim_dash: bool = false     ## the current basic swing started inside the dash window
 var _cd: float = 0.0
+var swing_t: float = 0.0        ## seconds since the current swing started
+var _buffer_t: float = 0.0      ## a tap during the cooldown, kept briefly so tapped combos chain like held ones
+var _buffer_dir: Vector2 = Vector2.ZERO
+const BUFFER := 0.15
+const PLANT_MIN := 0.1          ## shots with no windup still plant him this long, so the shot reads
 var _special_cd: float = 0.0
 var _combo: int = 0
 var _combo_t: float = 0.0
 var _queue: Array = []
 var last_heavy: bool = false     ## the hit just landed was a heavy attack (see is_heavy)
+
+## The swing's blow has landed: from here moving cuts the follow-through (Player._physics_process).
+func swing_landed() -> bool:
+	return swing_t >= maxf(float(def.get("windup", 0.0)), PLANT_MIN)
 
 ## The game's one meaning of a "heavy attack" (set powers read it): the combo's last hit, or the special.
 func is_heavy() -> bool:
@@ -64,7 +73,11 @@ func can_act() -> bool:
 # --- input entry points --------------------------------------------------------
 func press_primary(dir: Vector2) -> bool:
 	if not can_act() or _cd > 0.0 or charging or reload_left > 0.0:
+		if _cd > 0.0 and can_act():
+			_buffer_t = BUFFER
+			_buffer_dir = dir
 		return false
+	_buffer_t = 0.0
 	var kind: String = def.kind
 	var d := dir.normalized() if dir != Vector2.ZERO else player.facing
 	player.facing = d
@@ -280,7 +293,7 @@ func _impact(center: Vector2, radius: float, hits: int, big: bool) -> void:
 	Fx.burst(fx, center, Color(0.55, 0.45, 0.35), 16 if big else 11, radius * 0.6)
 	Fx.burst(fx, center, Color(1.0, 0.7, 0.3), 8, radius * 0.35)
 	player.queue_redraw()   # physics barely ticks during the hit-stop: draw the impact frame now so the freeze holds it
-	if hits > 0:
+	if hits > 0 and (big or is_heavy()):   # a freeze on every basic slam stutters a held chain: finishers and specials only
 		Fx.hitstop(player, 0.11 if big else 0.075)
 
 ## Sword/bow weight (def.feel): a connecting hit freezes, shakes, flashes and shoves the target; harder hits push all of it further.
@@ -296,7 +309,8 @@ func _feel(t: Node2D, amount: float, from: Vector2) -> void:
 	if t.has_method("knockback"):
 		t.knockback((t.global_position - from).normalized() * (f.kb as float) * s)
 	player.queue_redraw()   # physics barely ticks during the hit-stop: draw the contact frame now
-	Fx.hitstop(player, (f.stop as float) * s)
+	if is_heavy() or s > 1.5:   # finishers, specials and big crits freeze; basic hits flow (a held chain would stutter)
+		Fx.hitstop(player, (f.stop as float) * s)
 
 ## 1 for a plain hit; finishers, crits, dash hits and charged shots go up to 2.5.
 static func feel_scale(amount: float, base: float) -> float:
@@ -352,6 +366,7 @@ func _start_anim(special: bool, dur: float) -> void:
 	anim_special = special
 	anim_dur = clampf(dur, 0.12, 0.4)
 	anim_side = -anim_side
+	swing_t = 0.0
 
 func _combo_color() -> Color:
 	if weapon_id == "claws":
@@ -366,7 +381,12 @@ func _later(t: float, cb: Callable) -> void:
 
 func _process(delta: float) -> void:
 	anim = maxf(anim - delta / anim_dur, 0.0)
+	swing_t += delta
 	_cd = maxf(_cd - delta, 0.0)
+	if _buffer_t > 0.0:
+		_buffer_t -= delta
+		if _cd <= 0.0 and _buffer_t > 0.0 and press_primary(_buffer_dir):
+			_buffer_t = 0.0
 	_special_cd = maxf(_special_cd - delta, 0.0)
 	_combo_t = maxf(_combo_t - delta, 0.0)
 	if charging:

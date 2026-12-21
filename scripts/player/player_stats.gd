@@ -4,8 +4,8 @@ extends Resource
 
 @export var max_health: float = 100.0
 @export var move_speed: float = 340.0
-@export var acceleration: float = 1800.0
-@export var friction: float = 2200.0
+@export var acceleration: float = 3200.0
+@export var friction: float = 3800.0
 @export var dash_speed: float = 760.0
 @export var dash_time: float = 0.15   ## ~115 px: a short Hades-style burst
 @export var dash_cooldown: float = 0.8

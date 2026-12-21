@@ -38,6 +38,10 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   (painted by tools/comfy/gen_allies.py); enemies gained poison, damage-taken amps (wound, curse, mark) and a short
   aggro on nearby allies (never bosses); the equipment screen shows "2/6 Name: ACTIVE / LOCKED" and missing pieces;
   the HUD shows the set's meter and what F and C do. tests/test_sets.gd covers every set.
+- Action-RPG attack flow: swings plant the hero (he all but stops) and holding attack keeps him attacking in place;
+  once the blow lands and attack is let go, moving cuts the follow-through at once; a tap in the cooldown is buffered
+  (0.15 s); only finishers, specials and big crits freeze the game (a held chain no longer stutters); painted moves
+  have 16 frames and fade into the ready stance; faster acceleration and stops (3200 / 3800).
 - Next: a wider hammer swing take (the current one barely moves); specials and dash attacks;
   set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.

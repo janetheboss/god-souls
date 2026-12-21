@@ -55,7 +55,7 @@ def _ok(rgb, al, ref):
     return (0.65 < area / ref[0] < 1.45 and np.abs(hist - ref[1]).sum() < 0.45 and black < ref[2] + 0.12)   # clips darken a little
 
 
-KEEP = 10   # frames per move: wind-up, strike, follow-through
+KEEP = 16   # frames per move: wind-up, strike, follow-through (every accepted take has 16 good frames)
 
 
 def take(md):

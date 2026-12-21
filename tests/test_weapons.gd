@@ -377,6 +377,26 @@ func _init() -> void:
 		var pf := p.painted_frame(id)
 		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
 	p.weapons.anim = 0.0
+	# planted swings: he barely moves until the blow lands, then moving cuts the follow-through; a tap in the cooldown is kept
+	p.weapons.equip("sword")
+	p.weapons._cd = 0.0
+	p.velocity = Vector2.ZERO
+	await physics_frame
+	var x0 := p.global_position.x
+	p.weapons.press_primary(Vector2.RIGHT)
+	Input.action_press("move_right")
+	for i in 3: await physics_frame
+	var planted := absf(p.global_position.x - x0)
+	check(p.weapons.anim > 0.0 and planted < 4.0, "a swing plants him until it lands (moved %.1f px)" % planted)
+	for i in 10: await physics_frame
+	check(p.weapons.anim == 0.0 and absf(p.global_position.x - x0) > 20.0, "after the blow lands, moving ends the follow-through and he runs")
+	Input.action_release("move_right")
+	p.weapons._cd = 0.1
+	p.weapons.press_primary(Vector2.RIGHT)
+	var step0 := p.weapons.anim_step
+	for i in 20: await physics_frame
+	check(p.weapons.anim > 0.0 or p.weapons.anim_step != step0, "a tap during the cooldown is buffered and swings when it ends")
+	p.weapons.anim = 0.0
 	p.weapons.equip(w0)
 	p.mods = pm
 	d1.queue_free(); d2.queue_free()

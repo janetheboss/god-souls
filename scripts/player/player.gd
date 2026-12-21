@@ -20,6 +20,7 @@ var dash_cooldown_left: float = 0.0
 var dash_since: float = 99.0
 var controls_enabled: bool = true
 var slow: float = 1.0  ## set each frame by hazards; reset after use
+const PLANT_SPEED := 0.06   ## share of move speed kept while planted (under the 30 px/s walk threshold, so the ready stance shows)
 var _dash_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _lunge_left: float = 0.0
@@ -229,7 +230,16 @@ func _physics_process(delta: float) -> void:
 		_lunge_left -= delta
 		velocity = _lunge_vel
 	else:
-		if input != Vector2.ZERO:
+		# Planted swings: he all but stops while swinging; once the blow has landed and attack is let go, moving cuts the
+		# follow-through at once (holding attack keeps him attacking in place, as in an action RPG).
+		var swinging := weapons != null and weapons.anim > 0.0 and not weapons.anim_special and not weapons.anim_dash
+		if swinging and input != Vector2.ZERO and weapons.swing_landed() and not Input.is_action_pressed("attack"):
+			weapons.anim = 0.0
+			swinging = false
+		var holding := controls_enabled and weapons != null and weapons._cd > 0.0 and Input.is_action_pressed("attack")   # between held swings he stands his ground
+		if swinging or holding:
+			velocity = velocity.move_toward(input * move_speed() * PLANT_SPEED, stats.friction * 2.0 * delta)
+		elif input != Vector2.ZERO:
 			velocity = velocity.move_toward(input * move_speed(), stats.acceleration * delta)
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
@@ -790,7 +800,7 @@ func _draw_ready(id: String, mod: Color) -> bool:
 	if dual and hold.size() >= 4:
 		draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[3] as float), rig_point(hold[2] as Array, sz)))
 		draw_texture_rect(tex, Rect2(-grip * k, tex.get_size() * k), false, mod * Color(0.55, 0.55, 0.6))
-	_draw_tex(body, 1.0, mod, Vector2.ZERO, Vector2(1.0, breath), 0.0, SHEET_H)
+	_draw_tex(body, mod.a, mod, Vector2.ZERO, Vector2(1.0, breath), 0.0, SHEET_H)
 	var hand := rig_point(hold[0] as Array, sz)
 	draw_set_transform_matrix(base * Transform2D(deg_to_rad(hold[1] as float), hand))
 	if id == "bow":
@@ -1090,6 +1100,9 @@ func _draw_sprites() -> void:
 		return
 	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
 	if attacking and not weapons.charging and (MELEE_RIG.has(id) or id == "spear") and _draw_painted(id, mod):
+		var tail := (1.0 - weapons.anim - 0.85) / 0.15   # the clip's last 15%: the ready stance fades in, so the swing ends with no pop
+		if tail > 0.0 and not weapons.anim_dash and not weapons.anim_special:
+			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
 		return
 	if id == "spear" and (weapons.charging or attacking) and _draw_spear_rig(mod):
 		return
