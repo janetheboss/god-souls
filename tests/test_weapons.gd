@@ -364,7 +364,7 @@ func _init() -> void:
 	foe3._burn_t = 0.0   # still alight from the Chimera check above
 	p.health.reset()
 	foe3.queue_free()
-	# painted attacks: the strike frame shows when the hit lands; weapons without a full painted combo keep the rig
+	# painted attacks: every melee combo is painted, its strike frame shown when the hit lands
 	for id in ["sword", "daggers", "claws", "spear", "hammer"]:
 		p.weapons.equip(id)
 		var pw := p.weapons
@@ -375,10 +375,7 @@ func _init() -> void:
 		var ct := clampf(float(pw.def.get("windup", 0.0)) / pw.anim_dur, 0.12, 0.6)
 		pw.anim = 1.0 - ct - 0.001
 		var pf := p.painted_frame(id)
-		if id in ["sword", "daggers", "claws"]:
-			check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == (Player.MELEE_RIG[id] as Dictionary).combo[1], "%s: painted combo, its strike frame on the hit" % id)
-		else:
-			check(pf.is_empty(), "%s: no full painted combo, the rig draws it" % id)
+		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
 	p.weapons.anim = 0.0
 	p.weapons.equip(w0)
 	p.mods = pm

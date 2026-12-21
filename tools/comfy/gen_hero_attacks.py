@@ -33,7 +33,7 @@ WEAPONS = {
     "hammer": ("slam_23", "hammer/held.png", (104, 54), False, {
         "slam": "lifts his huge war hammer over his head and slams it down onto the ground",
         "swing": "swings his huge war hammer around in a wide horizontal arc",
-        "quake": "jumps up and smashes his war hammer into the ground",
+        "quake": "swings his war hammer around over his head once and smashes it down into the ground, staying on his feet",
         "special": "leaps into the air and crashes down with his war hammer",
         "dash": "charges forward and swings his war hammer up from below"}),
     "bow": ("draw_00", "bow/held.png", (34, 60), False, {

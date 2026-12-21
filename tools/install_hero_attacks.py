@@ -94,8 +94,10 @@ def motion(fr, a0):
 
 # Takes that pass the numbers but fail by eye (move__sN folder names, per weapon)
 REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
-                    "thrust1__s11"},       # snaps between two poses mid-clip
-          "hammer": {"quake__s11"},        # the jump: he leaves the frame, the maul alone stays
+                    "thrust1__s11",        # snaps between two poses mid-clip
+                    "thrust2__s6"},        # the spearhead melts into a white smear
+          "hammer": {"quake__s11",         # the jump: he leaves the frame, the maul alone stays
+                     "slam__s8"},          # the hammer head breaks into grey debris on impact
           "daggers": {"stab1__s7"},        # he turns his back and the blades vanish
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
