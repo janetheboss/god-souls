@@ -134,10 +134,18 @@ REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes 
                "quake__s1",        # swings it up, no smash (s0 smashes)
                "special__s1",      # the head becomes a giant drum
                "dash__s0"},        # a stiff push; s1 swings up from the floor
+    "sword": {"cut1__s1",          # the blade grows into a giant red slab
+              "cut2__s0",          # turns his back to the camera
+              "special__s0",       # barely moves
+              "special__s1", "special__s2", "special__s3",   # weak turns; s4 spins with the cape flaring
+              "cut2__s1"},         # the blade turns red and long
     "bow": {"special__s0"},        # tips the bow flat, the string vanishes
     "spear": {"thrust1__s1",       # stabs upward at an angle; s0 stays level
               "thrust2__s4",       # zooms in (s3 too; it fails the size check)
-              "sweep__s4"},        # zooms in on a crouch
+              "sweep__s4",         # zooms in on a crouch
+              "thrust2__s5", "sweep__s5",   # stands still (no-zoom negative froze him)
+              "thrust2__s6",       # zooms in
+              "sweep__s6"},        # lifts the spear, no sweep
     "daggers": {"stab1__s0",       # turns to face the camera, arms spread
                 "stab2__s0",       # twists away, blurred
                 "stab2__s1",       # spins into a blur, then holds a long sword

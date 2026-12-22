@@ -54,6 +54,10 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   cylinder; he holds his aim between shots. Claws play as a berserker: every slash steps him forward, hits build Frenzy
   (faster slashes, +0.4 HP per hit, lost after 1.6 s without a hit), three-line gash slashes, special pounces on the
   nearest foe and shreds it (6 slashes, the last a heavy cross).
+  Every weapon's painted attacks re-rendered with the new altar weapon in hand (gen_hero_gear.py ->
+  gen_hero_attacks_real.py -> install_hero_attacks.py, takes picked by eye, rejects listed in REJECT_REAL): hammer
+  slams that land, a levelled spear guard with level thrusts, an upright bow draw, a one-handed revolver shot,
+  short daggers, three-bladed claws, and the sword with its new blade.
 - Realistic enemies: all 32 spawned enemies repainted (tools/comfy/gen_enemies_real.py, art/enemies/real/); bosses
   load art/bosses_real/ when present.
 - Next: 8-direction facing (the hero is side view only);

@@ -36,6 +36,8 @@ MOVES["hammer"].update({
     "quake": "swings the war hammer up over his head in a full circle and smashes it down hard into the ground in front of him",
     "special": "jumps up with the war hammer raised over his head in both hands and comes down smashing it into the ground",
     "dash": "charges forward and swings the war hammer upward from the ground in a rising blow"})
+MOVES["sword"].update({
+    "special": "swings the sword in one wide full horizontal circle around his body at waist height, the blade sweeping all the way around him, he stays facing the side"})
 MOVES["spear"].update({
     "thrust1": "pulls the spear back at waist height with both hands, then thrusts it straight forward at full reach, the spear stays level",
     "thrust2": "takes a big lunging step forward, front knee bent, and stabs the spear hard straight ahead, the spear stays level and pointing forward the whole time",
@@ -64,7 +66,7 @@ MOVES["claws"].update({
 
 # per weapon, added to the shared negative: what the model turned that weapon into in the first takes
 NEG = {"claws": "sword, single long blade, dagger, knife, spear", "daggers": "sword, long blade, spear, staff, pole, stick, two-handed weapon",
-       "gun": "rifle, long gun, smoke cloud, green light", "hammer": "axe, sword", "spear": "sword, flag, vertical spear, spear held upright, standing still, zoom in, close-up, camera moving closer", "bow": "crossbow, sword"}
+       "gun": "rifle, long gun, smoke cloud, green light", "hammer": "axe, sword", "spear": "sword, flag, vertical spear, spear held upright, standing still, zoom in, close-up, camera moving closer", "bow": "crossbow, sword", "sword": "red blade, giant sword, glowing sword, turning his back"}
 
 
 def prepare(w):
