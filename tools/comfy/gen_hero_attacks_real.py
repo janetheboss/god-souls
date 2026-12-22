@@ -38,8 +38,8 @@ MOVES["hammer"].update({
     "dash": "charges forward and swings the war hammer upward from the ground in a rising blow"})
 MOVES["spear"].update({
     "thrust1": "pulls the spear back at waist height with both hands, then thrusts it straight forward at full reach, the spear stays level",
-    "thrust2": "steps in and drives the spear straight forward in a second hard level thrust at chest height",
-    "sweep": "swings the spear in a wide low horizontal sweep from behind him to in front of him",
+    "thrust2": "takes a big lunging step forward, front knee bent, and stabs the spear hard straight ahead, the spear stays level and pointing forward the whole time",
+    "sweep": "twists his whole body and slashes the spear point in a fast wide horizontal arc at hip height, the spear swinging around in front of him",
     "special": "draws the spear far back over his shoulder like a javelin, then lunges his whole body forward in one huge level thrust",
     "dash": "runs forward with the spear leveled and drives it straight through"})
 MOVES["bow"].update({
@@ -64,7 +64,7 @@ MOVES["claws"].update({
 
 # per weapon, added to the shared negative: what the model turned that weapon into in the first takes
 NEG = {"claws": "sword, single long blade, dagger, knife, spear", "daggers": "sword, long blade, spear, staff, pole, stick, two-handed weapon",
-       "gun": "rifle, long gun, smoke cloud, green light", "hammer": "axe, sword", "spear": "sword, flag", "bow": "crossbow, sword"}
+       "gun": "rifle, long gun, smoke cloud, green light", "hammer": "axe, sword", "spear": "sword, flag, vertical spear, spear held upright, standing still, zoom in, close-up, camera moving closer", "bow": "crossbow, sword"}
 
 
 def prepare(w):
@@ -80,8 +80,8 @@ def prepare(w):
     r = FIG_SHEET / FIG
     stance = fig.resize((round(fig.width * r), round(fig.height * r)), Image.LANCZOS)
     os.makedirs(os.path.join(ROOT, "art", "hero", "sheet_real"), exist_ok=True)
-    ready = Image.new("RGBA", (360, 300))
-    ready.alpha_composite(stance, (180 - round((362 - bb[0]) * r), 300 - 8 - stance.height))   # torso at the centre, like the moves
+    ready = Image.new("RGBA", (600, 300))   # wide: a levelled spear reaches far ahead (drawn bottom-centred, so only room is added)
+    ready.alpha_composite(stance, (300 - round((362 - bb[0]) * r), 300 - 8 - stance.height))   # torso at the centre, like the moves
     ready.save(os.path.join(ROOT, "art", "hero", "sheet_real", f"ready_{w}.png"))
     W, H = round(fig.width * 1.75), round(fig.height * 1.5)
     ox, oy = round(fig.width * 0.18), round(fig.height * 0.4)

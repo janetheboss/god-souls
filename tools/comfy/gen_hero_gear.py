@@ -15,7 +15,7 @@ NEAR, FAR = (352, 366), (440, 362)   # his hands in base.png
 # weapon: [(pick grip, pick tip, length in hero heights, hand, angle of grip->tip in degrees, 0 = facing, 90 = down), ...]
 GEAR = {   # measured on the second altar set (tools/comfy/gen_altar.py, altar2)
     "sword": [((60, 70), (505, 470), 0.5, NEAR, 62)],
-    "spear": [((160, 345), (470, 5), 0.85, NEAR, -70)],           # upright, butt on the ground side
+    "spear": [((160, 345), (470, 5), 0.85, NEAR, -12)],           # levelled forward in a guard, the point a little up
     "hammer": [((70, 450), (400, 110), 0.55, NEAR, 70)],           # head down by his feet
     "bow": [((410, 300), (810, -65), 0.6, FAR, -85)],              # grip on the limb, aimed along the tip-to-tip chord: upright in front
     "gun": [((65, 150), (505, 135), 0.3, NEAR, 50)],               # the revolver, lowered in his hand
@@ -48,7 +48,9 @@ def place(canvas, tex, grip, tip, length, hand, ang):
 
 
 def compose(w):
-    cv = Image.open(BASE).convert("RGBA")
+    base = Image.open(BASE).convert("RGBA")
+    cv = Image.new("RGBA", (base.width + 400, base.height), base.getpixel((base.width - 4, 4)))   # room ahead for a levelled spear; same coordinates
+    cv.paste(base, (0, 0))
     tex = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{SRC.get(w, w)}.png")).convert("RGBA")
     for spec in GEAR[w]:
         grip, tip, length, hand, ang = spec[:5]

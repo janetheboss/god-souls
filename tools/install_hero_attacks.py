@@ -26,6 +26,10 @@ def key_out(rgb):
     lab, _ = ndi.label(near)
     edge = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
     back = np.isin(lab, edge[edge > 0])
+    hole, n = ndi.label(near & ~back & (dist < 14))   # background shut in by the figure: inside a drawn bow, between arm and body
+    if n:
+        sizes = ndi.sum(np.ones_like(hole), hole, range(1, n + 1))
+        back |= np.isin(hole, [i + 1 for i, s in enumerate(sizes) if s >= 300])
     fg = ~back
     lab, n = ndi.label(fg)
     if n:   # specks of noise in the background go
@@ -114,7 +118,8 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
 REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes (the first pass's list is in git history)
     "gun": {"shot__s0",            # a green spark, the pistol grows long
-            "special__s0"},        # a white smoke cloud fills the frame
+            "special__s0",         # a white smoke cloud fills the frame
+            "special__s2"},        # ends in a white blast, the gun turns white
     "claws": {"rake1__s0",         # turns to face the camera, arms spread
               "rake2__s0",         # raises a bare fist, no blades
               "special__s0",       # a white smear
@@ -129,13 +134,17 @@ REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes 
                "quake__s1",        # swings it up, no smash (s0 smashes)
                "special__s1",      # the head becomes a giant drum
                "dash__s0"},        # a stiff push; s1 swings up from the floor
+    "bow": {"special__s0"},        # tips the bow flat, the string vanishes
+    "spear": {"thrust1__s1",       # stabs upward at an angle; s0 stays level
+              "thrust2__s4",       # zooms in (s3 too; it fails the size check)
+              "sweep__s4"},        # zooms in on a crouch
     "daggers": {"stab1__s0",       # turns to face the camera, arms spread
                 "stab2__s0",       # twists away, blurred
                 "stab2__s1",       # spins into a blur, then holds a long sword
                 "stab2__s3"},      # the blade grows to a short sword
 }
 HIT_AT = {"hammer/slam": 13}   # the hammer is overhead at the farthest pose; it lands on the floor here
-TRIM_AT_HIT = {"gun/shot"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
+TRIM_AT_HIT = {"gun/shot", "gun/special"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
          "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3"), "bow": ("shoot",), "gun": ("shot",)}   # player.gd MELEE_RIG / PAINT_COMBO
 MIN_MOTION = 0.3
