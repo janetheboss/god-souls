@@ -25,9 +25,17 @@ SEQ = {
     "gate_warden": {"cast_wind": ["cast__s1:6-14*4"], "cast": ["cast__s1:15-20*3"],
                     "slam_wind": ["cast__s0:14-28*4"], "slam_hit": ["hurt__s0:24-31*3"],   # his mightiest chop is in the clip meant for "hurt"
                     "bash_wind": ["slam__s1:17-30*3"], "bash": ["bash__s1:18-26*2"], "hurt": ["hurt__s0:22-22*1"]},
+    "forge_titan": {"walk": ["walk__s1:1-27*8"], "cast_wind": ["cast__s0:14-26*4"], "cast": ["cast__s0:24-17*3"],   # raised, then the same way down
+                    "bash_wind": ["hurt__s0:14-21*3"], "bash": ["hurt__s0:24-27*2"], "hurt": ["cast__s0:20-20*1"]},
+    "heart_tree": {"walk": ["walk__s1:0-4*4", "walk__s1:4-0*4"], "cast_wind": ["cast__s0:6-24*4"], "cast": ["cast__s0:27-18*3"],
+                   "bash_wind": ["hurt__s0:8-14*3"], "bash": ["bash__s0:15-15*1", "bash__s0:18-18*1"], "hurt": ["hurt__s0:12-12*1"]},
+    "storm_archon": {"walk": ["walk__s1:2-14*4", "walk__s1:14-2*4"], "cast_wind": ["cast__s0:6-17*4"], "cast": ["cast__s0:19-27*3"],   # he hovers
+                     "bash_wind": ["walk__s1:4-12*3"], "bash": ["cast__s0:24-28*2"], "hurt": ["walk__s1:20-20*1"]},   # bash smears his sword
+    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["cast__s0:4-24*4"], "cast": ["cast__s0:26-31*3"],   # later his tabard turns white
+                 "bash_wind": ["bash__s0:3-10*3"], "bash": ["bash__s0:12-12*1", "bash__s0:21-21*1"], "hurt": ["hurt__s0:19-19*1"]},
 }
 ALLY_KEY = {"bat": 1, "crow": 1, "dread_knight": 1, "soldier": 1, "succubus": 1, "void_lord": 1, "wraith": 1, "guardian": 3}           # summon: take picked by eye
-SCREEN_H = {"gate_warden": 270, "forge_titan": 285, "heart_tree": 290, "storm_archon": 275, "god_king": 275}
+SCREEN_H = {"gate_warden": 270, "forge_titan": 285, "heart_tree": 232, "storm_archon": 275, "god_king": 275}
 GLOW = {"gate_warden": (1.0, 0.42, 0.10), "forge_titan": (1.0, 0.50, 0.12), "heart_tree": (0.95, 0.12, 0.16), "storm_archon": (0.45, 0.70, 1.0), "god_king": (0.75, 0.25, 1.0)}
 N_WALK, N_ATTACK = 8, 8
 

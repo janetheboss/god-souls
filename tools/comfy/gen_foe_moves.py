@@ -35,7 +35,7 @@ RANGED = {"cinder_archer": "draws the bowstring fully back, then looses the arro
 def moves(fid):
     if fid in BOSS:
         m = {"idle": "stands in place breathing heavily, cloth and chains swaying, feet planted, staying in place",
-             "walk": "walks forward with heavy slow steps in a full walking cycle, the left leg steps forward then the right leg steps past it, legs crossing, arms swinging",
+             "walk": "strides forward to the right with huge stomping steps, lifting each knee high, the left leg swings forward and plants, then the right leg swings past it, shoulders and arms swaying with every step",
              "cast": f"raises {ARM[fid]} high overhead with a roar, then thrusts forward to the right unleashing a spell, arm fully extended",
              "bash": "crouches, then charges forward to the right in a violent ramming lunge, shoulder first, the whole body leaning far forward",
              "hurt": "is struck hard, recoils backward staggering, head thrown back, almost falling"}
