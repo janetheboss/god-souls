@@ -37,10 +37,10 @@ WEAPONS = {
         "special": "leaps into the air and crashes down with his war hammer",
         "dash": "charges forward and swings his war hammer up from below"}),
     "bow": ("draw_00", "bow/held.png", (34, 60), False, {
-        "shoot": "draws the bowstring back to his cheek and releases an arrow, the bow recoils",
+        "shoot": "holds his drawn bow steady and releases the arrow forward, his drawing hand snaps back past his ear, then he nocks and draws again, feet planted, same armour and cape",
         "special": "draws the bow fully and fires a powerful shot, stepping back from the force"}),
     "gun": ("shot_23", "gun/held.png", (74, 14), False, {
-        "shot": "fires the gun forward, the gun kicks up from the recoil",
+        "shot": "fires the rifle forward, it kicks back hard into his shoulder and the barrel jumps up, his shoulders jolt back, then he levels it again, feet planted, same armour and cape",
         "special": "fires a powerful blast and is pushed backward by the recoil"}),
     "daggers": ("stab1_23", "daggers/held.png", (18, 17), True, {
         "stab1": "quickly stabs forward with the dagger in his front hand",

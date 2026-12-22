@@ -98,10 +98,16 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
                     "thrust2__s6"},        # the spearhead melts into a white smear
           "hammer": {"quake__s11",         # the jump: he leaves the frame, the maul alone stays
                      "slam__s8"},          # the hammer head breaks into grey debris on impact
+          "bow": {"shoot__s17",            # he turns into a smaller, different archer mid-clip
+                  "shoot__s16",            # only lowers the bow: no draw, no release
+                  "shoot__s14",            # his armour lightens and the cape turns into a flying ribbon
+                  "shoot__s18"},           # jumps into a smaller, different figure mid-clip
+          "gun": {"shot__s13",             # stands still, then becomes another figure
+                  "shot__s19"},            # a different coat and figure, smoke blobs drifting off him
           "daggers": {"stab1__s7"},        # he turns his back and the blades vanish
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
-         "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3")}   # player.gd MELEE_RIG / PAINT_COMBO
+         "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3"), "bow": ("shoot",), "gun": ("shot",)}   # player.gd MELEE_RIG / PAINT_COMBO
 MIN_MOTION = 0.3
 DRIFT = 30.0   # sheet px he may move off his spot in a clip   # below this he is just standing there (a take that "passes" by not attacking)
 

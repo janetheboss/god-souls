@@ -673,6 +673,21 @@ func painted_frame(id: String) -> Array:
 	var f := pp / ct * hit if pp < ct else hit + (pp - ct) / (1.0 - ct) * (n - 1 - hit)
 	return [rec, clampi(int(f), 0, n - 1), move]
 
+## The painted gun's shot: a short muzzle flash at the barrel's front-most point in the clip's current frame.
+func _draw_painted_flash() -> void:
+	var since := (1.0 - weapons.anim) * weapons.anim_dur
+	if since >= 0.07:
+		return
+	var pf := painted_frame("gun")
+	var tip: Array = ((pf[0] as Dictionary).tip as Array)[pf[1]] if not pf.is_empty() else []
+	if tip.size() < 2:
+		return
+	var k := HERO_H / SHEET_H
+	var m := Vector2(_look_x * (tip[0] as float) * k, 17.0 + (tip[1] as float) * k)
+	var a := 1.0 - since / 0.07
+	draw_circle(m + Vector2(_look_x * 6.0, 0.0), 9.0 * a + 3.0, Color(0.95, 0.32, 0.05, 0.7 * a))
+	draw_circle(m + Vector2(_look_x * 4.0, 0.0), 4.0 * a + 2.0, Color(1.0, 0.93, 0.7, a))
+
 func _draw_painted(id: String, mod: Color) -> bool:
 	var pf := painted_frame(id)
 	if pf.is_empty():
@@ -1094,15 +1109,17 @@ func _draw_sprites() -> void:
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
-	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
-		return
-	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
-		return
 	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
-	if attacking and not weapons.charging and (MELEE_RIG.has(id) or id == "spear") and _draw_painted(id, mod):
+	if attacking and not weapons.charging and (MELEE_RIG.has(id) or PAINT_COMBO.has(id)) and _draw_painted(id, mod):
+		if id == "gun":
+			_draw_painted_flash()
 		var tail := (1.0 - weapons.anim - 0.85) / 0.15   # the clip's last 15%: the ready stance fades in, so the swing ends with no pop
 		if tail > 0.0 and not weapons.anim_dash and not weapons.anim_special:
 			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
+		return
+	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
+		return
+	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
 		return
 	if id == "spear" and (weapons.charging or attacking) and _draw_spear_rig(mod):
 		return
