@@ -1,0 +1,86 @@
+"""Key paintings of every enemy, summon and boss (SDXL, tools/comfy/sdxl.py): one new picture each, facing right, cut out.
+Their movement frames are animated from the picked key (tools/comfy/gen_foe_moves.py), so a creature never changes design.
+Candidates: tools/_gen/foes/<id>__<take>.png.   Run: python tools/comfy/gen_foes.py [id ...]   (TAKES=2, FROM=0)
+"""
+import os, sys, zlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sdxl
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, "tools", "_gen", "foes")
+VIEW = "(full body, feet visible:1.2), (side view, body turned in profile facing right:1.35), menacing combat stance"
+NEG = "(front view, facing the viewer:1.2), facing left, back view, cropped, close-up, portrait, multiple characters, two people, base, pedestal, scenery, floor"
+ENEMY = {
+    "ash_thrall": "an undead swordsman, rotting skull face under a rusted chainmail cowl, ragged dark crimson robe, holding a curved rusty scimitar",
+    "cinder_archer": "a hooded fire cultist archer in charred dark red leather and rags, drawing a black bow with a burning arrow",
+    "gate_hound": "a gaunt demonic hellhound, black burnt hide with glowing ember cracks, exposed ribs, spiked iron collar, snarling jaws, four legs",
+    "chain_warden": "a massive brute jailer in black spiked plate armour, heavy chains wrapped round huge fists, horned iron helm with faint red eyes",
+    "soul_wraith": "a floating hooded spectral wraith of tattered dark violet shrouds, bony clawed hands, skull face with pale violet glow, no legs",
+    "cursed_sentinel": "a hulking hollow suit of tarnished bronze plate armour, tall pointed helm, tower shield and heavy mace, faint green light inside",
+    "spawnling": "a small hunched demon imp with raw dark red skin, bone spines on its back, oversized claws, needle teeth, crouching",
+    "soul_leaper": "a crouching four legged chitinous demon beast, dark purple black carapace, long scythe like forelegs, faint violet veins, ready to leap",
+    "infernal_slime": "(a legless shapeless slime blob:1.5) of oozing magma and black crust, a low wide puddle shaped mound with one huge toothed maw and small burning eyes, dripping lava, no limbs, no body",
+    "voidbeast": "a huge hunched black furred demon beast with long arms, bone mask face, curled horns, dark violet smoke rising from its back",
+    "forge_cultist": "a forge cultist in black and dark red robes with iron shoulder plates, iron half mask, holding a long hooked glaive",
+    "ash_archer": "a skeletal archer in a ragged dark crimson hood and burnt leather armour drawing a horn bow",
+    "lava_hound": "a stocky demonic hound of cracked black volcanic rock with molten orange seams, burning mane, heavy jaws, four legs",
+    "forge_sentinel": "a tall skeletal knight in scorched bone grey plate armour with a tattered dark red cape holding a huge notched greatsword",
+    "soulforge_mage": "a gaunt forge sorcerer in dark red and black robes with an iron crown, holding a burning violet soul flame in one raised hand",
+    "thorn_crawler": "a giant armoured beetle insect with a thorny black and dark red carapace, huge mandibles, six spiked legs, side view",
+    "spore_shaman": "a hunched swamp shaman overgrown with fungus, mushroom cap hood, moss rags, bone talismans, holding a crooked staff with a green glow",
+    "root_stalker": "a humanoid creature of twisted dead roots and bark, antler like branches, hollow glowing green eyes, long clawed wooden arms",
+    "bramble_brute": "a colossal hunched tree troll monster, (body made of black twisted thorn branches and bark:1.4), dark moss mane, glowing red sap in the cracks, enormous root fists, no skin",
+    "astral_sentinel": "a fallen holy knight in weathered white and tarnished gold plate armour, closed visor helm with a broken halo, holding a longsword",
+    "storm_wisp": "(a ghost made of dark storm cloud:1.4), a screaming pale skull face inside swirling black thunder clouds, pale blue lightning bolts, body fading into a trailing wisp of smoke below, no legs, no clothes",
+    "gilded_lancer": "a skeletal lancer in tarnished gold and dark blue armour, holding a long ornate lance pointed forward",
+    "seraph_knight": "a fallen winged seraph knight in battered silver plate armour with ragged grey feathered wings, holding a heavy halberd",
+    "void_acolyte": "a hooded void acolyte in black and deep violet robes, faceless dark hood, holding a swirling dark violet energy sphere",
+    "throne_guard": "a royal guard in black and dark crimson plate armour with gold trim, closed helm, tall spear and kite shield",
+    "shade_stalker": "a slender shadow assassin of black smoke and rags with one burning red eye, holding a long crimson scythe",
+    "fallen_champion": "a fallen champion in dark gold trimmed plate armour, horned skull helm, black cape, holding a burning greatsword",
+}
+ALLY = {
+    "bat": "a large dark violet vampire bat in flight, leathery wings spread, side view",
+    "crow": "a black raven in flight with a faint pale blue ghostly glow, wings spread, side view",
+    "dread_knight": "an undead death knight in black and dark red plate armour raising a longsword",
+    "executioner": "a black armoured executioner in smooth dark steel plate with green glowing seams, holding a tall straight sword",
+    "fox": "a spectral dark fox with faint green glowing eyes and smoky tail, prowling, four legs, side view",
+    "guardian": "(a faceless stone and iron statue golem:1.4), body built of cracked black boulders bolted together with iron bands, green glowing runes carved in the chest, huge block fists, no skin, no flesh",
+    "hound": "a lean scarred grey war hound with a spiked iron collar, running, four legs, side view",
+    "imp": "a small dark red winged demon imp with curved horns, hovering, claws out",
+    "soldier": "an undead skeleton soldier in rusted armour with a green ghost flame in its skull, holding a sword",
+    "succubus": "a horned demon sorceress in full black and crimson armoured robes with dark wings, casting violet magic",
+    "void_lord": "a towering hooded void lord in long black robes, faceless hood with violet glow, clawed hands",
+    "wraith": "a floating hooded skeletal wraith in torn dark teal shrouds, skeletal hands reaching, pale violet eyes, no legs",
+}
+BOSS = {
+    "gate_warden": "a hulking giant jailer knight in thick battered black iron plate armour, (head is a huge square iron padlock helm with a glowing orange keyhole:1.3), "
+                   "(gripping a long heavy two handed iron poleaxe:1.3), heavy chains and big keys hanging from his belt, dark red tabard",
+    "forge_titan": "a colossal infernal forge titan boss of black iron and cracked obsidian, a roaring furnace in its chest, smoking chimney stacks "
+                   "on its shoulders, horned iron skull head, holding an enormous glowing forge hammer",
+    "heart_tree": "a towering corrupted treant boss of black rotten bark and thorns, crown of dead antler branches, a hollow chest with a burning "
+                  "crimson heart inside, long clawed wooden arms, root legs, sickly green eyes",
+    "storm_archon": "a towering fallen archangel boss in ornate tarnished gold and dark steel armour, faceless crowned helm, huge ragged grey feathered "
+                    "wings, broken halo, holding a long crackling lightning spear",
+    "god_king": "a towering undead god king boss in black and gold armour with a long tattered crimson and violet royal cape, crown of tall black thorns, "
+                "rotting golden skull mask, holding a long black sceptre staff with a violet burning orb",
+}
+ALL = {**ENEMY, **ALLY, **BOSS}
+
+
+def main(only):
+    takes, frm = int(os.environ.get("TAKES", "2")), int(os.environ.get("FROM", "0"))
+    todo = [(k, t) for k in ALL for t in range(frm, takes) if not only or k in only]
+    for i, (k, t) in enumerate(todo):
+        out = os.path.join(OUT, f"{k}__{t}.png")
+        if os.path.exists(out):
+            continue
+        wide = any(w in ALL[k] for w in ("hound", "four legs", "beetle", "in flight", "wings", "lance ", "bow"))
+        sdxl.t2i(out, f"{ALL[k]}, {VIEW}", seed=zlib.crc32(k.encode()) % 100000 + t * 977, w=1024 if wide else 896, h=1024 if wide else 1152, cut=True, neg=NEG)
+        print(f"{i + 1}/{len(todo)} {k} {t}", flush=True)
+    print("done", flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

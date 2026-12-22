@@ -25,3 +25,5 @@ Pixel pass: `scripts/core/pixel_fx.gd` is a GPU post-process shader over the who
 Combat effects: `tools/gen_fx.py` -> `art/fx/` (48 white tintable sprites: slash crescents, shockwave rings, beam, shards, orbs, AoE warning rune + blast); drawn by fx.gd / projectile.gd / aoe_zone.gd with vector fallbacks.
 
 All character art (enemies, bosses, NPCs, dummy) and floor decals are baked at 4x (PE_K=4: gen_enemies/gen_bosses/gen_decals); runtime scale 0.25.
+
+Realistic repaint: AI-generated on this machine with ComfyUI. Stills: DreamShaper XL Turbo v2 SFW (openrail++, Lykon); motion: Wan 2.2 5B; cutouts: BiRefNet (MIT). Lives beside the older art (`art/world/`, `art/*/real/`, `art/enemies/anim/`, `art/bosses_real/`), which stays as the fallback.

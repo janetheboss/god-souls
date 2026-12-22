@@ -60,6 +60,9 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   short daggers, three-bladed claws, and the sword with its new blade.
 - Realistic enemies: all 32 spawned enemies repainted (tools/comfy/gen_enemies_real.py, art/enemies/real/); bosses
   load art/bosses_real/ when present.
+- World repaint (grim realistic dark fantasy, painted locally): lobby, title, five floors, walls, abysses, hazards, props,
+  litter, NPCs (tools/comfy/gen_world.py -> tools/install_world_real.py -> art/world, art/*/real), effects
+  (tools/paint_fx_real.py), light pools and raised masonry (room.gd, tex_layer.gd), blackened iron menus (paint_ui.py).
 - Next: 8-direction facing (the hero is side view only);
   specials and dash attacks;
   set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
