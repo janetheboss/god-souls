@@ -8,8 +8,10 @@ Run: python tools/install_hero_moves.py [move ...]   (PICK=run:s1 forces a take)
 import glob, os, sys
 import numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from install_hero_attacks import key_out, _stats
+from lift import gamma_of, lift
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "tools", "_gen", "hero_moves")
@@ -18,7 +20,7 @@ FIG = 262                     # standing figure height in px (the sheet's SHEET_
 N = {"run": 12, "walk": 12, "idle": 8, "dead": 6}
 CANVAS = {"run": (360, 300), "walk": (300, 300), "idle": (260, 300), "dead": (600, 330)}
 FEET_PAD = 8
-BY_EYE = {"run": "s1"}   # the loop score favours takes that barely move; this one strides clearly
+BY_EYE = {}   # "move": "sN": by eye, where the loop score picks a take that barely moves
 SPAN = {"walk": (30, 46)}   # walk loops on a whole cycle (two steps, ~40 clip frames), never one step
 WARM = 8                      # clip frames spent getting going from the standing base
 
@@ -39,11 +41,36 @@ def unshadow(rgb, al):
     return out
 
 
+def light(im):
+    """The hero's exposure (tools/lift.py): one gamma measured on his base, so no move is brighter than another."""
+    global _g
+    if _g is None:
+        _g = gamma_of(Image.open(os.path.join(ROOT, "tools", "_gen", "hero_base", "base_cut.png")), 0.36)
+    return lift(im, _g, px=1.6)
+
+
+_g = None
+
+
+def matte(f):
+    """(rgb, alpha) of a frame: its own alpha where BiRefNet cut it, else the grey keyed out (older clips)."""
+    im = Image.open(f)
+    if im.mode == "RGBA":
+        px = np.asarray(im)
+        al = np.clip((px[..., 3].astype(int) - 30) * 255 // 215, 0, 255).astype(np.uint8)
+        lab, n = ndi.label(al > 60)
+        if n > 1:   # loose specks
+            sz = ndi.sum(al > 60, lab, range(1, n + 1))
+            al = np.where(np.isin(lab, [i + 1 for i, v in enumerate(sz) if v < sz.max() * 0.01]), 0, al).astype(np.uint8)
+        return px[..., :3], al
+    rgb = np.asarray(im.convert("RGB"))
+    return rgb, unshadow(rgb, key_out(rgb))
+
+
 def frames(d):
     out = []
     for f in sorted(glob.glob(os.path.join(d, "f*.png"))):
-        rgb = np.asarray(Image.open(f).convert("RGB"))
-        out.append((rgb, unshadow(rgb, key_out(rgb))))
+        out.append(matte(f))
     return out
 
 
@@ -125,7 +152,7 @@ def install(move):
         return False
     os.makedirs(OUT, exist_ok=True)
     for k, im in enumerate(best[2]):
-        im.save(os.path.join(OUT, f"{move}_{k:02d}.png"))
+        light(im).save(os.path.join(OUT, f"{move}_{k:02d}.png"))
     assert len(best[2]) == N[move]
     print(f"{move} -> {best[1]} ({N[move]} frames)")
     return True

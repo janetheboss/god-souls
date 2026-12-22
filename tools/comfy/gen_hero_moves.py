@@ -13,11 +13,11 @@ OUT = os.path.join(ROOT, "tools", "_gen", "hero_moves")
 TAIL = ("side view, the camera tracks him so he stays in the centre of the frame, same character, same armour and crimson cape, "
         "realistic dark fantasy, plain flat grey background")
 MOVES = {
-    "run": "the armored knight runs forward fast in a full running cycle, legs striding, arms pumping, cape streaming behind",
-    "walk": ("the armored knight walks forward at a brisk pace in a full walking cycle, left leg steps forward then right leg steps "
+    "run": "the grim armored knight with a horned helm and torn crimson cape runs forward fast in a full running cycle, legs striding, arms pumping, cape streaming behind",
+    "walk": ("the grim armored knight with a horned helm and torn crimson cape walks forward at a brisk pace in a full walking cycle, left leg steps forward then right leg steps "
              "forward past it, legs crossing, arms swinging opposite the legs, cape swaying"),   # the first wording left one foot leading
-    "idle": "the armored knight stands still in place breathing slowly, his cape moving gently in the wind, feet planted",
-    "dead": "the armored knight is struck, staggers, falls to his knees and collapses face down onto the ground and lies still",
+    "idle": "the grim armored knight with a horned helm and torn crimson cape stands still in place breathing slowly, his cape moving gently in the wind, feet planted",
+    "dead": "the grim armored knight with a horned helm and torn crimson cape is struck, staggers, falls to his knees and collapses face down onto the ground and lies still",
 }
 # Ready stances: he draws each weapon (as on the altar, tools/comfy/gen_altar.py) and settles into his stance; the settled
 # frame is that weapon's stance and the start of all its attack clips.
@@ -31,7 +31,7 @@ GEAR = {
     "claws": "steel gauntlets with long curved claw blades on both hands",
 }
 for _w, _g in GEAR.items():
-    MOVES["ready_" + _w] = (f"the armored knight draws {_g} and raises it into a ready combat stance facing right, "
+    MOVES["ready_" + _w] = (f"the grim armored knight with a horned helm and torn crimson cape draws {_g} and raises it into a ready combat stance facing right, "
                             "then holds that stance still, feet planted")
 
 
@@ -44,7 +44,7 @@ def main(only):
             d = os.path.join(OUT, f"{m}__s{k}")
             if os.path.exists(os.path.join(d, "f032.png")):
                 continue
-            n = i2v.run(BASE, d, f"{act}, {TAIL}", seed=71 + k * 13, size=704, frames=33)
+            n = i2v.run(BASE, d, f"{act}, {TAIL}", seed=71 + k * 13, size=704, frames=33, cut=True)
             print(m, k, n, flush=True)
     print("done", flush=True)
 

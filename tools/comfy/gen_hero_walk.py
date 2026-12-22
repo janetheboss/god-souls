@@ -28,5 +28,5 @@ for tag, (prompt, neg) in TAKES.items():
         d = os.path.join(MOVES, f"{tag}__s{k}")
         if os.path.exists(os.path.join(d, "f048.png")):
             continue
-        print(tag, k, i2v.run(START, d, prompt, seed=303 + k * 29, size=704, frames=49, neg=neg), flush=True)
+        print(tag, k, i2v.run(START, d, prompt, seed=303 + k * 29, size=704, frames=49, neg=neg, cut=True), flush=True)
 print("done", flush=True)

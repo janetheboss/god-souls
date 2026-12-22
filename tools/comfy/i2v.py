@@ -106,10 +106,16 @@ def prep(path, size):
     return buf.getvalue()
 
 
-def run(start, out_dir, prompt, seed=1, size=512, frames=33, timeout=1800, neg=NEG):
+def run(start, out_dir, prompt, seed=1, size=512, frames=33, timeout=1800, neg=NEG, cut=False):
+    """cut: the frames come back with BiRefNet's alpha."""
     os.makedirs(out_dir, exist_ok=True)
     name = upload(prep(start, size), f"i2v_{uuid.uuid4().hex[:12]}.png")   # unique: parallel runs must not overwrite each other's start image
-    return collect(_json("/prompt", {"prompt": graph(name, prompt, seed, size, frames, neg)})["prompt_id"], out_dir, timeout)
+    g = graph(name, prompt, seed, size, frames, neg)
+    if cut:
+        import sdxl
+        g.update(sdxl.cut_nodes(["10", 0]))
+        g["11"]["inputs"]["images"] = ["c4", 0]
+    return collect(_json("/prompt", {"prompt": g})["prompt_id"], out_dir, timeout)
 
 
 def collect(pid, out_dir, timeout=1800):

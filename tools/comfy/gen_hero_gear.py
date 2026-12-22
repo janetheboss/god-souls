@@ -8,19 +8,19 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-BASE = os.path.join(ROOT, "tools", "_gen", "hero_base", "base.png")
+BASE = os.path.join(ROOT, "tools", "_gen", "hero_base", "base_cut.png")   # base.png cut out by BiRefNet (gen_hero_base.py pick=...)
 OUT = os.path.join(ROOT, "tools", "_gen", "hero_gear")
 FIG = 660.0                          # his height in base.png (y 30..690)
-NEAR, FAR = (352, 366), (440, 362)   # his hands in base.png
+NEAR, FAR = (368, 380), (441, 372)   # his hands in base.png
 # weapon: [(pick grip, pick tip, length in hero heights, hand, angle of grip->tip in degrees, 0 = facing, 90 = down), ...]
 GEAR = {   # measured on the second altar set (tools/comfy/gen_altar.py, altar2)
     "sword": [((60, 70), (505, 470), 0.5, NEAR, 62)],
     "spear": [((160, 345), (470, 5), 0.85, NEAR, -12)],           # levelled forward in a guard, the point a little up
-    "hammer": [((70, 450), (400, 110), 0.55, NEAR, 70)],           # head down by his feet
+    "hammer": [((95, 422), (392, 118), 0.5, NEAR, 34)],            # the block head low in front of him
     "bow": [((410, 300), (810, -65), 0.6, FAR, -85)],              # grip on the limb, aimed along the tip-to-tip chord: upright in front
     "gun": [((65, 150), (505, 135), 0.3, NEAR, 50)],               # the revolver, lowered in his hand
     "daggers": [((300, 120), (30, 440), 0.24, NEAR, 15), ((300, 120), (30, 440), 0.24, FAR, 100)],   # pick_dagger.png, one per fist, held forward
-    "claws": [((75, 270), (150, 10), 0.25, NEAR, 30), ((75, 270), (150, 10), 0.25, FAR, 85)],   # a gauntlet on each fist, blades jutting forward
+    "claws": [((71, 325), (142, 2), 0.25, FAR, 70), ((71, 325), (142, 2), 0.25, NEAR, 58)],   # a gauntlet along each forearm, blades past the fists
 }
 SRC = {"daggers": "dagger"}   # the altar shows the crossed pair; each hand holds the single dagger
 
@@ -48,8 +48,9 @@ def place(canvas, tex, grip, tip, length, hand, ang):
 
 
 def compose(w):
-    base = Image.open(BASE).convert("RGBA")
-    cv = Image.new("RGBA", (base.width + 400, base.height), base.getpixel((base.width - 4, 4)))   # room ahead for a levelled spear; same coordinates
+    base = Image.open(BASE).convert("RGBA").resize((704, 704), Image.LANCZOS)
+    base.putalpha(base.getchannel("A").point(lambda v: max(0, min(255, (v - 30) * 255 // 215))))
+    cv = Image.new("RGBA", (base.width + 400, base.height))   # room ahead for a levelled spear; same coordinates
     cv.paste(base, (0, 0))
     tex = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{SRC.get(w, w)}.png")).convert("RGBA")
     for spec in GEAR[w]:
@@ -68,7 +69,7 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     sheet = Image.new("RGB", (7 * 300, 300))
     for k, w in enumerate(GEAR):
-        im = compose(w)
+        im = Image.new("RGBA", (1104, 704), (128, 128, 128, 255)); im.alpha_composite(compose(w))
         im.convert("RGB").save(os.path.join(OUT, w + ".png"))
         t = im.convert("RGB"); t.thumbnail((300, 300)); sheet.paste(t, (k * 300, 0))
     sheet.save(os.path.join(ROOT, "tools", "_review", "hero_gear.png"))

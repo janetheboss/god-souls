@@ -119,7 +119,8 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 	if st != null:
 		_canvas.draw_texture_rect(st, Rect2(p, Vector2(s, s)), false)
 	if icon != null:
-		_canvas.draw_texture_rect(icon, Rect2(p + Vector2(5, 5), Vector2(s - 10, s - 10)), false)
+		var isz := icon.get_size() * (s - 10.0) / maxf(icon.get_width(), icon.get_height())
+		_canvas.draw_texture_rect(icon, Rect2(p + (Vector2(s, s) - isz) * 0.5, isz), false)
 	elif glyph != "":
 		_text(p + Vector2(s * 0.5, s * 0.5 + 9), glyph, 26, Color(0.85, 0.9, 1.0), true)
 	if cool > 0.0:

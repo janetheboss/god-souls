@@ -3,6 +3,7 @@ art/world/ (plates, walls, abyss, hazards, hub scenes), art/props/real/, art/dec
 PICK names the take chosen by eye where it is not take 0.   Run: python tools/install_world_real.py
 """
 import os, glob
+from lift import gamma_of, lift
 import numpy as np
 from PIL import Image, ImageEnhance
 from scipy import ndimage as ndi
@@ -97,7 +98,8 @@ def main():
             im = Image.fromarray(a)
         save(fit(im, w=DECAL_W.get(n, 150)), "decals", "real", n + ".png")   # drawn at a quarter of this (Room)
     for n in ("ferryman", "keeper", "dummy"):
-        save(fit(src("npc", n), h=520), "npcs", "real", n + ".png")
+        im = fit(src("npc", n), h=520)
+        save(im if n == "dummy" else lift(im, gamma_of(im, 0.36)), "npcs", "real", n + ".png")
     print("ok")
 
 

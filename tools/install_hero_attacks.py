@@ -71,11 +71,12 @@ def take(md):
         return []
     frames = []
     for f in files:
-        rgb = np.asarray(Image.open(f).convert("RGB"))
-        al = key_out(rgb)
-        if SUFFIX != "_paint":   # the realistic clips paint a floor shadow under him
-            from install_hero_moves import unshadow
-            al = unshadow(rgb, al)
+        if SUFFIX != "_paint":   # the realistic clips: BiRefNet's own cut, or keyed with the floor shadow removed
+            from install_hero_moves import matte
+            rgb, al = matte(f)
+        else:
+            rgb = np.asarray(Image.open(f).convert("RGB"))
+            al = key_out(rgb)
         frames.append((rgb, al))
     ref = _stats(*frames[0])
     out = []
@@ -116,42 +117,8 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
                   "shot__s19"},            # a different coat and figure, smoke blobs drifting off him
           "daggers": {"stab1__s7"},        # he turns his back and the blades vanish
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
-REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes (the first pass's list is in git history)
-    "gun": {"shot__s0",            # a green spark, the pistol grows long
-            "special__s0",         # a white smoke cloud fills the frame
-            "special__s2"},        # ends in a white blast, the gun turns white
-    "claws": {"rake1__s0",         # turns to face the camera, arms spread
-              "rake2__s0",         # raises a bare fist, no blades
-              "special__s0",       # a white smear
-              "rake3__s1",         # a hunched walk, s0 slashes into a crouch
-              "dash__s1"},         # a claw breaks off mid-lunge
-    "hammer": {"slam__s0",         # lifts it overhead and never brings it down
-               "slam__s2", "slam__s3",   # the same: lifted and held
-               "swing__s0",        # the hammer grows a second head, he spins to face the camera
-               "swing__s1",        # barely moves, then the head doubles
-               "swing__s3",        # drags it along the floor
-               "swing__s4",        # the hammer grows a second head
-               "quake__s1",        # swings it up, no smash (s0 smashes)
-               "special__s1",      # the head becomes a giant drum
-               "dash__s0"},        # a stiff push; s1 swings up from the floor
-    "sword": {"cut1__s1",          # the blade grows into a giant red slab
-              "cut2__s0",          # turns his back to the camera
-              "special__s0",       # barely moves
-              "special__s1", "special__s2", "special__s3",   # weak turns; s4 spins with the cape flaring
-              "cut2__s1"},         # the blade turns red and long
-    "bow": {"special__s0"},        # tips the bow flat, the string vanishes
-    "spear": {"thrust1__s1",       # stabs upward at an angle; s0 stays level
-              "thrust2__s4",       # zooms in (s3 too; it fails the size check)
-              "sweep__s4",         # zooms in on a crouch
-              "thrust2__s5", "sweep__s5",   # stands still (no-zoom negative froze him)
-              "thrust2__s6",       # zooms in
-              "sweep__s6"},        # lifts the spear, no sweep
-    "daggers": {"stab1__s0",       # turns to face the camera, arms spread
-                "stab2__s0",       # twists away, blurred
-                "stab2__s1",       # spins into a blur, then holds a long sword
-                "stab2__s3"},      # the blade grows to a short sword
-}
-HIT_AT = {"hammer/slam": 13}   # the hammer is overhead at the farthest pose; it lands on the floor here
+REJECT_REAL = {}   # by-eye rejects among the repainted hero's takes, "weapon": {"move__sN"} (earlier heroes' lists are in git history)
+HIT_AT = {}   # "weapon/move": strike frame by eye, where the farthest pose is not the blow
 TRIM_AT_HIT = {"gun/shot", "gun/special"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
          "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3"), "bow": ("shoot",), "gun": ("shot",)}   # player.gd MELEE_RIG / PAINT_COMBO
@@ -200,6 +167,9 @@ def install(weapon):
             bb = im.getbbox()
             im = im.crop(bb)
             im = im.resize((max(1, round(im.width / s)), max(1, round(im.height / s))), Image.LANCZOS)
+            if SUFFIX != "_paint":
+                from install_hero_moves import light
+                im = light(im)
             im.save(os.path.join(out, f"{move}_{rec['n']:02d}.png"))
             rows = np.nonzero(al.max(1) > 128)[0]   # where his feet are now (the bottom band of the figure)
             band = al[rows[-1] - max(4, int((rows[-1] - rows[0]) * 0.08)):rows[-1] + 1] > 128
