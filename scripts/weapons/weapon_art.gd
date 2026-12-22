@@ -49,7 +49,7 @@ static func rig(set_name: String, i: int) -> Texture2D:
 ## Idle (0-7) / walk (0-11) frames of the supplied hero sheet (art/hero/sheet), all facing right; the player mirrors them.
 ## The realistic hero (tools/install_hero_moves.py -> art/hero/sheet_real/) replaces the supplied sheet only once all of
 ## him is ready (movement, stances and attacks), so he never switches between pixel art and painted frames mid-fight.
-const REAL_HERO := false
+const REAL_HERO := true
 
 static func hero_sheet(set_name: String, i: int) -> Texture2D:
 	return _load("res://art/hero/%s/%s_%02d.png" % ["sheet_real" if REAL_HERO else "sheet", set_name, i])

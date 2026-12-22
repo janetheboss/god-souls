@@ -120,12 +120,15 @@ REJECT_REAL = {   # by-eye rejects among the realistic hero's takes (tools/comfy
     "spear": {"sweep__s0",         # flying debris
               "thrust1__s1",       # stabs at the sky
               "thrust2__s1",       # plants the spear upright
-              "special__s1"},      # does not lunge
+              "special__s1",       # does not lunge
+              "thrust2__s2"},      # barely moves
     "hammer": {"slam__s0",         # lifts it and never brings it down
                "swing__s0",        # turns around, red streaks
                "slam__s1",         # collapses onto his knees
                "swing__s1",        # flickering black blots
-               "quake__s1"},       # raises it, no smash (s0 smashes)
+               "quake__s1",        # raises it, no smash (s0 smashes)
+               "slam__s2",         # lifts it and holds it up
+               "swing__s2"},       # only raises it
     "bow": {"shoot__s1"},          # turns to face the camera
     "gun": {"special__s0",         # a blast that fills the frame
             "special__s1",         # jumps, pink smoke

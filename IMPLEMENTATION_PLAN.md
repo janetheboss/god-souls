@@ -42,6 +42,14 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   once the blow lands and attack is let go, moving cuts the follow-through at once; a tap in the cooldown is buffered
   (0.15 s); only finishers, specials and big crits freeze the game (a held chain no longer stutters); painted moves
   have 16 frames and fade into the ready stance; faster acceleration and stops (3200 / 3800).
-- Next: a wider hammer swing take (the current one barely moves); specials and dash attacks;
+- Realistic hero (WeaponArt.REAL_HERO): a painted dark knight replaces the pixel sheet everywhere: idle, run (also
+  used at walking pace: no walk take was a full cycle), dash, hurt, death fall (tools/install_hero_moves.py), a ready
+  stance per weapon holding its altar painting (tools/comfy/gen_hero_gear.py), and every weapon's full painted combo,
+  dash and special (tools/comfy/gen_hero_attacks_real.py, picked by eye from 2-4 takes each; REJECT_REAL lists why).
+  Spear and gun specials have no good take and play their combo finisher; charging (bow, spear) shows the stance.
+- Realistic enemies: all 32 spawned enemies repainted (tools/comfy/gen_enemies_real.py, art/enemies/real/); bosses
+  load art/bosses_real/ when present.
+- Next: a full-cycle realistic walk; painted charge poses; 8-direction facing (the hero is side view only);
+  specials and dash attacks;
   set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.
