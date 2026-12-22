@@ -39,8 +39,32 @@ def graph_t2i(prompt, seed, w, h, neg=NEG):
     return g
 
 
+def graph_i2i(image_name, prompt, seed, denoise, neg=NEG):
+    """Restyle one still: the image encoded, then resampled at `denoise` (keeps its shapes and pose, repaints the surface)."""
+    g = graph(image_name, prompt, seed, 0, 1)
+    del g["8"]
+    g["12"] = {"class_type": "VAEEncode", "inputs": {"pixels": ["7", 0], "vae": ["3", 0]}}
+    g["9"]["inputs"]["latent_image"] = ["12", 0]
+    g["9"]["inputs"]["denoise"] = denoise
+    g["6"]["inputs"]["text"] = neg
+    g["4"]["inputs"]["shift"] = 1.0   # unshifted: at shift 8 even denoise 0.35 is ~0.8 noise and replaces the subject
+    return g
+
+
+def i2i(in_png, out_png, prompt, seed=1, denoise=0.55, size=512, neg=NEG, timeout=900, blur=2.0):
+    """in_png flattened onto grey and fitted into size x size (see prep), restyled, saved as out_png (size x size)."""
+    from PIL import ImageFilter
+    im = Image.open(io.BytesIO(prep(in_png, size))).filter(ImageFilter.GaussianBlur(blur))   # soften the pixel grid
+    buf = io.BytesIO(); im.save(buf, "PNG")
+    name = upload(buf.getvalue(), f"i2i_{uuid.uuid4().hex[:12]}.png")
+    return _fetch(_json("/prompt", {"prompt": graph_i2i(name, prompt, seed, denoise, neg)})["prompt_id"], out_png, timeout)
+
+
 def t2i(out_png, prompt, seed=1, w=512, h=512, neg=NEG, timeout=900):
-    pid = _json("/prompt", {"prompt": graph_t2i(prompt, seed, w, h, neg)})["prompt_id"]
+    return _fetch(_json("/prompt", {"prompt": graph_t2i(prompt, seed, w, h, neg)})["prompt_id"], out_png, timeout)
+
+
+def _fetch(pid, out_png, timeout):
     t0 = time.time()
     while time.time() - t0 < timeout:
         hh = _json(f"/history/{pid}")

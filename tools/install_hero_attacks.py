@@ -11,7 +11,8 @@ from PIL import Image
 from scipy import ndimage as ndi
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "tools", "_gen", "hero_i2v")
+SRC = os.path.join(ROOT, "tools", "_gen", os.environ.get("HERO_I2V", "hero_i2v"))   # hero_i2v_real: the realistic hero
+SUFFIX = os.environ.get("PAINT_SUFFIX", "_paint")   # art/hero/<w><SUFFIX>/
 SKIP = {"sword_slash", "_fast"}   # the first test clip (copied in as sword/dash), rejected fast takes
 
 
@@ -52,7 +53,8 @@ def _ok(rgb, al, ref):
     ys, xs = np.nonzero(al > 128)
     if area == 0 or xs.min() <= 2 or ys.min() <= 2 or xs.max() >= al.shape[1] - 3 or ys.max() >= al.shape[0] - 3:
         return False
-    return (0.65 < area / ref[0] < 1.45 and np.abs(hist - ref[1]).sum() < 0.45 and black < ref[2] + 0.12)   # clips darken a little
+    lo, hi = (0.65, 1.45) if SUFFIX == "_paint" else (0.5, 2.0)   # the realistic hero is slimmer: his weapon swings change his area more
+    return (lo < area / ref[0] < hi and np.abs(hist - ref[1]).sum() < 0.45 and black < ref[2] + 0.12)   # clips darken a little
 
 
 KEEP = 16   # frames per move: wind-up, strike, follow-through (every accepted take has 16 good frames)
@@ -66,12 +68,16 @@ def take(md):
     frames = []
     for f in files:
         rgb = np.asarray(Image.open(f).convert("RGB"))
-        frames.append((rgb, key_out(rgb)))
+        al = key_out(rgb)
+        if SUFFIX != "_paint":   # the realistic clips paint a floor shadow under him
+            from install_hero_moves import unshadow
+            al = unshadow(rgb, al)
+        frames.append((rgb, al))
     ref = _stats(*frames[0])
     out = []
     for i in range(1, len(frames)):
         rgb, al = frames[i]
-        ok = _ok(rgb, al, ref) and _iou(frames[i - 1][1], al) >= 0.55   # a jump between neighbours is the model swapping him out
+        ok = _ok(rgb, al, ref) and _iou(frames[i - 1][1], al) >= (0.55 if SUFFIX == "_paint" else 0.4)   # a jump between neighbours is the model swapping him out
         out.append((rgb, al, ok))
     return out, frames[0][1]
 
@@ -106,6 +112,29 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
                   "shot__s19"},            # a different coat and figure, smoke blobs drifting off him
           "daggers": {"stab1__s7"},        # he turns his back and the blades vanish
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
+REJECT_REAL = {   # by-eye rejects among the realistic hero's takes (tools/comfy/gen_hero_attacks_real.py)
+    "sword": {"cut1__s0",          # turns to face the camera, grows a second sword
+              "cut2__s0",          # smeared, the sword changes
+              "cut3__s1",          # a weak upward poke; s0's overhead smash is the finisher
+              "special__s1"},      # barely turns
+    "spear": {"sweep__s0",         # flying debris
+              "thrust1__s1",       # stabs at the sky
+              "thrust2__s1",       # plants the spear upright
+              "special__s1"},      # does not lunge
+    "hammer": {"slam__s0",         # lifts it and never brings it down
+               "swing__s0",        # turns around, red streaks
+               "slam__s1",         # collapses onto his knees
+               "swing__s1",        # flickering black blots
+               "quake__s1"},       # raises it, no smash (s0 smashes)
+    "bow": {"shoot__s1"},          # turns to face the camera
+    "gun": {"special__s0",         # a blast that fills the frame
+            "special__s1",         # jumps, pink smoke
+            "shot__s1"},           # the pistol becomes a rifle
+    "daggers": {"stab1__s0",       # turns away
+                "stab3__s0",       # a spear appears
+                "special__s1"},    # weaker than s0
+    "claws": {"rake1__s0", "rake3__s0", "dash__s0"},   # the claws become a spear
+}
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
          "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3"), "bow": ("shoot",), "gun": ("shot",)}   # player.gd MELEE_RIG / PAINT_COMBO
 MIN_MOTION = 0.3
@@ -114,7 +143,7 @@ DRIFT = 30.0   # sheet px he may move off his spot in a clip   # below this he i
 
 def install(weapon):
     d = os.path.join(SRC, weapon)
-    out = os.path.join(ROOT, "art", "hero", f"{weapon}_paint")
+    out = os.path.join(ROOT, "art", "hero", weapon + SUFFIX)
     index = {}
     moves = {}
     for md in sorted(glob.glob(os.path.join(d, "*", ""))):   # move/ and move__sN/ are takes of one move
@@ -129,9 +158,9 @@ def install(weapon):
             good = [i for i, f in enumerate(fr) if f[2]]
             mo = motion(fr, a0)
             print(f"  {weapon}/{os.path.basename(os.path.dirname(md))}: {len(good)}/{len(fr)} frames pass, motion {mo:.2f}")
-            if os.path.basename(os.path.dirname(md)) in REJECT.get(weapon, ()):
+            if os.path.basename(os.path.dirname(md)) in (REJECT if SUFFIX == "_paint" else REJECT_REAL).get(weapon, ()):
                 continue
-            if mo >= MIN_MOTION and len(good) >= 16 and len(good) > len(best):   # mostly him, and really moving
+            if mo >= MIN_MOTION and len(good) >= (16 if SUFFIX == "_paint" else 12) and len(good) > len(best):   # mostly him, and really moving
                 best, best_fr, best_md, best_a0 = good, fr, md, a0
         if len(best) < 6:
             print(weapon, move, "no take passes: stays on the rig")

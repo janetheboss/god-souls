@@ -47,8 +47,12 @@ static func rig(set_name: String, i: int) -> Texture2D:
 	return _load("res://art/hero/rig/%s_%02d.png" % [set_name, i])
 
 ## Idle (0-7) / walk (0-11) frames of the supplied hero sheet (art/hero/sheet), all facing right; the player mirrors them.
+## The realistic hero (tools/install_hero_moves.py -> art/hero/sheet_real/) replaces the supplied sheet only once all of
+## him is ready (movement, stances and attacks), so he never switches between pixel art and painted frames mid-fight.
+const REAL_HERO := false
+
 static func hero_sheet(set_name: String, i: int) -> Texture2D:
-	return _load("res://art/hero/sheet/%s_%02d.png" % [set_name, i])
+	return _load("res://art/hero/%s/%s_%02d.png" % ["sheet_real" if REAL_HERO else "sheet", set_name, i])
 
 ## Large cleaned weapon image for the picker (tools/bake_icons.py).
 static func pick(weapon_id: String) -> Texture2D:
@@ -86,8 +90,12 @@ static func floor_tex(kind: String, i: int) -> Texture2D:
 static func vignette() -> Texture2D:
 	return _load("res://art/floors/vignette.png")
 
-## The detailed version (tools/detail_enemies.py) when it exists, else the original cut from the enemy sheets.
+## The realistic repaint (tools/comfy/gen_enemies_real.py), else the detailed version (tools/detail_enemies.py), else the
+## original cut from the enemy sheets.
 static func enemy(id: String, k: int) -> Texture2D:
+	var r := _load("res://art/enemies/real/%s_%d.png" % [id, k])
+	if r != null:
+		return r
 	var d := _load("res://art/enemies/detail/%s_%d.png" % [id, k])
 	return d if d != null else _load("res://art/enemies/%s_%d.png" % [id, k])
 

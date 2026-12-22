@@ -1,0 +1,133 @@
+"""Cuts the realistic hero's movement clips (tools/comfy/gen_hero_moves.py -> tools/_gen/hero_moves/<move>__s<k>/) into game
+frames in art/hero/sheet_real/<move>_NN.png, framed like the supplied sheet (art/hero/sheet/, left untouched): a fixed canvas,
+feet a few px above its bottom, the standing figure FIG px tall. Each frame is placed by his torso (the camera may drift), the
+ground line is the first frame's. run/walk/idle: the seamless loop is cut where two frames 8-24 apart match best, then
+resampled to N frames. dead: the fall, sampled evenly. Bad frames (not his size or colours, cut by the frame) end a take.
+Run: python tools/install_hero_moves.py [move ...]   (PICK=run:s1 forces a take)
+"""
+import glob, os, sys
+import numpy as np
+from PIL import Image
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from install_hero_attacks import key_out, _stats
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "tools", "_gen", "hero_moves")
+OUT = os.path.join(ROOT, "art", "hero", "sheet_real")
+FIG = 262                     # standing figure height in px (the sheet's SHEET_H is 270 with its margin)
+N = {"run": 12, "walk": 12, "idle": 8, "dead": 6}
+CANVAS = {"run": (360, 300), "walk": (300, 300), "idle": (260, 300), "dead": (600, 330)}
+FEET_PAD = 8
+BY_EYE = {"run": "s1", "walk": "s2"}   # the loop score favours takes that barely move; these stride clearly
+WARM = 8                      # clip frames spent getting going from the standing base
+
+
+def unshadow(rgb, al):
+    """The floor shadow the model paints under him: neutral mid-grey in the figure's bottom band (his boots are near-black)."""
+    ys = np.nonzero(al.max(1) > 128)[0]
+    if ys.size == 0:
+        return al
+    top, bot = ys.min(), ys.max()
+    a = rgb.astype(int)
+    lum = a.max(-1)
+    shade = (a.max(-1) - a.min(-1) < 16) & (lum > 52) & (lum < 230)   # his boots are near-black; the cast shadow and its glare are not
+    band = np.zeros_like(shade)
+    band[int(bot - (bot - top) * 0.12):] = True
+    out = al.copy()
+    out[shade & band] = 0
+    return out
+
+
+def frames(d):
+    out = []
+    for f in sorted(glob.glob(os.path.join(d, "f*.png"))):
+        rgb = np.asarray(Image.open(f).convert("RGB"))
+        out.append((rgb, unshadow(rgb, key_out(rgb))))
+    return out
+
+
+def good_run(fr):
+    """Frames from the start while he still looks like himself (size and colours of frame 0, inside the frame)."""
+    ref = _stats(*fr[0])
+    ok = []
+    for rgb, al in fr:
+        area, hist, black = _stats(rgb, al)
+        ys, xs = np.nonzero(al > 128)
+        inside = area > 0 and xs.min() > 2 and xs.max() < al.shape[1] - 3 and ys.min() > 2
+        if not (inside and 0.6 < area / max(ref[0], 1) < 1.6 and np.abs(hist - ref[1]).sum() < 0.5):
+            break
+        ok.append((rgb, al))
+    return ok
+
+
+def place(fr, move, scale, ground):
+    """Each frame scaled and set on the canvas: torso centre at the middle, the ground line FEET_PAD above the bottom."""
+    W, H = CANVAS[move]
+    out = []
+    for rgb, al in fr:
+        ys, xs = np.nonzero(al > 128)
+        top, bot = ys.min(), ys.max()
+        band = (ys > top + (bot - top) * 0.15) & (ys < top + (bot - top) * 0.55)
+        cx = float(np.median(xs[band])) if band.any() else float(np.median(xs))
+        im = Image.fromarray(np.dstack([rgb, al]), "RGBA")
+        im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+        can = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        can.alpha_composite(im, (round(W / 2 - cx * scale), round(H - FEET_PAD - ground * scale)))
+        out.append(can)
+    return out
+
+
+def loop(placed, n):
+    """The best seamless cycle: frames i..j-1 where frame j matches frame i, resampled to n frames."""
+    masks = [np.asarray(p.getchannel("A").resize((p.width // 4, p.height // 4))) > 128 for p in placed]
+    def diff(a, b):
+        return (masks[a] ^ masks[b]).sum() / max((masks[a] | masks[b]).sum(), 1)
+    cuts = [(diff(i, j), i, j) for i in range(WARM, len(masks)) for j in range(i + 8, min(i + 25, len(masks)))]
+    if not cuts:   # skip the start (WARM), where he gets going from standing
+        return None, 1.0
+    seam = min(c[0] for c in cuts)
+    # among near-seamless cuts, the one where he moves most (the closest match is often the stretch where he barely strides)
+    d, i, j = max((c for c in cuts if c[0] <= seam * 1.5 + 0.02), key=lambda c: np.mean([diff(c[1], k) for k in range(c[1], c[2])]))
+    cyc = placed[i:j]
+    return [cyc[round(k * len(cyc) / n) % len(cyc)] for k in range(n)], d
+
+
+def install(move):
+    takes = sorted(glob.glob(os.path.join(SRC, move + "__s*")))
+    forced = dict(BY_EYE, **dict(p.split(":") for p in os.environ.get("PICK", "").split(",") if ":" in p))
+    best = None
+    for d in takes:
+        tag = os.path.basename(d).split("__")[1]
+        if move in forced and forced[move] != tag:
+            continue
+        raw = frames(d)
+        if len(raw) < 33:   # still rendering
+            continue
+        fr = good_run(raw)
+        if len(fr) < (10 if move == "dead" else 12):
+            print(f"  {move}/{tag}: only {len(fr)} good frames")
+            continue
+        ys = np.nonzero(fr[0][1] > 128)[0]
+        scale = FIG / float(ys.max() - ys.min())
+        placed = place(fr, move, scale, float(ys.max()))
+        if move == "dead":
+            pick, score = [placed[round(k * (len(placed) - 1) / (N[move] - 1))] for k in range(N[move])], 0.0
+        else:
+            pick, score = loop(placed, N[move])
+        print(f"  {move}/{tag}: {len(fr)} good frames, loop mismatch {score:.3f}")
+        if pick and (best is None or score < best[0]):
+            best = (score, tag, pick)
+    if best is None:
+        print(move, "no take passes")
+        return False
+    os.makedirs(OUT, exist_ok=True)
+    for k, im in enumerate(best[2]):
+        im.save(os.path.join(OUT, f"{move}_{k:02d}.png"))
+    assert len(best[2]) == N[move]
+    print(f"{move} -> {best[1]} ({N[move]} frames)")
+    return True
+
+
+if __name__ == "__main__":
+    for m in sys.argv[1:] or ["idle", "run", "dead"]:   # no walk: no take was a full cycle, the game walks him on the run frames
+        install(m)

@@ -360,7 +360,10 @@ static func _boss_rig(b: Boss) -> bool:
 	if meta == null:
 		return false
 	var pz := boss_pose(b, meta.frames as Dictionary)
-	var tex := WeaponArt._load("%s%s_%s_%d.png" % [dir, "broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
+	var frame := "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]]
+	var tex := WeaponArt._load("res://art/bosses_real/%s/%s" % [b.def_id, frame])   # the realistic repaint (tools/comfy/gen_enemies_real.py), same canvas
+	if tex == null:
+		tex = WeaponArt._load(dir + frame)
 	if tex == null:
 		return false
 	var anchor := Vector2((meta.anchor as Array)[0], (meta.anchor as Array)[1])

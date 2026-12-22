@@ -644,7 +644,7 @@ static var _paint_idx: Dictionary = {}
 
 static func paint_index(id: String) -> Dictionary:
 	if not _paint_idx.has(id):
-		var f := FileAccess.open("res://art/hero/%s_paint/index.json" % id, FileAccess.READ)
+		var f := FileAccess.open("res://art/hero/%s_paint%s/index.json" % [id, "_real" if WeaponArt.REAL_HERO else ""], FileAccess.READ)
 		_paint_idx[id] = JSON.parse_string(f.get_as_text()) if f != null else {}
 	return _paint_idx[id]
 
@@ -657,6 +657,8 @@ func painted_frame(id: String) -> Array:
 	if combo.is_empty():
 		return []
 	var move: String = "dash" if weapons.anim_dash else ("special" if weapons.anim_special else combo[weapons.anim_step % combo.size()] as String)
+	if not idx.has(move) and WeaponArt.REAL_HERO and idx.has(combo[-1]):
+		move = combo[-1] as String   # no realistic take of this special/dash: the finisher, so he never drops back to the pixel rig
 	if not idx.has(move):
 		return []
 	if not weapons.anim_dash and not weapons.anim_special:   # a combo is all painted or all rigged: no style jump mid-combo
@@ -692,7 +694,7 @@ func _draw_painted(id: String, mod: Color) -> bool:
 	var pf := painted_frame(id)
 	if pf.is_empty():
 		return false
-	var tex := WeaponArt._load("res://art/hero/%s_paint/%s_%02d.png" % [id, pf[2], pf[1]])
+	var tex := WeaponArt._load("res://art/hero/%s_paint%s/%s_%02d.png" % [id, "_real" if WeaponArt.REAL_HERO else "", pf[2], pf[1]])
 	if tex == null:
 		return false
 	var feet: Array = ((pf[0] as Dictionary).feet as Array)[pf[1]]
@@ -782,6 +784,11 @@ func _draw_melee_rig(id: String, mod: Color) -> bool:
 ## Standing still: the weapon's ready stance (the last frame of its first move, which every move settles into) with the
 ## weapon in hand, breathing. Bow: string straight, no arrow. Returns false where there is no rig.
 func _draw_ready(id: String, mod: Color) -> bool:
+	if WeaponArt.REAL_HERO:   # the realistic hero holding it lowered (tools/comfy/gen_hero_attacks_real.py), breathing
+		var rt := WeaponArt._load("res://art/hero/sheet_real/ready_%s.png" % id)
+		if rt != null:
+			_draw_tex(rt, mod.a, mod, Vector2.ZERO, Vector2(1.0, 1.0 + 0.012 * sin(_t * 2.2)), 0.0, SHEET_H)
+			return true
 	var rig: String
 	var key: String
 	var tex_path: String
@@ -1117,6 +1124,8 @@ func _draw_sprites() -> void:
 		if tail > 0.0 and not weapons.anim_dash and not weapons.anim_special:
 			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
 		return
+	if WeaponArt.REAL_HERO and weapons.charging and _draw_ready(id, mod):   # shortcut: no painted charge pose yet, he holds his stance
+		return
 	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
 		return
 	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
@@ -1163,7 +1172,7 @@ func _draw_sprites() -> void:
 		var df := 0 if dp < 0.12 else (1 if dp < 0.55 else (2 if dp < 0.85 else 3))
 		var dsh := WeaponArt.hero_sheet("run", 3)   # a long-stride run frame, stretched and leaned into the dash
 		if dsh != null:
-			_draw_tex(dsh, 1.0, mod, Vector2.ZERO, Vector2(1.14, 0.94), 0.12, RUN_H)
+			_draw_tex(dsh, 1.0, mod, Vector2.ZERO, Vector2(1.14, 0.94), 0.12, SHEET_H if WeaponArt.REAL_HERO else RUN_H)
 		else:
 			_draw_hero(3, 1.0, mod, Vector2.ZERO, Vector2(1.18, 0.92), 0.18)
 	elif _hurt_flash > 0.12:
@@ -1177,10 +1186,10 @@ func _draw_sprites() -> void:
 		# the travel direction: the sprint at speed, the walk while he is only getting going or slowed
 		var rate := _run_rate(speed)
 		var rt := WeaponArt.hero_sheet("run", int(_t * rate) % 12)
-		var wt := WeaponArt.hero_sheet("walk", int(_t * rate) % 12)
+		var wt := WeaponArt.hero_sheet("run" if WeaponArt.REAL_HERO else "walk", int(_t * rate) % 12)   # no realistic walk take was a full cycle: his run, slower
 		if rt != null and speed > 180.0:
 			var lift := absf(sin(_t * rate / 12.0 * TAU))   # airborne mid-stride
-			_draw_tex(rt, 1.0, mod, Vector2(_look_x * 6.0, -lift * 3.0), Vector2.ONE, 0.0, RUN_H)   # the run frames sit his body left of centre (the cape streams behind)
+			_draw_tex(rt, 1.0, mod, Vector2(0.0 if WeaponArt.REAL_HERO else _look_x * 6.0, -lift * 3.0), Vector2.ONE, 0.0, SHEET_H if WeaponArt.REAL_HERO else RUN_H)   # the run frames sit his body left of centre (the cape streams behind)
 		elif wt != null:
 			# a walk, not a run: upright, feet stay down, only a small rise as each leg passes under the body
 			var st := absf(sin(_t * rate / 12.0 * TAU))
