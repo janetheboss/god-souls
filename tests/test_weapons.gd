@@ -423,7 +423,8 @@ func _init() -> void:
 	for i in 3: await physics_frame
 	var planted := absf(p.global_position.x - x0)
 	check(p.weapons.anim > 0.0 and planted < 4.0, "a swing plants him until it lands (moved %.1f px)" % planted)
-	for i in 10: await physics_frame
+	for i in 10: await process_frame   # the swing times on render frames: under load several physics ticks share one
+	for i in 4: await physics_frame
 	check(p.weapons.anim == 0.0 and absf(p.global_position.x - x0) > 20.0, "after the blow lands, moving ends the follow-through and he runs")
 	Input.action_release("move_right")
 	p.weapons._cd = 0.1
