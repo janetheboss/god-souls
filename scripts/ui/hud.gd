@@ -194,11 +194,13 @@ func _draw_hud() -> void:
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(HP_C, hr, _hp_trail, "orb_health", "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])
 	if w.def.has("mag"):
-		_orb(POW_C, float(w.ammo) / float(w.def.mag), 0.0, "orb_power", "RELOAD" if w.reload_left > 0.0 else "%d / %d" % [w.ammo, w.def.mag])
+		_orb(POW_C, float(w.ammo) / float(w.def.mag), 0.0, "orb_power", "RELOAD" if w.reload_left > 0.0 else ("[R] RELOAD" if w.ammo == 0 else "%d / %d" % [w.ammo, w.def.mag]))
 	else:
 		_orb(POW_C, 1.0 - (sp_cd / _sp_full if sp_cd > 0.0 else 0.0), 0.0, "orb_power", "READY" if sp_cd <= 0.0 else "%.1f s" % sp_cd)
 	_text(HP_C + Vector2(0, -68), "LIFE", 12, Color(0.95, 0.75, 0.6), true)
 	_text(POW_C + Vector2(0, -68), "AMMO" if w.def.has("mag") else "POWER", 12, Color(0.7, 0.8, 1.0), true)
+	if w.frenzy > 0:   # claws: the berserker's hit streak
+		_text(POW_C + Vector2(0, -86), "FRENZY %d" % w.frenzy, 14, Color(1.0, 0.3, 0.25).lerp(Color(1.0, 0.85, 0.3), float(w.frenzy) / float(w.def.frenzy.max)), true)
 	# boss bar
 	var b := _boss()
 	if b != null:

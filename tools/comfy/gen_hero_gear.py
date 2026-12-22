@@ -13,15 +13,16 @@ OUT = os.path.join(ROOT, "tools", "_gen", "hero_gear")
 FIG = 660.0                          # his height in base.png (y 30..690)
 NEAR, FAR = (352, 366), (440, 362)   # his hands in base.png
 # weapon: [(pick grip, pick tip, length in hero heights, hand, angle of grip->tip in degrees, 0 = facing, 90 = down), ...]
-GEAR = {
-    "sword": [((80, 55), (505, 462), 0.5, NEAR, 62)],
-    "spear": [((190, 318), (495, 10), 0.85, NEAR, -70)],          # upright, butt on the ground side
-    "hammer": [((80, 420), (380, 110), 0.55, NEAR, 70)],           # head down by his feet
-    "bow": [((420, 330), (510, 10), 0.32, FAR, -80)],              # grip to upper limb: held upright in front
-    "gun": [((100, 330), (430, 30), 0.3, NEAR, 50, "flip")],     # mirrored across its barrel: the handle below it
-    "daggers": [((80, 60), (355, 500), 0.32, NEAR, 70, "a"), ((300, 60), (5, 500), 0.32, FAR, 75, "b")],
-    "claws": [((130, 330), (130, 10), 0.2, NEAR, 80)],
+GEAR = {   # measured on the second altar set (tools/comfy/gen_altar.py, altar2)
+    "sword": [((60, 70), (505, 470), 0.5, NEAR, 62)],
+    "spear": [((160, 345), (470, 5), 0.85, NEAR, -70)],           # upright, butt on the ground side
+    "hammer": [((70, 450), (400, 110), 0.55, NEAR, 70)],           # head down by his feet
+    "bow": [((410, 300), (810, -65), 0.6, FAR, -85)],              # grip on the limb, aimed along the tip-to-tip chord: upright in front
+    "gun": [((65, 150), (505, 135), 0.3, NEAR, 50)],               # the revolver, lowered in his hand
+    "daggers": [((300, 120), (30, 440), 0.24, NEAR, 15), ((300, 120), (30, 440), 0.24, FAR, 100)],   # pick_dagger.png, one per fist, held forward
+    "claws": [((75, 270), (150, 10), 0.25, NEAR, 30), ((75, 270), (150, 10), 0.25, FAR, 85)],   # a gauntlet on each fist, blades jutting forward
 }
+SRC = {"daggers": "dagger"}   # the altar shows the crossed pair; each hand holds the single dagger
 
 
 def dagger(tex, which):
@@ -48,7 +49,7 @@ def place(canvas, tex, grip, tip, length, hand, ang):
 
 def compose(w):
     cv = Image.open(BASE).convert("RGBA")
-    tex = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{w}.png")).convert("RGBA")
+    tex = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{SRC.get(w, w)}.png")).convert("RGBA")
     for spec in GEAR[w]:
         grip, tip, length, hand, ang = spec[:5]
         t = tex

@@ -11,7 +11,7 @@ from PIL import Image
 from compose_real_icons import cutout, crop_fit
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
-OUT = os.path.join(ROOT, "tools", "_gen", "altar")
+OUT = os.path.join(ROOT, "tools", "_gen", os.environ.get("ALTAR_DIR", "altar"))
 N = int(os.environ.get("ALTAR_N", "4"))
 STYLE = ("legendary dark fantasy weapon, game item art, ultra detailed realistic digital painting, engraved metal, "
          "dramatic rim light, centered, isolated on pure black background")
@@ -20,15 +20,17 @@ NEG = ("text, watermark, letters, hand, person, face, body, blurry, cartoon, pix
        "multiple weapons, floor, table, cropped, cut off, modern, low detail, coin, emblem")
 # the hero's palette: blackened steel, crimson, gold
 WEAPONS = {
-    "sword": "greatsword with a long blackened steel blade etched with glowing crimson runes along the fuller, ornate gold crossguard shaped like spread demon wings, red leather wrapped grip, ruby pommel",
-    "spear": "war spear with a long ornate blackened steel spearhead etched with glowing crimson runes and small barbed side blades, gold collar, long dark iron-banded shaft, red cloth tassel",
-    "hammer": "two-handed war maul with a massive ornate blackened steel hammer head trimmed in gold with a glowing crimson rune, a spike on the back, long iron-banded shaft with a red leather grip",
+    "sword": "greatsword with a long straight blackened steel blade etched with glowing crimson runes along the fuller, ornate gold crossguard shaped like spread demon wings, red leather wrapped grip, ruby pommel",
+    "spear": "war spear with a long leaf-shaped blackened steel spearhead etched with glowing crimson runes, gold collar, long dark iron-banded wooden shaft, red cloth tassel below the head",
+    "hammer": "two-handed war hammer, a heavy brick-shaped blackened steel hammer head with flat striking faces trimmed in gold and a glowing crimson rune, long iron-banded shaft with a red leather grip",
     "bow": "recurve longbow with elegant curved limbs of black wood and blackened steel inlaid with gold filigree, a glowing crimson gem at the grip, a thin taut bowstring joining both tips",
-    "gun": "gothic hand cannon pistol in side view, long engraved blackened steel barrel, gold filigree, glowing crimson runes, dark wood grip with gold inlay",
-    "daggers": "pair of crossed curved daggers, blackened steel blades etched with glowing crimson runes, ornate gold hilts, red leather grips",
-    "claws": "clawed gauntlet, blackened steel plate armoured glove with four long curved razor claw blades from the knuckles, gold trim, glowing crimson runes",
+    "gun": "gothic six-shot revolver pistol in exact side view facing right, long octagonal engraved blackened steel barrel, a large round revolving cylinder with six chambers, cocked hammer, trigger guard, curved dark wood grip with gold inlay, glowing crimson runes",
+    "daggers": "a single short dagger in side view, a short broad double-edged blackened steel blade no longer than the hand, glowing crimson runes, small ornate gold crossguard, red leather wrapped grip, gold pommel, a stubby knife not a sword",
+    "claws": "an armoured blackened steel gauntlet seen from the side, three long straight parallel razor-sharp steel blades extending forward from between the knuckles, the blades twice as long as the hand, gold trim, glowing crimson runes",
 }
 LONG_KIND = ("sword", "spear", "hammer", "bow")
+NEG_EXTRA = {"daggers": ", sword, long blade, spear, two daggers", "claws": ", curved claws, fingers, talons, hand bones",
+             "gun": ", rifle, long gun, musket, flintlock"}
 
 
 def render():
@@ -39,7 +41,7 @@ def render():
             out = os.path.join(OUT, f"{w}_{n}.png")
             if os.path.exists(out):
                 continue
-            i2v.t2i(out, f"{desc}, {LONG + ', ' if long else ''}{STYLE}", seed=101 + n * 17 + len(w), w=768 if long else 640, h=768 if long else 640, neg=NEG)
+            i2v.t2i(out, f"{desc}, {LONG + ', ' if long else ''}{STYLE}", seed=101 + n * 17 + len(w), w=768 if long else 640, h=768 if long else 640, neg=NEG + NEG_EXTRA.get(w, ""))
             print(w, n, flush=True)
     print("done", flush=True)
 

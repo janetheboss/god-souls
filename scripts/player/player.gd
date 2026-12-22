@@ -641,7 +641,8 @@ const MELEE_RIG := {
 ## painted clip of the whole move, weapon in hand, played so its strike frame lands on the hit.
 const PAINT_COMBO := {"spear": ["thrust1", "thrust2", "sweep"], "bow": ["shoot"], "gun": ["shot"]}
 ## Charged specials (realistic hero): the charge plays this move's wind-up, the release its strike and follow-through.
-const CHARGE_MOVE := {"bow": "shoot", "spear": "thrust2"}
+const GUN_AIM_HOLD := 0.6   ## seconds he keeps the revolver aimed after a shot
+const CHARGE_MOVE := {"bow": ["special", "shoot"], "spear": ["special", "thrust2"]}   # the first painted one
 static var _paint_idx: Dictionary = {}
 
 static func paint_index(id: String) -> Dictionary:
@@ -656,8 +657,11 @@ func painted_frame(id: String) -> Array:
 	if idx.is_empty():
 		return []
 	if WeaponArt.REAL_HERO and CHARGE_MOVE.has(id) and (weapons.charging or weapons.anim_special):
-		var cm: String = CHARGE_MOVE[id]
-		if not idx.has(cm):
+		var cm := ""
+		for m in CHARGE_MOVE[id]:
+			if cm == "" and idx.has(m):
+				cm = m
+		if cm == "":
 			return []
 		var cr: Dictionary = idx[cm]
 		var ch: int = cr.hit
@@ -702,8 +706,8 @@ func _draw_painted_flash() -> void:
 	draw_circle(m + Vector2(_look_x * 6.0, 0.0), 9.0 * a + 3.0, Color(0.95, 0.32, 0.05, 0.7 * a))
 	draw_circle(m + Vector2(_look_x * 4.0, 0.0), 4.0 * a + 2.0, Color(1.0, 0.93, 0.7, a))
 
-func _draw_painted(id: String, mod: Color) -> bool:
-	var pf := painted_frame(id)
+func _draw_painted(id: String, mod: Color, pf_at: Array = []) -> bool:
+	var pf := pf_at if not pf_at.is_empty() else painted_frame(id)
 	if pf.is_empty():
 		return false
 	var tex := WeaponArt._load("res://art/hero/%s_paint%s/%s_%02d.png" % [id, "_real" if WeaponArt.REAL_HERO else "", pf[2], pf[1]])
@@ -1135,9 +1139,18 @@ func _draw_sprites() -> void:
 		if id == "gun":
 			_draw_painted_flash()
 		var tail := (1.0 - weapons.anim - 0.85) / 0.15   # the clip's last 15%: the ready stance fades in, so the swing ends with no pop
-		if tail > 0.0 and not weapons.charging and not weapons.anim_dash and not weapons.anim_special:
+		if tail > 0.0 and id != "gun" and not weapons.charging and not weapons.anim_dash and not weapons.anim_special:   # the gun holds its aim (below)
 			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
 		return
+	if id == "gun" and WeaponArt.REAL_HERO and weapons.anim <= 0.0 and weapons.swing_t < GUN_AIM_HOLD and velocity.length() < 30.0 and not is_dashing():
+		var gi := paint_index("gun")   # between shots he keeps the revolver up, aimed, then lowers it into the stance
+		if gi.has("shot"):
+			var gr: Dictionary = gi.shot
+			if _draw_painted("gun", mod, [gr, int(gr.n) - 1, "shot"]):
+				var lower := (weapons.swing_t - GUN_AIM_HOLD + 0.12) / 0.12
+				if lower > 0.0:
+					_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(lower, 0.0, 1.0)))
+				return
 	if WeaponArt.REAL_HERO and weapons.charging and _draw_ready(id, mod):   # a charge with no painted wind-up holds the stance
 		return
 	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):

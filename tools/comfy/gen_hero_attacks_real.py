@@ -27,6 +27,46 @@ TAIL = ("then returns to his stance, fast powerful motion, the whole body moves,
         "plain flat grey background")   # s0 takes were rendered without the profile / one-weapon words: he turned or grew a second blade
 
 
+# Second pass (the first takes of these read badly): clearer moves, and the new altar weapons (a revolver, short daggers,
+# straight knuckle blades). Moves not listed keep gen_hero_attacks' wording.
+MOVES = {w: dict(spec[4]) for w, spec in WEAPONS.items()}
+MOVES["hammer"].update({
+    "slam": "raises the huge war hammer high over his head with both hands and brings it crashing straight down onto the ground in front of him, the head hits the floor, then he lifts it back",
+    "swing": "swings the huge war hammer with both hands in a powerful level arc from behind him across his front, his body twisting with its weight",
+    "quake": "swings the war hammer up over his head in a full circle and smashes it down hard into the ground in front of him",
+    "special": "jumps up with the war hammer raised over his head in both hands and comes down smashing it into the ground",
+    "dash": "charges forward and swings the war hammer upward from the ground in a rising blow"})
+MOVES["spear"].update({
+    "thrust1": "pulls the spear back at waist height with both hands, then thrusts it straight forward at full reach, the spear stays level",
+    "thrust2": "steps in and drives the spear straight forward in a second hard level thrust at chest height",
+    "sweep": "swings the spear in a wide low horizontal sweep from behind him to in front of him",
+    "special": "draws the spear far back over his shoulder like a javelin, then lunges his whole body forward in one huge level thrust",
+    "dash": "runs forward with the spear leveled and drives it straight through"})
+MOVES["bow"].update({
+    "shoot": "raises the bow upright, pulls the bowstring back to his cheek and releases the arrow straight forward, the bow stays upright",
+    "special": "raises the bow upright and slowly draws the bowstring back as far as it goes, holds it, then looses a powerful arrow and the bow kicks"})
+MOVES["gun"].update({
+    "shot": "raises the revolver in one hand at arm's length and fires once, the pistol kicks up from the recoil and he brings it back level",
+    "special": "holds the revolver out at hip height and fans the hammer with his other hand, firing rapid shots, the pistol bucking with each one"})
+MOVES["daggers"].update({
+    "stab1": "quickly stabs forward with the short knife in his front fist, a small knife in each hand",
+    "stab2": "slashes across in front of him with the short knife in his back fist, a small knife in each hand",
+    "stab3": "raises both short knives and slashes them down crossing in front of him, a small knife in each hand",
+    "special": "unleashes a rapid flurry of short stabs with the small knives in both fists",
+    "dash": "lunges forward and stabs both small knives ahead"})
+MOVES["claws"].update({
+    "rake1": "savagely slashes the three parallel steel claw blades on his front fist diagonally down across in front of him, feral and ferocious",
+    "rake2": "rips a backhand slash upward with the three steel claw blades on his other fist, feral and ferocious",
+    "rake3": "leaps in and slashes both fists of steel claw blades down together in a ferocious cross slash",
+    "special": "crouches low like a beast, then pounces forward slashing both fists of steel blades wildly",
+    "dash": "lunges forward ripping a slash with his fist blades"})
+
+
+# per weapon, added to the shared negative: what the model turned that weapon into in the first takes
+NEG = {"claws": "sword, single long blade, dagger, knife, spear", "daggers": "sword, long blade, spear, staff, pole, stick, two-handed weapon",
+       "gun": "rifle, long gun, smoke cloud, green light", "hammer": "axe, sword", "spear": "sword, flag", "bow": "crossbow, sword"}
+
+
 def prepare(w):
     """Start image (him + weapon, room ahead and above to swing), its meta, and his ready stance at sheet scale."""
     d = os.path.join(OUT, w)
@@ -66,7 +106,8 @@ def main(args):
         d = os.path.join(OUT, w, f"{m}__s{off}")
         if os.path.exists(os.path.join(d, "f032.png")):
             continue
-        n = i2v.run(start, d, f"{HERO}, {WEAPONS[w][4][m]}, {TAIL}", seed=31 + i * 7 + off, size=SIZE, frames=33)
+        n = i2v.run(start, d, f"{HERO}, {MOVES[w][m]}, {TAIL}", seed=31 + i * 7 + off, size=SIZE, frames=33,
+                  neg=i2v.NEG + (", " + NEG[w] if w in NEG else ""))
         shutil.copy(os.path.join(OUT, w, "meta.json"), os.path.join(d, "meta.json"))
         print(f"{i + 1}/{len(jobs)} {w}/{m} {n} frames", flush=True)
     print("done", flush=True)

@@ -30,6 +30,11 @@ static func slash(parent: Node, pos: Vector2, d: Vector2, r: float, arc: float, 
 	var f := _make(parent, pos, "slash", c, dur)
 	if f: f.dir = d; f.radius = r; f.arc_deg = arc
 
+## Three parallel claw gashes across pos, raked along d (side flips the diagonal).
+static func claw(parent: Node, pos: Vector2, d: Vector2, l: float, c: Color, side: float = 1.0, dur: float = 0.2) -> void:
+	var f := _make(parent, pos, "claw", c, dur)
+	if f: f.dir = d.rotated(0.9 * side); f.length = l
+
 static func ring(parent: Node, pos: Vector2, r: float, c: Color, dur: float = 0.35) -> void:
 	var f := _make(parent, pos, "ring", c, dur)
 	if f: f.radius = r
@@ -101,6 +106,15 @@ func _draw() -> void:
 				draw_set_transform(Vector2.ZERO, dir.angle() + i * TAU / 3.0 + (k * PI if spins > 1 else 0.0), Vector2.ONE)
 				draw_texture_rect(tex, Rect2(29.7 * sc - 70.0 * sc, -70.0 * sc, 140.0 * sc, 140.0 * sc), false, sc_c)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"claw":   # each gash opens fast along its line, white-hot at the head, then fades
+			var grow := clampf(k / 0.35, 0.0, 1.0)
+			var side := dir.orthogonal()
+			for i in 3:
+				var o := side * (float(i) - 1.0) * 11.0 - dir * length * 0.5
+				var tip := o + dir * length * grow
+				var w := 5.0 * (1.0 - k) + 1.0
+				draw_colored_polygon(PackedVector2Array([o, o.lerp(tip, 0.5) + side * w, tip, o.lerp(tip, 0.5) - side * w]), Color(c.r, c.g, c.b, (1.0 - k) * 0.9))
+				draw_line(o.lerp(tip, 0.2), tip, Color(1, 1, 1, (1.0 - k)), 1.5)
 		"ring":
 			var tex := WeaponArt.fx("ring_%d" % fr)
 			if tex == null:

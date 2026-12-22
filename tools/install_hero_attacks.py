@@ -112,32 +112,11 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
                   "shot__s19"},            # a different coat and figure, smoke blobs drifting off him
           "daggers": {"stab1__s7"},        # he turns his back and the blades vanish
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
-REJECT_REAL = {   # by-eye rejects among the realistic hero's takes (tools/comfy/gen_hero_attacks_real.py)
-    "sword": {"cut1__s0",          # turns to face the camera, grows a second sword
-              "cut2__s0",          # smeared, the sword changes
-              "cut3__s1",          # a weak upward poke; s0's overhead smash is the finisher
-              "special__s1"},      # barely turns
-    "spear": {"sweep__s0",         # flying debris
-              "thrust1__s1",       # stabs at the sky
-              "thrust2__s1",       # plants the spear upright
-              "special__s1",       # does not lunge
-              "thrust2__s2"},      # barely moves
-    "hammer": {"slam__s0",         # lifts it and never brings it down
-               "swing__s0",        # turns around, red streaks
-               "slam__s1",         # collapses onto his knees
-               "swing__s1",        # flickering black blots
-               "quake__s1",        # raises it, no smash (s0 smashes)
-               "slam__s2",         # lifts it and holds it up
-               "swing__s2"},       # only raises it
-    "bow": {"shoot__s1"},          # turns to face the camera
-    "gun": {"special__s0",         # a blast that fills the frame
-            "special__s1",         # jumps, pink smoke
-            "shot__s1"},           # the pistol becomes a rifle
-    "daggers": {"stab1__s0",       # turns away
-                "stab3__s0",       # a spear appears
-                "special__s1"},    # weaker than s0
-    "claws": {"rake1__s0", "rake3__s0", "dash__s0"},   # the claws become a spear
+REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes (the first pass's list is in git history)
+    "gun": {"shot__s0",            # a green spark, the pistol grows long
+            "special__s0"},        # a white smoke cloud fills the frame
 }
+TRIM_AT_HIT = {"gun/shot"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
          "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3"), "bow": ("shoot",), "gun": ("shot",)}   # player.gd MELEE_RIG / PAINT_COMBO
 MIN_MOTION = 0.3
@@ -200,6 +179,12 @@ def install(weapon):
         a0 = best_a0 > 128
         far = [1.0 - ((best_fr[i][1] > 128) & a0).sum() / max(((best_fr[i][1] > 128) | a0).sum(), 1) for i in pick]
         rec["hit"] = int(np.argmax(far[: max(3, int(len(far) * 0.7))]))   # the extreme pose (farthest from the start), before the recovery
+        if SUFFIX != "_paint" and f"{weapon}/{move}" in TRIM_AT_HIT:   # ends on the strike: the game holds it
+            for k in range(rec["hit"] + 1, rec["n"]):
+                os.remove(os.path.join(out, f"{move}_{k:02d}.png"))
+            rec["n"] = rec["hit"] + 1
+            for key in ("feet", "reach", "tip"):
+                rec[key] = rec[key][:rec["n"]]
         index[move] = rec
         print(weapon, move, rec["n"], "frames, hit", rec["hit"], "reach", r[rec["hit"]])
     missing = [m for m in COMBO.get(weapon, ()) if m not in index]

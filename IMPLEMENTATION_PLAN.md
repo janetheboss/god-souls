@@ -48,6 +48,12 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   dash and special (tools/comfy/gen_hero_attacks_real.py, picked by eye from 2-4 takes each; REJECT_REAL lists why).
   Spear and gun specials have no good take and play their combo finisher. Charging (bow, spear) plays the painted
   shot's / second thrust's wind-up as the charge fills (Player.CHARGE_MOVE); the release plays its strike on.
+- Weapons pass 2: new altar paintings for all seven (tools/comfy/gen_altar.py, ALTAR_DIR=altar2): real short daggers
+  (crossed pair on the altar, one per fist in hand), a six-shot revolver, a gauntlet with three straight knuckle blades.
+  Gun is a revolver: 6 heavy shots, R (or Q) reloads, auto-reload when empty, special fans the hammer to empty the
+  cylinder; he holds his aim between shots. Claws play as a berserker: every slash steps him forward, hits build Frenzy
+  (faster slashes, +0.4 HP per hit, lost after 1.6 s without a hit), three-line gash slashes, special pounces on the
+  nearest foe and shreds it (6 slashes, the last a heavy cross).
 - Realistic enemies: all 32 spawned enemies repainted (tools/comfy/gen_enemies_real.py, art/enemies/real/); bosses
   load art/bosses_real/ when present.
 - Next: 8-direction facing (the hero is side view only);

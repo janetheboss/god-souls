@@ -25,7 +25,8 @@ def graph(image_name, prompt, seed, size, frames, neg=NEG):
         "9": {"class_type": "KSampler", "inputs": {"model": ["4", 0], "seed": seed, "steps": 20, "cfg": 5.0,
               "sampler_name": "uni_pc", "scheduler": "simple", "positive": ["5", 0], "negative": ["6", 0],
               "latent_image": ["8", 0], "denoise": 1.0}},
-        "10": {"class_type": "VAEDecode", "inputs": {"samples": ["9", 0], "vae": ["3", 0]}},
+        "10": {"class_type": "VAEDecodeTiled", "inputs": {"samples": ["9", 0], "vae": ["3", 0], "tile_size": 384, "overlap": 64,
+               "temporal_size": 64, "temporal_overlap": 8}},   # tiled: the plain decode thrashes when another app holds VRAM
         "11": {"class_type": "SaveImage", "inputs": {"images": ["10", 0], "filename_prefix": "i2v/frame"}},
     }
 

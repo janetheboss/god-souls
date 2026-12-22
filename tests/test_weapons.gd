@@ -158,14 +158,33 @@ func _init() -> void:
 	# --- gun ammo / reload
 	p.equip("gun")
 	p.dash_since = 99.0
-	for i in 24:
+	check(p.weapons.def.mag == 6 and InputMap.action_get_events("reload").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_R), "gun: a six-shot revolver, R reloads")
+	for i in 6:
 		p.weapons._cd = 0.0
 		p.weapons.press_primary(Vector2.RIGHT)
 	check(p.weapons.ammo == 0, "gun spends magazine")
 	p.weapons._cd = 0.0
 	check(not p.weapons.press_primary(Vector2.RIGHT) and p.weapons.reload_left > 0.0, "empty gun starts reload")
 	for i in 100: await physics_frame
-	check(p.weapons.ammo == 24, "gun reload refills magazine")
+	check(p.weapons.ammo == 6, "gun reload refills magazine")
+	p.weapons.ammo = 4
+	p.weapons._special_cd = 0.0
+	p.weapons.press_special(Vector2.RIGHT)
+	for i in 30: await physics_frame
+	check(p.weapons.ammo == 0 and p.weapons.reload_left > 0.0, "gun special fans the hammer: the rest of the cylinder, then a reload")
+	for i in 100: await physics_frame
+	# --- claws: hits build frenzy (faster slashes, healing), lost after a pause
+	p.equip("claws")
+	var fz_cd0 := p.weapons._basic_cd()
+	var fz_dummy := Enemy.new(); fz_dummy.setup("spawnling"); fz_dummy.position = p.global_position + Vector2(40, 0); p.get_parent().add_child(fz_dummy)
+	fz_dummy.health.max_health = 99999.0; fz_dummy.health.reset()
+	await physics_frame
+	for i in 4:
+		p.weapons._hit(fz_dummy, 1.0, p.global_position)
+	check(p.weapons.frenzy == 4 and p.weapons._basic_cd() < fz_cd0, "claws: hits build frenzy, slashes quicken")
+	for i in 120: await physics_frame
+	check(p.weapons.frenzy == 0, "claws: frenzy fades after a pause")
+	fz_dummy.queue_free()
 	# --- relics
 	var rs := RunState.new()
 	rs.weapon_id = "sword"
