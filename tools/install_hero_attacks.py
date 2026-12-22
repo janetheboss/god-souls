@@ -121,13 +121,20 @@ REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes 
               "rake3__s1",         # a hunched walk, s0 slashes into a crouch
               "dash__s1"},         # a claw breaks off mid-lunge
     "hammer": {"slam__s0",         # lifts it overhead and never brings it down
+               "slam__s2", "slam__s3",   # the same: lifted and held
                "swing__s0",        # the hammer grows a second head, he spins to face the camera
-               "swing__s1"},       # barely moves, then the head doubles
+               "swing__s1",        # barely moves, then the head doubles
+               "swing__s3",        # drags it along the floor
+               "swing__s4",        # the hammer grows a second head
+               "quake__s1",        # swings it up, no smash (s0 smashes)
+               "special__s1",      # the head becomes a giant drum
+               "dash__s0"},        # a stiff push; s1 swings up from the floor
     "daggers": {"stab1__s0",       # turns to face the camera, arms spread
                 "stab2__s0",       # twists away, blurred
                 "stab2__s1",       # spins into a blur, then holds a long sword
                 "stab2__s3"},      # the blade grows to a short sword
 }
+HIT_AT = {"hammer/slam": 13}   # the hammer is overhead at the farthest pose; it lands on the floor here
 TRIM_AT_HIT = {"gun/shot"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
          "daggers": ("stab1", "stab2", "stab3"), "claws": ("rake1", "rake2", "rake3"), "bow": ("shoot",), "gun": ("shot",)}   # player.gd MELEE_RIG / PAINT_COMBO
@@ -191,6 +198,8 @@ def install(weapon):
         a0 = best_a0 > 128
         far = [1.0 - ((best_fr[i][1] > 128) & a0).sum() / max(((best_fr[i][1] > 128) | a0).sum(), 1) for i in pick]
         rec["hit"] = int(np.argmax(far[: max(3, int(len(far) * 0.7))]))   # the extreme pose (farthest from the start), before the recovery
+        if SUFFIX != "_paint" and f"{weapon}/{move}" in HIT_AT:   # by eye: the farthest pose is not the blow
+            rec["hit"] = HIT_AT[f"{weapon}/{move}"]
         if SUFFIX != "_paint" and f"{weapon}/{move}" in TRIM_AT_HIT:   # ends on the strike: the game holds it
             for k in range(rec["hit"] + 1, rec["n"]):
                 os.remove(os.path.join(out, f"{move}_{k:02d}.png"))
