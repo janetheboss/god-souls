@@ -183,7 +183,9 @@ func _draw() -> void:
 	var lift := -r * (2.2 if def.get("fly", false) else 1.0)
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
-	var tex := WeaponArt._load("res://art/allies/%s.png" % kind)   # painted by tools/comfy/gen_allies.py, facing right
+	var tex := WeaponArt._load("res://art/allies/real/%s.png" % kind)   # tools/comfy/gen_foes.py, facing right
+	if tex == null:
+		tex = WeaponArt._load("res://art/allies/%s.png" % kind)
 	if tex != null:
 		var hgt := r * 3.6
 		var wid := hgt * tex.get_width() / float(tex.get_height())

@@ -22,11 +22,13 @@ var obstacles: Array[Rect2] = []
 var hazards: Array = []
 var decor: Array = []
 var decals: Array = []   # floor litter: {tex, pos, s}
-var cracks: Array = []
 var _t: float = 0.0
 var _spawned: bool = false
 var _strike_t: float = 4.0   ## countdown to the next periodic floor strike (vents / geysers / lightning ...)
 var _exit_fired: bool = false
+var _exit_light: TexLayer
+var _plate: int = 0   ## which of the floor's painted ground plates, and whether it is mirrored
+var _mirror: bool = false
 var _hz_tick: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -88,24 +90,16 @@ func _build_layers() -> void:
 		var tx := WeaponArt.decal(fi, dr.randi() % 6)
 		if ok and tx != null:
 			decals.append({"tex": tx, "pos": pos, "s": dr.randf_range(0.7, 1.0), "flip": dr.randf() < 0.5})
-	var glow := WeaponArt.floor_tex("glow", fi)
-	if glow != null:   # emissive cracks/veins/caustics, additive and slowly pulsing
-		var g := TexLayer.new()
-		g.tex = glow
-		g.rect = bounds
-		g.base_alpha = 0.85
-		g.pulse = 0.25
-		g.make_additive()
-		add_child(g)
-	var hz := WeaponArt.floor_tex("hz", fi)
 	for h in hazards:
-		var l := TexLayer.new()
-		l.tex = hz
-		l.rect = (h as Dictionary).rect as Rect2
-		l.scroll = Vector2(6.0, 3.0) if fi in [1, 4] else Vector2.ZERO
-		l.pulse = 0.2 if fi in [0, 3] else 0.0
-		l.base_alpha = 0.95
-		add_child(l)
+		var hr := (h as Dictionary).rect as Rect2
+		TexLayer.pool(self, hr, WeaponArt.world("hazard_%d" % fi), (h as Dictionary).color as Color, Vector2(0.012, 0.006) if fi in [1, 4] else Vector2.ZERO)
+		TexLayer.light(self, hr.get_center(), hr.size.x * 0.75, (h as Dictionary).color as Color, 0.22)
+	for d in decor:   # fires light the floor around them
+		if (d as Dictionary).kind in LIT:
+			TexLayer.light(self, (d as Dictionary).pos as Vector2, 190.0, (fd.accent as Color), 0.42)
+	_exit_light = TexLayer.light(self, EXIT, 170.0, fd.accent as Color, 0.0, 0.2)
+	if type in ["reward", "event"]:
+		TexLayer.light(self, bounds.get_center() + Vector2(0, -20), 230.0, fd.accent as Color, 0.5)
 	var vg := TexLayer.new()
 	vg.tex = WeaponArt.vignette()
 	vg.rect = Rect2(-40, -30, 1280, 720)
@@ -133,19 +127,23 @@ func _octagon() -> PackedVector2Array:
 		Vector2(S.x - CORNER, S.y), Vector2(CORNER, S.y), Vector2(0, S.y - CORNER), Vector2(0, CORNER)])
 
 func _build_decor() -> void:
+	_plate = _rng.randi() % PLATES
+	_mirror = _rng.randf() < 0.5
 	var kinds: Array = fd.props
-	for i in 12:
+	for i in 40:
+		if decor.size() >= 18:
+			break
 		var pos := Vector2.ZERO
-		if _rng.randf() < 0.5:
-			pos = Vector2(_rng.randf_range(40, 1160), _rng.randf_range(34, 70))
-			if absf(pos.x - EXIT.x) < 90.0 or pos.x < CORNER or pos.x > bounds.size.x - CORNER:   # not over the cut corners
+		if _rng.randf() < 0.55:
+			pos = Vector2(_rng.randf_range(CORNER, bounds.size.x - CORNER), _rng.randf_range(30, 62))
+			if absf(pos.x - EXIT.x) < 110.0:
 				continue
 		else:
-			pos = Vector2(40.0 if _rng.randf() < 0.5 else 1160.0, _rng.randf_range(CORNER + 20.0, bounds.size.y - CORNER - 10.0))
-		decor.append({"kind": kinds[_rng.randi() % kinds.size()], "pos": pos, "s": _rng.randf_range(0.8, 1.2)})
-	for i in 18:
-		var a := Vector2(_rng.randf_range(60, 1140), _rng.randf_range(80, 600))
-		cracks.append([a, a + Vector2.from_angle(_rng.randf() * TAU) * _rng.randf_range(30, 90)])
+			pos = Vector2(_rng.randf_range(28, 52) if _rng.randf() < 0.5 else _rng.randf_range(1148, 1172), _rng.randf_range(CORNER + 20.0, bounds.size.y - CORNER - 10.0))
+		if decor.any(func(o: Dictionary) -> bool: return (o.pos as Vector2).distance_to(pos) < 62.0):
+			continue
+		decor.append({"kind": kinds[_rng.randi() % kinds.size()], "pos": pos, "s": _rng.randf_range(0.85, 1.15), "flip": _rng.randf() < 0.5})
+	decor.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return (x.pos as Vector2).y < (y.pos as Vector2).y)   # nearer ones in front
 
 func _build_particles() -> void:
 	var pt := CPUParticles2D.new()
@@ -256,6 +254,8 @@ func _strikes(delta: float) -> void:
 	Sfx.play("hazard")
 
 func _finish() -> void:
+	if _exit_light != null:
+		_exit_light.base_alpha = 0.75
 	state = "cleared"
 	cleared.emit()
 
@@ -271,69 +271,76 @@ func _hazards(delta: float) -> void:
 				Sfx.play("hazard")
 
 # --- drawing -------------------------------------------------------------------
+const PLATES := 2          ## painted ground plates per floor
+const LIT: Array = ["brazier", "crystal"]
+const WALL_H := 34.0       ## how far a wall block rises
+
+## A textured strip from a to b (its outer edge) going d inward/down; u runs along it so the wall art never stretches.
+func _strip(tex: Texture2D, a: Vector2, b: Vector2, d: Vector2, v0: float, v1: float, col: Color, px := 1024.0) -> void:
+	var u := minf(a.distance_to(b) / px, 1.0)
+	draw_polygon(PackedVector2Array([a, b, b + d, a + d]), PackedColorArray([col, col, col, col]),
+		PackedVector2Array([Vector2(0, v0), Vector2(u, v0), Vector2(u, v1), Vector2(0, v1)]), tex)
+
+## A raised stone block over its collision rect: soft shadow, front face, lit top.
+func _draw_block(o: Rect2, wall: Texture2D) -> void:
+	for i in 5:
+		draw_rect(Rect2(o.position + Vector2(-2, 4), o.size + Vector2(8 + i * 4, i * 4)), Color(0, 0, 0, 0.13))
+	var up := Vector2(0, -WALL_H)
+	var bl := Vector2(o.position.x, o.end.y)
+	_strip(wall, bl + up, o.end + up, -up, 0.42, 0.42 + WALL_H / 285.0, Color(0.72, 0.68, 0.68), 285.0)
+	var top := Rect2(o.position + up, o.size)
+	draw_texture_rect_region(wall, top, Rect2(Vector2(fmod(o.position.x * 3.0, 300.0), fmod(o.position.y * 3.0, 300.0)), o.size * 3.6), Color(1.2, 1.16, 1.14))
+	draw_line(top.position, Vector2(top.end.x, top.position.y), Color(1, 0.9, 0.8, 0.18), 2.0)
+	draw_line(Vector2(top.position.x, top.end.y), top.end, Color(1, 0.88, 0.75, 0.3), 2.0)
+	draw_line(bl, o.end, Color(0, 0, 0, 0.6), 3.0)
+
 func _draw() -> void:
 	var S := bounds.size
 	var fi: int = def.floor
-	var wall := WeaponArt.floor_tex("wall", fi)
-	var flo := WeaponArt.floor_tex("floor", fi)
-	if wall != null and flo != null:
-		# Hades-style chamber: the floor is a platform over a dark abyss, with a stone cliff face below its lower edges and a lit rim
-		draw_rect(Rect2(-400, -400, S.x + 800, S.y + 800), Color(0.015, 0.01, 0.02))
-		var oct := _octagon()
-		var cliff := PackedVector2Array()
-		for i in [6, 5, 4, 3]:
-			cliff.append(oct[i])
-		for i in [3, 4, 5, 6]:
-			cliff.append(oct[i] + Vector2(0, 26))
-		draw_colored_polygon(cliff, (fd.wall as Color).darkened(0.55))
-		draw_texture_rect(flo, bounds, true)
-		for i in 4:   # the abyss swallows the four corners
-			var c := Vector2(0.0 if i % 2 == 0 else S.x, 0.0 if i < 2 else S.y)
-			var a := Vector2(CORNER * (1.0 if c.x == 0.0 else -1.0), 0)
-			var b := Vector2(0, CORNER * (1.0 if c.y == 0.0 else -1.0))
-			draw_colored_polygon(PackedVector2Array([c, c + a, c + b]), Color(0.015, 0.01, 0.02))
-		for i in 8:   # soft inner shadow, then a lit stone rim along the edge
-			var sh := PackedVector2Array()
-			for v in oct:
-				sh.append(v.lerp(bounds.get_center(), float(i) * 0.004))
-			sh.append(sh[0])
-			draw_polyline(sh, Color(0, 0, 0, 0.1), 3.0)
-		var rim := oct.duplicate()
-		rim.append(oct[0])
-		draw_polyline(rim, (fd.wall as Color).lightened(0.35), 4.0)
-	else:
-		draw_rect(Rect2(-80, -80, S.x + 160, S.y + 160), (fd.wall as Color))
-		draw_rect(bounds, fd.floor as Color)
+	var wall := WeaponArt.world("wall_%d" % fi)
+	var oct := _octagon()
+	# a stone platform over a painted abyss, with a cliff face below its lower edges and a carved rim
+	draw_texture_rect(WeaponArt.world("abyss_%d" % fi), Rect2(-60, -50, S.x + 120, S.y + 110), false, Color(0.75, 0.75, 0.75))
+	for i in [5, 4, 3]:
+		_strip(wall, oct[i + 1] if i < 7 else oct[0], oct[i], Vector2(0, 40), 0.3, 0.42, Color(0.42, 0.4, 0.42))
+	var uv := PackedVector2Array()
+	for v in oct:
+		uv.append(Vector2(1.0 - v.x / S.x if _mirror else v.x / S.x, v.y / S.y))
+	draw_polygon(oct, PackedColorArray([Color.WHITE]), uv, WeaponArt.world("floor_%d_%d" % [fi, _plate]))
+	for i in 10:   # soft inner shadow
+		var sh := PackedVector2Array()
+		for v in oct:
+			sh.append(v.lerp(bounds.get_center(), float(i) * 0.008))
+		sh.append(sh[0])
+		draw_polyline(sh, Color(0, 0, 0, 0.16 - i * 0.014), 8.0)
+	for i in 8:
+		var a := oct[i]
+		var b := oct[(i + 1) % 8]
+		var inn := (b - a).orthogonal().normalized() * -13.0
+		_strip(wall, a, b, inn, 0.1, 0.14, Color(1.0, 0.95, 0.92))
+		draw_line(a + inn, b + inn, Color(0, 0, 0, 0.65), 2.0)
+		draw_line(a, b, Color(1, 0.9, 0.8, 0.22), 2.0)
 	for dc in decals:
 		var dt: Texture2D = (dc as Dictionary).tex
 		var dw := dt.get_width() * 0.25 * ((dc as Dictionary).s as float)
 		var dh := dt.get_height() * 0.25 * ((dc as Dictionary).s as float)
 		var dp: Vector2 = (dc as Dictionary).pos
 		if (dc as Dictionary).flip:
-			draw_texture_rect(dt, Rect2(dp.x + dw * 0.5, dp.y - dh * 0.5, -dw, dh), false)
+			draw_texture_rect(dt, Rect2(dp.x - dw * 0.5, dp.y - dh * 0.5, -dw, dh), false, DECAL_TINT)
 		else:
-			draw_texture_rect(dt, Rect2(dp.x - dw * 0.5, dp.y - dh * 0.5, dw, dh), false)
-	for h in hazards:
-		var hc: Color = (h as Dictionary).color
-		draw_rect((h as Dictionary).rect as Rect2, Color(hc.r, hc.g, hc.b, 0.9), false, 3.0)
-	var ctex := WeaponArt.prop("column_ornate")
-	var ctint := Color.WHITE.lerp(fd.accent as Color, 0.0 if def.floor == 0 else 0.45)
-	for o in obstacles:
-		if wall != null:
-			draw_texture_rect(wall, o, true, Color(0.8, 0.8, 0.85))
-		else:
-			draw_rect(o, (fd.wall as Color).darkened(0.35))
-		if ctex != null:   # dress the collision block with column art: one per ~64px along the long side
-			var long_x := o.size.x >= o.size.y
-			var n := maxi(int((o.size.x if long_x else o.size.y) / 64.0), 1)
-			var ch := maxf(minf(o.size.x, o.size.y) * 2.2, 90.0)
-			var cw := ctex.get_width() * ch / ctex.get_height()
-			for i in n:
-				var t := (float(i) + 0.5) / float(n)
-				var c := o.position + (Vector2(o.size.x * t, o.size.y * 0.5) if long_x else Vector2(o.size.x * 0.5, o.size.y * t))
-				draw_texture_rect(ctex, Rect2(c.x - cw * 0.5, c.y + 16.0 - ch, cw, ch), false, ctint)
+			draw_texture_rect(dt, Rect2(dp.x - dw * 0.5, dp.y - dh * 0.5, dw, dh), false, DECAL_TINT)
 	for d in decor:
-		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float)
+		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float, (d as Dictionary).flip as bool)
+	var blocks := obstacles.duplicate()
+	blocks.sort_custom(func(x: Rect2, y: Rect2) -> bool: return x.end.y < y.end.y)
+	for o in blocks:
+		var r := o as Rect2
+		if minf(r.size.x, r.size.y) >= 60.0:   # a square footprint is a pillar, the big one the floor's monument
+			var big := r.size.x >= 100.0
+			var kind := "statue" if big and WeaponArt.prop("statue", fi) != null else "column"
+			_put(WeaponArt.prop(kind, fi), Vector2(r.get_center().x, r.end.y + 8.0), r.size.x * (2.0 if big else 2.6), false)
+		else:
+			_draw_block(r, wall)
 	var rune := WeaponArt.fx("rune")
 	var cen := bounds.get_center()
 	if rune != null and type in ["reward", "event", "boss"]:
@@ -341,66 +348,28 @@ func _draw() -> void:
 		var ac: Color = (fd.accent as Color).lightened(0.35)
 		draw_texture_rect(rune, Rect2(cen.x - rw * 0.5, cen.y + 20.0 - rw * 0.5, rw, rw), false, Color(ac.r, ac.g, ac.b, 0.6 + 0.12 * sin(_t * 2.0)))
 	if type in ["reward", "event"]:
-		var br := WeaponArt.prop("brazier")
-		if br != null:
-			draw_texture_rect(br, Rect2(cen.x - 22, cen.y - 70, 44, 80), false)
-	# exit gate: dark red while sealed, glowing once open
-	var gate := WeaponArt.prop("gate")
-	var open_col := Color(1.2, 1.1, 1.0) if exit_open else Color(0.55, 0.3, 0.3)
-	if gate != null:
-		var gh := 124.0
-		var gw := gate.get_width() * gh / gate.get_height()
-		draw_texture_rect(gate, Rect2(EXIT.x - gw * 0.5, EXIT.y + 28.0 - gh, gw, gh), false, open_col)
-	if exit_open:
-		draw_circle(EXIT + Vector2(0, 6), 46.0 + 3.0 * sin(_t * 4.0), Color((fd.accent as Color).r, (fd.accent as Color).g, (fd.accent as Color).b, 0.28))
+		_put(WeaponArt.prop("brazier", fi), Vector2(cen.x, cen.y + 12), 96.0, false)
+	# exit gate: dark red while sealed, lit once open
+	_put(WeaponArt.prop("gate", fi), EXIT + Vector2(0, 30), 150.0, false, Color(1.15, 1.08, 1.0) if exit_open else Color(0.62, 0.45, 0.45))
 	var lbl := "%s - %s" % [fd.name, type.capitalize()]
 	if fd.has("strike") and type != "boss":
 		lbl += "  |  Hazard: %s" % (fd.strike as Dictionary).name
 	draw_string_outline(ThemeDB.fallback_font, Vector2(24, 26), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
 	draw_string(ThemeDB.fallback_font, Vector2(24, 26), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.8, 0.5, 0.75))
 
-const PROP_ART: Dictionary = {"column": ["column", 74.0], "brazier": ["brazier", 58.0], "statue": ["statue", 76.0], "gate": ["gate", 84.0],
-	"rune": ["rune", 36.0], "banner": ["banner", 84.0], "crystal": ["crystal", 40.0], "tree": ["tree", 96.0], "pot": ["urn", 40.0], "root": ["arch", 0.0]}
+const DECAL_TINT := Color(0.8, 0.78, 0.76)
+const PROP_H: Dictionary = {"column": 128.0, "brazier": 78.0, "statue": 118.0, "rune": 62.0, "banner": 122.0, "crystal": 66.0, "tree": 156.0, "pot": 62.0, "root": 84.0, "candelabra": 92.0}
 
-func _draw_prop(kind: String, p: Vector2, s: float) -> void:
-	if PROP_ART.has(kind) and (PROP_ART[kind] as Array)[1] as float > 0.0:
-		var tex := WeaponArt.prop((PROP_ART[kind] as Array)[0] as String)
-		if tex != null:
-			var hgt: float = ((PROP_ART[kind] as Array)[1] as float) * s
-			var wid := tex.get_width() * hgt / tex.get_height()
-			var tint := Color.WHITE.lerp(fd.accent as Color, 0.0 if def.floor == 0 else 0.45)   # floors 2-5 recolor the Floor 1 kit
-			draw_texture_rect(tex, Rect2(p.x - wid * 0.5, p.y + 24.0 - hgt, wid, hgt), false, tint)
-			return
-	var ac: Color = fd.accent
-	var base: Color = (fd.wall as Color).lightened(0.25)
-	match kind:
-		"column":
-			draw_rect(Rect2(p.x - 12 * s, p.y - 26 * s, 24 * s, 52 * s), base)
-			draw_rect(Rect2(p.x - 16 * s, p.y - 30 * s, 32 * s, 8 * s), base.lightened(0.15))
-		"brazier":
-			draw_rect(Rect2(p.x - 8 * s, p.y, 16 * s, 16 * s), base)
-			draw_circle(p + Vector2(0, -6 * s), 9 * s, ac)
-		"statue":
-			draw_rect(Rect2(p.x - 10 * s, p.y - 8 * s, 20 * s, 30 * s), base)
-			draw_circle(p + Vector2(0, -16 * s), 8 * s, base.lightened(0.1))
-		"gate":
-			draw_arc(p, 24 * s, PI, TAU, 12, base.lightened(0.2), 5.0)
-			draw_line(p + Vector2(-24, 0) * s, p + Vector2(-24, 30) * s, base.lightened(0.2), 5.0)
-			draw_line(p + Vector2(24, 0) * s, p + Vector2(24, 30) * s, base.lightened(0.2), 5.0)
-		"rune":
-			draw_arc(p, 18 * s, 0, TAU, 16, ac, 2.0)
-			draw_line(p + Vector2(-8, 0) * s, p + Vector2(8, 0) * s, ac, 2.0)
-		"banner":
-			draw_rect(Rect2(p.x - 8 * s, p.y - 20 * s, 16 * s, 40 * s), ac.darkened(0.4))
-		"crystal":
-			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -24) * s, p + Vector2(12, 8) * s, p + Vector2(-12, 8) * s]), ac)
-		"tree":
-			draw_rect(Rect2(p.x - 5 * s, p.y - 4 * s, 10 * s, 24 * s), Color(0.25, 0.17, 0.1))
-			draw_circle(p + Vector2(0, -14) * s, 20 * s, (fd.floor_alt as Color).lightened(0.15))
-		"root":
-			draw_line(p, p + Vector2(30, 14) * s, Color(0.3, 0.2, 0.12), 5.0)
-			draw_line(p, p + Vector2(-20, 20) * s, Color(0.3, 0.2, 0.12), 4.0)
-		"pool":
-			draw_circle(p, 20 * s, Color(ac.r, ac.g, ac.b, 0.4))
-		"pot":
-			draw_circle(p, 10 * s, base.darkened(0.1))
+## tex standing at p (its bottom centre), h tall, over a contact shadow.
+func _put(tex: Texture2D, p: Vector2, h: float, flip: bool, tint: Color = Color.WHITE) -> void:
+	if tex == null:
+		return
+	var w := tex.get_width() * h / tex.get_height()
+	draw_set_transform(p + Vector2(4, -4), 0.0, Vector2(1.0, 0.28))
+	for i in 3:
+		draw_circle(Vector2.ZERO, w * (0.42 + i * 0.07), Color(0, 0, 0, 0.2))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_texture_rect(tex, Rect2(p.x - w * 0.5, p.y - h, -w, h) if flip else Rect2(p.x - w * 0.5, p.y - h, w, h), false, tint)
+
+func _draw_prop(kind: String, p: Vector2, s: float, flip: bool) -> void:
+	_put(WeaponArt.prop(kind, def.floor as int), p + Vector2(0, 24), (PROP_H.get(kind, 70.0) as float) * s, flip)

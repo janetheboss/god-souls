@@ -62,8 +62,18 @@ static func pick(weapon_id: String) -> Texture2D:
 static func attack_frame(weapon_id: String, attack: String, i: int) -> Texture2D:
 	return _load("res://art/hero/%s/%s_%02d.png" % [weapon_id, attack, i])
 
-static func prop(name: String) -> Texture2D:
-	return _load("res://art/props/%s.png" % name)
+## The painted world (tools/comfy/gen_world.py, tools/install_world_real.py): ground plates, walls, abyss, hazards, scenes.
+static func world(name: String) -> Texture2D:
+	return _load("res://art/world/%s.png" % name)
+
+## A prop: the floor's own painted one, else the shared painted one, else the original sheet's.
+static func prop(name: String, floor_i: int = -1) -> Texture2D:
+	var t: Texture2D = null
+	if floor_i >= 0:
+		t = _load("res://art/props/real/f%d_%s.png" % [floor_i, name])
+	if t == null:
+		t = _load("res://art/props/real/%s.png" % name)
+	return t if t != null else _load("res://art/props/%s.png" % name)
 
 static func frame_rect(weapon_id: String, form: int, col: int) -> Rect2:
 	var c: Vector2 = CELL[weapon_id]
@@ -100,14 +110,34 @@ static func enemy(id: String, k: int) -> Texture2D:
 	return d if d != null else _load("res://art/enemies/%s_%d.png" % [id, k])
 
 static func npc(id: String, k: int) -> Texture2D:
-	return _load("res://art/npcs/%s_%d.png" % [id, k])
+	var r := _load("res://art/npcs/real/%s.png" % id)
+	return r if r != null else _load("res://art/npcs/%s_%d.png" % [id, k])
 
 static func decal(floor_i: int, n: int) -> Texture2D:
-	return _load("res://art/decals/f%d_%d.png" % [floor_i, n])
+	var r := _load("res://art/decals/real/f%d_%d.png" % [floor_i, n])
+	return r if r != null else _load("res://art/decals/f%d_%d.png" % [floor_i, n])
+
+## Soft round light, drawn additively (fire pools, open gates).
+static func glow() -> Texture2D:
+	if not _cache.has("glow"):
+		var g := Gradient.new()
+		g.offsets = PackedFloat32Array([0.0, 0.35, 0.7, 1.0])
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.9), Color(1, 1, 1, 0.38), Color(1, 1, 1, 0.09), Color(1, 1, 1, 0)])
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 256
+		t.height = 256
+		_cache["glow"] = t
+	return _cache["glow"] as Texture2D
 
 ## Relic icon (tools/paint_relics.py).
 static func relic_icon(id: String) -> Texture2D:
 	return _load("res://art/icons/relics/%s.png" % id)
 
+## Combat effects: tools/paint_fx_real.py, else the older shapes.
 static func fx(name: String) -> Texture2D:
-	return _load("res://art/fx/%s.png" % name)
+	var r := _load("res://art/fx/real/%s.png" % name)
+	return r if r != null else _load("res://art/fx/%s.png" % name)

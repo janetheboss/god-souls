@@ -29,14 +29,14 @@ const FLOORS: Array = [
 		"accent": Color(1.0, 0.4, 0.15), "tint": Color(1.0, 0.9, 0.85), "particle": Color(1.0, 0.45, 0.15), "gravity": -20.0,
 		"hazard": {"name": "Magma fissure", "dps": 10.0, "slow": 1.0, "color": Color(1.0, 0.35, 0.1)},
 		"strike": {"name": "Magma vents", "interval": 8.0, "count": 2, "radius": 62.0, "dmg": 10.0, "delay": 1.3, "aim": 0.4, "art": "magma"},
-		"props": ["column", "brazier", "statue", "gate", "rune", "banner"]},
+		"props": ["column", "brazier", "statue", "candelabra", "rune", "banner"]},
 	{"name": "The Eternal Forge", "tag": "Molten forge halls", "boss": "forge_titan", "elite": "forge_sentinel",
 		"enemies": ["forge_cultist", "ash_archer", "soulforge_mage", "lava_hound"], "templates": ["center_block", "corridors", "pillars"],
 		"floor": Color(0.1, 0.07, 0.06), "floor_alt": Color(0.13, 0.08, 0.07), "line": Color(0.3, 0.12, 0.04), "wall": Color(0.2, 0.14, 0.12),
 		"accent": Color(1.0, 0.5, 0.15), "tint": Color(1.0, 0.9, 0.82), "particle": Color(1.0, 0.55, 0.2), "gravity": -12.0,
 		"hazard": {"name": "Molten slag", "dps": 0.0, "slow": 0.5, "color": Color(1.0, 0.45, 0.1)},
 		"strike": {"name": "Forge hammers", "interval": 7.5, "count": 2, "radius": 66.0, "dmg": 12.0, "delay": 1.3, "aim": 0.5},
-		"props": ["column", "brazier", "statue", "gate", "pot", "banner"]},
+		"props": ["column", "brazier", "statue", "candelabra", "pot", "banner"]},
 	{"name": "The Thornwild Expanse", "tag": "Corrupted mythic forest", "boss": "heart_tree", "elite": "bramble_brute",
 		"enemies": ["thorn_crawler", "spore_shaman", "root_stalker"], "templates": ["ring", "side_walls", "center_block"],
 		"floor": Color(0.08, 0.12, 0.07), "floor_alt": Color(0.1, 0.16, 0.08), "line": Color(0.15, 0.3, 0.1), "wall": Color(0.15, 0.2, 0.12),
@@ -57,7 +57,7 @@ const FLOORS: Array = [
 		"accent": Color(1.0, 0.2, 0.3), "tint": Color(1.0, 0.85, 0.9), "particle": Color(0.8, 0.2, 0.5), "gravity": -8.0,
 		"hazard": {"name": "Void rift", "dps": 12.0, "slow": 0.7, "color": Color(0.5, 0.1, 0.7)},
 		"strike": {"name": "Void rifts", "interval": 5.5, "count": 3, "radius": 64.0, "dmg": 17.0, "delay": 1.1, "aim": 0.7},
-		"props": ["column", "statue", "banner", "brazier", "gate", "rune"]},
+		"props": ["column", "statue", "banner", "brazier", "candelabra", "rune"]},
 ]
 
 ## Room type weights for slots 2-4 (slot 1 is always combat, slot 5 always the boss).

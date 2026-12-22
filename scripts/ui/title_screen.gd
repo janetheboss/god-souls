@@ -1,6 +1,6 @@
 class_name TitleScreen
 extends Control
-## Main menu: dark underworld backdrop (Floor 1 art), hero, flickering braziers, embers, gold title.
+## Main menu: a painted hell gate (art/world/title.png), firelight, embers, gold title.
 
 var _t: float = 0.0
 
@@ -56,29 +56,15 @@ func _process(delta: float) -> void:
 	_t += delta
 	queue_redraw()
 
-func _sprite(name: String, bottom_center: Vector2, h: float, tint: Color = Color.WHITE) -> void:
-	var tex := WeaponArt.prop(name)
-	if tex == null:
-		return
-	var w := tex.get_width() * h / tex.get_height()
-	draw_texture_rect(tex, Rect2(bottom_center.x - w * 0.5, bottom_center.y - h, w, h), false, tint)
-
 func _draw() -> void:
-	var S := size
-	var top := Color(0.03, 0.02, 0.04)
-	var bot := Color(0.2, 0.06, 0.05)
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(S.x, 0), S, Vector2(0, S.y)]), PackedColorArray([top, top, bot, bot]))
-	var pulse := 0.5 + 0.5 * sin(_t * 1.6)
-	draw_circle(Vector2(400, 430), 260.0 + 20.0 * pulse, Color(0.8, 0.2, 0.1, 0.05))
-	draw_circle(Vector2(400, 430), 170.0, Color(0.9, 0.35, 0.1, 0.05))
-	for x in [90.0, 1190.0]:
-		_sprite("column_ornate", Vector2(x, 700), 520.0, Color(0.7, 0.6, 0.6))
-	for x in [200.0, 640.0, 1080.0]:
-		var flick := 0.8 + 0.2 * sin(_t * 9.0 + x)
-		draw_circle(Vector2(x, 640), 60.0 * flick, Color(1.0, 0.4, 0.1, 0.07))
-		_sprite("brazier", Vector2(x, 690), 110.0)
-	var hero := WeaponArt.hero(15)
-	if hero != null:   # supplied hero power-up frame, gentle breathing
-		var h := 400.0 + sin(_t * 2.0) * 4.0
-		var w := hero.get_width() * h / hero.get_height()
-		draw_texture_rect(hero, Rect2(400 - w * 0.5, 680 - h, w, h), false)
+	var tex := WeaponArt.world("title")
+	var k := maxf(size.x / tex.get_width(), size.y / tex.get_height()) * (1.02 + 0.012 * sin(_t * 0.25))   # slow drift
+	var sz := tex.get_size() * k
+	draw_texture_rect(tex, Rect2((size - sz) * 0.5, sz), false)
+	var g := WeaponArt.glow()
+	var f := 0.16 + 0.05 * sin(_t * 1.6) + 0.02 * sin(_t * 9.0)
+	draw_texture_rect(g, Rect2(size.x * 0.2, size.y * 0.1, size.x * 0.6, size.y * 0.9), false, Color(1.0, 0.35, 0.1, f))
+	var dark := Color(0.02, 0.01, 0.02, 0.85)   # the menu side and the title band stay readable
+	var none := Color(0.02, 0.01, 0.02, 0.0)
+	draw_polygon(PackedVector2Array([Vector2(size.x * 0.52, 0), Vector2(size.x, 0), size, Vector2(size.x * 0.52, size.y)]), PackedColorArray([none, dark, dark, none]))
+	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), Vector2(size.x, 190), Vector2(0, 190)]), PackedColorArray([dark, dark, none, none]))

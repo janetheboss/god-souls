@@ -247,7 +247,30 @@ static func fit_to_hero(h: float, aspect: float) -> float:
 	h = minf(h, HERO_PX)
 	return minf(h, HERO_PX * 1.8 / aspect)
 
+static var _anim_meta: Dictionary = {}
+
+## The painted animation of this enemy (tools/install_foes.py): {"tex", "meta"} for what it is doing, or {} without one.
+static func _anim(e: Enemy, moving: bool) -> Dictionary:
+	var dir := "res://art/enemies/anim/%s/" % e.def_id
+	if not _anim_meta.has(dir):
+		var f := FileAccess.open(dir + "meta.json", FileAccess.READ)
+		_anim_meta[dir] = JSON.parse_string(f.get_as_text()) if f != null else null
+	var m = _anim_meta[dir]
+	if m == null:
+		return {}
+	var hit := int(m.hit)
+	var last := int(m.attack) - 1
+	var name := "idle_0"
+	if e.state == "tele":
+		name = "attack_%d" % mini(int(e.tele_k() * hit), hit - 1)
+	elif e.state == "charge" or e._strike_t > 0.0:
+		name = "attack_%d" % (hit if e.state == "charge" else clampi(hit + int((1.0 - e._strike_t / 0.24) * (last - hit + 1)), hit, last))
+	elif moving:
+		name = "walk_%d" % (int(e._age * 11.0) % int(m.walk))
+	return {"tex": WeaponArt._load(dir + name + ".png"), "meta": m}
+
 static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
+	var an := {} if e is Boss else _anim(e, moving)
 	var k := 0
 	if e.state == "tele" or e.state == "charge":
 		k = 2
@@ -255,18 +278,19 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		k = 3
 	elif moving and sin(ph) > 0.0:
 		k = 1
-	var tex := WeaponArt.enemy(e.def_id, k)
+	var tex: Texture2D = an.tex if not an.is_empty() else WeaponArt.enemy(e.def_id, k)
 	if tex == null:
 		return false
-	var h := tex.get_height() * ART_SCALE * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
+	var fig := Vector2(tex.get_size()) if an.is_empty() else Vector2(an.meta.fig[0], an.meta.fig[1])   # the figure's own size: a swing's canvas is larger
+	var h := fig.y * ART_SCALE * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
 	if FIT.has(e.def_id) and not e is Boss:
 		var fit: Vector2 = (FIT[e.def_id] as Vector2) * 1.25
-		h = minf(fit.y, fit.x * tex.get_height() / tex.get_width()) * clampf(e._age / 0.3, 0.0, 1.0)
+		h = minf(fit.y, fit.x * fig.y / fig.x) * clampf(e._age / 0.3, 0.0, 1.0)
 	if e is Boss:
 		h = minf(h, 280.0 * clampf(e._age / 0.3, 0.0, 1.0))   # tall bosses (Heart-Tree) must not clip the top of the room
 	else:
-		h = fit_to_hero(h, float(tex.get_width()) / float(tex.get_height()))
-	var w := tex.get_width() * h / tex.get_height()
+		h = fit_to_hero(h, fig.x / fig.y)
+	var w := fig.x * h / fig.y
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob
 	var col := Color(3, 3, 3) if flash else Color.WHITE
@@ -312,9 +336,16 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	e.body_c = Vector2(0, feet - h * 0.5)
 	e.body_rx = maxf(w * 0.42, e.hit_radius)
 	e.body_ry = maxf(h * 0.46, e.hit_radius)
-	e._sprite_info = {"tex": tex, "w": w, "h": h, "feet": feet, "L": _L}
+	var r := Rect2(-w * 0.5, -h, w, h)
+	if not an.is_empty():   # the whole canvas, its anchor (the figure's bottom centre) on the feet; the frames carry the pose, so bend less
+		var s := h / fig.y
+		r = Rect2(Vector2(an.meta.anchor[0], an.meta.anchor[1]) * -s, Vector2(tex.get_size()) * s)
+		sx = lerpf(1.0, sx, 0.4)
+		sy = lerpf(1.0, sy, 0.4)
+		lean *= 0.4
+	e._sprite_info = {"tex": tex, "w": r.size.x, "h": r.size.y, "feet": feet + r.end.y, "L": _L, "top_h": h + r.end.y}
 	_ci.draw_set_transform_matrix(Transform2D(Vector2(_L * sx, 0.0), Vector2(-lean, sy), Vector2(0, feet) + off))
-	_ci.draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, col)
+	_ci.draw_texture_rect(tex, r, false, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if e.elite:   # gold ground ring marks elites
 		_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))
@@ -331,37 +362,33 @@ const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
 static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t
 	var k := b.tele_k()
+	var at := func(pose: String, u: float, n: int) -> Array:   # frame of `pose` at progress u (n: its count when the art doesn't say)
+		var c := int(counts.get(pose, n))
+		return [pose, clampi(int(u * c), 0, c - 1)]
 	if b._stun > 0.0:
 		return ["hurt", 0]
 	if b.state == "tele":
-		if t == "slam":
-			return ["slam_wind", mini(int(k * 3.0), 2)]
-		if t == "charge":
-			return ["bash_wind", 0]
-		return ["cast_wind", 0 if k < 0.5 else 1]
+		return at.call("slam_wind" if t == "slam" else ("bash_wind" if t == "charge" else "cast_wind"), k, {"slam": 3, "charge": 1}.get(t, 2))
 	if b.state == "charge":
-		return ["bash", 0]
-	if b._strike_t > 0.0:
-		var s := 1.0 - b._strike_t / 0.3
-		if t == "slam":
-			return ["slam_hit", mini(int(s * 3.0), 2)]
-		if t != "charge":
-			return ["cast", mini(int(s * 2.0), 1)]
+		return at.call("bash", fmod(b._age * 5.0, 1.0), 1)
+	if b._strike_t > 0.0 and t != "charge":
+		return at.call("slam_hit" if t == "slam" else "cast", 1.0 - b._strike_t / 0.3, 3 if t == "slam" else 2)
 	if b.velocity.length() > 10.0:
 		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0)) % int(counts.get("walk", 6))]
-	return ["idle", int(b._age * 3.0) % int(counts.get("idle", 4))]
+	return ["idle", int(b._age * (6.0 if int(counts.get("idle", 4)) > 4 else 3.0)) % int(counts.get("idle", 4))]
 
 static func _boss_rig(b: Boss) -> bool:
 	var dir := "res://art/bosses/%s/" % b.def_id
+	var real := "res://art/bosses_real/%s/" % b.def_id   # the painted boss (tools/install_foes.py) brings its own canvas and frame counts
 	if not _rig_meta.has(dir):
-		var f := FileAccess.open(dir + "frames.json", FileAccess.READ)
+		var f := FileAccess.open((real if FileAccess.file_exists(real + "frames.json") else dir) + "frames.json", FileAccess.READ)
 		_rig_meta[dir] = JSON.parse_string(f.get_as_text()) if f != null else null
 	var meta = _rig_meta[dir]
 	if meta == null:
 		return false
 	var pz := boss_pose(b, meta.frames as Dictionary)
 	var frame := "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]]
-	var tex := WeaponArt._load("res://art/bosses_real/%s/%s" % [b.def_id, frame])   # the realistic repaint (tools/comfy/gen_enemies_real.py), same canvas
+	var tex := WeaponArt._load(real + frame)
 	if tex == null:
 		tex = WeaponArt._load(dir + frame)
 	if tex == null:

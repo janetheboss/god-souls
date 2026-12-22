@@ -1,11 +1,11 @@
 class_name Outline
 extends RefCounted
-## Shared 1px-on-screen dark outline for creature sprites, so enemies, bosses and the dummy separate cleanly from busy floors.
+## Shared soft dark edge for creature sprites, so enemies, bosses and the dummy separate cleanly from busy floors.
 
 const CODE := """
 shader_type canvas_item;
-uniform float width = 3.0;
-uniform vec4 line_color : source_color = vec4(0.95, 0.85, 0.65, 0.5);
+uniform float width = 2.0;
+uniform vec4 line_color : source_color = vec4(0.02, 0.01, 0.01, 0.6);
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	float a = 0.0;

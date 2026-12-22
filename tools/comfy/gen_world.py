@@ -1,0 +1,144 @@
+"""The painted world (SDXL, tools/comfy/sdxl.py): ground plates, walls, abyss, props per floor, floor litter, the hub and its
+people, the title. Candidates go to tools/_gen/world/<group>/<name>__<take>.png; tools/install_world_real.py installs the picks.
+Run (ComfyUI on 127.0.0.1:8188): python tools/comfy/gen_world.py [group | group/name ...]   (TAKES=2, FROM=0)
+"""
+import os, sys, zlib
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import sdxl
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, "tools", "_gen", "world")
+TOP = "(flat stone floor texture:1.3), top-down photo straight down, the same ground covering the whole picture, evenly lit, game texture"
+TOPNEG = "(walls:1.4), pit, room, ledge, border, stairs, horizon, perspective, sky, people, objects, furniture, vignette, circle, carpet"
+P34 = "three-quarter view slightly from above"
+# (w, h, cut, negative)
+KIND = {"floor": (1344, 768, False, TOPNEG), "abyss": (1344, 768, False, "people, characters, text"), "wall": (1024, 1024, False, "people, skulls, window, door, sky, floor, perspective, objects, trees, arch, path, landscape"),
+        "hazard": (1024, 1024, False, TOPNEG + ", bricks"), "prop": (832, 1024, True, "person, floor, scenery, multiple objects, christian cross, crucifix"),
+        "runner": (640, 1536, False, "people, room, furniture, wall, folded, perspective"),
+        "decal": (1024, 768, True, "scenery, room, person"), "npc": (832, 1216, True, "(cropped, close-up, portrait:1.4), multiple people, scenery, modern, crucifix, christian cross, jesus"),
+        "scene": (1344, 768, False, "text, title, logo")}
+
+JOBS = {
+    "floor": {
+        "0": "ancient cracked dark basalt flagstones of a ruined crypt hall, ash and grey dust in the joints, faint dried blood stains, worn uneven slabs, a few thin glowing ember cracks",
+        "1": "blackened iron plates and scorched dark stone slabs of an infernal forge floor, rivets, soot, slag stains, a few thin glowing molten seams",
+        "2": "dark damp forest ruin ground, broken mossy flagstones sunk in black soil, roots creeping between the stones, dead leaves, moss",
+        "3": "weathered pale grey marble slabs of a ruined celestial citadel, cold blue grey tone, thin tarnished gold inlay lines, cracks, puddles of rain water",
+        "4": "large square dark charcoal black stone floor tiles of a cursed throne hall, dusty and cracked, faint dark violet tint, dried blood stains",
+        "5": "old worn brown grey stone flagstones of an underworld great hall lit by fire, dust, cracks, wax drips, warm brown tone",
+    },
+    "abyss": {
+        "0": "a bottomless dark chasm seen from above, jagged basalt cliffs falling away, faint red ember glow and smoke far below, very dark",
+        "1": "a deep pit seen from above with a slow river of molten metal far below, black iron scaffolds, smoke, very dark",
+        "2": "a deep dark ravine seen from above, giant dead roots and thorns, green mist far below, very dark",
+        "3": "a storm abyss seen from high above, dark thunder clouds with faint blue lightning far below, very dark",
+        "4": "a void abyss seen from above, black rock shards drifting over swirling dark violet nebula mist, very dark",
+    },
+    "wall": {
+        "0": "flat front view of an ancient crypt wall of large rough dark grey basalt blocks, ash stains, cracks",
+        "1": "flat front view of a forge wall of soot black iron plates and dark bricks, heavy rivets",
+        "2": "(flat stone block wall texture:1.4), straight on, rough dark grey green stone blocks filling the whole picture, patches of dark moss",
+        "3": "(flat stone block wall texture:1.4), straight on, rows of weathered pale blue grey marble blocks filling the whole picture, cracks",
+        "4": "(flat stone block wall texture:1.4), straight on, rows of black charcoal stone blocks filling the whole picture, cracks, faint violet tint",
+    },
+    "hazard": {
+        "0": "molten magma surface with cooled black crust plates and glowing orange cracks",
+        "1": "bubbling pool of molten slag metal, glowing yellow orange liquid with dark dross floating",
+        "2": "dense tangle of black thorny brambles over toxic green glowing swamp water",
+        "3": "wet dark metal plates crackling with blue lightning arcs, glowing blue electricity",
+        "4": "swirling rift of dark violet void energy, black liquid with glowing purple veins",
+    },
+    "prop": {
+        # hub
+        "gate": f"a colossal closed gothic iron double gate in a carved dark stone arch, skulls and chains, red glow behind the bars, front view",
+        "statue": f"a weathered grey stone statue of a hooded kneeling mourner on a square plinth, {P34}",
+        "brazier": f"a tall black iron brazier with burning coals and orange flames, {P34}",
+        "candelabra": "a tall wrought iron floor candelabra with five lit dripping candles, front view",
+        "column_ornate": f"a tall thick gothic dark stone pillar with carved skulls and an iron ring, square base, full height, {P34}",
+        "banner": "a long tattered dark crimson cloth banner with a faded gold demon skull emblem hanging from an iron rod, front view",
+        "chest": f"an old iron bound dark wooden treasure chest, closed, with a heavy lock, {P34}",
+        "tree": "a gnarled ancient black tree with blood red leaves, glowing golden runes in its bark, thick roots, front view",
+        "dais": "a round low stone dais platform with worn carved runes and a tarnished gold rim, empty, seen from above at a shallow angle, wide ellipse",
+        "altar": f"a heavy black stone weapon altar carved with skulls, dark crimson cloth draped over it, iron weapon rack with a sword and an axe behind it, lit candles, {P34}",
+        "reliquary": f"a small gothic gold and iron reliquary shrine pedestal with candles, open empty niche on top, {P34}",
+        # floor 1: ash crypt
+        "f0_column": f"a broken cracked dark basalt pillar with carved skulls, square base, {P34}",
+        "f0_brazier": f"a squat stone brazier bowl with burning coals and flames, chains, {P34}",
+        "f0_statue": f"a cracked stone statue of a hooded executioner leaning on a sword, on a plinth, {P34}",
+        "f0_gate": "a tall heavy iron portcullis gate in a crumbling dark stone arch, chains and skulls, front view",
+        "f0_rune": f"a pile of human skulls and bones with melted candles, {P34}",
+        "f0_banner": "a torn burnt black cloth banner with a faded red sigil hanging from an iron pole stand, front view",
+        # floor 2: forge
+        "f1_column": f"a thick riveted black iron forge pillar with glowing furnace vents, square base, {P34}",
+        "f1_brazier": f"a cast iron crucible full of glowing molten metal on a stand, {P34}",
+        "f1_statue": f"a massive black iron anvil on a stone block with a huge hammer resting on it, glowing embers, {P34}",
+        "f1_gate": "a massive riveted black iron furnace door in a brick arch, orange glow in the seams, front view",
+        "f1_pot": f"a pile of iron ingots, coal and broken swords, {P34}",
+        "f1_banner": "hanging heavy iron chains and meat hooks on an iron frame stand, front view",
+        # floor 3: thornwild
+        "f2_tree": "one single dead twisted black tree with thorny branches, isolated cutout, front view",
+        "f2_crystal": f"a cluster of pale poisonous glowing green mushrooms on a rotten stump, {P34}",
+        "f2_column": f"a ruined mossy ancient stone pillar strangled by roots and thorny vines, square base, {P34}",
+        "f2_root": f"giant twisted black thorny roots bursting out of the ground, {P34}",
+        "f2_pot": f"a rotting wooden cage with bones inside, overgrown with vines, {P34}",
+        "f2_rune": f"a weathered mossy standing stone with faint glowing green runes, {P34}",
+        "f2_gate": "an arched gate of woven black thorny roots around an old stone doorway, faint green glow, front view",
+        # floor 4: citadel
+        "f3_column": f"a tall cracked pale marble column with tarnished gold bands, square base, {P34}",
+        "f3_statue": f"a weathered pale marble statue of a winged armoured angel with a broken sword, on a plinth, {P34}",
+        "f3_crystal": f"a cluster of tall jagged pale blue storm crystals with faint inner lightning, {P34}",
+        "f3_banner": "a long tattered dark blue cloth banner with a tarnished gold sun emblem on a gold pole stand, front view",
+        "f3_brazier": f"an ornate tarnished gold brazier with cold blue white flames, {P34}",
+        "f3_rune": f"a tarnished gold astrolabe of rings on a marble pedestal, {P34}",
+        "f3_gate": "a tall ruined celestial marble and gold double door in an arch, cold blue light in the crack, front view",
+        # floor 5: throne
+        "f4_column": f"a tall black obsidian gothic pillar with gold thorns and carved screaming faces, square base, {P34}",
+        "f4_statue": f"a black stone statue of a kneeling crowned skeleton king, on a plinth, {P34}",
+        "f4_banner": "a long tattered dark violet and crimson royal banner with a gold crown emblem on a black iron stand, front view",
+        "f4_brazier": f"a black iron spiked brazier with dark violet and crimson flames, {P34}",
+        "f4_gate": "a towering black obsidian gothic palace gate with gold thorns and a skull crown on top, crimson glow, front view",
+        "f4_rune": f"a pile of tarnished gold coins, goblets and skulls, {P34}",
+    },
+    "decal": {
+        "f0_0": "scattered broken dark basalt rubble stones", "f0_1": "a human skull with a few old bones", "f0_2": "a small heap of grey ash with glowing embers",
+        "f0_3": "a length of rusty heavy iron chain lying on the ground", "f0_4": "broken burnt wooden planks and charcoal", "f0_5": "a broken rusty sword lying on the ground",
+        "f1_0": "scattered lumps of black coal with glowing embers", "f1_1": "a row of rusty bent iron nails and spikes", "f1_2": "a pair of rusty blacksmith tongs lying on the ground",
+        "f1_3": "a burnt human skull and ribs", "f1_4": "broken pieces of cooled black slag metal", "f1_5": "a broken iron gear and rivets lying on the ground",
+        "f2_0": "a small cluster of dark red toadstool mushrooms", "f2_1": "twisted dead black roots lying on the ground", "f2_2": "a tuft of dark withered grass",
+        "f2_3": "a rotten mossy log", "f2_4": "a small cluster of pale blue glowing mushrooms", "f2_5": "a mossy animal skull with antlers half buried in leaves",
+        "f3_0": "a few scattered tarnished gold coins", "f3_1": "small shards of pale blue crystal", "f3_2": "a broken piece of marble cornice with gold trim",
+        "f3_3": "a few white and grey feathers lying on the ground", "f3_4": "scattered broken pale marble rubble", "f3_5": "a broken marble statue hand",
+        "f4_0": "a few spilled dark red rose petals and thorns", "f4_1": "small jagged shards of dark violet crystal", "f4_2": "a human skull wearing a broken gold crown",
+        "f4_3": "broken shards of a dark mirror", "f4_4": "a torn dark crimson cloth lying on the ground", "f4_5": "a broken black iron spear lying on the ground",
+    },
+    "npc": {
+        "ferryman": "(full body, standing, feet visible, seen from a distance:1.3), an ancient skeletal ferryman of the dead in a long ragged black hooded cloak, skull face in shadow, holding a tall wooden pole with a glowing lantern, standing, three-quarter view facing right",
+        "keeper": "wide shot of a sinister hooded gambler priest standing, (whole figure from hood to boots:1.4), gold demon mask, long black and dark crimson robes reaching the ground, gold chains, worn playing cards in one hand, facing right, small in the frame",
+        "dummy": "wide shot of an old scarecrow training dummy, (fat burlap sack torso stuffed with straw:1.4), tied with ropes, dented rusty bucket helmet for a head, short stick arms, mounted on a thick wooden pole with a wooden stand, small in the frame",
+    },
+    "runner": {"0": "a long narrow worn dark crimson carpet runner with a tarnished gold woven gothic border, laid flat and straight, seen from directly above, filling the picture top to bottom"},
+    "scene": {
+        "title": "a lone dark armoured knight with a long crimson cape standing on the left on a cliff before a colossal burning gothic gate of hell, embers, smoke, distant demonic towers, dark empty space on the right, epic wide shot, cinematic",
+        "hub_wall": "wide front view of the back wall of a gothic underworld great hall, dark brown stone, tall pointed arches, hanging crimson banners, burning torches, chains, no floor, symmetrical",
+    },
+}
+
+
+def main(only):
+    takes, frm = int(os.environ.get("TAKES", "2")), int(os.environ.get("FROM", "0"))
+    todo = [(g, n, p, t) for g, d in JOBS.items() for n, p in d.items() for t in range(frm, takes)
+            if not only or g in only or f"{g}/{n}" in only]
+    for i, (g, n, p, t) in enumerate(todo):
+        out = os.path.join(OUT, g, f"{n}__{t}.png")
+        if os.path.exists(out):
+            continue
+        w, h, cut, neg = KIND[g]
+        text = f"{p}, {TOP}" if g in ("floor", "hazard") else p
+        sdxl.t2i(out, text, seed=zlib.crc32(f"{g}/{n}".encode()) % 100000 + t * 977, w=w, h=h, cut=cut, neg=neg)
+        print(f"{i + 1}/{len(todo)} {g}/{n} {t}", flush=True)
+    print("done", flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

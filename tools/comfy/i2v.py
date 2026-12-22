@@ -109,7 +109,11 @@ def prep(path, size):
 def run(start, out_dir, prompt, seed=1, size=512, frames=33, timeout=1800, neg=NEG):
     os.makedirs(out_dir, exist_ok=True)
     name = upload(prep(start, size), f"i2v_{uuid.uuid4().hex[:12]}.png")   # unique: parallel runs must not overwrite each other's start image
-    pid = _json("/prompt", {"prompt": graph(name, prompt, seed, size, frames, neg)})["prompt_id"]
+    return collect(_json("/prompt", {"prompt": graph(name, prompt, seed, size, frames, neg)})["prompt_id"], out_dir, timeout)
+
+
+def collect(pid, out_dir, timeout=1800):
+    """Waits for a run and saves its images as out_dir/f000.png ..."""
     t0 = time.time()
     while time.time() - t0 < timeout:
         h = _json(f"/history/{pid}")
