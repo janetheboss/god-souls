@@ -46,7 +46,7 @@ func _ready() -> void:
 	add_child(dummy)
 	_readout = Label.new()
 	_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_readout.position = Vector2(440, 440)
+	_readout.position = Vector2(440, 588)   # between where he starts and the action bar
 	_readout.size = Vector2(400, 40)
 	_readout.add_theme_font_size_override("font_size", 13)
 	_readout.add_theme_color_override("font_outline_color", Color.BLACK)

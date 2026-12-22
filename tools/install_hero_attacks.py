@@ -5,7 +5,7 @@ index.json: per move {"n": frames, "hit": frame of the strike, "feet": [[x, y] p
 player.gd stands every frame on the same spot as the rig frames). The strike is the frame reaching farthest ahead.
 Run: python tools/install_hero_attacks.py [weapon ...]
 """
-import glob, json, os, sys
+import glob, json, os, re, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
@@ -55,10 +55,10 @@ def _ok(rgb, al, ref):
     """A frame passes when it still looks like him: about his size, his colours, no black slabs, not cut by the frame."""
     area, hist, black = _stats(rgb, al)
     ys, xs = np.nonzero(al > 128)
-    if area == 0 or xs.min() <= 2 or ys.min() <= 2 or xs.max() >= al.shape[1] - 3 or ys.max() >= al.shape[0] - 3:
+    if area == 0 or xs.min() <= 2 or (ys.min() <= 2 and SUFFIX == "_paint") or xs.max() >= al.shape[1] - 3 or ys.max() >= al.shape[0] - 3:
         return False
     lo, hi = (0.65, 1.45) if SUFFIX == "_paint" else (0.5, 2.0)   # the realistic hero is slimmer: his weapon swings change his area more
-    return (lo < area / ref[0] < hi and np.abs(hist - ref[1]).sum() < 0.45 and black < ref[2] + 0.12)   # clips darken a little
+    return (lo < area / ref[0] < hi and np.abs(hist - ref[1]).sum() < 0.45 and black < ref[2] + (0.12 if SUFFIX == "_paint" else 0.3))   # clips darken a little (evened out in install)
 
 
 KEEP = 16   # frames per move: wind-up, strike, follow-through (every accepted take has 16 good frames)
@@ -118,6 +118,34 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
           "daggers": {"stab1__s7"},        # he turns his back and the blades vanish
           "claws": {"rake2__s6"}}          # he turns into another armoured figure   # passes the numbers, but his torso melts into the cape (seen by eye)
 REJECT_REAL = {}   # by-eye rejects among the repainted hero's takes, "weapon": {"move__sN"} (earlier heroes' lists are in git history)
+SEQ = {
+    # one lunge (special) holds the draw-back (17), the whip round (20-25) and the full reach (29); thrust1 walks with the spear levelled
+    "spear/thrust1": (["special__s0:26-25*2", "special__s0:25-29*4", "special__s0:29-26*4"], 5),
+    "spear/thrust2": (["special__s0:20-23*3", "special__s0:24-29*5", "special__s0:29-27*4"], 7),
+    "spear/sweep": (["special__s0:13-19*4", "special__s0:20-29*7", "special__s0:29-28*3"], 10),
+    "spear/special": (["special__s0:5-19*7", "special__s0:20-29*6", "special__s0:29-29*3"], 12),
+    "spear/dash": (["thrust1__s0:4-32*8", "thrust1__s0:32-28*2"], 6),
+    # the maul goes down, up off the floor, and down again: each blow starts where the last one ended
+    "hammer/slam": (["special__s0:9-26*5", "slamw__s0:5-31*7", "slamw__s0:31-32*3"], 11),
+    "hammer/swing": (["special__s0:3-9*3", "special__s0:11-20*5", "special__s0:22-28*4"], 6),
+    "hammer/quake": (["dash__s0:24-29*3", "quakew__s0:4-21*7", "quakew__s0:24-31*4"], 9),
+    "hammer/special": (["special__s0:4-28*7", "slamw__s0:4-31*7", "slamw__s0:31-32*3"], 13),
+    "hammer/dash": (["special__s0:7-20*6", "special__s0:22-30*4"], 5),
+    "bow/shoot": (["shoot__s0:1-12*8", "shoot__s0:13-24*4"], 7),
+    "bow/special": (["special__s0:2-16*10", "special__s0:16-17*2"], 9),   # later he lifts a knee
+    "gun/shot": (["shot__s0:6-14*5", "shot__s0:21-22*2"], 6),             # between them the clip paints its own muzzle flash
+    "gun/special": (["shot__s0:9-14*4", "shot__s0:21-24*3"], 6),
+    "daggers/stab1": (["stab1__s0:3-10*6", "stab1__s0:12-20*4"], 5),
+    "daggers/stab2": (["stab2__s0:8-15*5", "stab2__s0:17-21*4"], 4),
+    "daggers/stab3": (["stab3__s0:3-10*4", "stab3__s0:22-28*5", "stab3__s0:29-32*3"], 7),
+    "daggers/special": (["stab1__s0:5-10*4", "stab2__s0:11-15*4", "stab3__s0:23-28*4", "dash__s0:7-11*4"], 3),
+    "daggers/dash": (["dash__s0:3-9*5", "dash__s0:12-20*3"], 4),
+    "claws/rake1": (["rake1__s0:8-17*6", "rake1__s0:18-23*3"], 5),
+    "claws/rake2": (["rake2__s0:2-11*7", "rake2__s0:13-20*4"], 5),
+    "claws/rake3": (["rake3__s0:2-3*1", "rake2__s0:2-5*2", "rake3__s0:12-22*7"], 3),   # its own 5-11 is one long smear: he crouches from rake2
+    "claws/special": (["rake2__s0:2-5*2", "rake3__s0:12-14*2", "rake2__s0:7-12*4", "rake2__s0:14-20*3", "rake3__s0:16-22*4"], 2),
+    "claws/dash": (["rake2__s0:2-5*2", "rake3__s0:12-20*6"], 2),
+}   # "weapon/move": (["take:first-last*count", ...], strike index), cut by eye; first > last plays it backwards
 HIT_AT = {}   # "weapon/move": strike frame by eye, where the farthest pose is not the blow
 TRIM_AT_HIT = {"gun/shot", "gun/special"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
@@ -133,8 +161,24 @@ def install(weapon):
     moves = {}
     for md in sorted(glob.glob(os.path.join(d, "*", ""))):   # move/ and move__sN/ are takes of one move
         moves.setdefault(os.path.basename(os.path.dirname(md)).split("__")[0], []).append(md)
+    seqs = {k.split("/")[1]: v for k, v in SEQ.items() if k.startswith(weapon + "/")} if SUFFIX != "_paint" else {}
+    moves = {m: t for m, t in moves.items() if m in seqs or not m.endswith("w")}   # "...w" clips only feed SEQ
+    for move in seqs:
+        moves.setdefault(move, [])
     for move, takes in sorted(moves.items()):
         best = []
+        if move in seqs:   # cut by eye: frames from one or more takes in the given order
+            from install_hero_moves import matte
+            spec, by_eye_hit = seqs[move]
+            best_fr = []
+            for part in spec:
+                name, span, n = re.match(r"(.+):(\d+-\d+)\*(\d+)$", part).groups()
+                a, b = map(int, span.split("-"))
+                best_md = os.path.join(d, name, "")
+                best_fr += [(*matte(os.path.join(best_md, f"f{round(a + (b - a) * k / max(int(n) - 1, 1)):03d}.png")), True) for k in range(int(n))]
+            best = list(range(len(best_fr)))
+            best_a0 = best_fr[0][1]
+            takes = []
         for md in takes:
             got = take(md)
             if not got:
@@ -163,6 +207,9 @@ def install(weapon):
         fx0_feet = float(np.median(np.nonzero(band0)[1]))   # his feet in the start frame
         for i in pick:
             rgb, al, _ = best_fr[i]
+            if SUFFIX != "_paint":   # as bright as the clip's first frame, so a swing does not dim him
+                dim = np.median(best_fr[0][0][best_fr[0][1] > 128].max(1)) / max(np.median(rgb[al > 128].max(1)), 1)
+                rgb = np.clip(rgb * float(np.clip(dim, 1.0, 1.5)), 0, 255).astype(np.uint8)
             im = Image.fromarray(np.dstack([rgb, al]), "RGBA")
             bb = im.getbbox()
             im = im.crop(bb)
@@ -184,7 +231,10 @@ def install(weapon):
         r = rec["reach"]
         a0 = best_a0 > 128
         far = [1.0 - ((best_fr[i][1] > 128) & a0).sum() / max(((best_fr[i][1] > 128) | a0).sum(), 1) for i in pick]
-        rec["hit"] = int(np.argmax(far[: max(3, int(len(far) * 0.7))]))   # the extreme pose (farthest from the start), before the recovery
+        win = far[: max(3, int(len(far) * 0.7))]
+        rec["hit"] = next(k for k, v in enumerate(win) if v >= max(win) * (1.0 if SUFFIX == "_paint" else 0.93))   # the extreme pose, reached (not held: the blow lands on arrival)
+        if move in seqs:
+            rec["hit"] = by_eye_hit
         if SUFFIX != "_paint" and f"{weapon}/{move}" in HIT_AT:   # by eye: the farthest pose is not the blow
             rec["hit"] = HIT_AT[f"{weapon}/{move}"]
         if SUFFIX != "_paint" and f"{weapon}/{move}" in TRIM_AT_HIT:   # ends on the strike: the game holds it
@@ -193,6 +243,9 @@ def install(weapon):
             rec["n"] = rec["hit"] + 1
             for key in ("feet", "reach", "tip"):
                 rec[key] = rec[key][:rec["n"]]
+        for old in glob.glob(os.path.join(out, f"{move}_*.png")):   # this tool's own leftovers from a longer cut
+            if int(os.path.basename(old)[len(move) + 1:-4]) >= rec["n"]:
+                os.remove(old)
         index[move] = rec
         print(weapon, move, rec["n"], "frames, hit", rec["hit"], "reach", r[rec["hit"]])
     missing = [m for m in COMBO.get(weapon, ()) if m not in index]

@@ -99,7 +99,7 @@ def main():
         save(fit(im, w=DECAL_W.get(n, 150)), "decals", "real", n + ".png")   # drawn at a quarter of this (Room)
     for n in ("ferryman", "keeper", "dummy"):
         im = fit(src("npc", n), h=520)
-        save(im if n == "dummy" else lift(im, gamma_of(im, 0.36)), "npcs", "real", n + ".png")
+        save(im if n == "dummy" else lift(im, gamma_of(im, 0.23)), "npcs", "real", n + ".png")
     print("ok")
 
 

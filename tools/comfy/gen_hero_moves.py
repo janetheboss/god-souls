@@ -13,7 +13,8 @@ OUT = os.path.join(ROOT, "tools", "_gen", "hero_moves")
 TAIL = ("side view, the camera tracks him so he stays in the centre of the frame, same character, same armour and crimson cape, "
         "realistic dark fantasy, plain flat grey background")
 MOVES = {
-    "run": "the grim armored knight with a horned helm and torn crimson cape runs forward fast in a full running cycle, legs striding, arms pumping, cape streaming behind",
+    "run": ("the grim armored knight with a horned helm and torn crimson cape sprints forward at full speed, torso leaning far forward, knees driving "
+            "high, long leaping strides with both feet off the ground, bent arms pumping hard, cape flying straight out behind him"),   # plain "runs" gave a brisk walk
     "walk": ("the grim armored knight with a horned helm and torn crimson cape walks forward at a brisk pace in a full walking cycle, left leg steps forward then right leg steps "
              "forward past it, legs crossing, arms swinging opposite the legs, cape swaying"),   # the first wording left one foot leading
     "idle": "the grim armored knight with a horned helm and torn crimson cape stands still in place breathing slowly, his cape moving gently in the wind, feet planted",

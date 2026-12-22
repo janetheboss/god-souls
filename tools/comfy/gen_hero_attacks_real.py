@@ -95,7 +95,37 @@ def prepare(w):
     return os.path.join(d, "start.png")
 
 
+# Blows the model kept winding up for and never struck: these clips start from the wound-up pose of an earlier take.
+# "weapon/name": (take, frame, what he does); cut together in install_hero_attacks.SEQ.
+WOUND = {
+    "spear/thrust1w": ("special__s0", 17, "thrusts the spear straight forward with explosive force in a deep lunge, the spearhead stabbing far out to the right, then pulls it back"),
+    "spear/thrust2w": ("special__s0", 13, "stabs the spear forward to the right in a fast powerful lunging thrust at chest height, arms fully extended"),
+    "spear/sweepw": ("special__s0", 17, "whips the spear around in a fast wide horizontal slash in front of him, the spearhead sweeping in a big arc to the right"),
+    "hammer/slamw": ("special__s0", 25, "smashes the war maul down with crushing force onto the ground in front of him, bending his knees, the block head hits the floor"),
+    "hammer/quakew": ("dash__s0", 28, "slams the war maul down in a huge arc into the ground in front of him, his whole body dropping with the blow"),
+}
+
+
+def wound(args):
+    from gen_foe_moves import clip
+    off = int(os.environ.get("SEED_OFFSET", "0"))
+    for i, (key, (take, k, act)) in enumerate(WOUND.items()):
+        w, m = key.split("/")
+        d = os.path.join(OUT, w, f"{m}__s{off}")
+        if (args and key not in args and w not in args) or os.path.exists(os.path.join(d, "f032.png")):
+            continue
+        src = os.path.join(OUT, w, take)
+        im = Image.open(os.path.join(src, f"f{k:03d}.png")).convert("RGBA")
+        n = clip(im, d, f"{HERO}, {act}, fast powerful motion, one weapon, same character, same armour, same weapon, realistic dark fantasy, static camera, plain flat grey background",
+                 811 + i * 7 + off, SIZE, 33, i2v.NEG + ", raising the weapon, " + NEG.get(w, ""))
+        shutil.copy(os.path.join(src, "meta.json"), os.path.join(d, "meta.json"))
+        print("wound", key, n, flush=True)
+    print("done", flush=True)
+
+
 def main(args):
+    if args[:1] == ["wound"]:
+        return wound(args[1:])
     jobs = [(w, m) for w, spec in WEAPONS.items() for m in spec[4] if not args or w in args or f"{w}/{m}" in args]
     off = int(os.environ.get("SEED_OFFSET", "0"))
     for i, (w, m) in enumerate(jobs):

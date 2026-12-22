@@ -18,10 +18,10 @@ SRC = os.path.join(ROOT, "tools", "_gen", "hero_moves")
 OUT = os.path.join(ROOT, "art", "hero", "sheet_real")
 FIG = 262                     # standing figure height in px (the sheet's SHEET_H is 270 with its margin)
 N = {"run": 12, "walk": 12, "idle": 8, "dead": 6}
-CANVAS = {"run": (360, 300), "walk": (300, 300), "idle": (260, 300), "dead": (600, 330)}
+CANVAS = {"run": (420, 300), "walk": (300, 300), "idle": (260, 300), "dead": (600, 330)}
 FEET_PAD = 8
-BY_EYE = {}   # "move": "sN": by eye, where the loop score picks a take that barely moves
-SPAN = {"walk": (30, 46)}   # walk loops on a whole cycle (two steps, ~40 clip frames), never one step
+BY_EYE = {"run": "runm__s2", "dead": "dead__s1"}   # "move": "sN": by eye, where the loop score picks a take that barely moves
+SPAN = {"walk": (26, 46), "run": (14, 34)}   # loops on a whole cycle (two steps), never one step
 WARM = 8                      # clip frames spent getting going from the standing base
 
 
@@ -45,8 +45,8 @@ def light(im):
     """The hero's exposure (tools/lift.py): one gamma measured on his base, so no move is brighter than another."""
     global _g
     if _g is None:
-        _g = gamma_of(Image.open(os.path.join(ROOT, "tools", "_gen", "hero_base", "base_cut.png")), 0.36)
-    return lift(im, _g, px=1.6)
+        _g = gamma_of(Image.open(os.path.join(ROOT, "tools", "_gen", "hero_base", "base_cut.png")), 0.22)
+    return lift(im, _g, px=1.6, sat=0.86)   # a worn cape, not a bright one
 
 
 _g = None
@@ -100,7 +100,8 @@ def place(fr, move, scale, ground):
         im = Image.fromarray(np.dstack([rgb, al]), "RGBA")
         im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
         can = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        can.alpha_composite(im, (round(W / 2 - cx * scale), round(H - FEET_PAD - ground * scale)))
+        low = max(ground, float(bot))   # lying down he reaches below his standing line: lifted, not cut off
+        can.alpha_composite(im, (round(W / 2 - cx * scale), round(H - FEET_PAD - low * scale)))
         out.append(can)
     return out
 
@@ -119,15 +120,18 @@ def loop(placed, n, move):
     near = [c for c in cuts if c[0] <= (seam if move in SPAN else seam * 1.5 + 0.02)]   # a walk's whole cycle always strides: cleanest seam
     d, i, j = max(near, key=lambda c: np.mean([diff(c[1], k) for k in range(c[1], c[2])]))
     cyc = placed[i:j]
+    print("    cycle", i, j)
     return [cyc[round(k * len(cyc) / n) % len(cyc)] for k in range(n)], d
 
 
 def install(move):
-    takes = sorted(glob.glob(os.path.join(SRC, move + ("*" if move == "walk" else "") + "__s*")))   # walk: also the mid-stride takes (walka/walkb)
+    takes = sorted(glob.glob(os.path.join(SRC, move + ("*" if move in ("walk", "run") else "") + "__s*")))   # also the mid-stride takes (walkm/runm)
     forced = dict(BY_EYE, **dict(p.split(":") for p in os.environ.get("PICK", "").split(",") if ":" in p))
     best = None
+    ys = np.nonzero(matte(os.path.join(SRC, "idle__s0", "f000.png"))[1] > 128)[0]
+    scale, ground = FIG / float(ys.max() - ys.min()), float(ys.max())   # every clip shows him at the size of the base standing still
     for d in takes:
-        tag = os.path.basename(d).split("__")[1] if move not in SPAN else os.path.basename(d)
+        tag = os.path.basename(d)
         if move in forced and forced[move] != tag:
             continue
         raw = frames(d)
@@ -137,9 +141,7 @@ def install(move):
         if len(fr) < (10 if move == "dead" else 12):
             print(f"  {move}/{tag}: only {len(fr)} good frames")
             continue
-        ys = np.nonzero(fr[0][1] > 128)[0]
-        scale = FIG / float(ys.max() - ys.min())
-        placed = place(fr, move, scale, float(ys.max()))
+        placed = place(fr, move, scale, ground)
         if move == "dead":
             pick, score = [placed[round(k * (len(placed) - 1) / (N[move] - 1))] for k in range(N[move])], 0.0
         else:
