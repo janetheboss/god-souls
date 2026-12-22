@@ -5,9 +5,9 @@ training dummy are single pictures: art/allies/real/.
 REJECT lists takes that fail by eye. A creature is installed only when every move has a take.
 Run: python tools/install_foes.py [id ...]
 """
-import glob, json, os, sys
+import glob, json, os, re, sys
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "comfy"))
@@ -19,6 +19,13 @@ ROOT = os.path.dirname(HERE)
 KEYS, SRC = os.path.join(ROOT, "tools", "_gen", "foes"), os.path.join(ROOT, "tools", "_gen", "foe_moves_704")
 REJECT = set()          # "id/move__sN"
 HIT = {}                # "id/move": source frame of the blow, by eye
+# Cut by eye: id -> {pose: ["take:first-last*count", ...]}; poses not listed are cut automatically. Enemies: walk, attack, and
+# "hit" = the strike's index in attack. first > last plays it backwards.
+SEQ = {
+    "gate_warden": {"cast_wind": ["cast__s1:6-14*4"], "cast": ["cast__s1:15-20*3"],
+                    "slam_wind": ["cast__s0:14-28*4"], "slam_hit": ["hurt__s0:24-31*3"],   # his mightiest chop is in the clip meant for "hurt"
+                    "bash_wind": ["slam__s1:17-30*3"], "bash": ["bash__s1:18-26*2"], "hurt": ["hurt__s0:22-22*1"]},
+}
 ALLY_KEY = {"bat": 1, "crow": 1, "dread_knight": 1, "soldier": 1, "succubus": 1, "void_lord": 1, "wraith": 1, "guardian": 3}           # summon: take picked by eye
 SCREEN_H = {"gate_warden": 270, "forge_titan": 285, "heart_tree": 290, "storm_archon": 275, "god_king": 275}
 GLOW = {"gate_warden": (1.0, 0.42, 0.10), "forge_titan": (1.0, 0.50, 0.12), "heart_tree": (0.95, 0.12, 0.16), "storm_archon": (0.45, 0.70, 1.0), "god_king": (0.75, 0.25, 1.0)}
@@ -70,6 +77,22 @@ def loop(fr, idx, n):
     seam = min(c[0] for c in cuts)
     _, i, j = max((c for c in cuts if c[0] <= seam * 1.4 + 0.02), key=lambda c: np.mean([diff(ms[c[1]], ms[k]) for k in range(c[1], c[2])]))
     return [i + round(k * (j - i) / n) for k in range(n)]
+
+
+_clips = {}
+
+
+def cut(fid, parts):
+    """[(frame, meta), ...] for SEQ's parts."""
+    out = []
+    for part in parts:
+        name, a, b, n = re.match(r"(.+):(\d+)-(\d+)\*(\d+)$", part).groups()
+        d = os.path.join(SRC, fid, name)
+        if d not in _clips:
+            _clips[d] = load(d), json.load(open(os.path.join(d, "meta.json")))
+        fr, meta = _clips[d]
+        out += [(fr[i], meta) for i in spread(int(a), int(b), int(n))]
+    return out
 
 
 def takes(fid, move):
@@ -134,34 +157,44 @@ def burning(im, col, anchor, fig):
     return Image.fromarray((np.dstack([np.clip(rgb, 0, 1), a[..., 3]]) * 255).astype(np.uint8))
 
 
-def key_item(fid, t):
-    return t[1][0], t[3]
-
-
 def enemy(fid):
-    w, a = best(fid, "walk"), best(fid, "attack")
-    cyc = loop(w[1], w[2], N_WALK) if w else None
-    if not (w and a and cyc):
-        print("SKIP", fid, "walk" if not (w and cyc) else "", "attack" if not a else ""); return
-    hit = strike(fid, "attack", a[1], a[2])
-    wind = spread(1, hit, 5)
-    pick = wind + spread(hit, a[2][-1], 4)[1:]
-    sets = {"idle": [key_item(fid, w)], "walk": [(w[1][i], w[3]) for i in cyc], "attack": [(a[1][i], a[3]) for i in pick]}
-    key_w, key_h = w[3]["box"][2:]
+    own = SEQ.get(fid, {})
+    sets, hit = {}, own.get("hit", 4)
+    if "walk" in own:
+        sets["walk"] = cut(fid, own["walk"])
+    else:
+        w = best(fid, "walk")
+        cyc = loop(w[1], w[2], N_WALK) if w else None
+        sets["walk"] = [(w[1][i], w[3]) for i in cyc] if cyc else None
+    if "attack" in own:
+        sets["attack"] = cut(fid, own["attack"])
+    else:
+        a = best(fid, "attack")
+        if a:
+            h = strike(fid, "attack", a[1], a[2])
+            sets["attack"] = [(a[1][i], a[3]) for i in spread(1, h, 5) + spread(h, a[2][-1], 4)[1:]]
+    if not (sets.get("walk") and sets.get("attack")):
+        print("SKIP", fid, [k for k in ("walk", "attack") if not sets.get(k)]); return
+    d0 = sorted(glob.glob(os.path.join(SRC, fid, "*__s*", "f000.png")))[0]
+    meta0 = json.load(open(os.path.join(os.path.dirname(d0), "meta.json")))
+    sets["idle"] = [(load(os.path.dirname(d0))[0], meta0)]
+    key_w, key_h = meta0["box"][2:]
     out, size, anchor, fig = assemble(sets, min(230.0, 400.0 * key_h / key_w))
     d = os.path.join(ROOT, "art", "enemies", "anim", fid)
     os.makedirs(d, exist_ok=True)
     g = gamma_of(out[("idle", 0)])
     for (pose, k), im in out.items():
         lift(im, g).save(os.path.join(d, f"{pose}_{k}.png"))
-    json.dump({"size": size, "anchor": anchor, "fig": fig, "walk": N_WALK, "attack": len(pick), "hit": 4}, open(os.path.join(d, "meta.json"), "w"))
-    print("ok", fid, size, "hit", hit)
+    json.dump({"size": size, "anchor": anchor, "fig": fig, "walk": len(sets["walk"]), "attack": len(sets["attack"]), "hit": hit}, open(os.path.join(d, "meta.json"), "w"))
+    print("ok", fid, size, "walk", len(sets["walk"]), "attack", len(sets["attack"]), "hit", hit)
 
 
 def still(fid):
     """The key painting itself, for the game's own lean-and-lunge motion: shown until the creature's clips are in (anim/ wins)."""
-    from gen_foe_moves import KEY
+    from gen_foe_moves import KEY, MIRROR
     im = Image.open(os.path.join(KEYS, f"{fid}__{KEY.get(fid, 0)}.png")).convert("RGBA")
+    if fid in MIRROR:
+        im = ImageOps.mirror(im)
     d = os.path.join(ROOT, "art", "enemies", "real")
     h = Image.open(os.path.join(d, fid + "_0.png")).height   # the game scales by picture height: keep each creature's size
     im = im.resize((round(im.width * h / im.height), h), Image.LANCZOS)
@@ -171,19 +204,30 @@ def still(fid):
 
 
 def boss(fid):
-    t = {m: best(fid, m) for m in ("idle", "walk", "cast", "bash", "hurt") + (("slam",) if fid == "gate_warden" else ())}
-    cyc = {m: loop(t[m][1], t[m][2], N_WALK) for m in ("idle", "walk") if t[m]}
-    if not all(t.values()) or not all(cyc.values()) or len(cyc) < 2:
-        print("SKIP", fid, [m for m in t if not t[m]], cyc); return
-    it = lambda m, idx: [(t[m][1][i], t[m][3]) for i in idx]
-    sets = {m: it(m, cyc[m]) for m in cyc}
-    for m, wn, hn in (("cast", 4, 3), ("bash", 3, 2), ("slam", 4, 3)):
-        if m in t:
-            h = strike(fid, m, t[m][1], t[m][2])
-            hit = "slam_hit" if m == "slam" else m
-            sets[m + "_wind"], sets[hit] = it(m, spread(2, max(h - 3, 3), wn)), it(m, spread(h - 1, min(h + 4, t[m][2][-1]), hn))
-    h = strike(fid, "hurt", t["hurt"][1], t["hurt"][2])
-    sets["hurt"] = it("hurt", [h])
+    own = SEQ.get(fid, {})
+    sets = {pose: cut(fid, parts) for pose, parts in own.items()}
+    for m in ("idle", "walk", "cast", "bash", "hurt") + (("slam",) if fid == "gate_warden" else ()):
+        hit = "slam_hit" if m == "slam" else m
+        need = (m,) if m in ("idle", "walk", "hurt") else (m + "_wind", hit)
+        if all(p in sets for p in need):
+            continue
+        t = best(fid, m)
+        if not t:
+            print("SKIP", fid, m, "has no take"); return
+        it = lambda idx: [(t[1][i], t[3]) for i in idx]
+        if m in ("idle", "walk"):
+            cyc = loop(t[1], t[2], N_WALK)
+            if not cyc:
+                print("SKIP", fid, m, "does not loop"); return
+            sets[m] = it(cyc)
+            continue
+        h = strike(fid, m, t[1], t[2])
+        if m == "hurt":
+            sets[m] = it([h])
+            continue
+        wn, hn = {"cast": (4, 3), "bash": (3, 2), "slam": (4, 3)}[m]
+        sets.setdefault(m + "_wind", it(spread(2, max(h - 3, 3), wn)))
+        sets.setdefault(hit, it(spread(h - 1, min(h + 4, t[2][-1]), hn)))
     out, size, anchor, fig = assemble(sets, 380.0)
     d = os.path.join(ROOT, "art", "bosses_real", fid)
     for f in glob.glob(os.path.join(d, "*.png")) + glob.glob(os.path.join(d, "*.import")):   # the older repaint this tool replaces (kept in git)

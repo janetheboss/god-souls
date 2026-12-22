@@ -6,7 +6,7 @@ Then tools/install_foes.py cuts them into game frames.
 import json, os, sys, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from PIL import Image
+from PIL import Image, ImageOps
 import i2v, sdxl
 from gen_foes import ENEMY, BOSS
 
@@ -14,13 +14,16 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 KEYS = os.path.join(ROOT, "tools", "_gen", "foes")
 OUT = os.path.join(ROOT, "tools", "_gen", "foe_moves_704")
 KEY = {"gate_hound": 1, "cursed_sentinel": 1, "spawnling": 1, "soul_leaper": 1, "infernal_slime": 1, "voidbeast": 1, "forge_cultist": 1, "ash_archer": 1, "lava_hound": 1, "soulforge_mage": 1, "root_stalker": 1, "gilded_lancer": 1, "seraph_knight": 1, "throne_guard": 1, "fallen_champion": 1, "forge_titan": 1, "gate_warden": 1, "storm_archon": 1, "god_king": 1}   # id: take picked by eye (default 0)
-TAIL = "same creature, same design, side view facing right the whole time, realistic grim dark fantasy, static camera, plain flat grey background"
+TAIL = "same creature, same design, facing right the whole time, realistic grim dark fantasy, static camera, plain flat grey background"
 NEG = i2v.NEG + ", zoom, turning around, facing left, morphing, new weapon, smoke filling the frame, cartoon"
 # "static camera" and "stay in the frame" freeze a walker on the spot: the camera has to follow him instead
 WALK_TAIL = ("side view, the camera tracks it so it stays in the centre of the frame, never stops moving, same creature, same design, "
              "realistic grim dark fantasy, plain flat grey background")
 WALK_NEG = ("blurry, low quality, extra limbs, text, watermark, background scenery, standing still, static pose, stopping, feet together, "
             "zoom, turning around, facing left, morphing, cartoon")
+# painted with the weapon on the left: mirrored, so it leads towards the right like every figure in the game
+MIRROR = {"gate_warden", "forge_titan", "storm_archon", "god_king", "ash_thrall", "forge_cultist", "forge_sentinel", "astral_sentinel", "shade_stalker", "spore_shaman"}
+ARM = {"gate_warden": "the long poleaxe", "forge_titan": "the war hammer", "heart_tree": "its huge clawed arms", "storm_archon": "the long sword", "god_king": "the skull staff"}
 FLY = {"soul_wraith", "storm_wisp"}
 BEAST = {"gate_hound", "lava_hound", "soul_leaper", "thorn_crawler", "voidbeast", "spawnling"}
 RANGED = {"cinder_archer": "draws the bowstring fully back, then looses the arrow", "ash_archer": "draws the bowstring fully back, then looses the arrow",
@@ -33,22 +36,24 @@ def moves(fid):
     if fid in BOSS:
         m = {"idle": "stands in place breathing heavily, cloth and chains swaying, feet planted, staying in place",
              "walk": "walks forward with heavy slow steps in a full walking cycle, the left leg steps forward then the right leg steps past it, legs crossing, arms swinging",
-             "cast": "raises the weapon high overhead gathering power, then thrusts it forward unleashing a spell, then lowers it",
-             "bash": "crouches back winding up, then charges forward ramming with the whole body",
-             "hurt": "is struck hard, recoils backward staggering, head thrown back"}
+             "cast": f"raises {ARM[fid]} high overhead with a roar, then thrusts forward to the right unleashing a spell, arm fully extended",
+             "bash": "crouches, then charges forward to the right in a violent ramming lunge, shoulder first, the whole body leaning far forward",
+             "hurt": "is struck hard, recoils backward staggering, head thrown back, almost falling"}
         if fid == "gate_warden":
-            m["slam"] = "lifts the long iron poleaxe high overhead with both arms, then slams it down into the ground in front with crushing force"
+            m["slam"] = "heaves the long poleaxe high over his head with both hands, then chops it down with crushing force into the ground in front of him"
         return m
     walk = ("drifts forward hovering, tattered shrouds flowing behind" if fid in FLY else
             "runs forward in a full running cycle, all legs striding" if fid in BEAST else "walks forward at a brisk pace in a full walking cycle, the left leg steps forward then the right leg steps past it, legs crossing, arms swinging, cloth swaying")
     att = RANGED.get(fid) or ("crouches back, then lunges forward biting and slashing with full force" if fid in BEAST or fid == "infernal_slime"
-                              else "pulls the weapon back, then strikes forward with a fast powerful blow, then recovers")
+                              else "pulls the weapon back, then lunges forward swinging it in a fast powerful slash to the right, then recovers")
     return {"walk": walk, "attack": att}
 
 
 def start(fid, move):
     """The key on a canvas with room to swing; two invisible dots set i2v.prep's content box."""
     key = Image.open(os.path.join(KEYS, f"{fid}__{KEY.get(fid, 0)}.png")).convert("RGBA")
+    if fid in MIRROR:
+        key = ImageOps.mirror(key)
     calm = move in ("idle", "walk", "hurt")
     px, py = (0.16, 0.08) if calm else (0.34, 0.34 if fid in BOSS else 0.22)
     W, H = round(key.width * (1 + 2 * px)), round(key.height * (1 + py + 0.05))
@@ -80,11 +85,11 @@ def main(only):
             continue
         img, meta = start(f, m)
         size, frames = 704, 33 if f in BOSS else 25   # smaller sizes tear blades and armour apart
-        desc = {**ENEMY, **BOSS}[f]
+        desc = {**ENEMY, **BOSS}[f].split(",")[0].strip("(")   # short: a long description drowns the action out
         walk = m == "walk"
         if walk:
             frames = 33   # it starts from standing: the cycle needs room after the first steps
-        n = clip(img, d, f"{desc}, {moves(f)[m]}, {WALK_TAIL if walk else TAIL}", zlib.crc32(f"{f}{m}".encode()) % 100000 + seed * 977, size, frames, WALK_NEG if walk else NEG)
+        n = clip(img, d, f"{desc} {moves(f)[m]}, {WALK_TAIL if walk else TAIL if m == 'idle' else 'fast powerful motion, the whole body moves, ' + TAIL}", zlib.crc32(f"{f}{m}".encode()) % 100000 + seed * 977, size, frames, WALK_NEG if walk else NEG)
         json.dump(meta | {"size": size}, open(os.path.join(d, "meta.json"), "w"))
         print(f"{i + 1}/{len(jobs)} {f}/{m} {n}", flush=True)
     print("done", flush=True)
