@@ -1,6 +1,5 @@
 """Turns the realistic renders (tools/_gen/real, from tools/comfy/gen_relics.py) into game art:
   art/icons/relics/<id>.png  144 px item icons: the item on a dark backdrop lit in its rarity's colour, in a bevelled frame
-  art/ui/pick_<weapon>.png   the altar / HUD weapon, cut out of its black background (transparent)
 The black background is found as the dark region joined to the image border, so dark steel inside the item stays solid.
 Relics with no render keep their painted icon (tools/paint_relics.py). Run: python tools/compose_real_icons.py
 """
@@ -101,13 +100,7 @@ def main():
         bg.alpha_composite(item, (ox, oy))
         bg.save(os.path.join(ICONS, rid + ".png"))
         done += 1
-    for w in ("sword", "spear", "hammer", "bow", "gun", "daggers", "claws"):
-        p = os.path.join(RAW, "pick_" + w + ".png")
-        if os.path.exists(p):
-            im = crop_fit(cutout(Image.open(p)), 320)
-            assert im is not None, w
-            im.save(os.path.join(UI, "pick_" + w + ".png"))
-            done += 1
+    # the altar weapons (art/ui/pick_<weapon>.png) come from tools/comfy/gen_altar.py now
     print("ok", done, "images")
 
 

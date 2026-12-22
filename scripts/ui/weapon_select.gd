@@ -132,10 +132,9 @@ func _draw_view() -> void:
 	_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var pk := WeaponArt.pick(_id())
 	if pk != null:
-		_view.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # pixel art, scaled by whole numbers
+		_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # painted art: smooth scaling, no jagged edges
 		var box := Vector2(S.x * 0.62 - 20.0, S.y - 40.0)
-		var f := minf(box.x / pk.get_width(), box.y / pk.get_height())
-		var sz := pk.get_size() * (floorf(f) if f >= 1.0 else f)
+		var sz := pk.get_size() * minf(box.x / pk.get_width(), box.y / pk.get_height())
 		_view.draw_texture_rect(pk, Rect2(c - sz * 0.5, sz), false)
 	# right: stat bars
 	var st := stats(_id())

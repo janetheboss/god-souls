@@ -1,4 +1,4 @@
-"""Realistic painted renders of every relic and the seven altar weapons, through the local ComfyUI (Wan 2.2 5B, one frame).
+"""Realistic painted renders of every relic, through the local ComfyUI (Wan 2.2 5B, one frame).
 Raw renders (item on black) go to tools/_gen/real/<id>.png; tools/compose_real_icons.py turns them into game art.
 Skips renders that already exist, so it can be stopped and rerun. Run: python tools/comfy/gen_relics.py [id ...]
 """
@@ -42,15 +42,7 @@ NOUNS = [("trident", "a trident"), ("prong", "a trident"), ("axe", "a battle axe
          ("crown", "a crown"), ("circlet", "a circlet"), ("hood", "a hooded cowl"), ("veil", "a dark veil headdress"), ("mask", "a mask"),
          ("sandal", "winged sandals"), ("buskin", "laced hunting boots"), ("cloak", "a cloak"), ("robe", "a robe"), ("tunic", "a tunic"),
          ("torc", "a twisted torc necklace"), ("valknut", "a valknut pendant"), ("scarab", "a scarab beetle amulet pendant on a chain"), ("eye of", "an eye amulet")]
-ALTAR = {   # the seven altar weapons, in the hero's palette
-    "pick_sword": "ornate longsword, blackened steel blade, gold crossguard, red leather grip, ruby pommel",
-    "pick_spear": "ornate war spear, long leaf-shaped blackened steel blade, gold collar, dark wooden shaft, red tassel",
-    "pick_hammer": "medieval war hammer weapon with a huge heavy rectangular blackened steel hammer head like a sledgehammer, gold bands, long wooden handle",
-    "pick_bow": "wooden recurve longbow weapon shaped like a letter D, curved dark wood limbs with gold tips, straight taut glowing red bowstring",
-    "pick_gun": "ornate gothic flintlock pistol in side view, long engraved blackened barrel, gold inlay, dark wooden grip",
-    "pick_daggers": "pair of crossed ornate curved daggers, blackened steel, gold hilts, red grips",
-    "pick_claws": "armored metal glove gauntlet with four long curved steel claw blades extending from the knuckles like a beast's claws, gold knuckle plates",
-}
+# the altar weapons are rendered by tools/comfy/gen_altar.py
 
 
 # The nine set-equipment sets: each piece is drawn in its set's own look (GAME_DESIGN.md "Equipment sets").
@@ -107,9 +99,6 @@ def prompt(r):
 def main(only):
     os.makedirs(OUT, exist_ok=True)
     jobs = []
-    for k, v in ALTAR.items():
-        long = k[5:] in LONG_KIND
-        jobs.append((k, (f"{v}, {LONG + ', ' if long else ''}{STYLE}", NEG + NEG_FLAT, 1024 if long else 512, 384 if long else 512)))
     jobs += [(r["id"], prompt(r)) for r in relics()]
     for i, (key, (p, neg, w, hh)) in enumerate(jobs):
         out = os.path.join(OUT, key + ".png")
