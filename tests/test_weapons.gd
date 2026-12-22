@@ -377,6 +377,22 @@ func _init() -> void:
 		var pf := p.painted_frame(id)
 		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
 	p.weapons.anim = 0.0
+	if WeaponArt.REAL_HERO:   # charged specials: the wind-up draws further as the charge fills, then releases from the strike
+		for id in Player.CHARGE_MOVE:
+			p.weapons.equip(id)
+			var cw := p.weapons
+			cw.charging = true
+			cw.charge = 0.0
+			var c0 := p.painted_frame(id)
+			cw.charge = float(cw.def.special.charge)
+			var c1 := p.painted_frame(id)
+			cw.charging = false
+			cw.anim_special = true
+			cw.anim = 0.999
+			var c2 := p.painted_frame(id)
+			cw.anim_special = false
+			cw.anim = 0.0
+			check(not c0.is_empty() and not c1.is_empty() and c0[1] == 0 and c1[1] == int((c1[0] as Dictionary).hit) - 1 and c2[1] == int((c2[0] as Dictionary).hit), "%s: painted charge pose, released from the strike" % id)
 	# planted swings: he barely moves until the blow lands, then moving cuts the follow-through; a tap in the cooldown is kept
 	p.weapons.equip("sword")
 	p.weapons._cd = 0.0

@@ -640,6 +640,8 @@ const MELEE_RIG := {
 ## Painted attacks (tools/comfy/gen_hero_attacks.py -> tools/install_hero_attacks.py -> art/hero/<id>_paint/): a short
 ## painted clip of the whole move, weapon in hand, played so its strike frame lands on the hit.
 const PAINT_COMBO := {"spear": ["thrust1", "thrust2", "sweep"], "bow": ["shoot"], "gun": ["shot"]}
+## Charged specials (realistic hero): the charge plays this move's wind-up, the release its strike and follow-through.
+const CHARGE_MOVE := {"bow": "shoot", "spear": "thrust2"}
 static var _paint_idx: Dictionary = {}
 
 static func paint_index(id: String) -> Dictionary:
@@ -653,6 +655,16 @@ func painted_frame(id: String) -> Array:
 	var idx := paint_index(id)
 	if idx.is_empty():
 		return []
+	if WeaponArt.REAL_HERO and CHARGE_MOVE.has(id) and (weapons.charging or weapons.anim_special):
+		var cm: String = CHARGE_MOVE[id]
+		if not idx.has(cm):
+			return []
+		var cr: Dictionary = idx[cm]
+		var ch: int = cr.hit
+		if weapons.charging:   # the move's wind-up, drawn further as the charge fills, held on the frame before the strike
+			var ratio := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
+			return [cr, int(ratio * float(ch - 1)), cm]
+		return [cr, clampi(ch + int((1.0 - weapons.anim) * float(int(cr.n) - ch)), 0, int(cr.n) - 1), cm]   # release: from the strike on
 	var combo: Array = (MELEE_RIG[id] as Dictionary).combo if MELEE_RIG.has(id) else PAINT_COMBO.get(id, [])
 	if combo.is_empty():
 		return []
@@ -700,7 +712,8 @@ func _draw_painted(id: String, mod: Color) -> bool:
 	var feet: Array = ((pf[0] as Dictionary).feet as Array)[pf[1]]
 	var k := HERO_H / SHEET_H
 	_form_look(true)
-	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(0, 17)))
+	var full := weapons.charging and weapons.charge >= (weapons.def.special.charge as float)
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(sin(_t * 70.0) * 0.8 if full else 0.0, 17)))   # full charge trembles
 	draw_texture_rect(tex, Rect2(-Vector2(feet[0], feet[1]) * k, tex.get_size() * k), false, mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
@@ -1117,14 +1130,15 @@ func _draw_sprites() -> void:
 		if ci > 0:
 			prev = chain[ci - 1] as int
 	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
-	if attacking and not weapons.charging and (MELEE_RIG.has(id) or PAINT_COMBO.has(id)) and _draw_painted(id, mod):
+	var charge_pose := weapons.charging and WeaponArt.REAL_HERO and CHARGE_MOVE.has(id)
+	if (charge_pose or (attacking and not weapons.charging)) and (MELEE_RIG.has(id) or PAINT_COMBO.has(id)) and _draw_painted(id, mod):
 		if id == "gun":
 			_draw_painted_flash()
 		var tail := (1.0 - weapons.anim - 0.85) / 0.15   # the clip's last 15%: the ready stance fades in, so the swing ends with no pop
-		if tail > 0.0 and not weapons.anim_dash and not weapons.anim_special:
+		if tail > 0.0 and not weapons.charging and not weapons.anim_dash and not weapons.anim_special:
 			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
 		return
-	if WeaponArt.REAL_HERO and weapons.charging and _draw_ready(id, mod):   # shortcut: no painted charge pose yet, he holds his stance
+	if WeaponArt.REAL_HERO and weapons.charging and _draw_ready(id, mod):   # a charge with no painted wind-up holds the stance
 		return
 	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
 		return
@@ -1186,7 +1200,7 @@ func _draw_sprites() -> void:
 		# the travel direction: the sprint at speed, the walk while he is only getting going or slowed
 		var rate := _run_rate(speed)
 		var rt := WeaponArt.hero_sheet("run", int(_t * rate) % 12)
-		var wt := WeaponArt.hero_sheet("run" if WeaponArt.REAL_HERO else "walk", int(_t * rate) % 12)   # no realistic walk take was a full cycle: his run, slower
+		var wt := WeaponArt.hero_sheet("walk", int(_t * rate) % 12)
 		if rt != null and speed > 180.0:
 			var lift := absf(sin(_t * rate / 12.0 * TAU))   # airborne mid-stride
 			_draw_tex(rt, 1.0, mod, Vector2(0.0 if WeaponArt.REAL_HERO else _look_x * 6.0, -lift * 3.0), Vector2.ONE, 0.0, SHEET_H if WeaponArt.REAL_HERO else RUN_H)   # the run frames sit his body left of centre (the cape streams behind)

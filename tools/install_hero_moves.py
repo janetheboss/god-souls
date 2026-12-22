@@ -18,7 +18,8 @@ FIG = 262                     # standing figure height in px (the sheet's SHEET_
 N = {"run": 12, "walk": 12, "idle": 8, "dead": 6}
 CANVAS = {"run": (360, 300), "walk": (300, 300), "idle": (260, 300), "dead": (600, 330)}
 FEET_PAD = 8
-BY_EYE = {"run": "s1", "walk": "s2"}   # the loop score favours takes that barely move; these stride clearly
+BY_EYE = {"run": "s1"}   # the loop score favours takes that barely move; this one strides clearly
+SPAN = {"walk": (30, 46)}   # walk loops on a whole cycle (two steps, ~40 clip frames), never one step
 WARM = 8                      # clip frames spent getting going from the standing base
 
 
@@ -77,27 +78,29 @@ def place(fr, move, scale, ground):
     return out
 
 
-def loop(placed, n):
+def loop(placed, n, move):
     """The best seamless cycle: frames i..j-1 where frame j matches frame i, resampled to n frames."""
     masks = [np.asarray(p.getchannel("A").resize((p.width // 4, p.height // 4))) > 128 for p in placed]
     def diff(a, b):
         return (masks[a] ^ masks[b]).sum() / max((masks[a] | masks[b]).sum(), 1)
-    cuts = [(diff(i, j), i, j) for i in range(WARM, len(masks)) for j in range(i + 8, min(i + 25, len(masks)))]
+    lo, hi = SPAN.get(move, (8, 24))
+    cuts = [(diff(i, j), i, j) for i in range(0 if move in SPAN else WARM, len(masks)) for j in range(i + lo, min(i + hi + 1, len(masks)))]
     if not cuts:   # skip the start (WARM), where he gets going from standing
         return None, 1.0
     seam = min(c[0] for c in cuts)
     # among near-seamless cuts, the one where he moves most (the closest match is often the stretch where he barely strides)
-    d, i, j = max((c for c in cuts if c[0] <= seam * 1.5 + 0.02), key=lambda c: np.mean([diff(c[1], k) for k in range(c[1], c[2])]))
+    near = [c for c in cuts if c[0] <= (seam if move in SPAN else seam * 1.5 + 0.02)]   # a walk's whole cycle always strides: cleanest seam
+    d, i, j = max(near, key=lambda c: np.mean([diff(c[1], k) for k in range(c[1], c[2])]))
     cyc = placed[i:j]
     return [cyc[round(k * len(cyc) / n) % len(cyc)] for k in range(n)], d
 
 
 def install(move):
-    takes = sorted(glob.glob(os.path.join(SRC, move + "__s*")))
+    takes = sorted(glob.glob(os.path.join(SRC, move + ("*" if move == "walk" else "") + "__s*")))   # walk: also the mid-stride takes (walka/walkb)
     forced = dict(BY_EYE, **dict(p.split(":") for p in os.environ.get("PICK", "").split(",") if ":" in p))
     best = None
     for d in takes:
-        tag = os.path.basename(d).split("__")[1]
+        tag = os.path.basename(d).split("__")[1] if move not in SPAN else os.path.basename(d)
         if move in forced and forced[move] != tag:
             continue
         raw = frames(d)
@@ -113,7 +116,7 @@ def install(move):
         if move == "dead":
             pick, score = [placed[round(k * (len(placed) - 1) / (N[move] - 1))] for k in range(N[move])], 0.0
         else:
-            pick, score = loop(placed, N[move])
+            pick, score = loop(placed, N[move], move)
         print(f"  {move}/{tag}: {len(fr)} good frames, loop mismatch {score:.3f}")
         if pick and (best is None or score < best[0]):
             best = (score, tag, pick)
@@ -129,5 +132,5 @@ def install(move):
 
 
 if __name__ == "__main__":
-    for m in sys.argv[1:] or ["idle", "run", "dead"]:   # no walk: no take was a full cycle, the game walks him on the run frames
+    for m in sys.argv[1:] or ["idle", "run", "walk", "dead"]:
         install(m)

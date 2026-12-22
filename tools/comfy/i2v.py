@@ -11,14 +11,14 @@ BG = (128, 128, 128)
 NEG = "blurry, low quality, extra limbs, text, watermark, static, camera movement, background scenery"
 
 
-def graph(image_name, prompt, seed, size, frames):
+def graph(image_name, prompt, seed, size, frames, neg=NEG):
     return {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "wan2.2_ti2v_5B_fp16.safetensors", "weight_dtype": "fp8_e4m3fn"}},
         "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "umt5_xxl_fp8_e4m3fn_scaled.safetensors", "type": "wan"}},
         "3": {"class_type": "VAELoader", "inputs": {"vae_name": "wan2.2_vae.safetensors"}},
         "4": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["1", 0], "shift": 8.0}},
         "5": {"class_type": "CLIPTextEncode", "inputs": {"text": prompt, "clip": ["2", 0]}},
-        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": NEG, "clip": ["2", 0]}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": neg, "clip": ["2", 0]}},
         "7": {"class_type": "LoadImage", "inputs": {"image": image_name}},
         "8": {"class_type": "Wan22ImageToVideoLatent", "inputs": {"vae": ["3", 0], "width": size, "height": size,
               "length": frames, "batch_size": 1, "start_image": ["7", 0]}},
@@ -105,10 +105,10 @@ def prep(path, size):
     return buf.getvalue()
 
 
-def run(start, out_dir, prompt, seed=1, size=512, frames=33, timeout=1800):
+def run(start, out_dir, prompt, seed=1, size=512, frames=33, timeout=1800, neg=NEG):
     os.makedirs(out_dir, exist_ok=True)
     name = upload(prep(start, size), f"i2v_{uuid.uuid4().hex[:12]}.png")   # unique: parallel runs must not overwrite each other's start image
-    pid = _json("/prompt", {"prompt": graph(name, prompt, seed, size, frames)})["prompt_id"]
+    pid = _json("/prompt", {"prompt": graph(name, prompt, seed, size, frames, neg)})["prompt_id"]
     t0 = time.time()
     while time.time() - t0 < timeout:
         h = _json(f"/history/{pid}")
