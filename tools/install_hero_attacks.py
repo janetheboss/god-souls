@@ -115,6 +115,18 @@ REJECT = {"spear": {"thrust1__s7",         # his torso melts into the cape
 REJECT_REAL = {   # by-eye rejects among the realistic hero's second-pass takes (the first pass's list is in git history)
     "gun": {"shot__s0",            # a green spark, the pistol grows long
             "special__s0"},        # a white smoke cloud fills the frame
+    "claws": {"rake1__s0",         # turns to face the camera, arms spread
+              "rake2__s0",         # raises a bare fist, no blades
+              "special__s0",       # a white smear
+              "rake3__s1",         # a hunched walk, s0 slashes into a crouch
+              "dash__s1"},         # a claw breaks off mid-lunge
+    "hammer": {"slam__s0",         # lifts it overhead and never brings it down
+               "swing__s0",        # the hammer grows a second head, he spins to face the camera
+               "swing__s1"},       # barely moves, then the head doubles
+    "daggers": {"stab1__s0",       # turns to face the camera, arms spread
+                "stab2__s0",       # twists away, blurred
+                "stab2__s1",       # spins into a blur, then holds a long sword
+                "stab2__s3"},      # the blade grows to a short sword
 }
 TRIM_AT_HIT = {"gun/shot"}   # after the shot the take's figure shrinks; he holds the aim instead (Player.GUN_AIM_HOLD)
 COMBO = {"sword": ("cut1", "cut2", "cut3"), "spear": ("thrust1", "thrust2", "sweep"), "hammer": ("slam", "swing", "quake"),
