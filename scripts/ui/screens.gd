@@ -237,7 +237,7 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(330, 0)
-	var cb := UiTheme.panel_box(16.0)
+	var cb := UiTheme.panel_box(28.0)
 	if cb is StyleBoxTexture:
 		(cb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.55)   # an item card framed in its rarity's metal
 	pc.add_theme_stylebox_override("panel", cb)

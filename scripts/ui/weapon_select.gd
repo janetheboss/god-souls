@@ -124,8 +124,7 @@ func _draw_view() -> void:
 	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.4, 0.3, 0.2), false, 2.0)
 	# the weapon itself, large, on a soft aura in its colour above a dais
 	var c := Vector2(S.x * 0.36, S.y * 0.5)
-	for i in 9:
-		_view.draw_circle(c, 150.0 - i * 15.0, Color(col.r, col.g, col.b, 0.05))
+	_view.draw_texture_rect(WeaponArt.glow(), Rect2(c - Vector2(210, 210), Vector2(420, 420)), false, Color(col.r, col.g, col.b, 0.5))
 	_view.draw_set_transform(c + Vector2(0, S.y * 0.4), 0.0, Vector2(1.0, 0.22))
 	_view.draw_circle(Vector2.ZERO, 110.0, Color(0, 0, 0, 0.55))
 	_view.draw_arc(Vector2.ZERO, 110.0, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.6), 3.0)

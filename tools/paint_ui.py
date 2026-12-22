@@ -39,8 +39,8 @@ def bevel_dist(h, w):
     return d, lit
 
 
-BRONZE = np.array([112, 78, 44.0])   # antique bronze: dark, so the gold lines and gems read
-GOLD = np.array([206, 160, 84.0])
+BRONZE = np.array([78, 68, 60.0])   # blackened iron with a breath of bronze: dark, so the gold lines and gems read
+GOLD = np.array([176, 138, 78.0])
 
 
 def frame_rgba(h, w, border, interior, metal=BRONZE, grain=1.0):
