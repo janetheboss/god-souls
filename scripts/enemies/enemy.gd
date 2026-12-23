@@ -11,6 +11,7 @@ var elite: bool = false
 var kind: String = ""          ## "" | "champion" | "leader"
 var asleep: bool = false        ## waits with its pack until the hero comes near
 var points: float = 0.0         ## what its death adds to the rift bar
+var nudge: Vector2 = Vector2.ZERO   ## kept apart from its neighbours (Room)
 var hp_mult: float = 1.0
 var dmg_mult: float = 1.0
 var size_k: float = 1.0
@@ -218,7 +219,7 @@ func _physics_process(delta: float) -> void:
 		_detour_side = -_detour_side if randf() < 0.5 else _detour_side
 		_stuck_t = 0.0
 	var wanted := velocity.length()
-	velocity += _kb
+	velocity += _kb + (nudge if state != "charge" else Vector2.ZERO)
 	_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
 	move_and_slide()
 	if wanted > 10.0 and get_real_velocity().length() < wanted * 0.25:
@@ -343,14 +344,6 @@ func _draw() -> void:
 	Telegraph.overlay(self)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
-	if kind != "" and titled:
-		var top := -(float(_sprite_info.get("top_h", 90.0)) - float(_sprite_info.get("feet", hit_radius))) - 12.0
-		var f := UiTheme.get_theme().default_font
-		var tc := Color(1.0, 0.82, 0.35) if kind == "leader" else Color(0.5, 0.75, 1.0)
-		for ln in [[display_name, 15, tc, -17.0], [AffixData.names(kit.powers) if kit != null else "", 12, Color(0.92, 0.88, 0.8), -3.0]]:
-			var wd := f.get_string_size(ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int).x
-			draw_string_outline(f, Vector2(-wd * 0.5, top + (ln[3] as float)), ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, 4, Color(0, 0, 0, 0.9))
-			draw_string(f, Vector2(-wd * 0.5, top + (ln[3] as float)), ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, ln[2] as Color)
 	if self is Boss or (health.current >= health.max_health and not elite):
 		return   # bosses use the HUD bar; full-health normals stay clean
 	var w := hit_radius * 2.4

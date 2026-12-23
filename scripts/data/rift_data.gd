@@ -8,8 +8,8 @@ const MAX_LEVEL := 150
 const MAX_ITEMS := 5             ## items a floor can drop, its boss included
 const BOSS_ITEMS := 2            ## of those, kept back for the boss
 const SURPLUS := 1.4             ## enemies on a floor are worth this many full bars
-const ORB_CHANCE := 0.09         ## a common foe's chance to spill a healing orb (elites always do)
-const HORDE := Vector2i(4, 7)    ## foes in a common pack
+const ORB_CHANCE := 0.12         ## a common foe's chance to spill a healing orb (elites always do)
+const HORDE := Vector2i(3, 6)    ## foes in a common pack
 const PACK_GAP := 5.5            ## cells between packs
 const PACKS := 26                ## packs on a floor at most
 const ELITE_PACKS := 5
@@ -42,7 +42,7 @@ static func hp_mult(level: int, depth: int) -> float:
 	return (1.0 + 0.2 * depth) * (1.0 if level == 0 else 1.25 * pow(1.0205, level))
 
 static func dmg_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.12 * depth) * (1.0 if level == 0 else 1.12 * pow(1.0155, level))
+	return (1.0 + 0.12 * depth) * (0.82 if level == 0 else pow(1.0155, level))
 
 ## Elite powers per elite (and, in enhanced rifts, per boss).
 static func powers(level: int) -> int:

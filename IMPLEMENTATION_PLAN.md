@@ -74,7 +74,14 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - Relic icons repainted to match (tools/comfy/gen_relics_real.py -> tools/compose_real_icons.py): weapon relics start from
   the altar paintings, and boots, gauntlets and other shapes that words alone get wrong start from a picture of the right
   object (its START table).
+- Rifts (GAME_DESIGN.md "Rifts") replaced the 5 x 5 rooms and the old skills. RiftMap (scripts/run/rift_map.gd) makes each long
+  floor from a seed as one grid; RiftGround draws it, Room runs it (packs, bar, seal, boss, portal), RunController the run.
+  Elite powers: AffixData + EliteKit. Levels, drops and all tuning: RiftData. Gem webs: GemData + scripts/ui/gem_web.gd.
+  Items are owned (save.items id -> level) and worn per weapon (save.worn). SaveService converts version 1 saves once.
+  Tests: tests/test_rift_map.gd, tests/test_rift.gd (balance table for levels 1-150), tests/sim_balance.gd plays a rift.
+  Run the suites with --fixed-fps 60: they then take seconds, not minutes.
+- Foe walks and strikes led by a drawn skeleton (tools/comfy/gen_foe_pose.py, Wan 2.2 Fun Control 5B) loop exactly.
+- Waiting for the owner's ideas: more legendary items and sets.
 - Next: 8-direction facing (the hero is side view only);
-  specials and dash attacks;
-  set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
+    set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.

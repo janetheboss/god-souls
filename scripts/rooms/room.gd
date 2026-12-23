@@ -43,7 +43,7 @@ var _dust: CPUParticles2D
 var _rng := RandomNumberGenerator.new()
 
 const WALL_LAYER := 9             ## layers 1 and 4: a dash passes everything but layer 4
-const WAKE_CELLS := 10            ## steps at which a pack notices the hero
+const WAKE_CELLS := 7             ## steps at which a pack notices the hero
 const SPAWN_PX := 950.0
 const LIT: Array = ["brazier", "crystal", "candelabra"]
 const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "rune": 62.0, "banner": 122.0, "crystal": 72.0, "tree": 176.0, "pot": 62.0, "root": 90.0, "candelabra": 92.0}
@@ -402,11 +402,28 @@ func _physics_process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.2
 		_look_around()
+	_spread_out()
 	_hazards(delta)
 	_strikes(delta)
 	_dust.position = player.global_position
 	if state == "hunt" and full and arena_rect().grow(-70.0).has_point(player.global_position):
 		_boss_wakes()
+
+## A horde, not a heap: awake foes push gently off one another.
+func _spread_out() -> void:
+	var up: Array[Enemy] = []
+	for e in enemies:
+		if is_instance_valid(e) and not e.asleep and not e is Boss:
+			e.nudge = Vector2.ZERO
+			up.append(e)
+	for i in up.size():
+		for j in range(i + 1, up.size()):
+			var d := up[i].global_position - up[j].global_position
+			var want := (up[i].hit_radius + up[j].hit_radius) * 1.15
+			if absf(d.x) < want and d.length() < want:
+				var push := (d.normalized() if d != Vector2.ZERO else Vector2.from_angle(i)) * (want - d.length()) * 5.0
+				up[i].nudge += push
+				up[j].nudge -= push
 
 func _look_around() -> void:
 	var c := map.cell_of(player.global_position)
@@ -495,7 +512,7 @@ func use(t: Dictionary) -> void:
 
 ## Telegraphed ground strikes of the floor's own kind, near the hero, while a pack is on him.
 func _strikes(delta: float) -> void:
-	if state != "hunt" or not fd.has("strike") or not enemies.any(func(e: Enemy) -> bool: return not e.asleep and e.global_position.distance_to(player.global_position) < 700.0):
+	if state != "hunt" or not fd.has("strike") or not enemies.any(func(e) -> bool: return is_instance_valid(e) and not e.asleep and e.global_position.distance_to(player.global_position) < 700.0):
 		return
 	_strike_t -= delta
 	if _strike_t > 0.0:

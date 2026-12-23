@@ -266,7 +266,7 @@ static func _anim(e: Enemy, moving: bool) -> Dictionary:
 	elif e.state == "charge" or e._strike_t > 0.0:
 		name = "attack_%d" % (hit if e.state == "charge" else clampi(hit + int((1.0 - e._strike_t / 0.24) * (last - hit + 1)), hit, last))
 	elif moving:
-		name = "walk_%d" % (int(e._age * 11.0) % int(m.walk))
+		name = "walk_%d" % (int(e._age * 11.0 * int(m.walk) / 8.0) % int(m.walk))   # one cycle in 0.73 s, however many frames
 	return {"tex": WeaponArt._load(dir + name + ".png"), "meta": m}
 
 static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
@@ -374,7 +374,7 @@ static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	if b._strike_t > 0.0 and t != "charge":
 		return at.call("slam_hit" if t == "slam" else "cast", 1.0 - b._strike_t / 0.3, 3 if t == "slam" else 2)
 	if b.velocity.length() > 10.0:
-		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0)) % int(counts.get("walk", 6))]
+		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0) * int(counts.get("walk", 6)) / 8.0) % int(counts.get("walk", 6))]
 	return ["idle", int(b._age * (6.0 if int(counts.get("idle", 4)) > 4 else 3.0)) % int(counts.get("idle", 4))]
 
 static func _boss_rig(b: Boss) -> bool:

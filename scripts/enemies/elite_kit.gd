@@ -13,6 +13,7 @@ var _wheel: float = 0.0            ## arcane: seconds of the wheel left
 var _wheel_a: float = 0.0
 var _shot: float = 0.0
 var _t: float = 0.0
+var _tag: Node2D = null            ## name and powers over its head, clear of the creature's outline shader
 
 const PULL_R := 330.0
 const K := {"molten": 6.0, "burst": 18.0, "frozen": 13.0, "mortar": 13.0, "blighted": 8.0, "spark": 7.0, "arcane": 9.0}   ## damage before the floor's threat
@@ -23,6 +24,11 @@ func _ready() -> void:
 	for p in powers:
 		_cd[p] = (AffixData.POWERS[p].every as float) * randf_range(0.35, 0.8)
 	foe.died.connect(_on_death)
+	if not foe is Boss:
+		_tag = Node2D.new()
+		_tag.z_index = 20
+		_tag.draw.connect(_draw_tag)
+		add_child(_tag)
 	if powers.has("vampiric"):
 		var hero := foe.player_ref()
 		if hero != null:
@@ -45,6 +51,8 @@ func _zone(at: Vector2, r: float, delay: float, dmg: float, p: String) -> AoeZon
 func _physics_process(delta: float) -> void:
 	_t += delta
 	queue_redraw()
+	if _tag != null:
+		_tag.queue_redraw()
 	if foe.asleep or foe.health.is_dead():
 		return
 	shield = maxf(shield - delta, 0.0)
@@ -138,6 +146,18 @@ func struck() -> bool:
 func _on_death(_e: Enemy) -> void:
 	if powers.has("molten"):
 		AoeZone.spawn(foe.get_parent(), foe.global_position, 120.0, 1.3, K.burst, _col("molten"))
+
+func _draw_tag() -> void:
+	if not foe.titled:
+		return
+	var bar := -foe.hit_radius * (4.2 if foe.def.behavior == "charger" else 6.4)
+	var top := minf(-(float(foe._sprite_info.get("top_h", 90.0)) - float(foe._sprite_info.get("feet", foe.hit_radius))), bar) - 10.0
+	var f := UiTheme.get_theme().default_font
+	for ln in [[foe.display_name, 17, Color(1.0, 0.85, 0.4) if foe.kind == "leader" else Color(0.6, 0.82, 1.0), -17.0], [AffixData.names(powers), 14, Color(1.0, 0.95, 0.85), 0.0]]:
+		var w := f.get_string_size(ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int).x
+		var at := Vector2(-w * 0.5, top + (ln[3] as float))
+		_tag.draw_string_outline(f, at, ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, 5, Color(0, 0, 0, 0.9))
+		_tag.draw_string(f, at, ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, ln[2] as Color)
 
 func _draw() -> void:
 	if foe == null:

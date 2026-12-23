@@ -62,6 +62,54 @@ def claws():
     return out
 
 
+def talons(k=3):
+    """One savage gauntlet, 512 x 512: a spiked vambrace, a plated fist and three broad hooked blades curving out of the knuckles."""
+    S = 512 * k
+    im = Image.new("RGBA", (S, S)); d = ImageDraw.Draw(im)
+    P = lambda *q: [(x * k, y * k) for x, y in q]
+    d.polygon(P((196, 500), (316, 500), (330, 352), (186, 352)), fill=(46, 45, 50, 255))                          # vambrace
+    for y in (372, 408, 444, 480):
+        d.polygon(P((184, y), (332, y), (338, y - 16), (178, y - 16)), fill=(78, 76, 80, 255))                      # its bands
+    for x, s in ((186, -1), (328, 1)):
+        for y in (384, 430):
+            d.polygon(P((x, y - 12), (x + s * 40, y - 30), (x, y + 10)), fill=(120, 118, 122, 255))                 # side spikes
+    d.polygon(P((180, 350), (336, 350), (346, 268), (322, 236), (190, 236), (168, 268)), fill=(60, 58, 62, 255))    # fist
+    for x in (184, 224, 264, 304):
+        d.rounded_rectangle([x * k, 232 * k, (x + 34) * k, 290 * k], 10 * k, fill=(92, 90, 94, 255))                 # knuckle plates
+    d.ellipse([232 * k, 296 * k, 282 * k, 342 * k], fill=(210, 84, 20, 255))                                         # an ember set in the back of the hand
+    for x, lean, h in ((198, -34, 214), (256, 8, 236), (314, 50, 214)):                                              # three hooked blades
+        t = np.linspace(0, 1, 40)
+        cx = x + lean * t + 46 * np.sin(t * np.pi * 0.62) * (1 if lean >= 0 else -0.55)
+        cy = 244 - h * t
+        w = 19 * (1 - t ** 2.6) + 1
+        L = list(zip(cx - w, cy)); R = list(zip(cx + w, cy)); M = list(zip(cx + w * 0.15, cy))
+        d.polygon(P(*L, *M[::-1]), fill=(96, 98, 106, 255)); d.polygon(P(*M, *R[::-1]), fill=(186, 190, 198, 255))
+    return im.resize((512, 512), Image.LANCZOS)
+
+
+def pair():
+    """Two of them, wrists together below, blades fanning outwards."""
+    one = talons()
+    g = one.rotate(-24, Image.BICUBIC, expand=True)
+    g = g.crop(g.getbbox())
+    can = Image.new("RGBA", (g.width * 2 - 70, g.height))
+    can.alpha_composite(g.transpose(Image.FLIP_LEFT_RIGHT), (0, 0))
+    can.alpha_composite(g, (g.width - 70, 0))
+    return can
+
+
+def claw_designs():
+    """New looks for the claws: single and as a pair, three takes each -> tools/_gen/picks/claws_<design>__<n>.png"""
+    what = {"one": "a savage black steel clawed gauntlet, exactly three huge broad hooked steel claw blades curving out of the knuckles, spiked vambrace, a glowing ember gem set in the back of the hand",
+            "two": "a pair of savage black steel clawed gauntlets, each with exactly three huge broad hooked steel claw blades curving out of the knuckles, spiked vambraces, glowing ember gems set in the backs of the hands"}
+    for name, src in (("one", talons()), ("two", pair())):
+        for n in range(3):
+            o = os.path.join(OUT, f"claws_{name}__{n}.png")
+            if not os.path.exists(o):
+                sdxl.i2i(square(src).resize((1024, 1024), Image.LANCZOS), o, what[name] + LOOK, seed=41 + n, denoise=0.55 + 0.06 * n, cut=True, neg="bright gold, toy, cartoon, person, face, arm, skin")
+                print(name, n, flush=True)
+
+
 def main(only):
     os.makedirs(OUT, exist_ok=True)
     for w, what in WHAT.items():
@@ -90,4 +138,4 @@ def install(picks):
 
 
 if __name__ == "__main__":
-    install(sys.argv[2:]) if sys.argv[1:2] == ["install"] else main(sys.argv[1:])
+    claw_designs() if sys.argv[1:] == ["claw_designs"] else install(sys.argv[2:]) if sys.argv[1:2] == ["install"] else main(sys.argv[1:])

@@ -1,8 +1,8 @@
 """Installs the picked paintings of tools/comfy/gen_world.py into the game (originals stay where they are):
 art/world/ (plates, walls, abyss, hazards, hub scenes), art/props/real/, art/decals/real/, art/npcs/real/.
-PICK names the take chosen by eye where it is not take 0.   Run: python tools/install_world_real.py
+PICK names the take chosen by eye where it is not take 0.   Run: python tools/install_world_real.py   ("rifts": only the art that came with the rifts)
 """
-import os, glob
+import os, glob, sys
 from lift import gamma_of, lift
 import numpy as np
 from PIL import Image, ImageEnhance
@@ -15,7 +15,7 @@ PICK = {"npc/dummy": 1}
 FADE = {"f0_0", "f1_4"}
 DECAL_W = {"f0_0": 260, "f0_1": 105, "f0_3": 190, "f0_4": 190, "f0_5": 190, "f1_1": 110, "f1_3": 110, "f1_4": 260, "f2_0": 100, "f2_1": 230, "f2_3": 210,
            "f3_0": 100, "f3_2": 110, "f3_4": 210, "f3_5": 140, "f4_0": 80, "f4_1": 110, "f4_2": 95, "f4_4": 210, "f4_5": 230}   # sized against the hero
-FLOOR_LUMA = {0: 62, 1: 56, 2: 58, 3: 84, 4: 52, 5: 66}   # mean brightness of each plate: dark enough that figures and warnings stand out
+FLOOR_LUMA = {0: 62, 1: 56, 2: 58, 3: 84, 4: 52, 5: 66, 6: 60, 7: 86, 8: 60}   # mean brightness of each plate: dark enough that figures and warnings stand out
 
 
 def src(g, n, t=None):
@@ -63,6 +63,29 @@ def fit(im, w=None, h=None):
     return im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
 
 
+def props(names):
+    for n in names:
+        save(fit(src("prop", n), h=640 if n in ("gate", "tree", "altar", "f0_gate", "f1_gate", "f2_gate", "f3_gate", "f4_gate") else 420), "props", "real", n + ".png")
+
+
+def rifts():
+    """The two floors that came with the rifts (6 catacombs, 7 frost) and natural rock for the caves (8, wall 9)."""
+    for i in (6, 7, 8):
+        for t in range(2):
+            save(level(src("floor", str(i), t), FLOOR_LUMA[i]), "world", f"floor_{i}_{t}.png")
+        save(src("abyss", str(i)).convert("RGB"), "world", f"abyss_{i}.png")
+    for i in (6, 7, 8, 9):
+        save(seamless(src("wall", str(i))), "world", f"wall_{i}.png")
+    for i in (6, 7):
+        hz = ImageEnhance.Color(ImageEnhance.Brightness(seamless(src("hazard", str(i)))).enhance(1.25)).enhance(1.5)
+        save(hz.resize((512, 512), Image.LANCZOS), "world", f"hazard_{i}.png")
+    new = lambda g: [os.path.basename(f)[:-7] for f in glob.glob(os.path.join(SRC, g, "f[67]_*__0.png"))]
+    props(new("prop"))
+    for n in new("decal"):
+        save(fit(src("decal", n), w=DECAL_W.get(n, 150)), "decals", "real", n + ".png")
+    print("ok")
+
+
 def main():
     for i in range(5):
         for t in range(2):
@@ -76,9 +99,7 @@ def main():
     save(src("runner", "0").convert("RGB"), "world", "runner.png")
     save(src("scene", "title").convert("RGB"), "world", "title.png")
     save(src("scene", "hub_wall").convert("RGB").crop((0, 425, 1344, 651)).resize((1920, 323), Image.LANCZOS), "world", "hub_wall.png")
-    for f in glob.glob(os.path.join(SRC, "prop", "*__0.png")):
-        n = os.path.basename(f)[:-7]
-        save(fit(src("prop", n), h=640 if n in ("gate", "tree", "altar", "f0_gate", "f1_gate", "f2_gate", "f3_gate", "f4_gate") else 420), "props", "real", n + ".png")
+    props(os.path.basename(f)[:-7] for f in glob.glob(os.path.join(SRC, "prop", "*__0.png")))
     dais = src("prop", "dais")   # painted from straight above: laid down into the room's viewing angle, with a stone edge below
     top = dais.resize((640, 230), Image.LANCZOS)
     im = Image.new("RGBA", (640, 262))
@@ -104,4 +125,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    rifts() if sys.argv[1:] == ["rifts"] else main()

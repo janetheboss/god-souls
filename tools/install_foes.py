@@ -25,7 +25,8 @@ SEQ = {
     # enemies: "attack" winds up to frame `hit`, then follows through
     # walks that grow towards the camera, drop the weapon or leap use their good steps there and back
     "forge_cultist": {"walk": ["walk__s0:1-12*4", "walk__s0:12-1*4"], "attack": ["attack__s1:2-10*4", "attack__s1:12-22*4"], "hit": 4},
-    "gate_hound": {"walk": ["walk__s1:0-30*4", "walk__s1:30-0*4"]},
+    "gate_hound": {"walk": ["stride__s0:4-48*12"]},
+    "thorn_crawler": {"walk": ["stride__s0:4-20*8"]},
     "lava_hound": {"walk": ["walk__s0:2-16*4", "walk__s0:16-2*4"], "attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
     "soulforge_mage": {"walk": ["walk__s0:0-12*4", "walk__s0:12-0*4"]},
     "spore_shaman": {"walk": ["walk__s0:1-15*4", "walk__s0:15-1*4"], "attack": ["attack__s0:9-18*4", "attack__s0:20-24*4"], "hit": 4},
@@ -42,7 +43,7 @@ SEQ = {
     "ash_thrall": {"attack": ["attack__s0:0-1*1", "attack__s0:6-9*3", "attack__s0:14-24*5"], "hit": 5},   # 3-5: the blade smears
     "cinder_archer": {"attack": ["attack__s0:8-22*5", "attack__s0:23-24*2"], "hit": 5},   # stands his ground: barely steps in any take
     "chain_warden": {"attack": ["attack__s0:3-10*4", "attack__s0:13-18*4"], "hit": 5},
-    "soul_wraith": {"attack": ["attack__s0:9-15*4", "attack__s0:17-24*5"], "hit": 4},
+    "soul_wraith": {"walk": ["stride__s0:12-44*10"], "attack": ["attack__s0:9-15*4", "attack__s0:17-24*5"], "hit": 4},
     "cursed_sentinel": {"walk": ["walk__s1:2-26*4", "walk__s1:26-2*4"], "attack": ["attack__s0:1-15*5", "attack__s0:18-23*4"], "hit": 5},
     "spawnling": {"attack": ["attack__s0:3-9*4", "attack__s0:12-21*4"], "hit": 4},
     "infernal_slime": {"attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
@@ -59,6 +60,12 @@ SEQ = {
     "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["cast__s0:4-24*4"], "cast": ["cast__s0:26-31*3"],   # later his tabard turns white
                  "bash_wind": ["bash__s0:3-10*3"], "bash": ["bash__s0:12-12*1", "bash__s0:21-21*1"], "hurt": ["hurt__s0:19-19*1"]},
 }
+# Walks led by a drawn skeleton (tools/comfy/gen_foe_pose.py): one exact cycle of 24 frames, so every other one loops cleanly
+POSED = ("ash_thrall", "cinder_archer", "chain_warden", "cursed_sentinel", "soul_leaper", "voidbeast", "forge_cultist", "ash_archer", "forge_sentinel", "soulforge_mage", "spore_shaman",
+         "astral_sentinel", "gilded_lancer", "seraph_knight", "void_acolyte", "throne_guard", "shade_stalker", "fallen_champion", "gate_warden", "forge_titan", "heart_tree", "god_king")
+for _f in POSED:
+    if os.path.exists(os.path.join(SRC, _f, "pwalk__s0", "meta.json")):
+        SEQ.setdefault(_f, {})["walk"] = ["pwalk__s0:8-30*12"]
 ALLY_KEY = {"bat": 1, "crow": 1, "dread_knight": 1, "soldier": 1, "succubus": 1, "void_lord": 1, "wraith": 1, "guardian": 3}           # summon: take picked by eye
 SCREEN_H = {"gate_warden": 270, "forge_titan": 285, "heart_tree": 232, "storm_archon": 275, "god_king": 275}
 GLOW = {"gate_warden": (1.0, 0.42, 0.10), "forge_titan": (1.0, 0.50, 0.12), "heart_tree": (0.95, 0.12, 0.16), "storm_archon": (0.45, 0.70, 1.0), "god_king": (0.75, 0.25, 1.0)}
