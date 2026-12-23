@@ -24,7 +24,7 @@ const BOSS_HP := 6000.0          ## any boss can guard any floor, so they share 
 ## Item stats that grow with the item's level. Counts, set markers and weapon powers never do.
 const SCALES: Array[String] = ["damage", "attack_speed", "range", "crit", "lifesteal", "max_health", "move_speed", "dash_cd", "special_cd",
 	"armor", "thunder", "echo", "nova", "burn", "dmg_full", "dmg_marked", "dmg_burning", "dmg_poisoned", "status_dmg", "minion_dmg", "minion_hp",
-	"shock_dmg", "wave_dmg", "area_dmg", "special_dmg"]
+	"shock_dmg", "wave_dmg", "area_dmg", "special_dmg", "skill_dmg", "crit_dmg", "potion_heal"]
 const ITEM_PER_LEVEL := 0.01     ## +1% of the item's own numbers per level: 2.5x at 150
 
 static func item_mult(level: int) -> float:
@@ -54,10 +54,6 @@ static func boss_powers(level: int) -> int:
 
 static func shard_mult(level: int) -> float:
 	return 1.0 + 0.06 * level
-
-## The lowest rarity a boss may drop: better from the higher levels.
-static func boss_rarity(level: int) -> String:
-	return "rare" if level < 20 else "epic"
 
 static var _home: Dictionary = {}
 static func home_of(enemy_id: String) -> int:

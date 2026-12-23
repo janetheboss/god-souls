@@ -1,29 +1,32 @@
 class_name Loot
 extends Node2D
-## An item on the ground under a pillar of light in its rarity's colour. E looks at it (Room.things).
+## An item on the ground under a pillar of light in its colour, orange for a legendary, green for a set. A click looks at it (Room.things).
 
 var id: String
+var great: bool = false
 var item: Dictionary              ## this copy (ItemData)
 var _t: float = 0.0
 var _from: Vector2
 var _fall: float = 0.0
 
-static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Vector2) -> Loot:
+## great: a piece his set was calling for, or a very lucky copy: the one worth stopping for.
+static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Vector2, great: bool = false) -> Loot:
 	var l := Loot.new()
 	l.id = relic
+	l.great = great
 	l.item = ItemData.of(copy)
 	l._from = from - to
 	l.position = to
 	room.add_child(l)
 	var rar: String = RelicsData.get_def(relic).rarity
 	var c: Color = RelicsData.RARITY_COLOR[rar]
-	if rar in ["legendary", "set"]:   # the moment he came for
+	if great:   # the moment he came for
 		Sfx.play("drop_great")
 		Fx.ring(room, to, 260.0, c, 0.8)
 		Fx.burst(room, to, c, 18, 120.0)
 		Fx.hitstop(room, 0.12)
 	else:
-		Sfx.play("drop_epic" if rar == "epic" else "drop")
+		Sfx.play("drop_epic" if rar == "set" else "drop")
 		Fx.ring(room, to, 70.0, c, 0.4)
 	return l
 
@@ -36,7 +39,7 @@ func _draw() -> void:
 	var c: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(id).rarity]
 	var at := _from * (1.0 - _fall) + Vector2(0, -70.0 * sin(_fall * PI))
 	if _fall >= 1.0:
-		var h := 210.0 if RelicsData.get_def(id).rarity in ["legendary", "set"] else 120.0
+		var h := 260.0 if great else 140.0
 		for i in 4:
 			draw_colored_polygon(PackedVector2Array([Vector2(-11 + i * 2.5, 6), Vector2(11 - i * 2.5, 6), Vector2(5 - i, -h), Vector2(-5 + i, -h)]), Color(c.r, c.g, c.b, 0.10 + 0.03 * sin(_t * 3.0)))
 		draw_set_transform(Vector2(0, 8), 0.0, Vector2(1.0, 0.4))

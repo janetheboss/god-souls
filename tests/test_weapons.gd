@@ -196,12 +196,12 @@ func _init() -> void:
 	check(not rs.equip("w_bow_gandiva", p), "another weapon's relic is refused")
 	check(not rs.equip("a_khepri", p), "the same relic can't be worn twice")
 	var hp_amulet := p.health.max_health
-	check(rs.equip("a_horus", p) and rs.relics.amulet == "a_horus" and p.health.max_health < hp_amulet and absf(p.mods.total("crit") - 0.06) < 0.0001, "a new amulet replaces the old one (its stats go with it)")
+	check(rs.equip("a_horus", p) and rs.relics.amulet == "a_horus" and p.health.max_health < hp_amulet and is_equal_approx(p.mods.total("crit"), RelicsData.get_def("a_horus").mods.crit as float), "a new amulet replaces the old one (its stats go with it)")
 	check(rs.equip("r_tyr", p) and rs.equip("r_freyja", p) and rs.relics.ring_1 == "r_tyr" and rs.relics.ring_2 == "r_freyja", "two rings fill both ring slots")
-	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_freyja", "a third ring replaces the weaker one by default")
+	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_freyja", "a third ring replaces the first by default")
 	check(rs.equip("r_solomon", p, "ring_2") and rs.relics.ring_2 == "r_solomon", "the player can choose which ring to replace")
 	check(not rs.equip("m_hermes", p, "head"), "a relic can't go in the wrong slot")
-	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == 7 and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 1, "the weapon relic's rarity sets the weapon's form")
+	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 0 and RelicsData.form_of("g_cyber_weapon") == 6, "each weapon relic gives the weapon its own form")
 	for id in ["g_berserk_head", "g_berserk_torso"]: rs.equip(id, p)
 	check(p.mods.total("mech_berserker") == 1.0, "two set pieces give the 2-piece bonus")
 	check(rs.equip("g_berserk_arml", p) and rs.equip("g_berserk_armr", p) and p.mods.total("mech_berserker") == 2.0, "four set pieces add the 4-piece bonus")
@@ -215,19 +215,14 @@ func _init() -> void:
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
 	check(m.total("attack_speed") == Modifiers.CAPS.attack_speed, "stat cap enforced")
-	var w := RewardRoller.normalized_weights()
-	check(absf((w.values() as Array).reduce(func(a, c): return a + c) - 1.0) < 0.0001 and absf(w["common"] - 0.46) < 0.0001, "rarity weights normalize (46/26/14/8/6)")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var bad := 0
-	var counts := {"common": 0, "rare": 0, "epic": 0, "set": 0, "legendary": 0}
-	for i in 4000: counts[RewardRoller.roll_rarity(rng)] += 1
-	check(absf(counts.common / 4000.0 - 0.46) < 0.04 and absf(counts.legendary / 4000.0 - 0.06) < 0.03, "rarity roll distribution matches weights")
 	for wid in WeaponsData.ORDER:
-		for i in 50:
-			for id in RewardRoller.roll(wid, {}, rng, 3):
-				var uw: String = RelicsData.get_def(id).weapon
-				if uw != "" and uw != wid: bad += 1
+		for i in 150:
+			var got := RewardRoller.roll(wid, {}, rng, i % 3 == 0)
+			var uw: String = RelicsData.get_def(got).weapon
+			if (uw != "" and uw != wid) or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
 		var n := {}
 		var set_pieces := {}   # set id -> {slot kind: true}
 		for id in RelicsData.all():
@@ -236,16 +231,17 @@ func _init() -> void:
 			if d.weapon == wid and d.rarity == "set":
 				if not set_pieces.has(d.set): set_pieces[d.set] = {}
 				set_pieces[d.set][d.kind] = true
-		check(n == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s has 8 weapon relics, 2 per rarity" % wid)
-		check((set_pieces.is_empty() == (wid in ["gun", "daggers", "claws"])) and set_pieces.values().all(func(k: Dictionary) -> bool: return k.size() == 6), "%s: each of its sets has 6 pieces in 6 different slots (%d sets)" % [wid, set_pieces.size()])
-	for kind in ["ring", "amulet", "head", "torso", "arm", "pants", "legs"]:
+		check(n == {"legendary": 8}, "%s has 8 legendaries of its own" % wid)
+		check(set_pieces.size() == 3 and set_pieces.values().all(func(k: Dictionary) -> bool: return k.size() == 6), "%s: each of its sets has 6 pieces in 6 different slots (%d sets)" % [wid, set_pieces.size()])
+	for kind in ["ring", "amulet", "head", "shoulders", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
 			var d: Dictionary = RelicsData.get_def(id)
 			if d.kind == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
-		check(n2 == {"common": 2, "rare": 2, "epic": 2, "legendary": 2}, "%s pool has 8 relics, 2 per rarity" % kind)
+		check(n2 == {"legendary": 8}, "%s: 8 legendaries" % kind)
 	check(bad == 0, "rewards never offer another weapon's relics")
-	check(RewardRoller.roll("sword", {"amulet": "a_khepri"}, rng, 200).has("a_khepri") == false, "rewards never offer a relic already worn")
+	var worn2 := {"head": "g_waste_head", "torso": "g_waste_torso"}
+	check(RewardRoller.calling(worn2) == "waste" and range(60).all(func(_i): var got := RewardRoller.roll("sword", worn2, rng, true); return RelicsData.get_def(got).set == "waste" and not worn2.values().has(got)), "a set of which two pieces are worn calls for the ones still missing")
 	var dead := 0
 	for id in RelicsData.all():
 		var d: Dictionary = RelicsData.get_def(id)
@@ -255,7 +251,6 @@ func _init() -> void:
 		if (d.mods as Dictionary).is_empty(): dead += 1
 	check(dead == 0, "every relic changes a stat its weapon honors")
 	check(RelicsData.describe({"lifesteal": 0.015}) == "heal 1.5% of damage dealt", "relic text keeps half percents")
-	check(RewardRoller.roll("sword", {}, rng, 3, "epic").all(func(id): return ["epic", "set", "legendary"].has(RelicsData.get_def(id).rarity)), "min_rarity respected")
 	# power ceiling: the best relic in every slot plus the best set bonus, per stat (the old boons stacked well past this)
 	for wid in WeaponsData.ORDER:
 		var best := {}
@@ -275,8 +270,8 @@ func _init() -> void:
 				for k in RelicsData.SETS[sid][tier]: tot[k] = (tot.get(k, 0.0) as float) + (RelicsData.SETS[sid][tier][k] as float)
 			for k in tot: set_best[k] = maxf(set_best.get(k, 0.0) as float, tot[k] as float)
 		for k in set_best: best[k] = (best.get(k, 0.0) as float) + (set_best[k] as float)
-		# damage and attack speed sit higher since the nine set-equipment sets (their pieces' own values); Modifiers.CAPS still bounds them
-		var ceil := {"damage": 1.1, "crit": 0.5, "lifesteal": 0.12, "armor": 0.45, "attack_speed": 0.6, "max_health": 0.9, "move_speed": 0.45}
+		# damage and attack speed sit higher since every item is legendary or of a set; Modifiers.CAPS still bounds them
+		var ceil := {"damage": 1.25, "crit": 0.72, "lifesteal": 0.15, "armor": 0.5, "attack_speed": 0.65, "max_health": 1.1, "move_speed": 0.45}
 		var over := []
 		for k in ceil:
 			if (best.get(k, 0.0) as float) > (ceil[k] as float): over.append("%s %.2f" % [k, best[k]])

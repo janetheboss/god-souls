@@ -19,9 +19,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "tools", "_gen", "real_w")
 NOUN = {"sword": "a longsword", "spear": "a war spear with a long shaft", "hammer": "a two handed war maul with a massive block head", "bow": "a recurve war bow with a taut bowstring",
         "gun": "a gothic revolver pistol with a long barrel", "daggers": "a pair of crossed short daggers", "claws": "a black steel gauntlet with exactly three broad hooked serrated claw blades"}
-GEM = {"common": "plain and worn, no gems", "rare": "set with one small dark blue sapphire", "epic": "set with one small glowing purple amethyst", "legendary": "masterwork engraving, set with one small glowing orange ember gem", "set": ""}
+GEM = "masterwork engraving, set with one small glowing orange ember gem"
 
-WORN = {"ring": "a heavy ancient finger ring", "amulet": "an ancient amulet pendant on an iron chain", "head": "a battered medieval war helmet", "torso": "a battered medieval breastplate with pauldrons",
+WORN = {"ring": "a heavy ancient finger ring", "amulet": "an ancient amulet pendant on an iron chain", "head": "a battered medieval war helmet", "torso": "a battered medieval breastplate with pauldrons", "shoulders": "a matching pair of two empty battered medieval steel pauldrons, shoulder armour only",
         "arm": "a single battered plate gauntlet", "arm_l": "a single battered plate gauntlet", "arm_r": "a single battered plate gauntlet with a long bracer",
         "pants": "a wide medieval war belt with a big engraved buckle and hanging leather and steel tasset plates", "legs": "a pair of medieval plate sabatons with greaves"}
 NEG = "toy, cartoon, hand, person, face, body, mannequin, bright shiny gold, plastic, rubber, modern shoes, text, frame, many objects"
@@ -57,6 +57,13 @@ START.update({
     "a_isis": ("real_w", "_ankh", "an ankh shaped amulet pendant on a chain, looped cross of bronze"),
     "t_boar": ("real_w", "t_osiris", "empty armour of shaggy brown boar hide with tusks on the shoulders"),
 })
+
+KIND_START = {"head": ("real_w", "h_awe", "an empty war helmet, no shoulders"), "torso": ("real_w", "g_rev_torso", "an empty battered breastplate with pauldrons, no head"),
+              "legs": ("real", "g_cyber_legs", BOOTS), "arm_l": ("real", "g_berserk_arml", GLOVE), "arm_r": ("real", "g_berserk_armr", GLOVE)}   # the later sets
+OLD_SETS = ("", "thought", "sunmoon", "twins", "holy", "dragon", "demon", "berserker", "cyber", "metal", "revenant", "wildhunt", "tempest")
+HEADS = {"g_waste_head": "a horned animal skull helmet", "g_bell_head": "a tall bronze bishop mitre helmet", "g_eye_head": "an iron helmet with one round glass lens", "g_phoenix_head": "an iron helmet with a crest of burning feathers",
+         "g_verdict_head": "a dark pointed hood of cloth and violet steel", "g_star_head": "a silver crown with a halo of light", "g_storms_head": "a smooth silver blue full face mask", "g_faces_head": "a laughing gold and black theatre mask with horns and bells",
+         "g_names_head": "a black steel half mask with a crimson silk veil", "g_jade_head": "a carved green jade tribal mask with huge teeth", "g_brood_head": "a black chitin helmet with eight violet eyes", "g_moon_head": "a wolf head helmet with open jaws, grey fur"}
 
 
 def katana():
@@ -149,13 +156,15 @@ def main(only):
             continue
         cul = r["myth"].split(":")[0].split(" ")[0]
         metal = CULTURE_METAL.get(cul, ["iron", "steel", "bronze", "silver"])
-        look = SET_LOOK.get(r["set"]) or f"made of dark tarnished {metal[h(r['id'], len(metal))]}, {CULTURE.get(cul, 'dark fantasy')}, {GEM[r['rarity']]}"
+        look = SET_LOOK.get(r["set"]) or f"made of dark tarnished {metal[h(r['id'], len(metal))]}, {CULTURE.get(cul, 'dark fantasy')}, {GEM}"
         tail = "photorealistic dark fantasy, plain flat grey background"
         seed = 5 + h(r["id"], 1000) + int(os.environ.get("SEED_OFFSET", "0"))
-        if r["id"] in START:
-            folder, name, n = START[r["id"]]
+        first = START.get(r["id"]) or (KIND_START.get(r["kind"]) if r["set"] not in OLD_SETS else None)
+        if first:
+            folder, name, n = first
+            n = HEADS.get(r["id"], n)
             sdxl.i2i(start(folder, name), o, f"{n or noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}",
-                     seed=seed, denoise=0.55 if name == "_katana" else 0.7 if r["kind"] == "head" else 0.66, cut=True, neg=NEG)
+                     seed=seed, denoise=0.55 if name == "_katana" else 0.8 if r["id"] in HEADS else 0.7 if r["kind"] == "head" else 0.66, cut=True, neg=NEG)
             sdxl.trim(o)
             print(r["id"], flush=True)
             continue
@@ -168,7 +177,7 @@ def main(only):
         if fork:
             src = trident(src)
         src = square(src).resize((1024, 1024), Image.LANCZOS)
-        denoise = {"common": 0.5, "rare": 0.6}.get(r["rarity"], 0.63) if r["weapon"] == "claws" else 0.5 if fork else 0.68 if r["set"] else 0.64   # more loses claw blades and prongs
+        denoise = 0.63 if r["weapon"] == "claws" else 0.5 if fork else 0.68 if r["set"] else 0.64   # more loses claw blades and prongs
         sdxl.i2i(src, o, f"{'a war trident with three prongs' if fork else NOUN[r['weapon']]}, {look}, ancient grim relic weapon, worn and scratched, {tail}",
                  seed=seed, denoise=denoise, cut=True, neg="toy, cartoon, hand, person, bright shiny gold, multiple weapons, text")
         print(r["id"], flush=True)

@@ -14,6 +14,8 @@ var invulnerable: bool = false  ## set externally (e.g. dash)
 var god: bool = false  ## debug
 var heal_scale: float = 1.0  ## healing received (heal_recv)
 var hit_taken: float = 0.0   ## the health the last damage actually took
+var ward: float = 0.0        ## a shield: spent before his life, fading slowly
+var saver: Callable = Callable()   ## asked before he dies; true = he does not
 var _iframes: float = 0.0
 
 func _ready() -> void:
@@ -26,12 +28,15 @@ func is_dead() -> bool:
 func take_damage(amount: float, ignore_iframes: bool = false) -> bool:
 	if is_dead() or invulnerable or god or (_iframes > 0.0 and not ignore_iframes) or amount <= 0.0:
 		return false
+	var kept := minf(ward, amount)
+	ward -= kept
+	amount -= kept
 	hit_taken = minf(amount, current)
 	current = maxf(current - amount, 0.0)
 	_iframes = hit_invuln_time
 	damaged.emit(amount)
 	changed.emit(current, max_health)
-	if is_dead():
+	if is_dead() and not (saver.is_valid() and saver.call()):
 		died.emit()
 	return true
 
@@ -41,12 +46,14 @@ func grace(sec: float) -> void:
 
 func reset() -> void:
 	current = max_health
+	ward = 0.0
 	_iframes = 0.0
 	invulnerable = false
 	changed.emit(current, max_health)
 
 func _process(delta: float) -> void:
 	_iframes = maxf(_iframes - delta, 0.0)
+	ward = maxf(ward - max_health * 0.03 * delta, 0.0)
 
 func heal(amount: float) -> void:
 	if is_dead():

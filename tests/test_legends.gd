@@ -1,0 +1,302 @@
+extends SceneTree
+## Every power of every legendary and set tier, set off for real in a rift: the hero wears only that, does what sets it off,
+## and something must be measurably different from the bare hero. Text is written from the same data and checked for holes.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_legends.gd
+
+var fails := 0
+var rc: RunController
+var p: Player
+var rm: Room
+var foes: Array[Enemy] = []
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok:
+		fails += 1
+
+func frames(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func stage(pw: Dictionary, weapon: String) -> void:
+	for n in rm.get_children():
+		if n is Projectile or n is SkillField or n is Ally or n is Enemy or n is Remains or n is Fx: n.free()
+	rm.enemies.clear()
+	rm.remains.clear()
+	foes.clear()
+	if p.weapons.weapon_id != weapon: p.equip(weapon)
+	p.legend.wear({})
+	p.legend.clear()
+	p.skills.clear()
+	p.skills.cd.clear()
+	p.set_fx.allies.clear()
+	p.mods.clear()
+	p.apply_mods()
+	p.health.reset()
+	p.health._iframes = 0.0
+	p.health.current = p.health.max_health * 0.6
+	p.weapons.power = 40.0
+	p.weapons._paid = false
+	p.potion_cd = 0.0
+	p.dash_cooldown_left = 0.0
+	p._dash_left = 0.0
+	p._fling_t = 0.0
+	p.velocity = Vector2.ZERO
+	p.dash_since = 99.0
+	p.collision_mask = 1
+	p.health.invulnerable = false
+	p.weapons.rng.seed = 5
+	p.skills.rng.seed = 5
+	p.legend.rng.seed = 5
+	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
+	p.facing = Vector2.RIGHT
+	for i in 5: _foe(p.global_position + Vector2.from_angle(i * 1.25) * 85.0)
+	if not pw.is_empty():
+		p.legend.wear({"k": pw})
+	p.apply_mods()
+
+func _foe(at: Vector2, hp: float = 1e7) -> Enemy:
+	var e := rm.add_enemy("cursed_sentinel", at)
+	e.health.max_health = hp
+	e.health.current = hp
+	e.def = e.def.duplicate()
+	e.def["speed"] = 0.0
+	e.cd = 9999.0
+	foes.append(e)
+	return e
+
+func lost() -> float:
+	return foes.reduce(func(a: float, e) -> float: return a + (1e7 - e.health.current if is_instance_valid(e) and e.health.max_health > 1e6 else 0.0), 0.0)
+
+## Does what the power waits for, once.
+func trigger(pw: Dictionary) -> void:
+	p.health._iframes = 0.0
+	p.weapons.power = maxf(p.weapons.power, 40.0)
+	match pw.get("on", "") as String:
+		"hit", "crit":
+			if pw.on == "crit": p.mods.set_layer("test", {"crit": 0.75})
+			for i in 12:
+				if int(pw.get("by", -1)) >= 0:
+					var s := p.skills.def(int(pw.by))
+					p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, s.id as String, 1.0)
+				else:
+					p.weapons._hit(foes[i % 5], 1.0, p.global_position)
+		"kill", "elite":
+			for i in 13:
+				var e := _foe(p.global_position + Vector2(60, 20), 1.0)
+				e.elite = pw.on == "elite"
+				foes.erase(e)
+				p.weapons._hit(e, 1e5, p.global_position)
+		"hurt": p.hurt(3.0, p.global_position + Vector2(10, 0))
+		"dash":
+			p.dash_cooldown_left = 0.0
+			p.try_dash(Vector2(0, 1))
+		"potion":
+			p.potion_cd = 0.0
+			p.health.current = p.health.max_health * 0.3
+			p.drink()
+		"orb": p.orb_taken.emit()
+		"q", "w", "e", "r", "cast":
+			var i := maxi("qwer".find(pw.on), 0) if pw.on != "cast" else 0
+			p.skills.cd.clear()
+			p.weapons.power = 60.0
+			for k in 40:
+				if p.skills.cast(i, Vector2(90, 0)): break
+				await physics_frame   # still in the air from the last one
+
+func try_power(name: String, pw: Dictionary, weapon: String) -> void:
+	var txt := LegendData.describe(pw, weapon if pw.has("tune") or pw.has("by") or pw.get("on", "") in ["q", "w", "e", "r"] else "")
+	if txt.length() < 10 or txt.contains("%") and txt.contains("%s") or txt.contains("{") or txt.contains(": ,") or txt.ends_with(": "):
+		check(false, "%s reads badly: %s" % [name, txt])
+	var ok := true
+	var why := ""
+	stage({}, weapon)
+	if pw.has("tune"):
+		var i := maxi(int(pw.tune.slot), 0)
+		var bare := p.skills.def(i).duplicate()
+		stage(pw, weapon)
+		var now := p.skills.def(i)
+		for k in (pw.tune.get("times", {}) as Dictionary).keys() + (pw.tune.get("add", {}) as Dictionary).keys() + (pw.tune.get("set", {}) as Dictionary).keys() + (["mult"] if pw.tune.has("mult") else []):
+			if str(bare.get(k)) == str(now.get(k)):
+				ok = false
+				why = "%s unchanged" % k
+			if not (pw.tune.get("set", {}) as Dictionary).has(k) and not bare.has(k) and not (k == "n" and now.shape == "wave"):
+				ok = false
+				why = "the ability has no %s" % k
+		check(ok, "%s: %s%s" % [name, txt, "" if ok else "   <- " + why])
+		return
+	if pw.has("mods") and not pw.has("while"):
+		stage(pw, weapon)
+		for k in pw.mods: ok = ok and p.mods.total(k) > 0.0
+		check(ok, "%s: %s" % [name, txt])
+		return
+	if pw.has("save"):
+		stage(pw, weapon)
+		p.hurt(1e9, p.global_position)
+		var lives := not p.health.is_dead() and absf(p.health.current / p.health.max_health - (pw.save as float)) < 0.01
+		check(lives and not p.legend._refuse_death(), "%s: %s" % [name, txt])
+		return
+	if pw.has("vs"):
+		stage(pw, weapon)
+		var e := foes[0]
+		var before := p.legend.against(e)
+		match pw.vs as String:
+			"burning": e.ignite(1.0, 3.0)
+			"poisoned": e.add_status("poison", 1.0, 3.0)
+			"held": e.chill_t = 2.0
+			"doomed": e.add_status("doom", 0.0, 3.0)
+			"dying": e.health.current = 1e6
+			"elite": e.elite = true
+			"far": e.global_position.x += 400.0
+		if pw.vs == "whole": before = 1.0
+		check(is_equal_approx(p.legend.against(e), 1.0 + (pw.more as float)) and is_equal_approx(before, 1.0), "%s: %s" % [name, txt])
+		return
+	if pw.has("while"):
+		stage(pw, weapon)
+		var want := 1.0
+		p.health.current = p.health.max_health * 0.6
+		match pw["while"] as String:
+			"hurt": p.health.current = p.health.max_health * 0.2
+			"whole": p.health.current = p.health.max_health
+			"rich": p.weapons.power = 95.0
+			"form": p.legend._r_at = p.legend._t
+			"per":
+				match pw.per as String:
+					"ally": p.set_fx.call_ally("skill", "hound", 5.0); p.set_fx.call_ally("skill", "hound", 5.0); want = 2.0
+					"sentry":
+						p.skills._made[2]["max"] = 2
+						for k in 2: p.skills.play(p.skills.def(2), Vector2.RIGHT, Vector2(80, 0))
+						want = 2.0
+					"burning":
+						for e in foes: e.ignite(1.0, 9.0)
+						want = 5.0
+		if pw["while"] == "unhurt": p.legend._hurt_at = -99.0
+		for i in 16:
+			if pw["while"] == "moving": p.velocity = Vector2(300, 0)
+			await physics_frame
+		if pw["while"] == "moving":
+			p.velocity = Vector2(300, 0)
+			p.legend._physics_process(0.0)
+		for k in pw.mods:
+			if not is_equal_approx(p.mods.layer("legend_k").get(k, 0.0) as float, (pw.mods[k] as float) * want):
+				ok = false
+				why = "%s is %s" % [k, p.mods.layer("legend_k").get(k, 0.0)]
+		check(ok, "%s: %s%s" % [name, txt, "" if ok else "   <- " + why])
+		return
+	# what is set off: the same deeds without it, then with it
+	var tick: bool = pw.on == "tick"
+	var res: Array = []
+	for with in [false, true]:
+		stage(pw if with else {}, weapon)
+		if pw.has("chorus"):
+			p.set_fx.call_ally("skill", "hound", 9.0)
+			p.set_fx.allies[0].def = p.set_fx.allies[0].def.duplicate()
+			p.set_fx.allies[0].def["dmg"] = 0.0
+		if pw.get("need", "") == "form": p.legend._r_at = p.legend._t
+		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0}
+		if tick: p.legend._every.clear()
+		for go in 1 if tick else (36 if pw.has("chance") else 2):
+			if pw.has("cool"):
+				for s in p.skills._made: p.skills.cd[s.id] = 50.0
+			var hp := p.health.max_health * 0.5
+			p.health.current = hp
+			var pow0 := 40.0
+			p.weapons.power = pow0
+			await trigger(pw)
+			seen.power = maxf(seen.power, p.weapons.power - (60.0 if pw.on in ["q", "w", "e", "r", "cast"] else pow0))
+			if pw.has("cool"): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.values().filter(func(v): return v > 0.0 or true).min() as float)) if not pw.on in ["q", "w", "e", "r", "cast"] else maxf(seen.cool, 99.0 if (p.skills.cd.get(p.skills.def(int(pw.cool[0])).id, 0.0) as float) <= 0.0 else 0.0)
+			seen.heal = maxf(seen.heal, p.health.current - hp)
+			for k in (int((pw.every as float) * 60.0) + 40) if tick else 3 if pw.has("chance") else 24:
+				if pw.get("need", "") == "moving":
+					p.velocity = Vector2(200, 0)
+				await physics_frame
+				seen.ward = maxf(seen.ward, p.health.ward)
+				seen.ally = maxi(seen.ally, p.set_fx.allies.size())
+				seen.heal = maxf(seen.heal, p.health.current - hp)
+				for st in p.mods.layer("legend_k"): seen.buff[st] = maxf(seen.buff.get(st, 0.0), p.mods.layer("legend_k")[st])
+				seen.sway = seen.sway or foes.any(func(e): return e.is_burning() or e.is_poisoned() or e.chill_t > 0.0 or e.stun_t > 0.0 or e.status.has("doom"))
+			p.legend._t += 30.0 if pw.has("icd") else 0.0
+		await frames(40)
+		seen.lost = lost()
+		res.append(seen)
+	var a: Dictionary = res[0]
+	var b: Dictionary = res[1]
+	if (pw.has("cast") or pw.has("cycle") or pw.has("chorus") or pw.has("recast")) and b.lost <= a.lost * 1.001 + 1.0: ok = false; why += " no damage (%.0f, bare %.0f)" % [b.lost, a.lost]
+	if pw.has("ward") and b.ward <= 0.0: ok = false; why += " no ward"
+	if pw.has("heal") and b.heal <= a.heal: ok = false; why += " no healing"
+	if pw.has("power") and b.power <= a.power: ok = false; why += " no Power"
+	if pw.has("cool") and b.cool <= a.cool: ok = false; why += " no cooldown (%s, bare %s)" % [b.cool, a.cool]
+	if pw.has("ally") and b.ally <= a.ally: ok = false; why += " no helper"
+	if pw.has("sway") and not b.sway: ok = false; why += " nothing left on the foe"
+	if pw.has("buff"):
+		for st in pw.buff:
+			if (b.buff.get(st, 0.0) as float) < (pw.buff[st] as float) * 0.99: ok = false; why += " no %s" % st
+			if (b.buff.get(st, 0.0) as float) > (pw.buff[st] as float) * (pw.get("max", 1) as float) * 1.01: ok = false; why += " too much %s" % st
+	check(ok, "%s: %s%s" % [name, txt, "" if ok else "   <-" + why])
+
+func _init() -> void:
+	SaveService.path = "user://test_legends_save.json"
+	SaveService.reset()
+	await process_frame
+	rc = RunController.new()
+	root.add_child(rc)
+	rc.auto_pick = true
+	rc.start(SaveService.defaults(), "sword", 4)
+	rm = rc.room
+	p = rc.player
+	p.controls_enabled = false
+	rm.packs.clear()
+	rm.kill_all()
+	rm._strike_t = 99999.0
+	rc.dropped = 99
+	rc.set_process(false)
+	await frames(5)
+	var all := RelicsData.all()
+	for id in all:
+		var d: Dictionary = all[id]
+		if d.set == "" and LegendData.of_item(id).is_empty(): check(false, "%s is a legendary with no power" % d.name)
+		var i := 0
+		for pw in LegendData.of_item(id):
+			await try_power(d.name, pw, d.weapon if d.weapon != "" else ["sword", "gun", "hammer"][i % 3])
+			i += 1
+	for id in LegendData.ITEMS: if not all.has(id): check(false, "%s is no item" % id)
+	for sid in LegendData.SETS:
+		var w := ""
+		for id in all: if all[id].set == sid: w = all[id].weapon
+		check(w != "" and all.values().filter(func(d): return d.set == sid).size() == 6, "%s: six pieces" % RelicsData.SETS[sid].name)
+		for tier in 3:
+			for pw in LegendData.SETS[sid][tier]: await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, w)
+	for w in WeaponsData.ORDER:
+		var mine := {}
+		for id in all: if all[id].weapon == w and all[id].set != "": mine[all[id].set] = true
+		check(mine.size() == 3, "%s has three sets %s" % [w, mine.keys()])
+	# drops: a set begun is finished in one rift
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	for begun in [2, 3, 0]:
+		var after := [0.0, 0.0, 0.0]
+		var full := [0, 0, 0]
+		var runs := 400
+		for r in runs:
+			var rs := RunState.new()
+			rs.weapon_id = WeaponsData.ORDER[r % 7]
+			var sid: String = LegendData.SETS.keys().filter(func(s): return RewardRoller.missing(s, {}).any(func(id): return all[id].weapon == rs.weapon_id))[r % 3]
+			for id in RewardRoller.missing(sid, {}).slice(0, begun): rs.relics[rs.auto_slot(id)] = id
+			for fl in 3:
+				for k in 5:   # three from the packs, two from the boss (the first a set piece)
+					var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, k == 3)
+					if rs.can_take(id):
+						var sl := rs.auto_slot(id)
+						var keep: bool = rs.relics.has(sl) and all[rs.relics[sl]].set != "" and RelicsData.set_count(rs.relics, all[rs.relics[sl]].set) >= 2 and all[id].set != all[rs.relics[sl]].set
+						if not keep: rs.relics[sl] = id
+				var most := 0
+				for s in LegendData.SETS: most = maxi(most, RelicsData.set_count(rs.relics, s))
+				after[fl] += most / float(runs)
+				if most >= 6: full[fl] += 1
+		print("  begun with %d pieces: after each floor %.1f, %.1f, %.1f pieces; whole in %d%%, %d%%, %d%% of rifts" % [begun, after[0], after[1], after[2], full[0] * 100 / runs, full[1] * 100 / runs, full[2] * 100 / runs])
+		if begun == 3: check(after[0] >= 4.0 and full[0] < runs / 2 and full[1] > runs / 2, "three pieces chosen: four or more after the first floor, the whole set during the second")
+		if begun == 0: check(after[2] >= 3.0, "even begun with nothing, a set comes together")
+	rc.queue_free()
+	SaveService.reset()
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)

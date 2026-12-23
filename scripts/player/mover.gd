@@ -50,7 +50,7 @@ func towards(p: Player, to: Vector2) -> Vector2:
 	if rm == null or _open(rm.map, from, to):
 		return (to - from).normalized()
 	var c := rm.map.cell_of(to)
-	if c != _cell or rm.map != _map:
+	if c != _cell or rm.map != _map or _field[rm.map._i(rm.map.cell_of(from))] < 0:   # another goal, or the field was laid for another start
 		_cell = c
 		_map = rm.map
 		_field = rm.map.flow_from(c, REACH, Rect2i(), rm.map.cell_of(from))

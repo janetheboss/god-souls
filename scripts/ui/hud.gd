@@ -230,7 +230,8 @@ func _draw_hud() -> void:
 	_slot(Vector2(x0 + 290, y0), "D", _tex("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
 	var dash_cd := player.dash_cooldown()
 	_slot(Vector2(x0 + 348, y0), "SPACE", null, "»", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
-	var rar: String = ["common", "common", "rare", "rare", "epic", "epic", "legendary", "legendary"][clampi(w.form_index, 0, 7)]
+	var relic: String = rs.relics.get("weapon", "") if rs != null else ""
+	var rc: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relic).rarity] if relic != "" else Color(0.85, 0.85, 0.9)
 	var line2: String
 	if rs != null:
 		line2 = "%s  ·  Floor %d/%d  ·  Shards %d" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon", rs.floor_i + 1, RiftData.FLOORS, rs.shards]
@@ -238,7 +239,7 @@ func _draw_hud() -> void:
 			line2 += "  ·  " + WagerData.names(rs.terms)
 	else:
 		line2 = "Shards %d" % (save.get("shards", 0) as int)
-	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, RelicsData.RARITY_COLOR[rar], true)
+	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, rc, true)
 	_draw_set_meter()
 	_draw_streak()
 	# orbs

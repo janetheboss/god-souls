@@ -428,6 +428,8 @@ func relic_card(id: String, rs: RunState, on_pick: Callable, copy: Variant = 0, 
 		v.add_child(_line(mine, UiTheme.GOLD, 16))
 	for part in RelicsData.describe(RiftData.item_mods(id, lvl)).split(", "):
 		v.add_child(_line(part.left(1).to_upper() + part.substr(1), STAT_BLUE, 16))
+	for txt in LegendData.item_text(id):
+		v.add_child(_line(txt as String, RelicsData.RARITY_COLOR.legendary, 16))
 	for ln in ItemData.describe(item):
 		v.add_child(_line(("Demonic: " if ln[2] else "") + (ln[0] as String), roll_color(ln[1] as int, ln[2] as bool), 15))
 	if not (item.lines as Array).is_empty():
@@ -484,13 +486,13 @@ func relic_doll(rs: RunState, side_w: float = 450.0) -> Control:
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	hb.add_child(grid)
-	for sl in ["weapon", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "", "legs", ""]:
+	for sl in ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", ""]:
 		grid.add_child(_slot_box(rs, sl))
 	var side := VBoxContainer.new()
 	side.custom_minimum_size = Vector2(side_w, 0)
 	side.add_theme_constant_override("separation", 4)
 	hb.add_child(side)
-	side.add_child(_line("Relics %d/10" % rs.relics.size(), UiTheme.GOLD, 20))
+	side.add_child(_line("Worn %d of %d" % [rs.relics.size(), RelicsData.SLOTS.size()], UiTheme.GOLD, 20))
 	var shown := {}
 	for sl in rs.relics:
 		var sid: String = RelicsData.get_def(rs.relics[sl] as String).set
@@ -547,6 +549,8 @@ static func tip(id: String, copy: Variant) -> String:
 	var d := RelicsData.get_def(id)
 	var item := ItemData.of(copy)
 	var out := "%s%s\n%s %s\n%s" % [d.name, "  (level %d)" % int(item.level) if int(item.level) > 0 else "", (d.rarity as String).capitalize(), RelicsData.KIND_NAME[d.kind], RelicsData.describe(RiftData.item_mods(id, int(item.level)))]
+	for txt in LegendData.item_text(id):
+		out += "\n* " + (txt as String)
 	for ln in ItemData.describe(item):
 		out += "\n  %s%s   luck %d%%" % ["Demonic: " if ln[2] else "", ln[0], ln[1]]
 	return out + "\n" + (d.myth as String)
@@ -592,7 +596,14 @@ static func _set_lines(sid: String, have: int) -> Array:
 		var m: Dictionary = st[tier[0]]
 		if not m.is_empty():
 			var need: int = tier[1]
-			var what := ((RelicsData.TIER_TEXT[sid] as Array)[i] as String) if RelicsData.TIER_TEXT.has(sid) else RelicsData.describe(m)
+			var says: Array[String] = []
+			if RelicsData.TIER_TEXT.has(sid):
+				says.append(((RelicsData.TIER_TEXT[sid] as Array)[i] as String).left(1).to_upper() + ((RelicsData.TIER_TEXT[sid] as Array)[i] as String).substr(1))
+			else:
+				says.append(RelicsData.describe(m))
+			if LegendData.SETS.has(sid):
+				says.append(LegendData.tier_text(sid, i))
+			var what := ". ".join(says)
 			var title := "%d/%d %s" % [need, size, ((st.names as Array)[i] as String) if st.has("names") else "bonus"]
 			var state := "ACTIVE" if have >= need else "LOCKED (%d more)" % (need - have)
 			var next_locked: bool = have < need and (out.is_empty() or bool(out[-1][1]))   # the tier the next piece works toward

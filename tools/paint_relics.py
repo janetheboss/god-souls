@@ -50,7 +50,7 @@ def pick_colors(r):
     if any(w in name for w in ("tooth", "fang", "talon", "claw", "bone")):
         metal = "bone" if r["kind"] != "weapon" else metal
     if r["set"]:
-        metal = {"pendragon": "silver", "allfather": "iron", "thunderer": "iron", "huntress": "silver", "firethief": "bronze", "nyx": "iron", "ulfhednar": "leather", "thought": "iron", "sunmoon": "gold", "twins": "silver"}[r["set"]]
+        metal = {"pendragon": "silver", "allfather": "iron", "thunderer": "iron", "huntress": "silver", "firethief": "bronze", "nyx": "iron", "ulfhednar": "leather", "thought": "iron", "sunmoon": "gold", "twins": "silver"}.get(r["set"], "iron")
     return METALS[metal], GEMS[h(r["id"] + "g", len(GEMS))]
 
 

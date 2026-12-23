@@ -13,6 +13,9 @@ var effects: RelicEffects
 var skills: SkillRunner   ## the four abilities on Q W E R
 var life_share: float = 1.0   ## what the demon's terms leave him of his life
 var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
+var legend: LegendFx      ## what worn legendaries and set tiers do
+signal dashed
+signal orb_taken
 var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
 signal reached(thing: Dictionary)   ## he has walked up to what he was told to use
 signal drank                         ## a potion
@@ -78,6 +81,9 @@ func _ready() -> void:
 	set_fx = SetEffects.new()
 	set_fx.player = self
 	add_child(set_fx)
+	legend = LegendFx.new()
+	legend.player = self
+	add_child(legend)
 	_build_atmosphere()
 
 const VIGNETTE_SHADER := "shader_type canvas_item;\nvoid fragment() { float d = distance(UV, vec2(0.5)); COLOR = vec4(0.0, 0.0, 0.0, smoothstep(0.38, 0.85, d) * 0.55); }"
@@ -164,6 +170,7 @@ func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
 	collision_layer = 0   # a dash passes through enemies, never through the rock of a rift (layer 4)
 	collision_mask = 8
 	Sfx.play("dash")
+	dashed.emit()
 	return true
 
 ## Short burst of movement (attack lunges, recoil).
@@ -214,6 +221,8 @@ func hurt(amount: float, from: Vector2) -> bool:
 
 ## An elite's grip: "chill" slows him, "root" holds him where he stands (he can still fight).
 func hinder(how: String) -> void:
+	if mods.total("free") > 0.0:
+		return
 	if how == "chill":
 		chill_t = 2.2
 	else:
@@ -289,6 +298,7 @@ func reset_for_run() -> void:
 	chill_t = 0.0
 	root_t = 0.0
 	set_fx.clear_all()
+	legend.clear()
 	skills.clear()
 	_fling_t = 0.0
 	weapons.power = 50.0
@@ -539,56 +549,12 @@ func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: V
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
 	if alpha >= 0.99 and not gear.is_empty():
 		_draw_gear(tex, w, h)
-	if alpha >= 0.99 and not relics.is_empty():
-		_draw_relic_bands(tex, w, h, k)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-## Worn relics recolour the part of him they sit on, in their rarity colour (set pieces green, legendaries orange):
-## bands measured from his feet in hero heights so they land on the body in every frame, arms as the sprite's sides.
-const RELIC_BANDS := {"head": Rect2(0.0, 0.0, 1.0, 0.2), "torso": Rect2(0.25, 0.2, 0.5, 0.3), "arm_l": Rect2(0.0, 0.22, 0.38, 0.3),
-	"arm_r": Rect2(0.62, 0.22, 0.38, 0.3), "pants": Rect2(0.0, 0.5, 1.0, 0.22), "legs": Rect2(0.0, 0.72, 1.0, 0.28)}
-func _draw_relic_bands(tex: Texture2D, w: float, h: float, k: float) -> void:
-	for slot in RELIC_BANDS:
-		if not relics.has(slot):
-			continue
-		var rd := RelicsData.get_def(relics[slot] as String)
-		var c: Color = RelicsData.SETS[rd.set].color if RelicsData.TIER_TEXT.has(rd.get("set", "")) else RelicsData.RARITY_COLOR[rd.get("rarity", "common")]   # the nine sets wear their own colours
-		var b: Rect2 = RELIC_BANDS[slot]
-		var y0 := -HERO_H * (1.0 - b.position.y)
-		var bh := HERO_H * b.size.y
-		var dst := Rect2(-w * 0.5 + w * b.position.x, y0, w * b.size.x, bh)
-		var src := Rect2(tex.get_width() * b.position.x, (h + y0) / k, tex.get_width() * b.size.x, bh / k)
-		draw_texture_rect_region(tex, dst, src, Color(c.r + 2.0, c.g + 2.0, c.b + 2.0, 0.3))   # +2: the form shader's relic-band flag
-
-## Relic flourishes over the hero: a crown of light for an epic+ helm, a glint on the amulet, motes circling for rings,
-## a ground sigil once a set is complete (its spirit is RelicEffects').
+## A sigil under his feet once four pieces of a set are on, a second ring turning against it at six.
 func _draw_relic_flair() -> void:
 	if relics.is_empty() or (health != null and health.is_dead()):
 		return
-	var col := func(slot: String) -> Color: return RelicsData.RARITY_COLOR[RelicsData.get_def(relics.get(slot, "") as String).get("rarity", "common")]
-	var rank := func(slot: String) -> int: return RelicsData.RARITY_RANK.get(RelicsData.get_def(relics.get(slot, "") as String).get("rarity", ""), -1)
-	if rank.call("head") >= 2:
-		var c: Color = col.call("head")
-		draw_set_transform(Vector2(0, -HERO_H + 10.0), 0.0, Vector2(1.0, 0.35))
-		draw_arc(Vector2.ZERO, 13.0, 0.0, TAU, 24, Color(c.r, c.g, c.b, 0.85), 3.0)
-		draw_arc(Vector2.ZERO, 17.0, 0.0, TAU, 24, Color(c.r, c.g, c.b, 0.25), 4.0)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if relics.has("amulet"):
-		var c2: Color = col.call("amulet")
-		var p := Vector2(_look_x * 3.0, -HERO_H * 0.62 + 17.0)
-		var tw := 3.0 + 1.5 * sin(_t * 5.0)
-		draw_circle(p, tw + 3.0, Color(c2.r, c2.g, c2.b, 0.25))
-		draw_line(p - Vector2(tw * 2.0, 0), p + Vector2(tw * 2.0, 0), Color(1, 1, 1, 0.8), 1.5)
-		draw_line(p - Vector2(0, tw * 2.0), p + Vector2(0, tw * 2.0), Color(1, 1, 1, 0.8), 1.5)
-	var i := 0
-	for slot in ["ring_1", "ring_2"]:
-		if relics.has(slot):
-			var c3: Color = col.call(slot)
-			var a := _t * 2.4 + PI * i
-			var mp := Vector2(cos(a) * 22.0, -HERO_H * 0.4 + 17.0 + sin(a) * 6.0)
-			draw_circle(mp, 4.0, Color(c3.r, c3.g, c3.b, 0.3))
-			draw_circle(mp, 2.0, Color(c3.r, c3.g, c3.b, 0.95))
-		i += 1
 	for sid in RelicsData.SETS:
 		if RelicsData.set_count(relics, sid) >= 4:
 			var sc: Color = RelicsData.SETS[sid].color

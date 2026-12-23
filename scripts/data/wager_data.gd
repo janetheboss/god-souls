@@ -38,12 +38,12 @@ static func names(terms: Array) -> String:
 	return ", ".join(terms.map(func(t: String) -> String: return TERMS[t].name as String))
 
 # --- the Wager Table -----------------------------------------------------------------------------------------------
-const STAKE: Dictionary = {"common": 12, "rare": 25, "epic": 45, "set": 50, "legendary": 80}   ## shards, times the item level's shard bonus
+const STAKE := 40                 ## shards, times the item level's shard bonus
 const LAST_BET := 4               ## the Last Bet costs this many stakes
 const ODDS := 0.5                 ## that it adds a demonic line
 
-static func stake(id: String, item: Dictionary) -> int:
-	return roundi((STAKE[RelicsData.get_def(id).rarity] as int) * RiftData.shard_mult(ItemData.level(item)))
+static func stake(_id: String, item: Dictionary) -> int:
+	return roundi(STAKE * RiftData.shard_mult(ItemData.level(item)))
 
 static func can_stake(item: Dictionary, i: int) -> bool:
 	return not item.sealed and i >= 0 and i < (item.lines as Array).size() and int(item.lines[i][2]) == 0

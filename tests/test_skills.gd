@@ -34,6 +34,7 @@ func _init() -> void:
 		p.controls_enabled = false
 		p.health.god = true
 		p.weapons.rng.seed = 1
+		rc.dropped = 99   # nothing found: only his own stats count
 		rm.packs.clear()
 		rm.kill_all()
 		rm._strike_t = 99999.0
@@ -103,8 +104,9 @@ func _init() -> void:
 			p.skills.cast(i, Vector2(120, 0))
 			await frames(1)
 		rc.jump(2)
+		rc.dropped = 99
 		await frames(30)
-		check(p.get_parent() == rc.room and p.skills._orbit.is_empty() and p.skills._cry.is_empty() and rc.room.get_children().filter(func(n): return n is SkillField).is_empty() and is_equal_approx(p.mods.total("damage"), 0.0), "%s: nothing of his skills is left on a new floor" % w)
+		check(p.get_parent() == rc.room and p.skills._orbits.is_empty() and p.skills._cry.is_empty() and rc.room.get_children().filter(func(n): return n is SkillField).is_empty() and is_equal_approx(p.mods.total("damage"), 0.0), "%s: nothing of his skills is left on a new floor" % w)
 		# against a wall
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 9

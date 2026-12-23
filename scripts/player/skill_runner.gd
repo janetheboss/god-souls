@@ -20,9 +20,7 @@ var _made: Array[Dictionary] = []  ## the four as gems and items leave them
 var _whirl: Dictionary = {}
 var _whirl_t: float = 0.0
 var _tick: float = 0.0
-var _orbit: Dictionary = {}
-var _orbit_t: float = 0.0
-var _orbit_tick: float = 0.0
+var _orbits: Dictionary = {}       ## id -> [ability, seconds left, seconds to the next tick]: what circles him
 var _cry: Dictionary = {}
 var _cry_t: float = 0.0
 var _leap_t: float = 0.0
@@ -67,7 +65,7 @@ static func tune(s: Dictionary, t: Dictionary) -> void:
 func clear() -> void:
 	_soon.clear()
 	_whirl = {}
-	_orbit = {}
+	_orbits.clear()
 	hop = 0.0
 	_leap_t = 0.0
 	_end_cry()
@@ -122,6 +120,15 @@ func cast(i: int, aim: Vector2) -> bool:
 	Sfx.play("special_" + player.weapons.weapon_id)
 	cast_done.emit(i)
 	return true
+
+## An ability goes off once more for nothing (an item's gift). It tells nobody, so it cannot ask for another.
+func again(slot: int) -> void:
+	var s := def(slot)
+	if s.is_empty() or s.shape in ["leap", "rush", "blink", "strikes", "cry", "hunt"]:
+		cool(slot, 99.0)   # what moves or changes him is simply ready again
+		return
+	var d := player.facing
+	_later(0.18, func() -> void: play(s, d, d * 180.0))
 
 ## Any shape, from the hero or (procs) from "at".
 func play(s: Dictionary, d: Vector2, aim: Vector2) -> void:
@@ -417,9 +424,7 @@ func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		look = c
 
 func _orbit_start(s: Dictionary) -> void:
-	_orbit = s
-	_orbit_t = s.dur as float
-	_orbit_tick = 0.0
+	_orbits[s.id] = [s, s.dur as float, 0.0]
 
 func _cry_start(s: Dictionary) -> void:
 	_cry = s
@@ -483,14 +488,15 @@ func _physics_process(delta: float) -> void:
 			area(player.global_position, _whirl.r as float, _whirl)
 		if _whirl_t <= 0.0:
 			_whirl = {}
-	if not _orbit.is_empty():
-		_orbit_t -= delta
-		_orbit_tick -= delta
-		if _orbit_tick <= 0.0:
-			_orbit_tick = _orbit.tick as float
-			area(player.global_position, (_orbit.r as float) + 26.0, _orbit)
-		if _orbit_t <= 0.0:
-			_orbit = {}
+	for k in _orbits.keys():
+		var o: Array = _orbits[k]
+		o[1] -= delta
+		o[2] -= delta
+		if o[2] <= 0.0:
+			o[2] = o[0].tick as float
+			area(player.global_position, (o[0].r as float) + (0.0 if o[0].get("swarm", false) else 26.0), o[0])
+		if o[1] <= 0.0:
+			_orbits.erase(k)
 	if not _cry.is_empty():
 		_cry_t -= delta
 		if _cry_t <= 0.0:
@@ -498,7 +504,9 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if not _orbit.is_empty():
+	for k in _orbits:
+		var _orbit: Dictionary = _orbits[k][0]
+		var _orbit_t: float = _orbits[k][1]
 		var c: Color = _orbit.col
 		var fade := clampf(_orbit_t / 0.4, 0.0, 1.0)
 		if _orbit.get("swarm", false):   # locusts: a restless cloud, not a ring

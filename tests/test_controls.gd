@@ -127,7 +127,9 @@ func _init() -> void:
 				await frames(40)   # the camera settles
 				await click(MOUSE_BUTTON_RIGHT, pb)
 				var told := p.mover.goal
-				if told.distance_to(pb) > 90.0 or await arrive(told, 60 + steps * 18) < 0: bad += 1
+				if told.distance_to(pb) > 90.0 or await arrive(told, 60 + steps * 18) < 0:
+					bad += 1
+					print("  lost: theme %d, told %s, asked %s, stands at %s, cell value %s" % [theme, told, pb, p.global_position, rm.map.flow_from(rm.map.cell_of(told), 90)[rm.map._i(rm.map.cell_of(p.global_position))]])
 	check(walks >= 9 and bad == 0, "he finds his way round rock (%d walks, %d failed)" % [walks, bad])
 	var rm := run.room
 	rm.place_hero(rm.map.pos_of(rm.map.arena.get_center()))

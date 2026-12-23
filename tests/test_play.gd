@@ -70,7 +70,7 @@ func _init() -> void:
 		rm.things = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
 		await frames(1)
 		if f == 0:   # everything loot can do
-			run._drop(p.global_position + Vector2(40, 0), "rare")
+			run._drop(p.global_position + Vector2(40, 0))
 			var l: Loot = _loot(rm)[0]
 			p.global_position = l.position
 			await frames(3)
@@ -82,7 +82,7 @@ func _init() -> void:
 			check(g.screens.open and await click("Take"), "looked at again and taken")
 			check(run.rs.relics.values().has(took) and (g.save.items as Dictionary).has(took) and _loot(rm).is_empty(), "it is worn, owned and gone from the ground")
 			var s0 := run.rs.shards
-			run._drop(p.global_position, "common")
+			run._drop(p.global_position)
 			p.global_position = _loot(rm)[0].position
 			await frames(3)
 			await press_e()

@@ -148,7 +148,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e is Boss:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
-			_drop(e.global_position, RiftData.boss_rarity(rs.level) if i == 0 else "common")
+			_drop(e.global_position, i == 0)
 		return
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
@@ -157,19 +157,17 @@ func _on_enemy_died(e: Enemy) -> void:
 		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
 	var chance := 0.9 if e.kind == "leader" else (0.3 if e.kind == "champion" else 0.012)
 	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < chance:
-		_drop(e.global_position, "rare" if e.kind == "leader" else "common")
+		_drop(e.global_position)
 
-func _drop(from: Vector2, min_rarity: String) -> void:
-	var pick := RewardRoller.roll(rs.weapon_id, {}, rng, 1, min_rarity)   # what he already has can drop again: its lines are new
-	if pick.is_empty():
-		return
+func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
-	var id := pick[0]
+	var called := RewardRoller.calling(rs.relics)
+	var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, set_piece)
 	var copy := ItemData.roll(rng, id, rs.level, rs.terms.size())   # each term accepted is another throw for every line
 	if screens == null or auto_pick:
 		take_item(id, copy)
 		return
-	_lay(Loot.drop(room, id, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0))))
+	_lay(Loot.drop(room, id, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0)), called != "" and RelicsData.get_def(id).set == called or ItemData.luck_of(copy) >= 85))
 
 func owned(id: String) -> Variant:
 	return (save_ref.items as Dictionary).get(id) if save_ref != null else null
@@ -177,7 +175,7 @@ func owned(id: String) -> Variant:
 ## E looks at it; looking and walking on leaves it where it is.
 func _lay(l: Loot) -> void:
 	var d := RelicsData.get_def(l.id)
-	room.things.append({"pos": l.position, "label": "%s  (%s)" % [d.name, (d.rarity as String).capitalize()], "act": func() -> void:
+	room.things.append({"pos": l.position, "label": "%s  (%s)" % [d.name, "Legendary" if d.set == "" else RelicsData.SETS[d.set].name], "act": func() -> void:
 		screens.loot(l.id, l.item, rs, owned(l.id), func(slot: String, own: bool) -> void:
 			if own:   # his own copy is the better one: it goes on, and this one is broken down
 				rs.equip(l.id, player, slot, owned(l.id))
@@ -219,7 +217,7 @@ func _event() -> void:
 		event_choice("heal")
 		return
 	screens.event([{"id": "heal", "label": "Drink from the shrine: heal 40%"},
-		{"id": "wager", "label": "Wager: lose 20% health, an Epic or better item falls"},
+		{"id": "wager", "label": "Wager: lose 20% health, a piece of a set falls"},
 		{"id": "shards", "label": "Take the offering: +25 shards"}], event_choice)
 
 func event_choice(id: String) -> void:
@@ -231,7 +229,7 @@ func event_choice(id: String) -> void:
 		"wager":
 			player.health.take_damage(player.health.max_health * 0.2, true)
 			if not player.health.is_dead() and dropped < RiftData.MAX_ITEMS:
-				_drop(player.global_position, "epic")
+				_drop(player.global_position, true)
 
 # --- the way down --------------------------------------------------------------------------------------------------
 func last_floor() -> bool:

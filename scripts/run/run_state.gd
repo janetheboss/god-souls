@@ -13,9 +13,9 @@ var items: Dictionary = {}     ## relic id -> the copy he wears (ItemData)
 var seed: int = 0
 var _applied: Dictionary = {}  ## the relic + set-bonus stats currently added to the player's mods
 
-## The weapon's form (its art, name and aura) follows the rarity of the weapon relic.
+## The weapon's form (its art, name and aura) follows the weapon relic.
 func form_index() -> int:
-	return RelicsData.FORM_OF.get(RelicsData.get_def(relics.get("weapon", "")).get("rarity", ""), 0) as int
+	return RelicsData.form_of(relics.get("weapon", "") as String)
 
 ## Slots this relic could go in, empty ones first (rings and arms have two).
 func slots_for(id: String) -> Array[String]:
@@ -40,7 +40,10 @@ func auto_slot(id: String) -> String:
 	return best
 
 func _rank(slot: String) -> int:
-	return RelicsData.RARITY_RANK.get(RelicsData.get_def(relics.get(slot, "")).get("rarity", ""), -1) as int
+	var d := RelicsData.get_def(relics.get(slot, "") as String)
+	if d.is_empty():
+		return -1
+	return 1 + (RelicsData.set_count(relics, d.set as String) if d.set != "" else 0)   # a set that is coming together is kept
 
 func can_take(id: String) -> bool:
 	var d := RelicsData.get_def(id)
@@ -78,6 +81,7 @@ func refresh(player: Player) -> void:
 			_applied[k] = (_applied.get(k, 0.0) as float) + (m[k] as float)
 	player.mods.set_layer("relics", _applied)
 	player.weapons.form_index = form_index()
+	player.legend.wear(LegendData.worn(relics))
 	player.apply_mods()
 	player.relics = relics.duplicate()
 

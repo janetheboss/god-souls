@@ -321,6 +321,8 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	var amount := dmg * (2.0 + _m("crit_dmg") if crit else 1.0)
 	if player.set_fx != null:
 		amount *= player.set_fx.hit_mult(t, last_heavy)
+	if player.legend != null:
+		amount *= player.legend.against(t)
 	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
 	if stab:
 		amount *= 1.4 if t is Boss else 2.0   # daggers' risk/reward: slip behind a target for double damage

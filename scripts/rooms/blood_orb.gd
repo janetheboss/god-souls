@@ -24,6 +24,7 @@ func _physics_process(delta: float) -> void:
 		position += to.normalized() * minf(_v * delta, to.length())
 		if to.length() < 18.0:
 			p.health.heal(p.health.max_health * HEAL)
+			p.orb_taken.emit()
 			Fx.ring(room, p.global_position, 40.0, Color(0.9, 0.12, 0.15), 0.3)
 			queue_free()
 			return

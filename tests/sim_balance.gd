@@ -2,7 +2,7 @@ extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
 ##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id] [terms, comma separated]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
-## geared: he begins with three of the weapon's rarest relics at that level, with a web as far along as the level suggests.
+## geared: he begins with three pieces of a set (SET=<id>, else the weapon's first) at that level, with a web as far along as the level suggests.
 
 var weapon := "sword"
 var level := 0
@@ -43,13 +43,12 @@ func _gear(save: Dictionary) -> void:
 	save.gems[weapon] = web
 	var rs := RunState.new()
 	rs.weapon_id = weapon
-	var ids: Array = RelicsData.all().keys()
-	ids.sort_custom(func(x: String, y: String) -> bool: return RelicsData.RARITY_RANK[RelicsData.get_def(x).rarity] > RelicsData.RARITY_RANK[RelicsData.get_def(y).rarity])
-	for id in ids:
-		var sl := rs.auto_slot(id) if rs.can_take(id) else ""
-		if rs.relics.size() < RiftData.START_RELICS and sl != "" and not rs.relics.has(sl):
-			rs.relics[sl] = id
-			save.items[id] = {"level": level, "lines": ItemData.roll(rng, id, level, 1).lines, "sealed": false}
+	var sid := OS.get_environment("SET")   # three pieces of this set (or the weapon's first), as a player would choose
+	if sid == "":
+		sid = LegendData.SETS.keys().filter(func(k): return RelicsData.get_def(RewardRoller.missing(k, {})[0]).weapon == weapon)[0]
+	for id in RewardRoller.missing(sid, {}).slice(0, RiftData.START_RELICS):
+		rs.relics[rs.auto_slot(id)] = id
+		save.items[id] = {"level": level, "lines": ItemData.roll(rng, id, level, 1).lines, "sealed": false}
 	save.worn[weapon] = rs.relics
 
 ## The next step towards a cell, down a breadth-first field laid from it.
