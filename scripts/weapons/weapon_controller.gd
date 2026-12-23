@@ -351,7 +351,7 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 		off += deg_to_rad(rng.randf_range(-random_spread, random_spread)) * (0.3 if n > 1 else 1.0)
 		var v := d.rotated(off) * speed * (1.0 + _m("proj_speed"))
 		Projectile.spawn(player.get_parent(), player.global_position + d * 18.0, v, dmg, tier_color(), false, pierce,
-			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position))
+			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position)).lift = 48.0
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
 func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:

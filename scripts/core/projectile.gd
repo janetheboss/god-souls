@@ -13,6 +13,8 @@ var color: Color = Color.WHITE
 var on_hit: Callable = Callable()
 var art: String = ""   ## a painted spell set (art/fx/spells/<art>_bolt_<0-3>, tools/paint_spells.py); empty = the tinted orb
 var bounds: Rect2 = Rect2(-60, -60, 1320, 780)
+var lift: float = 0.0   ## drawn this high at first (the barrel, the bowstring), sinking onto its true path in LIFT_TIME; hits ignore it
+const LIFT_TIME := 0.25
 var _hit_ids: Dictionary = {}
 
 static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, is_hostile: bool = false, prc: int = 0, cb: Callable = Callable()) -> Projectile:
@@ -30,6 +32,7 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 
 func _physics_process(delta: float) -> void:
 	position += vel * delta
+	lift = move_toward(lift, 0.0, 48.0 / LIFT_TIME * delta)
 	life -= delta
 	if life <= 0.0 or not bounds.has_point(position):
 		queue_free()
@@ -66,19 +69,20 @@ func _physics_process(delta: float) -> void:
 
 func _draw() -> void:
 	var frame := int(Time.get_ticks_msec() / 80.0) % 4
+	var at := Vector2(0.0, -lift)
 	var st := WeaponArt.fx("spells/%s_bolt_%d" % [art, frame]) if art != "" else null
 	if st != null:   # painted in its own colours, flying along +x
 		var ss := maxf(radius * 14.0, 48.0)
-		draw_set_transform(Vector2.ZERO, vel.angle(), Vector2.ONE)
+		draw_set_transform(at, vel.angle(), Vector2.ONE)
 		draw_texture_rect(st, Rect2(-ss * 0.5, -ss * 0.5, ss, ss), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	var tex := WeaponArt.fx("orb_%d" % frame)
 	if tex == null:
-		draw_circle(Vector2.ZERO, radius, color)
-		draw_line(Vector2.ZERO, -vel.normalized() * radius * 3.0, Color(color.r, color.g, color.b, 0.4), radius * 0.8)
+		draw_circle(at, radius, color)
+		draw_line(at, at - vel.normalized() * radius * 3.0, Color(color.r, color.g, color.b, 0.4), radius * 0.8)
 		return
 	var sz := maxf(radius * 14.0, 48.0)
-	draw_set_transform(Vector2.ZERO, vel.angle(), Vector2.ONE)
+	draw_set_transform(at, vel.angle(), Vector2.ONE)
 	draw_texture_rect(tex, Rect2(-sz * 0.5, -sz * 0.5, sz, sz), false, color)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

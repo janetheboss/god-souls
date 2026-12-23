@@ -25,6 +25,7 @@ SEQ = {
     # enemies: "attack" winds up to frame `hit`, then follows through
     # walks that grow towards the camera, drop the weapon or leap use their good steps there and back
     "forge_cultist": {"walk": ["walk__s0:1-12*4", "walk__s0:12-1*4"], "attack": ["attack__s1:2-10*4", "attack__s1:12-22*4"], "hit": 4},
+    "gate_hound": {"walk": ["walk__s1:0-30*4", "walk__s1:30-0*4"]},
     "lava_hound": {"walk": ["walk__s0:2-16*4", "walk__s0:16-2*4"], "attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
     "soulforge_mage": {"walk": ["walk__s0:0-12*4", "walk__s0:12-0*4"]},
     "spore_shaman": {"walk": ["walk__s0:1-15*4", "walk__s0:15-1*4"], "attack": ["attack__s0:9-18*4", "attack__s0:20-24*4"], "hit": 4},
@@ -72,6 +73,25 @@ def diff(a, b):
     return (a ^ b).sum() / max((a | b).sum(), 1)
 
 
+GROUND = {"heart_tree": 40, "forge_sentinel": 10, "spore_shaman": 10}   # px a foot may reach past the leg above it
+
+
+def no_ground(fid, a, al):
+    """Painted ground stuck to the feet: in the lowest band only what stands under a leg stays, minus red cloth or moss."""
+    if fid not in GROUND:
+        return
+    ys = np.nonzero((al > 128).any(1))[0]
+    top = ys.max() - int((ys.max() - ys.min()) * (0.14 if fid == "heart_tree" else 0.09))
+    legs = ndi.binary_dilation((al[top - 10:top] > 128).all(0), iterations=GROUND[fid])
+    c = a[top:, :, :3].astype(int)
+    bad = np.broadcast_to(~legs, c.shape[:2]).copy()
+    if fid == "forge_sentinel":
+        bad |= (c[..., 0] > c[..., 1] * 1.3) & (c[..., 0] > c[..., 2] * 1.15)
+    elif fid == "spore_shaman":
+        bad |= (c[..., 1] >= c[..., 0] * 0.8) & (c[..., 1] > c[..., 2] * 1.2) | (np.ptp(c, axis=-1) < 28)   # and its pale rim
+    al[top:][bad] = 0
+
+
 def load(d):
     """The clip's frames with matte haze and loose specks dropped."""
     out = []
@@ -85,6 +105,7 @@ def load(d):
             sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))
             core = np.isin(lab, [i + 1 for i, s in enumerate(sz) if s >= 60])
             al[ndi.binary_dilation(ndi.binary_dilation(core, iterations=12, mask=off <= 30), iterations=2)] = 0   # and its soft edge, never far from the core
+        no_ground(os.path.basename(os.path.dirname(os.path.normpath(d))), a, al)
         lab, n = ndi.label(al > 60)
         if n > 1:
             sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))

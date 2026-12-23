@@ -42,11 +42,11 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   once the blow lands and attack is let go, moving cuts the follow-through at once; a tap in the cooldown is buffered
   (0.15 s); only finishers, specials and big crits freeze the game (a held chain no longer stutters); painted moves
   have 16 frames and fade into the ready stance; faster acceleration and stops (3200 / 3800).
-- Realistic hero (WeaponArt.REAL_HERO): a painted dark knight replaces the pixel sheet everywhere: idle, run,
+- Realistic hero (WeaponArt.REAL_HERO): a painted knight replaces the pixel sheet everywhere: idle, run,
   walk (a full two-step cycle from a mid-stride walk-in-place take, tools/comfy/gen_hero_walk.py), dash, hurt, death fall (tools/install_hero_moves.py), a ready
   stance per weapon holding its altar painting (tools/comfy/gen_hero_gear.py), and every weapon's full painted combo,
-  dash and special (tools/comfy/gen_hero_attacks_real.py, picked by eye from 2-4 takes each; REJECT_REAL lists why).
-  Spear and gun specials have no good take and play their combo finisher. Charging (bow, spear) plays the painted
+  dash and special (tools/comfy/gen_hero_attacks_real.py, cut by eye; install_hero_attacks.SEQ).
+  The gun special plays the shot's frames. Charging (bow, spear) plays the painted
   shot's / second thrust's wind-up as the charge fills (Player.CHARGE_MOVE); the release plays its strike on.
 - Weapons pass 2: new altar paintings for all seven (tools/comfy/gen_altar.py, ALTAR_DIR=altar2): real short daggers
   (crossed pair on the altar, one per fist in hand), a six-shot revolver, a gauntlet with three straight knuckle blades.
@@ -55,7 +55,7 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   (faster slashes, +0.4 HP per hit, lost after 1.6 s without a hit), three-line gash slashes, special pounces on the
   nearest foe and shreds it (6 slashes, the last a heavy cross).
   Every weapon's painted attacks re-rendered with the new altar weapon in hand (gen_hero_gear.py ->
-  gen_hero_attacks_real.py -> install_hero_attacks.py, takes picked by eye, rejects listed in REJECT_REAL): hammer
+  gen_hero_attacks_real.py -> install_hero_attacks.py, cut by eye): hammer
   slams that land, a levelled spear guard with level thrusts, an upright bow draw, a one-handed revolver shot,
   short daggers, three-bladed claws, and the sword with its new blade.
 - Realistic enemies: all 32 spawned enemies repainted (tools/comfy/gen_enemies_real.py, art/enemies/real/); bosses
@@ -68,7 +68,9 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   listed in install_hero_attacks.SEQ. All 5 bosses and 27 enemies are painted stills animated by gen_foe_moves.py and
   cut by install_foes.py (its SEQ): bosses in art/bosses_real/ (burning cracks from phase two), enemies in
   art/enemies/anim/. Many walks are one good step played there and back; archers and the thorn crawler barely step.
-  Summons are painted stills (art/allies/real/). Figures are brightened at install to read on dark floors (tools/lift.py).
+  A painted strike arrives as its blow deals damage (Player.painted_frame), shots leave from the aimed pose and are drawn
+  from barrel height (Projectile.lift). Known flaws: the bow keeps an arrow on the string after a shot; the Throne
+  Guard's shield warps at the end of his lunge. Summons are painted stills (art/allies/real/). Figures are brightened at install to read on dark floors (tools/lift.py).
 - Next: 8-direction facing (the hero is side view only);
   specials and dash attacks;
   set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;

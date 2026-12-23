@@ -127,7 +127,7 @@ SEQ = {
     "spear/dash": (["thrust1__s0:4-32*8", "thrust1__s0:32-28*2"], 6),
     # the maul goes down, up off the floor, and down again: each blow starts where the last one ended
     "hammer/slam": (["special__s0:9-26*5", "slamw__s0:5-31*7", "slamw__s0:31-32*3"], 11),
-    "hammer/swing": (["special__s0:3-9*3", "special__s0:11-20*5", "special__s0:22-28*4"], 6),
+    "hammer/swing": (["special__s0:3-9*3", "special__s0:11-20*5", "special__s0:22-28*4"], 4),
     "hammer/quake": (["dash__s0:24-29*3", "quakew__s0:4-21*7", "quakew__s0:24-31*4"], 9),
     "hammer/special": (["special__s0:4-28*7", "slamw__s0:4-31*7", "slamw__s0:31-32*3"], 13),
     "hammer/dash": (["special__s0:7-20*6", "special__s0:22-30*4"], 5),

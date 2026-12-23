@@ -395,6 +395,14 @@ func _init() -> void:
 		pw.anim = 1.0 - ct - 0.001
 		var pf := p.painted_frame(id)
 		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
+	for id in ["bow", "gun", "hammer"]:   # a shot leaves from the aimed pose, a special's strike shows as it deals damage
+		p.weapons.equip(id)
+		p.weapons.anim_special = id == "hammer"
+		p.weapons.anim_dur = 0.35
+		p.weapons.anim = 0.87 if id == "hammer" else 1.0
+		var sf := p.painted_frame(id)
+		check(not sf.is_empty() and sf[1] >= int((sf[0] as Dictionary).hit), "%s: on its strike pose as the damage goes out" % id)
+	p.weapons.anim_special = false
 	p.weapons.anim = 0.0
 	if WeaponArt.REAL_HERO:   # charged specials: the wind-up draws further as the charge fills, then releases from the strike
 		for id in Player.CHARGE_MOVE:

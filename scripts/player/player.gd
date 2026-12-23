@@ -685,9 +685,13 @@ func painted_frame(id: String) -> Array:
 	var n: int = rec.n
 	var hit: int = rec.hit
 	var pp := 1.0 - weapons.anim
-	var ct := float(hit) / float(n)   # specials and dashes play as painted
-	if not weapons.anim_special and not weapons.anim_dash:   # a basic swing's strike frame on its hit
-		ct = clampf(float(weapons.def.get("windup", 0.0)) / maxf(weapons.anim_dur, 0.01), 0.12, 0.6)
+	if weapons.def.get("kind", "") == "projectile":   # the shot leaves at once: from the aimed pose on
+		return [rec, clampi(hit + int(pp * float(n - hit)), 0, n - 1), move]
+	# the strike frame arrives when the blow deals its damage: after the wind-up, at once for a special, 0.1 s into the pounce
+	var strike := float(weapons.def.get("windup", 0.0))
+	if weapons.anim_special:
+		strike = 0.1 if (weapons.def.special as Dictionary).get("type", "") == "pounce" else 0.0
+	var ct := clampf(strike / maxf(weapons.anim_dur, 0.01), 0.12, 0.6)
 	var f := pp / ct * hit if pp < ct else hit + (pp - ct) / (1.0 - ct) * (n - 1 - hit)
 	return [rec, clampi(int(f), 0, n - 1), move]
 

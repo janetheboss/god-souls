@@ -16,7 +16,7 @@ LOOK = ", ancient grim weapon, worn darkened steel with scratches and dried bloo
 WHAT = {"sword": "a knight's longsword with a notched steel blade", "spear": "a war spear with a broad leaf shaped steel head and a dark wood shaft",
         "hammer": "a heavy two handed war maul with a massive rectangular black iron block head and spiked striking faces, long dark wood haft", "bow": "a black recurve war bow with bone and tarnished bronze fittings",
         "gun": "an old engraved gothic revolver of gunmetal and dark walnut", "daggers": "two crossed curved assassin daggers", "dagger": "a curved assassin dagger",
-        "claws": "a black steel gauntlet with long straight claw blades"}
+        "claws": "a black steel gauntlet with exactly three long straight parallel steel blades rising from the knuckles"}
 
 
 def square(im):
@@ -43,6 +43,25 @@ def maul():
     return im.resize((w, h), Image.LANCZOS)
 
 
+def claws():
+    """The gauntlet with three long parallel blades sketched on its knuckles (the first repaint came out with two)."""
+    im = Image.open(os.path.join(UI, "pick_claws.png")).convert("RGBA")
+    k = 3
+    top = Image.new("RGBA", (im.width * k, im.height * k))
+    d = ImageDraw.Draw(top)
+    for x, tip in ((62, 30), (88, 8), (114, 34)):                  # knuckles left to right, all leaning the same way
+        a, b = np.array([x, 292.0]), np.array([x + 58.0, tip])
+        u = (b - a) / np.hypot(*(b - a)); v = np.array([-u[1], u[0]])
+        for side, col in ((-1, (96, 98, 104, 255)), (1, (176, 178, 184, 255))):
+            d.polygon([tuple(q * k) for q in (a, a + v * 9 * side, a + (b - a) * 0.8 + v * 8 * side, b)], fill=col)
+    out = Image.new("RGBA", im.size)
+    hand = im.copy()
+    hand.paste((0, 0, 0, 0), (0, 0, im.width, 232))                 # the old blades go
+    hand.paste((0, 0, 0, 0), (0, 0, 60, 300))                       # and the stray thumb talons
+    out.alpha_composite(top.resize(im.size, Image.LANCZOS)); out.alpha_composite(hand)
+    return out
+
+
 def main(only):
     os.makedirs(OUT, exist_ok=True)
     for w, what in WHAT.items():
@@ -50,7 +69,7 @@ def main(only):
             o = os.path.join(OUT, f"{w}__{n}.png")
             if (only and w not in only) or os.path.exists(o):
                 continue
-            src = maul() if w == "hammer" else Image.open(os.path.join(UI, f"pick_{w}.png")).convert("RGBA")
+            src = maul() if w == "hammer" else claws() if w == "claws" else Image.open(os.path.join(UI, f"pick_{w}.png")).convert("RGBA")
             den = den + 0.13 if w == "hammer" else den   # a flat sketch needs more painting over
             sdxl.i2i(square(src).resize((1024, 1024), Image.LANCZOS), o, what + LOOK, seed=11 + n, denoise=den, cut=True, neg="bright red, bright gold, toy, cartoon, hand, person, glow")
             print(w, n, flush=True)
