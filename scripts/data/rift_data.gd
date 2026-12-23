@@ -38,12 +38,16 @@ static func item_mods(id: String, level: int) -> Dictionary:
 		out[k] = (m[k] as float) * (item_mult(level) if k in SCALES else 1.0)
 	return out
 
-## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run.
+## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run. The first is met with three
+## legendaries; a set comes together during the second and is whole on the third, so they climb steeply.
+const DEEP_HP: Array[float] = [1.0, 2.2, 4.4]
+const DEEP_DMG: Array[float] = [1.0, 1.6, 2.6]
+
 static func hp_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.45 * depth) * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0035 * level * level)
+	return DEEP_HP[mini(depth, FLOORS - 1)] * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0035 * level * level)
 
 static func dmg_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.15 * depth) * (0.72 if level == 0 else 1.15 + 0.037 * level)
+	return DEEP_DMG[mini(depth, FLOORS - 1)] * (0.72 if level == 0 else 1.15 + 0.037 * level)
 
 ## Elite powers per elite (and, in enhanced rifts, per boss).
 static func powers(level: int) -> int:

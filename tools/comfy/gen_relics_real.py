@@ -56,6 +56,9 @@ START.update({
     "g_cyber_weapon": ("real_w", "_katana", "a Japanese katana sword with a long gently curved single edged blade and a round guard, glowing blue edge"),
     "a_isis": ("real_w", "_ankh", "an ankh shaped amulet pendant on a chain, looped cross of bronze"),
     "t_boar": ("real_w", "t_osiris", "empty armour of shaggy brown boar hide with tusks on the shoulders"),
+    "r_proteus": ("real_w", "r_tyr", "a heavy finger ring, a single band of silver sea water frozen in motion with a small green glowing pearl"),
+    "m_witching": ("real_w", "m_nuada", "a single empty black steel gauntlet with a glowing violet clock face on the back of the hand"),
+    "s_empedocles": ("real_w", "_pauldrons", "two empty separate armour pauldrons side by side, one burning with fire and lightning, one of blue ice and violet shadow"),
 })
 
 KIND_START = {"head": ("real_w", "h_awe", "an empty war helmet, no shoulders"), "torso": ("real_w", "g_rev_torso", "an empty battered breastplate with pauldrons, no head"),

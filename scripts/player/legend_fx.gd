@@ -18,6 +18,8 @@ var _near: int = 0                 ## awake foes close by, counted a few times a
 var _burning: int = 0
 var _foe: Node2D = null            ## the nearest of them
 const FORM_S := 12.0
+var _wheel: Dictionary = {}        ## the Mantle of Empedocles' power while he wears it
+var _was: String = ""              ## the element it last stood at
 
 func _ready() -> void:
 	rng.randomize()
@@ -41,8 +43,11 @@ func wear(now: Dictionary) -> void:
 			player.mods.set_layer("legend_" + k, {})
 	powers = now
 	var tunes: Array = []
+	_wheel = {}
 	for k in powers:
 		var p: Dictionary = powers[k]
+		if p.has("wheel"):
+			_wheel = p
 		if p.has("tune"):
 			tunes.append(p.tune)
 		if p.has("mods") and not p.has("while"):
@@ -60,6 +65,26 @@ func clear() -> void:
 	_every.clear()
 	_hurt_at = -99.0
 	_r_at = -99.0
+
+## The element of the hour ("" without the mantle), and how much more a blow of element el deals now.
+func hour() -> String:
+	return "" if _wheel.is_empty() else SkillsData.ELEMENTS[int(_t / (_wheel.every as float)) % SkillsData.ELEMENTS.size()]
+
+func swell(el: String) -> float:
+	return 1.0 + (_wheel.wheel as float) if el != "" and el == hour() else 1.0
+
+## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him].
+func clocks() -> Array:
+	var out: Array = []
+	if not _wheel.is_empty():
+		var every: float = _wheel.every
+		out.append([hour().to_upper(), SkillsData.EL_COL[hour()], 1.0 - fmod(_t, every) / every, true])
+	for k in powers:
+		var p: Dictionary = powers[k]
+		if p.has("shout"):
+			var on: bool = _buffs.has(k)
+			out.append([p.shout, Color(0.78, 0.35, 1.0), clampf(((_buffs[k][1] as float) - _t) / (p.dur as float) if on else 1.0 - (_every.get(k, 0.0) as float) / (p.every as float), 0.0, 1.0), on])
+	return out
 
 func in_form() -> bool:
 	return _t - _r_at < FORM_S
@@ -150,6 +175,9 @@ func _do(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
 		var b: Array = _buffs.get(k, [0, 0.0])
 		_buffs[k] = [mini(int(b[0]) + 1, int(p.get("max", 1))), _t + (p.dur as float)]
 		_lend(k, p.buff as Dictionary, _buffs[k][0])
+	if p.has("shout"):
+		Fx.ring(player.get_parent(), me, 150.0, Color(0.78, 0.35, 1.0), 0.5)
+		Fx.popup(player.get_parent(), me + Vector2(-60, -110), p.shout as String, Color(0.86, 0.5, 1.0), true)
 	if p.has("ward"):
 		player.health.ward = maxf(player.health.ward, player.health.max_health * (p.ward as float))
 		Fx.ring(player.get_parent(), me, 60.0, Color(1.0, 0.86, 0.45), 0.35)
@@ -224,6 +252,10 @@ func _physics_process(delta: float) -> void:
 	_t += delta
 	if player.health.is_dead() or powers.is_empty():
 		return
+	if hour() != _was:
+		_was = hour()
+		if _was != "":
+			Fx.ring(player.get_parent(), player.global_position, 70.0, SkillsData.EL_COL[_was], 0.4)
 	_look -= delta
 	if _look <= 0.0:
 		_look = 0.15

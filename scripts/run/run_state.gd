@@ -43,7 +43,14 @@ func _rank(slot: String) -> int:
 	var d := RelicsData.get_def(relics.get(slot, "") as String)
 	if d.is_empty():
 		return -1
+	if d.id == RelicsData.JOKER:
+		return 9
 	return 1 + (RelicsData.set_count(relics, d.set as String) if d.set != "" else 0)   # a set that is coming together is kept
+
+## Would putting this on by itself break up a set that is coming together? (The bot asks; a player sees both and chooses.)
+func spoils(id: String) -> bool:
+	var d := RelicsData.get_def(relics.get(auto_slot(id), "") as String)
+	return not d.is_empty() and d.set != "" and d.set != RelicsData.get_def(id).set and RelicsData.set_size(d.set as String) > 2
 
 func can_take(id: String) -> bool:
 	var d := RelicsData.get_def(id)

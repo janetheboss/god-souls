@@ -228,7 +228,7 @@ func _init() -> void:
 	check((sv.worn.sword as Dictionary).size() == 2, "another weapon's item, or one not owned, can't be worn")
 	game.screens.sheet(sv, game.hub.player if game.hub != null else spare, game.screens.close)
 	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("item"))
-	check(rel.size() == 3, "the Reliquary shows what fits the weapon (%d)" % rel.size())
+	check(rel.map(func(b): return b.get_meta("item")) == ["a_horus", "w_sword_excalibur"], "the Reliquary shows the legendaries that fit the weapon, and no set piece")
 	var full := sv.duplicate(true)
 	full.items = {}
 	for id in RelicsData.all(): full.items[id] = 0
@@ -249,6 +249,11 @@ func _init() -> void:
 		sv.items[id] = 0
 		Screens.wear(sv, id)
 	check((sv.worn.sword as Dictionary).size() == 3 and SaveService.validate({"version": 2, "items": {"r_tyr": 0, "a_horus": 0, "h_ajax": 0, "l_perseus": 0}, "worn": {"sword": {"ring_1": "r_tyr", "amulet": "a_horus", "head": "h_ajax", "legs": "l_perseus"}}}).worn.sword.size() == 3, "three relics at most, in the Reliquary and in the save")
+	sv.items["m_witching"] = 0
+	Screens.wear(sv, "g_berserk_head")
+	check(not (sv.worn.sword as Dictionary).values().has("g_berserk_head"), "the Reliquary gives legendaries only: a piece of a set stays where it is")
+	var old_save := SaveService.validate({"version": 4, "items": {"g_waste_head": 3, "r_tyr": 0, "c_sol": 1}, "worn": {"sword": {"head": "g_waste_head", "ring_1": "r_tyr", "amulet": "c_sol"}}})
+	check(old_save.worn.sword == {"ring_1": "r_tyr"} and old_save.items.keys() == ["g_waste_head", "r_tyr", "c_sol"], "a loadout from before keeps its legendaries; the set pieces stay owned")
 	Screens.wear(sv, "r_tyr")
 	Screens.wear(sv, "l_perseus")
 	check((sv.worn.sword as Dictionary).values().has("l_perseus") and not (sv.worn.sword as Dictionary).values().has("r_tyr"), "putting one back makes room for another")

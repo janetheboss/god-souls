@@ -170,7 +170,7 @@ func damage(s: Dictionary) -> float:
 	return player.weapons.second() * (s.get("mult", 0.0) as float) * (1.0 + (0.0 if s.has("proc") else player.mods.total("skill_dmg") + great))
 
 func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
-	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "ability") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool)
+	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "ability") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool, s.get("el", "") as String)
 	if ok:
 		sway(t, s)
 	return ok
@@ -183,10 +183,10 @@ func sway(t: Node2D, s: Dictionary) -> void:
 	var v: float = SWAY[how]
 	var sec := player.weapons.second()
 	match how:
-		"burn": e.ignite(sec * v, 3.0)
-		"poison": e.add_status("poison", sec * v, 4.0)
+		"burn": e.ignite(sec * v * player.legend.swell("fire"), 3.0)
+		"poison": e.add_status("poison", sec * v * player.legend.swell("shadow"), 4.0)
 		"plague":
-			e.add_status("poison", sec * v, 4.0)
+			e.add_status("poison", sec * v * player.legend.swell("shadow"), 4.0)
 			e.add_status("plague", 0.0, 4.0)
 		"doom": e.add_status("doom", 0.0, 5.0)
 		"stun": e.stun(v)
@@ -201,7 +201,7 @@ func _on_killed(t: Node2D, _src: String) -> void:
 	if e.status.has("doom"):
 		_later(0.06, func() -> void:
 			_boom(at, DOOM_R, SkillsData.BLOOD)
-			area(at, DOOM_R, {"mult": SWAY.doom, "sway": "doom", "id": "bursting_wound", "coef": 0.2}))
+			area(at, DOOM_R, {"mult": SWAY.doom, "sway": "doom", "id": "bursting_wound", "el": "fire", "coef": 0.2}))
 	if e.status.has("plague"):
 		for o in player.weapons._targets():
 			if o != t and o is Enemy and o.global_position.distance_to(at) < 170.0:

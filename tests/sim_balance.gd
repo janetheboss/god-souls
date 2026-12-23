@@ -2,7 +2,8 @@ extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
 ##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id] [terms, comma separated]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
-## geared: he begins with three pieces of a set (SET=<id>, else the weapon's first) at that level, with a web as far along as the level suggests.
+## geared: he begins with three legendaries at that level (ITEMS=<id,id,id>), with a web as far along as the level suggests.
+## SET=<id>: and wears that whole set from the start, which no player can: to look at a set, not at a rift.
 
 var weapon := "sword"
 var level := 0
@@ -43,10 +44,9 @@ func _gear(save: Dictionary) -> void:
 	save.gems[weapon] = web
 	var rs := RunState.new()
 	rs.weapon_id = weapon
-	var sid := OS.get_environment("SET")   # three pieces of this set (or the weapon's first), as a player would choose
-	if sid == "":
-		sid = LegendData.SETS.keys().filter(func(k): return RelicsData.get_def(RewardRoller.missing(k, {})[0]).weapon == weapon)[0]
-	for id in RewardRoller.missing(sid, {}).slice(0, RiftData.START_RELICS):
+	var ids: Array = [RelicsData.all().keys().filter(func(i): return RelicsData.all()[i].kind == "weapon" and RelicsData.all()[i].weapon == weapon)[2], "r_andvari", "s_talos"]
+	if OS.get_environment("ITEMS") != "": ids = OS.get_environment("ITEMS").split(",")
+	for id in ids:
 		rs.relics[rs.auto_slot(id)] = id
 		save.items[id] = {"level": level, "lines": ItemData.roll(rng, id, level, 1).lines, "sealed": false}
 	save.worn[weapon] = rs.relics
@@ -81,7 +81,10 @@ func _one_run() -> void:
 	if geared: _gear(save)
 	skilled = OS.get_environment("NOSKILL") == ""
 	run.start(save, weapon, 1000 + maxi(theme, 0), level, terms)
+	run.rs.floor_i = int(OS.get_environment("DEPTH"))   # DEPTH=2: the third floor, as deep as sets are made for
 	if theme >= 0: run.jump(theme, false, boss_id)
+	if OS.get_environment("SET") != "":
+		for id in RewardRoller.missing(OS.get_environment("SET"), {}): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, level, 1))
 	var p: Player = run.player
 	p.controls_enabled = false
 	var dash_cd := 0.0
@@ -182,6 +185,8 @@ func _one_run() -> void:
 		if p.health.current < p.health.max_health * 0.4:
 			p.drink()
 		if target != null and best < 330.0 and skilled:
+			p.set_fx.press_ultimate()
+			if Engine.get_physics_frames() % 30 == 0: p.set_fx.press_summon()
 			for i in SkillsData.BAR:
 				if p.skills.missing(i) == "" and (i > 0 or p.weapons.power > 40.0) and p.skills.cast(i, to_t):
 					cast += 1

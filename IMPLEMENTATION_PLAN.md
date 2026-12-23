@@ -103,6 +103,10 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   looks: look_data.gd (cloth, metal), art/hero/worn (tools/install_worn.py from the item paintings, tools/comfy/gen_backs.py for
   the back pieces), pinned by art/hero/anchors.json (tools/hero_anchors.py: where his head is in all 400 frames).
   Save version 4; the save from before is kept beside it as .v<n>.bak.
+- Elements, three legendaries, sets rebuilt (GAME_DESIGN.md "Items", "Sets"), done: SkillsData "el" / ELEMENTS / PLAIN_EL,
+  LegendFx.hour / swell / clocks (the HUD's timers), RelicsData.JOKER, Modifiers "guard" and "might", the Reliquary and saves
+  legendaries only, RewardRoller 60% sets until one is whole, RiftData.DEEP_HP / DEEP_DMG, Ally.power by the hero's own strength,
+  tests/bench_sets.gd. docs/LEGENDARIES.md and docs/SETS.md are written by tools/list_items.gd.
 - Next: 8-direction facing (the hero is side view only);
     set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.

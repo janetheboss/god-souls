@@ -16,6 +16,7 @@ var power: float = 50.0
 ## told to nobody, so nothing they do can set off another; only what they kill counts.
 var source: String = ""
 var coef: float = 1.0          ## how much this hit counts for things that happen on hit
+var element: String = ""   ## of the ability or proc now landing (SkillsData.ELEMENTS); a plain blow has its weapon's
 var _heavy_src: bool = false
 signal killed(t: Node2D, source: String)   ## a foe has died, by whatever hand: a blow, fire, poison, a helper (Enemy tells it, once)
 var skill_hit: bool:
@@ -80,7 +81,7 @@ func form_name() -> String:
 
 # --- derived stats -------------------------------------------------------------
 func _m(stat: String) -> float: return player.mods.total(stat)
-func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage"))
+func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage")) * (1.0 + _m("might"))
 func _reach(base: float) -> float: return base * (1.0 + _m("range"))
 func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0) + frenzy * float(def.get("frenzy", {}).get("speed", 0.0)))
 ## What one second of plain blows deals: the measure of every ability.
@@ -289,15 +290,17 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position)).lift = 48.0
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
-func hit_with(t: Node2D, dmg: float, from: Vector2, src: String, co: float = 1.0, heavy: bool = false) -> bool:
-	var was := [source, coef, _heavy_src]
+func hit_with(t: Node2D, dmg: float, from: Vector2, src: String, co: float = 1.0, heavy: bool = false, el: String = "") -> bool:
+	var was := [source, coef, _heavy_src, element]
 	source = src
 	coef = co
 	_heavy_src = heavy
+	element = el
 	var ok := _hit(t, dmg, from, 0.0, true)
 	source = was[0]
 	coef = was[1]
 	_heavy_src = was[2]
+	element = was[3]
 	return ok
 
 ## The body language of an ability: one of the weapon's painted moves.
@@ -330,7 +333,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if player.set_fx != null:
 		amount *= player.set_fx.hit_mult(t, last_heavy)
 	if player.legend != null:
-		amount *= player.legend.against(t)
+		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else SkillsData.PLAIN_EL.get(weapon_id, "") as String)
 	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
 	if stab:
 		amount *= 1.4 if t is Boss else 2.0   # daggers' risk/reward: slip behind a target for double damage

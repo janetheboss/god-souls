@@ -436,7 +436,9 @@ func relic_card(id: String, rs: RunState, on_pick: Callable, copy: Variant = 0, 
 		v.add_child(_line("Luck %d%%%s" % [ItemData.luck_of(item), "   Sealed" if item.sealed else ""], MUTED, 13))
 	if d.set != "":
 		var st: Dictionary = RelicsData.SETS[d.set]
-		var have := RelicsData.set_count(rs.relics, d.set as String) + 1
+		var with := rs.relics.duplicate()   # as if it were on
+		if not with.values().has(id): with["new"] = id
+		var have := RelicsData.set_count(with, d.set as String)
 		var size := RelicsData.set_size(d.set as String)
 		v.add_child(_line("%s - %d/%d with this piece" % [(st.name as String).to_upper(), mini(have, size), size], RelicsData.RARITY_COLOR.set, 16))
 		for ln in _set_lines(d.set as String, have):
@@ -657,13 +659,13 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 	else:
 		mine = (save.items as Dictionary).keys().filter(func(i: String) -> bool:
 			var iw: String = RelicsData.get_def(i).weapon
-			return iw == "" or iw == w)
+			return RelicsData.get_def(i).set == "" and (iw == "" or iw == w))
 	mine.sort_custom(func(a: String, b: String) -> bool:
 		var ra: int = RelicsData.RARITY_RANK[RelicsData.get_def(a).rarity]
 		var rb: int = RelicsData.RARITY_RANK[RelicsData.get_def(b).rarity]
 		return ra > rb if ra != rb else a < b)
 	var full := run == null and rs.relics.size() >= RiftData.START_RELICS
-	right.add_child(_line("In this rift: press an item to wear it or take it off." if run != null else "Chosen %d of %d: what this weapon begins every run with.%s" % [rs.relics.size(), RiftData.START_RELICS, "  Put one back to choose another." if full else ""], Color(0.8, 0.76, 0.68), 15))
+	right.add_child(_line("In this rift: press an item to wear it or take it off." if run != null else "Chosen %d of %d: what this weapon begins every run with.%s" % [rs.relics.size(), RiftData.START_RELICS, "  Put one back to choose another." if full else "  Legendaries only: sets are won in the rift, and your best copy of a piece goes on when it falls."], Color(0.8, 0.76, 0.68), 15))
 	var grid := GridContainer.new()
 	grid.columns = 7
 	grid.add_theme_constant_override("h_separation", 5)
@@ -718,7 +720,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		ic.texture = WeaponArt.skill_icon(s.id as String)
 		ic.custom_minimum_size = Vector2(60, 60)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.tooltip_text = "%s\n%s\n%d Power, %.1f s cooldown\nRune: %s%s" % [s.name, s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i), s.rune.say, "" if SkillsData.rune_on(i, gems) else "  (set the gem \"%s\" in the web)" % GemData.web(w)["a%d_3" % i].name]
+		ic.tooltip_text = "%s%s\n%s\n%d Power, %.1f s cooldown\nRune: %s%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i), s.rune.say, "" if SkillsData.rune_on(i, gems) else "  (set the gem \"%s\" in the web)" % GemData.web(w)["a%d_3" % i].name]
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		cell.add_child(ic)
 		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if SkillsData.rune_on(i, gems) else ""], UiTheme.GOLD, 15)
@@ -739,7 +741,7 @@ func _numbers(p: Player) -> Control:
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 14)
 	for pair in [["Damage a hit", "%.0f" % hit], ["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Attacks a second", "%.2f" % rate], ["Critical chance", "%.0f%%" % (crit * 100.0)],
-			["Ability damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % (minf(p.mods.total("armor"), 0.6) * 100.0)],
+			["Ability damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard"))) * 100.0)],
 			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]]:
 		var a := _line(pair[0] as String, MUTED, 15)
 		a.custom_minimum_size = Vector2(130, 0)
@@ -755,7 +757,7 @@ static func wear(save: Dictionary, id: String) -> void:
 	rs.relics = ((save.worn as Dictionary).get(rs.weapon_id, {}) as Dictionary).duplicate()
 	if rs.relics.values().has(id):
 		rs.relics.erase(rs.relics.find_key(id))
-	elif rs.relics.size() < RiftData.START_RELICS and (save.items as Dictionary).has(id) and rs.can_take(id):
+	elif rs.relics.size() < RiftData.START_RELICS and (save.items as Dictionary).has(id) and RelicsData.get_def(id).set == "" and rs.can_take(id):
 		rs.relics[rs.auto_slot(id)] = id
 	(save.worn as Dictionary)[rs.weapon_id] = rs.relics
 	SaveService.save_data(save)

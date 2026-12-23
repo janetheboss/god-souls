@@ -40,7 +40,7 @@ func _ready() -> void:
 	collision_layer = 0
 	collision_mask = 0
 	health = Health.new()
-	health.max_health = (def.hp as float) * (1.0 + _m("minion_hp"))
+	health.max_health = (def.hp as float) * (1.0 + _m("minion_hp")) * (player.health.max_health / 100.0 if player != null else 1.0)   # as his own life grows
 	health.hit_invuln_time = 0.25
 	add_child(health)
 	health.died.connect(_die)
@@ -57,8 +57,10 @@ func hurt(amount: float, _from: Vector2) -> bool:
 	_hurt_flash = 0.15
 	return true
 
+## ALLIES gives its damage for a hero whose plain blows deal 14 a second; it grows with his.
 func power(t: Node2D = null) -> float:
-	return (def.dmg as float) * (1.0 + _m("minion_dmg") + dmg_bonus) * (1.0 + boss_bonus if t is Boss else 1.0)
+	var his := player.weapons.second() / 14.0 * player.legend.swell("shadow") if player != null and player.legend != null else 1.0
+	return (def.dmg as float) * his * (1.0 + _m("minion_dmg") + dmg_bonus) * (1.0 + boss_bonus if t is Boss else 1.0)
 
 func _die() -> void:
 	remove_from_group("ally")

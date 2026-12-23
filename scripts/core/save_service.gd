@@ -95,7 +95,7 @@ static func _worn(raw: Dictionary, weapon: String, items: Dictionary) -> Diction
 	for sl in raw:
 		var id := str(raw[sl])
 		var df := RelicsData.get_def(id)
-		if out.size() < RiftData.START_RELICS and items.has(id) and not out.values().has(id) and (df.weapon == "" or df.weapon == weapon) and RelicsData.slots_for(df.kind as String).has(str(sl)):
+		if out.size() < RiftData.START_RELICS and items.has(id) and not out.values().has(id) and df.set == "" and (df.weapon == "" or df.weapon == weapon) and RelicsData.slots_for(df.kind as String).has(str(sl)):
 			out[sl] = id
 	return out
 

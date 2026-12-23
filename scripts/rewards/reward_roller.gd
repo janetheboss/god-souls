@@ -1,10 +1,11 @@
 class_name RewardRoller
 extends RefCounted
-## What falls. Everything is legendary or of a set. A set calls to its own: once two of its pieces are worn, the set pieces that
-## fall are the ones still missing, so a set begun can be finished in a rift.
+## What falls. Everything is legendary or of a set. Nobody brings a set into a rift (the Reliquary gives legendaries only), so sets
+## are made here: once a piece is worn, the set pieces that fall are the ones still missing.
 
-const SET_SHARE := 0.2            ## of ordinary drops
-const CALL := 2                   ## pieces worn before a set calls
+const SET_SHARE := 0.6            ## of ordinary drops, until a set is whole; then mostly legendaries
+const SET_AFTER := 0.15
+const CALL := 1                   ## pieces worn before a set calls
 
 ## The set that calls: the one with most pieces worn, not yet whole. "" when none does.
 static func calling(worn: Dictionary, need: int = CALL) -> String:
@@ -27,11 +28,12 @@ static func missing(sid: String, worn: Dictionary) -> Array[String]:
 ## One item for this weapon. set_piece: a piece of a set for certain. worn: {slot: id}, what he has on.
 static func roll(weapon_id: String, worn: Dictionary, rng: RandomNumberGenerator, set_piece: bool = false) -> String:
 	var pool := RelicsData.pool(weapon_id)
-	if set_piece or rng.randf() < SET_SHARE:
+	var whole := RelicsData.SETS.keys().any(func(s: String) -> bool: return RelicsData.set_size(s) > 2 and RelicsData.set_count(worn, s) >= RelicsData.set_size(s))
+	if set_piece or rng.randf() < (SET_AFTER if whole else SET_SHARE):
 		var sid := calling(worn)
-		if sid == "" and set_piece:
-			sid = calling(worn, 1)
-		var pieces: Array = missing(sid, worn) if sid != "" else pool.filter(func(id: String) -> bool: return RelicsData.get_def(id).set != "" and not worn.values().has(id))
+		var pieces: Array = missing(sid, worn) if sid != "" else pool.filter(func(id: String) -> bool:
+			var of: String = RelicsData.get_def(id).set
+			return of != "" and not worn.values().has(id) and (whole or RelicsData.set_size(of) > 2))   # the first piece begins a great set, not a pair
 		if not pieces.is_empty():
 			return pieces[rng.randi() % pieces.size()]
 	var rest := pool.filter(func(id: String) -> bool: return RelicsData.get_def(id).set == "")

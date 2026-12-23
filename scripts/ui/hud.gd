@@ -223,6 +223,12 @@ func _draw_hud() -> void:
 			continue
 		var why := sk.missing(i)
 		_slot(at, "QWER"[i], WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01), why == "")
+		if player.legend.hour() != "" and s.has("el"):   # the mantle turns: each ability shows its element, the one of the hour is lit
+			var ec: Color = SkillsData.EL_COL[s.el]
+			_canvas.draw_circle(at + Vector2(44, 8), 5.5, Color(0, 0, 0, 0.8))
+			_canvas.draw_circle(at + Vector2(44, 8), 4.0, ec)
+			if s.el == player.legend.hour():
+				_canvas.draw_rect(Rect2(at + Vector2(1, 1), Vector2(50, 50)), Color(ec.r, ec.g, ec.b, 0.75 + 0.25 * sin(_t * 8.0)), false, 3.0)
 		if why == "power":
 			_canvas.draw_rect(Rect2(at + Vector2(4, 4), Vector2(44, 44)), Color(0.05, 0.08, 0.25, 0.62))
 	var mag := w.def.has("mag")
@@ -241,6 +247,15 @@ func _draw_hud() -> void:
 		line2 = "Shards %d" % (save.get("shards", 0) as int)
 	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, rc, true)
 	_draw_set_meter()
+	var cx := 0
+	for c in player.legend.clocks():   # powers that keep time: a ring running down (or filling), lit while it is upon him
+		var cc: Color = c[1]
+		var cp := Vector2(BAR_POS.x + 20.0 + cx * 150.0, BAR_POS.y - 62.0)
+		_canvas.draw_circle(cp, 13.0, Color(0, 0, 0, 0.7))
+		_canvas.draw_circle(cp, 7.0, cc if c[3] else cc.darkened(0.7))
+		_canvas.draw_arc(cp, 11.0, -PI * 0.5, -PI * 0.5 + TAU * (c[2] as float), 28, cc if c[3] else cc.darkened(0.4), 3.0)
+		_text(cp + Vector2(19, 5), c[0] as String, 14, cc.lightened(0.3) if c[3] else Color(0.6, 0.56, 0.6))
+		cx += 1
 	_draw_streak()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)

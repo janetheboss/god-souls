@@ -237,8 +237,9 @@ func _init() -> void:
 		var n2 := {}
 		for id in RelicsData.all():
 			var d: Dictionary = RelicsData.get_def(id)
-			if d.kind == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
-		check(n2 == {"legendary": 8}, "%s: 8 legendaries" % kind)
+			if (d.kind as String).trim_suffix("_l") == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
+		var many := 9 if kind in ["ring", "shoulders", "arm"] else 8
+		check(n2 == {"legendary": many}, "%s: %d legendaries" % [kind, many])
 	check(bad == 0, "rewards never offer another weapon's relics")
 	var worn2 := {"head": "g_waste_head", "torso": "g_waste_torso"}
 	check(RewardRoller.calling(worn2) == "waste" and range(60).all(func(_i): var got := RewardRoller.roll("sword", worn2, rng, true); return RelicsData.get_def(got).set == "waste" and not worn2.values().has(got)), "a set of which two pieces are worn calls for the ones still missing")

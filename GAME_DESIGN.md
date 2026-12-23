@@ -16,7 +16,7 @@ NOTE: the Combined_Weapon_Forms_Overview board still shows a Staff row; it is ig
   They can be any enemy in the game, not only the floor's own.
 - Slain foes sometimes spill blood orbs that heal; elites always do.
 - Up to 5 items drop on each floor (elites, boss, rarely others). They lie on the ground: E compares and takes or salvages.
-- Items are kept. At the Reliquary each weapon chooses 3 of them (no more) to begin a run with; what is found in a rift is worn
+- Items are kept. At the Reliquary each weapon chooses 3 legendaries (no more, and no set pieces) to begin a run with; what is found in a rift is worn
   for that run and joins the collection. An item found again at a higher level improves.
 - Normal dungeon: always open. Finishing it gives a keystone (closing an enhanced rift gives its keystone back). A keystone opens an enhanced rift at any level from 1 to one
   past the highest beaten (150 at most). Higher levels: more health and damage, more powers per elite, bosses keep their
@@ -60,8 +60,10 @@ Balance
 - Life steal gives back at most 5% of his life a second, however hard he hits.
 - The first dungeon is there to be won with nothing (that is where keystones come from); rift 1 is already harder than it.
   Enemy health: x1.5 in the dungeon, x2.7 at level 1, x20 at 50, x107 at 150; their damage x0.72, x1.2, x3, x6.7. Bosses share
-  17000 health before that. Fitted with the bot wearing three pieces of a set: a floor takes 1.5-4 minutes, the boss about half
-  of it. Every one of the 21 sets was played on the same level 50 floor.
+  17000 health before that. The first floor is met with legendaries only; the second and third climb steeply (RiftData.DEEP_HP,
+  DEEP_DMG), because a set comes together on the way.
+- Sets are measured against each other with tests/bench_sets.gd (whole set, plain items beside it, a crowd and a boss, 45 s each)
+  and then on a real third floor with tests/sim_balance.gd (SET=, DEPTH=2).
 
 ## Fast hands: seven classes, legendaries only, three sets a weapon
 Asked for: Diablo 3's sets, legendaries and class skills studied and reimagined as ours; 3 sets per weapon; four abilities per
@@ -89,15 +91,22 @@ burning...); arms 5 and 6 carry a potion rune and a dash rune. The other fourtee
 
 Items
 - Shoulders are an eleventh slot (the owner's wish): eight legendaries of their own, and a pauldron in most sets.
-- Only legendary and set items exist. Every one of the 120 legendaries has a power of its own; what a player owns already
+- Only legendary and set items exist. Every one of the 123 legendaries has a power of its own; what a player owns already
   stays his and becomes legendary. A weapon's eight relics each rework one ability (two per ability).
 - One engine (LegendFx) runs every power from data (LegendData): when (hit, crit, kill, hurt, dash, potion, an ability, every
   few seconds) - how often - what (cast a shape, a stacking buff, heal, Power, cooldowns, a helper), standing conditions
   (moving, still, wounded, crowded...) and changes to an ability. Its text is written from the same data, so it cannot lie.
-- A set calls to its own: once two pieces are worn, the set pieces that fall are the ones still missing (one from every boss for
-  certain). Begun with three, it is whole in about four rifts of five by the second floor.
+- Sets are won in the rift, never brought (the owner's rule). Six drops in ten are set pieces until a set is whole; once one piece
+  is worn, those that fall are the ones still missing. About 4 pieces after the first floor, whole during the second.
+- The owner's three: Ring of Proteus (one more piece of every set worn), Witching Hour (left arm: every 10 s, 5 s of +50% critical
+  chance and damage), Mantle of Empedocles (every 5 s another element, +100% damage of it).
+- Four elements (SkillsData.ELEMENTS): fire, frost, storm, shadow. Every ability, every plain blow and all that items set off is of
+  one; burning is fire, poison and helpers are shadow. The four abilities of a weapon differ, so the mantle asks for timing. What
+  the nine first sets do by themselves (soundwaves, slashes, dragon fire) has none.
 
-Sets (6 pieces, bonuses at 2, 4, 6). The owner's nine stay as they are and gain ability bonuses. Twelve new:
+Sets (6 pieces, bonuses at 2, 4, 6), all built one way: 2 betters the ability the set is about; 4 is less damage taken while it is
+played its way ("guard", outside the armour cap); 6 is a great multiplier on it ("might" or the ability's own). Both multiply on their
+own, so a set is worth the same at level 10 and 150. The owner's nine keep their mechanics. Twelve were new:
 - Sword: Berserker (Immortal King, Savages), Cyber Samurai (Raekor), NEW Reapers of the Red Waste (Wastes, Earth).
 - Spear: Holy Corpse (Inarius, Pestilence), Dragon Sovereign (Trag'Oul), Demon Sovereign (Rathma, Carnival).
 - Hammer: Metalhead (Earth, Roland), Iron Revenant (Akkhan), NEW Choir of the Falling Bell (Light, Valor, Invoker).
@@ -126,10 +135,10 @@ Ascension), Demon Sovereign (Soul Energy, Imp / Void Lord / Succubus / Dread Kni
 Sword: Berserker Armour (Rage, regeneration, Dread Beast), Cyber Samurai (Overcharge, perfect parry, Storm of the Shattered Blade).
 Hammer: Metalhead (Riff Energy, soundwaves, combo chain, Symphony of Destruction), Iron Revenant (Soul Dominion, spectral
 soldiers, Emperor of the Dead). Bow: Wild Hunt (bat, hound, crow, fox pets; Pack Bond; Call of the Wild), Tempest
-(360-degree barrage special, grenades, Avatar storm). These nine are the only sets; the older ones (Pendragon, Allfather,
-Thunderer, Huntress, Fire-Thief, Nyx, Ulfhednar) were removed, so gun, daggers and claws have no set for now. The three pairs stay.
+(360-degree barrage special, grenades, Avatar storm). The twelve others are in "Fast hands".
 Keys: F = the set's ultimate / transformation, C = summon. "Heavy attack" = a combo's last hit or the special.
 Perfect parry = a dash that meets an enemy blow within 0.12 s of starting (the game has no block button).
-Caps: every damage reduction is one armor stat capped at 60%; set healing at most 8% of max health a second; meters 0-100
+Summons hit and last in measure with the hero, at every level.
+Caps: armor is capped at 60%, a set's guard multiplies after it (60% at most); set healing at most 8% of max health a second; meters 0-100
 and frozen while their own transformation runs; summons capped per tier (ultimates' armies go past it, 12 at most in all);
 summons distract ordinary foes for 3 s at a time, never bosses; Tempest arrows do a fifth past 8 hits on one boss.

@@ -9,33 +9,36 @@ extends RefCounted
 ##         power, cool [slot, seconds], ally [kind, seconds], recast (the ability goes off again for nothing)
 ##   while+mods [+per, cap]   stats lent as long as a condition holds, or per helper / sentry / burning foe
 ##   vs+more    more damage against foes in a state            tune   what it changes about an ability (SkillRunner.tune)
+##   wheel+every   the element of the hour: so much more damage of it   joker   one more piece of every set worn (RelicsData.set_count)
+##   Of a set's tiers: (2) betters what it is about, (4) "guard" while it is played its way, (6) "might" or a tune's mult. guard and
+##   might multiply on their own, outside armour and damage, so they are worth the same at every level (tests/bench_sets.gd).
 ##   save+cd    death is refused once, with this much life     mods   plain stats
 ## Damage of a PROC is in seconds of plain blows, like the abilities'.
 
 const PROCS: Dictionary = {
-	"fire": {"shape": "nova", "r": 135.0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "a burst of fire"},
-	"frost": {"shape": "nova", "r": 145.0, "sway": "chill", "col": Color(0.55, 0.85, 1.0), "say": "a burst of frost"},
-	"poison": {"shape": "nova", "r": 150.0, "sway": "poison", "col": Color(0.5, 0.9, 0.2), "say": "a cloud of venom"},
-	"void": {"shape": "nova", "r": 150.0, "col": Color(0.65, 0.35, 1.0), "say": "a burst of void"},
-	"blood": {"shape": "nova", "r": 130.0, "col": Color(0.95, 0.12, 0.16), "say": "a burst of blood"},
-	"dread": {"shape": "nova", "r": 150.0, "sway": "stun", "col": Color(1.0, 0.86, 0.45), "say": "a stunning shock"},
-	"quake": {"shape": "nova", "r": 165.0, "sway": "stun", "kb": 200.0, "col": Color(0.85, 0.66, 0.42), "say": "an earthquake that stuns"},
-	"star": {"shape": "nova", "r": 280.0, "col": Color(0.9, 0.75, 1.0), "say": "a wave of starlight"},
-	"bolt": {"shape": "rain", "n": 1, "r": 0.0, "dur": 0.02, "hit_r": 80.0, "col": Color(0.6, 0.78, 1.0), "say": "a bolt of lightning"},
-	"stones": {"shape": "rain", "n": 3, "r": 130.0, "dur": 0.8, "hit_r": 101.0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "three burning stones, each"},
-	"storm": {"shape": "rain", "n": 9, "r": 170.0, "dur": 1.0, "hit_r": 60.0, "col": Color(0.6, 0.78, 1.0), "say": "nine bolts of lightning, each"},
-	"chain": {"shape": "chain", "n": 5, "r": 270.0, "col": Color(0.6, 0.78, 1.0), "say": "lightning that leaps between five foes"},
-	"knives": {"shape": "volley", "n": 12, "spread": 360.0, "speed": 820.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "twelve knives in every direction, each"},
-	"knife": {"shape": "volley", "n": 3, "spread": 20.0, "speed": 900.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "three thrown knives, each"},
-	"embers": {"shape": "volley", "n": 5, "spread": 44.0, "speed": 700.0, "pierce": 0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "five firebolts, each"},
-	"gale": {"shape": "wave", "w": 90.0, "len": 480.0, "speed": 760.0, "col": Color(0.9, 0.93, 1.0), "say": "a cutting gale"},
-	"dust": {"shape": "wave", "n": 3, "spread": 240.0, "w": 80.0, "len": 420.0, "speed": 420.0, "col": Color(0.85, 0.66, 0.42), "say": "three dust devils, each"},
-	"lava": {"shape": "field", "r": 110.0, "dur": 4.0, "tick": 0.5, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "a pool of lava, every half second"},
-	"trail": {"shape": "field", "r": 55.0, "dur": 2.6, "tick": 0.5, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "burning footprints, every half second"},
-	"web": {"shape": "field", "r": 170.0, "dur": 4.0, "tick": 0.5, "sway": "chill", "col": Color(0.85, 0.9, 0.95), "say": "a web that slows, every half second"},
-	"blades": {"shape": "orbit", "n": 4, "r": 100.0, "dur": 6.0, "tick": 0.45, "col": Color(0.9, 0.93, 1.0), "say": "four circling blades for 6 s, every pass"},
-	"bells": {"shape": "spiral", "n": 1, "r": 260.0, "dur": 1.6, "size": 32.0, "col": Color(1.0, 0.86, 0.45), "say": "a ringing hammer that winds outward"},
-	"hole": {"shape": "field", "r": 150.0, "dur": 1.6, "tick": 0.3, "pull": 240.0, "col": Color(0.65, 0.35, 1.0), "say": "a hole that drags foes in, every third of a second"},
+	"fire": {"el": "fire", "shape": "nova", "r": 135.0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "a burst of fire"},
+	"frost": {"el": "frost", "shape": "nova", "r": 145.0, "sway": "chill", "col": Color(0.55, 0.85, 1.0), "say": "a burst of frost"},
+	"poison": {"el": "shadow", "shape": "nova", "r": 150.0, "sway": "poison", "col": Color(0.5, 0.9, 0.2), "say": "a cloud of venom"},
+	"void": {"el": "shadow", "shape": "nova", "r": 150.0, "col": Color(0.65, 0.35, 1.0), "say": "a burst of void"},
+	"blood": {"el": "shadow", "shape": "nova", "r": 130.0, "col": Color(0.95, 0.12, 0.16), "say": "a burst of blood"},
+	"dread": {"el": "storm", "shape": "nova", "r": 150.0, "sway": "stun", "col": Color(1.0, 0.86, 0.45), "say": "a stunning shock"},
+	"quake": {"el": "fire", "shape": "nova", "r": 165.0, "sway": "stun", "kb": 200.0, "col": Color(0.85, 0.66, 0.42), "say": "an earthquake that stuns"},
+	"star": {"el": "storm", "shape": "nova", "r": 280.0, "col": Color(0.9, 0.75, 1.0), "say": "a wave of starlight"},
+	"bolt": {"el": "storm", "shape": "rain", "n": 1, "r": 0.0, "dur": 0.02, "hit_r": 80.0, "col": Color(0.6, 0.78, 1.0), "say": "a bolt of lightning"},
+	"stones": {"el": "fire", "shape": "rain", "n": 3, "r": 130.0, "dur": 0.8, "hit_r": 101.0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "three burning stones, each"},
+	"storm": {"el": "storm", "shape": "rain", "n": 9, "r": 170.0, "dur": 1.0, "hit_r": 60.0, "col": Color(0.6, 0.78, 1.0), "say": "nine bolts of lightning, each"},
+	"chain": {"el": "storm", "shape": "chain", "n": 5, "r": 270.0, "col": Color(0.6, 0.78, 1.0), "say": "lightning that leaps between five foes"},
+	"knives": {"el": "frost", "shape": "volley", "n": 12, "spread": 360.0, "speed": 820.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "twelve knives in every direction, each"},
+	"knife": {"el": "frost", "shape": "volley", "n": 3, "spread": 20.0, "speed": 900.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "three thrown knives, each"},
+	"embers": {"el": "fire", "shape": "volley", "n": 5, "spread": 44.0, "speed": 700.0, "pierce": 0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "five firebolts, each"},
+	"gale": {"el": "frost", "shape": "wave", "w": 90.0, "len": 480.0, "speed": 760.0, "col": Color(0.9, 0.93, 1.0), "say": "a cutting gale"},
+	"dust": {"el": "fire", "shape": "wave", "n": 3, "spread": 240.0, "w": 80.0, "len": 420.0, "speed": 420.0, "col": Color(0.85, 0.66, 0.42), "say": "three dust devils, each"},
+	"lava": {"el": "fire", "shape": "field", "r": 110.0, "dur": 4.0, "tick": 0.5, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "a pool of lava, every half second"},
+	"trail": {"el": "fire", "shape": "field", "r": 55.0, "dur": 2.6, "tick": 0.5, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "burning footprints, every half second"},
+	"web": {"el": "frost", "shape": "field", "r": 170.0, "dur": 4.0, "tick": 0.5, "sway": "chill", "col": Color(0.85, 0.9, 0.95), "say": "a web that slows, every half second"},
+	"blades": {"el": "frost", "shape": "orbit", "n": 4, "r": 100.0, "dur": 6.0, "tick": 0.45, "col": Color(0.9, 0.93, 1.0), "say": "four circling blades for 6 s, every pass"},
+	"bells": {"el": "storm", "shape": "spiral", "n": 1, "r": 260.0, "dur": 1.6, "size": 32.0, "col": Color(1.0, 0.86, 0.45), "say": "a ringing hammer that winds outward"},
+	"hole": {"el": "shadow", "shape": "field", "r": 150.0, "dur": 1.6, "tick": 0.3, "pull": 240.0, "col": Color(0.65, 0.35, 1.0), "say": "a hole that drags foes in, every third of a second"},
 }
 
 ## condition -> how a card says it
@@ -56,6 +59,7 @@ const ITEMS: Dictionary = {
 	"r_polycrates": [{"on": "hit", "n": 12, "icd": 5.0, "buff": {"crit": 0.6}, "dur": 2.0}],
 	"r_draupnir": [{"on": "tick", "every": 10.0, "buff": {"damage": 0.9}, "dur": 4.0}],
 	"r_nibelung": [{"on": "hit", "chance": 0.3, "icd": 0.4, "cool": [-1, 0.5]}],
+	"r_proteus": [{"joker": 1}],
 	# --- amulets
 	"a_khepri": [{"save": 0.5, "cd": 90.0}],
 	"a_wadjet": [{"on": "hurt", "chance": 0.35, "icd": 1.0, "heal": 0.08}],
@@ -83,6 +87,7 @@ const ITEMS: Dictionary = {
 	"s_hanuman": [{"tune": {"slot": 1, "mult": 1.5, "times": {"cd": 0.65}}}],
 	"s_talos": [{"on": "e", "buff": {"armor": 0.3}, "dur": 5.0}],
 	"s_veles": [{"on": "kill", "power": 5.0}],
+	"s_empedocles": [{"wheel": 1.0, "every": 5.0}],
 	# --- torso
 	"t_boar": [{"while": "rich", "mods": {"armor": 0.25}}],
 	"t_osiris": [{"while": "hurt", "mods": {"crit": 0.5, "lifesteal": 0.03}}],
@@ -101,6 +106,7 @@ const ITEMS: Dictionary = {
 	"m_arachne": [{"on": "hit", "chance": 0.25, "sway": "chill"}, {"vs": "held", "more": 0.25}],
 	"m_hephaestus": [{"on": "crit", "sway": "burn"}, {"vs": "burning", "more": 0.35}],
 	"m_nuada": [{"on": "cast", "buff": {"attack_speed": 0.09}, "dur": 6.0, "max": 5}],
+	"m_witching": [{"on": "tick", "every": 10.0, "buff": {"crit": 0.5, "crit_dmg": 0.5}, "dur": 5.0, "shout": "WITCHING HOUR"}],
 	# --- belts
 	"p_orion": [{"while": "moving", "mods": {"damage": 0.25, "power_gain": 0.3}}],
 	"p_gilgamesh": [{"on": "orb", "buff": {"max_health": 0.06}, "dur": 25.0, "max": 6}],
@@ -187,40 +193,35 @@ const ITEMS: Dictionary = {
 ## Set id -> what its 2nd, 4th and 6th piece add. The owner's nine keep their own mechanics (SetEffects) and gain these.
 ## The shape is always the same: two pieces change how he fights, four protect him for fighting so, six make it terrible.
 const SETS: Dictionary = {
-	"holy": [[{"on": "hit", "by": 2, "heal": 0.004}], [{"on": "e", "buff": {"armor": 0.25}, "dur": 5.0}], [{"tune": {"slot": 0, "mult": 2.0}}, {"tune": {"slot": 2, "mult": 2.0}}]],
-	"dragon": [[{"tune": {"slot": 1, "set": {"sway": "burn"}}}], [{"on": "w", "buff": {"armor": 0.25}, "dur": 5.0}], [{"tune": {"slot": 1, "mult": 2.6}}, {"vs": "burning", "more": 0.7}]],
-	"demon": [[{"on": "r", "ally": ["imp", 15.0]}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"armor": 0.05}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"damage": 0.25, "minion_dmg": 0.2}}]],
-	"berserker": [[{"on": "r", "buff": {"attack_speed": 0.25}, "dur": 12.0}, {"tune": {"slot": 3, "times": {"cd": 0.75}}}], [{"while": "form", "mods": {"armor": 0.2}}], [{"while": "form", "mods": {"damage": 1.0}}, {"tune": {"slot": 3, "times": {"cd": 0.65}}}]],
-	"cyber": [[{"on": "w", "cast": "chain", "mult": 1.8}], [{"on": "w", "buff": {"armor": 0.25}, "dur": 4.0}], [{"tune": {"slot": 1, "mult": 2.6, "times": {"cd": 0.6}}}, {"on": "w", "buff": {"damage": 0.5}, "dur": 3.0}]],
-	"metal": [[{"on": "e", "cast": "quake", "mult": 3.0, "at": "me", "ward": 0.2}, {"tune": {"slot": 2, "times": {"cd": 0.75}}}], [{"on": "e", "buff": {"armor": 0.25}, "dur": 6.0}], [{"tune": {"slot": 2, "mult": 2.6, "times": {"cd": 0.6}}}, {"on": "hit", "by": 1, "cool": [2, 0.4]}]],
-	"revenant": [[{"on": "r", "ally": ["soldier", 15.0]}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"armor": 0.05}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"damage": 0.25, "minion_dmg": 0.2}}]],
-	"wildhunt": [[{"on": "q", "chance": 0.3, "recast": true}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"armor": 0.05}}], [{"tune": {"slot": 0, "mult": 1.7}}, {"while": "per", "per": "ally", "cap": 6, "mods": {"damage": 0.15, "minion_dmg": 0.25}}]],
-	"tempest": [[{"on": "r", "buff": {"power_gain": 1.0}, "dur": 8.0}], [{"on": "r", "buff": {"armor": 0.3}, "dur": 6.0}], [{"while": "form", "mods": {"damage": 0.6}}, {"tune": {"slot": 0, "mult": 1.8}}]],
-	# --- sword: the one who never stops turning
-	"waste": [[{"on": "hit", "by": 0, "sway": "burn"}, {"tune": {"slot": 0, "times": {"cost": 0.7}}}], [{"on": "q", "buff": {"armor": 0.3, "move_speed": 0.15}, "dur": 2.5}],
-		[{"on": "q", "cast": "dust", "mult": 1.0, "at": "me"}, {"tune": {"slot": 0, "mult": 2.6}}]],
-	# --- hammer: the bell tolls and the bell falls
-	"bell": [[{"on": "hit", "by": 0, "cool": [1, 0.35]}], [{"on": "w", "buff": {"armor": 0.35}, "dur": 6.0, "cast": "storm", "mult": 0.5, "at": "me"}], [{"tune": {"slot": 0, "mult": 1.8, "add": {"n": 1}}}, {"tune": {"slot": 1, "mult": 2.0}}]],
-	# --- bow: the iron eyes
-	"eye": [[{"tune": {"slot": 2, "add": {"max": 1}, "times": {"cd": 0.6}}}], [{"on": "q", "chorus": "knife", "mult": 0.5}, {"while": "per", "per": "sentry", "cap": 3, "mods": {"armor": 0.1}}], [{"while": "per", "per": "sentry", "cap": 3, "mods": {"damage": 0.7}}, {"tune": {"slot": 2, "mult": 1.6, "add": {"max": 1}}}]],
-	# --- gun: what burns comes back
-	"phoenix": [[{"on": "hit", "by": 0, "sway": "burn"}, {"save": 0.6, "cd": 60.0}], [{"while": "per", "per": "burning", "cap": 10, "mods": {"armor": 0.035}}], [{"vs": "burning", "more": 1.5}, {"on": "kill", "icd": 0.3, "cast": "fire", "mult": 1.5}]],
-	# --- gun: fire, frost, lightning, void, in turn
-	"verdict": [[{"on": "cast", "cycle": ["fire", "frost", "bolt", "void"], "mult": 1.0}], [{"on": "cast", "buff": {"armor": 0.08}, "dur": 7.0, "max": 4}], [{"on": "cast", "buff": {"damage": 0.4}, "dur": 7.0, "max": 4}]],
-	# --- gun: for a while he is a star
-	"star": [[{"on": "r", "buff": {"attack_speed": 0.4, "move_speed": 0.2, "power_gain": 0.5}, "dur": 12.0}, {"tune": {"slot": 3, "times": {"cd": 0.75}}}], [{"while": "form", "mods": {"armor": 0.3}}], [{"on": "tick", "every": 1.0, "need": "form", "cast": "star", "mult": 1.8, "at": "me"}, {"while": "form", "mods": {"damage": 0.9}}]],
-	# --- daggers: never where they strike
-	"storms": [[{"mods": {"dash_charges": 1.0}}, {"on": "dash", "cast": "chain", "mult": 0.9}], [{"on": "w", "buff": {"armor": 0.25}, "dur": 4.0, "power": 12.0}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}], [{"tune": {"slot": 1, "mult": 2.4}}, {"on": "w", "buff": {"damage": 0.7}, "dur": 3.0}]],
-	# --- daggers: which of them is him
-	"faces": [[{"on": "w", "ally": ["double", 7.0]}], [{"while": "per", "per": "ally", "cap": 4, "mods": {"armor": 0.08}}], [{"on": "q", "chorus": "void", "mult": 0.9}, {"while": "per", "per": "ally", "cap": 4, "mods": {"damage": 0.3}}]],
-	# --- daggers: seven names, seven wounds
-	"names": [[{"on": "hit", "by": -1, "n": 3, "sway": "doom"}], [{"on": "q", "buff": {"armor": 0.3}, "dur": 4.0}], [{"vs": "doomed", "more": 1.2}, {"tune": {"slot": 3, "mult": 1.8, "times": {"cd": 0.7}}}]],
-	# --- claws: the plague, and the reaping of it
-	"jade": [[{"tune": {"slot": 0, "set": {"sway": "plague"}}}], [{"on": "w", "buff": {"armor": 0.35}, "dur": 5.0, "cast": "poison", "mult": 1.2, "at": "me", "heal": 0.04}], [{"vs": "poisoned", "more": 1.4}, {"tune": {"slot": 1, "mult": 1.8}}]],
-	# --- claws: the loom mother's children
-	"brood": [[{"on": "tick", "every": 3.5, "ally": ["spider", 12.0]}], [{"on": "tick", "every": 4.0, "cast": "web", "mult": 0.12, "at": "me"}, {"while": "crowd", "mods": {"armor": 0.25}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"damage": 0.22, "minion_dmg": 0.35}}]],
-	# --- claws: the skin he wears under his own
-	"moon": [[{"tune": {"slot": 3, "times": {"dur": 1.4, "cd": 0.8}}}, {"on": "r", "buff": {"move_speed": 0.2, "attack_speed": 0.2}, "dur": 12.0}], [{"while": "form", "mods": {"armor": 0.25, "lifesteal": 0.03}}], [{"while": "form", "mods": {"damage": 1.1}}, {"on": "hit", "by": -1, "cool": [3, 0.2]}]],
+	# --- spear
+	"holy": [[{"on": "hit", "by": 2, "heal": 0.004}, {"tune": {"slot": 2, "times": {"cost": 0.5}}}], [{"on": "e", "buff": {"guard": 0.45}, "dur": 6.0}], [{"tune": {"slot": 0, "mult": 4.5}}, {"tune": {"slot": 2, "mult": 4.0}}]],
+	"dragon": [[{"tune": {"slot": 1, "times": {"cd": 0.7}, "set": {"sway": "burn"}}}], [{"on": "w", "buff": {"guard": 0.3}, "dur": 6.0}], [{"tune": {"slot": 1, "mult": 5.5}}, {"vs": "burning", "more": 1.6}]],
+	"demon": [[{"on": "cast", "chance": 0.3, "ally": ["imp", 15.0]}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"guard": 0.11}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.7}}]],
+	# --- sword
+	"berserker": [[{"on": "r", "buff": {"attack_speed": 0.25}, "dur": 12.0}, {"on": "hit", "by": -1, "cool": [3, 0.25]}], [{"while": "form", "mods": {"guard": 0.35}}], [{"while": "form", "mods": {"might": 6.5}}, {"tune": {"slot": 3, "times": {"cd": 0.65}}}]],
+	"cyber": [[{"on": "w", "cast": "chain", "mult": 1.8}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}], [{"on": "w", "buff": {"guard": 0.45}, "dur": 4.0}], [{"tune": {"slot": 1, "mult": 6.0}}, {"on": "w", "buff": {"might": 1.3}, "dur": 3.0}]],
+	"waste": [[{"on": "hit", "by": 0, "sway": "burn"}, {"tune": {"slot": 0, "times": {"cost": 0.6}}}], [{"on": "q", "buff": {"guard": 0.55, "move_speed": 0.15}, "dur": 3.0}],
+		[{"on": "q", "cast": "dust", "mult": 3.0, "at": "me"}, {"tune": {"slot": 0, "mult": 13.0}}]],
+	# --- hammer
+	"metal": [[{"on": "e", "cast": "quake", "mult": 3.0, "at": "me", "ward": 0.2}, {"tune": {"slot": 2, "times": {"cd": 0.6}}}], [{"on": "e", "buff": {"guard": 0.45}, "dur": 6.0}], [{"tune": {"slot": 2, "mult": 7.0}}, {"on": "hit", "by": 1, "cool": [2, 0.4]}]],
+	"revenant": [[{"on": "hit", "by": 0, "chance": 0.12, "icd": 2.0, "ally": ["soldier", 15.0]}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"guard": 0.09}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.52}}, {"tune": {"slot": 3, "times": {"cd": 0.6}}}]],
+	"bell": [[{"on": "hit", "by": 0, "cool": [1, 0.35]}], [{"on": "w", "buff": {"guard": 0.45}, "dur": 6.0, "cast": "storm", "mult": 0.5, "at": "me"}], [{"tune": {"slot": 0, "mult": 2.3, "add": {"n": 1}}}, {"tune": {"slot": 1, "mult": 3.5}}]],
+	# --- bow
+	"wildhunt": [[{"on": "q", "chance": 0.3, "recast": true}], [{"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.11}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.24}}, {"tune": {"slot": 0, "mult": 1.6}}]],
+	"tempest": [[{"on": "r", "buff": {"power_gain": 1.0}, "dur": 12.0}], [{"while": "form", "mods": {"guard": 0.5}}], [{"while": "form", "mods": {"might": 0.4}}, {"tune": {"slot": 0, "mult": 1.4}}]],
+	"eye": [[{"tune": {"slot": 2, "add": {"max": 1}, "times": {"cd": 0.6}}}], [{"on": "q", "chorus": "knife", "mult": 0.5}, {"while": "per", "per": "sentry", "cap": 3, "mods": {"guard": 0.15}}], [{"while": "per", "per": "sentry", "cap": 3, "mods": {"might": 0.42}}, {"tune": {"slot": 2, "mult": 1.6, "add": {"max": 1}}}]],
+	# --- gun
+	"phoenix": [[{"on": "hit", "by": 0, "sway": "burn"}, {"save": 0.6, "cd": 60.0}], [{"on": "q", "buff": {"guard": 0.35}, "dur": 4.0}, {"while": "per", "per": "burning", "cap": 5, "mods": {"guard": 0.05}}], [{"vs": "burning", "more": 2.5}, {"on": "kill", "icd": 0.3, "cast": "fire", "mult": 1.5}]],
+	"verdict": [[{"on": "cast", "cycle": ["fire", "frost", "bolt", "void"], "mult": 1.0}], [{"on": "cast", "buff": {"guard": 0.11}, "dur": 7.0, "max": 4}], [{"on": "cast", "buff": {"might": 0.27}, "dur": 7.0, "max": 4}]],
+	"star": [[{"on": "r", "buff": {"attack_speed": 0.4, "move_speed": 0.2, "power_gain": 0.5}, "dur": 12.0}, {"tune": {"slot": 3, "times": {"cd": 0.6}}}], [{"while": "form", "mods": {"guard": 0.55}}], [{"on": "tick", "every": 1.0, "need": "form", "cast": "star", "mult": 1.8, "at": "me"}, {"while": "form", "mods": {"might": 0.85}}]],
+	# --- daggers
+	"storms": [[{"mods": {"dash_charges": 1.0}}, {"on": "dash", "cast": "chain", "mult": 0.9}], [{"on": "w", "buff": {"guard": 0.45}, "dur": 4.0, "power": 12.0}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}], [{"tune": {"slot": 1, "mult": 1.6}}, {"on": "w", "buff": {"might": 0.2}, "dur": 3.0}]],
+	"faces": [[{"on": "w", "ally": ["double", 7.0]}], [{"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.11}}], [{"on": "q", "chorus": "void", "mult": 0.4}, {"while": "per", "per": "ally", "cap": 4, "mods": {"might": 0.15}}]],
+	"names": [[{"on": "hit", "by": -1, "n": 3, "sway": "doom"}], [{"on": "q", "buff": {"guard": 0.5}, "dur": 4.0}], [{"vs": "doomed", "more": 0.8}, {"tune": {"slot": 3, "mult": 1.6, "times": {"cd": 0.7}}}]],
+	# --- claws
+	"jade": [[{"tune": {"slot": 0, "set": {"sway": "plague"}}}], [{"on": "w", "buff": {"guard": 0.55}, "dur": 5.0, "cast": "poison", "mult": 1.2, "at": "me", "heal": 0.04}], [{"vs": "poisoned", "more": 2.1}, {"tune": {"slot": 1, "mult": 3.0}}]],
+	"brood": [[{"on": "tick", "every": 3.5, "ally": ["spider", 12.0]}], [{"on": "tick", "every": 4.0, "cast": "web", "mult": 0.12, "at": "me", "buff": {"guard": 0.3}, "dur": 5.0}, {"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.07}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.4}}]],
+	"moon": [[{"tune": {"slot": 3, "times": {"dur": 1.4, "cd": 0.8}}}, {"on": "r", "buff": {"move_speed": 0.2, "attack_speed": 0.2}, "dur": 12.0}], [{"while": "form", "mods": {"guard": 0.5, "lifesteal": 0.03}}], [{"while": "form", "mods": {"might": 1.9}}, {"on": "hit", "by": -1, "cool": [3, 0.2]}]],
 }
 
 static func of_item(id: String) -> Array:
@@ -245,6 +246,9 @@ static func worn(relics: Dictionary) -> Dictionary:
 static func _pc(v: float) -> String:
 	return GemData.num(absf(v) * 100.0) + "%"
 
+static func _sec(v: float) -> String:
+	return String.num(v, 2).trim_suffix(".0")
+
 static func _stats(m: Dictionary) -> String:
 	return RelicsData.describe(m)
 
@@ -258,6 +262,10 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	var out: Array[String] = []
 	if p.has("save"):
 		return "Death is refused once every %d s: you rise with %s of your life" % [int(p.cd), _pc(p.save)]
+	if p.has("joker"):
+		return "Counts as one more piece of every set you wear a piece of"
+	if p.has("wheel"):
+		return "Every %s s another element is with you: %s, in turn. +%s damage of that element" % [_sec(p.every), ", ".join(SkillsData.ELEMENTS), _pc(p.wheel)]
 	if p.has("vs"):
 		return "+%s damage to %s foes" % [_pc(p.more), VS[p.vs]]
 	if p.has("tune"):
@@ -273,7 +281,7 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	if on in ["q", "w", "e", "r"]:
 		head = "When you use %s" % _ability("qwer".find(on), weapon)
 	elif on == "tick":
-		head = "Every %s s near foes" % String.num(p.every, 2)
+		head = "Every %s s near foes" % _sec(p.every)
 	else:
 		head = ON[on]
 	if p.has("by"):
@@ -302,14 +310,14 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	if p.has("power"):
 		does.append("%d Power" % int(p.power))
 	if p.has("cool"):
-		does.append("%s off %s" % ["everything" if (p.cool[1] as float) >= 90.0 else String.num(p.cool[1], 2) + " s", "all cooldowns" if int(p.cool[0]) < 0 else "%s's cooldown" % _ability(int(p.cool[0]), weapon)])
+		does.append("%s off %s" % ["everything" if (p.cool[1] as float) >= 90.0 else _sec(p.cool[1]) + " s", "all cooldowns" if int(p.cool[0]) < 0 else "%s's cooldown" % _ability(int(p.cool[0]), weapon)])
 	if p.has("ally"):
 		does.append("%s at your side for %d s" % [SetMechanicsData.ALLIES[p.ally[0]].name, int(p.ally[1])])
 	if p.get("recast", false):
 		does.append("it going off again for nothing")
 	var txt := head + ": " + (" ".join(out) + " " if not out.is_empty() else "") + " and ".join(does)
 	if p.has("icd"):
-		txt += " (every %s s at most)" % String.num(p.icd, 2)
+		txt += " (every %s s at most)" % _sec(p.icd)
 	return txt
 
 const KEYS: Dictionary = {"cd": ["cooldown", true], "cost": ["cost", true], "r": ["area", false], "dist": ["distance", false], "w": ["width", false], "len": ["reach", false], "dur": ["duration", false], "spread": ["spread", false], "rate": ["time between shots", true]}

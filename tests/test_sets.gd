@@ -98,7 +98,7 @@ func _init() -> void:
 	check(not fx.press_ultimate(), "berserker: no second transformation while one runs")
 	fx.ult_left = 0.01
 	await frames(3)
-	check(fx.ult_set == "" and fx.meter.get("berserker", 0.0) == 0.0 and (fx.ult_cd.berserker as float) > 20.0 and absf(p.mods.total("damage") - 0.0) < 0.0001, "berserker: the transformation ends, Rage resets, cooldown starts, its stats go")
+	check(fx.ult_set == "" and fx.meter.get("berserker", 0.0) == 0.0 and (fx.ult_cd.berserker as float) > 20.0 and absf(p.mods.total("damage") - 0.2) < 0.0001, "berserker: the transformation ends, Rage resets, cooldown starts, its stats go")
 	strip(rs)
 	# --- Holy Corpse: impalement stacks on one foe, execution on a heavy at 5, Sacred Wound
 	rs = wear("holy", 4)

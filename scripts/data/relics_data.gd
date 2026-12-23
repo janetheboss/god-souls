@@ -1,6 +1,6 @@
 class_name RelicsData
 extends RefCounted
-## Relics from myth, earned after each room (3 offered, take one). Ten slots; a slot holds one relic, so a new one
+## Relics from myth, found in the rifts. Eleven slots; a slot holds one relic, so a new one
 ## replaces the old. Rings and arms each have two slots sharing one pool. Every pool has 8 relics (2 per rarity); each
 ## weapon has its own pool of 8 (its epics and legendaries change how it fights) and one 4-piece set, whose pieces
 ## only drop while that weapon is carried. Stats are additive fractions like the Wager Tree's; the effect stats
@@ -57,7 +57,8 @@ const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "d
 	"summon_cdr": "-%d%% summon cooldown", "minion_as": "+%d%% minion attack speed", "minion_ms": "+%d%% minion speed",
 	"rage_gain": "+%d%% Rage generation", "parry_win": "+%d%% parry window", "dash_charges": "+%d dash charge",
 	"shock_dmg": "+%d%% electric damage", "meter_gain": "+%d%% energy generation", "katana_slash": "every 5th hit releases an electric slash",
-	"wave_dmg": "+%d%% soundwave damage", "area_dmg": "+%d%% area damage", "special_dmg": "+%d%% damage of E and R", "proj_speed": "+%d%% projectile speed", "free": "nothing chills you or holds you"}
+	"wave_dmg": "+%d%% soundwave damage", "area_dmg": "+%d%% area damage", "special_dmg": "+%d%% damage of E and R", "proj_speed": "+%d%% projectile speed", "free": "nothing chills you or holds you",
+	"might": "deal %d%% more damage", "guard": "take %d%% less damage"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -72,6 +73,7 @@ const LIST: Array = [
 	["r_polycrates", "Ring of Polycrates", "legendary", "ring", "", "", {"echo": 0.1}, "Greek: thrown to the sea, it came back"],
 	["r_draupnir", "Draupnir", "legendary", "ring", "", "", {"damage": 0.1, "echo": 0.06}, "Norse: Odin's ring, dripping eight more each ninth night"],
 	["r_nibelung", "Ring of the Nibelung", "legendary", "ring", "", "", {"crit": 0.08, "damage": 0.05}, "Germanic: forged from the Rhine gold"],
+	["r_proteus", "Ring of Proteus", "legendary", "ring", "", "", {"damage": 0.06, "max_health": 0.06}, "Greek: the old man of the sea, who could be anything"],
 	# --- amulets
 	["a_khepri", "Scarab of Khepri", "legendary", "amulet", "", "", {"max_health": 0.132}, "Egyptian: the beetle that rolls the sun"],
 	["a_wadjet", "Wadjet Charm", "legendary", "amulet", "", "", {"armor": 0.04}, "Egyptian: the cobra that guards the crown"],
@@ -99,6 +101,7 @@ const LIST: Array = [
 	["s_hanuman", "Shoulders of Hanuman", "legendary", "shoulders", "", "", {"special_cd": 0.08, "damage": 0.05}, "Indian: he leapt an ocean in one bound"],
 	["s_talos", "Shoulders of Talos", "legendary", "shoulders", "", "", {"armor": 0.048}, "Greek: the bronze giant who walked round Crete"],
 	["s_veles", "Mantle of Veles", "legendary", "shoulders", "", "", {"power_gain": 0.2}, "Slavic: lord of beasts and of the dead"],
+	["s_empedocles", "Mantle of Empedocles", "legendary", "shoulders", "", "", {"skill_dmg": 0.12, "crit": 0.05}, "Greek: he named the four elements, then stepped into the fire"],
 	# --- torso
 	["t_boar", "Hide of the Erymanthian Boar", "legendary", "torso", "", "", {"armor": 0.04}, "Greek: Heracles' fourth labour"],
 	["t_osiris", "Linen of Osiris", "legendary", "torso", "", "", {"max_health": 0.11}, "Egyptian: the wrappings of the risen king"],
@@ -117,6 +120,7 @@ const LIST: Array = [
 	["m_arachne", "Sleeves of Arachne", "legendary", "arm", "", "", {"echo": 0.125}, "Greek: the weaver who beat a goddess"],
 	["m_hephaestus", "Gauntlets of Hephaestus", "legendary", "arm", "", "", {"damage": 0.1, "burn": 3}, "Greek: the smith-god's own"],
 	["m_nuada", "Silver Hand of Nuada", "legendary", "arm", "", "", {"attack_speed": 0.08, "echo": 0.06}, "Irish: the king's hand of silver"],
+	["m_witching", "Witching Hour", "legendary", "arm_l", "", "", {"attack_speed": 0.08, "crit": 0.05}, "Folklore: when the clock strikes, nothing is only itself"],
 	# --- pants
 	["p_orion", "Belt of Orion", "legendary", "pants", "", "", {"move_speed": 0.088}, "Greek: the hunter in the stars"],
 	["p_gilgamesh", "Kilt of Gilgamesh", "legendary", "pants", "", "", {"max_health": 0.11}, "Mesopotamian: two parts god"],
@@ -220,32 +224,32 @@ const LIST: Array = [
 	["g_demon_armr", "Void Conduit", "set", "arm_r", "spear", "demon", {"minion_dmg": 0.15, "crit": 0.10}, "Demon Sovereign: void magic in chains"],
 	["g_demon_weapon", "Spear of the Forsaken Pact", "set", "weapon", "spear", "demon", {"damage": 0.15, "minion_dmg": 0.20}, "Demon Sovereign: a crimson-runed black spear"],
 	["g_demon_pants", "Robes of the Unholy Legion", "set", "pants", "spear", "demon", {"move_speed": 0.15, "minion_ms": 0.10}, "Demon Sovereign: light robes of the legion"],
-	["g_berserk_head", "Helm of the Dread Beast", "set", "head", "sword", "berserker", {"max_health": 0.10}, "Berserker: an enclosed horned helm with red eyes"],
-	["g_berserk_torso", "Living Armour of Ruin", "set", "torso", "sword", "berserker", {"armor": 0.12}, "Berserker: black iron with crimson cracks"],
-	["g_berserk_arml", "Gauntlet of the Unbroken", "set", "arm_l", "sword", "berserker", {"armor": 0.08}, "Berserker: charcoal steel"],
-	["g_berserk_armr", "Fist of the Blood Beast", "set", "arm_r", "sword", "berserker", {"rage_gain": 0.10}, "Berserker: spiked and living"],
-	["g_berserk_pants", "Legguards of Endless Suffering", "set", "pants", "sword", "berserker", {"max_health": 0.10}, "Berserker: cursed iron plates"],
-	["g_berserk_legs", "Greaves of the Last Stand", "set", "legs", "sword", "berserker", {"heal_recv": 0.08}, "Berserker: they never kneel"],
+	["g_berserk_head", "Helm of the Dread Beast", "set", "head", "sword", "berserker", {"max_health": 0.10, "crit": 0.08}, "Berserker: an enclosed horned helm with red eyes"],
+	["g_berserk_torso", "Living Armour of Ruin", "set", "torso", "sword", "berserker", {"armor": 0.12, "max_health": 0.10}, "Berserker: black iron with crimson cracks"],
+	["g_berserk_arml", "Gauntlet of the Unbroken", "set", "arm_l", "sword", "berserker", {"armor": 0.08, "damage": 0.10}, "Berserker: charcoal steel"],
+	["g_berserk_armr", "Fist of the Blood Beast", "set", "arm_r", "sword", "berserker", {"rage_gain": 0.10, "attack_speed": 0.12}, "Berserker: spiked and living"],
+	["g_berserk_pants", "Legguards of Endless Suffering", "set", "pants", "sword", "berserker", {"max_health": 0.10, "damage": 0.10}, "Berserker: cursed iron plates"],
+	["g_berserk_legs", "Greaves of the Last Stand", "set", "legs", "sword", "berserker", {"heal_recv": 0.08, "move_speed": 0.10}, "Berserker: they never kneel"],
 	["g_cyber_head", "Visor of the Storm", "set", "head", "sword", "cyber", {"crit": 0.12, "attack_speed": 0.10}, "Cyber Samurai: a red optical visor"],
 	["g_cyber_torso", "Exoskeleton of the Ronin", "set", "torso", "sword", "cyber", {"armor": 0.12, "move_speed": 0.10}, "Cyber Samurai: a mechanical spine"],
 	["g_cyber_arml", "Cybernetic Blade Arm", "set", "arm_l", "sword", "cyber", {"damage": 0.15, "parry_win": 0.10}, "Cyber Samurai: blue circuits and cables"],
 	["g_cyber_legs", "Servo Greaves", "set", "legs", "sword", "cyber", {"dash_dist": 0.15, "dash_charges": 1.0}, "Cyber Samurai: silver segmented servos"],
 	["g_cyber_ring", "Circuit of the Fallen", "set", "ring", "sword", "cyber", {"shock_dmg": 0.15, "meter_gain": 0.10}, "Cyber Samurai: a humming circuit band"],
 	["g_cyber_weapon", "Katana of the Last Protocol", "set", "weapon", "sword", "cyber", {"damage": 0.20, "katana_slash": 1.0}, "Cyber Samurai: a plasma katana"],
-	["g_metal_head", "Crown of the Headbanger", "set", "head", "hammer", "metal", {"damage": 0.12}, "Metalhead: spikes and skulls"],
-	["g_metal_amulet", "Amplifier of Ruin", "set", "amulet", "hammer", "metal", {"wave_dmg": 0.15}, "Metalhead: a skull that hums"],
-	["g_metal_torso", "Jacket of the Last Encore", "set", "torso", "hammer", "metal", {"armor": 0.12}, "Metalhead: studded black leather"],
-	["g_metal_arml", "Chains of the Pit", "set", "arm_l", "hammer", "metal", {"attack_speed": 0.10}, "Metalhead: chains wound to the elbow"],
-	["g_metal_ring", "Ring of Endless Noise", "set", "ring", "hammer", "metal", {"area_dmg": 0.15}, "Metalhead: a silver skull ring"],
-	["g_metal_weapon", "Hammer of the Final Riff", "set", "weapon", "hammer", "metal", {"damage": 0.20}, "Metalhead: a brutal spiked warhammer"],
-	["g_rev_head", "Crown of the Iron Emperor", "set", "head", "hammer", "revenant", {"max_health": 0.12}, "Iron Revenant: a crown of black iron"],
-	["g_rev_amulet", "Soul Chain of the Fallen", "set", "amulet", "hammer", "revenant", {"summon_dur": 0.15}, "Iron Revenant: green soul-fire in a chain"],
-	["g_rev_torso", "Armour of the Eternal Prison", "set", "torso", "hammer", "revenant", {"armor": 0.15}, "Iron Revenant: massive shoulders, crimson runes"],
-	["g_rev_arml", "Gauntlet of the Soul King", "set", "arm_l", "hammer", "revenant", {"damage": 0.15}, "Iron Revenant: dark steel and violet fire"],
-	["g_rev_pants", "Shackles of the Damned", "set", "pants", "hammer", "revenant", {"move_speed": 0.10}, "Iron Revenant: heavy chains"],
-	["g_rev_weapon", "Worldbreaker of the Dead", "set", "weapon", "hammer", "revenant", {"damage": 0.20}, "Iron Revenant: an underworld warhammer"],
-	["g_hunt_head", "Crown of the Wild Hunt", "set", "head", "bow", "wildhunt", {"minion_dmg": 0.12}, "Wild Hunt: antlers, feathers and bone"],
-	["g_hunt_amulet", "Heart of the Beast Pact", "set", "amulet", "bow", "wildhunt", {"minion_hp": 0.15}, "Wild Hunt: an emerald rune on a claw"],
+	["g_metal_head", "Crown of the Headbanger", "set", "head", "hammer", "metal", {"damage": 0.12, "crit": 0.08}, "Metalhead: spikes and skulls"],
+	["g_metal_amulet", "Amplifier of Ruin", "set", "amulet", "hammer", "metal", {"wave_dmg": 0.15, "crit": 0.06}, "Metalhead: a skull that hums"],
+	["g_metal_torso", "Jacket of the Last Encore", "set", "torso", "hammer", "metal", {"armor": 0.12, "max_health": 0.10}, "Metalhead: studded black leather"],
+	["g_metal_arml", "Chains of the Pit", "set", "arm_l", "hammer", "metal", {"attack_speed": 0.10, "damage": 0.08}, "Metalhead: chains wound to the elbow"],
+	["g_metal_ring", "Ring of Endless Noise", "set", "ring", "hammer", "metal", {"area_dmg": 0.15, "damage": 0.08}, "Metalhead: a silver skull ring"],
+	["g_metal_weapon", "Hammer of the Final Riff", "set", "weapon", "hammer", "metal", {"damage": 0.20, "skill_dmg": 0.10}, "Metalhead: a brutal spiked warhammer"],
+	["g_rev_head", "Crown of the Iron Emperor", "set", "head", "hammer", "revenant", {"max_health": 0.12, "crit": 0.08}, "Iron Revenant: a crown of black iron"],
+	["g_rev_amulet", "Soul Chain of the Fallen", "set", "amulet", "hammer", "revenant", {"summon_dur": 0.15, "minion_dmg": 0.15}, "Iron Revenant: green soul-fire in a chain"],
+	["g_rev_torso", "Armour of the Eternal Prison", "set", "torso", "hammer", "revenant", {"armor": 0.15, "max_health": 0.08}, "Iron Revenant: massive shoulders, crimson runes"],
+	["g_rev_arml", "Gauntlet of the Soul King", "set", "arm_l", "hammer", "revenant", {"damage": 0.15, "minion_as": 0.10}, "Iron Revenant: dark steel and violet fire"],
+	["g_rev_pants", "Shackles of the Damned", "set", "pants", "hammer", "revenant", {"move_speed": 0.10, "max_health": 0.08}, "Iron Revenant: heavy chains"],
+	["g_rev_weapon", "Worldbreaker of the Dead", "set", "weapon", "hammer", "revenant", {"damage": 0.20, "minion_dmg": 0.15}, "Iron Revenant: an underworld warhammer"],
+	["g_hunt_head", "Crown of the Wild Hunt", "set", "head", "bow", "wildhunt", {"minion_dmg": 0.12, "crit": 0.08}, "Wild Hunt: antlers, feathers and bone"],
+	["g_hunt_amulet", "Heart of the Beast Pact", "set", "amulet", "bow", "wildhunt", {"minion_hp": 0.15, "damage": 0.08}, "Wild Hunt: an emerald rune on a claw"],
 	["g_hunt_arml", "Claw of the Forest Guardian", "set", "arm_l", "bow", "wildhunt", {"damage": 0.10, "minion_as": 0.10}, "Wild Hunt: bronze animal fittings"],
 	["g_hunt_torso", "Hide of the Ancient Hunter", "set", "torso", "bow", "wildhunt", {"armor": 0.12, "minion_hp": 0.10}, "Wild Hunt: layered dark leather"],
 	["g_hunt_pants", "Trousers of the Untamed", "set", "pants", "bow", "wildhunt", {"move_speed": 0.10, "minion_ms": 0.10}, "Wild Hunt: brown and black leather"],
@@ -497,11 +501,16 @@ static func set_mods(equipped: Dictionary) -> Dictionary:
 					out[k] = (out.get(k, 0.0) as float) + (m[k] as float)
 	return out
 
+## Worn, it is one more piece of every set of which he wears at least one.
+const JOKER := "r_proteus"
+
 static func set_count(equipped: Dictionary, set_id: String) -> int:
 	var n := 0
 	for s in equipped:
 		if get_def(equipped[s] as String).get("set", "") == set_id:
 			n += 1
+	if n > 0 and n < set_size(set_id) and equipped.values().has(JOKER):
+		n += 1
 	return n
 
 ## The form (0-7: art, name, aura) a weapon takes from the relic in its slot.

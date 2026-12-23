@@ -60,7 +60,7 @@ func _st(t: Node2D) -> Dictionary:
 	return _foe[t]
 
 func _scale() -> float:
-	return 1.0 + _m("damage")
+	return (1.0 + _m("damage")) * (1.0 + _m("might"))
 
 ## Damage straight to every foe within r of at (not `skip`); returns how many were hit.
 func _area(at: Vector2, r: float, dmg: float, skip: Node2D = null, kb: float = 0.0) -> int:

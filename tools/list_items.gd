@@ -6,7 +6,7 @@ func cap(s: String) -> String:
 
 func _init() -> void:
 	var all := RelicsData.all()
-	var roll := "Every copy also rolls **3 random stats** from its slot's list at the bottom. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in (at level 100 they are doubled); counts like +1 projectile, special weapon effects and the powers do not grow. \"Damage\" in a power is a share of what one second of your plain attacks deals.\n"
+	var roll := "Every copy also rolls **3 random stats** from its slot's list at the bottom. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in (at level 100 they are doubled); counts like +1 projectile, special weapon effects and the powers do not grow. \"Damage\" in a power is a share of what one second of your plain attacks deals. \"Deal 50% more damage\" and \"take 50% less damage\" multiply on top of everything else.\n\nThe Reliquary (the altar) gives legendaries only, three a run; sets are won in the rift.\n"
 	var pools := "\n## The 3 random stats, by slot\n\n| Slot | Can roll (lowest to highest at level 0) |\n|---|---|\n"
 	for sl in ItemData.POOL:
 		pools += "| %s | %s |\n" % [RelicsData.KIND_NAME[sl], ", ".join((ItemData.POOL[sl] as Array).map(func(st: String) -> String:
@@ -14,14 +14,14 @@ func _init() -> void:
 			return "%s (%s to %s%s)" % [GemData.STAT_TEXT.get(st, {"thunder": "chain lightning chance", "echo": "double hit chance", "nova": "damage of a burst when a foe dies"}.get(st, st)).replace("%s%% of damage dealt", "back a share of damage dealt").replace("%s%%", "").replace("%s", "").replace("%%", "").replace("-", "").strip_edges().replace("damage taken", "less damage taken").replace("ability cost", "lower ability cost").replace("cooldowns", "cooldowns shorter by").replace("potion cooldown", "potion cooldown shorter by").replace("dash cooldown", "dash cooldown shorter by"), GemData.num((ItemData.RANGE[st][0] as float) * k), GemData.num((ItemData.RANGE[st][1] as float) * k), "%" if k > 1.0 else ""]))]
 	var out := "# All legendaries\n\n" + roll
 	var n := 0
-	var groups: Array = [["ring", "", "Rings"], ["amulet", "", "Amulets"], ["head", "", "Helms"], ["shoulders", "", "Shoulders"], ["torso", "", "Chest armour"], ["arm", "", "Arms"], ["pants", "", "Belts"], ["legs", "", "Boots"]]
+	var groups: Array = [["ring", "", "Rings"], ["amulet", "", "Amulets"], ["head", "", "Helms"], ["shoulders", "", "Shoulders"], ["torso", "", "Chest armour"], ["arm", "", "Arms (Witching Hour: left arm only)"], ["pants", "", "Belts"], ["legs", "", "Boots"]]
 	for w in WeaponsData.ORDER:
 		groups.append(["weapon", w, "%s (weapon)" % WeaponsData.get_def(w).family])
 	for g in groups:
 		out += "\n## %s\n\n| # | Name | Stats | Power |\n|---|---|---|---|\n" % g[2]
 		for id in all:
 			var d: Dictionary = all[id]
-			if d.set == "" and d.kind == g[0] and d.weapon == g[1]:
+			if d.set == "" and (d.kind as String).trim_suffix("_l").trim_suffix("_r") == g[0] and d.weapon == g[1]:
 				n += 1
 				out += "| %d | **%s** | %s | %s |\n" % [n, d.name, cap(RelicsData.describe(d.mods)), ". ".join(LegendData.item_text(id))]
 	_write("docs/LEGENDARIES.md", out + pools)

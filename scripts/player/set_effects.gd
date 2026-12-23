@@ -57,7 +57,7 @@ func _m(stat: String) -> float:
 	return player.mods.total(stat)
 
 func _base() -> float:
-	return (player.weapons.def.get("damage", 10.0) as float) * (1.0 + _m("damage"))
+	return (player.weapons.def.get("damage", 10.0) as float) * (1.0 + _m("damage")) * (1.0 + _m("might"))
 
 ## Sets worn with at least two pieces, in RelicsData order.
 func active() -> Array[String]:
@@ -495,7 +495,7 @@ func _storm_arrow() -> void:
 			_storm_foes[f] = n
 			if f is Boss and n > (tp.boss_hit_cap as int):   # bosses: past the cap each arrow does a fifth
 				amount *= 0.2
-			player.weapons.hit_with(f, amount, player.global_position, "arrow_storm", 0.2)
+			player.weapons.hit_with(f, amount, player.global_position, "arrow_storm", 0.2, false, "storm")
 			if _storm_sway != "":
 				player.skills.sway(f, {"sway": _storm_sway})
 			if boom:
@@ -555,12 +555,9 @@ func clear_all() -> void:
 			a.queue_free()
 	allies.clear()
 
-## A helper called by an ability or an item ("skill"): it lives its time whatever sets are worn, and hits by the hero's own strength.
+## A helper called by an ability or an item ("skill"): it lives its time whatever sets are worn.
 func call_ally(from: String, kind: String, dur: float) -> Ally:
-	var a := _summon(from, kind, dur, true)
-	if a != null:
-		a.dmg_bonus = maxf(player.weapons.second() / 14.0 - 1.0, 0.0)
-	return a
+	return _summon(from, kind, dur, true)
 
 ## Wild Hunt pets: the ones this tier brings, back after their respawn time if killed; Pack Bond counts the living.
 func _pets(delta: float) -> void:

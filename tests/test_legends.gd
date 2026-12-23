@@ -111,6 +111,8 @@ func try_power(name: String, pw: Dictionary, weapon: String) -> void:
 	var txt := LegendData.describe(pw, weapon if pw.has("tune") or pw.has("by") or pw.get("on", "") in ["q", "w", "e", "r"] else "")
 	if txt.length() < 10 or txt.contains("%") and txt.contains("%s") or txt.contains("{") or txt.contains(": ,") or txt.ends_with(": "):
 		check(false, "%s reads badly: %s" % [name, txt])
+	if pw.has("joker") or pw.has("wheel"):
+		return   # _new_ones
 	var ok := true
 	var why := ""
 	stage({}, weapon)
@@ -267,6 +269,8 @@ func _init() -> void:
 	rm.kill_all()
 	rm._strike_t = 99999.0
 	rc.dropped = 99
+	rc.rs.relics.clear()   # what the slain may have dropped
+	rc.rs.refresh(p)
 	rc.set_process(false)
 	await frames(5)
 	var all := RelicsData.all()
@@ -289,6 +293,7 @@ func _init() -> void:
 		for id in all: if all[id].weapon == w and all[id].set != "": mine[all[id].set] = true
 		check(mine.size() == 3, "%s has three sets %s" % [w, mine.keys()])
 	await _deaths()
+	await _new_ones()
 	# looks: every set dresses him, every helm and pauldron can be seen on him, and his head is known in every frame
 	for sid in LegendData.SETS:
 		var on := {}
@@ -310,33 +315,100 @@ func _init() -> void:
 	# drops: a set begun is finished in one rift
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for begun in [2, 3, 0]:
+	for ring in [false, true]:
 		var after := [0.0, 0.0, 0.0]
 		var full := [0, 0, 0]
 		var runs := 400
 		for r in runs:
 			var rs := RunState.new()
 			rs.weapon_id = WeaponsData.ORDER[r % 7]
-			var sid: String = LegendData.SETS.keys().filter(func(s): return RewardRoller.missing(s, {}).any(func(id): return all[id].weapon == rs.weapon_id))[r % 3]
-			for id in RewardRoller.missing(sid, {}).slice(0, begun): rs.relics[rs.auto_slot(id)] = id
+			for id in (["r_proteus"] if ring else ["r_tyr"]) + ["a_horus", "l_perseus"]: rs.relics[rs.auto_slot(id)] = id
 			for fl in 3:
 				for k in 5:   # three from the packs, two from the boss (the first a set piece)
-					var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, k == 3)
-					if rs.can_take(id):
-						var sl := rs.auto_slot(id)
-						var keep: bool = rs.relics.has(sl) and all[rs.relics[sl]].set != "" and RelicsData.set_count(rs.relics, all[rs.relics[sl]].set) >= 2 and all[id].set != all[rs.relics[sl]].set
-						if not keep: rs.relics[sl] = id
+					var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, k == 3 or k == 4 and RewardRoller.calling(rs.relics) != "")
+					if rs.can_take(id) and not rs.spoils(id): rs.relics[rs.auto_slot(id)] = id
 				var most := 0
 				for s in LegendData.SETS: most = maxi(most, RelicsData.set_count(rs.relics, s))
 				after[fl] += most / float(runs)
 				if most >= 6: full[fl] += 1
-		print("  begun with %d pieces: after each floor %.1f, %.1f, %.1f pieces; whole in %d%%, %d%%, %d%% of rifts" % [begun, after[0], after[1], after[2], full[0] * 100 / runs, full[1] * 100 / runs, full[2] * 100 / runs])
-		if begun == 3: check(after[0] >= 4.0 and full[0] < runs / 2 and full[1] > runs / 2, "three pieces chosen: four or more after the first floor, the whole set during the second")
-		if begun == 0: check(after[2] >= 3.0, "even begun with nothing, a set comes together")
+		print("  three legendaries%s: after each floor %.1f, %.1f, %.1f pieces; whole in %d%%, %d%%, %d%% of rifts" % [" (the Ring of Proteus one of them)" if ring else "", after[0], after[1], after[2], full[0] * 100 / runs, full[1] * 100 / runs, full[2] * 100 / runs])
+		check(after[0] >= 3.0 and full[0] < runs / 4 and full[1] > runs / 2 and full[2] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last one")
 	rc.queue_free()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+## The ring that is a piece of anything, the mantle that turns, the hour that strikes, and the two bonuses that multiply on their own.
+func _new_ones() -> void:
+	var six := RewardRoller.missing("waste", {})
+	for case in [[0, 0], [1, 2], [2, 3], [3, 4], [5, 6], [6, 6]]:
+		var on := {"ring_1": "r_proteus"}
+		for i in case[0]: on[RelicsData.slots_for(RelicsData.get_def(six[i]).kind)[0]] = six[i]
+		var n := RelicsData.set_count(on, "waste")
+		var tiers := LegendData.worn(on).keys().filter(func(k): return k.ends_with("/0") and k.begins_with("waste")).size()
+		var bare := on.duplicate()
+		bare.erase("ring_1")
+		check(n == case[1] and tiers == case[1] / 2 and RelicsData.set_count(bare, "waste") == case[0], "Ring of Proteus: %d pieces count as %d, and as %d without it" % [case[0], n, RelicsData.set_count(bare, "waste")])
+	check(RewardRoller.calling({"head": "g_waste_head"}) == "waste" and RewardRoller.calling({"ring_1": "r_proteus"}) == "", "the ring alone calls no set")
+	# the mantle: each element its five seconds, and only blows of it are better
+	stage(LegendData.ITEMS.s_empedocles[0], "gun")
+	var seen := {}
+	for k in 4:
+		var el := p.legend.hour()
+		seen[el] = true
+		var good := true
+		for i in 4:
+			var s := p.skills.def(i)
+			var dealt := []
+			for with in [true, false]:
+				p.weapons.rng.seed = 5
+				var was := lost()
+				p.legend._wheel = LegendData.ITEMS.s_empedocles[0] if with else {}
+				p.weapons.hit_with(foes[0], 1000.0, p.global_position, s.id, 0.0, false, s.el)
+				dealt.append(lost() - was)
+			p.legend._wheel = LegendData.ITEMS.s_empedocles[0]
+			good = good and is_equal_approx(dealt[0] / dealt[1], 2.0 if s.el == el else 1.0)
+		check(good and SkillsData.ELEMENTS.has(el), "Mantle of Empedocles, %s: that ability deals twice as much, the other three as before" % el)
+		await frames(300)
+	check(seen.size() == 4, "in twenty seconds it has been all four %s" % [seen.keys()])
+	for w in WeaponsData.ORDER:
+		var els := {}
+		for s in SkillsData.of(w): if s.has("el"): els[s.el] = true
+		check(els.size() >= 3 and els.keys().all(func(e): return SkillsData.ELEMENTS.has(e)) and SkillsData.of(w).all(func(s): return s.has("el") or float(s.get("mult", 0.0)) == 0.0) and SkillsData.PLAIN_EL.has(w), "%s: every ability that deals damage has an element, three kinds at least" % w)
+	check(LegendData.PROCS.values().all(func(c): return SkillsData.ELEMENTS.has(c.el)), "and so has everything items set off")
+	# the witching hour: five seconds in every ten
+	stage(LegendData.ITEMS.m_witching[0], "sword")
+	var on_t := 0
+	var starts := 0
+	var before := false
+	for i in 1800:
+		await physics_frame
+		var now := p.mods.total("crit") >= 0.5 and p.mods.total("crit_dmg") >= 0.5
+		on_t += int(now)
+		starts += int(now and not before)
+		before = now
+	check(starts == 3 and absf(on_t / 60.0 - 15.0) < 0.5, "Witching Hour: struck %d times in 30 s, %.1f s in all" % [starts, on_t / 60.0])
+	check(RelicsData.slots_for(RelicsData.get_def("m_witching").kind) == ["arm_l"], "it is worn on the left arm")
+	# guard and might stand outside armour and damage
+	stage({}, "sword")
+	var plain := p.weapons.second()
+	p.mods.set_layer("test", {"damage": 1.0, "might": 1.0})
+	check(is_equal_approx(p.weapons.second(), plain * 4.0), "might multiplies what damage gives")
+	var took := []
+	for m in [{"armor": 0.6}, {"armor": 0.6, "guard": 0.5}]:
+		p.mods.set_layer("test", m)
+		p.health.reset()
+		p.health._iframes = 0.0
+		p.hurt(40.0, p.global_position)
+		took.append(p.health.max_health - p.health.current)
+	check(took[0] > 0.0 and is_equal_approx(took[1], took[0] * 0.5), "guard halves what armour lets through (%.1f, %.1f)" % took)
+	# summons grow with him
+	stage({}, "spear")
+	var a := p.set_fx.call_ally("demon", "imp", 9.0)
+	var weak := a.power()
+	p.mods.set_layer("test", {"damage": 3.0})
+	check(is_equal_approx(a.power(), weak * 4.0), "a summon hits as much harder as he does")
+	p.mods.set_layer("test", {})
 
 ## A death counts once, whatever dealt it; clothes heal nobody; the barrage is as good as the ability it replaces.
 func _deaths() -> void:

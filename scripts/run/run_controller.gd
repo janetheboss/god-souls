@@ -148,7 +148,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e is Boss:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
-			_drop(e.global_position, i == 0)
+			_drop(e.global_position, i == 0 or RewardRoller.calling(rs.relics) != "")
 		return
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
@@ -165,7 +165,8 @@ func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already 
 	var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, set_piece)
 	var copy := ItemData.roll(rng, id, rs.level, rs.terms.size())   # each term accepted is another throw for every line
 	if screens == null or auto_pick:
-		take_item(id, copy)
+		if rs.spoils(id): salvage(id)
+		else: take_item(id, copy)
 		return
 	_lay(Loot.drop(room, id, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0)), called != "" and RelicsData.get_def(id).set == called or ItemData.luck_of(copy) >= 85))
 
