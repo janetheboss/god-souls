@@ -168,7 +168,7 @@ func _init() -> void:
 	# --- gun ammo / reload
 	p.equip("gun")
 	p.dash_since = 99.0
-	check(p.weapons.def.mag == 6 and InputMap.action_get_events("reload").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_R), "gun: a six-shot revolver, R reloads")
+	check(p.weapons.def.mag == 6 and InputMap.action_get_events("reload").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_X), "gun: a six-shot revolver, X reloads")
 	for i in 6:
 		p.weapons._cd = 0.0
 		p.weapons.press_primary(Vector2.RIGHT)

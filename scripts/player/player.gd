@@ -10,10 +10,19 @@ var mods := Modifiers.new()
 var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from the save's equipped armor
 var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refresh), for drawing
 var effects: RelicEffects
-var skills: SkillRunner   ## the four skills on keys 1-4
+var skills: SkillRunner   ## the four abilities on Q W E R
 var life_share: float = 1.0   ## what the demon's terms leave him of his life
 var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
 var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
+signal reached(thing: Dictionary)   ## he has walked up to what he was told to use
+signal drank                         ## a potion
+var mover := Mover.new()
+var potion_cd: float = 0.0
+var _hush: bool = false              ## a screen has just closed: the click that closed it is no order
+var _want: int = -1                  ## an ability pressed a moment too early
+var _want_t: float = 0.0
+const POTION_HEAL := 0.6
+const POTION_CD := 20.0
 signal parried(from: Vector2)   ## a dash timed into an enemy blow (Cyber Samurai)
 signal hurt_taken(amount: float)   ## health lost to an enemy blow (Player.hurt); hazards and wager costs are not blows
 var _dash_stock: int = 0          ## extra dashes left before the cooldown matters (dash_charges)
@@ -25,7 +34,7 @@ var controls_enabled: bool = true
 var chill_t: float = 0.0   ## seconds slowed by ice
 var root_t: float = 0.0    ## seconds held in place
 var slow: float = 1.0  ## set each frame by hazards; reset after use
-const PLANT_SPEED := 0.06   ## share of move speed kept while planted (under the 30 px/s walk threshold, so the ready stance shows)
+const PLANT_SPEED := 0.07   ## share of move speed kept until a swing has landed (under the 30 px/s walk threshold, so the ready stance shows)
 var _dash_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _lunge_left: float = 0.0
@@ -110,7 +119,7 @@ func _lead_camera(delta: float) -> void:
 	if cam == null or rm == null:
 		return
 	var aim := (get_global_mouse_position() - global_position).limit_length(260.0)
-	var want := global_position + aim * 0.22
+	var want := global_position + aim * 0.14
 	var near := ZOOM
 	if rm.state == "sealed_in":   # the boss fight: hold the whole arena in view
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
@@ -206,6 +215,7 @@ func hinder(how: String) -> void:
 	if how == "chill":
 		chill_t = 2.2
 	else:
+		mover.clear()
 		root_t = 1.1
 		velocity = Vector2.ZERO
 	Fx.ring(get_parent(), global_position, 44.0, Color(0.6, 0.85, 1.0) if how == "chill" else Color(0.9, 0.75, 0.4), 0.4)
@@ -214,7 +224,66 @@ func hinder(how: String) -> void:
 func drag(by: Vector2) -> void:
 	move_and_collide(by)
 
+## Where the cursor points, in the world.
+func cursor() -> Vector2:
+	return get_global_mouse_position()
+
+func potion_cooldown() -> float:
+	return POTION_CD * (1.0 - mods.total("potion_cd"))
+
+func drink() -> bool:
+	if potion_cd > 0.0 or health.is_dead() or health.current >= health.max_health:
+		return false
+	potion_cd = potion_cooldown()
+	health.heal(health.max_health * POTION_HEAL * (1.0 + mods.total("potion_heal")))
+	Fx.ring(get_parent(), global_position, 70.0, Color(1.0, 0.2, 0.2), 0.4)
+	Fx.burst(get_parent(), global_position + Vector2(0, -30), Color(1.0, 0.25, 0.25), 12, 50.0)
+	Sfx.play("potion")
+	drank.emit()
+	return true
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_hush = true
+		mover.clear()
+
+## The foe the cursor is on (or nearly), for running up to it.
+func _foe_at(at: Vector2) -> Node2D:
+	var best: Node2D = null
+	var bd := 34.0
+	for t in weapons._targets():
+		var g := WeaponController.gap(t, at)
+		if g < bd and not ((t is Enemy) and (t as Enemy).asleep):
+			bd = g
+			best = t
+	return best
+
+## Mouse and keys -> the way he goes now. The left button on a foe out of reach runs him to it.
+func _steer(delta: float) -> Vector2:
+	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	if input != Vector2.ZERO:
+		mover.clear()
+		return input
+	var at := cursor()
+	var par := get_parent()
+	for b in ["walk", "attack"]:
+		if Input.is_action_just_pressed(b) and par.has_method("thing_at"):
+			var what: Dictionary = par.thing_at(at)
+			if not what.is_empty() and _foe_at(at) == null:
+				mover.go(self, what.pos as Vector2, what)
+				return mover.step(self, delta)
+	if Input.is_action_pressed("walk") and (mover.thing.is_empty() or Input.is_action_just_pressed("walk")):
+		mover.go(self, at)
+	elif Input.is_action_pressed("attack") and mover.thing.is_empty():
+		mover.clear()   # an attack is an order of its own
+		var foe := _foe_at(at) if weapons.def.kind != "projectile" and not Input.is_action_pressed("stand") else null
+		if foe != null and WeaponController.gap(foe, global_position) > weapons.arm_length():
+			return mover.towards(self, foe.global_position)
+	return mover.step(self, delta, Input.is_action_pressed("walk"))
+
 func reset_for_run() -> void:
+	mover.clear()
+	potion_cd = 0.0
 	chill_t = 0.0
 	root_t = 0.0
 	set_fx.clear_all()
@@ -238,20 +307,26 @@ func _physics_process(delta: float) -> void:
 	root_t = maxf(root_t - delta, 0.0)
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	if health.is_dead():
+		mover.clear()
 		velocity = Vector2.ZERO
 		queue_redraw()   # keep drawing so the death animation plays
 		return
-	var aim := get_global_mouse_position() - global_position
+	potion_cd = maxf(potion_cd - delta, 0.0)
+	if _hush and not Input.is_action_pressed("walk") and not Input.is_action_pressed("attack"):
+		_hush = false
+	var aim := cursor() - global_position
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if stick != Vector2.ZERO:
 		aim = stick * 120.0   # right stick overrides the mouse while pushed
 	var input := Vector2.ZERO
 	if controls_enabled:
-		input = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		if not _hush:
+			input = _steer(delta)
 		if aim.length() > 4.0 and not is_dashing():
 			facing = aim.normalized()
 	if controls_enabled and Input.is_action_just_pressed("dash") and not is_dashing():
-		if try_dash(input):
+		if try_dash(aim if stick == Vector2.ZERO and Input.get_vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
+			mover.clear()
 			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
 	if is_dashing():
 		_dash_left -= delta
@@ -271,31 +346,37 @@ func _physics_process(delta: float) -> void:
 		_lunge_left -= delta
 		velocity = _lunge_vel
 	else:
-		# Planted swings: he all but stops while swinging; once the blow has landed and attack is let go, moving cuts the
-		# follow-through at once (holding attack keeps him attacking in place, as in an action RPG).
+		# Planted only until the blow lands; from then on a move order takes him away at once, so he strikes on the move.
 		var swinging := weapons != null and not skills.whirling() and weapons.anim > 0.0 and not weapons.anim_special and not weapons.anim_dash
-		if swinging and input != Vector2.ZERO and weapons.swing_landed() and not Input.is_action_pressed("attack"):
+		if swinging and input != Vector2.ZERO and weapons.swing_landed():   # the blow has landed: any order cuts the follow-through
 			weapons.anim = 0.0
 			swinging = false
-		var holding := controls_enabled and weapons != null and weapons._cd > 0.0 and Input.is_action_pressed("attack")   # between held swings he stands his ground
-		if swinging or holding:
+		if swinging:
 			velocity = velocity.move_toward(input * move_speed() * PLANT_SPEED, stats.friction * 2.0 * delta)
 		elif input != Vector2.ZERO:
 			velocity = velocity.move_toward(input * move_speed(), stats.acceleration * delta)
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
 	if controls_enabled and not is_dashing():
-		if Input.is_action_pressed("attack"):
-			weapons.press_primary(aim)
-		if Input.is_action_just_pressed("special"):
-			weapons.press_special(aim)
-		if Input.is_action_just_released("special"):
-			weapons.release_special()
+		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty():
+			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO else null
+			if foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length():
+				weapons.press_primary(aim)
+		if Input.is_action_just_pressed("potion"):
+			drink()
 		if Input.is_action_just_pressed("reload"):
 			weapons.start_reload()
 		for i in SkillsData.BAR:
-			if Input.is_action_just_pressed("skill_%d" % (i + 1)):
-				skills.cast(i, aim)
+			if Input.is_action_just_pressed("skill_%d" % (i + 1)) or (i == 0 and Input.is_action_pressed("skill_1")):   # the first is cast again and again while held
+				_want = i
+				_want_t = 0.2
+		_want_t -= delta
+		if _want >= 0:
+			if skills.cast(_want, aim):
+				_want = -1
+				mover.clear()
+			elif _want_t <= 0.0:
+				_want = -1
 		if Input.is_action_just_pressed("ultimate"):
 			set_fx.press_ultimate()
 		if Input.is_action_just_pressed("summon"):

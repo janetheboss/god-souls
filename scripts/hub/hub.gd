@@ -16,7 +16,7 @@ var spots: Array = [
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
 	{"id": "table", "pos": Vector2(1075, 585), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
-	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (gear and skills, [I])", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (gear and abilities, [I])", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
@@ -66,9 +66,21 @@ func _ready() -> void:
 	vg.tiled = false
 	vg.z_index = 30
 	add_child(vg)
+	player.reached.connect(func(t: Dictionary) -> void: interacted.emit(t.id as String))
 	var cam := Camera2D.new()
 	cam.position = SIZE / 2
 	add_child(cam)
+
+## The place in the lobby under the cursor.
+func thing_at(at: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var bd := 78.0
+	for s in spots:
+		var d := ((s as Dictionary).pos as Vector2 + Vector2(0, -20)).distance_to(at)
+		if d < bd:
+			bd = d
+			best = s
+	return best
 
 func _exit_tree() -> void:
 	Engine.time_scale = 1.0
@@ -111,7 +123,7 @@ func _process(delta: float) -> void:
 	var w := player.weapons
 	var n := (w.def.get("combo", [1.0]) as Array).size()
 	var move := "special" if w.anim_special else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
-	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   1-4 skills   T slow motion%s" % [
+	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   Q W E R abilities   T slow motion%s" % [
 		w.def.get("name", ""), move, _last_hit, _streak, " (ON)" if slow else ""]
 
 func _physics_process(_d: float) -> void:
@@ -212,4 +224,4 @@ func _draw() -> void:
 	if not near.is_empty():
 		draw_rect(Rect2(440, 528, 400, 40), Color(0, 0, 0, 0.7))
 		draw_rect(Rect2(440, 528, 400, 40), UiTheme.GOLD, false, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(440, 555), "[E]  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(1, 0.95, 0.7))   # above the action bar
+		draw_string(ThemeDB.fallback_font, Vector2(440, 555), "Click, or [G]:  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(1, 0.95, 0.7))   # above the action bar

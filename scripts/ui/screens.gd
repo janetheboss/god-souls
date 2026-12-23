@@ -718,7 +718,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 			p.skills.choose(w, gems, (save.skills as Dictionary)[w] as Array)
 			again.call())
 		cell.add_child(b)
-		cell.add_child(_line("Key %d" % (bar.find(s.id) + 1) if bar.has(s.id) else ("Known" if have else "Locked"), UiTheme.GOLD if bar.has(s.id) else MUTED, 13))
+		cell.add_child(_line("Key " + "QWER"[bar.find(s.id)] if bar.has(s.id) else ("Known" if have else "Locked"), UiTheme.GOLD if bar.has(s.id) else MUTED, 13))
 		sr.add_child(cell)
 	_button("Back", on_done)
 

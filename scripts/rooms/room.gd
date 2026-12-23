@@ -93,6 +93,7 @@ func _ready() -> void:
 	place_hero(entry)
 
 func place_hero(p: Vector2) -> void:
+	player.mover.clear()
 	player.global_position = p
 	player.velocity = Vector2.ZERO
 	_tick = 0.0
@@ -518,7 +519,20 @@ func near_thing() -> Dictionary:
 			best = t
 	return best
 
+## What the cursor is on: loot, a shrine, the portal's own prompt.
+func thing_at(at: Vector2) -> Dictionary:
+	var best: Dictionary = {}
+	var bd := 52.0
+	for t in things:
+		var d := ((t.pos as Vector2) + Vector2(0, -16)).distance_to(at)
+		if d < bd:
+			bd = d
+			best = t
+	return best
+
 func use(t: Dictionary) -> void:
+	if not things.has(t):
+		return   # gone while he walked there
 	things.erase(t)
 	(t.act as Callable).call()
 

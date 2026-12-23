@@ -64,6 +64,59 @@ Balance
 - The first dungeon is there to be won with nothing (that is where keystones come from); rift 1 is already harder than it.
   Enemy health grows from 1.3x at level 1 to 28x at 150, their damage from 1.03x to 5.5x, both steadily.
 
+## Fast hands: seven classes, legendaries only, three sets a weapon
+Asked for: Diablo 3's sets, legendaries and class skills studied and reimagined as ours; 3 sets per weapon; four abilities per
+weapon on Q W E R; a potion; move with the right button, attack with the left; only legendary and set items; sets change
+how he looks. Studied: all 524 legendaries, 315 set pieces and every active skill in Blizzard's own item and class pages.
+Names, numbers and stories are ours; nothing is copied word for word.
+
+Controls
+- Right button: walk there (hold to keep walking; he finds the way round rock). On an item, shrine, portal or person: go and use it.
+- Left button: attack toward the cursor; on a foe out of reach he runs to it first. Space: dash. Q W E R: abilities, at the cursor.
+- D: potion, 60% life, 20 s. (Asked for on Q, which is also an ability: D lies beside them. One line in InputSetup.)
+- F: a set's ultimate, C: its summons. X or an empty cylinder: reload. Arrows still walk; a gamepad keeps its sticks.
+- The old charged special leaves the mouse: abilities replace it. Its stats ("special damage", "special cooldown") now count for abilities.
+
+Weapons and abilities (class studied): Q cheap and often, W movement, E control, R the great one (30-45 s)
+- Sword (barbarian): Reaping Circle, Crimson Rush, Oath Wave, Wrath of the Oathbreaker (form).
+- Spear (necromancer): Skewering Line, Vaulting Thrust, Grave Bloom (bodies on the floor burst), The Host Below (the dead strike).
+- Hammer (crusader): Circling Bells (hammers spiral out), Falling Star, The Deep Pull, Day of Stones (five great stones).
+- Bow (demon hunter): Splinter Volley, Vault and Loose, The Watcher (sentry), Arrow Storm.
+- Gun (wizard): Dead Man's Ricochet, Smoke Step, The Hungry Dark (a pulling void), Falling Sun (meteor, burning ground).
+- Daggers (monk): Bursting Wound (the slain explode), Shadow Step, Drawn Breath (pull and cut), Seven Unspoken Names (seven strikes).
+- Claws (witch doctor): Rending Gale, Savage Leap, Locust Crown (a plague that walks with you), The Great Hunt (spirit wolves).
+All four are his from the start. The notable gems of arms 1-4 of the web are now runes: each changes its ability (more, wider,
+burning...); arms 5 and 6 carry a potion rune and a dash rune. The other fourteen old skills become what items set off.
+
+Items
+- Shoulders are an eleventh slot (the owner's wish): eight legendaries of their own, and a pauldron in most sets.
+- Only legendary and set items exist. Every one of the 120 legendaries has a power of its own; what a player owns already
+  stays his and becomes legendary. A weapon's eight relics each rework one ability (two per ability).
+- One engine (LegendFx) runs every power from data (LegendData): when (hit, crit, kill, hurt, dash, potion, an ability, every
+  few seconds) - how often - what (cast a shape, a stacking buff, heal, Power, cooldowns, a helper), standing conditions
+  (moving, still, wounded, crowded...) and changes to an ability. Its text is written from the same data, so it cannot lie.
+- A set calls to its own: once two pieces are worn, that set's pieces drop more often.
+
+Sets (6 pieces, bonuses at 2, 4, 6). The owner's nine stay as they are and gain ability bonuses. Twelve new:
+- Sword: Berserker (Immortal King, Savages), Cyber Samurai (Raekor), NEW Reapers of the Red Waste (Wastes, Earth).
+- Spear: Holy Corpse (Inarius, Pestilence), Dragon Sovereign (Trag'Oul), Demon Sovereign (Rathma, Carnival).
+- Hammer: Metalhead (Earth, Roland), Iron Revenant (Akkhan), NEW Choir of the Falling Bell (Light, Valor, Invoker).
+- Bow: Wild Hunt (Marauder), Tempest (Unhallowed), NEW Wardens of the Iron Eye (Marauder's sentries, Natalya).
+- Gun: NEW Phoenix Ledger (Firebird), NEW Fourfold Verdict (Tal Rasha, Delsere), NEW Unshackled Star (Vyr, Typhon, Chantodo).
+- Daggers: NEW Thousand Storms (Raiment, Justice), NEW Hundred Faces (Sunwuko, Inna), NEW Unspoken Names (Uliana, Shadow).
+- Claws: NEW Jade Teeth (Jade Harvester, Helltooth), NEW Loom Mother's Brood (Arachyr, Zunimassa), NEW Howling Moon (Mundunugu, Trag'Oul).
+- The three pairs take the small sets: Focus and Restraint, Endless Walk, Legacy of Nightmares.
+
+Looks
+- With two pieces of a set on, he is dressed in it live: his cloth and steel take the set's colours in the form shader, and a
+  painted crown or horns, pauldrons and a back piece sit on him, pinned to where his head and shoulders are in every frame
+  (tools/hero_anchors.py finds them once). Four and six pieces add light and the set's aura. Repainting every frame was
+  tried: it kept the red cape at a light touch and turned runners into dragons at a heavy one.
+
+Pace
+- Fast: 385 px/s on foot; a common foe falls in 1-2 s, a pack to one or two abilities, a floor in 2-4 minutes. A move order
+  cancels a swing the moment it has landed; an ability cancels anything.
+
 ## Equipment sets
 Legendary relics (orange) roll randomly, set pieces (green) drop only for the weapon carried.
 A set has 6 pieces in its own slots; (2), (4) and (6) bonuses are cumulative and come off with the pieces.

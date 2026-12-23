@@ -29,7 +29,7 @@ const WEAPONS: Dictionary = {
 		"special": {"type": "charge_shot", "mult": 3.2, "cooldown": 0.8, "speed": 1150.0, "pierce": 3, "charge": 0.9},
 		"dash": {"mult": 1.0, "extra_count": 2},
 		"forms": ["Starpiercer", "Yew Vow", "Frostbow", "Sunstring", "Bloodbow", "Voidbow", "Skyfall", "Apex Star"]},
-	"gun": {"name": "Godslayer", "family": "Gun", "lore": "A mortal weapon made to kill what cannot die. Six chambers, one verdict.", "blurb": "Six-shot revolver: heavy single shots, reload with R. Special: fan the hammer, emptying the cylinder.",
+	"gun": {"name": "Godslayer", "family": "Gun", "lore": "A mortal weapon made to kill what cannot die. Six chambers, one verdict.", "blurb": "Six-shot revolver: heavy single shots, reload with X. Special: fan the hammer, emptying the cylinder.",
 		"kind": "projectile", "damage": 24.0, "cooldown": 0.2, "speed": 1400.0, "pierce": 0, "count": 1, "spread": 1.5, "windup": 0.0, "recoil": 10.0, "mag": 6, "reload": 1.0, "color": Color(1.0, 0.85, 0.4), "unlock": 300, "feel": {"shake": 3.0, "stop": 0.03, "kb": 110.0},
 		"special": {"type": "fan", "mult": 0.85, "cooldown": 0.6, "interval": 0.07, "spread": 9.0, "charge": 0.0},
 		"dash": {"mult": 1.0, "reload": true},

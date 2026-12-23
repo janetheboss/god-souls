@@ -41,6 +41,9 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int =
 	run_items.assign(rs.relics.values())
 	player.reset_for_run()
 	player.health.died.connect(_on_player_died)
+	player.reached.connect(func(t: Dictionary) -> void:
+		if room != null and not over and (screens == null or not screens.open):
+			room.use(t))
 	save_ref = save
 	load_room()
 

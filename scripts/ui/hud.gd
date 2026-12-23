@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## In-game HUD: a health orb (left) and a power orb (right: Power, which skills spend) in bronze frames, an action bar
-## between them (four skills, attack, special and dash with cooldown sweeps; weapon, floor and shards above), the boss bar across
+## between them (four abilities, attack, potion and dash with cooldown sweeps; weapon, floor and shards above), the boss bar across
 ## the top (the rift's bar until the boss wakes) and the map top right. Art: art/ui/frame (tools/paint_ui.py).
 
 const ORB_K := 0.66          ## orb frame scale (the frame is 220 px, liquid and glass 172 px)
@@ -18,7 +18,6 @@ var _canvas: Control
 var _t: float = 0.0
 var _hp_trail: float = 1.0
 var _boss_trail: float = 1.0
-var _sp_full: float = 0.01      ## the special's cooldown when it was last used, for the power orb's fill
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -51,9 +50,6 @@ func _process(delta: float) -> void:
 	if b != null:
 		var br := clampf(b.health.current / maxf(b.health.max_health, 0.001), 0.0, 1.0)
 		_boss_trail = br if _boss_trail < br else maxf(br, _boss_trail - delta * 0.4)
-	var cd: float = player.weapons._special_cd
-	if cd > _sp_full or cd <= 0.0:
-		_sp_full = maxf(cd, 0.01)
 	_canvas.queue_redraw()
 
 # --- drawing -------------------------------------------------------------------------------------------------------
@@ -191,7 +187,7 @@ func _draw_rift(rm: Room) -> void:
 	if not near.is_empty():
 		_canvas.draw_rect(Rect2(440, 556, 400, 38), Color(0, 0, 0, 0.72))
 		_canvas.draw_rect(Rect2(440, 556, 400, 38), UiTheme.GOLD, false, 1.5)
-		_text(Vector2(640, 581), "[E]  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
+		_text(Vector2(640, 581), "Click, or [G]:  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
 
 var _rift_shown: float = 0.0
 ## Slaughter: the count, growing redder and larger, over the time left to keep it alive.
@@ -216,23 +212,22 @@ func _draw_hud() -> void:
 	if bar != null:
 		_canvas.draw_texture_rect(bar, Rect2(BAR_POS, Vector2(bar.get_width(), bar.get_height()) * BAR_K), false)
 	var icon := WeaponArt.icon(w.weapon_id, w.form_index)
-	var x0 := 640.0 - 7 * 58.0 * 0.5 + 3.0
+	var x0 := 640.0 - 8 * 58.0 * 0.5 + 3.0
 	var y0 := BAR_POS.y + 9.0
 	var sk := player.skills
 	for i in SkillsData.BAR:   # the four skills: dark while cooling, blue-grey while Power is short
 		var s := sk.def(i)
 		var at := Vector2(x0 + i * 58, y0)
 		if s.is_empty():
-			_slot(at, str(i + 1), null, "", 0.0, false)
+			_slot(at, "QWER"[i], null, "", 0.0, false)
 			continue
 		var why := sk.missing(i)
-		_slot(at, str(i + 1), WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf((s.cd as float) * (1.0 - player.mods.total("special_cd")), 0.01), why == "")
+		_slot(at, "QWER"[i], WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf((s.cd as float) * (1.0 - player.mods.total("special_cd")), 0.01), why == "")
 		if why == "power":
 			_canvas.draw_rect(Rect2(at + Vector2(4, 4), Vector2(44, 44)), Color(0.05, 0.08, 0.25, 0.62))
-	var sp_cd: float = w._special_cd
 	var mag := w.def.has("mag")
 	_slot(Vector2(x0 + 232, y0), "%d/%d" % [w.ammo, w.def.mag] if mag else "LMB", icon, "", w.reload_left / (w.def.reload as float) if mag and w.reload_left > 0.0 else 0.0, false)
-	_slot(Vector2(x0 + 290, y0), "RMB", icon, "", sp_cd / _sp_full if sp_cd > 0.0 else 0.0, true)
+	_slot(Vector2(x0 + 290, y0), "D", _tex("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
 	var dash_cd := player.dash_cooldown()
 	_slot(Vector2(x0 + 348, y0), "SPACE", null, "»", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
 	var rar: String = ["common", "common", "rare", "rare", "epic", "epic", "legendary", "legendary"][clampi(w.form_index, 0, 7)]
@@ -242,7 +237,7 @@ func _draw_hud() -> void:
 		if not rs.terms.is_empty():
 			line2 += "  ·  " + WagerData.names(rs.terms)
 	else:
-		line2 = "Shards %d  ·  [E] interact" % (save.get("shards", 0) as int)
+		line2 = "Shards %d" % (save.get("shards", 0) as int)
 	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, RelicsData.RARITY_COLOR[rar], true)
 	_draw_set_meter()
 	_draw_streak()
@@ -251,7 +246,7 @@ func _draw_hud() -> void:
 	_orb(HP_C, hr, _hp_trail, "orb_health", "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])
 	_orb(POW_C, w.power / WeaponController.POWER_MAX, 0.0, "orb_power", "%d" % int(w.power))
 	_text(HP_C + Vector2(0, -68), "LIFE", 12, Color(0.95, 0.75, 0.6), true)
-	_text(POW_C + Vector2(0, -68), "RELOADING" if w.reload_left > 0.0 else ("[R] RELOAD" if mag and w.ammo == 0 else "POWER"), 12, Color(0.7, 0.8, 1.0), true)
+	_text(POW_C + Vector2(0, -68), "RELOADING" if w.reload_left > 0.0 else ("[X] RELOAD" if mag and w.ammo == 0 else "POWER"), 12, Color(0.7, 0.8, 1.0), true)
 	if w.frenzy > 0:   # claws: the berserker's hit streak
 		_text(POW_C + Vector2(0, -86), "FRENZY %d" % w.frenzy, 14, Color(1.0, 0.3, 0.25).lerp(Color(1.0, 0.85, 0.3), float(w.frenzy) / float(w.def.frenzy.max)), true)
 	if run != null and run.room != null and is_instance_valid(run.room):

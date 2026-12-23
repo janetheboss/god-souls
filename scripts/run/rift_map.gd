@@ -213,20 +213,21 @@ func _open(rng: RandomNumberGenerator, last: Vector2i) -> void:
 
 # --- reading -------------------------------------------------------------------------------------------------------
 ## Steps to every cell from `from`, up to `reach` (breadth first; -1 = rock or too far). blocked: cells shut for now (the seal).
-func flow_from(from: Vector2i, reach: int, blocked: Rect2i = Rect2i()) -> PackedInt32Array:
+func flow_from(from: Vector2i, reach: int, blocked: Rect2i = Rect2i(), until: Vector2i = Vector2i(-1, -1)) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(w * h)
 	out.fill(-1)
 	if at(from) == 0:
 		return out
 	var q := PackedInt32Array([_i(from)])
+	var stop := _i(until) if until.x >= 0 else -1   # nothing past this cell is asked for
 	out[q[0]] = 0
 	var k := 0
 	while k < q.size():
 		var i := q[k]
 		k += 1
 		var d := out[i] + 1
-		if d > reach:
+		if d > reach or i == stop:
 			break
 		for o in [1, -1, w, -w]:   # the border is always rock, so no index leaves the grid
 			var j: int = i + o

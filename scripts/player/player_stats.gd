@@ -3,8 +3,8 @@ extends Resource
 ## Tunable player numbers. Edit a .tres of this to rebalance without code changes.
 
 @export var max_health: float = 100.0
-@export var move_speed: float = 340.0
-@export var acceleration: float = 3200.0
+@export var move_speed: float = 385.0
+@export var acceleration: float = 4600.0
 @export var friction: float = 3800.0
 @export var dash_speed: float = 760.0
 @export var dash_time: float = 0.15   ## ~115 px: a short Hades-style burst

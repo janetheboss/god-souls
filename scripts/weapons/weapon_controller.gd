@@ -87,6 +87,12 @@ func _reach(base: float) -> float: return base * (1.0 + _m("range"))
 func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0) + frenzy * float(def.get("frenzy", {}).get("speed", 0.0)))
 func _special_cooldown(base: float) -> float: return base * (1.0 - _m("special_cd"))
 
+## How far a plain blow reaches from him: near enough to strike without a step.
+func arm_length() -> float:
+	if def.kind == "slam":
+		return _reach(def.offset as float) + _reach(def.range as float) * 0.4
+	return _reach(def.get("range", 400.0) as float) * 0.85
+
 func can_act() -> bool:
 	return player != null and not player.health.is_dead() and not def.is_empty()
 
