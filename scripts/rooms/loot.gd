@@ -3,15 +3,15 @@ extends Node2D
 ## An item on the ground under a pillar of light in its rarity's colour. E looks at it (Room.things).
 
 var id: String
-var level: int
+var item: Dictionary              ## this copy (ItemData)
 var _t: float = 0.0
 var _from: Vector2
 var _fall: float = 0.0
 
-static func drop(room: Room, item: String, lvl: int, from: Vector2, to: Vector2) -> Loot:
+static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Vector2) -> Loot:
 	var l := Loot.new()
-	l.id = item
-	l.level = lvl
+	l.id = relic
+	l.item = ItemData.of(copy)
 	l._from = from - to
 	l.position = to
 	room.add_child(l)

@@ -45,7 +45,7 @@ func _gear(save: Dictionary) -> void:
 		var sl := rs.auto_slot(id) if rs.can_take(id) else ""
 		if rs.relics.size() < RiftData.START_RELICS and sl != "" and not rs.relics.has(sl):
 			rs.relics[sl] = id
-			save.items[id] = level
+			save.items[id] = {"level": level, "lines": ItemData.roll(rng, id, level, 1).lines, "sealed": false}
 	save.worn[weapon] = rs.relics
 
 ## The next step towards a cell, down a breadth-first field laid from it.

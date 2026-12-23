@@ -42,7 +42,7 @@ static func validate(raw: Variant) -> Dictionary:
 	if r.get("items") is Dictionary:
 		for id in r["items"] as Dictionary:
 			if not RelicsData.get_def(str(id)).is_empty():
-				(d["items"] as Dictionary)[id] = clampi(int((r["items"] as Dictionary)[id]), 0, RiftData.MAX_LEVEL)
+				(d["items"] as Dictionary)[id] = ItemData.clean(str(id), (r["items"] as Dictionary)[id], int(r.get("version", 1)) < 3)
 	if r.get("worn") is Dictionary:
 		for w in r["worn"] as Dictionary:
 			if WeaponsData.WEAPONS.has(w) and (r["worn"] as Dictionary)[w] is Dictionary:
@@ -122,7 +122,7 @@ static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 		if r.get(key) is Array:
 			for id in r[key] as Array:
 				if not RelicsData.get_def(str(id)).is_empty() and not (d["items"] as Dictionary).has(id):
-					(d["items"] as Dictionary)[id] = 0
+					(d["items"] as Dictionary)[id] = ItemData.clean(str(id), 0, true)
 	var kept := str(r.get("start_relic", ""))
 	if (d["items"] as Dictionary).has(kept):
 		var df := RelicsData.get_def(kept)

@@ -197,7 +197,8 @@ func _init() -> void:
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
 	game.screens.gem_web(game.save, game.screens.close)
 	game.screens.gem_web(game.save, game.screens.close, "armor")
-	game.screens.loot("g_berserk_head", 12, RunState.new(), func(_s): pass, func(): pass, func(): pass)
+	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), null, func(_s, _o): pass, func(): pass, func(): pass)
+	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), ItemData.of(3), func(_s, _o): pass, func(): pass, func(): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass)
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": ["r_tyr"]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
@@ -207,7 +208,7 @@ func _init() -> void:
 	var icons := game.screens.find_children("*", "TextureRect", true, false).filter(func(n): return n.texture != null and n.tooltip_text != "")
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
 	var picked := []
-	game.screens.loot("r_draupnir", 0, rsd, func(sl): picked.append(sl), func(): pass, func(): pass)
+	game.screens.loot("r_draupnir", ItemData.of(0), rsd, null, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
 	var btns := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Replace"))
 	check(btns.size() == 2, "a ring with both ring slots full asks which ring to replace")
 	btns[1].pressed.emit()

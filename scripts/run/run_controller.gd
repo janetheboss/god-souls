@@ -17,6 +17,7 @@ var save_ref = null               ## the save this run was started from: items g
 var plan: Array = []              ## one def per floor: theme, boss, level, depth, seed
 var dropped: int = 0              ## items this floor has dropped
 var found: Array[String] = []     ## items taken this run
+var run_items: Array[String] = [] ## what he may wear in this run: the chosen three, and what he found
 
 func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int = 0) -> void:
 	if seed_val < 0:
@@ -31,6 +32,7 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int =
 	player = Player.new()
 	add_child(player)
 	dress(player, save, rs)
+	run_items.assign(rs.relics.values())
 	player.reset_for_run()
 	player.health.died.connect(_on_player_died)
 	save_ref = save
@@ -49,7 +51,7 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	var worn: Dictionary = (save.get("worn", {}) as Dictionary).get(w, {})
 	for sl in worn:
 		state.relics[sl] = worn[sl]
-		state.levels[worn[sl]] = int((save.get("items", {}) as Dictionary).get(worn[sl], 0))
+		state.items[worn[sl]] = ItemData.of((save.get("items", {}) as Dictionary).get(worn[sl], 0))
 	state.refresh(p)
 	p.health.reset()
 
@@ -117,26 +119,31 @@ func _on_enemy_died(e: Enemy) -> void:
 		_drop(e.global_position, "rare" if e.kind == "leader" else "common")
 
 func _drop(from: Vector2, min_rarity: String) -> void:
-	var best := {}   # what he wears at this level or better is not dropped again
-	for sl in rs.relics:
-		if int(rs.levels.get(rs.relics[sl], 0)) >= rs.level:
-			best[sl] = rs.relics[sl]
-	var pick := RewardRoller.roll(rs.weapon_id, best, rng, 1, min_rarity)
+	var pick := RewardRoller.roll(rs.weapon_id, {}, rng, 1, min_rarity)   # what he already has can drop again: its lines are new
 	if pick.is_empty():
 		return
 	dropped += 1
 	var id := pick[0]
+	var copy := ItemData.roll(rng, id, rs.level)
 	if screens == null or auto_pick:
-		take_item(id, rs.level)
+		take_item(id, copy)
 		return
-	_lay(Loot.drop(room, id, rs.level, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0))))
+	_lay(Loot.drop(room, id, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0))))
+
+func owned(id: String) -> Variant:
+	return (save_ref.items as Dictionary).get(id) if save_ref != null else null
 
 ## E looks at it; looking and walking on leaves it where it is.
 func _lay(l: Loot) -> void:
 	var d := RelicsData.get_def(l.id)
 	room.things.append({"pos": l.position, "label": "%s  (%s)" % [d.name, (d.rarity as String).capitalize()], "act": func() -> void:
-		screens.loot(l.id, l.level, rs, func(slot: String) -> void:
-			take_item(l.id, l.level, slot)
+		screens.loot(l.id, l.item, rs, owned(l.id), func(slot: String, own: bool) -> void:
+			if own:   # his own copy is the better one: it goes on, and this one is broken down
+				rs.equip(l.id, player, slot, owned(l.id))
+				if not run_items.has(l.id): run_items.append(l.id)
+				salvage(l.id)
+			else:
+				take_item(l.id, l.item, slot, true)
 			l.queue_free(),
 			func() -> void:
 				salvage(l.id)
@@ -146,16 +153,24 @@ func _lay(l: Loot) -> void:
 func salvage(id: String) -> void:
 	_pay(RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int)
 
-## Worn at once for this run, and owned for good (the Reliquary chooses what the next run begins with). slot "" = the automatic choice (an empty slot, else the weaker of a pair).
-func take_item(id: String, lvl: int, slot: String = "") -> void:
-	if not rs.equip(id, player, slot, lvl):
+## Worn at once for this run, and owned for good (the Reliquary chooses what the next run begins with). slot "" = the automatic
+## choice (an empty slot, else the weaker of a pair). chosen: the player said so; otherwise only a better copy replaces his own.
+func take_item(id: String, copy: Variant, slot: String = "", chosen: bool = false) -> void:
+	var item := ItemData.of(copy)
+	var had: Variant = owned(id)
+	if not chosen and had != null and not ItemData.better(item, had):
+		item = ItemData.of(had)
+		if rs.relics.values().has(id):
+			salvage(id)
+			return
+	if not rs.equip(id, player, slot, item):
 		salvage(id)
 		return
 	found.append(id)
+	if not run_items.has(id): run_items.append(id)
 	if save_ref == null:
 		return
-	var items: Dictionary = save_ref.items
-	items[id] = maxi(int(items.get(id, 0)), lvl)
+	(save_ref.items as Dictionary)[id] = item
 	SaveService.save_data(save_ref)
 
 func _event() -> void:

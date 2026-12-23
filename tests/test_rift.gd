@@ -161,7 +161,30 @@ func _items() -> void:
 	var rs := RunState.new()
 	var pl := Player.new()
 	root.add_child(pl)
-	check(rs.equip("r_tyr", pl, "", 5) and not rs.equip("r_tyr", pl, "", 5) and rs.equip("r_tyr", pl, "", 9) and rs.levels.r_tyr == 9 and rs.relics.size() == 1, "found again at a higher level, an item improves")
+	check(rs.equip("r_tyr", pl, "", 5) and rs.equip("r_tyr", pl, "", 9) and rs.items.r_tyr.level == 9 and rs.relics.size() == 1, "another copy takes the place of the one worn")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var seen := {}
+	var good := true
+	for id in RelicsData.all():
+		var n: int = ItemData.LINES[RelicsData.get_def(id).rarity]
+		var it := ItemData.roll(rng, id, 0)
+		var stats := (it.lines as Array).map(func(l): return l[0])
+		good = good and stats.size() == n and stats.all(func(s): return stats.count(s) == 1 and ItemData.pool(id).has(s) and RelicsData.EFFECT_STATS.has(s) and Modifiers.CAPS.has(s) or s == "special_dmg")
+		seen[it.lines[0][0]] = true
+	check(good and seen.size() >= 10, "every relic rolls its own lines, all of stats combat knows (%d kinds seen first)" % seen.size())
+	var plain := ItemData.of(0)
+	var fine := {"level": 0, "lines": [["damage", 100, 0]], "sealed": false}
+	check(is_equal_approx(ItemData.total("r_tyr", fine).damage as float, 0.04 + 0.08) and is_equal_approx(ItemData.total("r_tyr", plain).damage as float, 0.04), "lines add to the relic's own stats")
+	check(is_equal_approx(ItemData.value(["damage", 100, 1], 0), 0.16) and is_equal_approx(ItemData.value(["damage", 100, 0], 100), 0.16), "a demonic line counts double, and lines grow with level")
+	check(ItemData.better(fine, plain) and not ItemData.better(plain, fine) and ItemData.luck_of(fine) == 100, "the luckier copy is the better one")
+	check(rs.equip("r_tyr", pl, "", fine) and is_equal_approx(pl.mods.total("damage"), 0.12), "a worn copy gives its lines")
+	var low := 0.0
+	var high := 0.0
+	for i in 300:
+		low += ItemData.quality(rng)
+		high += ItemData.quality(rng, 2)
+	check(high / 300.0 > low / 300.0 + 15.0, "luck throws again and keeps the best (%.0f against %.0f)" % [high / 300.0, low / 300.0])
 	pl.queue_free()
 
 func _saves() -> void:
@@ -172,11 +195,13 @@ func _saves() -> void:
 	f.close()
 	var a := SaveService.load_data()
 	check(a.shards == 26 + 40 + 64 + 50 + 120, "shards spent on the old skills come back (%d)" % a.shards)
-	check(a.items == {"g_cyber_ring": 0, "w_sword_gram": 0} and a.worn == {"sword": {"weapon": "w_sword_gram"}}, "old relics become owned items, the shrined one is worn")
+	check((a.items as Dictionary).keys() == ["g_cyber_ring", "w_sword_gram"] and (a.items.w_sword_gram.lines as Array).size() == 2 and a.worn == {"sword": {"weapon": "w_sword_gram"}}, "old relics become owned items, the shrined one is worn")
 	var b := SaveService.load_data()
-	check(b.shards == a.shards and b.worn == a.worn and int(JSON.parse_string(FileAccess.get_file_as_string(SaveService.path)).version) == 2, "the conversion happens once")
+	check(b.shards == a.shards and b.worn == a.worn and int(JSON.parse_string(FileAccess.get_file_as_string(SaveService.path)).version) == 3 and b.items == a.items, "the conversion happens once")
 	var c := SaveService.validate({"version": 2, "rift_best": 999, "keystones": -4, "items": {"r_tyr": 900, "nope": 1}, "worn": {"sword": {"ring_1": "r_tyr", "ring_2": "r_tyr", "head": "r_tyr", "amulet": "a_horus"}}})
-	check(c.rift_best == 150 and c.keystones == 0 and c.items == {"r_tyr": 150} and c.worn == {"sword": {"ring_1": "r_tyr"}}, "a broken save is cleaned")
+	check(c.rift_best == 150 and c.keystones == 0 and c.items.keys() == ["r_tyr"] and c.items.r_tyr.level == 150 and c.worn == {"sword": {"ring_1": "r_tyr"}}, "a broken save is cleaned")
+	var d := SaveService.validate({"version": 3, "items": {"r_tyr": {"level": 7.0, "lines": [["damage", 500.0, 0.0], ["bogus", 5, 0], ["crit", 40.0, 1.0], ["echo", 1, 0]], "sealed": true}}})
+	check(d.items.r_tyr == {"level": 7, "lines": [["damage", 100, 0], ["crit", 40, 1]], "sealed": true}, "a copy survives the save; false lines do not")
 	var g := Game.new()
 	root.add_child(g)
 	g.save = SaveService.defaults()

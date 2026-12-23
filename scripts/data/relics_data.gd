@@ -23,7 +23,7 @@ const EFFECT_STATS: Array[String] = ["thunder", "echo", "nova", "ghost", "burn",
 	# set-equipment stats (SetEffects, Player, WeaponController and Ally read them)
 	"dmg_full", "dmg_marked", "dash_dist", "heal_recv", "dmg_burning", "dmg_poisoned", "status_dmg", "status_dur", "minion_dmg",
 	"summon_dur", "minion_hp", "summon_cdr", "minion_as", "minion_ms", "rage_gain", "parry_win", "dash_charges", "shock_dmg",
-	"meter_gain", "katana_slash", "wave_dmg", "area_dmg", "special_dmg", "proj_speed", "range"]
+	"meter_gain", "katana_slash", "wave_dmg", "area_dmg", "special_dmg", "proj_speed", "range", "skill_dmg", "power_gain"]
 ## Each weapon's own three powers (its two epics and one legendary), set and pair powers; read by RelicEffects.
 const SPECIAL_TEXT: Dictionary = {
 	"sp_windcut": "combo finishers loose a wind blade that cuts through foes for %d%% damage",

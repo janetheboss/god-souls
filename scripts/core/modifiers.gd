@@ -9,6 +9,7 @@ const CAPS: Dictionary = {
 	"dash_dist": 0.8, "dash_charges": 2.0, "heal_recv": 0.5, "parry_win": 1.0, "special_dmg": 2.0, "proj_speed": 1.0, "area_dmg": 1.0,
 	"minion_dmg": 2.0, "minion_hp": 1.5, "minion_as": 1.0, "minion_ms": 0.6, "summon_dur": 1.0, "summon_cdr": 0.5,
 	"dmg_full": 1.0, "dmg_marked": 1.0, "dmg_burning": 1.0, "dmg_poisoned": 1.0, "status_dmg": 1.0, "status_dur": 1.0,
+	"skill_dmg": 3.0, "power_gain": 1.5,
 	"rage_gain": 1.0, "meter_gain": 1.0, "shock_dmg": 2.0, "wave_dmg": 3.0,
 }
 

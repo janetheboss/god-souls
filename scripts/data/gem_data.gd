@@ -8,8 +8,9 @@ extends RefCounted
 const STAT_TEXT: Dictionary = {"damage": "%s%% damage", "range": "%s%% reach", "crit": "%s%% crit chance", "attack_speed": "%s%% attack speed",
 	"special_cd": "special cooldown -%s%%", "lifesteal": "heal %s%% of damage dealt", "max_health": "%s%% max health", "move_speed": "%s%% move speed",
 	"dash_cd": "dash cooldown -%s%%", "burn": "%s burn damage/s", "pierce": "pierce +%s", "proj_count": "+%s projectile", "armor": "-%s%% damage taken",
-	"special_dmg": "%s%% special damage", "dash_dist": "%s%% dash distance", "heal_recv": "%s%% healing received", "proj_speed": "%s%% projectile speed"}
-const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed"]
+	"special_dmg": "%s%% special damage", "dash_dist": "%s%% dash distance", "heal_recv": "%s%% healing received", "proj_speed": "%s%% projectile speed",
+	"skill_dmg": "%s%% skill damage", "power_gain": "%s%% Power gained"}
+const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed", "skill_dmg", "power_gain"]
 const COUNTS: Array[String] = ["burn", "pierce", "proj_count"]
 
 ## stat -> the gem that carries it, its colour, and what one rank of a small gem gives
@@ -20,7 +21,8 @@ const GEMS: Dictionary = {
 	"lifesteal": ["Bloodstone", Color(0.75, 0.1, 0.15), 0.0015], "move_speed": ["Aquamarine", Color(0.4, 0.9, 0.95), 0.008],
 	"dash_cd": ["Moonstone", Color(0.82, 0.86, 1.0), 0.012], "special_cd": ["Sapphire", Color(0.25, 0.45, 1.0), 0.012],
 	"special_dmg": ["Amethyst", Color(0.68, 0.35, 1.0), 0.03], "burn": ["Fire Opal", Color(1.0, 0.5, 0.15), 0.6],
-	"heal_recv": ["Rose Quartz", Color(1.0, 0.6, 0.72), 0.015], "proj_speed": ["Zircon", Color(0.6, 0.85, 1.0), 0.02],
+	"heal_recv": ["Rose Quartz", Color(1.0, 0.6, 0.72), 0.015], "proj_speed": ["Zircon", Color(0.6, 0.85, 1.0), 0.02], "skill_dmg": ["Tanzanite", Color(0.45, 0.4, 1.0), 0.025],
+	"power_gain": ["Peridot", Color(0.65, 0.95, 0.35), 0.03],
 }
 
 ## weapon -> six arms: [great gem's name, its power, value per rank, stat of the arm, second stat, notable gem's name]
@@ -49,7 +51,7 @@ const ARMS: Dictionary = {
 }
 const MAX_RANK := 5
 const COST: Dictionary = {"heart": 20, "small": 25, "notable": 70, "great": 200}   ## first rank; each later one costs more
-const RING_STATS: Array[String] = ["max_health", "damage", "armor", "crit", "attack_speed", "special_dmg"]
+const RING_STATS: Array[String] = ["max_health", "skill_dmg", "armor", "crit", "power_gain", "damage"]
 
 static var _webs: Dictionary = {}
 

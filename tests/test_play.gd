@@ -65,6 +65,10 @@ func _init() -> void:
 		rm.kill_all()
 		rm._strike_t = 99999.0
 		await frames(2)
+		for l in _loot(rm):   # what the foes at the entrance left
+			l.queue_free()
+		rm.things = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
+		await frames(1)
 		if f == 0:   # everything loot can do
 			run._drop(p.global_position + Vector2(40, 0), "rare")
 			var l: Loot = _loot(rm)[0]
@@ -83,7 +87,22 @@ func _init() -> void:
 			await frames(3)
 			await press_e()
 			check(await click("Break it down") and run.rs.shards > s0 and _loot(rm).is_empty(), "broken down for shards")
-			for sl in ["ring_1", "ring_2"]: run.rs.relics.erase(sl)
+			# the same item again: both copies side by side; keep the new one, then wear his own
+			var twin := {"level": 0, "lines": [["damage", 90, 0]], "sealed": false}
+			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)
+			g.save.items["l_perseus"] = {"level": 0, "lines": [["max_health", 10, 0], ["dash_cd", 5, 0]], "sealed": false}
+			run._lay(Loot.drop(rm, "l_perseus", twin, p.global_position, p.global_position))
+			await frames(3)
+			await press_e()
+			var takes := buttons().filter(func(b): return (b.text as String) in ["Take", "Wear yours"])
+			check(takes.size() == 2, "a second copy is shown beside his own")
+			check(await click("Take") and g.save.items.l_perseus == twin and run.rs.items.l_perseus == twin, "the new copy replaces his")
+			run._lay(Loot.drop(rm, "l_perseus", {"level": 0, "lines": [["damage", 1, 0]], "sealed": false}, p.global_position, p.global_position))
+			run.rs.take_off("legs", p)
+			await frames(3)
+			await press_e()
+			s0 = run.rs.shards
+			check(await click("Wear yours") and run.rs.items.l_perseus == twin and g.save.items.l_perseus == twin and run.rs.shards > s0, "or he wears his own and breaks the other")
 			run.rs.equip("r_tyr", p)
 			run.rs.equip("r_freyja", p)
 			var l2 := Loot.drop(rm, "r_draupnir", 0, p.global_position, p.global_position)
@@ -141,7 +160,7 @@ func _init() -> void:
 	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == 1 and g.save.keystones == 0, "the keystone opens level 1")
 	check(g.run.rs.relics.size() == 1, "he carries the relic he chose")
 	var disk := SaveService.load_data()
-	check(disk.keystones == 0 and disk.items == g.save.items and (disk.gems as Dictionary) == (g.save.gems as Dictionary), "all of it is on disk")
+	check(disk.keystones == 0 and JSON.stringify(disk.items) == JSON.stringify(g.save.items) and (disk.gems as Dictionary) == (g.save.gems as Dictionary), "all of it is on disk")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

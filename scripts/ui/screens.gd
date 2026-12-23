@@ -230,10 +230,15 @@ func _armor(save: Dictionary, again: Callable) -> void:
 const STAT_BLUE := Color(0.5, 0.62, 1.0)
 const MUTED := Color(0.62, 0.58, 0.52)
 
-## An item found on the ground: wear it, break it for shards, or leave it lying.
-func loot(id: String, lvl: int, rs: RunState, on_take: Callable, on_salvage: Callable, on_leave: Callable) -> void:
-	_panel("", 420.0)
-	_box.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: on_take.call(slot), lvl))
+## An item found on the ground: wear it, break it for shards, or leave it lying. own: the copy he owns already (null = none).
+func loot(id: String, item: Dictionary, rs: RunState, own: Variant, on_take: Callable, on_salvage: Callable, on_leave: Callable) -> void:
+	_panel("", 420.0 if own == null else 790.0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_box.add_child(row)
+	row.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: on_take.call(slot, false), item))
+	if own != null:
+		row.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: on_take.call(slot, true), own, "Your copy"))
 	var worth: int = roundi((RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int) * RiftData.shard_mult(rs.level))
 	_button("Break it down (+%d shards)" % worth, func() -> void:
 		close()
@@ -245,9 +250,18 @@ func loot(id: String, lvl: int, rs: RunState, on_take: Callable, on_salvage: Cal
 		(b as Button).grab_focus.call_deferred()
 		break
 
+## The colour of a roll: poor grey, fair white, good blue, great gold; a demonic line burns red.
+static func roll_color(q: int, demon: bool) -> Color:
+	if demon:
+		return Color(1.0, 0.32, 0.22)
+	return Color(0.62, 0.62, 0.66) if q < 35 else (Color(0.86, 0.86, 0.92) if q < 65 else (Color(0.5, 0.72, 1.0) if q < 90 else Color(1.0, 0.8, 0.3)))
+
 ## An item card: icon, name in its rarity colour, type, stats, set progress, myth, what it replaces, and take buttons.
-func relic_card(id: String, rs: RunState, on_pick: Callable, lvl: int = 0) -> Control:
+## mine: "" for a find, else the heading of the copy he owns (its button wears that one and breaks the find down).
+func relic_card(id: String, rs: RunState, on_pick: Callable, copy: Variant = 0, mine: String = "") -> Control:
 	var d := RelicsData.get_def(id)
+	var item := ItemData.of(copy)
+	var lvl := int(item.level)
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(330, 0)
@@ -275,8 +289,14 @@ func relic_card(id: String, rs: RunState, on_pick: Callable, lvl: int = 0) -> Co
 	if d.kind == "weapon":
 		kind = (WeaponsData.get_def(d.weapon as String).family as String)
 	names.add_child(_line("%s %s%s" % [("Set" if d.rarity == "set" else (d.rarity as String).capitalize()), kind, "  -  level %d" % lvl if lvl > 0 else ""], MUTED, 15))
+	if mine != "":
+		v.add_child(_line(mine, UiTheme.GOLD, 16))
 	for part in RelicsData.describe(RiftData.item_mods(id, lvl)).split(", "):
 		v.add_child(_line(part.left(1).to_upper() + part.substr(1), STAT_BLUE, 16))
+	for ln in ItemData.describe(item):
+		v.add_child(_line(("Demonic: " if ln[2] else "") + (ln[0] as String), roll_color(ln[1] as int, ln[2] as bool), 15))
+	if not (item.lines as Array).is_empty():
+		v.add_child(_line("Luck %d%%%s" % [ItemData.luck_of(item), "   Sealed" if item.sealed else ""], MUTED, 13))
 	if d.set != "":
 		var st: Dictionary = RelicsData.SETS[d.set]
 		var have := RelicsData.set_count(rs.relics, d.set as String) + 1
@@ -285,20 +305,23 @@ func relic_card(id: String, rs: RunState, on_pick: Callable, lvl: int = 0) -> Co
 		for ln in _set_lines(d.set as String, have):
 			v.add_child(_line(ln[0], RelicsData.RARITY_COLOR.set if ln[1] else MUTED, 14))
 	v.add_child(_line(d.myth as String, Color(0.78, 0.6, 0.36), 14))
-	if rs.improves(id, lvl):
-		v.add_child(_line("You wear this at level %d" % int(rs.levels.get(id, 0)), Color(0.6, 0.85, 0.6), 14))
-		_take(v, "Raise it to level %d" % lvl, func() -> void: on_pick.call(id, ""))
+	if rs.relics.values().has(id):   # worn now: this copy would take its place
+		if mine == "":
+			_take(v, "Take this one instead", func() -> void: on_pick.call(id, ""))
+		else:
+			v.add_child(_line("You are wearing it.", Color(0.6, 0.85, 0.6), 14))
 		return pc
+	var verb := "Take" if mine == "" else "Wear yours"
 	var slots := rs.slots_for(id)
 	var full := slots.all(func(sl: String) -> bool: return rs.relics.has(sl))
 	if not full:
 		v.add_child(_line("Fills an empty %s slot" % (RelicsData.SLOT_NAME[slots[0]] as String).to_lower(), Color(0.6, 0.85, 0.6), 14))
-		_take(v, "Take", func() -> void: on_pick.call(id, rs.auto_slot(id)))
+		_take(v, verb, func() -> void: on_pick.call(id, rs.auto_slot(id)))
 	else:
 		for sl in slots:   # two rings or two arms: the player picks which one goes
 			var old := RelicsData.get_def(rs.relics[sl] as String)
-			v.add_child(_line("Replaces %s (%s)" % [old.name, RelicsData.describe(RiftData.item_mods(old.id as String, int(rs.levels.get(old.id, 0))))], Color(0.95, 0.45, 0.4), 14))
-			_take(v, "Take" if slots.size() == 1 else "Replace %s" % old.name, func() -> void: on_pick.call(id, sl))
+			v.add_child(_line("Replaces %s (%s)" % [old.name, RelicsData.describe(ItemData.total(old.id as String, rs.items.get(old.id, 0)))], Color(0.95, 0.45, 0.4), 14))
+			_take(v, verb if slots.size() == 1 else "Replace %s" % old.name, func() -> void: on_pick.call(id, sl))
 	return pc
 
 func _take(v: VBoxContainer, text: String, cb: Callable) -> void:
@@ -348,7 +371,7 @@ func relic_doll(rs: RunState, side_w: float = 450.0) -> Control:
 				side.add_child(_line("Missing: " + ", ".join(missing), Color(0.75, 0.68, 0.55), 13))
 	var tot := {}
 	for sl in rs.relics:
-		var m := RiftData.item_mods(rs.relics[sl] as String, int(rs.levels.get(rs.relics[sl], 0)))
+		var m := ItemData.total(rs.relics[sl] as String, rs.items.get(rs.relics[sl], 0))
 		for k in m: tot[k] = (tot.get(k, 0.0) as float) + (m[k] as float)
 	var sm := RelicsData.set_mods(rs.relics)
 	for k in sm: tot[k] = (tot.get(k, 0.0) as float) + (sm[k] as float)
@@ -380,10 +403,18 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	ic.texture = WeaponArt.relic_icon(id)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var lvl := int(rs.levels.get(id, 0))
-	ic.tooltip_text = "%s%s\n%s %s\n%s\n%s" % [d.name, "  (level %d)" % lvl if lvl > 0 else "", (d.rarity as String).capitalize(), RelicsData.SLOT_NAME[sl], RelicsData.describe(RiftData.item_mods(id, lvl)), d.myth]
+	ic.tooltip_text = tip(id, rs.items.get(id, 0))
 	pc.add_child(ic)
 	return pc
+
+## An item in a tooltip.
+static func tip(id: String, copy: Variant) -> String:
+	var d := RelicsData.get_def(id)
+	var item := ItemData.of(copy)
+	var out := "%s%s\n%s %s\n%s" % [d.name, "  (level %d)" % int(item.level) if int(item.level) > 0 else "", (d.rarity as String).capitalize(), RelicsData.KIND_NAME[d.kind], RelicsData.describe(RiftData.item_mods(id, int(item.level)))]
+	for ln in ItemData.describe(item):
+		out += "\n  %s%s   luck %d%%" % ["Demonic: " if ln[2] else "", ln[0], ln[1]]
+	return out + "\n" + (d.myth as String)
 
 func event(options: Array, on_pick: Callable) -> void:
 	_panel("A Quiet Shrine")
@@ -454,7 +485,7 @@ func reliquary(save: Dictionary, on_done: Callable) -> void:
 	var rs := RunState.new()
 	rs.weapon_id = w
 	rs.relics = ((save.worn as Dictionary).get(w, {}) as Dictionary).duplicate()
-	rs.levels = save.items
+	rs.items = save.items
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_box.add_child(row)
@@ -485,20 +516,20 @@ func reliquary(save: Dictionary, on_done: Callable) -> void:
 		grid.add_child(_line("Nothing yet. What you find in the rifts is yours to keep, and lies here.", MUTED, 16))
 	for id in mine:
 		var d: Dictionary = RelicsData.get_def(id)
-		var lvl := int(save.items[id])
+		var lvl := ItemData.level(save.items[id])
 		var on: bool = rs.relics.values().has(id)
 		var cell := VBoxContainer.new()
 		var b := Button.new()
 		b.icon = WeaponArt.relic_icon(id)
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(68, 68)
-		b.tooltip_text = "%s (%s)\n%s" % [d.name, d.rarity, RelicsData.describe(RiftData.item_mods(id, lvl))]
+		b.tooltip_text = tip(id, save.items[id])
 		b.disabled = full and not on
 		b.pressed.connect(func() -> void:
 			wear(save, id)
 			reliquary(save, on_done))
 		cell.add_child(b)
-		cell.add_child(_line("Chosen" if on else ("Level %d" % lvl if lvl > 0 else " "), RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 13))
+		cell.add_child(_line("Chosen" if on else ("%s%d%%" % ["Lv %d  " % lvl if lvl > 0 else "", ItemData.luck_of(save.items[id])]), RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 13))
 		grid.add_child(cell)
 	_button("Back", on_done)
 
