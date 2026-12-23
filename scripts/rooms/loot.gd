@@ -24,7 +24,6 @@ static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Ve
 		Sfx.play("drop_great")
 		Fx.ring(room, to, 260.0, c, 0.8)
 		Fx.burst(room, to, c, 18, 120.0)
-		Fx.hitstop(room, 0.12)
 	else:
 		Sfx.play("drop_epic" if rar == "set" else "drop")
 		Fx.ring(room, to, 70.0, c, 0.4)

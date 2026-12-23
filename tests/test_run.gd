@@ -27,15 +27,12 @@ func _init() -> void:
 	game.go_hub()
 	await frames(3)
 	check(game.hub != null and game.hub.player != null, "hub loads with player")
-	var key := InputEventKey.new()   # practice at the dummy: Tab goes on to the hammer, T slows time, leaving the hub restores it
+	var key := InputEventKey.new()   # practice at the dummy: Tab goes on to the hammer
 	key.pressed = true
 	key.physical_keycode = KEY_TAB
 	game.hub._unhandled_input(key)
 	game.hub._unhandled_input(key)
 	check(game.hub.player.weapons.weapon_id == "hammer" and game.save.selected_weapon == "hammer", "hub practice: Tab swaps the weapon")
-	key.physical_keycode = KEY_T
-	game.hub._unhandled_input(key)
-	check(is_equal_approx(Engine.time_scale, Hub.SLOW), "hub practice: T turns on slow motion")
 	game.hub.dummy.take_hit(12.0, Vector2.ZERO)
 	game.hub._process(0.016)
 	check(game.hub._readout.text.contains("last 12"), "hub practice: the readout shows the last hit")
@@ -45,7 +42,6 @@ func _init() -> void:
 	game.start_run()
 	await frames(2)
 	var run := game.run
-	check(Engine.time_scale == 1.0, "slow motion ends when leaving the hub")
 	run.auto_pick = true
 	check(run.player.health.max_health > 100.0, "set gems apply to the run (heart of the web)")
 	check(run.player.weapons.weapon_id == "spear", "selected weapon equipped")
@@ -200,7 +196,7 @@ func _init() -> void:
 	game.screens.gem_web(game.save, game.screens.close, "armor")
 	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), null, func(_s, _o): pass, func(): pass, func(): pass)
 	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), ItemData.of(3), func(_s, _o): pass, func(): pass, func(): pass)
-	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass)
+	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass, func(): pass)
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": ["r_tyr"]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
 	var rsd := RunState.new()
@@ -210,10 +206,21 @@ func _init() -> void:
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
 	var picked := []
 	game.screens.loot("r_draupnir", ItemData.of(0), rsd, null, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
-	var btns := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Replace"))
-	check(btns.size() == 2, "a ring with both ring slots full asks which ring to replace")
-	btns[1].pressed.emit()
-	check(picked == ["ring_2"], "choosing the second ring replaces the second ring")
+	var press := func(txt: String) -> void:
+		for b in game.screens.find_children("*", "Button", true, false):
+			if b.text.begins_with(txt) and not b.is_queued_for_deletion():
+				b.pressed.emit()
+				return
+		check(false, "there is a button \"%s\"" % txt)
+	press.call("Wear this instead")
+	var asks := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("slot") and not b.is_queued_for_deletion())
+	var shown: Array = game.screens.find_children("*", "TextureRect", true, false).filter(func(t): return t.has_meta("icon") and not t.is_queued_for_deletion()).map(func(t): return t.get_meta("icon"))
+	check(asks.size() == 2 and shown == [rsd.relics.ring_1, rsd.relics.ring_2, "r_draupnir"] and picked.is_empty(), "both ring fingers full: it asks which to take off, with their pictures and the new one's %s" % [shown])
+	press.call("Keep what I am wearing")
+	check(picked.is_empty() and game.screens.open, "keeping them goes back to the find")
+	press.call("Wear this instead")
+	game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("slot") and not b.is_queued_for_deletion())[1].pressed.emit()
+	check(picked == ["ring_2"], "taking off the second ring puts the new one there")
 	game.screens.close()
 	var spare := Player.new()
 	root.add_child(spare)

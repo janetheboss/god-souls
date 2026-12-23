@@ -269,7 +269,7 @@ func _wagers() -> void:
 	for rc in [made[0], made[2]]:
 		var e: Enemy = rc.room.add_enemy("cursed_sentinel", rc.room.entry, "leader")
 		rc._on_enemy_died(e)
-	check(orbs.call(made[0]) == 2 and orbs.call(made[2]) == 0, "Dry Altars: no healing orbs")
+	check(orbs.call(made[0]) == 1 and orbs.call(made[2]) == 0, "Dry Altars: no healing orbs")
 	check(WagerData.clean(["dry", "dry", "nope", "glass", "court", "hollow"]) == ["dry", "glass", "court"], "three known terms at most")
 	var rc0 := made[0]
 	rc0.streak = 0

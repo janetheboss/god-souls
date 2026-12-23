@@ -6,6 +6,7 @@ extends CanvasLayer
 var open: bool = false
 var is_sheet: bool = false   ## the open screen is the character sheet (I closes it again)
 var _sheet_done: Callable
+var _back: Callable          ## what Esc does here: the same as this screen's own way out ("" = nowhere to go)
 var _box: VBoxContainer
 
 func _ready() -> void:
@@ -16,19 +17,24 @@ func _unhandled_input(e: InputEvent) -> void:
 	if is_sheet and e.is_action_pressed("inventory"):
 		get_viewport().set_input_as_handled()   # or Game would open it again at once
 		_sheet_done.call()
+	elif open and e.is_action_pressed("pause") and _back.is_valid():
+		get_viewport().set_input_as_handled()
+		_back.call()
 
 func close() -> void:
 	for c in get_children():
 		c.queue_free()
 	open = false
 	is_sheet = false
+	_back = Callable()
 	get_tree().paused = false
 
-func _panel(title: String, width: float = 560.0) -> VBoxContainer:
+func _panel(title: String, width: float = 560.0, back: Callable = Callable()) -> VBoxContainer:
 	for c in get_children():
 		c.queue_free()
 	open = true
 	is_sheet = false
+	_back = back
 	get_tree().paused = true
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.7)
@@ -72,6 +78,7 @@ func main_menu(has_save: bool, on_continue: Callable, on_new: Callable, on_setti
 	for c in get_children():
 		c.queue_free()
 	open = true
+	_back = Callable()
 	get_tree().paused = true
 	var ts := TitleScreen.new()
 	add_child(ts)
@@ -97,7 +104,7 @@ func _slider(save: Dictionary, title: String, key: String) -> void:
 	_box.add_child(s)
 
 func settings(save: Dictionary, on_back: Callable) -> void:
-	_panel("Settings")
+	_panel("Settings", 560.0, on_back)
 	_label("Master volume")
 	var sl := HSlider.new()
 	sl.min_value = 0.0
@@ -125,7 +132,7 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 	_button("Back", on_back)
 
 func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: RunState = null) -> void:
-	_panel("Paused", 900.0 if rs != null else 560.0)
+	_panel("Paused", 900.0 if rs != null else 560.0, on_resume)
 	if rs != null:
 		_box.add_child(relic_doll(rs))
 	_button("Resume", on_resume)
@@ -133,14 +140,14 @@ func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: Run
 	_button("Abandon run / Return to hub", on_hub)
 
 func weapon_select(save: Dictionary, on_done: Callable) -> void:
-	_panel("Weapon Altar", 860.0)
+	_panel("Weapon Altar", 860.0, on_done)
 	var ws := WeaponSelect.new()
 	_box.add_child(ws)
 	ws.setup(save, on_done)
 
 ## The lobby's gate: the normal dungeon, or an enhanced rift at a chosen level for one keystone.
 func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1, terms: Array = []) -> void:
-	_panel("The Rift Gate", 860.0)
+	_panel("The Rift Gate", 860.0, on_back)
 	_button("Enter the dungeon", func() -> void: on_enter.call(0))
 	_label("%d floors, each somewhere else and guarded by someone else. Closing it earns a keystone." % RiftData.FLOORS, 15)
 	var keys: int = save.keystones
@@ -193,7 +200,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 
 ## The Wager Table: an item from everything he owns, one of its lines, and shards. Whatever the throw gives is saved at once.
 func wager_table(save: Dictionary, on_done: Callable, id: String = "", said: String = "") -> void:
-	_panel("The Wager Table", 1100.0)
+	_panel("The Wager Table", 1100.0, on_done)
 	var items: Dictionary = save.items
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -306,7 +313,7 @@ func _small(text: String, on: bool, cb: Callable) -> Button:
 func gem_web(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	if tab == "":
 		tab = save.get("selected_weapon", "sword") as String
-	_panel("", 990.0)
+	_panel("", 990.0, on_done)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 4)
 	_box.add_child(top)
@@ -367,23 +374,93 @@ const MUTED := Color(0.62, 0.58, 0.52)
 
 ## An item found on the ground: wear it, break it for shards, or leave it lying. own: the copy he owns already (null = none).
 func loot(id: String, item: Dictionary, rs: RunState, own: Variant, on_take: Callable, on_salvage: Callable, on_leave: Callable) -> void:
-	_panel("", 420.0 if own == null else 790.0)
+	var leave := func() -> void:
+		close()
+		on_leave.call()
+	_panel("", 420.0 if own == null else 790.0, leave)
+	var again := func() -> void: loot(id, item, rs, own, on_take, on_salvage, on_leave)
+	var pick := func(copy: Variant, slot: String, mine: bool) -> void:
+		if slot != "" and rs.relics.has(slot) and rs.relics[slot] != id:
+			swap(id, copy, rs, func(sl: String) -> void:
+				close()
+				on_take.call(sl, mine), again)
+		else:
+			close()
+			on_take.call(slot, mine)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	_box.add_child(row)
-	row.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: on_take.call(slot, false), item))
+	row.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: pick.call(item, slot, false), item))
 	if own != null:
-		row.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: on_take.call(slot, true), own, "Your copy"))
+		row.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: pick.call(own, slot, true), own, "Your copy"))
 	var worth: int = roundi((RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int) * RiftData.shard_mult(rs.level))
 	_button("Break it down (+%d shards)" % worth, func() -> void:
 		close()
 		on_salvage.call())
-	_button("Leave it", func() -> void:
-		close()
-		on_leave.call())
+	_button("Leave it", leave)
 	for b in _box.find_children("*", "Button", true, false):
 		(b as Button).grab_focus.call_deferred()
 		break
+
+## The slot is taken: what he wears there, picture and all, beside what would take its place. on_yes(slot); keeping it goes back.
+func swap(id: String, copy: Variant, rs: RunState, on_yes: Callable, on_no: Callable) -> void:
+	var slots := rs.slots_for(id)
+	_panel("Take off what you are wearing?", 380.0 * (slots.size() + 1) + 60.0, on_no)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	_box.add_child(row)
+	for sl in slots:
+		var old: String = rs.relics[sl]
+		var card := _brief(old, rs.items.get(old, 0), "You are wearing", Color(1.0, 0.62, 0.5))
+		row.add_child(card)
+		var b := Button.new()
+		b.set_meta("slot", sl)
+		b.text = "Take it off, wear the new one"
+		b.pressed.connect(func() -> void: on_yes.call(sl))
+		card.get_child(0).add_child(b)
+	row.add_child(_brief(id, copy, "Would take its place", Color(0.6, 0.9, 0.6)))
+	var keep := _button("Keep what I am wearing", on_no)
+	keep.grab_focus.call_deferred()
+
+## An item in short: a heading, its picture, name, stats and powers.
+func _brief(id: String, copy: Variant, head: String, hue: Color) -> PanelContainer:
+	var d := RelicsData.get_def(id)
+	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(350, 0)
+	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var sb := UiTheme.panel_box(26.0)
+	if sb is StyleBoxTexture:
+		(sb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.55)
+	pc.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	pc.add_child(v)
+	v.add_child(_line(head, hue, 17))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 10)
+	v.add_child(hb)
+	var ic := TextureRect.new()
+	ic.texture = WeaponArt.relic_icon(id)
+	ic.set_meta("icon", id)
+	ic.custom_minimum_size = Vector2(96, 96)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hb.add_child(ic)
+	var names := VBoxContainer.new()
+	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hb.add_child(names)
+	names.add_child(_line(d.name as String, col, 20))
+	names.add_child(_line("%s %s, level %d" % ["Set" if d.set != "" else "Legendary", RelicsData.KIND_NAME[d.kind], ItemData.level(copy)], MUTED, 14))
+	if d.set != "":
+		names.add_child(_line(RelicsData.SETS[d.set].name as String, col, 14))
+	v.add_child(_line(RelicsData.describe(ItemData.total(id, copy)), STAT_BLUE, 15))
+	for txt in LegendData.item_text(id):
+		v.add_child(_line(txt as String, RelicsData.RARITY_COLOR.legendary, 15))
+	var gap := Control.new()   # the buttons line up at the foot
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	v.add_child(gap)
+	return pc
 
 ## The colour of a roll: poor grey, fair white, good blue, great gold; a demonic line burns red.
 static func roll_color(q: int, demon: bool) -> Color:
@@ -457,18 +534,25 @@ func relic_card(id: String, rs: RunState, on_pick: Callable, copy: Variant = 0, 
 		v.add_child(_line("Fills an empty %s slot" % (RelicsData.SLOT_NAME[slots[0]] as String).to_lower(), Color(0.6, 0.85, 0.6), 14))
 		_take(v, verb, func() -> void: on_pick.call(id, rs.auto_slot(id)))
 	else:
-		for sl in slots:   # two rings or two arms: the player picks which one goes
+		for sl in slots:
 			var old := RelicsData.get_def(rs.relics[sl] as String)
-			v.add_child(_line("Replaces %s (%s)" % [old.name, RelicsData.describe(ItemData.total(old.id as String, rs.items.get(old.id, 0)))], Color(0.95, 0.45, 0.4), 14))
-			_take(v, verb if slots.size() == 1 else "Replace %s" % old.name, func() -> void: on_pick.call(id, sl))
+			var wr := HBoxContainer.new()
+			var oi := TextureRect.new()
+			oi.texture = WeaponArt.relic_icon(old.id as String)
+			oi.custom_minimum_size = Vector2(34, 34)
+			oi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			wr.add_child(oi)
+			var ol := _line("You are wearing %s" % old.name, Color(1.0, 0.62, 0.5), 14)
+			ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			wr.add_child(ol)
+			v.add_child(wr)
+		_take(v, "Wear this instead..." if mine == "" else "Wear yours instead...", func() -> void: on_pick.call(id, slots[0]))
 	return pc
 
 func _take(v: VBoxContainer, text: String, cb: Callable) -> void:
 	var b := Button.new()
 	b.text = text
-	b.pressed.connect(func() -> void:
-		close()
-		cb.call())
+	b.pressed.connect(cb)
 	v.add_child(b)
 
 func _line(text: String, col: Color, size: int) -> Label:
@@ -557,16 +641,20 @@ static func tip(id: String, copy: Variant) -> String:
 		out += "\n  %s%s   luck %d%%" % ["Demonic: " if ln[2] else "", ln[0], ln[1]]
 	return out + "\n" + (d.myth as String)
 
-func event(options: Array, on_pick: Callable) -> void:
-	_panel("A Quiet Shrine")
+func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
+	var leave := func() -> void:
+		close()
+		on_leave.call()
+	_panel("A Quiet Shrine", 560.0, leave)
 	for o in options:
 		var oid: String = (o as Dictionary).id
 		_button((o as Dictionary).label as String, func() -> void:
 			close()
 			on_pick.call(oid))
+	_button("Leave it for now", leave)
 
 func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
-	_panel(who)
+	_panel(who, 560.0, on_done)
 	_label(lines[i] as String, 18)
 	var last := i >= lines.size() - 1
 	_button("Close" if last else "Next", func() -> void:
@@ -576,7 +664,7 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
 			dialogue(who, lines, on_done, i + 1))
 
 func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable) -> void:
-	_panel("VICTORY" if victory else "DEFEATED")
+	_panel("VICTORY" if victory else "DEFEATED", 560.0, on_done)
 	var lv: int = summary.level
 	_label(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + ("closed" if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), 20)
 	if victory:
@@ -626,7 +714,7 @@ static func missing_pieces(rs: RunState, sid: String) -> Array[String]:
 ## he owns, and three may be chosen; in a rift they are those three and what he found there.
 func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = null) -> void:
 	var w: String = p.weapons.weapon_id
-	_panel("", 1220.0)
+	_panel("", 1220.0, on_done)
 	is_sheet = true
 	_sheet_done = on_done
 	var rs: RunState
@@ -692,16 +780,24 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(66, 66)
 		b.tooltip_text = tip(id, copy)
-		b.disabled = full and not on
+		b.disabled = full and not on and not rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl))
 		b.pressed.connect(func() -> void:
+			var taken := not on and rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl))
+			if taken:   # something is there: ask, showing both
+				swap(id, copy, rs, func(sl: String) -> void:
+					if run != null:
+						rs.equip(id, p, sl, copy)
+					else:
+						wear(save, id, sl)
+						_redress(save, p, w)
+					again.call(), again)
+				return
 			if run != null:
 				if on: rs.take_off(rs.relics.find_key(id) as String, p)
 				else: rs.equip(id, p, "", copy)
 			else:
 				wear(save, id)
-				var fresh := RunState.new()   # so his numbers show it at once
-				fresh.weapon_id = w
-				RunController.dress(p, save, fresh)
+				_redress(save, p, w)
 			again.call())
 		cell.add_child(b)
 		cell.add_child(_line(("Worn" if run != null else "Chosen") if on else "%s%d%%" % ["L%d " % lvl if lvl > 0 else "", ItemData.luck_of(copy)], RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 12))
@@ -751,13 +847,20 @@ func _numbers(p: Player) -> Control:
 		g.add_child(b)
 	return g
 
-static func wear(save: Dictionary, id: String) -> void:
+## The lobby's hero in what is now chosen, so his numbers show it at once.
+func _redress(save: Dictionary, p: Player, w: String) -> void:
+	var fresh := RunState.new()
+	fresh.weapon_id = w
+	RunController.dress(p, save, fresh)
+
+## Chooses an item for the next run, or puts it back. slot: where, when that place is taken ("" = a free one).
+static func wear(save: Dictionary, id: String, slot: String = "") -> void:
 	var rs := RunState.new()
 	rs.weapon_id = save.selected_weapon
 	rs.relics = ((save.worn as Dictionary).get(rs.weapon_id, {}) as Dictionary).duplicate()
 	if rs.relics.values().has(id):
 		rs.relics.erase(rs.relics.find_key(id))
-	elif rs.relics.size() < RiftData.START_RELICS and (save.items as Dictionary).has(id) and RelicsData.get_def(id).set == "" and rs.can_take(id):
-		rs.relics[rs.auto_slot(id)] = id
+	elif (rs.relics.size() < RiftData.START_RELICS or rs.relics.has(slot)) and (save.items as Dictionary).has(id) and RelicsData.get_def(id).set == "" and rs.can_take(id):
+		rs.relics[slot if slot != "" else rs.auto_slot(id)] = id
 	(save.worn as Dictionary)[rs.weapon_id] = rs.relics
 	SaveService.save_data(save)

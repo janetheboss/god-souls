@@ -244,7 +244,6 @@ func _refuse_death() -> bool:
 			player.health.grace(2.0)
 			_cast("fire", 4.0, player.global_position, Vector2.RIGHT)
 			Fx.popup(player.get_parent(), player.global_position + Vector2(-50, -100), "NOT YET", Color(1.0, 0.7, 0.3), true)
-			Fx.hitstop(player, 0.15)
 			return true
 	return false
 

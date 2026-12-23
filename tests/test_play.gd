@@ -28,9 +28,12 @@ func buttons() -> Array:
 	return g.screens.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion() and b.is_visible_in_tree())
 
 ## Presses the button whose text begins so. False when there is none, or it cannot be pressed.
-func click(starts: String) -> bool:
+func click(starts: String, skip: int = 0) -> bool:
 	for b in buttons():
 		if (b.text as String).begins_with(starts):
+			skip -= 1
+			if skip >= 0:
+				continue
 			if b.disabled:
 				return false
 			b.pressed.emit()
@@ -109,7 +112,7 @@ func _init() -> void:
 			run._lay(l2)
 			await frames(3)
 			await press_e()
-			check(await click("Replace Ring of Freyja") and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
+			check(await click("Wear this instead...") and await click("Take it off, wear the new one", 1) and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
 			var shrine: Array = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
 			check(shrine.size() == 1, "there is a shrine")
 			p.global_position = shrine[0].pos

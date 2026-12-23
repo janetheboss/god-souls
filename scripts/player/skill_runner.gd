@@ -272,8 +272,7 @@ func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		hop = 0.0
 		_boom(at, s.r as float, s.col as Color)
 		player.health.heal(player.health.max_health * (s.get("heal", 0.0) as float))
-		if area(at, s.r as float, s, 160.0) > 0:
-			Fx.hitstop(player, 0.07))
+		area(at, s.r as float, s, 160.0))
 
 func _rush(s: Dictionary, d: Vector2) -> void:
 	var from := player.global_position
@@ -316,8 +315,7 @@ func _blink(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 func _nova(s: Dictionary) -> void:
 	var at := _from(s)
 	_boom(at, s.r as float, s.col as Color, s.has("proc"))
-	if area(at, s.r as float, s, s.get("kb", 0.0) as float) > 0 and not s.has("proc"):
-		Fx.hitstop(player, 0.06)
+	area(at, s.r as float, s, s.get("kb", 0.0) as float)
 
 func _cone(s: Dictionary, d: Vector2) -> void:
 	var o := player.global_position

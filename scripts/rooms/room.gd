@@ -250,10 +250,14 @@ func _build_shrine() -> void:
 	n.position = p
 	add_child(n)
 	var light := TexLayer.light(self, p, 230.0, fd.accent as Color, 0.55)
-	things.append({"pos": p, "label": "Pray at the quiet shrine", "act": func() -> void:
+	var shrine := {"pos": p, "label": "Pray at the quiet shrine"}
+	shrine["act"] = func() -> void:   # answered it goes dark; left alone it waits
 		light.base_alpha = 0.12
 		if shrine_used.is_valid():
-			shrine_used.call()})
+			shrine_used.call(func() -> void:
+				light.base_alpha = 0.55
+				things.append(shrine))
+	things.append(shrine)
 
 # --- packs ---------------------------------------------------------------------------------------------------------
 func _plan_packs() -> void:

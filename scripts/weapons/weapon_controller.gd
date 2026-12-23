@@ -252,11 +252,8 @@ func _impact(center: Vector2, radius: float, hits: int, big: bool) -> void:
 	Fx.ring(fx, center, radius * 0.55, Color(1.0, 0.85, 0.5), 0.22)
 	Fx.burst(fx, center, Color(0.55, 0.45, 0.35), 16 if big else 11, radius * 0.6)
 	Fx.burst(fx, center, Color(1.0, 0.7, 0.3), 8, radius * 0.35)
-	player.queue_redraw()   # physics barely ticks during the hit-stop: draw the impact frame now so the freeze holds it
-	if hits > 0 and (big or is_heavy()):   # a freeze on every basic slam stutters a held chain: finishers and specials only
-		Fx.hitstop(player, 0.11 if big else 0.075)
 
-## Sword/bow weight (def.feel): a connecting hit freezes, shakes, flashes and shoves the target; harder hits push all of it further.
+## Sword/bow weight (def.feel): a connecting hit shakes, flashes and shoves the target; harder hits push all of it further.
 func _feel(t: Node2D, amount: float, from: Vector2) -> void:
 	var f: Dictionary = def.get("feel", {})
 	if f.is_empty():
@@ -268,9 +265,6 @@ func _feel(t: Node2D, amount: float, from: Vector2) -> void:
 	Fx.shake(player, (f.shake as float) * s, 0.14 + 0.05 * s)
 	if t.has_method("knockback"):
 		t.knockback((t.global_position - from).normalized() * (f.kb as float) * s)
-	player.queue_redraw()   # physics barely ticks during the hit-stop: draw the contact frame now
-	if is_heavy() or s > 1.5:   # finishers, specials and big crits freeze; basic hits flow (a held chain would stutter)
-		Fx.hitstop(player, (f.stop as float) * s)
 
 ## 1 for a plain hit; finishers, crits, dash hits and charged shots go up to 2.5.
 static func feel_scale(amount: float, base: float) -> float:

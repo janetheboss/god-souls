@@ -1,0 +1,90 @@
+extends SceneTree
+## Esc leaves every menu, the way its own button would, and nothing is lost by it. Time never runs slow.
+## Run: godot --headless --path . --script res://tests/test_menus.gd
+
+var fails := 0
+var g: Game
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok: fails += 1
+
+func frames(n: int) -> void:
+	for i in n: await process_frame
+
+func esc() -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_ESCAPE
+		ev.physical_keycode = KEY_ESCAPE
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await frames(2)
+
+func _init() -> void:
+	SaveService.path = "user://test_menus_save.json"
+	SaveService.reset()
+	await process_frame
+	g = Game.new()
+	root.add_child(g)
+	await frames(2)
+	await esc()
+	check(g.screens.open, "the title has nowhere to go back to")
+	g._settings_from_menu()
+	await esc()
+	check(g.screens.open and g.screens.find_children("*", "TitleScreen", true, false).any(func(t): return not t.is_queued_for_deletion()), "settings from the title: back to the title")
+	g.go_hub()
+	await frames(2)
+	for id in RelicsData.all(): g.save.items[id] = 3
+	for id in ["gate", "weapons", "tree", "table", "reliquary", "ferryman", "keeper"]:
+		g._on_interact(id)
+		await frames(1)
+		var was := g.screens.open
+		await esc()
+		check(was and not g.screens.open and not paused and g.hub != null, "Esc closes: %s (%s %s %s %s)" % [id, was, g.screens.open, paused, g.screens._back.is_valid()])
+	await esc()
+	check(g.screens.open, "with nothing open it opens the pause menu")
+	await esc()
+	check(not g.screens.open and not paused, "and closes it")
+	# what lies on the ground stays there
+	g.start_run()
+	await frames(3)
+	var rm := g.run.room
+	rm.packs.clear()
+	g.run.player.health.god = true
+	g.run._lay(Loot.drop(rm, "r_tyr", ItemData.of(5), rm.entry, rm.entry))
+	var n := rm.things.size()
+	rm.use(rm.things[-1])
+	await frames(1)
+	check(g.screens.open and rm.things.size() == n - 1, "a find opens")
+	await esc()
+	check(not g.screens.open and rm.things.size() == n and rm.things[-1].label.begins_with("Band of Tyr"), "Esc leaves it lying there")
+	g.run.rs.equip("r_draupnir", g.run.player)
+	g.run.rs.equip("r_solomon", g.run.player)
+	rm.use(rm.things[-1])
+	await frames(1)
+	for b in g.screens.find_children("*", "Button", true, false):
+		if b.text.begins_with("Wear this instead"): b.pressed.emit()
+	await esc()
+	check(g.screens.open, "Esc in the swap question goes back to the find")
+	await esc()
+	check(not g.screens.open and rm.things.size() == n and not g.run.rs.relics.values().has("r_tyr"), "and Esc again leaves everything as it was")
+	var shrine: Array = rm.things.filter(func(t): return t.label.contains("shrine"))
+	if shrine.is_empty(): check(false, "a shrine on this floor")
+	else:
+		rm.use(shrine[0])
+		await frames(1)
+		await esc()
+		check(not g.screens.open and rm.things.has(shrine[0]), "the shrine waits")
+	g.run.finish(false)
+	await frames(2)
+	await esc()
+	check(g.hub != null and not g.screens.open, "Esc on the end screen returns to the lobby")
+	# orbs are rare
+	var many := 0
+	for i in 1000: many += int(g.run == null and randf() < RiftData.ORB_CHANCE)
+	check(many < 60, "a healing orb from about one common foe in thirty (%d in 1000)" % many)
+	check(Engine.time_scale == 1.0, "time runs at its own pace")
+	SaveService.reset()
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)

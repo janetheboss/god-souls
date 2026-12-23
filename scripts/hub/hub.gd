@@ -20,9 +20,7 @@ var spots: Array = [
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
-## Practice at the dummy: Tab swaps weapon, T toggles slow motion (to watch the attack frames); a readout shows the combo hit and its damage.
-const SLOW := 0.25
-var slow := false
+## Practice at the dummy: Tab swaps weapon; a readout shows the combo hit and its damage.
 var dummy: TrainingDummy
 var _readout: Label
 var _dmg_seen := 0.0
@@ -82,18 +80,11 @@ func thing_at(at: Vector2) -> Dictionary:
 			best = s
 	return best
 
-func _exit_tree() -> void:
-	Engine.time_scale = 1.0
-
 func _unhandled_input(ev: InputEvent) -> void:
 	if not player.controls_enabled:
 		return
 	if ev.is_action_pressed("next_weapon"):
 		set_weapon(WeaponsData.ORDER[(WeaponsData.ORDER.find(player.weapons.weapon_id) + 1) % WeaponsData.ORDER.size()])
-	var k := ev as InputEventKey
-	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_T:
-		slow = not slow
-		Engine.time_scale = SLOW if slow else 1.0
 
 ## The hero with everything he owns for this weapon on, so practice at the dummy shows the real thing.
 func refresh_hero() -> void:
@@ -109,22 +100,20 @@ func set_weapon(id: String) -> void:
 	_streak = 0.0
 
 func _process(delta: float) -> void:
-	if slow and Engine.time_scale == 1.0:   # hit-stop resets the clock to 1: keep slow motion on
-		Engine.time_scale = SLOW
 	var got := dummy.total_damage - _dmg_seen
 	_dmg_seen = dummy.total_damage
 	if got > 0.0:
 		_last_hit = got
 		_streak += got
 		_streak_t = 1.5
-	_streak_t = maxf(_streak_t - delta / maxf(Engine.time_scale, 0.01), 0.0)
+	_streak_t = maxf(_streak_t - delta, 0.0)
 	if _streak_t <= 0.0:
 		_streak = 0.0
 	var w := player.weapons
 	var n := (w.def.get("combo", [1.0]) as Array).size()
 	var move := "ability" if w.anim_move != "" else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
-	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   Q W E R abilities   T slow motion%s" % [
-		w.def.get("name", ""), move, _last_hit, _streak, " (ON)" if slow else ""]
+	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   Q W E R abilities" % [
+		w.def.get("name", ""), move, _last_hit, _streak]
 
 func _physics_process(_d: float) -> void:
 	near = {}

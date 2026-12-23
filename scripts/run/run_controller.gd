@@ -153,7 +153,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
 	_pay(ProgressionData.ELITE_SHARDS if e.kind != "" else ProgressionData.SHARDS_PER_KILL + rs.floor_i)
-	for i in 0 if rs.terms.has("dry") else 2 if e.kind == "leader" else (1 if e.kind != "" or rng.randf() < RiftData.ORB_CHANCE else 0):
+	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.kind != "" else RiftData.ORB_CHANCE) else 0:
 		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
 	var chance := 0.9 if e.kind == "leader" else (0.3 if e.kind == "champion" else 0.012)
 	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < chance:
@@ -213,13 +213,13 @@ func take_item(id: String, copy: Variant, slot: String = "", chosen: bool = fals
 	(save_ref.items as Dictionary)[id] = item
 	SaveService.save_data(save_ref)
 
-func _event() -> void:
+func _event(leave: Callable = Callable()) -> void:
 	if screens == null or auto_pick:
 		event_choice("heal")
 		return
 	screens.event([{"id": "heal", "label": "Drink from the shrine: heal 40%"},
 		{"id": "wager", "label": "Wager: lose 20% health, a piece of a set falls"},
-		{"id": "shards", "label": "Take the offering: +25 shards"}], event_choice)
+		{"id": "shards", "label": "Take the offering: +25 shards"}], event_choice, leave)
 
 func event_choice(id: String) -> void:
 	match id:

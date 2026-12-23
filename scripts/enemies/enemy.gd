@@ -173,11 +173,9 @@ func _on_died() -> void:
 	Fx.ghost(get_parent(), global_position, _sprite_info, 0.9 if self is Boss else 0.45)
 	if self is Boss:
 		Fx.shake(self, 14.0, 0.5)
-		Fx.hitstop(self, 0.12)
 	elif elite:
 		Fx.ring(get_parent(), global_position, hit_radius * 6.0, Color(1.0, 0.85, 0.5), 0.5)
 		Fx.shake(self, 9.0, 0.35)
-		Fx.hitstop(self, 0.1)
 	else:
 		Fx.shake(self, 1.8, 0.1)
 	var hero := player_ref()

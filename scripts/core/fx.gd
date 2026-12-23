@@ -76,13 +76,6 @@ static func shake(node: Node, amt: float, dur: float = 0.22) -> void:
 		tw.tween_property(cam, "offset", Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * amt * (1.0 - float(i) / steps), 0.03)
 	tw.tween_property(cam, "offset", Vector2.ZERO, 0.03)
 
-## Brief freeze-frame for heavy hits (real-time timer, so it always restores).
-static func hitstop(node: Node, dur: float = 0.06) -> void:
-	if node == null or not is_instance_valid(node) or not node.is_inside_tree() or Engine.time_scale < 1.0:
-		return
-	Engine.time_scale = 0.08
-	node.get_tree().create_timer(dur, true, false, true).timeout.connect(func() -> void: Engine.time_scale = 1.0)
-
 ## Dying sprite: white flash, then it crumples toward its feet and fades while rising.
 static func ghost(parent: Node, pos: Vector2, info: Dictionary, d: float = 0.45) -> void:
 	if info.is_empty():

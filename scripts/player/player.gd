@@ -726,7 +726,7 @@ func _draw_sheet_attack(id: String, mod: Color) -> bool:
 	var stretch := Vector2.ONE
 	if id == "hammer" and not weapons.anim_special:
 		# heavy timing: the swing frames fill the wind-up and the impact frame lands exactly when the damage does, then squash on contact
-		var hit := clampf(float(weapons.def.windup) / maxf(weapons.anim_dur, 0.01), 0.2, 0.9) * 0.9   # a hair early, so the hit-stop freezes on the impact frame
+		var hit := clampf(float(weapons.def.windup) / maxf(weapons.anim_dur, 0.01), 0.2, 0.9) * 0.9   # a hair early: the blow should land on the impact frame, not after it
 		fi = heavy_frame(pp, hit, frames.size())
 		var k := 1.0 - clampf((pp - hit) / 0.3, 0.0, 1.0) if pp >= hit else 0.0
 		stretch = Vector2(1.0 + 0.14 * k, 1.0 - 0.12 * k) if pp >= hit else Vector2(1.0 - 0.03 * pp / hit, 1.0 + 0.06 * pp / hit)
