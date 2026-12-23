@@ -309,11 +309,11 @@ func _small(text: String, on: bool, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	return b
 
-## The web of gems, one per weapon, with the armour smith behind the last tab.
-func gem_web(save: Dictionary, on_done: Callable, tab: String = "") -> void:
+## The skill trees, one per weapon, with the armour smith behind the last tab.
+func skill_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	if tab == "":
 		tab = save.get("selected_weapon", "sword") as String
-	_panel("", 990.0, on_done)
+	_panel("", 1140.0, on_done)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 4)
 	_box.add_child(top)
@@ -321,7 +321,7 @@ func gem_web(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 		var tb := Button.new()
 		tb.text = "Armour" if id == "armor" else (WeaponsData.get_def(id).family as String).trim_prefix("Elemental ")
 		tb.disabled = id == tab
-		tb.pressed.connect(func() -> void: gem_web(save, on_done, id))
+		tb.pressed.connect(func() -> void: skill_tree(save, on_done, id))
 		top.add_child(tb)
 	var sh := _line("", UiTheme.GOLD, 19)
 	sh.autowrap_mode = TextServer.AUTOWRAP_OFF
@@ -331,9 +331,9 @@ func gem_web(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	var count := func() -> void: sh.text = "Shards: %d" % save.shards
 	count.call()
 	if tab == "armor":
-		_armor(save, func() -> void: gem_web(save, on_done, tab))
+		_armor(save, func() -> void: skill_tree(save, on_done, tab))
 	else:
-		var gw := GemWeb.new()
+		var gw := SkillTree.new()
 		_box.add_child(gw)
 		gw.setup(save, tab, count)
 	_button("Close", on_done)
@@ -803,7 +803,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		cell.add_child(_line(("Worn" if run != null else "Chosen") if on else "%s%d%%" % ["L%d " % lvl if lvl > 0 else "", ItemData.luck_of(copy)], RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 12))
 		grid.add_child(cell)
 	# abilities
-	right.add_child(_line("Abilities. Each has a rune in the gem web.", Color(0.8, 0.76, 0.68), 15))
+	right.add_child(_line("Abilities. Choose their runes in the skill tree.", Color(0.8, 0.76, 0.68), 15))
 	var sr := HBoxContainer.new()
 	sr.add_theme_constant_override("separation", 10)
 	right.add_child(sr)
@@ -816,10 +816,12 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		ic.texture = WeaponArt.skill_icon(s.id as String)
 		ic.custom_minimum_size = Vector2(60, 60)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.tooltip_text = "%s%s\n%s\n%d Power, %.1f s cooldown\nRune: %s%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i), s.rune.say, "" if SkillsData.rune_on(i, gems) else "  (set the gem \"%s\" in the web)" % GemData.web(w)["a%d_3" % i].name]
+		var rn := SkillsData.rune_of(i, gems)
+		ic.tooltip_text = "%s%s\n%s\n%d Power, %.1f s cooldown\n%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i),
+			"Rune: %s, %s" % [s.runes[rn].name, s.runes[rn].say] if rn >= 0 else "No rune yet: learn one in the skill tree"]
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		cell.add_child(ic)
-		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if SkillsData.rune_on(i, gems) else ""], UiTheme.GOLD, 15)
+		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if rn >= 0 else ""], UiTheme.GOLD, 15)
 		tl.custom_minimum_size = Vector2(44, 0)
 		cell.add_child(tl)
 		sr.add_child(cell)

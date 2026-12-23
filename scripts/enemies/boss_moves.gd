@@ -138,14 +138,14 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 				put.call(Vector2(a.position.x if side2 > 0.0 else a.end.x, mid.y), "wall", {"skin": "thorn", "warn": 0.9 + 1.15 * i, "dur": a.size.x / 250.0, "v": Vector2(250.0 * side2, 0), "len": a.size.y, "thick": 34.0, "gaps": [[g1 * side2, 78.0]], "dmg": 17.0, "col": Color(0.55, 0.95, 0.3)})
 		"heartbeat":
 			for i in 7 if amp else 5:
-				put.call(me, "ring", {"warn": 0.4 + (0.55 if i % 2 == 1 else 0.85) * 0.5 + 0.62 * i, "dur": 3.4, "v": 215.0, "r0": 50.0, "thick": 20.0, "gaps": [[ang + sin(i * 1.7) * 0.9, 0.34]], "dmg": 14.0, "col": Color(1.0, 0.2, 0.25)})
+				put.call(me, "ring", {"warn": 0.4 + (0.55 if i % 2 == 1 else 0.85) * 0.5 + 0.62 * i, "dur": 3.4, "v": 215.0, "r0": 50.0, "thick": 20.0, "gaps": [[ang + sin(i * 1.7) * 0.9, 0.34]], "dmg": 11.0, "col": Color(1.0, 0.2, 0.25)})
 		"stranglehold":
 			put.call(him, "circle", {"skin": "thorn", "mark": true, "warn": 1.2, "lock": 0.45, "dur": 0.4, "r": 66.0, "dmg": 8.0, "effect": "root", "col": Color(0.55, 0.95, 0.3)})
 			b.last_mark = him
 			b.later(1.25, func() -> void:
 				for i in 8:
 					put.call(b.last_mark + Vector2.from_angle(TAU * i / 8.0) * 120.0, "circle", {"skin": "thorn", "warn": 0.35 + 0.05 * i, "dur": 0.45, "r": 50.0, "dmg": 13.0, "col": Color(0.55, 0.95, 0.3)})
-				put.call(b.last_mark, "circle", {"skin": "thorn", "warn": 1.45, "dur": 0.45, "r": 86.0, "dmg": 24.0, "col": Color(0.55, 0.95, 0.3)}))
+				put.call(b.last_mark, "circle", {"skin": "thorn", "warn": 1.45, "dur": 0.45, "r": 86.0, "dmg": 18.0, "col": Color(0.55, 0.95, 0.3)}))
 		# --- the Antlered Hunger: the hunt
 		"ricochet":
 			b.bounce(to, 760.0 if amp else 660.0, 5 if amp else 3, 22.0)
@@ -237,15 +237,15 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 				var free2 := randi() % 5
 				for i in 5:
 					if i == free2: continue
-					if turn == 0: put.call(Vector2(a.position.x + a.size.x * (i + 0.5) / 5.0, a.position.y), "beam", {"warn": 1.15, "dur": 0.35, "a0": PI * 0.5, "len": a.size.y, "w": a.size.x / 5.0 - 14.0, "dmg": 22.0})
-					else: put.call(Vector2(a.position.x, a.position.y + a.size.y * (i + 0.5) / 5.0), "beam", {"warn": 2.35 if not amp else 1.95, "dur": 0.35, "a0": 0.0, "len": a.size.x, "w": a.size.y / 5.0 - 14.0, "dmg": 22.0})
+					if turn == 0: put.call(Vector2(a.position.x + a.size.x * (i + 0.5) / 5.0, a.position.y), "beam", {"warn": 1.15, "dur": 0.35, "a0": PI * 0.5, "len": a.size.y, "w": a.size.x / 5.0 - 14.0, "dmg": 18.0})
+					else: put.call(Vector2(a.position.x, a.position.y + a.size.y * (i + 0.5) / 5.0), "beam", {"warn": 2.35 if not amp else 1.95, "dur": 0.35, "a0": 0.0, "len": a.size.x, "w": a.size.y / 5.0 - 14.0, "dmg": 18.0})
 		"crown_of_thorns":
 			var n2 := 12 if amp else 8
 			for i in n2:
 				b.later(0.14 * i, func() -> void: put.call(b.global_position + Vector2.from_angle(TAU * i / n2) * 95.0, "ball", {"warn": 1.5, "dur": 2.2, "v": (p.global_position - (b.global_position + Vector2.from_angle(TAU * i / n2) * 95.0)).normalized() * 520.0, "r": 15.0, "dmg": 14.0, "col": Color(1.0, 0.75, 0.3)}))
 		"kneel":
-			put.call(mid, "still", {"warn": 1.0, "dur": 1.3, "dmg": 26.0, "tick": 0.8})
-			if amp: put.call(mid, "still", {"warn": 3.0, "dur": 1.0, "dmg": 26.0, "tick": 0.8})
+			put.call(mid, "still", {"warn": 1.0, "dur": 1.3, "dmg": 20.0, "tick": 0.8})
+			if amp: put.call(mid, "still", {"warn": 3.0, "dur": 1.0, "dmg": 20.0, "tick": 0.8})
 		# --- the Mirror Queen: more of everything
 		"reflections":
 			for i in 5 if amp else 3:
@@ -294,7 +294,7 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 			put.call(mid, "well", {"warn": 0.8, "dur": 5.0, "pull": 120.0 if not amp else 150.0, "reach": 900.0, "r": 58.0, "dmg": 20.0, "tick": 0.6, "col": Color(0.2, 0.65, 0.75)})
 			put.call(mid, "orbit", {"warn": 0.9, "dur": 5.0, "n": 3 if not amp else 4, "rr": 22.0, "r0": 420.0, "r1": 90.0, "spin": 1.5, "dmg": 14.0, "col": Color(0.4, 0.9, 0.9)})
 		"follow_light":
-			put.call(him, "light", {"warn": 1.3, "dur": 5.0, "r": 150.0 if not amp else 125.0, "v": Vector2.from_angle(rnd.call()) * 120.0, "box": a, "dmg": 9.0, "tick": 0.5, "col": Color(0.5, 1.0, 0.85)})
+			put.call(him, "light", {"warn": 1.3, "dur": 5.0, "r": 150.0 if not amp else 125.0, "v": Vector2.from_angle(rnd.call()) * 120.0, "box": a, "dmg": 7.0, "tick": 0.5, "col": Color(0.5, 1.0, 0.85)})
 		# --- the Tidebound Hydra: three heads
 		"three_breaths":
 			for i in 3:
@@ -362,13 +362,13 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 			for i in 6 if amp else 4:
 				var o3: Vector2 = corners[i % 4]
 				var g4 := (mid - o3).angle()
-				put.call(o3, "ring", {"skin": "ice", "warn": 0.7 + 0.8 * i, "dur": 5.0, "v": 265.0, "r0": 20.0, "thick": 22.0, "gaps": [[g4 + randf_range(-0.42, 0.42), 0.15]], "dmg": 15.0})
+				put.call(o3, "ring", {"skin": "ice", "warn": 0.7 + 0.8 * i, "dur": 5.0, "v": 265.0, "r0": 20.0, "thick": 22.0, "gaps": [[g4 + randf_range(-0.42, 0.42), 0.2]], "dmg": 12.0})
 		"dissonance":
 			for i in 8 if amp else 5:
 				put.call(me + Vector2.from_angle(TAU * i / 6.0) * 60.0, "ball", {"warn": 0.5 + 0.25 * i, "dur": 4.6, "v": Vector2.from_angle(TAU * i / 6.0) * 205.0, "home": 1.7, "r": 15.0, "dmg": 13.0})
 		"silence":
 			for i in 5 if amp else 3:
-				put.call(me, "beam", {"from": b, "warn": 0.9 + 0.85 * i, "dur": 0.45, "n": 8, "a0": ang + (0.0 if i % 2 == 0 else TAU / 16.0), "len": 820.0, "w": 52.0, "skip": 40.0, "dmg": 18.0})
+				put.call(me, "beam", {"from": b, "warn": 0.9 + 0.85 * i, "dur": 0.45, "n": 8, "a0": ang + (0.0 if i % 2 == 0 else TAU / 16.0), "len": 820.0, "w": 52.0, "skip": 40.0, "dmg": 15.0})
 
 ## Where a ray from p along d leaves the box.
 static func _edge(a: Rect2, p: Vector2, d: Vector2) -> Vector2:

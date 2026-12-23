@@ -152,10 +152,10 @@ def main(only):
         if os.path.exists(os.path.join(d, "meta.json")):
             continue
         img, meta = start(f, m)
-        size, frames = 704, 33 if f in BOSS else 29 if f in BOSS2 else 25   # smaller sizes tear blades and armour apart
+        size, frames = 704, 33 if f in BOSS else (17 if m == "idle" else 25)   # smaller sizes tear blades and armour apart
         desc = {**ENEMY, **BOSS, **BOSS2}[f].split(",")[0].strip("(").split(":")[0]   # short: a long description drowns the action out
         walk = m == "walk"
-        if walk:
+        if walk and f not in BOSS2:
             frames = 33   # it starts from standing: the cycle needs room after the first steps
         n = clip(img, d, f"{desc} {moves(f)[m]}, {WALK_TAIL if walk else TAIL if m == 'idle' else 'fast powerful motion, the whole body moves, ' + TAIL}", zlib.crc32(f"{f}{m}".encode()) % 100000 + seed * 977, size, frames, WALK_NEG if walk else NEG)
         json.dump(meta | {"size": size}, open(os.path.join(d, "meta.json"), "w"))

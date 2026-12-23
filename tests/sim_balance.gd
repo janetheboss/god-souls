@@ -34,13 +34,13 @@ func _init() -> void:
 	await process_frame
 	SaveService.path = "user://sim_save.json"
 	SaveService.reset()
+	BossesData.everyone = true
 	await _one_run()
 	quit()
 
 func _gear(save: Dictionary) -> void:
 	var share := clampf(level / 100.0, 0.05, 1.0)
-	var web := {}
-	for id in GemData.web(weapon): web[id] = maxi(1, roundi(GemData.MAX_RANK * share))
+	var web := GemData.filled(weapon, share)
 	save.gems[weapon] = web
 	var rs := RunState.new()
 	rs.weapon_id = weapon
@@ -83,6 +83,9 @@ func _one_run() -> void:
 	run.start(save, weapon, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms)
 	run.rs.floor_i = int(OS.get_environment("DEPTH"))   # DEPTH=2: the third floor, as deep as sets are made for
 	if theme >= 0: run.jump(theme, false, boss_id)
+	if OS.get_environment("ONLYBOSS") != "":   # straight into the arena
+		run.jump(theme, true, boss_id)
+		run.player.health.reset()
 	if OS.get_environment("SET") != "":
 		for id in RewardRoller.missing(OS.get_environment("SET"), {}): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, level, 1))
 	var p: Player = run.player

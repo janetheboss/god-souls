@@ -392,7 +392,7 @@ static func _boss_rig(b: Boss) -> bool:
 	var pz := boss_pose(b, meta.frames as Dictionary)
 	var tex := WeaponArt._load(real + "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
 	if tex == null:
-		tex = WeaponArt._load(real + "%s_%d.png" % [pz[0], pz[1]])   # the later ones: one set of frames, the second phase is light
+		tex = WeaponArt._load(real + "%s_%d.webp" % [pz[0], pz[1]])   # the later ones: one set of frames, the second phase is light
 	if tex == null:
 		tex = WeaponArt._load(dir + "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
 	if tex == null:

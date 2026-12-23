@@ -155,7 +155,7 @@ func _build_hazards() -> void:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
-		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6] else Vector2.ZERO)
+		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12] else Vector2.ZERO)
 		TexLayer.light(self, r.get_center(), r.size.x * 0.75, hz.color as Color, 0.22)
 
 ## Litter all over, props along the walls, both drawn once in chunks so only what is on screen costs anything.

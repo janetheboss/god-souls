@@ -107,13 +107,15 @@ const BOSSES: Dictionary = {
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "hymn"}, {"t": "radial", "n": 18, "speed": 210.0, "dmg": 12.0}, {"t": "silence"}, {"t": "volley", "n": 7, "spread": 90.0, "speed": 320.0, "dmg": 12.0}, {"t": "dissonance"}, {"t": "zones", "count": 6, "radius": 75.0, "delay": 0.9, "dmg": 18.0, "mode": "random"}]}]},
 }
 
-## Three for each floor theme (FloorsData order).
+## Who may guard each floor theme (FloorsData order). The first seven are the home of three each; the last three borrow.
 const HOME: Array = [["gate_warden", "cinder_widow", "pyre_saint"], ["forge_titan", "bellows_drake", "brass_magistrate"], ["heart_tree", "antlered_hunger", "rot_matron"],
-	["storm_archon", "eclipse_oracle", "comet_serpent"], ["god_king", "mirror_queen", "headsman"], ["abyss_priest", "tidebound_hydra", "casket_saint"], ["rime_colossus", "pale_huntress", "frozen_choir"]]
+	["storm_archon", "eclipse_oracle", "comet_serpent"], ["god_king", "mirror_queen", "headsman"], ["abyss_priest", "tidebound_hydra", "casket_saint"], ["rime_colossus", "pale_huntress", "frozen_choir"],
+	["bellows_drake", "casket_saint", "antlered_hunger"], ["pyre_saint", "headsman", "mirror_queen"], ["rot_matron", "cinder_widow", "tidebound_hydra"]]
 
 ## Those whose paintings are in the game (all of them, unless some are still being made).
+static var everyone: bool = false   ## the test bot needs no paintings
 static func ready_ones(theme: int) -> Array:
-	return (HOME[theme] as Array).filter(func(id: String) -> bool: return FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % id))
+	return (HOME[theme] as Array).filter(func(id: String) -> bool: return everyone or FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % id))
 
 static func get_def(id: String) -> Dictionary:
 	return BOSSES.get(id, {}) as Dictionary

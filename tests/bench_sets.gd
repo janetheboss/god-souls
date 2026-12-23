@@ -32,8 +32,7 @@ func _bench(w: String, lvl: int, sid: String, worn: int, secs: float) -> void:
 	seed(7)
 	rng.seed = 7
 	var save := SaveService.defaults()
-	var web := {}
-	for id in GemData.web(w): web[id] = maxi(1, roundi(GemData.MAX_RANK * clampf(lvl / 100.0, 0.05, 1.0)))
+	var web := GemData.filled(w, clampf(lvl / 100.0, 0.05, 1.0))
 	save.gems[w] = web
 	rc = RunController.new()
 	root.add_child(rc)

@@ -12,7 +12,7 @@ var player: Player
 var spots: Array = [
 	{"id": "gate", "pos": Vector2(640, 225), "label": "The Rift Gate", "color": Color(0.9, 0.2, 0.15)},
 	{"id": "weapons", "pos": Vector2(200, 360), "label": "Weapon Altar", "color": Color(0.9, 0.8, 0.4)},
-	{"id": "tree", "pos": Vector2(1080, 360), "label": "Gem Web (upgrade your gems)", "color": Color(0.5, 0.7, 1.0)},
+	{"id": "tree", "pos": Vector2(1080, 360), "label": "Skill Tree", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
 	{"id": "table", "pos": Vector2(1075, 585), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
@@ -22,6 +22,7 @@ var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
 ## Practice at the dummy: Tab swaps weapon; a readout shows the combo hit and its damage.
 var dummy: TrainingDummy
+var stage: Stage             ## the hall itself, in 3D under it all
 var _readout: Label
 var _dmg_seen := 0.0
 var _last_hit := 0.0
@@ -39,8 +40,19 @@ func _ready() -> void:
 		b.position = (r as Rect2).get_center()
 		b.add_child(s)
 		add_child(b)
+	stage = Stage.lobby(SIZE, WALL_Y, {"tint": Color(1.0, 0.86, 0.72), "accent": FIRE, "ambient": 0.2, "sun": 0.22})
+	stage.lamp.light_energy = 1.5
+	add_child(stage)
+	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(235, 610), 60.0], [Vector2(1075, 600), 72.0]]:
+		stage.torch(q[0] as Vector2, q[1] as float, Color(1.0, 0.6, 0.3), 280.0, 1.15)
+	stage.torch(Vector2(1080, 350), 90.0, Color(1.0, 0.2, 0.12), 240.0, 1.2)
+	for q in [[Vector2(200, 400), 34.0, 130.0], [Vector2(1080, 400), 30.0, 230.0], [Vector2(400, 600), 20.0, 110.0], [Vector2(880, 600), 20.0, 110.0], [Vector2(1075, 610), 24.0, 60.0], [Vector2(235, 612), 20.0, 80.0]]:
+		stage.shade(null, q[0] as Vector2, q[1] as float, q[2] as float)
+	for y in [250.0, 415.0, 580.0]:
+		for x in [42.0, 1238.0]: stage.shade(null, Vector2(x, y), 30.0, 180.0)
 	player = Player.new()
 	player.position = Vector2(640, 520)
+	stage.shade(player, player.position, 13.0, 78.0)
 	add_child(player)
 	dummy = TrainingDummy.new()
 	dummy.position = Vector2(640, 330)
@@ -116,6 +128,8 @@ func _process(delta: float) -> void:
 		w.def.get("name", ""), move, _last_hit, _streak]
 
 func _physics_process(_d: float) -> void:
+	stage.lamp.position = Stage.at(player.global_position + Vector2(0, 10), 105.0)
+	Outline.material().set_shader_parameter("lamp", player.global_position + Vector2(0, -30))
 	near = {}
 	for s in spots:
 		if player.global_position.distance_to((s as Dictionary).pos as Vector2) < 110.0:
@@ -164,10 +178,7 @@ func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	# great hall: painted back wall and flagstones, a crimson runner to the gate, a colonnade along both walls
-	draw_texture_rect(WeaponArt.world("hub_wall"), Rect2(0, 0, SIZE.x, WALL_Y), false)
-	draw_texture_rect(WeaponArt.world("floor_5_0"), Rect2(0, WALL_Y, SIZE.x, SIZE.y - WALL_Y), false)
-	for i in 14:   # soft shadow where the back wall meets the floor
-		draw_rect(Rect2(0, WALL_Y + i * 4, SIZE.x, 4), Color(0, 0, 0, 0.5 - i * 0.035))
+	# (Stage has laid the floor and stood the wall)
 	draw_rect(Rect2(563, 240, 154, SIZE.y - 240), Color(0, 0, 0, 0.3))
 	draw_texture_rect(WeaponArt.world("runner"), Rect2(568, 240, 144, SIZE.y - 240), false, Color(0.85, 0.82, 0.8))
 	for q in [Vector2(200, 390), Vector2(1080, 398)]:   # raised daises under the stations

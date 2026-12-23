@@ -156,6 +156,29 @@ JOBS = {
 }
 
 
+# three more places: the Bone Dunes, the Crimson Cathedral, the Glimmering Deep
+for _g, _d in {
+    "floor": {"10": "pale windblown sand drifted over cracked dry earth with a few half buried bleached bone fragments, muted ochre grey, calm",
+              "11": "large polished dark crimson and black marble floor tiles of a gothic cathedral, thin tarnished gold inlay, cracks, dust, dried blood",
+              "12": "damp dark violet black cave rock ground with thin veins of faint teal glowing fungus, wet gravel, moss"},
+    "abyss": {"10": "a deep dry canyon seen from above, sandstone walls falling away into shadow, drifting sand, very dark", "11": "a deep dark cathedral crypt shaft seen from above, red candle glow far below, very dark",
+              "12": "a deep dark cave chasm seen from above, faint teal glowing mushrooms far below, mist, very dark"},
+    "wall": {"10": "(flat natural sandstone cliff texture:1.4), straight on, layered dusty ochre grey rock with fossil bones embedded, filling the whole picture", "11": "(flat stone block wall texture:1.4), straight on, rows of dark crimson brown stone blocks of a gothic cathedral, carved thin mouldings, soot, filling the whole picture",
+             "12": "(flat natural cave rock texture:1.4), straight on, wet dark violet blue rock with faint teal glowing fungus growing in the cracks, filling the whole picture"},
+    "hazard": {"10": "swirling quicksand surface, fine wet ochre sand with ripples", "11": "a pool of dark thick red blood with slow ripples and glossy highlights", "12": "bubbling glowing teal and violet slime covered with spores"},
+    "prop": {"f10_column": f"a gigantic curved bleached rib bone standing upright out of sand, {P34}", "f10_statue": f"a cracked colossal sandstone head of a forgotten king half buried in sand, {P34}", "f10_brazier": f"a brazier made of bones and horns with burning flames, {P34}",
+             "f10_rune": f"a weathered sandstone obelisk covered in worn glyphs, {P34}", "f10_pot": f"a cluster of cracked clay funeral jars half buried in sand, {P34}", "f10_tree": "one single dead bleached leafless desert tree with hanging bones, isolated cutout, front view",
+             "f11_column": f"a tall dark crimson marble gothic cathedral pillar with gold capital and carved skulls, square base, {P34}", "f11_statue": f"a dark stone statue of a praying hooded angel with broken wings, on a plinth, {P34}", "f11_candelabra": "a tall ornate gold floor candelabra with many burning red candles, dripping wax, front view",
+             "f11_banner": "a long tattered blood red cloth banner with a black thorn crown emblem on a black iron stand, front view", "f11_brazier": f"an ornate gold censer brazier with red flames and smoke, {P34}", "f11_rune": f"a broken black wooden cathedral pew with skulls and candles on it, {P34}",
+             "f12_crystal": f"a cluster of tall glowing teal crystals, {P34}", "f12_tree": "one single giant glowing violet mushroom with a tall stalk, isolated cutout, front view", "f12_column": f"a natural pillar of wet dark violet rock overgrown with glowing teal shelf fungus, {P34}",
+             "f12_pot": f"a cluster of round glowing violet puffball mushrooms, {P34}", "f12_rune": f"an ancient standing stone overgrown with glowing teal moss, faint runes, {P34}", "f12_root": f"thick twisted pale fungus roots bursting out of the ground, {P34}"},
+    "decal": {"f10_0": "scattered bleached bone fragments", "f10_1": "a horned animal skull half buried in sand", "f10_2": "scattered ochre sandstone rubble", "f10_3": "a rusty curved sword lying in sand", "f10_4": "a broken clay jar", "f10_5": "a dry tumbleweed",
+              "f11_0": "scattered broken red marble rubble", "f11_1": "a few melted red candles burned down", "f11_2": "a torn old prayer book lying open on the ground", "f11_3": "a human skull with a gold crown", "f11_4": "a broken gold chalice lying on the ground", "f11_5": "shards of broken coloured stained glass",
+              "f12_0": "a small cluster of glowing teal mushrooms", "f12_1": "scattered dark violet cave rubble stones", "f12_2": "a patch of glowing violet moss", "f12_3": "a human ribcage overgrown with fungus", "f12_4": "a few round puffball mushrooms", "f12_5": "scattered glowing teal crystal shards"},
+}.items():
+    JOBS[_g].update(_d)
+
+
 def main(only):
     takes, frm = int(os.environ.get("TAKES", "2")), int(os.environ.get("FROM", "0"))
     todo = [(g, n, p, t) for g, d in JOBS.items() for n, p in d.items() for t in range(frm, takes)

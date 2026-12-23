@@ -65,15 +65,19 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	p.skills.setup(w, (save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary)
 	p.health.reset()
 
-## Every theme once, in a random order, each guarded by one of its own three.
+## Seven different places in a random order, each guarded by one who belongs there, nobody twice.
 static func make_plan(r: RandomNumberGenerator, level: int) -> Array:
-	var themes: Array = []
+	var themes := FloorsData.ready_ones()
+	var met: Array = []
 	var out: Array = []
 	for i in RiftData.FLOORS:
-		if themes.is_empty(): themes = range(FloorsData.FLOORS.size())
 		var t: int = themes.pop_at(r.randi() % themes.size())
-		var own := BossesData.ready_ones(t)
-		out.append({"theme": t, "boss": own[r.randi() % own.size()] if not own.is_empty() else FloorsData.get_floor(t).boss, "level": level, "depth": i, "seed": r.randi()})
+		var all := BossesData.ready_ones(t)
+		var own := all.filter(func(b: String) -> bool: return not met.has(b))
+		if own.is_empty(): own = all if not all.is_empty() else ["gate_warden"]
+		var b: String = own[r.randi() % own.size()]
+		met.append(b)
+		out.append({"theme": t, "boss": b, "level": level, "depth": i, "seed": r.randi()})
 	return out
 
 ## Debug and tests: the theme with its own boss, on this floor of the run. at_boss: the bar is full and he stands in the arena.

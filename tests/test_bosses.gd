@@ -111,7 +111,7 @@ func _init() -> void:
 	if part <= 0:
 		check(ids.size() == 21, "twenty-one bosses (%d)" % ids.size())
 		var homes: Array = []
-		for h in BossesData.HOME: homes.append_array(h)
+		for h in BossesData.HOME.slice(0, 7): homes.append_array(h)
 		homes.sort()
 		var all := ids.duplicate()
 		all.sort()

@@ -1,19 +1,19 @@
 {
  "frames": {
   "walk": 12,
-  "cast_wind": 4,
-  "cast": 3,
-  "bash_wind": 3,
-  "bash": 2,
+  "cast_wind": 8,
+  "cast": 6,
+  "bash_wind": 7,
+  "bash": 4,
   "hurt": 1,
   "idle": 12
  },
  "size": [
-  580,
+  581,
   485
  ],
  "anchor": [
-  255,
+  256,
   465
  ],
  "fig_h": 380,

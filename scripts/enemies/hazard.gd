@@ -140,7 +140,7 @@ func hits(p: Vector2, s: float, m: float = 10.0) -> bool:
 
 func _ends() -> bool:
 	for e in ["a", "b"]:
-		if h[e] is Object and not is_instance_valid(h[e]):
+		if typeof(h[e]) == TYPE_OBJECT and not is_instance_valid(h[e]):
 			return false
 	return true
 
@@ -186,7 +186,7 @@ func soon(p: Vector2, ahead: float = 0.55) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
-	if _owned and (not is_instance_valid(by) or by.health.is_dead()):   # it goes with its maker
+	if _owned and (not is_instance_valid(by) or by.health.is_dead()) or kind == "line" and not _ends():   # it goes with its maker, or with what it hangs from
 		queue_free()
 		return
 	t += delta
@@ -369,6 +369,7 @@ func _draw() -> void:
 	var c := col()
 	var w := warn()
 	var k := clampf((t - maxf(w - 1.15, 0.0)) / minf(w, 1.15), 0.0, 1.0) if w > 0.01 else 1.0   # what is far off is only hinted at
+	if kind == "doom": k = clampf(t / maxf(w, 0.01), 0.0, 1.0)   # this one he must run from at once
 	var on := t >= w
 	var l := maxf(t - w, 0.0)
 	var u := clampf(l / maxf(f("dur", 0.25), 0.01), 0.0, 1.0)

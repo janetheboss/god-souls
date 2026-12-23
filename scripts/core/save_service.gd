@@ -38,7 +38,10 @@ static func validate(raw: Variant) -> Dictionary:
 	if r.get("gems") is Dictionary:
 		for w in r["gems"] as Dictionary:
 			if GemData.ARMS.has(w) and (r["gems"] as Dictionary)[w] is Dictionary:
-				(d["gems"] as Dictionary)[w] = _gems((r["gems"] as Dictionary)[w] as Dictionary, w as String)
+				if int(r.get("version", 1)) < 5:   # the web became a tree: every shard put into it comes back
+					d["shards"] = (d["shards"] as int) + GemData.old_worth((r["gems"] as Dictionary)[w] as Dictionary)
+				else:
+					(d["gems"] as Dictionary)[w] = _gems((r["gems"] as Dictionary)[w] as Dictionary, w as String)
 	if r.get("items") is Dictionary:
 		for id in r["items"] as Dictionary:
 			if not RelicsData.get_def(str(id)).is_empty():
@@ -78,7 +81,7 @@ static func validate(raw: Variant) -> Dictionary:
 				(d["gifts"] as Array).append(g)
 	return d
 
-## Only gems that hang together from the heart count.
+## Only what hangs together from the heart counts, and the runes in use.
 static func _gems(raw: Dictionary, weapon: String) -> Dictionary:
 	var out: Dictionary = {}
 	var grew := true
@@ -86,8 +89,12 @@ static func _gems(raw: Dictionary, weapon: String) -> Dictionary:
 		grew = false
 		for id in raw:
 			if not out.has(id) and int(raw[id]) > 0 and GemData.can_set(weapon, out, str(id)):
-				out[id] = clampi(int(raw[id]), 1, GemData.MAX_RANK)
+				out[id] = clampi(int(raw[id]), 1, GemData.most(weapon, str(id)))
 				grew = true
+	for i in 4:
+		var k := int(raw.get("pick%d" % i, -1))
+		if out.has("u%d_%d" % [i, k]):
+			out["pick%d" % i] = k
 	return out
 
 static func _worn(raw: Dictionary, weapon: String, items: Dictionary) -> Dictionary:

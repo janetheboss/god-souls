@@ -115,6 +115,22 @@ def rifts():
     print("ok")
 
 
+def more():
+    """The Bone Dunes (10), the Crimson Cathedral (11), the Glimmering Deep (12)."""
+    for i, luma in ((10, 78), (11, 56), (12, 58)):
+        for t in range(2):
+            im = level(src("floor", str(i), t), luma, 0.72)
+            save((denser(im) if i == 11 else im).resize((1344, 768), Image.LANCZOS), "world", f"floor_{i}_{t}.png")
+        save(src("abyss", str(i)).convert("RGB"), "world", f"abyss_{i}.png")
+        save(seamless(src("wall", str(i))), "world", f"wall_{i}.png")
+        hz = ImageEnhance.Color(ImageEnhance.Brightness(seamless(src("hazard", str(i)))).enhance(1.25)).enhance(1.4)
+        save(hz.resize((512, 512), Image.LANCZOS), "world", f"hazard_{i}.png")
+    new = lambda g: [os.path.basename(f)[:-7] for f in glob.glob(os.path.join(SRC, g, "f1[012]_*__0.png"))]
+    props(new("prop"))
+    decals(new("decal"))
+    print("ok")
+
+
 def main():
     for i in range(5):
         for t in range(2):
@@ -145,4 +161,4 @@ def main():
 
 
 if __name__ == "__main__":
-    rifts() if sys.argv[1:] == ["rifts"] else main()
+    {"rifts": rifts, "more": more}.get("".join(sys.argv[1:]), main)()

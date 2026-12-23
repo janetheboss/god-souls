@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 from scipy import ndimage as ndi
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "comfy"))
-from gen_foes import ENEMY, ALLY, BOSS
+from gen_foes import ENEMY, ALLY, BOSS, BOSS2
 from paint_fx_real import noise
 from lift import gamma_of, lift
 
@@ -48,17 +48,17 @@ SEQ = {
     "spawnling": {"attack": ["attack__s0:3-9*4", "attack__s0:12-21*4"], "hit": 4},
     "infernal_slime": {"attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
     "soul_leaper": {"walk": ["walk__s1:2-28*4", "walk__s1:28-2*4"], "attack": ["pattack__s0:2-17*4", "pattack__s0:21-30*4"], "hit": 4},
-    "gate_warden": {"cast_wind": ["cast__s1:6-14*4"], "cast": ["cast__s1:15-20*3"],
-                    "slam_wind": ["cast__s0:14-28*4"], "slam_hit": ["hurt__s0:24-31*3"],   # his mightiest chop is in the clip meant for "hurt"
-                    "bash_wind": ["slam__s1:17-30*3"], "bash": ["bash__s1:18-26*2"], "hurt": ["hurt__s0:22-22*1"]},
-    "forge_titan": {"walk": ["walk__s1:1-27*8"], "cast_wind": ["pattack__s1:3-17*4"], "cast": ["pattack__s1:20-26*3"],   # raised, then the same way down
-                    "bash_wind": ["hurt__s0:14-21*3"], "bash": ["hurt__s0:24-27*2"], "hurt": ["cast__s0:20-20*1"]},
-    "heart_tree": {"walk": ["walk__s1:0-4*4", "walk__s1:4-0*4"], "cast_wind": ["cast__s0:6-24*4"], "cast": ["cast__s0:27-18*3"],
-                   "bash_wind": ["hurt__s0:8-14*3"], "bash": ["bash__s0:15-15*1", "bash__s0:18-18*1"], "hurt": ["hurt__s0:12-12*1"]},
-    "storm_archon": {"walk": ["walk__s1:2-14*4", "walk__s1:14-2*4"], "cast_wind": ["pattack__s1:3-17*4"], "cast": ["pattack__s1:20-27*3"],   # he hovers
-                     "bash_wind": ["pattack__s1:6-16*3"], "bash": ["pattack__s1:21-24*2"], "hurt": ["walk__s1:20-20*1"]},   # bash smears his sword
-    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["pattack__s1:3-17*4"], "cast": ["pattack__s1:20-27*3"],   # later his tabard turns white
-                 "bash_wind": ["pattack__s1:6-16*3"], "bash": ["pattack__s1:21-24*2"], "hurt": ["hurt__s0:19-19*1"]},
+    "gate_warden": {"cast_wind": ["cast__s1:6-14*8"], "cast": ["cast__s1:15-20*6"],
+                    "slam_wind": ["cast__s0:14-28*8"], "slam_hit": ["hurt__s0:24-31*6"],   # his mightiest chop is in the clip meant for "hurt"
+                    "bash_wind": ["slam__s1:17-30*7"], "bash": ["bash__s1:18-26*5"], "hurt": ["hurt__s0:22-22*1"]},
+    "forge_titan": {"walk": ["walk__s1:1-27*8"], "cast_wind": ["pattack__s1:3-17*8"], "cast": ["pattack__s1:20-26*6"],   # raised, then the same way down
+                    "bash_wind": ["hurt__s0:14-21*7"], "bash": ["hurt__s0:24-27*4"], "hurt": ["cast__s0:20-20*1"]},
+    "heart_tree": {"walk": ["walk__s1:0-4*4", "walk__s1:4-0*4"], "cast_wind": ["cast__s0:6-24*8"], "cast": ["cast__s0:27-18*6"],
+                   "bash_wind": ["hurt__s0:8-14*7"], "bash": ["bash__s0:15-15*1", "bash__s0:18-18*1"], "hurt": ["hurt__s0:12-12*1"]},
+    "storm_archon": {"walk": ["walk__s1:2-14*4", "walk__s1:14-2*4"], "cast_wind": ["pattack__s1:3-17*8"], "cast": ["pattack__s1:20-27*6"],   # he hovers
+                     "bash_wind": ["pattack__s1:6-16*7"], "bash": ["pattack__s1:21-24*4"], "hurt": ["walk__s1:20-20*1"]},   # bash smears his sword
+    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["pattack__s1:3-17*8"], "cast": ["pattack__s1:20-27*6"],   # later his tabard turns white
+                 "bash_wind": ["pattack__s1:6-16*7"], "bash": ["pattack__s1:21-24*4"], "hurt": ["hurt__s0:19-19*1"]},
 }
 # Walks led by a drawn skeleton (tools/comfy/gen_foe_pose.py): one exact cycle of 24 frames, so every other one loops cleanly
 POSED = ("ash_thrall", "cinder_archer", "chain_warden", "cursed_sentinel", "soul_leaper", "voidbeast", "forge_cultist", "ash_archer", "forge_sentinel", "soulforge_mage", "spore_shaman",
@@ -197,6 +197,22 @@ def bent(im, how, ph, meta):
         out = np.clip((np.abs(side) - 0.24) / 0.76, 0, 1) * np.clip((up - 0.42) / 0.16, 0, 1)
         sy = yy - h * (0.20 * s * out ** 1.25 + 0.02 * np.cos(2 * np.pi * ph))
         sx = xx + np.sign(side) * w * 0.05 * (1 - np.cos(2 * np.pi * ph)) * out - w * 0.02 * np.sin(2 * np.pi * (ph + up)) * np.clip(0.45 - up, 0, 1)
+    elif how == "breathe":                                     # the chest fills, the weight shifts, the head follows late
+        chest = np.exp(-((up - 0.62) / 0.24) ** 2)
+        sx = cx + (xx - cx) / (1 + 0.032 * s * chest) - w * 0.012 * np.sin(2 * np.pi * (ph - 0.15)) * up ** 1.5
+        sy = foot - (foot - yy) / (1 + 0.016 * s * np.clip(up * 1.6, 0, 1))
+    elif how == "robe":                                        # drift, stronger at the hem and with a slow sway above
+        low = np.clip(1 - up * 0.95, 0, 1) ** 1.2
+        sx = xx - w * (0.075 * np.sin(2 * np.pi * (ph + up * 1.2)) * low + 0.014 * np.sin(2 * np.pi * ph) * up)
+        sy = yy - h * (0.012 * np.sin(2 * np.pi * (ph + 0.2)) + 0.012 * np.sin(2 * np.pi * (ph + (xx - cx) / w * 1.5)) * low)
+    elif how == "coil":                                        # a long body: a wave runs along it
+        sy = yy - h * 0.035 * np.sin(2 * np.pi * (ph - (xx - cx) / w * 0.9)) * np.clip(0.3 + up, 0, 1)
+        sx = xx - w * 0.022 * np.sin(2 * np.pi * (ph + up * 0.8)) * up
+    elif how == "crawl":                                       # many legs: each lifts in its turn, the body rides above them
+        legs = np.clip((0.62 - up) / 0.5, 0, 1)
+        lift_ = np.clip(np.sin(2 * np.pi * (ph + (xx - cx) / w * 1.9)), 0, 1)
+        sy = yy + h * (0.06 * lift_ * legs + 0.014 * np.sin(4 * np.pi * ph) * (1 - legs))
+        sx = xx - w * 0.022 * np.sin(2 * np.pi * (ph + (xx - cx) / w * 1.9) + 1.2) * legs
     out4 = np.dstack([ndi.map_coordinates(a[..., c], [sy, sx], order=1, mode="constant") for c in range(4)])
     out4[..., :3] /= np.maximum(out4[..., 3:], 1) / 255
     return Image.fromarray(np.clip(out4, 0, 255).astype(np.uint8))
@@ -380,6 +396,54 @@ def boss(fid):
     print("ok", fid, size, {p: len(v) for p, v in sets.items()})
 
 
+# The sixteen later bosses: one set of frames (their second life is light the game adds), as .webp. CUT2: id -> {pose: "take:first-last*count"}
+# where the even cut does not fit, by eye. Those who float have no walk of their own.
+CUT2 = {}
+FLOATS = ("pyre_saint", "brass_magistrate", "eclipse_oracle", "comet_serpent", "mirror_queen", "abyss_priest", "pale_huntress", "frozen_choir")
+# how the painting itself is bent where no clip was made: (idle, walk or "")
+BEND2 = {"cinder_widow": ("breathe", "crawl"), "casket_saint": ("breathe", "crawl"), "tidebound_hydra": ("coil", ""), "comet_serpent": ("coil", ""), "frozen_choir": ("breathe", ""),
+         "bellows_drake": ("breathe", ""), "antlered_hunger": ("breathe", ""), "rot_matron": ("breathe", ""), "headsman": ("breathe", ""), "rime_colossus": ("breathe", "")} | {
+         f: ("robe", "") for f in ("pyre_saint", "brass_magistrate", "eclipse_oracle", "mirror_queen", "abyss_priest", "pale_huntress")}
+
+
+def bent_of(fid, how, n):
+    d = os.path.join(SRC, fid, "cast__s0")
+    meta = json.load(open(os.path.join(d, "meta.json")))
+    if d not in _clips:
+        _clips[d] = load(d), meta
+    im = _clips[d][0][0]
+    return [(bent(im, how, i / n, meta), meta) for i in range(n)]
+
+
+def boss2(fid):
+    own = {"cast_wind": ["cast__s0:1-12*8"], "cast": ["cast__s0:13-23*7"],
+           "bash_wind": ["bash__s0:1-10*7"], "bash": ["bash__s0:11-22*7"], "hurt": ["bash__s0:2-2*1"]} | CUT2.get(fid, {})
+    if not BEND2[fid][1] and os.path.exists(os.path.join(SRC, fid, "walk__s0", "meta.json")):
+        own.setdefault("walk", ["walk__s0:1-23*8", "walk__s0:21-3*7"])   # there and back, unless a clean cycle is given
+    for part in sum(own.values(), []):
+        if not os.path.exists(os.path.join(SRC, fid, part.split(":")[0], "meta.json")):
+            return print("SKIP", fid, part.split(":")[0], "is not made yet")
+    n = {}   # clips are of different lengths: the cuts are clipped to what is there
+    def fitted(part):
+        name, a, b, c = re.match(r"(.+):(\d+)-(\d+)\*(\d+)$", part).groups()
+        last = n.setdefault(name, len(glob.glob(os.path.join(SRC, fid, name, "f*.png"))) - 1)
+        return f"{name}:{min(int(a), last)}-{min(int(b), last)}*{c}"
+    sets = {pose: cut(fid, [fitted(q) for q in parts]) for pose, parts in own.items()}
+    sets["idle"] = bent_of(fid, BEND2[fid][0], 16)
+    if BEND2[fid][1]:
+        sets["walk"] = bent_of(fid, BEND2[fid][1], 12)
+    out, size, anchor, fig = assemble(sets, 380.0)
+    d = os.path.join(ROOT, "art", "bosses_real", fid)
+    os.makedirs(d, exist_ok=True)
+    for f in glob.glob(os.path.join(d, "*.webp*")):
+        os.remove(f)
+    g = gamma_of(out[("idle", 0)], 0.36)
+    for (pose, k), im in out.items():
+        lift(im, g).save(os.path.join(d, f"{pose}_{k}.webp"), quality=88, method=3)
+    json.dump({"frames": {p: len(v) for p, v in sets.items()}, "size": size, "anchor": anchor, "fig_h": fig[1], "floats": fid in FLOATS}, open(os.path.join(d, "frames.json"), "w"), indent=1)
+    print("ok", fid, size, {p: len(v) for p, v in sets.items()})
+
+
 def ally(aid):
     from install_world_real import fit
     im = Image.open(os.path.join(KEYS, f"{aid}__{ALLY_KEY.get(aid, 0)}.png")).convert("RGBA")
@@ -395,4 +459,4 @@ if __name__ == "__main__":
             still(i)
         sys.exit(print("ok", len(ENEMY), "stills"))
     for i in sys.argv[1:] or [*ENEMY, *BOSS, *ALLY]:
-        (enemy if i in ENEMY else boss if i in BOSS else ally)(i)
+        (enemy if i in ENEMY else boss if i in BOSS else boss2 if i in BOSS2 else ally)(i)

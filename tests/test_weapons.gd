@@ -76,27 +76,50 @@ func _init() -> void:
 	check(p.collision_mask == 8 and p.collision_layer == 0, "a dash passes everything but rock")
 	for i in 40: await physics_frame
 	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
-	# --- gem webs: whole, all reachable, every stat known to its weapon, bought only next to a set gem
+	# --- skill trees: whole, all reachable, painted, every stat known to its weapon; and worth in all exactly what the old web was
 	for w in WeaponsData.ORDER:
 		var web := GemData.web(w)
-		var set_all := {}
+		var got := {}
 		var grew := true
 		while grew:
 			grew = false
 			for id in web:
-				if not set_all.has(id) and GemData.can_set(w, set_all, id):
-					set_all[id] = GemData.MAX_RANK
+				if not got.has(id) and GemData.can_set(w, got, id):
+					got[id] = GemData.most(w, id)
 					grew = true
 		var known := true
 		for id in web:
+			known = known and (web[id].icon == "weapon" or WeaponArt._load("res://art/icons/%s.png" % web[id].icon) != null)
 			for k in web[id].mods as Dictionary:
 				known = known and (RelicsData.EFFECT_STATS.has(k) or (RelicsData.WEAPON_STATS[w] as Array).has(k)) and RelicsData.describe({k: 1.0}) != ""
-		check(web.size() == 49 and set_all.size() == 49 and known, "%s: a web of 49 gems, all reachable, all of use" % w)
+		check(web.size() == 43 and got.size() == 43 and known, "%s: a tree of 43, all reachable, all painted, all of use" % w)
+		var was := {"damage": 0.05, "max_health": 0.05, "potion_cd": 0.25, "potion_heal": 0.3, "dash_cd": 0.25}
+		var put := func(k: String, v: float) -> void: was[k] = (was.get(k, 0.0) as float) + v
+		for i in 6:
+			var a: Array = GemData.ARMS[w][i]
+			put.call(a[3], GemData.GEMS[a[3]][2] * 18.0)
+			put.call(a[4], GemData.GEMS[a[4]][2] * 16.0)
+			put.call(a[1], a[2] * 5.0)
+			put.call(GemData.RING_STATS[i], GemData.GEMS[GemData.RING_STATS[i]][2] * 10.0)
+		var now := GemData.mods_for(got, w)
+		check(was.keys().all(func(k): return is_equal_approx(was[k], now.get(k, 0.0))) and was.size() == now.size(), "%s: a whole tree is as strong as a whole web was" % w)
+		var cost := 0
+		for id in web:
+			for r in GemData.most(w, id): cost += GemData.cost(w, id, r)
+		check(cost > 60000 and cost < 100000, "%s: and costs about as much (%d shards)" % [w, cost])
 	var gem_save := SaveService.defaults()
-	gem_save.shards = 100
-	check(not GemData.buy(gem_save, "sword", "a0_2") and not GemData.buy(gem_save, "sword", "a0_1") and GemData.buy(gem_save, "sword", "c") and GemData.buy(gem_save, "sword", "a0_1") and gem_save.shards == 55, "a gem needs a set neighbour and its price")
-	check(is_equal_approx(GemData.mods_for({"c": 2, "a0_1": 3}, "sword").damage as float, 0.08), "gem ranks add up")
-	check(SaveService.validate({"version": 2, "gems": {"sword": {"c": 9, "a0_1": 2, "a3_6": 5, "bogus": 1}, "zzz": {}}}).gems == {"sword": {"c": 5, "a0_1": 2}}, "gem save: ranks capped, loose gems dropped")
+	gem_save.shards = 250
+	check(not GemData.buy(gem_save, "sword", "u0_1") and not GemData.buy(gem_save, "sword", "s0") and GemData.buy(gem_save, "sword", "c") and GemData.buy(gem_save, "sword", "s0") and gem_save.shards == 195, "a node needs what it hangs from, and its price")
+	check(GemData.buy(gem_save, "sword", "u0_1") and SkillsData.rune_of(0, gem_save.gems.sword) == 1, "a rune just learned is in use")
+	gem_save.shards = 500
+	GemData.buy(gem_save, "sword", "u0_2")
+	GemData.pick(gem_save, "sword", "u0_1")
+	check(SkillsData.rune_of(0, gem_save.gems.sword) == 1 and SkillsData.with_gems("sword", 0, gem_save.gems.sword).el == "frost" and SkillsData.with_gems("sword", 0, gem_save.gems.sword).name == "Reaping Circle", "of two learned, the chosen one works")
+	check(SaveService.validate(JSON.parse_string(JSON.stringify(gem_save))).gems == gem_save.gems, "and the choice is saved")
+	check(is_equal_approx(GemData.mods_for({"c": 2, "p0a": 3}, "sword").damage as float, 0.02 + 0.02 * 1.8 * 3), "ranks add up")
+	var web_save := SaveService.validate({"version": 4, "shards": 10, "gems": {"sword": {"c": 2, "a0_1": 1, "a0_3": 1}, "zzz": {}}})
+	check(web_save.gems.is_empty() and web_save.shards == 10 + 20 + roundi(20 * pow(2, 1.6)) + 25 + 70, "what an old web had cost comes back (%d shards)" % web_save.shards)
+	check(SaveService.validate({"version": 5, "gems": {"sword": {"c": 9, "s0": 2, "g3": 5, "bogus": 1, "pick0": 2, "pick1": 7}}}).gems == {"sword": {"c": 5, "s0": 2}}, "tree save: ranks capped, loose nodes and choices dropped")
 	# --- armor: pieces validate, mods sum, save sanitizes, damage reduction applies
 	var ar_ok := true
 	for sl in ArmorData.SLOTS:

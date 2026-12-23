@@ -1,11 +1,11 @@
 {
  "frames": {
-  "cast_wind": 4,
-  "cast": 3,
-  "slam_wind": 4,
-  "slam_hit": 3,
-  "bash_wind": 3,
-  "bash": 2,
+  "cast_wind": 8,
+  "cast": 6,
+  "slam_wind": 8,
+  "slam_hit": 6,
+  "bash_wind": 7,
+  "bash": 5,
   "hurt": 1,
   "walk": 12,
   "idle": 8

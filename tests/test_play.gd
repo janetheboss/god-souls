@@ -166,7 +166,7 @@ func _init() -> void:
 	g.save.shards = maxi(g.save.shards as int, 100)
 	heart[0].pressed.emit()
 	await frames(2)
-	check((g.save.gems.sword as Dictionary).get("c", 0) == 1 and await click("Close"), "a gem is set in the web")
+	check((g.save.gems.sword as Dictionary).get("c", 0) == 1 and await click("Close"), "a node is learned in the skill tree")
 	g.hub.player.global_position = Vector2(1075, 590)
 	await frames(3)
 	await press_e()

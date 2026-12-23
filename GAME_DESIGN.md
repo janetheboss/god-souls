@@ -65,6 +65,39 @@ Balance
 - Sets are measured against each other with tests/bench_sets.gd (whole set, plain items beside it, a crowd and a boss, 45 s each)
   and then on a real third floor with tests/sim_balance.gd (SET=, DEPTH=2).
 
+## Seven floors, twenty-one bosses, a solid world
+Asked for: seven floors every run, more places, twenty-one bosses each with abilities of its own, more elite powers with real effects, a
+reworked skill tree with proper icons, a more three-dimensional look, no slow motion, rarer healing orbs, a question before worn
+equipment is replaced, and Esc out of every menu.
+
+The world (scripts/rooms/stage.gd)
+- What fights stays flat; what it stands on is 3D: floor, rock and masonry as one sheet with heights, torches, shadows, spells that light
+  the walls. The camera is orthographic and tilted, and the floor's depth is stretched by what the tilt squeezes, so every point of the
+  floor lies on screen exactly where the 2D game has it. Clicks, collisions and warnings know nothing of it.
+- Rock rises gently away from the near side of every space, so nothing hides the floor behind it. Pillars and props are sorted by depth
+  among the living and turn to glass when he is behind them. Creatures cast real shadows and catch the light of his lamp.
+
+Floors: ten places (scripts/data/floors_data.gd), a run visits seven, none twice. Health and damage climb per floor (RiftData.DEEP_*):
+three legendaries at first, a whole set around the third or fourth floor.
+
+Bosses (scripts/data/bosses_data.gd): twenty-one, three at home on each of the first seven themes. Each keeps a few common attacks and has
+three signatures nobody else has (scripts/enemies/boss_moves.gd), amplified in its second life. All are made of Hazards
+(scripts/enemies/hazard.gd): each warns, hurts, tells anyone who asks whether a spot is about to be dangerous, and dies with its maker.
+- Ashen: Warden (cell, thrown key, roll call), Cinder Widow (burning web, ember sacs, pounce), Pyre Saint (wheel of stakes, immolation, penance).
+- Forge: Titan (anvil, rivers of slag, three blows), Bellows Drake (inhale, rolling magma, vents), Brass Magistrate (scales, cogs, clock).
+- Thornwild: Heart-Tree (marching roots, heartbeat, stranglehold), Antlered Hunger (ricochet, dark hunt, bone bloom), Rot Matron (tongue, hops, spores).
+- Astral: Storm Archon (rods, thunder dive, storm front), Eclipse Oracle (eclipse, moons, gravity), Comet Serpent (star trail, coil, meteors).
+- Throne: God-King (decree, crown, kneel), Mirror Queen (reflections, shards, mirror), Headsman (guillotine, returning axe, condemned).
+- Drowned: Abyss Priest (tide, whirlpool, follow the light), Hydra (three breaths, venom rain, necks), Casket Saint (graves, interment, procession).
+- Frost: Rime Colossus (avalanche, spikes, deep freeze), Pale Huntress (ricochet arrows, aim, pack), Frozen Choir (hymn, dissonance, silence).
+
+Elites: twenty-three powers (scripts/data/affix_data.gd). New: Thunderstorm, Orbiting, Erupting, Fire Chains, Walling, Frost Pulse, Toxic,
+Illusionist, Thorned, Unstoppable, Avenger.
+
+Skill trees (scripts/data/gem_data.gd, ui/skill_tree.gd): a trunk of basics; a branch for each ability with its mastery, three runes to
+choose between, two passives and a great power; a branch for the potion and one for the dash. A whole tree gives exactly what a whole gem
+web gave. Shards spent on the old webs come back (save version 5).
+
 ## Fast hands: seven classes, legendaries only, three sets a weapon
 Asked for: Diablo 3's sets, legendaries and class skills studied and reimagined as ours; 3 sets per weapon; four abilities per
 weapon on Q W E R; a potion; move with the right button, attack with the left; only legendary and set items; sets change
@@ -86,8 +119,7 @@ Weapons and abilities (class studied): Q cheap and often, W movement, E control,
 - Gun (wizard): Dead Man's Ricochet, Smoke Step, The Hungry Dark (a pulling void), Falling Sun (meteor, burning ground).
 - Daggers (monk): Bursting Wound (the slain explode), Shadow Step, Drawn Breath (pull and cut), Seven Unspoken Names (seven strikes).
 - Claws (witch doctor): Rending Gale, Savage Leap, Locust Crown (a plague that walks with you), The Great Hunt (spirit wolves).
-All four are his from the start. The notable gems of arms 1-4 of the web are now runes: each changes its ability (more, wider,
-burning...); arms 5 and 6 carry a potion rune and a dash rune. The other fourteen old skills become what items set off.
+All four are his from the start; their runes are in the skill tree. The other fourteen old skills become what items set off.
 
 Items
 - Shoulders are an eleventh slot (the owner's wish): eight legendaries of their own, and a pauldron in most sets.

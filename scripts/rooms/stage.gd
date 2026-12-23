@@ -102,7 +102,40 @@ var _t: float = 0.0
 static func at(p: Vector2, up: float = 0.0) -> Vector3:
 	return Vector3(p.x * U, up * U / cos(PITCH), p.y * U / sin(PITCH))
 
-## map null: a bare floor of `size` (the lobby builds its own walls).
+## The lobby: its painted flagstones laid flat and its painted back wall stood upright, exactly where they were, but real: fires light
+## them, the hero and the shrines throw shadows on them. wall_y: where the wall meets the floor.
+static func lobby(size: Vector2, wall_y: float, fd: Dictionary) -> Stage:
+	var s := Stage.new()
+	var k := Vector2(U / sin(PITCH), U / cos(PITCH))
+	var slab := func(tex: Texture2D, px: Vector2, bump: float) -> MeshInstance3D:
+		var im := tex.get_image()
+		if im.is_compressed(): im.decompress()
+		im.convert(Image.FORMAT_L8)
+		im.convert(Image.FORMAT_RGBA8)
+		im.bump_map_to_normal_map(bump)
+		im.generate_mipmaps()
+		var m := StandardMaterial3D.new()
+		m.albedo_texture = tex
+		m.normal_enabled = true
+		m.normal_texture = ImageTexture.create_from_image(im)
+		m.roughness = 0.62
+		m.metallic_specular = 0.45
+		m.albedo_color = Color(0.95, 0.93, 0.92)
+		var q := QuadMesh.new()
+		q.size = px
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		s.add_child(mi)
+		return mi
+	var ground: MeshInstance3D = slab.call(WeaponArt.world("floor_5_0"), Vector2(size.x * U, (size.y - wall_y) * k.x), 6.0)
+	ground.rotation.x = -PI * 0.5
+	ground.position = at(Vector2(size.x * 0.5, (size.y + wall_y) * 0.5))
+	var back: MeshInstance3D = slab.call(WeaponArt.world("hub_wall"), Vector2(size.x * U, wall_y * k.y), 5.0)
+	back.position = at(Vector2(size.x * 0.5, wall_y), wall_y * 0.5)
+	s._sky(fd)
+	return s
+
 static func make(map: RiftMap, fd: Dictionary) -> Stage:
 	var s := Stage.new()
 	s._ground(map, fd)

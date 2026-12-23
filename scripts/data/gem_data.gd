@@ -1,9 +1,10 @@
 class_name GemData
 extends RefCounted
-## The gem webs: one per weapon, 49 sockets each. Six arms run out from the heart; every arm holds small gems (one stat), a
-## notable gem (two stats) and ends in a great gem (a power of its own). Rings of small gems join neighbouring arms, so the
-## web can be crossed as well as climbed. A gem can be set once it touches one that is already set, then upgraded with shards.
-## Ids: "c" the heart; "a<arm>_<1-6>" along an arm (3 = notable, 6 = great); "r<arm>" inner ring, "o<arm>" outer ring.
+## The skill trees, one per weapon. From the trunk (the weapon's heart and six basics) hang six branches: the four abilities, the potion
+## and the dash. An ability's branch: its mastery, three runes of which one is in use, two passives, and a great power at the end.
+## A node can be learned once one it hangs from is, and raised rank by rank with shards.
+## Ids: "c" the heart; "f0-5" basics; "s0-3" mastery; "u<i>_<0-2>" runes; "n4" potion, "n5" dash; "p<i>a", "p<i>b" passives; "g<i>" great.
+## What is learned is a Dictionary id -> rank, and "pick<i>" -> the rune in use.
 
 const STAT_TEXT: Dictionary = {"damage": "%s%% damage", "range": "%s%% reach", "crit": "%s%% crit chance", "attack_speed": "%s%% attack speed",
 	"special_cd": "ability cooldowns -%s%%", "potion_cd": "potion cooldown -%s%%", "potion_heal": "%s%% potion healing", "crit_dmg": "%s%% critical damage", "cost_red": "ability cost -%s%%", "lifesteal": "heal %s%% of damage dealt", "max_health": "%s%% max health", "move_speed": "%s%% move speed",
@@ -49,63 +50,74 @@ const ARMS: Dictionary = {
 		["Chimera's Breath", "sp_chimera", 2.0, "burn", "damage", "Ember Claws"], ["Pack Spirit", "ghost", 0.2, "move_speed", "dash_cd", "Long Stride"],
 		["Feast", "lifesteal", 0.005, "max_health", "lifesteal", "Thick Hide"], ["Rending Storm", "thunder", 0.03, "special_dmg", "special_cd", "High Leap"]],
 }
-const MAX_RANK := 5
-const COST: Dictionary = {"heart": 20, "small": 25, "notable": 70, "great": 200}   ## first rank; each later one costs more
+const RANKS: Dictionary = {"heart": 5, "small": 10, "skill": 10, "rune": 1, "notable": 5, "great": 5}
+const COST: Dictionary = {"heart": 20, "small": 22, "skill": 35, "rune": 150, "notable": 70, "great": 200}   ## first rank
+const STEEP: Dictionary = {"heart": 1.6, "small": 1.1, "skill": 1.1, "rune": 1.0, "notable": 1.6, "great": 1.6}   ## and how fast the later ones cost more
+const NAMES: Dictionary = {"damage": "Might", "crit": "Keen Eye", "attack_speed": "Quick Hands", "range": "Long Reach", "max_health": "Vigour", "armor": "Hardened", "lifesteal": "Blood Thirst",
+	"move_speed": "Fleet Foot", "dash_cd": "Light Step", "special_cd": "Swift Mind", "special_dmg": "Great Works", "burn": "Embers", "heal_recv": "Mending", "proj_speed": "True Flight",
+	"skill_dmg": "Sorcery", "power_gain": "Wellspring"}
 const RING_STATS: Array[String] = ["max_health", "skill_dmg", "armor", "crit", "power_gain", "damage"]
 
 static var _webs: Dictionary = {}
 
-## The whole web of a weapon: id -> {id, name, kind, color, mods (per rank), pos (unit web, y down), links}.
+## The whole tree of a weapon: id -> {id, name, kind, color, mods (per rank), icon, pos (0-1 across, 0-1 down), links (what it hangs from)}.
 static func web(weapon: String) -> Dictionary:
 	if _webs.has(weapon):
 		return _webs[weapon]
 	var out: Dictionary = {}
-	var arms: Array = ARMS[weapon]
-	var turn := WeaponsData.ORDER.find(weapon) * 0.16 - 0.5     # every weapon's web is twisted its own way
-	var curl := 0.16 + 0.05 * (WeaponsData.ORDER.find(weapon) % 3)
-	var add := func(id: String, name: String, kind: String, color: Color, mods: Dictionary, pos: Vector2, links: Array) -> void:
-		out[id] = {"id": id, "name": name, "kind": kind, "color": color, "mods": mods, "pos": pos, "links": links}
-	add.call("c", "Heart of the %s" % (WeaponsData.get_def(weapon).name as String), "heart", Color(1.0, 0.85, 0.5), {"damage": 0.01, "max_health": 0.01}, Vector2.ZERO, [])
+	var add := func(id: String, name: String, kind: String, color: Color, mods: Dictionary, icon: String, pos: Vector2, links: Array) -> void:
+		out[id] = {"id": id, "name": name, "kind": kind, "color": color, "mods": mods, "icon": icon, "pos": pos, "links": links}
+	add.call("c", "Heart of the %s" % (WeaponsData.get_def(weapon).name as String), "heart", Color(1.0, 0.85, 0.5), {"damage": 0.01, "max_health": 0.01}, "weapon", Vector2(0.5, 0.075), [])
+	for k in 6:
+		var st: String = RING_STATS[k]
+		add.call("f%d" % k, NAMES[st], "small", GEMS[st][1], {st: GEMS[st][2]}, "tree/stat_" + st, Vector2([0.09, 0.21, 0.33, 0.67, 0.79, 0.91][k], 0.075), ["c"])
 	for i in 6:
-		var a: Array = arms[i]
+		var a: Array = ARMS[weapon][i]
 		var s1: String = a[3]
 		var s2: String = a[4]
-		var ang := func(r: float, off: float) -> Vector2: return Vector2.from_angle(TAU * i / 6.0 + turn + curl * r * 2.0 + off) * r
-		var small := func(s: String) -> Array: return [GEMS[s][0] as String, "small", GEMS[s][1] as Color, {s: GEMS[s][2] as float}]
-		var g1: Array = small.call(s1)
-		var g2: Array = small.call(s2)
-		add.call("a%d_1" % i, g1[0], g1[1], g1[2], g1[3], ang.call(0.2, 0.0), ["c"])
-		add.call("a%d_2" % i, g2[0], g2[1], g2[2], g2[3], ang.call(0.36, 0.0), ["a%d_1" % i])
-		add.call("a%d_3" % i, a[5], "notable", (GEMS[s1][1] as Color).lightened(0.15), {s1: (GEMS[s1][2] as float) * 1.6, s2: (GEMS[s2][2] as float) * 1.2} if s1 != s2 else {s1: (GEMS[s1][2] as float) * 2.6}, ang.call(0.53, 0.0), ["a%d_2" % i])
-		add.call("a%d_4" % i, g1[0], g1[1], g1[2], g1[3], ang.call(0.72, -0.13), ["a%d_3" % i])
-		add.call("a%d_5" % i, g2[0], g2[1], g2[2], g2[3], ang.call(0.72, 0.13), ["a%d_3" % i])
-		add.call("a%d_6" % i, a[0], "great", Color(1.0, 0.6, 0.2), {a[1]: a[2]}, ang.call(0.93, 0.0), ["a%d_4" % i, "a%d_5" % i])
-	for i in 6:
-		var j := (i + 1) % 6
-		var rs: String = RING_STATS[i]
-		var os: String = RING_STATS[(i + 3) % 6]
-		var mid := func(x: String, y: String, r: float) -> Vector2: return ((out[x].pos as Vector2).normalized() + (out[y].pos as Vector2).normalized()).normalized() * r
-		add.call("r%d" % i, GEMS[rs][0], "small", GEMS[rs][1], {rs: GEMS[rs][2]}, mid.call("a%d_2" % i, "a%d_2" % j, 0.37), ["a%d_2" % i, "a%d_2" % j])
-		add.call("o%d" % i, GEMS[os][0], "small", GEMS[os][1], {os: GEMS[os][2]}, mid.call("a%d_5" % i, "a%d_4" % j, 0.74), ["a%d_5" % i, "a%d_4" % j])
-	out.a4_3.mods["potion_cd"] = 0.05   # arms 1-4 hold the runes of Q W E R (SkillsData), the last two his potion and his dash
-	out.a4_3.mods["potion_heal"] = 0.06
-	out.a5_3.mods["dash_cd"] = (out.a5_3.mods.get("dash_cd", 0.0) as float) + 0.05
-	for id in out:   # links both ways
-		for l in out[id].links as Array:
-			if not (out[l].links as Array).has(id):
-				(out[l].links as Array).append(id)
+		var x := (i + 0.5) / 6.0
+		var root := "s%d" % i if i < 4 else "n%d" % i
+		if i < 4:
+			var sk: Dictionary = SkillsData.of(weapon)[i]
+			add.call(root, sk.name, "skill", sk.col, {}, "skills/" + (sk.id as String), Vector2(x, 0.29), ["c"])
+			for r in 3:
+				add.call("u%d_%d" % [i, r], (sk.runes as Array)[r].name, "rune", ((sk.runes as Array)[r] as Dictionary).get("col", sk.col), {}, "tree/rune_%s_%d" % [sk.id, r], Vector2(x + (r - 1) * 0.052, 0.475 + (0.03 if r == 1 else 0.0)), [root])
+		elif i == 4:
+			add.call(root, "The Deep Flask", "notable", Color(0.95, 0.25, 0.3), {"potion_cd": 0.05, "potion_heal": 0.06}, "tree/potion", Vector2(x, 0.29), ["c"])
+		else:
+			add.call(root, "The Second Step", "notable", Color(0.6, 0.85, 1.0), {"dash_cd": 0.05}, "tree/dash", Vector2(x, 0.29), ["c"])
+		add.call("p%da" % i, a[5], "small", GEMS[s1][1], {s1: (GEMS[s1][2] as float) * 1.8}, "tree/stat_" + s1, Vector2(x - 0.038, 0.68), [root])
+		add.call("p%db" % i, NAMES[s2], "small", GEMS[s2][1], {s2: (GEMS[s2][2] as float) * 1.6}, "tree/stat_" + s2, Vector2(x + 0.038, 0.68), [root])
+		add.call("g%d" % i, a[0], "great", Color(1.0, 0.6, 0.2), {a[1]: a[2]}, "tree/pow_" + (a[1] as String), Vector2(x, 0.89), ["p%da" % i, "p%db" % i])
 	_webs[weapon] = out
 	return out
 
-static func cost(weapon: String, id: String, rank: int) -> int:
-	return roundi((COST[web(weapon)[id].kind] as int) * pow(rank + 1, 1.6))
+static func most(weapon: String, id: String) -> int:
+	return RANKS[web(weapon)[id].kind]
 
-## May this gem take its next rank? set_gems: id -> rank.
-static func can_set(weapon: String, set_gems: Dictionary, id: String) -> bool:
+static func cost(weapon: String, id: String, rank: int) -> int:
+	var k: String = web(weapon)[id].kind
+	return roundi((COST[k] as int) * pow(rank + 1, STEEP[k] as float))
+
+## May this node take its next rank? learned: id -> rank.
+static func can_set(weapon: String, learned: Dictionary, id: String) -> bool:
 	var w := web(weapon)
-	if not w.has(id) or int(set_gems.get(id, 0)) >= MAX_RANK:
+	if not w.has(id) or int(learned.get(id, 0)) >= most(weapon, id):
 		return false
-	return id == "c" or set_gems.has(id) or (w[id].links as Array).any(func(l: String) -> bool: return set_gems.has(l))
+	return id == "c" or learned.has(id) or (w[id].links as Array).any(func(l: String) -> bool: return learned.has(l))
+
+## Every node as far along as `share` (tests, the bot).
+static func filled(weapon: String, share: float) -> Dictionary:
+	var out: Dictionary = {}
+	for id in web(weapon):
+		out[id] = maxi(1, roundi(most(weapon, id) * share))
+	return out
+
+## Puts a learned rune in use.
+static func pick(save: Dictionary, weapon: String, id: String) -> void:
+	var mine: Dictionary = (save.gems as Dictionary).get(weapon, {})
+	if id.begins_with("u") and mine.has(id):
+		mine["pick" + id.substr(1, 1)] = int(id.substr(3, 1))
 
 ## Buys one rank if it is allowed and paid for.
 static func buy(save: Dictionary, weapon: String, id: String) -> bool:
@@ -119,9 +131,20 @@ static func buy(save: Dictionary, weapon: String, id: String) -> bool:
 	save.shards = (save.shards as int) - c
 	mine[id] = int(mine.get(id, 0)) + 1
 	all[weapon] = mine
+	pick(save, weapon, id)   # a rune just learned is the one in use
 	return true
 
-## Sum of everything set in a weapon's web.
+## Shards a tree from before the rework had cost: small 25, notable 70, great 200, heart 20.
+static func old_worth(raw: Dictionary) -> int:
+	var sum := 0
+	for id in raw:
+		var t := str(id)
+		var base := 20 if t == "c" else (70 if t.ends_with("_3") else (200 if t.ends_with("_6") else 25))
+		for r in clampi(int(raw[id]), 0, 5):
+			sum += roundi(base * pow(r + 1, 1.6))
+	return sum
+
+## Sum of everything learned in a weapon's tree.
 static func mods_for(set_gems: Dictionary, weapon: String) -> Dictionary:
 	var out: Dictionary = {}
 	var w := web(weapon)

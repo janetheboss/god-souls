@@ -75,7 +75,7 @@ func _on_interact(id: String) -> void:
 				screens.close()
 				hub.refresh_hero())
 		"tree":
-			screens.gem_web(save, func() -> void:
+			screens.skill_tree(save, func() -> void:
 				screens.close()
 				hub.refresh_hero())
 		"table":

@@ -107,6 +107,11 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   LegendFx.hour / swell / clocks (the HUD's timers), RelicsData.JOKER, Modifiers "guard" and "might", the Reliquary and saves
   legendaries only, RewardRoller 60% sets until one is whole, RiftData.DEEP_HP / DEEP_DMG, Ally.power by the hero's own strength,
   tests/bench_sets.gd. docs/LEGENDARIES.md and docs/SETS.md are written by tools/list_items.gd.
+- Seven floors, twenty-one bosses, the solid world (GAME_DESIGN.md "Seven floors, twenty-one bosses, a solid world"):
+  Stage (3D under the 2D fight), Hazard, BossMoves, Barrier, EliteKit's eleven new powers, SkillTree, 84 runes (SkillsData),
+  Screens.swap and one _back per screen, three new themes (art 10-12). Tests: test_bosses.gd (in four parts), test_menus.gd.
+  Art: tools/comfy/gen_foes.py BOSS2 + gen_foe_moves.py ACT2 -> tools/install_foes.py boss2 (.webp); gen_tree_icons.py;
+  gen_world.py floor/10-12 -> install_world_real.py more.
 - Next: 8-direction facing (the hero is side view only);
     set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.

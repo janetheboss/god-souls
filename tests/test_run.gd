@@ -192,8 +192,8 @@ func _init() -> void:
 	# ---- UI smoke
 	game.screens.weapon_select(game.save, game.screens.close)
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
-	game.screens.gem_web(game.save, game.screens.close)
-	game.screens.gem_web(game.save, game.screens.close, "armor")
+	game.screens.skill_tree(game.save, game.screens.close)
+	game.screens.skill_tree(game.save, game.screens.close, "armor")
 	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), null, func(_s, _o): pass, func(): pass, func(): pass)
 	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), ItemData.of(3), func(_s, _o): pass, func(): pass, func(): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass, func(): pass)

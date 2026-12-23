@@ -42,7 +42,7 @@ const CONVOS: Dictionary = {
 	"keeper": [
 		{"need": {}, "lines": [
 			"A new face at my table. Everyone down here has already lost; the only question is how much.",
-			"Shards you carry out of a run are yours to keep. Set gems with them at the Gem Web. Half is forfeit if you fall; win and you keep it all, plus a bounty."]},
+			"Shards you carry out of a run are yours to keep. Spend them at the Skill Tree, on abilities, their runes and great powers. Half is forfeit if you fall; win and you keep it all, plus a bounty."]},
 		{"need": {"runs": 2}, "gift": "loaded_die", "lines": [
 			"You keep coming back to the table. I respect that in a gambler, and pity it in everyone else.",
 			"A loaded die. Do not ask what it is loaded with. Roll it in your pocket before every swing."]},

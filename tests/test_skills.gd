@@ -21,9 +21,10 @@ func _init() -> void:
 	for w in WeaponsData.ORDER:
 		var all := SkillsData.of(w)
 		check(all.size() == 4, "%s has its four abilities" % w)
-		var gems := {"c": 1}
-		var runes := {"c": 1}
-		for i in 4: runes["a%d_3" % i] = 1
+		var trees: Array = [{"c": 1}]   # bare, then each of the three runes on all four
+		for k in 3:
+			trees.append({"c": 1})
+			for i in 4: trees[-1]["u%d_%d" % [i, k]] = 1
 		var rc := RunController.new()
 		root.add_child(rc)
 		rc.auto_pick = true
@@ -38,9 +39,9 @@ func _init() -> void:
 		rm.packs.clear()
 		rm.kill_all()
 		rm._strike_t = 99999.0
-		for turn in 8:
+		for turn in 16:
 			var slot := turn % 4
-			p.skills.gems = runes if turn > 3 else gems
+			p.skills.gems = trees[turn / 4]
 			p.skills.refresh()
 			var s := p.skills.def(slot)
 			ids[s.id] = true
@@ -172,7 +173,7 @@ func _lobby() -> void:
 	# the sheet: its numbers follow the choice
 	hub.save.selected_weapon = "sword"
 	hub.save.items = {"h_ajax": {"level": 50, "lines": [["max_health", 100, 0]], "sealed": false}}
-	hub.save.gems = {"sword": {"c": 1, "a1_0": 1, "a1_1": 1, "a1_2": 1, "a1_3": 1}}
+	hub.save.gems = {"sword": {"c": 1, "s1": 2, "u1_0": 1}}
 	hub.refresh_hero()
 	var sc := Screens.new()
 	root.add_child(sc)
