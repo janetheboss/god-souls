@@ -1,0 +1,147 @@
+extends SceneTree
+## The way a player goes, with the real key and the real buttons: E at the lobby gate, the dungeon, loot (leave it, look again,
+## take, replace, break down), the shrine, portals, the end screen, and back in the lobby what was won. Nothing is auto-picked.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_play.gd
+
+var fails := 0
+var g: Game
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok:
+		fails += 1
+
+func frames(n: int) -> void:
+	for i in n:
+		await process_frame
+		await physics_frame
+
+func press_e() -> void:
+	for down in [true, false]:
+		var ev := InputEventAction.new()
+		ev.action = "interact"
+		ev.pressed = down
+		Input.parse_input_event(ev)
+		await frames(2)
+
+func buttons() -> Array:
+	return g.screens.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion() and b.is_visible_in_tree())
+
+## Presses the button whose text begins so. False when there is none, or it cannot be pressed.
+func click(starts: String) -> bool:
+	for b in buttons():
+		if (b.text as String).begins_with(starts):
+			if b.disabled:
+				return false
+			b.pressed.emit()
+			await frames(2)
+			return true
+	return false
+
+func _loot(rm: Room) -> Array:
+	return rm.get_children().filter(func(n): return n is Loot and not n.is_queued_for_deletion())
+
+func _init() -> void:
+	SaveService.path = "user://test_play_save.json"
+	SaveService.reset()
+	g = Game.new()
+	root.add_child(g)
+	await frames(2)
+	check(await click("New Game"), "New Game from the title")
+	check(g.hub != null, "the lobby opens")
+	g.hub.player.global_position = Vector2(640, 280)
+	await frames(3)
+	await press_e()
+	check(g.screens.open, "E at the gate opens it")
+	check(not await click("You need a keystone"), "no enhanced rift without a keystone")
+	check(await click("Enter the dungeon") and g.run != null and g.run.rs.level == 0, "the dungeon is entered")
+	var run := g.run
+	var p := run.player
+	p.health.god = true
+	var took := ""
+	for f in RiftData.FLOORS:
+		var rm := run.room
+		rm.packs.clear()
+		rm.kill_all()
+		rm._strike_t = 99999.0
+		await frames(2)
+		if f == 0:   # everything loot can do
+			run._drop(p.global_position + Vector2(40, 0), "rare")
+			var l: Loot = _loot(rm)[0]
+			p.global_position = l.position
+			await frames(3)
+			await press_e()
+			check(g.screens.open and paused, "E at an item opens its card and stops the game")
+			check(await click("Leave it") and not g.screens.open and not paused and _loot(rm).size() == 1, "left lying, it stays")
+			await press_e()
+			took = l.id
+			check(g.screens.open and await click("Take"), "looked at again and taken")
+			check(run.rs.relics.values().has(took) and (g.save.items as Dictionary).has(took) and _loot(rm).is_empty(), "it is worn, owned and gone from the ground")
+			var s0 := run.rs.shards
+			run._drop(p.global_position, "common")
+			p.global_position = _loot(rm)[0].position
+			await frames(3)
+			await press_e()
+			check(await click("Break it down") and run.rs.shards > s0 and _loot(rm).is_empty(), "broken down for shards")
+			for sl in ["ring_1", "ring_2"]: run.rs.relics.erase(sl)
+			run.rs.equip("r_tyr", p)
+			run.rs.equip("r_freyja", p)
+			var l2 := Loot.drop(rm, "r_draupnir", 0, p.global_position, p.global_position)
+			run._lay(l2)
+			await frames(3)
+			await press_e()
+			check(await click("Replace Ring of Freyja") and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
+			var shrine: Array = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
+			check(shrine.size() == 1, "there is a shrine")
+			p.global_position = shrine[0].pos
+			s0 = run.rs.shards
+			await frames(3)
+			await press_e()
+			check(await click("Take the offering") and run.rs.shards == s0 + 25 and rm.things.filter(func(t): return (t.label as String).contains("shrine")).is_empty(), "the shrine answers once")
+		rm.fill_bar()
+		await frames(2)
+		p.global_position = rm.arena_rect().get_center() + Vector2(0, 200)
+		await frames(5)
+		check(rm.boss != null, "floor %d: he walks in and the boss wakes" % (f + 1))
+		rm.boss.health.take_damage(1e12)
+		await frames(4)
+		check(_loot(rm).size() >= 1 and rm.exit_open and not run.over, "floor %d: the boss leaves items and a portal; there is time to pick them up" % (f + 1))
+		for l in _loot(rm):   # out of the way of the portal
+			rm.things = rm.things.filter(func(t): return (t.pos as Vector2) != l.position)
+			l.queue_free()
+		p.global_position = rm.portal
+		await frames(3)
+		await press_e()
+		await frames(3)
+		if f < RiftData.FLOORS - 1:
+			check(run.rs.floor_i == f + 1 and run.room != rm and p.get_parent() == run.room, "the portal leads to floor %d" % (f + 2))
+	check(run.over and g.screens.open, "the last portal ends the run")
+	check(await click("Return to hub") and g.hub != null and not paused, "back in the lobby")
+	check(g.save.keystones == 1 and (g.save.stats as Dictionary).wins == 1, "with a keystone")
+	g.hub.player.global_position = Vector2(235, 560)
+	await frames(3)
+	await press_e()
+	var icons := buttons().filter(func(b): return b.icon != null)
+	check(icons.size() == (g.save.items as Dictionary).size() and icons.size() >= 2, "the Reliquary holds what was found (%d)" % icons.size())
+	icons[0].pressed.emit()
+	await frames(2)
+	check((g.save.worn.sword as Dictionary).size() == 1, "one is chosen for the next run")
+	check(await click("Back"), "and closed")
+	g.hub.player.global_position = Vector2(1080, 390)
+	await frames(3)
+	await press_e()
+	var heart := g.screens.find_children("c", "Button", true, false)
+	g.save.shards = maxi(g.save.shards as int, 100)
+	heart[0].pressed.emit()
+	await frames(2)
+	check((g.save.gems.sword as Dictionary).get("c", 0) == 1 and await click("Close"), "a gem is set in the web")
+	g.hub.player.global_position = Vector2(640, 280)
+	await frames(3)
+	await press_e()
+	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == 1 and g.save.keystones == 0, "the keystone opens level 1")
+	check(g.run.rs.relics.size() == 1, "he carries the relic he chose")
+	var disk := SaveService.load_data()
+	check(disk.keystones == 0 and disk.items == g.save.items and (disk.gems as Dictionary) == (g.save.gems as Dictionary), "all of it is on disk")
+	SaveService.reset()
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)

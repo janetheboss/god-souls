@@ -164,6 +164,10 @@ func _build_decor() -> void:
 		for x in map.w:
 			var c := Vector2i(x, y)
 			if map.at(c) == 0:
+				if map.at(c + Vector2i.UP) + map.at(c + Vector2i.DOWN) + map.at(c + Vector2i.LEFT) + map.at(c + Vector2i.RIGHT) == 4:   # a lone rock in a hall is a pillar
+					var foot := map.pos_of(c) + Vector2(0, 30)
+					used.append(map.pos_of(c))
+					put.call(foot, {"tex": WeaponArt.prop("column", art), "pos": foot, "h": 150.0, "flip": false, "flat": false})
 				continue
 			var p := map.pos_of(c)
 			if _rng.randf() < 0.07 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):

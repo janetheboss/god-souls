@@ -78,7 +78,8 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   floor from a seed as one grid; RiftGround draws it, Room runs it (packs, bar, seal, boss, portal), RunController the run.
   Elite powers: AffixData + EliteKit. Levels, drops and all tuning: RiftData. Gem webs: GemData + scripts/ui/gem_web.gd.
   Items are owned (save.items id -> level) and worn per weapon (save.worn). SaveService converts version 1 saves once.
-  Tests: tests/test_rift_map.gd, tests/test_rift.gd (balance table for levels 1-150), tests/sim_balance.gd plays a rift.
+  Tests: tests/test_rift_map.gd, tests/test_rift.gd (balance table for levels 1-150), tests/test_play.gd (the whole way with
+  real keys and buttons), tests/sim_balance.gd plays a rift (weapon, level, skill, floors, geared, theme, boss).
   Run the suites with --fixed-fps 60: they then take seconds, not minutes.
 - Foe walks and strikes led by a drawn skeleton (tools/comfy/gen_foe_pose.py, Wan 2.2 Fun Control 5B) loop exactly.
 - Waiting for the owner's ideas: more legendary items and sets.

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
-##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1]
+##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
 ## geared: he begins with three of the weapon's rarest relics at that level, with a web as far along as the level suggests.
 
@@ -9,6 +9,8 @@ var level := 0
 var skill := 0.7
 var floors := 1
 var geared := false
+var theme := -1
+var boss_id := ""
 var rng := RandomNumberGenerator.new()
 var field := PackedInt32Array()
 var field_to := Vector2i(-1, -1)
@@ -20,6 +22,8 @@ func _init() -> void:
 	if a.size() > 2: skill = float(a[2])
 	if a.size() > 3: floors = int(a[3])
 	if a.size() > 4: geared = a[4] == "1"
+	if a.size() > 5: theme = int(a[5])
+	if a.size() > 6: boss_id = a[6]
 	rng.seed = 7
 	seed(7)
 	await process_frame
@@ -72,7 +76,8 @@ func _one_run() -> void:
 	run.auto_pick = true
 	var save := SaveService.defaults()
 	if geared: _gear(save)
-	run.start(save, weapon, 1000, level)
+	run.start(save, weapon, 1000 + maxi(theme, 0), level)
+	if theme >= 0: run.jump(theme, false, boss_id)
 	var p: Player = run.player
 	p.controls_enabled = false
 	var dash_cd := 0.0

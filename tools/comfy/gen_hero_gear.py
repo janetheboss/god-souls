@@ -22,7 +22,7 @@ GEAR = {   # measured on the second altar set (tools/comfy/gen_altar.py, altar2)
     "daggers": [((300, 120), (30, 440), 0.24, NEAR, 15), ((300, 120), (30, 440), 0.24, FAR, 100)],   # pick_dagger.png, one per fist, held forward
     "claws": [((71, 325), (142, 2), 0.25, FAR, 70), ((71, 325), (142, 2), 0.25, NEAR, 58)],   # a gauntlet along each forearm, blades past the fists
 }
-SRC = {"daggers": "dagger"}   # the altar shows the crossed pair; each hand holds the single dagger
+SRC = {"daggers": "pick_dagger", "claws": "pick_orig/claws_worn"}   # the altar shows pairs; each hand holds a single one
 
 
 def dagger(tex, which):
@@ -52,7 +52,7 @@ def compose(w):
     base.putalpha(base.getchannel("A").point(lambda v: max(0, min(255, (v - 30) * 255 // 215))))
     cv = Image.new("RGBA", (base.width + 400, base.height))   # room ahead for a levelled spear; same coordinates
     cv.paste(base, (0, 0))
-    tex = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{SRC.get(w, w)}.png")).convert("RGBA")
+    tex = Image.open(os.path.join(ROOT, "art", "ui", SRC.get(w, "pick_" + w) + ".png")).convert("RGBA")
     for spec in GEAR[w]:
         grip, tip, length, hand, ang = spec[:5]
         t = tex

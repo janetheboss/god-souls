@@ -43,7 +43,7 @@ static func hp_mult(level: int, depth: int) -> float:
 	return (1.0 + 0.2 * depth) * (1.0 if level == 0 else 1.25 * pow(1.0205, level))
 
 static func dmg_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.12 * depth) * (0.82 if level == 0 else pow(1.0155, level))
+	return (1.0 + 0.12 * depth) * (0.82 if level == 0 else pow(1.0095, level))
 
 ## Elite powers per elite (and, in enhanced rifts, per boss).
 static func powers(level: int) -> int:
