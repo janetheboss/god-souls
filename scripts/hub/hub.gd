@@ -14,6 +14,7 @@ var spots: Array = [
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Gem Web (upgrade your gems)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
+	{"id": "table", "pos": Vector2(1075, 585), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
 	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (gear and skills, [I])", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
@@ -54,7 +55,7 @@ func _ready() -> void:
 	_readout.z_index = 40
 	add_child(_readout)
 	for l in [[Vector2(640, 215), 250.0, Color(1.0, 0.25, 0.12), 0.5], [Vector2(510, 215), 210.0, FIRE, 0.45], [Vector2(770, 215), 210.0, FIRE, 0.45],
-			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(235, 575), 150.0, FIRE, 0.4],
+			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(235, 575), 150.0, FIRE, 0.4], [Vector2(1075, 560), 150.0, Color(1.0, 0.3, 0.2), 0.4],
 			[Vector2(400, 590), 170.0, Color(1.0, 0.6, 0.25), 0.35], [Vector2(880, 590), 170.0, FIRE, 0.35]]:
 		TexLayer.light(self, l[0] as Vector2, l[1] as float, l[2] as Color, l[3] as float)
 	var vg := TexLayer.new()
@@ -187,6 +188,8 @@ func _draw() -> void:
 				_spr("altar", p + Vector2(0, 42), 165.0)
 			"tree":
 				_spr("tree", p + Vector2(0, 42), 290.0)
+			"table":
+				_spr("wager_table", p + Vector2(0, 40), 104.0)
 			"reliquary":   # a shrine; the weapon relic worn floats over it
 				_spr("reliquary", p + Vector2(0, 40), 100.0)
 				var kept: String = ((save.worn as Dictionary).get(save.selected_weapon, {}) as Dictionary).get("weapon", "")

@@ -15,7 +15,16 @@ static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Ve
 	l._from = from - to
 	l.position = to
 	room.add_child(l)
-	Sfx.play("special_bow")
+	var rar: String = RelicsData.get_def(relic).rarity
+	var c: Color = RelicsData.RARITY_COLOR[rar]
+	if rar in ["legendary", "set"]:   # the moment he came for
+		Sfx.play("drop_great")
+		Fx.ring(room, to, 260.0, c, 0.8)
+		Fx.burst(room, to, c, 18, 120.0)
+		Fx.hitstop(room, 0.12)
+	else:
+		Sfx.play("drop_epic" if rar == "epic" else "drop")
+		Fx.ring(room, to, 70.0, c, 0.4)
 	return l
 
 func _process(delta: float) -> void:

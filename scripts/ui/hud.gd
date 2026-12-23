@@ -191,6 +191,18 @@ func _draw_rift(rm: Room) -> void:
 		_text(Vector2(640, 581), "[E]  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
 
 var _rift_shown: float = 0.0
+## Slaughter: the count, growing redder and larger, over the time left to keep it alive.
+func _draw_streak() -> void:
+	if run == null or run.streak < 5:
+		return
+	var n := run.streak
+	var c := Color(0.85, 0.75, 0.6).lerp(Color(1.0, 0.12, 0.06), clampf(n / 40.0, 0.0, 1.0))
+	var beat := maxf(run.streak_t / RunController.STREAK_S - 0.85, 0.0) * 60.0   # jumps with each kill
+	_text(Vector2(1180, 300), str(n), 40 + mini(n / 4, 16) + int(beat), c, true)
+	_text(Vector2(1180, 326), "SLAUGHTER" if n >= RunController.STREAK_MIN else "KILLS", 16, c, true)
+	_canvas.draw_rect(Rect2(1120, 334, 120, 4), Color(0, 0, 0, 0.6))
+	_canvas.draw_rect(Rect2(1120, 334, 120.0 * clampf(run.streak_t / RunController.STREAK_S, 0.0, 1.0), 4), c)
+
 
 func _draw_hud() -> void:
 	if player == null or not is_instance_valid(player):
@@ -224,10 +236,13 @@ func _draw_hud() -> void:
 	var line2: String
 	if rs != null:
 		line2 = "%s  ·  Floor %d/%d  ·  Shards %d" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon", rs.floor_i + 1, RiftData.FLOORS, rs.shards]
+		if not rs.terms.is_empty():
+			line2 += "  ·  " + WagerData.names(rs.terms)
 	else:
 		line2 = "Shards %d  ·  [E] interact" % (save.get("shards", 0) as int)
 	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, RelicsData.RARITY_COLOR[rar], true)
 	_draw_set_meter()
+	_draw_streak()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(HP_C, hr, _hp_trail, "orb_health", "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])

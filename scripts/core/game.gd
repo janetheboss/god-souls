@@ -78,6 +78,10 @@ func _on_interact(id: String) -> void:
 			screens.gem_web(save, func() -> void:
 				screens.close()
 				hub.refresh_hero())
+		"table":
+			screens.wager_table(save, func() -> void:
+				screens.close()
+				hub.refresh_hero())
 		"reliquary":
 			_open_sheet()
 		"ferryman", "keeper":
@@ -86,7 +90,7 @@ func _on_interact(id: String) -> void:
 			screens.dialogue("Ferryman" if id == "ferryman" else "Keeper of Wagers", lines, screens.close)
 
 ## level 0: the normal dungeon. 1 and up: an enhanced rift, which takes a keystone.
-func start_run(level: int = 0) -> void:
+func start_run(level: int = 0, terms: Array = []) -> void:
 	level = clampi(level, 0, mini((save.rift_best as int) + 1, RiftData.MAX_LEVEL))
 	if level > 0:
 		if (save.keystones as int) < 1:
@@ -102,7 +106,7 @@ func start_run(level: int = 0) -> void:
 	run.room_loaded.connect(func(r: Room) -> void:
 		audio.set_mood(r.def.theme as int)
 		r.seal_broken.connect(func() -> void: audio.set_mood(r.def.theme as int, true)))
-	run.start(save, save.selected_weapon as String, -1, level)
+	run.start(save, save.selected_weapon as String, -1, level, terms)
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)
@@ -110,7 +114,7 @@ func start_run(level: int = 0) -> void:
 func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	var conv := ProgressionData.VICTORY_CONVERSION if victory else ProgressionData.DEATH_CONVERSION
 	var level: int = summary.level
-	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level)) if victory else 0)
+	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory else 0)
 	if victory and level == 0:
 		save.keystones = (save.keystones as int) + 1
 	elif victory:   # a closed enhanced rift gives its keystone back: the climb goes on

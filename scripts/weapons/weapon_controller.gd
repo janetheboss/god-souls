@@ -413,11 +413,15 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
-	Fx.popup(player.get_parent(), center_of(t), ("BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.55, 0.9) if stab else (Color(1, 0.9, 0.3) if crit else Color.WHITE))
+	Fx.popup(player.get_parent(), center_of(t), ("BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.55, 0.9) if stab else (Color(1, 0.82, 0.2) if crit else Color.WHITE), crit)
 	if stab:
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)
 	Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
+	if t is Enemy:
+		Fx.spray(player.get_parent(), center_of(t), (t.global_position - from).normalized(), 7 if crit else 3)
+	if crit:
+		Sfx.play("crit")
 	if not quiet:   # a barrage's dozens of arrows would freeze and shake the screen on every one
 		_feel(t, amount, from)
 	Sfx.play("hit")

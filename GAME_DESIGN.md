@@ -53,8 +53,9 @@ Wagers
   Each accepted term makes the rift crueller and pays more shards and better rolls. Up to three.
 
 Weight
-- Closer camera, larger hero. Blood and remains stay on the ground. Crits, elite deaths and rare drops each have their own
-  sound, light and pause. Killing in a row builds a Slaughter count that pays Power and shards when it ends.
+- Closer camera on the hunt, the boss's arena seen whole. Blood and bodies stay on the ground. Crits, elite deaths and great
+  drops each have their own sound, light and pause. Slaughter: kills with less than 3 s between them; every tenth gives
+  25 Power at once, and when it ends it pays half a shard a kill (times the rift's bonus).
 
 Not in this: new legendaries or sets (the owner's to invent), trading, seasons, story acts.
 

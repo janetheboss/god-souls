@@ -24,8 +24,10 @@ var goal: float = 1.0
 var full: bool = false
 var threat: float = 1.0           ## everything that hurts here is multiplied by this (level and depth)
 var hp_scale: float = 1.0
+var terms: Array = []             ## the demon's terms this rift was entered on (WagerData)
 var bounds: Rect2
 var hazards: Array = []
+var remains: Array[Remains] = []
 var things: Array = []            ## what E can use: {pos, label, act: Callable}
 var entry: Vector2
 var portal: Vector2
@@ -54,8 +56,9 @@ func setup(room_def: Dictionary, p: Player) -> void:
 	def = room_def
 	player = p
 	fd = FloorsData.get_floor(def.theme as int)
-	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int)
-	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int)
+	terms = def.get("terms", [])
+	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "threat")
+	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp")
 
 func _ready() -> void:
 	_rng.seed = def.get("seed", 1) as int
@@ -264,7 +267,7 @@ func _plan_packs() -> void:
 		var foes: Array = []
 		if elite_at.has(i):
 			var id: String = all[_rng.randi() % all.size()]
-			var pw := AffixData.roll(_rng, RiftData.powers(level), id)
+			var pw := AffixData.roll(_rng, RiftData.powers(level) + WagerData.plus(terms, "elite"), id)
 			if _rng.randf() < RiftData.LEADER_CHANCE:
 				foes.append({"id": id, "kind": "leader", "powers": pw})
 				for j in 3:
@@ -281,7 +284,7 @@ func _plan_packs() -> void:
 		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": []})
 	goal = maxf(total / RiftData.SURPLUS, 1.0)
 	if level > 0:
-		boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level), "boss"))
+		boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level) + WagerData.plus(terms, "boss"), "boss"))
 
 func _common() -> String:
 	var pool: Array = fd.enemies
@@ -320,6 +323,10 @@ func _free(pos: Vector2) -> Vector2:
 
 func _track(e: Enemy) -> void:
 	enemies.append(e)
+	var haste := WagerData.times(terms, "speed")
+	if haste != 1.0:
+		e.def = e.def.duplicate()
+		e.def["speed"] = (e.def.get("speed", 0.0) as float) * haste
 	e.died.connect(func(x: Enemy) -> void:
 		enemies.erase(x)
 		if x.points > 0.0 and not full:

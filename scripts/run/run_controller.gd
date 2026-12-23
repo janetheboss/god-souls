@@ -13,13 +13,15 @@ var screens: Screens = null       ## null => items are taken without asking (tes
 var auto_pick: bool = false
 var rng := RandomNumberGenerator.new()
 var over: bool = false
+var streak: int = 0               ## Slaughter: kills with no pause between them
+var streak_t: float = 0.0
 var save_ref = null               ## the save this run was started from: items go into it the moment they are taken
 var plan: Array = []              ## one def per floor: theme, boss, level, depth, seed
 var dropped: int = 0              ## items this floor has dropped
 var found: Array[String] = []     ## items taken this run
 var run_items: Array[String] = [] ## what he may wear in this run: the chosen three, and what he found
 
-func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int = 0) -> void:
+func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int = 0, terms: Array = []) -> void:
 	if seed_val < 0:
 		rng.randomize()
 	else:
@@ -27,11 +29,15 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int =
 	rs = RunState.new()
 	rs.weapon_id = weapon_id
 	rs.level = level
+	rs.terms = WagerData.clean(terms) if level > 0 else []
 	rs.seed = rng.randi()
 	plan = make_plan(rng, level)
 	player = Player.new()
 	add_child(player)
 	dress(player, save, rs)
+	for t in rs.terms:
+		player.mods.add_all(WagerData.TERMS[t].get("mods", {}) as Dictionary)
+	player.apply_mods()
 	run_items.assign(rs.relics.values())
 	player.reset_for_run()
 	player.health.died.connect(_on_player_died)
@@ -87,7 +93,9 @@ func load_room() -> void:
 		room.queue_free()
 	dropped = 0
 	room = Room.new()
-	room.setup(plan[rs.floor_i] as Dictionary, player)
+	var fl: Dictionary = plan[rs.floor_i]
+	fl["terms"] = rs.terms
+	room.setup(fl, player)
 	room.shrine_used = _event
 	add_child(room)
 	room.cleared.connect(_on_cleared)
@@ -103,10 +111,34 @@ func _unhandled_input(ev: InputEvent) -> void:
 
 # --- rewards -------------------------------------------------------------------------------------------------------
 func _pay(n: float) -> void:
-	rs.shards += roundi(n * RiftData.shard_mult(rs.level))
+	rs.shards += roundi(n * RiftData.shard_mult(rs.level) * WagerData.pays(rs.terms))
+
+## Slaughter: kill on kill. Every tenth gives Power at once; when it ends it pays shards for its length.
+const STREAK_S := 3.0
+const STREAK_MIN := 10
+const STREAK_POWER := 25.0
+
+func _process(delta: float) -> void:
+	if streak > 0:
+		streak_t -= delta
+		if streak_t <= 0.0:
+			end_streak()
+
+func end_streak() -> void:
+	if streak >= STREAK_MIN:
+		var had := rs.shards
+		_pay(streak * 0.5)
+		Fx.popup(room, player.global_position + Vector2(-40, -90), "Slaughter %d: +%d shards" % [streak, rs.shards - had], UiTheme.GOLD, true)
+	streak = 0
 
 func _on_enemy_died(e: Enemy) -> void:
 	rs.kills += 1
+	streak += 1
+	streak_t = STREAK_S
+	if streak % STREAK_MIN == 0:
+		player.weapons.power = minf(player.weapons.power + STREAK_POWER, WeaponController.POWER_MAX)
+		Sfx.play("slaughter")
+		Fx.ring(room, player.global_position, 120.0, Color(0.9, 0.12, 0.08), 0.4)
 	if e is Boss:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
@@ -115,7 +147,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
 	_pay(ProgressionData.ELITE_SHARDS if e.kind != "" else ProgressionData.SHARDS_PER_KILL + rs.floor_i)
-	for i in 2 if e.kind == "leader" else (1 if e.kind != "" or rng.randf() < RiftData.ORB_CHANCE else 0):
+	for i in 0 if rs.terms.has("dry") else 2 if e.kind == "leader" else (1 if e.kind != "" or rng.randf() < RiftData.ORB_CHANCE else 0):
 		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
 	var chance := 0.9 if e.kind == "leader" else (0.3 if e.kind == "champion" else 0.012)
 	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < chance:
@@ -127,7 +159,7 @@ func _drop(from: Vector2, min_rarity: String) -> void:
 		return
 	dropped += 1
 	var id := pick[0]
-	var copy := ItemData.roll(rng, id, rs.level)
+	var copy := ItemData.roll(rng, id, rs.level, rs.terms.size())   # each term accepted is another throw for every line
 	if screens == null or auto_pick:
 		take_item(id, copy)
 		return
@@ -222,5 +254,6 @@ func _on_player_died() -> void:
 func finish(victory: bool) -> void:
 	if over:
 		return
+	end_streak()
 	over = true
-	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "kills": rs.kills, "shards": rs.shards, "weapon": rs.weapon_id, "found": found})
+	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "weapon": rs.weapon_id, "found": found})

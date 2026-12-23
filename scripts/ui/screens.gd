@@ -139,8 +139,8 @@ func weapon_select(save: Dictionary, on_done: Callable) -> void:
 	ws.setup(save, on_done)
 
 ## The lobby's gate: the normal dungeon, or an enhanced rift at a chosen level for one keystone.
-func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1) -> void:
-	_panel("The Rift Gate", 640.0)
+func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1, terms: Array = []) -> void:
+	_panel("The Rift Gate", 860.0)
 	_button("Enter the dungeon", func() -> void: on_enter.call(0))
 	_label("%d floors, each somewhere else and guarded by someone else. Closing it earns a keystone." % RiftData.FLOORS, 15)
 	var keys: int = save.keystones
@@ -152,21 +152,147 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 6)
 	_box.add_child(row)
-	var again := func(l: int) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top))
+	var again := func(l: int, t: Array) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top), t)
 	for st in [["-10", -10], ["-1", -1]]:
-		row.add_child(_small(st[0] as String, lv > 1, func() -> void: again.call(lv + (st[1] as int))))
+		row.add_child(_small(st[0] as String, lv > 1, func() -> void: again.call(lv + (st[1] as int), terms)))
 	var big := UiTheme.title_label("Level %d" % lv, 32)
 	big.custom_minimum_size = Vector2(210, 0)
 	row.add_child(big)
 	for st in [["+1", 1], ["+10", 10]]:
-		row.add_child(_small(st[0] as String, lv < top, func() -> void: again.call(lv + (st[1] as int))))
-	_label("Enemies: %s health, %s damage.  Elites carry %d power%s, bosses %d.\nItems found here are level %d (+%d%%), shards +%d%%." % [
-		"x%.1f" % RiftData.hp_mult(lv, 0), "x%.1f" % RiftData.dmg_mult(lv, 0), RiftData.powers(lv), "" if RiftData.powers(lv) == 1 else "s", RiftData.boss_powers(lv),
-		lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0), roundi((RiftData.shard_mult(lv) - 1.0) * 100.0)], 15)
-	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv))
+		row.add_child(_small(st[0] as String, lv < top, func() -> void: again.call(lv + (st[1] as int), terms)))
+	var ep := RiftData.powers(lv) + WagerData.plus(terms, "elite")
+	_label("Enemies: x%.1f health, x%.1f damage.  Elites carry %d power%s, bosses %d.\nItems found here are level %d (+%d%%), shards +%d%%." % [
+		RiftData.hp_mult(lv, 0) * WagerData.times(terms, "hp"), RiftData.dmg_mult(lv, 0) * WagerData.times(terms, "threat"), ep, "" if ep == 1 else "s", RiftData.boss_powers(lv) + WagerData.plus(terms, "boss"),
+		lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0), roundi((RiftData.shard_mult(lv) * WagerData.pays(terms) - 1.0) * 100.0)], 15)
+	var how := ["Accept up to three.", "1 accepted: every roll is thrown twice, the best kept.", "2 accepted: every roll is thrown three times, the best kept.", "3 accepted: every roll is thrown four times, the best kept."]
+	_box.add_child(_line("The demon's terms. Each makes the rift crueller, pays more shards and gives luckier items.  %s" % how[terms.size()], UiTheme.GOLD, 15))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", 8)
+	g.add_theme_constant_override("v_separation", 4)
+	_box.add_child(g)
+	for t in WagerData.TERMS:
+		var d: Dictionary = WagerData.TERMS[t]
+		var on := terms.has(t)
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_pressed = on
+		b.set_meta("term", t)
+		b.text = "%s%s  (+%d%% shards)\n%s" % ["ACCEPTED: " if on else "", d.name, roundi((d.pays as float) * 100.0), d.text]
+		b.add_theme_font_size_override("font_size", 14)
+		for st in ["font_color", "font_pressed_color", "font_hover_color", "font_hover_pressed_color"]:
+			if on: b.add_theme_color_override(st, Color(1.0, 0.5, 0.35))
+		b.custom_minimum_size = Vector2(396, 0)
+		b.disabled = keys < 1 or (not on and terms.size() >= WagerData.MOST)
+		b.pressed.connect(func() -> void: again.call(lv, terms.filter(func(o: String) -> bool: return o != t) if on else terms + [t]))
+		g.add_child(b)
+	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv, terms))
 	go.disabled = keys < 1
 	_label("Close it and the keystone comes back, with the next level open. Fall, and it is spent.", 14)
 	_button("Back", on_back)
+
+## The Wager Table: an item from everything he owns, one of its lines, and shards. Whatever the throw gives is saved at once.
+func wager_table(save: Dictionary, on_done: Callable, id: String = "", said: String = "") -> void:
+	_panel("The Wager Table", 1100.0)
+	var items: Dictionary = save.items
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_box.add_child(row)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(500, 0)
+	row.add_child(left)
+	left.add_child(_line("Shards: %d" % save.shards, UiTheme.GOLD, 18))
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(500, 400)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	left.add_child(scroll)
+	var grid := GridContainer.new()
+	grid.columns = 6
+	scroll.add_child(grid)
+	var ids := items.keys()
+	ids.sort_custom(func(a: String, b: String) -> bool:
+		var ra: int = RelicsData.RARITY_RANK[RelicsData.get_def(a).rarity]
+		var rb: int = RelicsData.RARITY_RANK[RelicsData.get_def(b).rarity]
+		return ra > rb if ra != rb else a < b)
+	for it in ids:
+		var b := Button.new()
+		b.set_meta("item", it)
+		b.icon = WeaponArt.relic_icon(it)
+		b.expand_icon = true
+		b.custom_minimum_size = Vector2(74, 74)
+		b.tooltip_text = tip(it, items[it])
+		b.modulate = Color(0.55, 0.5, 0.5) if ItemData.of(items[it]).sealed else Color.WHITE
+		b.pressed.connect(func() -> void: wager_table(save, on_done, it))
+		grid.add_child(b)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(530, 440)
+	right.add_theme_constant_override("separation", 8)
+	row.add_child(right)
+	if items.is_empty():
+		right.add_child(_line("Nothing to stake. Bring back an item from the rifts.", MUTED, 17))
+	elif not items.has(id):
+		right.add_child(_line("Put an item on the table.\n\nStake shards on one of its lines and it is thrown again: another stat, another roll, better or worse. No take-backs.\n\nOr make the Last Bet, once for each item. Even odds: it gains a demonic line, stronger than any other, or loses a line for good. Then it is sealed, and never on this table again.", Color(0.8, 0.76, 0.68), 17))
+	else:
+		_stakes(save, id, right, said, on_done)
+	_button("Leave the table", on_done)
+
+func _stakes(save: Dictionary, id: String, v: VBoxContainer, said: String, on_done: Callable) -> void:
+	var d := RelicsData.get_def(id)
+	var item := ItemData.of(save.items[id])
+	var cost := WagerData.stake(id, item)
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	# paid, thrown and on disk before he sees it: nothing to undo by quitting
+	var settle := func(price: int, throw: Callable) -> void:
+		if (save.shards as int) < price:
+			return
+		save.shards = (save.shards as int) - price
+		var news: String = throw.call()
+		(save.items as Dictionary)[id] = item
+		SaveService.save_data(save)
+		wager_table(save, on_done, id, news)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 12)
+	v.add_child(head)
+	var ic := TextureRect.new()
+	ic.texture = WeaponArt.relic_icon(id)
+	ic.custom_minimum_size = Vector2(90, 90)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	head.add_child(ic)
+	var nm := VBoxContainer.new()
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nm)
+	nm.add_child(_line(d.name as String, RelicsData.RARITY_COLOR[d.rarity], 22))
+	nm.add_child(_line("Level %d    Luck %d%%%s" % [item.level, ItemData.luck_of(item), "    Sealed" if item.sealed else ""], MUTED, 15))
+	nm.add_child(_line(RelicsData.describe(RiftData.item_mods(id, int(item.level))), STAT_BLUE, 14))
+	var told := ItemData.describe(item)
+	for i in told.size():
+		v.add_child(_line(("Demonic: " if told[i][2] else "") + (told[i][0] as String), roll_color(told[i][1] as int, told[i][2] as bool), 17))
+		if WagerData.can_stake(item, i):
+			var b := Button.new()
+			b.text = "Stake %d shards on this line" % cost
+			b.disabled = (save.shards as int) < cost
+			b.tooltip_text = "It could become: " + ", ".join(WagerData.open_stats(id, item, i).map(func(s: String) -> String: return (RelicsData.describe({s: ItemData.value([s, 50, 0], int(item.level))}))))
+			b.pressed.connect(func() -> void: settle.call(cost, func() -> String:
+				var was: String = (told[i][0] as String).get_slice("   [", 0)
+				WagerData.restake(rng, id, item, i)
+				return "The dice fall: %s became %s." % [was, (ItemData.describe(item)[i][0] as String).get_slice("   [", 0)]))
+			v.add_child(b)
+	if item.sealed:
+		v.add_child(_line("Its last bet is made. Only a new copy could change it.", MUTED, 15))
+	else:
+		var last := cost * WagerData.LAST_BET
+		var b := Button.new()
+		b.text = "The Last Bet: %d shards" % last
+		b.disabled = (save.shards as int) < last
+		b.pressed.connect(func() -> void: settle.call(last, func() -> String:
+			return "The demon pays: a demonic line." if WagerData.last_bet(rng, id, item) else "The demon laughs, and takes a line."))
+		v.add_child(HSeparator.new())
+		v.add_child(_line("Even odds: gain a demonic line, or lose one of these. Sealed for good either way.", Color(1.0, 0.45, 0.35), 15))
+		v.add_child(b)
+	if said != "":
+		v.add_child(_line(said, UiTheme.GOLD, 18))
 
 func _small(text: String, on: bool, cb: Callable) -> Button:
 	var b := Button.new()

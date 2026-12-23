@@ -79,9 +79,15 @@ static func ghost(parent: Node, pos: Vector2, info: Dictionary, d: float = 0.45)
 	var f := _make(parent, pos, "ghost", Color.WHITE, d)
 	if f: f.ghost_info = info
 
-static func popup(parent: Node, pos: Vector2, s: String, c: Color) -> void:
-	var f := _make(parent, pos, "text", c, 0.7)
-	if f: f.txt = s
+## big: a critical hit's number, which slams in and hangs a moment.
+static func popup(parent: Node, pos: Vector2, s: String, c: Color, big: bool = false) -> void:
+	var f := _make(parent, pos, "text", c, 0.9 if big else 0.7)
+	if f: f.txt = s; f.width = 28.0 if big else 16.0
+
+## Blood thrown along d: n drops within `wide` radians of it, falling as they fly.
+static func spray(parent: Node, pos: Vector2, d: Vector2, n: int, wide: float = 1.1) -> void:
+	var f := _make(parent, pos, "spray", Color(0.55, 0.03, 0.03), 0.45)
+	if f: f.dir = d; f.width = n; f.arc_deg = wide; f.radius = randf() * 100.0
 
 func _process(delta: float) -> void:
 	t += delta
@@ -154,5 +160,15 @@ func _draw() -> void:
 			draw_set_transform(Vector2(wob, gi.feet as float - 26.0 * k), 0.0, Vector2((gi.L as float) * sxg, syg))
 			draw_texture_rect(gt, Rect2(-gw * 0.5, -gh, gw, gh), false, Color(fl, fl, fl, 1.0 - k * k))
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"spray":
+			for i in int(width):   # each drop's way comes from its number, so nothing is stored
+				var h := fposmod(sin(radius + i * 12.9898) * 43758.5453, 1.0)
+				var h2 := fposmod(sin(radius + i * 78.233) * 12543.123, 1.0)
+				var v := dir.rotated((h - 0.5) * arc_deg) * (60.0 + 170.0 * h2)
+				var at := v * t + Vector2(0, 330.0 * t * t)
+				draw_line(at, at - (v + Vector2(0, 660.0 * t)) * 0.03, c, 1.5 + 3.0 * h)
 		"text":
-			draw_string(ThemeDB.fallback_font, Vector2(-10, -22.0 * k), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, c)
+			var z := int(width * (1.0 + 0.7 * maxf(1.0 - k * 7.0, 0.0))) if width > 20.0 else int(width)
+			var o := Vector2(-10 if width <= 20.0 else -18, -22.0 * k)
+			draw_string_outline(ThemeDB.fallback_font, o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, z, 4, Color(0, 0, 0, c.a * 0.8))
+			draw_string(ThemeDB.fallback_font, o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c)

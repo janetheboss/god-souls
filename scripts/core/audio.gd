@@ -93,6 +93,12 @@ func _build() -> void:
 	streams["aoe_blast"] = _synth(0.38, 140.0, 40.0, 0, 0.8, 0.15, 1.0, 2.2)
 	streams["hazard"] = _synth(0.12, 400.0, 400.0, 0, 1.0, 0.2, 0.25, 1.5)
 	streams["player_hurt"] = _synth(0.24, 300.0, 90.0, 1, 0.35, 0.4, 0.9, 2.0)
+	streams["crit"] = _synth(0.13, 1400.0, 180.0, 2, 0.45, 0.6, 0.75, 2.6)
+	streams["elite_die"] = _synth(0.75, 190.0, 28.0, 2, 0.6, 0.18, 1.0, 1.5)
+	streams["drop"] = _synth(0.22, 880.0, 1175.0, 0, 0.05, 0.6, 0.45, 2.2)
+	streams["drop_epic"] = _synth(0.5, 587.0, 1175.0, 0, 0.08, 0.6, 0.6, 1.8)
+	streams["drop_great"] = _synth(1.5, 294.0, 1175.0, 0, 0.05, 0.6, 0.85, 1.3)
+	streams["slaughter"] = _synth(0.4, 98.0, 196.0, 2, 0.35, 0.25, 0.8, 1.6)
 	streams["reload"] = _synth(0.07, 900.0, 500.0, 1, 0.5, 0.6, 0.45, 3.0)
 
 ## wave: 0 sine, 1 square, 2 saw. noise: 0..1 mix of lowpassed noise. lp: lowpass coefficient (higher = brighter).

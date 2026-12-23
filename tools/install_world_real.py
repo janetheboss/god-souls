@@ -11,7 +11,7 @@ from scipy import ndimage as ndi
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "tools", "_gen", "world")
 ART = os.path.join(ROOT, "art")
-PICK = {"npc/dummy": 1, "wall/7": 3, "wall/9": 2, "hazard/6": 2}
+PICK = {"npc/dummy": 1, "prop/wager_table": 3, "wall/7": 3, "wall/9": 2, "hazard/6": 2}
 FADE = {"f0_0", "f1_4", "f6_2", "f7_5"}
 DECAL_W = {"f0_0": 260, "f0_1": 105, "f0_3": 190, "f0_4": 190, "f0_5": 190, "f1_1": 110, "f1_3": 110, "f1_4": 260, "f2_0": 100, "f2_1": 230, "f2_3": 210,
            "f3_0": 100, "f3_2": 110, "f3_4": 210, "f3_5": 140, "f4_0": 80, "f4_1": 110, "f4_2": 95, "f4_4": 210, "f4_5": 230,

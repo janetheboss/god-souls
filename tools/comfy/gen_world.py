@@ -73,6 +73,7 @@ JOBS = {
         "tree": "a gnarled ancient black tree with blood red leaves, glowing golden runes in its bark, thick roots, front view",
         "dais": "a round low stone dais platform with worn carved runes and a tarnished gold rim, empty, seen from above at a shallow angle, wide ellipse",
         "altar": f"a heavy black stone weapon altar carved with skulls, dark crimson cloth draped over it, iron weapon rack with a sword and an axe behind it, lit candles, {P34}",
+        "wager_table": f"one small ornate dark wooden gothic side table with four tall carved legs standing on the ground, green felt top, a skull, gold coins and a red candle on top, whole table from top to feet, full view from a distance, {P34}",
         "reliquary": f"a small gothic gold and iron reliquary shrine pedestal with candles, open empty niche on top, {P34}",
         # floor 1: ash crypt
         "f0_column": f"a broken cracked dark basalt pillar with carved skulls, square base, {P34}",

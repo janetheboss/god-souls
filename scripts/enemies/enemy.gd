@@ -161,7 +161,9 @@ func ignite(dps: float, dur: float) -> void:
 func _on_died() -> void:
 	remove_from_group("damageable")
 	remove_from_group("enemy")
-	Sfx.play("enemy_die")
+	Sfx.play("elite_die" if elite or self is Boss else "enemy_die")
+	Remains.leave(get_parent() as Room, global_position, _sprite_info, def.get("color", Color.WHITE) as Color, hit_radius)
+	Fx.spray(get_parent(), global_position, Vector2.UP, 22 if elite or self is Boss else 10, 4.0)
 	Fx.burst(get_parent(), global_position, def.get("color", Color.WHITE) as Color, 10, hit_radius * 3.0)
 	Fx.ring(get_parent(), global_position, hit_radius * 2.5, def.get("color", Color.WHITE) as Color, 0.3)
 	Fx.ghost(get_parent(), global_position, _sprite_info, 0.9 if self is Boss else 0.45)
@@ -169,8 +171,9 @@ func _on_died() -> void:
 		Fx.shake(self, 14.0, 0.5)
 		Fx.hitstop(self, 0.12)
 	elif elite:
-		Fx.shake(self, 8.0, 0.3)
-		Fx.hitstop(self, 0.07)
+		Fx.ring(get_parent(), global_position, hit_radius * 6.0, Color(1.0, 0.85, 0.5), 0.5)
+		Fx.shake(self, 9.0, 0.35)
+		Fx.hitstop(self, 0.1)
 	else:
 		Fx.shake(self, 1.8, 0.1)
 	died.emit(self)

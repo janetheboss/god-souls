@@ -101,6 +101,7 @@ func _build_atmosphere() -> void:
 	layer.add_child(v)
 	add_child(layer)
 
+const ZOOM := 1.22   ## close on the hunt; the boss's arena is seen whole
 ## The camera follows the hero, leaning toward where he aims (Camera2D's limits keep it on the map).
 func _lead_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
@@ -109,9 +110,12 @@ func _lead_camera(delta: float) -> void:
 		return
 	var aim := (get_global_mouse_position() - global_position).limit_length(260.0)
 	var want := global_position + aim * 0.22
+	var near := ZOOM
 	if rm.state == "sealed_in":   # the boss fight: hold the whole arena in view
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
 		want = mid + (global_position - mid) * 0.1 + aim * 0.09
+		near = 1.0
+	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, minf(delta * 2.5, 1.0))
 	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, minf(delta * 7.0, 1.0))
 
 func equip(id: String) -> void:

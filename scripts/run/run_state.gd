@@ -4,6 +4,7 @@ extends RefCounted
 
 var weapon_id: String = "sword"
 var level: int = 0             ## rift level: 0 = the normal dungeon, 1-150 = enhanced
+var terms: Array = []          ## the demon's terms accepted for this rift (WagerData)
 var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
 var kills: int = 0

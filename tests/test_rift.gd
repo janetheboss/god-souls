@@ -30,6 +30,7 @@ func _init() -> void:
 	await _packs()
 	await _powers()
 	_items()
+	_wagers()
 	_saves()
 	_balance()
 	SaveService.reset()
@@ -219,6 +220,64 @@ func _saves() -> void:
 	g._on_run_finished(false, {"victory": false, "floor": 0, "level": 2, "kills": 0, "shards": 10, "weapon": "sword", "found": []})
 	check(g.save.rift_best == 1 and g.save.keystones == 0, "falling spends the keystone and opens nothing")
 	g.queue_free()
+
+## The demon's bets: terms change the rift and pay for it; the table never makes an item it should not.
+func _wagers() -> void:
+	var made: Array[RunController] = []
+	for t in [[], ["restless", "stubborn", "glass"], ["dry", "crowned", "court"], ["mortal", "hollow"]]:
+		var rc := RunController.new()
+		root.add_child(rc)
+		rc.auto_pick = true
+		rc.start(SaveService.defaults(), "sword", 6, 30, t)
+		made.append(rc)
+	var plain := made[0].room
+	var hard := made[1].room
+	check(is_equal_approx(hard.threat, plain.threat * 1.33) and is_equal_approx(hard.hp_scale, plain.hp_scale * 1.5), "Glass Oath and Stubborn Flesh bite")
+	var a := plain.add_enemy("cursed_sentinel", plain.entry)
+	var b := hard.add_enemy("cursed_sentinel", hard.entry)
+	check(is_equal_approx(b.def.speed, a.def.speed * 1.25) and is_equal_approx(EnemiesData.get_def("cursed_sentinel").speed, a.def.speed), "Restless Dead are faster, and only in that rift")
+	var most := func(r: Room) -> int: return r.packs.map(func(q): return (q.foes[0].powers as Array).size()).max()
+	check(most.call(made[2].room) == most.call(plain) + 1 and made[2].room.boss_powers.size() == plain.boss_powers.size() + 2, "Crowned Horde and the Demon's Favourite add powers")
+	check(made[3].player.health.max_health < made[0].player.health.max_health * 0.8 and is_equal_approx(made[3].player.weapons._m("power_gain"), -0.33) and made[3].player.health.current == made[3].player.health.max_health, "Pound of Flesh and Hollow Hands are taken from the hero")
+	made[0]._pay(100); made[1]._pay(100)
+	check(made[1].rs.shards == roundi(100 * RiftData.shard_mult(30) * 1.95) and made[1].rs.shards > made[0].rs.shards, "and the rift pays for it")
+	var orbs := func(rc: RunController) -> int: return rc.room.get_children().filter(func(n): return n is BloodOrb).size()
+	for rc in [made[0], made[2]]:
+		var e: Enemy = rc.room.add_enemy("cursed_sentinel", rc.room.entry, "leader")
+		rc._on_enemy_died(e)
+	check(orbs.call(made[0]) == 2 and orbs.call(made[2]) == 0, "Dry Altars: no healing orbs")
+	check(WagerData.clean(["dry", "dry", "nope", "glass", "court", "hollow"]) == ["dry", "glass", "court"], "three known terms at most")
+	var rc0 := made[0]
+	rc0.streak = 0
+	rc0.rs.shards = 0
+	rc0.player.weapons.power = 0.0
+	for i in 12: rc0._on_enemy_died(rc0.room.add_enemy("cursed_sentinel", rc0.room.entry))
+	var full_p := rc0.player.weapons.power
+	rc0._process(2.9)
+	var alive := rc0.streak == 12
+	rc0._process(0.2)
+	check(alive and rc0.streak == 0 and full_p == RunController.STREAK_POWER and rc0.rs.shards == roundi(6 * RiftData.shard_mult(30)), "Slaughter: the tenth kill gives Power, the end of it shards")
+	for i in Remains.MOST + 20: Remains.leave(rc0.room, rc0.room.entry, {}, Color.WHITE, 12.0)
+	check(rc0.room.remains.size() == Remains.MOST, "the floor keeps only the last remains")
+	for rc in made: rc.queue_free()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	var wins := 0
+	var bad := 0
+	for id in RelicsData.all():
+		var it := ItemData.roll(rng, id, 20)
+		var n: int = it.lines.size()
+		for k in 12:
+			WagerData.restake(rng, id, it, k % n)
+			var st: Array = it.lines.map(func(l): return l[0])
+			if it.lines.size() != n or st.any(func(s): return st.count(s) > 1 or not ItemData.pool(id).has(s)): bad += 1
+		if WagerData.last_bet(rng, id, it):
+			wins += 1
+			if it.lines.size() != n + 1 or it.lines[n][2] != 1: bad += 1
+		elif it.lines.size() != n - 1: bad += 1
+		if not it.sealed or WagerData.can_stake(it, 0) or ItemData.clean(id, it, false) != it: bad += 1
+	check(bad == 0, "every item can be staked and sealed, and survives the save (%d wrong)" % bad)
+	check(absf(wins / float(RelicsData.all().size()) - 0.5) < 0.13, "the Last Bet is even odds (%d of %d won)" % [wins, RelicsData.all().size()])
 
 ## What a hero can deal and take against the curve, with a web as far along as the level suggests: on the first floor with only
 ## his three chosen relics, and on the last with six more found on the way.
