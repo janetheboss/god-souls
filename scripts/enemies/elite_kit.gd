@@ -95,7 +95,7 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 					z.linger = 2.2
 		"frozen":
 			for i in 3:
-				var z2 := _zone(hero.global_position + Vector2.from_angle(TAU * i / 3.0 + randf()) * randf_range(20.0, 130.0), 78.0, 1.5, K.frozen, p)
+				var z2 := _zone(hero.global_position + Vector2.from_angle(TAU * i / 3.0 + randf()) * randf_range(20.0, 60.0 if i == 0 else 130.0), 78.0, 1.5, K.frozen, p)
 				if z2 != null:
 					z2.effect = "chill"
 		"vortex":
