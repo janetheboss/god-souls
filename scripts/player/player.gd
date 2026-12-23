@@ -264,7 +264,7 @@ func _foe_at(at: Vector2) -> Node2D:
 	var bd := 34.0
 	for t in weapons._targets():
 		var g := WeaponController.gap(t, at)
-		if g < bd and not ((t is Enemy) and (t as Enemy).asleep):
+		if g < bd:
 			bd = g
 			best = t
 	return best

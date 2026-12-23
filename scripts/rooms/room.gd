@@ -371,6 +371,7 @@ func _wake(pk: Dictionary) -> void:
 func kill_all() -> void:
 	for e in enemies.duplicate():
 		if is_instance_valid(e):
+			e.uncounted = true
 			e.health.take_damage(1e12)
 
 # --- where things may go -------------------------------------------------------------------------------------------
@@ -481,6 +482,7 @@ func _boss_down() -> void:
 	for e in enemies.duplicate():
 		if is_instance_valid(e) and arena_rect().has_point(e.global_position):
 			e.points = 0.0
+			e.uncounted = true
 			e.health.take_damage(1e12)
 	_shut(false)
 	_finish()

@@ -24,9 +24,12 @@ func stage(pw: Dictionary, weapon: String) -> void:
 	rm.enemies.clear()
 	rm.remains.clear()
 	foes.clear()
+	p.weapons._seen_at = Vector2i(-1, -1)   # freed in the middle of a tick, as the game never does
 	if p.weapons.weapon_id != weapon: p.equip(weapon)
 	p.legend.wear({})
 	p.legend.clear()
+	p.set_fx.clear_all()
+	p.mods.set_layer("test", {})
 	p.skills.clear()
 	p.skills.cd.clear()
 	p.set_fx.allies.clear()
@@ -123,6 +126,21 @@ func try_power(name: String, pw: Dictionary, weapon: String) -> void:
 			if not (pw.tune.get("set", {}) as Dictionary).has(k) and not bare.has(k) and not (k == "n" and now.shape == "wave"):
 				ok = false
 				why = "the ability has no %s" % k
+		if ok and float(pw.tune.get("mult", 1.0)) > 1.0:   # and the damage follows, not only the number
+			var dealt := []
+			for with in [false, true]:
+				stage(pw if with else {}, weapon)
+				if p.skills.def(i).shape == "corpse":
+					for k in 3: Remains.leave(rm, p.global_position + Vector2(60 + 20 * k, 0), {}, Color.WHITE, 12.0)
+				p.weapons.power = 100.0
+				p.weapons.rng.seed = 5
+				p.skills.rng.seed = 5
+				p.skills.cast(i, Vector2(90, 0))
+				await frames(int((float(p.skills.def(i).get("dur", 0.3)) + 0.7) * 60.0))
+				dealt.append(lost())
+			if dealt[1] < dealt[0] * (1.0 + (float(pw.tune.mult) - 1.0) * 0.5):
+				ok = false
+				why = "deals %.0f, bare %.0f" % [dealt[1], dealt[0]]
 		check(ok, "%s: %s%s" % [name, txt, "" if ok else "   <- " + why])
 		return
 	if pw.has("mods") and not pw.has("while"):
@@ -270,6 +288,7 @@ func _init() -> void:
 		var mine := {}
 		for id in all: if all[id].weapon == w and all[id].set != "": mine[all[id].set] = true
 		check(mine.size() == 3, "%s has three sets %s" % [w, mine.keys()])
+	await _deaths()
 	# looks: every set dresses him, every helm and pauldron can be seen on him, and his head is known in every frame
 	for sid in LegendData.SETS:
 		var on := {}
@@ -318,3 +337,56 @@ func _init() -> void:
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+## A death counts once, whatever dealt it; clothes heal nobody; the barrage is as good as the ability it replaces.
+func _deaths() -> void:
+	for how in ["burn", "poison", "ally", "blow", "set"]:
+		stage({"on": "kill", "power": 5.0}, "claws")
+		var told := [0]
+		var ear := func(_t, _s): told[0] += 1
+		p.weapons.killed.connect(ear)
+		var e := _foe(p.global_position + Vector2(60, 0), 20.0)
+		e.add_status("doom", 0.0, 9.0)
+		e.add_status("plague", 0.0, 9.0)
+		foes.erase(e)
+		p.weapons.power = 10.0
+		match how:
+			"burn": e.ignite(4000.0, 1.0)
+			"poison": e.add_status("poison", 4000.0, 1.0)
+			"ally":
+				var a := p.set_fx.call_ally("skill", "hound", 5.0)
+				for k in 6:
+					if is_instance_valid(e) and not e.health.is_dead(): a._strike(e)
+			"blow": p.weapons._hit(e, 1e4, p.global_position)
+			"set": p.set_fx._deal(e, 1e4, p.global_position, Color.WHITE)
+		await frames(14)
+		var spread := foes.any(func(f): return is_instance_valid(f) and f.status.has("plague"))
+		check(told[0] == 1 and p.weapons.power >= 15.0 and spread and lost() > 0.0, "slain by %s: counted once, the wound bursts, the plague goes on (told %d, plague %s, burst %.0f)" % [how, told[0], spread, lost()])
+		p.weapons.killed.disconnect(ear)
+	stage({}, "sword")
+	rc.rs.relics.clear()
+	rc.rs.items.clear()
+	rc.rs.weapon_id = "sword"
+	rc.rs.refresh(p)
+	p.health.current = 20.0
+	for i in 10:
+		rc.rs.equip("a_brisingamen", p)
+		rc.rs.take_off("amulet", p)
+	check(is_equal_approx(p.health.current, 20.0), "putting a relic on and off ten times heals nothing (%.0f)" % p.health.current)
+	p.health.ward = 30.0
+	p.health._iframes = 0.0
+	p.health.take_damage(25.0)
+	check(is_equal_approx(p.health.current, 20.0) and is_equal_approx(p.health.ward, 5.0), "a ward is spent before his life")
+	var dealt := []
+	for with in [false, true]:
+		stage({}, "bow")
+		p.mods.set_layer("test", {"mech_tempest": 1.0, "crit": -1.0})
+		if with: p.legend.wear({"k": LegendData.ITEMS.w_bow_gandiva[0]})
+		p.set_fx.rng.seed = 5
+		p.set_fx._storm_spin = 0.0
+		p.skills.cast(3, Vector2(90, 0))
+		await frames(200)
+		dealt.append(lost())
+	p.mods.set_layer("test", {})
+	check(dealt[0] > 0.0 and dealt[1] > dealt[0] * 1.4, "Gandiva betters the Tempest Barrage too (%.0f, without %.0f)" % [dealt[1], dealt[0]])
+	stage({}, "sword")

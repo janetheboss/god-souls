@@ -296,9 +296,8 @@ func _init() -> void:
 	p.mods.add("nova", 30.0)
 	var foe := Enemy.new(); foe.setup("spawnling"); foe.position = Vector2(270, 600); room.add_child(foe)
 	await physics_frame
-	foe.health.take_damage(9999.0)
 	var before2 := d2.total_damage
-	fx._on_hit(foe, 10.0, false)
+	foe.health.take_damage(9999.0)   # by fire, say: a death is a death
 	check(d2.total_damage - before2 >= 30.0, "nova: a slain foe bursts and hurts foes around it")
 	p.mods = Modifiers.new()
 	p.mods.add("ghost", 1.0)

@@ -82,7 +82,11 @@ func refresh(player: Player) -> void:
 	player.mods.set_layer("relics", _applied)
 	player.weapons.form_index = form_index()
 	player.legend.wear(LegendData.worn(relics))
+	var life := player.health.current   # changing clothes heals nobody (a hero at full stays at full)
+	var whole := life >= player.health.max_health
 	player.apply_mods()
+	player.health.current = player.health.max_health if whole else minf(life, player.health.max_health)
+	player.health.changed.emit(player.health.current, player.health.max_health)
 	player.relics = relics.duplicate()
 	player._dress()
 

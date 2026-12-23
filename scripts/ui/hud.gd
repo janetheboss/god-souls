@@ -245,6 +245,10 @@ func _draw_hud() -> void:
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(HP_C, hr, _hp_trail, "orb_health", "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])
+	if player.health.ward >= 1.0:   # a ward: a golden rim that shrinks as it is spent, and what is left of it
+		var wk := clampf(player.health.ward / player.health.max_health, 0.03, 1.0)
+		_canvas.draw_arc(HP_C, 62.0, PI * 0.5 - PI * wk, PI * 0.5 + PI * wk, 48, Color(1.0, 0.82, 0.35, 0.9), 6.0)
+		_text(HP_C + Vector2(0, 24), "+%d" % ceili(player.health.ward), 14, Color(1.0, 0.85, 0.45), true)
 	_orb(POW_C, w.power / WeaponController.POWER_MAX, 0.0, "orb_power", "%d" % int(w.power))
 	_text(HP_C + Vector2(0, -68), "LIFE", 12, Color(0.95, 0.75, 0.6), true)
 	_text(POW_C + Vector2(0, -68), "RELOADING" if w.reload_left > 0.0 else ("[X] RELOAD" if mag and w.ammo == 0 else "POWER"), 12, Color(0.7, 0.8, 1.0), true)

@@ -34,6 +34,8 @@ var _trail: Array[Vector2] = []     ## Cyber Samurai afterimages
 var storm_left: float = 0.0
 var _storm_shot: float = 0.0
 var _storm_n: int = 0
+var _storm_k: float = 1.0
+var _storm_sway: String = ""
 var _storm_spin: float = 0.0
 var _storm_foes: Dictionary = {}
 var _storm_called: bool = false
@@ -44,6 +46,7 @@ func _ready() -> void:
 	rng.randomize()
 	z_index = 4
 	player.weapons.hit_landed.connect(_on_hit)
+	player.weapons.killed.connect(func(t: Node2D, _src: String) -> void: _on_kill(t))
 	player.hurt_taken.connect(_on_hurt)   # enemy blows only: hazards neither build Rage nor break the Riff chain
 	player.parried.connect(_on_parry)
 
@@ -131,8 +134,6 @@ func _deal(t: Node2D, dmg: float, from: Vector2, col: Color) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit") or not t.take_hit(dmg, from):
 		return false
 	Fx.popup(player.get_parent(), WeaponController.center_of(t), str(int(round(dmg))), col)
-	if (t.get("health") as Health) != null and (t.get("health") as Health).is_dead():
-		_on_kill(t)
 	return true
 
 func _foes() -> Array[Node2D]:
@@ -201,8 +202,6 @@ func _on_hit(t: Node2D, _amount: float, crit: bool) -> void:
 	_cyber(t, heavy)
 	_metal(t, heavy)
 	_summoners(t, heavy)
-	if (t.get("health") as Health) != null and (t.get("health") as Health).is_dead():
-		_on_kill(t)
 
 func _on_kill(t: Node2D) -> void:
 	var e := t as Enemy
@@ -463,6 +462,10 @@ func tempest_storm(_dir: Vector2) -> bool:
 	if tier("tempest") < 1 or player.weapons.weapon_id != "bow":
 		return false
 	var tp: Dictionary = SetMechanicsData.TEMPEST
+	var now := player.skills.def(3)   # Arrow Storm as gems and items have made it: what betters that betters this
+	var plain: Dictionary = SkillsData.of("bow")[3]
+	_storm_k = (now.mult as float) * (now.n as float) / ((plain.mult as float) * (plain.n as float)) * (now.r as float) / (plain.r as float)
+	_storm_sway = now.get("sway", "")
 	storm_left = (tp.dur as float) * (1.8 if tier("tempest") >= 3 else 1.0)
 	_storm_n = 0
 	_storm_foes.clear()
@@ -485,7 +488,7 @@ func _storm_arrow() -> void:
 	var boom := six and _storm_n % 5 == 0
 	var pierce := 3 if bolt else (1 if rng.randf() < (tp.pierce_chance as float) else 0)
 	var col := Color(0.7, 0.85, 1.0) if bolt else Color(0.55, 0.6, 1.0)
-	var dmg := _base() * (tp.mult as float) * (1.0 + _m("special_dmg")) * (2.0 if bolt else 1.0)
+	var dmg := _base() * (tp.mult as float) * (1.0 + _m("special_dmg") + _m("skill_dmg")) * _storm_k * (2.0 if bolt else 1.0)
 	Projectile.spawn(player.get_parent(), player.global_position + d * 16.0, d * 820.0 * (1.0 + _m("proj_speed")), dmg, col, false, pierce,
 		func(f: Node2D, amount: float) -> void:
 			var n: int = (_storm_foes.get(f, 0) as int) + 1
@@ -493,6 +496,8 @@ func _storm_arrow() -> void:
 			if f is Boss and n > (tp.boss_hit_cap as int):   # bosses: past the cap each arrow does a fifth
 				amount *= 0.2
 			player.weapons.hit_with(f, amount, player.global_position, "arrow_storm", 0.2)
+			if _storm_sway != "":
+				player.skills.sway(f, {"sway": _storm_sway})
 			if boom:
 				_area(f.global_position, 60.0, _base() * 0.5, Color(0.6, 0.6, 1.0))
 			if not _storm_called and _storm_foes.size() >= (tp.storm_hits as int) and tier("tempest") >= 3:

@@ -32,6 +32,7 @@ func _ready() -> void:
 	rng.randomize()
 	z_index = 2
 	player.weapons.hit_landed.connect(_on_hit)
+	player.weapons.killed.connect(func(t: Node2D, _src: String) -> void: _on_kill(t, t.global_position))
 	player.health.damaged.connect(func(_a: float) -> void: _riposte_t = _t)
 
 func _m(stat: String) -> float:
@@ -200,6 +201,13 @@ func _on_kill(t: Node2D, at: Vector2) -> void:
 			if f != t and f.global_position.distance_to(at) <= 140.0:
 				_st(f).plague_t = _t + 4.0
 	_foe.erase(t)
+	if _m("nova") > 0.0:
+		var dmg := _m("nova") * (1.0 + _m("damage"))
+		Fx.ring(par, at, 95.0, Color(1.0, 0.6, 0.25), 0.3)
+		for n in get_tree().get_nodes_in_group("damageable"):
+			var e := n as Node2D
+			if e != t and e.global_position.distance_to(at) <= 95.0 and e.has_method("take_hit"):
+				e.take_hit(dmg, at)
 
 ## Mjolnir: an ability other than Q calls lightning down on the nearest foes.
 func on_ability(slot: int) -> void:
@@ -217,8 +225,7 @@ func on_ability(slot: int) -> void:
 	for i in mini(n, foes.size()):
 		var f := foes[i] as Node2D
 		Fx.beam(player.get_parent(), f.global_position + Vector2(0, -300), Vector2.DOWN, 300.0, 6.0, Color(0.65, 0.85, 1.0), 0.22)
-		if f.take_hit(dmg, f.global_position) and f is Enemy and (f as Enemy).health.is_dead():
-			_on_kill(f, f.global_position)
+		f.take_hit(dmg, f.global_position)
 
 func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 	var par := player.get_parent()
@@ -242,16 +249,6 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 			if t2 != null and par2 != null and t2.has_method("take_hit") and t2.take_hit(amount * 0.5, at):
 				Fx.slash(par2, t2.global_position, Vector2.RIGHT.rotated(rng.randf() * TAU), 30.0, 90.0, Color(0.9, 0.8, 1.0), 0.15)
 				Fx.popup(par2, t2.global_position + Vector2(10, -24), "ECHO %d" % int(round(amount * 0.5)), Color(0.85, 0.75, 1.0)))
-	var died: bool = t is Enemy and (t as Enemy).health.is_dead()
-	if died:
-		_on_kill(t, at)
-	if died and _m("nova") > 0.0:
-		var dmg := _m("nova") * (1.0 + _m("damage"))
-		Fx.ring(par, at, 95.0, Color(1.0, 0.6, 0.25), 0.3)
-		for n in get_tree().get_nodes_in_group("damageable"):
-			var e := n as Node2D
-			if e != t and e.global_position.distance_to(at) <= 95.0 and e.has_method("take_hit"):
-				e.take_hit(dmg, at)
 
 func _nearest(from: Vector2, within: float, skip: Node2D = null) -> Node2D:
 	var best: Node2D = null
@@ -288,8 +285,6 @@ func _tick_specials(delta: float) -> void:
 				dps += _m("sp_plague")
 			if dps > 0.0 and (t as Node2D).take_hit(dps * 0.5 * _scale(), (t as Node2D).global_position):
 				Fx.popup(player.get_parent(), (t as Node2D).global_position + Vector2(-12, -34), str(int(round(dps * 0.5 * _scale()))), Color(0.8, 0.4, 0.4) if st.barbs > 0 else Color(0.6, 0.9, 0.3))
-				if t is Enemy and (t as Enemy).health.is_dead():
-					_on_kill(t, (t as Node2D).global_position)
 	if _m("sp_chakra") > 0.0:
 		var cp := global_position + chakra_pos()
 		for e in get_tree().get_nodes_in_group("damageable"):

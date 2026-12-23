@@ -11,6 +11,7 @@ var elite: bool = false
 var kind: String = ""          ## "" | "champion" | "leader"
 var asleep: bool = false        ## waits with its pack until the hero comes near
 var points: float = 0.0         ## what its death adds to the rift bar
+var uncounted: bool = false       ## swept away with its master, not slain: sets nothing off
 var _plan_t: float = 0.0
 var _way: Vector2 = Vector2.ZERO
 var _clear: bool = true
@@ -179,6 +180,9 @@ func _on_died() -> void:
 		Fx.hitstop(self, 0.1)
 	else:
 		Fx.shake(self, 1.8, 0.1)
+	var hero := player_ref()
+	if hero != null and not uncounted:
+		hero.weapons.killed.emit(self, hero.weapons.source)
 	died.emit(self)
 	queue_free()
 

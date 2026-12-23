@@ -13,11 +13,11 @@ var _leech_left: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
 ## Where the hit being dealt comes from: "" a plain blow, an ability's id, or "proc" (set off by an item or a set). Procs are
-## told to nobody but the kill count, so nothing they do can set off another.
+## told to nobody, so nothing they do can set off another; only what they kill counts.
 var source: String = ""
 var coef: float = 1.0          ## how much this hit counts for things that happen on hit
 var _heavy_src: bool = false
-signal killed(t: Node2D, source: String)
+signal killed(t: Node2D, source: String)   ## a foe has died, by whatever hand: a blow, fire, poison, a helper (Enemy tells it, once)
 var skill_hit: bool:
 	get: return source != ""
 var power_share: float = 1.0    ## what the demon's terms leave of it
@@ -171,11 +171,12 @@ func _nearest_target(seek: float) -> Node2D:
 	return best
 
 # --- hit shapes ----------------------------------------------------------------
-## Everything that can be struck, listed once a tick and again after each death: a crowded fight asks hundreds of times. Read only.
+## Everything that can be struck, listed once a tick (and once a drawn frame: the freed go between them) and again after each
+## death: a crowded fight asks hundreds of times. Read only.
 var _seen: Array[Node2D] = []
-var _seen_at: int = -1
+var _seen_at := Vector2i(-1, -1)
 func _targets() -> Array[Node2D]:
-	var now := Engine.get_physics_frames() * 2 + (0 if Engine.is_in_physics_frame() else 1)
+	var now := Vector2i(Engine.get_physics_frames(), Engine.get_process_frames())
 	var n := player.get_tree().get_node_count_in_group("damageable")
 	if now != _seen_at or n != _seen.size():
 		_seen_at = now
@@ -366,8 +367,6 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	Sfx.play("hit")
 	if source != "proc":
 		hit_landed.emit(t, amount, crit)
-	if is_instance_valid(t) and t.get("health") is Health and (t.get("health") as Health).is_dead():
-		killed.emit(t, source)
 	return true
 
 func _start_anim(dur: float) -> void:

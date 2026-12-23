@@ -25,26 +25,23 @@ NOTE: the Combined_Weapon_Forms_Overview board still shows a Staff row; it is ig
   upgraded with shards; a gem opens when it touches one already set. Six arms, each ending in a great gem with a power.
 - New legendaries and sets: waiting for the owner's ideas; none are invented here.
 
-## The redesign: loot, skills and wagers
+## The redesign: loot, abilities and wagers
 Aim: the depth and pull of the great action RPGs, in our own world. Our own idea runs through it: everything good is a bet
 with the demon. Approaches weighed: (a) copy a fixed item game and only add content - no reason to pick up a second copy;
 (b) full item instances with a grid bag - replaces every system that knows an item by its id; (c, chosen) every named item
 keeps its identity and set, and each copy found rolls its own extra lines - the chase is for a better copy.
 
 Rolled items
-- An item is its named self (fixed stats, set, power) plus random lines: common 1, rare 2, epic 3, set 2, legendary 3.
+- An item is its named self (fixed stats, set, power) plus three random lines.
 - Each line is a stat fitting its slot, rolled between a low and a high value that grow with item level. The card shows the
   range and how good the roll is. You own one copy of each item; finding another shows both and you keep the one you want.
 
-Power and skills
-- The right orb is Power (0-100): landed hits and kills fill it, skills spend it. The right-click special stays on its cooldown.
-- Six skills per weapon, four on the bar (1-4). The first is known from the start; the other five are taught by the notable
-  gem on each arm of the weapon's web. Notable and great gem ranks on that arm strengthen its skill.
-- Skills are data (scripts/data/skills_data.gd) run by a few shapes: whirl, wave, leap, rush, rain, volley, field, pull,
-  orbit, blink, sentry, cry. Their hits count as hits: crits, life steal, relic and set powers all work on them.
+Power and abilities
+- The right orb is Power (0-100): landed hits fill it, abilities spend it. What the abilities are: "Fast hands" below.
+- Their hits count as hits: crits, life steal, relic and set powers all work on them, each by its weight (coef).
 
 Inventory (I)
-- What you wear, what you found this run, your numbers, and the four skills, open at any time. Click to wear or compare.
+- What you wear, what you found this run, your numbers, and the four abilities, open at any time. Click to wear or compare.
 
 Wagers
 - The Wager Table (Keeper of Wagers, lobby): stake shards on one line of an item. The line is rolled again: better or worse,
