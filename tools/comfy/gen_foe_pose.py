@@ -160,12 +160,43 @@ def clip(fid, move, poses, out, prompt, seed, neg):
     return n
 
 
+def borrow(fid, src, first, n=33):
+    """Another creature's clip as the lead: its outlines, moved onto this one's place and size (the hounds share a build)."""
+    import numpy as np
+    from scipy import ndimage as ndi
+    d = os.path.join(OUT, src)
+    sm = json.load(open(os.path.join(d, "meta.json")))
+    tm = start(fid, "walk")[1]
+    out = []
+    for k in range(first, first + n):
+        im = Image.open(os.path.join(d, f"f{min(k, 48):03d}.png")).convert("RGBA")
+        u = sm["size"] / sm["side"]
+        x, y, w, h = [v * u for v in sm["box"]]
+        t = SIZE / tm["side"]
+        X, Y, W, H = [v * t for v in tm["box"]]
+        s = min(W / w, H / h)
+        im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
+        can = Image.new("RGBA", (SIZE, SIZE))
+        can.alpha_composite(im, (max(0, round(X + W / 2 - (x + w / 2) * s)), max(0, round(Y + H - (y + h) * s))))
+        a = np.asarray(can).astype(float)
+        body = a[..., 3] > 120
+        g = (a[..., :3].max(-1) / 255) ** 0.45 * 255 * body            # dark fur lifted, so the far legs keep their lines
+        grad = lambda q: np.hypot(ndi.sobel(ndi.gaussian_filter(q, 2.4), 0), ndi.sobel(ndi.gaussian_filter(q, 2.4), 1))
+        e = (grad(g) > 90) & ndi.binary_erosion(body, iterations=4) | (body ^ ndi.binary_erosion(body, iterations=3))
+        out.append(Image.fromarray((e * 255).astype(np.uint8)).convert("RGB"))
+    return out
+
+
 LOOK = "same creature, same design, same weapon in hand, realistic grim dark fantasy, static camera, plain flat grey background"
 NEG = "blurry, low quality, extra limbs, extra legs, text, watermark, background scenery, turning around, new weapon, dropping the weapon, cartoon, stick figure, coloured lines"
 
 
 def main(move, only):
     seed = int(os.environ.get("SEED", "0"))
+    if move == "hound":
+        d = os.path.join(OUT, "lava_hound", f"pwalk__s{seed}")
+        print(clip("lava_hound", "walk", borrow("lava_hound", "gate_hound/stride__s0", 12), d, "a monstrous hound of cracked black rock and glowing lava runs forward to the right, legs swinging, " + LOOK, 5 + seed * 977, NEG))
+        return
     for f in RIG if move == "walk" else STRIKE:
         d = os.path.join(OUT, f, f"p{move}__s{seed}")
         if (only and f not in only) or os.path.exists(os.path.join(d, "meta.json")):

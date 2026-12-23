@@ -149,6 +149,49 @@ def loop(fr, idx, n):
 _clips = {}
 
 
+def bent(im, how, ph, meta):
+    """One frame of a movement no clip gave: the painting itself bent. squash: a slime heaving along; drift: a shroud rippling;
+    flap: wings beating about the shoulders. ph: 0-1 round the cycle."""
+    a = np.asarray(im).astype(np.float32)
+    a[..., :3] *= a[..., 3:] / 255
+    H, W = a.shape[:2]
+    u = meta["size"] / meta["side"]
+    x0, y0, w, h = [v * u for v in meta["box"]]
+    cx, foot = x0 + w / 2, y0 + h
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    s = np.sin(2 * np.pi * ph)
+    up = np.clip((foot - yy) / h, 0, 1.2)                      # 0 at the feet, 1 at the head
+    sx, sy = xx, yy
+    if how == "squash":
+        ky, kx = 0.97 + 0.09 * s, 1 - 0.075 * s
+        lean = 0.10 * np.sin(2 * np.pi * (ph - 0.2)) * h * up ** 1.4
+        sy = foot - (foot - yy) / ky
+        sx = cx + (xx - cx - lean) / kx - 0.018 * w * np.sin(2 * np.pi * (ph + up * 1.3)) * (1 - up)
+    elif how == "drift":
+        low = np.clip(1 - up, 0, 1) ** 1.3
+        sx = xx - w * (0.085 * np.sin(2 * np.pi * (ph + up * 1.1)) * low + 0.012 * s)
+        sy = yy - h * 0.02 * np.sin(2 * np.pi * ph)
+    elif how == "flap":
+        side = (xx - cx) / (w / 2)
+        out = np.clip((np.abs(side) - 0.24) / 0.76, 0, 1) * np.clip((up - 0.42) / 0.16, 0, 1)
+        sy = yy - h * (0.20 * s * out ** 1.25 + 0.02 * np.cos(2 * np.pi * ph))
+        sx = xx + np.sign(side) * w * 0.05 * (1 - np.cos(2 * np.pi * ph)) * out - w * 0.02 * np.sin(2 * np.pi * (ph + up)) * np.clip(0.45 - up, 0, 1)
+    out4 = np.dstack([ndi.map_coordinates(a[..., c], [sy, sx], order=1, mode="constant") for c in range(4)])
+    out4[..., :3] /= np.maximum(out4[..., 3:], 1) / 255
+    return Image.fromarray(np.clip(out4, 0, 255).astype(np.uint8))
+
+
+BENT = {"infernal_slime": ("squash", "walk__s0", 0), "storm_wisp": ("drift", "walk__s0", 0), "storm_archon": ("flap", "walk__s1", 4)}
+
+
+def bent_walk(fid):
+    how, take, k = BENT[fid]
+    d = os.path.join(SRC, fid, take)
+    meta = json.load(open(os.path.join(d, "meta.json")))
+    im = load(d)[k]
+    return [(bent(im, how, i / 12, meta), meta) for i in range(12)]
+
+
 def cut(fid, parts):
     """[(frame, meta), ...] for SEQ's parts."""
     out = []
@@ -227,7 +270,9 @@ def burning(im, col, anchor, fig):
 def enemy(fid):
     own = SEQ.get(fid, {})
     sets, hit = {}, own.get("hit", 4)
-    if "walk" in own:
+    if fid in BENT:
+        sets["walk"] = bent_walk(fid)
+    elif "walk" in own:
         sets["walk"] = cut(fid, own["walk"])
     else:
         w = best(fid, "walk")
@@ -273,6 +318,8 @@ def still(fid):
 def boss(fid):
     own = SEQ.get(fid, {})
     sets = {pose: cut(fid, parts) for pose, parts in own.items()}
+    if fid in BENT:
+        sets["walk"] = sets["idle"] = bent_walk(fid)
     for m in ("idle", "walk", "cast", "bash", "hurt") + (("slam",) if fid == "gate_warden" else ()):
         hit = "slam_hit" if m == "slam" else m
         need = (m,) if m in ("idle", "walk", "hurt") else (m + "_wind", hit)
