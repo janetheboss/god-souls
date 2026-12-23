@@ -25,6 +25,39 @@ NOTE: the Combined_Weapon_Forms_Overview board still shows a Staff row; it is ig
   upgraded with shards; a gem opens when it touches one already set. Six arms, each ending in a great gem with a power.
 - New legendaries and sets: waiting for the owner's ideas; none are invented here.
 
+## The redesign: loot, skills and wagers
+Aim: the depth and pull of the great action RPGs, in our own world. Our own idea runs through it: everything good is a bet
+with the demon. Approaches weighed: (a) copy a fixed item game and only add content - no reason to pick up a second copy;
+(b) full item instances with a grid bag - replaces every system that knows an item by its id; (c, chosen) every named item
+keeps its identity and set, and each copy found rolls its own extra lines - the chase is for a better copy.
+
+Rolled items
+- An item is its named self (fixed stats, set, power) plus random lines: common 1, rare 2, epic 3, set 2, legendary 3.
+- Each line is a stat fitting its slot, rolled between a low and a high value that grow with item level. The card shows the
+  range and how good the roll is. You own one copy of each item; finding another shows both and you keep the one you want.
+
+Power and skills
+- The right orb is Power (0-100): landed hits and kills fill it, skills spend it. The right-click special stays on its cooldown.
+- Six skills per weapon, four on the bar (1-4). The first is known from the start; the other five are taught by the notable
+  gem on each arm of the weapon's web. Notable and great gem ranks on that arm strengthen its skill.
+- Skills are data (scripts/data/skills_data.gd) run by a few shapes: whirl, wave, leap, rush, rain, volley, field, pull,
+  orbit, blink, sentry, cry. Their hits count as hits: crits, life steal, relic and set powers all work on them.
+
+Inventory (I)
+- What you wear, what you found this run, your numbers, and the four skills, open at any time. Click to wear or compare.
+
+Wagers
+- The Wager Table (Keeper of Wagers, lobby): stake shards on one line of an item. The line is rolled again: better or worse,
+  no take-backs. The Last Bet, once per item: it gains a demonic line stronger than any other, or loses one, and is sealed.
+- Rift wagers: before an enhanced rift the demon offers terms (enemies swift, no healing orbs, two bosses' powers...).
+  Each accepted term makes the rift crueller and pays more shards and better rolls. Up to three.
+
+Weight
+- Closer camera, larger hero. Blood and remains stay on the ground. Crits, elite deaths and rare drops each have their own
+  sound, light and pause. Killing in a row builds a Slaughter count that pays Power and shards when it ends.
+
+Not in this: new legendaries or sets (the owner's to invent), trading, seasons, story acts.
+
 ## Equipment sets
 Legendary relics (orange) roll randomly, set pieces (green) drop only for the weapon carried.
 A set has 6 pieces in its own slots; (2), (4) and (6) bonuses are cumulative and come off with the pieces.
