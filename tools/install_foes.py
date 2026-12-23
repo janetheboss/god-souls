@@ -408,10 +408,14 @@ CUT2 = {
                       "bash_wind": ["bash__s0:8-17*6"], "bash": ["bash__s0:18-20*3"]},    # later the hand comes apart
     "comet_serpent": {"cast_wind": ["cast__s0:4-22*8"], "cast": ["cast__s0:21-8*7"]},    # the neck rears up, then comes down
     "rot_matron": {"bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-6*6"]},        # she stands up, then drops on him
+    "casket_saint": {"cast_wind": ["cast__s0:4-17*8"], "cast": ["cast__s0:16-4*6"],       # it heaves itself up and drops; later it leaves the picture
+                     "bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-8*6"]},      # it crouches and springs
+    "pyre_saint": {"bash_wind": ["bash__s0:3-11*7"], "bash": ["bash__s0:13-21*7"]},
+    "brass_magistrate": {"cast_wind": ["cast__s0:4-22*8"], "cast": ["cast__s0:21-6*6"]},  # the staff goes up, then strikes the floor
     "headsman": {"cast_wind": ["cast__s0:4-13*8"], "cast": ["cast__s0:14-22*7"],
                  "bash_wind": ["bash__s0:6-16*8"], "bash": ["bash__s0:17-24*7"]},
 }
-STILL, SWING, CASTS = 0.16, {"rime_colossus/bash", "antlered_hunger/cast"}, (0.2, 0.85, 1.0, 0.9, 0.65, 0.4, 0.15)
+STILL, SWING, CASTS = 0.16, {"rime_colossus/bash", "antlered_hunger/cast", "brass_magistrate/bash"}, (0.2, 0.85, 1.0, 0.9, 0.65, 0.4, 0.15)
 FLOATS = ("pyre_saint", "brass_magistrate", "eclipse_oracle", "comet_serpent", "mirror_queen", "abyss_priest", "pale_huntress", "frozen_choir")
 # how the painting itself is bent where no clip was made: (idle, walk or "")
 BEND2 = {"cinder_widow": ("breathe", "crawl"), "casket_saint": ("breathe", "crawl"), "tidebound_hydra": ("coil", ""), "comet_serpent": ("coil", ""), "frozen_choir": ("breathe", ""),
