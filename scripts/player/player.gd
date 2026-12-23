@@ -439,7 +439,7 @@ func _draw_relic_bands(tex: Texture2D, w: float, h: float, k: float) -> void:
 		var bh := HERO_H * b.size.y
 		var dst := Rect2(-w * 0.5 + w * b.position.x, y0, w * b.size.x, bh)
 		var src := Rect2(tex.get_width() * b.position.x, (h + y0) / k, tex.get_width() * b.size.x, bh / k)
-		draw_texture_rect_region(tex, dst, src, Color(c.r + 2.0, c.g + 2.0, c.b + 2.0, 0.55))   # +2: the form shader's relic-band flag
+		draw_texture_rect_region(tex, dst, src, Color(c.r + 2.0, c.g + 2.0, c.b + 2.0, 0.3))   # +2: the form shader's relic-band flag
 
 ## Relic flourishes over the hero: a crown of light for an epic+ helm, a glint on the amulet, motes circling for rings,
 ## a ground sigil once a set is complete (its spirit is RelicEffects').
@@ -569,7 +569,7 @@ void fragment() {
 	if (vcol.r > 1.9) {   // relic band (modulate r >= 2 flags it; the hurt flash tops out at 1.6): the sprite's shading, recoloured in the relic's colour
 		vec4 t = texture(TEXTURE, UV);
 		float l = max(t.r, max(t.g, t.b));
-		c = vec4(clamp((vcol.rgb - 2.0) * (0.1 + l * 1.25), 0.0, 1.0), t.a * vcol.a);
+		c = vec4(clamp((vcol.rgb - 2.0) * (0.1 + l * 1.25), 0.0, 1.0), t.a * vcol.a * (1.0 - smoothstep(0.3, 0.5, (l - min(t.r, min(t.g, t.b))) / (l + 1e-5))));   // his steel only: the red cape and leather keep their own colours
 	}
 	COLOR = c;
 }
@@ -1104,7 +1104,9 @@ func _draw_sprites() -> void:
 	draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for i in _trail.size():   # dash afterimages
-		_draw_hero(3, float(i + 1) / float(_trail.size() + 1) * 0.35, Color(0.6, 0.85, 1.0), to_local(_trail[i]))
+		var ghost := WeaponArt.hero_sheet("run", 3)
+		if ghost != null:
+			_draw_tex(ghost, float(i + 1) / float(_trail.size() + 1) * 0.35, Color(0.6, 0.85, 1.0), to_local(_trail[i]), Vector2.ONE, 0.0, SHEET_H)
 	var mod := Color.WHITE
 	if _hurt_flash > 0.0:
 		mod = Color(1.6, 0.7, 0.7)

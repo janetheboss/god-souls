@@ -25,6 +25,8 @@ func _init() -> void:
 	var game := Game.new()
 	root.add_child(game)
 	await process_frame
+	var ts := game.screens.find_children("*", "TitleScreen", true, false)
+	check(ts.size() == 1 and (ts[0] as Control).size.x >= 1280.0, "the title painting fills the screen")
 	game.go_hub()
 	await frames(3)
 	check(game.hub != null and game.hub.player != null, "hub loads with player")

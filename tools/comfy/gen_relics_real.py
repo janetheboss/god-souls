@@ -46,9 +46,34 @@ START.update({
     "l_talaria": ("real_w", "l_theseus", "a pair of winged sandals"), "g_cyber_ring": ("real_w", "r_tyr", "a heavy finger ring, a single metal band with glowing circuit lines"),
     "g_metal_ring": ("real_w", "r_solomon", "a heavy finger ring with a silver skull on the band"), "g_rev_head": ("real_w", "h_ariadne", "an empty heavy black iron crown with tall spikes"),
     "h_minos": ("real_w", "h_ariadne", "an empty bronze crown with two bull horns"), "h_laurel": ("real_w", "h_ariadne", "a wreath crown of bronze laurel leaves"),
+    "g_berserk_head": ("real_w", "h_awe", "an empty enclosed horned black iron helmet with a snarling beast visor, no shoulders"),
+    "g_cyber_head": ("real_w", "h_awe", "an empty samurai kabuto helmet of black steel with a glowing red visor, no shoulders"),
+    "g_demon_head": ("real_w", "g_rev_head", "an empty black crown of curved demon horns"),
+    "g_dragon_head": ("real_w", "g_rev_head", "an empty crown of green dragon scales and dragon horns"),
+    "g_holy_head": ("real_w", "g_rev_head", "an empty saint's crown of bone and aged gold with a broken halo"),
+    "g_metal_head": ("real_w", "g_rev_head", "an empty crown of silver spikes, chains and small skulls"),
+    "m_hermes": ("real", "m_pollux", GLOVE),
+    "g_cyber_weapon": ("real_w", "_katana", "a Japanese katana sword with a long gently curved single edged blade and a round guard, glowing blue edge"),
     "a_isis": ("real_w", "_ankh", "an ankh shaped amulet pendant on a chain, looped cross of bronze"),
     "t_boar": ("real_w", "t_osiris", "empty armour of shaggy brown boar hide with tusks on the shoulders"),
 })
+
+
+def katana():
+    """A curved single-edged blade with a round guard, laid like the altar sword (hilt upper left)."""
+    im = Image.new("RGBA", (1024, 1024)); d = ImageDraw.Draw(im)
+    def at(t, o):   # t along the sword, o across it, with the blade's gentle curve
+        o += 60 * 4 * (t - 0.5) ** 2 - 60
+        return (90 + 840 * t + o * 0.7, 90 + 840 * t - o * 0.7)
+    ts = np.linspace(0.27, 0.97, 40)
+    d.polygon([at(t, 17) for t in ts] + [at(1.0, 17)] + [at(t, -17) for t in ts[::-1]], fill=(60, 66, 74, 255))
+    d.polygon([at(t, -2) for t in ts] + [at(1.0, 17)] + [at(t, -17) for t in ts[::-1]], fill=(170, 182, 192, 255))
+    hs = np.linspace(0.0, 0.25, 12)
+    d.polygon([at(t, 17) for t in hs] + [at(t, -17) for t in hs[::-1]], fill=(28, 26, 30, 255))
+    for t in hs[1:-1]:
+        d.line([at(t, 17), at(t + 0.015, -17)], fill=(110, 30, 30, 255), width=7)
+    d.polygon([at(0.25, 52), at(0.275, 52), at(0.275, -52), at(0.25, -52)], fill=(70, 72, 80, 255))
+    return im
 
 
 def ankh():
@@ -65,7 +90,7 @@ def ankh():
 
 def start(folder, name):
     """The start picture cut out and dulled (the old renders are bright gold and neon on black), on a square canvas."""
-    im = ankh() if name == "_ankh" else Image.open(os.path.join(ROOT, "tools", "_gen", folder, name + ".png"))
+    im = globals()[name[1:]]() if name[0] == "_" else Image.open(os.path.join(ROOT, "tools", "_gen", folder, name + ".png"))
     if folder == "real":
         im = cutout(im)
         solid = np.pad(np.asarray(im)[..., 3] > 90, 20)   # black steel on black came out full of holes
@@ -130,7 +155,7 @@ def main(only):
         if r["id"] in START:
             folder, name, n = START[r["id"]]
             sdxl.i2i(start(folder, name), o, f"{n or noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}",
-                     seed=seed, denoise=0.66, cut=True, neg=NEG)
+                     seed=seed, denoise=0.55 if name == "_katana" else 0.7 if r["kind"] == "head" else 0.66, cut=True, neg=NEG)
             sdxl.trim(o)
             print(r["id"], flush=True)
             continue

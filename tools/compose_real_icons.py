@@ -16,7 +16,7 @@ UI = os.path.join(ROOT, "art", "ui")
 SRC = os.path.join(ROOT, "scripts", "data", "relics_data.gd")
 RARITY = {"common": (150, 150, 160), "rare": (70, 120, 230), "epic": (150, 70, 220), "set": (50, 200, 80), "legendary": (230, 120, 30)}
 S = 144
-LONE = ("m_hermes", "g_holy_armr", "p_morrigan", "p_orion")   # painted with a scrap or a second item beside it: keep the biggest
+LONE = ("g_holy_armr", "p_morrigan", "p_orion")   # painted with a scrap or a second item beside it: keep the biggest
 
 
 def cutout(im):

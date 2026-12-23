@@ -289,7 +289,7 @@ func _draw_block(o: Rect2, wall: Texture2D) -> void:
 	var bl := Vector2(o.position.x, o.end.y)
 	_strip(wall, bl + up, o.end + up, -up, 0.42, 0.42 + WALL_H / 285.0, Color(0.72, 0.68, 0.68), 285.0)
 	var top := Rect2(o.position + up, o.size)
-	draw_texture_rect_region(wall, top, Rect2(Vector2(fmod(o.position.x * 3.0, 300.0), fmod(o.position.y * 3.0, 300.0)), o.size * 3.6), Color(1.2, 1.16, 1.14))
+	draw_texture_rect_region(wall, top, Rect2(Vector2(fmod(o.position.x * 3.0, 300.0), fmod(o.position.y * 3.0, 300.0)), o.size * minf(3.6, 724.0 / maxf(o.size.x, o.size.y))), Color(1.2, 1.16, 1.14))
 	draw_line(top.position, Vector2(top.end.x, top.position.y), Color(1, 0.9, 0.8, 0.18), 2.0)
 	draw_line(Vector2(top.position.x, top.end.y), top.end, Color(1, 0.88, 0.75, 0.3), 2.0)
 	draw_line(bl, o.end, Color(0, 0, 0, 0.6), 3.0)

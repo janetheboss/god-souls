@@ -6,7 +6,7 @@ var _t: float = 0.0
 
 func setup(has_save: bool, on_continue: Callable, on_new: Callable, on_settings: Callable, on_quit: Callable) -> void:
 	theme = UiTheme.get_theme()
-	set_anchors_preset(Control.PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # already in the tree: the plain preset keeps its zero size
 	var title := UiTheme.title_label("DEMON'S WAGER", 76)
 	title.position = Vector2(0, 40)
 	title.size = Vector2(1280, 90)
