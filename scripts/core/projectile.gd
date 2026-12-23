@@ -14,6 +14,7 @@ var on_hit: Callable = Callable()
 var art: String = ""   ## a painted spell set (art/fx/spells/<art>_bolt_<0-3>, tools/paint_spells.py); empty = the tinted orb
 var lift: float = 0.0   ## drawn this high at first (the barrel, the bowstring), sinking onto its true path in LIFT_TIME; hits ignore it
 const LIFT_TIME := 0.25
+var wave: float = 0.0   ## a skill's travelling wall this wide, drawn as a crescent
 var _hit_ids: Dictionary = {}
 
 static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, is_hostile: bool = false, prc: int = 0, cb: Callable = Callable()) -> Projectile:
@@ -65,6 +66,14 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if wave > 0.0:
+		var tx := WeaponArt.fx("slash_w_1")
+		var z := wave * 1.5
+		for i in 3:   # the wall and its wake
+			draw_set_transform(-vel.normalized() * i * 26.0, vel.angle(), Vector2.ONE)
+			draw_texture_rect(tx, Rect2(-z * 0.75, -z * 0.5, z, z), false, Color(color.r, color.g, color.b, 0.95 - i * 0.3))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	var frame := int(Time.get_ticks_msec() / 80.0) % 4
 	var at := Vector2(0.0, -lift)
 	var st := WeaponArt.fx("spells/%s_bolt_%d" % [art, frame]) if art != "" else null

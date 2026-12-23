@@ -137,6 +137,10 @@ static func glow() -> Texture2D:
 static func relic_icon(id: String) -> Texture2D:
 	return _load("res://art/icons/relics/%s.png" % id)
 
+## Skill icon (tools/comfy/gen_skill_icons.py).
+static func skill_icon(id: String) -> Texture2D:
+	return _load("res://art/icons/skills/%s.png" % id)
+
 ## Combat effects: tools/paint_fx_real.py, else the older shapes.
 static func fx(name: String) -> Texture2D:
 	var r := _load("res://art/fx/real/%s.png" % name)

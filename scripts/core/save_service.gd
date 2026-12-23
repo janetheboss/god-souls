@@ -6,7 +6,7 @@ static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
 	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"],
-		"selected_weapon": "sword", "gems": {}, "items": {}, "worn": {}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
+		"selected_weapon": "sword", "gems": {}, "skills": {}, "items": {}, "worn": {}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
 		"story": {}, "gifts": []}
 
@@ -39,6 +39,10 @@ static func validate(raw: Variant) -> Dictionary:
 		for w in r["gems"] as Dictionary:
 			if GemData.ARMS.has(w) and (r["gems"] as Dictionary)[w] is Dictionary:
 				(d["gems"] as Dictionary)[w] = _gems((r["gems"] as Dictionary)[w] as Dictionary, w as String)
+	if r.get("skills") is Dictionary:
+		for w in r["skills"] as Dictionary:
+			if SkillsData.SKILLS.has(w) and (r["skills"] as Dictionary)[w] is Array:
+				(d["skills"] as Dictionary)[w] = SkillsData.bar(w as String, (d["gems"] as Dictionary).get(w, {}) as Dictionary, (r["skills"] as Dictionary)[w] as Array)
 	if r.get("items") is Dictionary:
 		for id in r["items"] as Dictionary:
 			if not RelicsData.get_def(str(id)).is_empty():

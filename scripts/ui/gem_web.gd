@@ -69,6 +69,20 @@ func _look(id: String) -> void:
 	var open := GemData.can_set(weapon, _mine(), id)
 	_text(g.name as String, (g.color as Color).lightened(0.25), 24)
 	_text(["", "Heart of the web", "Gem", "Notable gem", "Great gem"][["", "heart", "small", "notable", "great"].find(g.kind)] + "   %d / %d" % [rank, GemData.MAX_RANK], Color(0.7, 0.65, 0.58), 15)
+	if g.kind == "notable" or g.kind == "great":
+		var sk: Dictionary = SkillsData.of(weapon)[int(id.substr(1, 1))]
+		var row := HBoxContainer.new()
+		var ic := TextureRect.new()
+		ic.texture = WeaponArt.skill_icon(sk.id as String)
+		ic.custom_minimum_size = Vector2(52, 52)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		row.add_child(ic)
+		var tl := Label.new()
+		tl.text = ("Teaches %s" if g.kind == "notable" and int(id.substr(1, 1)) > 0 else "Strengthens %s") % sk.name
+		tl.add_theme_color_override("font_color", (sk.col as Color).lightened(0.3))
+		row.add_child(tl)
+		_side.add_child(row)
+		_text(sk.text as String, Color(0.75, 0.72, 0.66), 14)
 	if rank > 0:
 		_text("Now: " + RelicsData.describe(_times(g.mods as Dictionary, rank)), Screens.STAT_BLUE, 17)
 	if rank < GemData.MAX_RANK:
@@ -156,6 +170,10 @@ func _draw_gem(g: Dictionary, rank: int, open: bool, sel: bool) -> void:
 	_view.draw_colored_polygon(table, Color(col.r * k, col.g * k, col.b * k).lightened(0.12 if on else 0.0))
 	if on:
 		_view.draw_line(p + Vector2(-q * 0.3, -q * 0.35), p + Vector2(q * 0.05, -q * 0.42), Color(1, 1, 1, 0.7), 1.5, true)
+	if g.kind == "notable":   # the skill it teaches, set in the stone
+		var ic := WeaponArt.skill_icon(SkillsData.of(weapon)[int((g.id as String).substr(1, 1))].id as String)
+		if ic != null:
+			_view.draw_texture_rect(ic, Rect2(p - Vector2(r, r) * 0.66, Vector2(r, r) * 1.32), false, Color(1, 1, 1) if on else Color(k, k, k))
 	for i in rank:
 		var a := PI * 0.5 + (i - (rank - 1) * 0.5) * -0.42
 		_view.draw_circle(p + Vector2.from_angle(a) * (r + 3.0), 2.6, Color(1.0, 0.88, 0.5))

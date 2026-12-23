@@ -79,9 +79,7 @@ func _on_interact(id: String) -> void:
 				screens.close()
 				hub.refresh_hero())
 		"reliquary":
-			screens.reliquary(save, func() -> void:
-				screens.close()
-				hub.refresh_hero())
+			_open_sheet()
 		"ferryman", "keeper":
 			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
 			SaveService.save_data(save)
@@ -129,7 +127,19 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	SaveService.save_data(save)
 	screens.end_screen(victory, summary, gained, go_hub)
 
+func _open_sheet() -> void:
+	if run != null:
+		screens.sheet(save, run.player, screens.close, run)
+	elif hub != null:
+		screens.sheet(save, hub.player, func() -> void:
+			screens.close()
+			hub.refresh_hero())
+
 func _unhandled_input(e: InputEvent) -> void:
+	if e.is_action_pressed("inventory") and (hub != null or (run != null and not run.over)):
+		if not screens.open:
+			_open_sheet()   # Screens closes it again: this node stands still while a screen is open
+		return
 	if e.is_action_pressed("pause") and not screens.open and (hub != null or run != null):
 		screens.pause(screens.close, func() -> void:
 			screens.settings(save, func() -> void:

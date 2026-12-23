@@ -4,22 +4,31 @@ extends CanvasLayer
 ## Opening a modal pauses the tree; closing resumes it.
 
 var open: bool = false
+var is_sheet: bool = false   ## the open screen is the character sheet (I closes it again)
+var _sheet_done: Callable
 var _box: VBoxContainer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 
+func _unhandled_input(e: InputEvent) -> void:
+	if is_sheet and e.is_action_pressed("inventory"):
+		get_viewport().set_input_as_handled()   # or Game would open it again at once
+		_sheet_done.call()
+
 func close() -> void:
 	for c in get_children():
 		c.queue_free()
 	open = false
+	is_sheet = false
 	get_tree().paused = false
 
 func _panel(title: String, width: float = 560.0) -> VBoxContainer:
 	for c in get_children():
 		c.queue_free()
 	open = true
+	is_sheet = false
 	get_tree().paused = true
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.7)
@@ -474,64 +483,158 @@ static func missing_pieces(rs: RunState, sid: String) -> Array[String]:
 			out.append(d.name as String)
 	return out
 
-## The hub's Reliquary: everything you own that fits the chosen weapon. Each weapon carries three of them into a run; press one
-## to choose it or put it back.
-func reliquary(save: Dictionary, on_done: Callable) -> void:
-	var w: String = save.selected_weapon
-	_panel("Reliquary  -  %s" % WeaponsData.get_def(w).name, 1180.0)
-	var chosen := ((save.worn as Dictionary).get(w, {}) as Dictionary).size()
-	var full := chosen >= RiftData.START_RELICS
-	_label("Chosen %d of %d: what this weapon begins every run with. The rest you find on the way.%s" % [chosen, RiftData.START_RELICS, "  Put one back to choose another." if full else ""], 16)
-	var rs := RunState.new()
-	rs.weapon_id = w
-	rs.relics = ((save.worn as Dictionary).get(w, {}) as Dictionary).duplicate()
-	rs.items = save.items
+## The character sheet: what he wears, his numbers, his items and his skills. In the lobby (run = null) the items are everything
+## he owns, and three may be chosen; in a rift they are those three and what he found there.
+func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = null) -> void:
+	var w: String = p.weapons.weapon_id
+	_panel("", 1220.0)
+	is_sheet = true
+	_sheet_done = on_done
+	var rs: RunState
+	if run != null:
+		rs = run.rs
+	else:
+		rs = RunState.new()
+		rs.weapon_id = w
+		rs.relics = ((save.worn as Dictionary).get(w, {}) as Dictionary).duplicate()
+		rs.items = save.items
+	var again := func() -> void: sheet(save, p, on_done, run)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
 	_box.add_child(row)
 	var ds := ScrollContainer.new()   # a full set's text is longer than the screen
-	ds.custom_minimum_size = Vector2(590, 450)
+	ds.custom_minimum_size = Vector2(590, 520)
 	ds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ds.add_child(relic_doll(rs, 250.0))
 	row.add_child(ds)
-	var mine: Array = (save.items as Dictionary).keys().filter(func(i: String) -> bool:
-		var iw: String = RelicsData.get_def(i).weapon
-		return iw == "" or iw == w)
+	var right := VBoxContainer.new()
+	right.custom_minimum_size = Vector2(530, 0)
+	right.add_theme_constant_override("separation", 6)
+	row.add_child(right)
+	right.add_child(_line("%s  -  %s" % [WeaponsData.get_def(w).name, "Rift %d" % run.rs.level if run != null and run.rs.level > 0 else ("The dungeon" if run != null else "The lobby")], UiTheme.GOLD, 22))
+	right.add_child(_numbers(p))
+	# items
+	var mine: Array = []
+	if run != null:
+		mine = run.run_items.duplicate()
+	else:
+		mine = (save.items as Dictionary).keys().filter(func(i: String) -> bool:
+			var iw: String = RelicsData.get_def(i).weapon
+			return iw == "" or iw == w)
 	mine.sort_custom(func(a: String, b: String) -> bool:
 		var ra: int = RelicsData.RARITY_RANK[RelicsData.get_def(a).rarity]
 		var rb: int = RelicsData.RARITY_RANK[RelicsData.get_def(b).rarity]
 		return ra > rb if ra != rb else a < b)
+	var full := run == null and rs.relics.size() >= RiftData.START_RELICS
+	right.add_child(_line("In this rift: press an item to wear it or take it off." if run != null else "Chosen %d of %d: what this weapon begins every run with.%s" % [rs.relics.size(), RiftData.START_RELICS, "  Put one back to choose another." if full else ""], Color(0.8, 0.76, 0.68), 15))
 	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6)
+	grid.columns = 7
+	grid.add_theme_constant_override("h_separation", 5)
+	grid.add_theme_constant_override("v_separation", 4)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(470, 450)
+	scroll.custom_minimum_size = Vector2(530, 206)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.add_child(grid)
-	row.add_child(scroll)
+	right.add_child(scroll)
 	if mine.is_empty():
 		grid.columns = 1
-		grid.add_child(_line("Nothing yet. What you find in the rifts is yours to keep, and lies here.", MUTED, 16))
+		grid.add_child(_line("Nothing yet. What you find in the rifts is yours to keep.", MUTED, 16))
 	for id in mine:
 		var d: Dictionary = RelicsData.get_def(id)
-		var lvl := ItemData.level(save.items[id])
+		var copy: Variant = rs.items.get(id, save.items.get(id, 0))
+		var lvl := ItemData.level(copy)
 		var on: bool = rs.relics.values().has(id)
 		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
 		var b := Button.new()
+		b.set_meta("item", id)
 		b.icon = WeaponArt.relic_icon(id)
 		b.expand_icon = true
-		b.custom_minimum_size = Vector2(68, 68)
-		b.tooltip_text = tip(id, save.items[id])
+		b.custom_minimum_size = Vector2(66, 66)
+		b.tooltip_text = tip(id, copy)
 		b.disabled = full and not on
 		b.pressed.connect(func() -> void:
-			wear(save, id)
-			reliquary(save, on_done))
+			if run != null:
+				if on: rs.take_off(rs.relics.find_key(id) as String, p)
+				else: rs.equip(id, p, "", copy)
+			else:
+				wear(save, id)
+			again.call())
 		cell.add_child(b)
-		cell.add_child(_line("Chosen" if on else ("%s%d%%" % ["Lv %d  " % lvl if lvl > 0 else "", ItemData.luck_of(save.items[id])]), RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 13))
+		cell.add_child(_line(("Worn" if run != null else "Chosen") if on else "%s%d%%" % ["L%d " % lvl if lvl > 0 else "", ItemData.luck_of(copy)], RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 12))
 		grid.add_child(cell)
+	# skills
+	var gems: Dictionary = (save.gems as Dictionary).get(w, {})
+	var known := SkillsData.known(w, gems)
+	var bar := SkillsData.bar(w, gems, (save.skills as Dictionary).get(w, []) as Array)
+	right.add_child(_line("Skills: %d of %d known. Press one to carry it (four at most) or set it aside." % [known.size(), SkillsData.of(w).size()], Color(0.8, 0.76, 0.68), 15))
+	var sr := HBoxContainer.new()
+	sr.add_theme_constant_override("separation", 6)
+	right.add_child(sr)
+	for i in SkillsData.of(w).size():
+		var s: Dictionary = SkillsData.of(w)[i]
+		var have := known.has(s.id)
+		var cell := VBoxContainer.new()
+		cell.add_theme_constant_override("separation", 0)
+		var b := Button.new()
+		b.set_meta("skill", s.id)
+		b.icon = WeaponArt.skill_icon(s.id as String)
+		b.expand_icon = true
+		b.custom_minimum_size = Vector2(76, 76)
+		b.disabled = not have
+		b.tooltip_text = "%s\n%s\n%d Power, %.1f s cooldown%s" % [s.name, s.text, s.cost, (s.cd as float) * (1.0 - p.mods.total("special_cd")), "" if have else "\nTaught by the gem \"%s\" in the web" % GemData.web(w)["a%d_3" % i].name]
+		b.pressed.connect(func() -> void:
+			choose_skill(save, w, s.id as String)
+			p.skills.setup(w, gems, (save.skills as Dictionary)[w] as Array)
+			again.call())
+		cell.add_child(b)
+		cell.add_child(_line("Key %d" % (bar.find(s.id) + 1) if bar.has(s.id) else ("Known" if have else "Locked"), UiTheme.GOLD if bar.has(s.id) else MUTED, 13))
+		sr.add_child(cell)
 	_button("Back", on_done)
+
+## His numbers, two columns.
+func _numbers(p: Player) -> Control:
+	var w := p.weapons
+	var hit := w._dmg()
+	var rate := 1.0 / maxf(w._basic_cd(), 0.01)
+	var combo: Array = w.def.get("combo", [1.0])
+	var avg: float = combo.reduce(func(a: float, b: float) -> float: return a + b, 0.0) / combo.size()
+	var crit := p.mods.total("crit")
+	var g := GridContainer.new()
+	g.columns = 4
+	g.add_theme_constant_override("h_separation", 14)
+	for pair in [["Damage a hit", "%.0f" % hit], ["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Attacks a second", "%.2f" % rate], ["Critical chance", "%.0f%%" % (crit * 100.0)],
+			["Skill damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % (minf(p.mods.total("armor"), 0.6) * 100.0)],
+			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]]:
+		var a := _line(pair[0] as String, MUTED, 15)
+		a.custom_minimum_size = Vector2(130, 0)
+		g.add_child(a)
+		var b := _line(pair[1] as String, UiTheme.INK, 16)
+		b.custom_minimum_size = Vector2(90, 0)
+		g.add_child(b)
+	return g
+
+## On the bar: off it. Off the bar: onto it, in place of the last when it is full.
+static func choose_skill(save: Dictionary, weapon: String, id: String) -> void:
+	var gems: Dictionary = (save.gems as Dictionary).get(weapon, {})
+	var bar := SkillsData.bar(weapon, gems, (save.skills as Dictionary).get(weapon, []) as Array)
+	if bar.has(id):
+		bar.erase(id)
+		bar.append(id)   # to the end: with more known than fit, it drops off
+		var k := SkillsData.known(weapon, gems)
+		if k.size() > SkillsData.BAR:
+			bar.erase(id)
+			for o in k:
+				if o != id and not bar.has(o):
+					bar.append(o)
+					break
+	else:
+		if bar.size() >= SkillsData.BAR:
+			bar.pop_back()
+		bar.append(id)
+	(save.skills as Dictionary)[weapon] = bar
+	SaveService.save_data(save)
 
 ## Chooses an owned item for the weapon (three at most), or puts it back.
 static func wear(save: Dictionary, id: String) -> void:

@@ -27,11 +27,12 @@ func _init() -> void:
 	game.go_hub()
 	await frames(3)
 	check(game.hub != null and game.hub.player != null, "hub loads with player")
-	var key := InputEventKey.new()   # practice at the dummy: 3 picks the hammer, T slows time, leaving the hub restores it
+	var key := InputEventKey.new()   # practice at the dummy: Tab goes on to the hammer, T slows time, leaving the hub restores it
 	key.pressed = true
-	key.physical_keycode = KEY_3
+	key.physical_keycode = KEY_TAB
 	game.hub._unhandled_input(key)
-	check(game.hub.player.weapons.weapon_id == "hammer" and game.save.selected_weapon == "hammer", "hub practice: number keys swap the weapon")
+	game.hub._unhandled_input(key)
+	check(game.hub.player.weapons.weapon_id == "hammer" and game.save.selected_weapon == "hammer", "hub practice: Tab swaps the weapon")
 	key.physical_keycode = KEY_T
 	game.hub._unhandled_input(key)
 	check(is_equal_approx(Engine.time_scale, Hub.SLOW), "hub practice: T turns on slow motion")
@@ -214,6 +215,8 @@ func _init() -> void:
 	btns[1].pressed.emit()
 	check(picked == ["ring_2"], "choosing the second ring replaces the second ring")
 	game.screens.close()
+	var spare := Player.new()
+	root.add_child(spare)
 	# --- the Reliquary: every item owned, each weapon wearing its own
 	var sv := SaveService.defaults()
 	sv.items = {"w_sword_excalibur": 0, "a_horus": 7, "g_berserk_head": 0, "w_bow_apollo": 0}
@@ -223,13 +226,13 @@ func _init() -> void:
 	Screens.wear(sv, "w_bow_apollo")
 	Screens.wear(sv, "r_tyr")
 	check((sv.worn.sword as Dictionary).size() == 2, "another weapon's item, or one not owned, can't be worn")
-	game.screens.reliquary(sv, game.screens.close)
-	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.icon != null)
+	game.screens.sheet(sv, game.hub.player if game.hub != null else spare, game.screens.close)
+	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("item"))
 	check(rel.size() == 3, "the Reliquary shows what fits the weapon (%d)" % rel.size())
 	var full := sv.duplicate(true)
 	full.items = {}
 	for id in RelicsData.all(): full.items[id] = 0
-	game.screens.reliquary(full, game.screens.close)
+	game.screens.sheet(full, game.hub.player if game.hub != null else spare, game.screens.close)
 	await process_frame
 	await process_frame
 	var back := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text == "Back" and not b.is_queued_for_deletion())
@@ -257,6 +260,7 @@ func _init() -> void:
 	check(rb.rs.relics.is_empty(), "the sword's items aren't worn into a bow run")
 	rb.queue_free()
 	await process_frame
+	spare.queue_free()
 	check(not paused, "UI screens build and close cleanly")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)

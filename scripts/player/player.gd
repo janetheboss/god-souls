@@ -10,6 +10,8 @@ var mods := Modifiers.new()
 var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from the save's equipped armor
 var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refresh), for drawing
 var effects: RelicEffects
+var skills: SkillRunner   ## the four skills on keys 1-4
+var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
 var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
 signal parried(from: Vector2)   ## a dash timed into an enemy blow (Cyber Samurai)
 signal hurt_taken(amount: float)   ## health lost to an enemy blow (Player.hurt); hazards and wager costs are not blows
@@ -59,6 +61,9 @@ func _ready() -> void:
 	effects = RelicEffects.new()
 	effects.player = self
 	add_child(effects)
+	skills = SkillRunner.new()
+	skills.player = self
+	add_child(skills)
 	set_fx = SetEffects.new()
 	set_fx.player = self
 	add_child(set_fx)
@@ -128,7 +133,7 @@ func is_dashing() -> bool:
 
 ## Starts a dash toward dir (or facing). Returns false if on cooldown/dead.
 func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
-	if is_dashing() or health.is_dead() or root_t > 0.0:
+	if is_dashing() or health.is_dead() or root_t > 0.0 or flying():
 		return false
 	if dash_cooldown_left > 0.0:   # extra dash charges let a dash fire while the cooldown runs
 		if _dash_stock <= 0:
@@ -147,10 +152,29 @@ func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
 
 ## Short burst of movement (attack lunges, recoil).
 func lunge(dir: Vector2, distance: float) -> void:
-	if is_dashing():   # a dash is just a dash: no attack lunge stacks on top of it or fires when it ends
+	if is_dashing() or flying():   # a dash is just a dash: no attack lunge stacks on top of it or fires when it ends
 		return
 	_lunge_left = 0.12
 	_lunge_vel = dir.normalized() * distance / 0.12
+
+## Thrown along by a skill's leap or rush: untouchable, over foes, never through rock.
+func fling(by: Vector2, sec: float) -> void:
+	_lunge_left = 0.0
+	_fling_t = sec
+	_lunge_vel = by / sec
+	health.invulnerable = true
+	collision_layer = 0
+	collision_mask = 8
+
+func flying() -> bool:
+	return _fling_t > 0.0
+
+func _land() -> void:
+	_fling_t = 0.0
+	velocity = Vector2.ZERO
+	health.invulnerable = false
+	collision_layer = 1
+	collision_mask = 1
 
 ## Hostile damage entry point. Returns true if the hit landed.
 func set_gear(equipped: Dictionary) -> void:
@@ -189,6 +213,9 @@ func reset_for_run() -> void:
 	chill_t = 0.0
 	root_t = 0.0
 	set_fx.clear_all()
+	skills.clear()
+	_fling_t = 0.0
+	weapons.power = 50.0
 	health.reset()
 	dash_cooldown_left = 0.0
 	dash_since = 99.0
@@ -230,13 +257,18 @@ func _physics_process(delta: float) -> void:
 			health.invulnerable = false
 			collision_layer = 1
 			collision_mask = 1
+	elif _fling_t > 0.0:
+		_fling_t -= delta
+		velocity = _lunge_vel
+		if _fling_t <= 0.0:
+			_land()
 	elif _lunge_left > 0.0:
 		_lunge_left -= delta
 		velocity = _lunge_vel
 	else:
 		# Planted swings: he all but stops while swinging; once the blow has landed and attack is let go, moving cuts the
 		# follow-through at once (holding attack keeps him attacking in place, as in an action RPG).
-		var swinging := weapons != null and weapons.anim > 0.0 and not weapons.anim_special and not weapons.anim_dash
+		var swinging := weapons != null and not skills.whirling() and weapons.anim > 0.0 and not weapons.anim_special and not weapons.anim_dash
 		if swinging and input != Vector2.ZERO and weapons.swing_landed() and not Input.is_action_pressed("attack"):
 			weapons.anim = 0.0
 			swinging = false
@@ -256,6 +288,9 @@ func _physics_process(delta: float) -> void:
 			weapons.release_special()
 		if Input.is_action_just_pressed("reload"):
 			weapons.start_reload()
+		for i in SkillsData.BAR:
+			if Input.is_action_just_pressed("skill_%d" % (i + 1)):
+				skills.cast(i, aim)
 		if Input.is_action_just_pressed("ultimate"):
 			set_fx.press_ultimate()
 		if Input.is_action_just_pressed("summon"):
@@ -416,7 +451,7 @@ func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: V
 	var w := tex.get_width() * k
 	var h := tex.get_height() * k
 	# lean shears the top of the sprite toward the facing direction (in world x)
-	draw_set_transform_matrix(Transform2D(Vector2(_look_x * stretch.x, 0.0), Vector2(-_look_x * lean, stretch.y), at + Vector2(0, 17)))
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x * stretch.x, 0.0), Vector2(-_look_x * lean, stretch.y), at + Vector2(0, 17.0 - (skills.hop if skills != null else 0.0))))
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
 	if alpha >= 0.99 and not gear.is_empty():
 		_draw_gear(tex, w, h)

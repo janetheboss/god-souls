@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## In-game HUD: a health orb (left) and a power orb (right: the special's charge, or ammo) in bronze frames, an action bar
-## between them (attack, special and dash slots with cooldown sweeps; weapon, floor, room and shards), the boss bar across
+## In-game HUD: a health orb (left) and a power orb (right: Power, which skills spend) in bronze frames, an action bar
+## between them (four skills, attack, special and dash with cooldown sweeps; weapon, floor and shards above), the boss bar across
 ## the top (the rift's bar until the boss wakes) and the map top right. Art: art/ui/frame (tools/paint_ui.py).
 
 const ORB_K := 0.66          ## orb frame scale (the frame is 220 px, liquid and glass 172 px)
@@ -118,7 +118,7 @@ func _draw_set_meter() -> void:
 	var fx := player.set_fx
 	if fx == null or fx.active().is_empty():
 		return
-	var at := BAR_POS + Vector2(40, -30)
+	var at := BAR_POS + Vector2(40, -40)
 	var sid := fx.meter_set()
 	var line := ""
 	if sid != "":
@@ -186,9 +186,9 @@ func _draw_rift(rm: Room) -> void:
 		_canvas.draw_colored_polygon(PackedVector2Array([p + d * 20.0, p - d * 10.0 + sd * 13.0, p - d * 3.0, p - d * 10.0 - sd * 13.0]), Color(c.r, c.g, c.b, 0.65 + 0.3 * sin(_t * 5.0)))
 	var near := rm.near_thing()
 	if not near.is_empty():
-		_canvas.draw_rect(Rect2(440, 588, 400, 38), Color(0, 0, 0, 0.72))
-		_canvas.draw_rect(Rect2(440, 588, 400, 38), UiTheme.GOLD, false, 1.5)
-		_text(Vector2(640, 613), "[E]  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
+		_canvas.draw_rect(Rect2(440, 556, 400, 38), Color(0, 0, 0, 0.72))
+		_canvas.draw_rect(Rect2(440, 556, 400, 38), UiTheme.GOLD, false, 1.5)
+		_text(Vector2(640, 581), "[E]  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
 
 var _rift_shown: float = 0.0
 
@@ -201,32 +201,39 @@ func _draw_hud() -> void:
 	if bar != null:
 		_canvas.draw_texture_rect(bar, Rect2(BAR_POS, Vector2(bar.get_width(), bar.get_height()) * BAR_K), false)
 	var icon := WeaponArt.icon(w.weapon_id, w.form_index)
-	var x0 := BAR_POS.x + 40.0
+	var x0 := 640.0 - 7 * 58.0 * 0.5 + 3.0
 	var y0 := BAR_POS.y + 9.0
+	var sk := player.skills
+	for i in SkillsData.BAR:   # the four skills: dark while cooling, blue-grey while Power is short
+		var s := sk.def(i)
+		var at := Vector2(x0 + i * 58, y0)
+		if s.is_empty():
+			_slot(at, str(i + 1), null, "", 0.0, false)
+			continue
+		var why := sk.missing(i)
+		_slot(at, str(i + 1), WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf((s.cd as float) * (1.0 - player.mods.total("special_cd")), 0.01), why == "")
+		if why == "power":
+			_canvas.draw_rect(Rect2(at + Vector2(4, 4), Vector2(44, 44)), Color(0.05, 0.08, 0.25, 0.62))
 	var sp_cd: float = w._special_cd
-	_slot(Vector2(x0, y0), "LMB", icon, "", 0.0, false)
-	_slot(Vector2(x0 + 58, y0), "RMB", icon, "", sp_cd / _sp_full if sp_cd > 0.0 else 0.0, true)
+	var mag := w.def.has("mag")
+	_slot(Vector2(x0 + 232, y0), "%d/%d" % [w.ammo, w.def.mag] if mag else "LMB", icon, "", w.reload_left / (w.def.reload as float) if mag and w.reload_left > 0.0 else 0.0, false)
+	_slot(Vector2(x0 + 290, y0), "RMB", icon, "", sp_cd / _sp_full if sp_cd > 0.0 else 0.0, true)
 	var dash_cd := player.dash_cooldown()
-	_slot(Vector2(x0 + 116, y0), "SPACE", null, "»", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
-	var tx := x0 + 186.0
+	_slot(Vector2(x0 + 348, y0), "SPACE", null, "»", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
 	var rar: String = ["common", "common", "rare", "rare", "epic", "epic", "legendary", "legendary"][clampi(w.form_index, 0, 7)]
-	_text(Vector2(tx, y0 + 19), "%s  (%s)" % [w.form_name(), w.def.get("family", "")], 17, RelicsData.RARITY_COLOR[rar])
 	var line2: String
 	if rs != null:
-		line2 = "%s  ·  Floor %d/%d      Shards %d" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon", rs.floor_i + 1, RiftData.FLOORS, rs.shards]
+		line2 = "%s  ·  Floor %d/%d  ·  Shards %d" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon", rs.floor_i + 1, RiftData.FLOORS, rs.shards]
 	else:
-		line2 = "Shards %d      [E] interact" % (save.get("shards", 0) as int)
-	_text(Vector2(tx, y0 + 43), line2, 15, UiTheme.INK)
+		line2 = "Shards %d  ·  [E] interact" % (save.get("shards", 0) as int)
+	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, RelicsData.RARITY_COLOR[rar], true)
 	_draw_set_meter()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(HP_C, hr, _hp_trail, "orb_health", "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])
-	if w.def.has("mag"):
-		_orb(POW_C, float(w.ammo) / float(w.def.mag), 0.0, "orb_power", "RELOAD" if w.reload_left > 0.0 else ("[R] RELOAD" if w.ammo == 0 else "%d / %d" % [w.ammo, w.def.mag]))
-	else:
-		_orb(POW_C, 1.0 - (sp_cd / _sp_full if sp_cd > 0.0 else 0.0), 0.0, "orb_power", "READY" if sp_cd <= 0.0 else "%.1f s" % sp_cd)
+	_orb(POW_C, w.power / WeaponController.POWER_MAX, 0.0, "orb_power", "%d" % int(w.power))
 	_text(HP_C + Vector2(0, -68), "LIFE", 12, Color(0.95, 0.75, 0.6), true)
-	_text(POW_C + Vector2(0, -68), "AMMO" if w.def.has("mag") else "POWER", 12, Color(0.7, 0.8, 1.0), true)
+	_text(POW_C + Vector2(0, -68), "RELOADING" if w.reload_left > 0.0 else ("[R] RELOAD" if mag and w.ammo == 0 else "POWER"), 12, Color(0.7, 0.8, 1.0), true)
 	if w.frenzy > 0:   # claws: the berserker's hit streak
 		_text(POW_C + Vector2(0, -86), "FRENZY %d" % w.frenzy, 14, Color(1.0, 0.3, 0.25).lerp(Color(1.0, 0.85, 0.3), float(w.frenzy) / float(w.def.frenzy.max)), true)
 	if run != null and run.room != null and is_instance_valid(run.room):

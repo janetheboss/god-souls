@@ -35,6 +35,10 @@ func take_damage(amount: float, ignore_iframes: bool = false) -> bool:
 		died.emit()
 	return true
 
+## A moment nothing can hurt (a blink).
+func grace(sec: float) -> void:
+	_iframes = maxf(_iframes, sec)
+
 func reset() -> void:
 	current = max_health
 	_iframes = 0.0

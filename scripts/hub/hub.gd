@@ -14,11 +14,11 @@ var spots: Array = [
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Gem Web (upgrade your gems)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
-	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (choose 3 relics)", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (gear and skills, [I])", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
-## Practice at the dummy: 1-7 swap weapon, T toggles slow motion (to watch the attack frames); a readout shows the combo hit and its damage.
+## Practice at the dummy: Tab swaps weapon, T toggles slow motion (to watch the attack frames); a readout shows the combo hit and its damage.
 const SLOW := 0.25
 var slow := false
 var dummy: TrainingDummy
@@ -46,7 +46,7 @@ func _ready() -> void:
 	add_child(dummy)
 	_readout = Label.new()
 	_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_readout.position = Vector2(440, 588)   # between where he starts and the action bar
+	_readout.position = Vector2(440, 574)   # between where he starts and the action bar
 	_readout.size = Vector2(400, 40)
 	_readout.add_theme_font_size_override("font_size", 13)
 	_readout.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -71,13 +71,12 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 
 func _unhandled_input(ev: InputEvent) -> void:
-	var k := ev as InputEventKey
-	if k == null or not k.pressed or k.echo or not player.controls_enabled:
+	if not player.controls_enabled:
 		return
-	var i := int(k.physical_keycode) - KEY_1
-	if i >= 0 and i < WeaponsData.ORDER.size():
-		set_weapon(WeaponsData.ORDER[i])
-	elif k.physical_keycode == KEY_T:
+	if ev.is_action_pressed("next_weapon"):
+		set_weapon(WeaponsData.ORDER[(WeaponsData.ORDER.find(player.weapons.weapon_id) + 1) % WeaponsData.ORDER.size()])
+	var k := ev as InputEventKey
+	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_T:
 		slow = not slow
 		Engine.time_scale = SLOW if slow else 1.0
 
@@ -109,7 +108,7 @@ func _process(delta: float) -> void:
 	var w := player.weapons
 	var n := (w.def.get("combo", [1.0]) as Array).size()
 	var move := "special" if w.anim_special else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
-	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\n1-7 weapon   T slow motion%s" % [
+	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   1-4 skills   T slow motion%s" % [
 		w.def.get("name", ""), move, _last_hit, _streak, " (ON)" if slow else ""]
 
 func _physics_process(_d: float) -> void:
@@ -206,6 +205,6 @@ func _draw() -> void:
 		if (sid == "ferryman" or sid == "keeper") and StoryData.has_new(save, sid):
 			draw_string(ThemeDB.fallback_font, p + Vector2(-8, -100 + sin(t * 5.0) * 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.3))
 	if not near.is_empty():
-		draw_rect(Rect2(440, 590, 400, 40), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(440, 590, 400, 40), UiTheme.GOLD, false, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(440, 617), "[E]  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(1, 0.95, 0.7))   # above the action bar
+		draw_rect(Rect2(440, 528, 400, 40), Color(0, 0, 0, 0.7))
+		draw_rect(Rect2(440, 528, 400, 40), UiTheme.GOLD, false, 2.0)
+		draw_string(ThemeDB.fallback_font, Vector2(440, 555), "[E]  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(1, 0.95, 0.7))   # above the action bar

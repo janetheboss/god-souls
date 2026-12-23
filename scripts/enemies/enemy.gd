@@ -11,6 +11,9 @@ var elite: bool = false
 var kind: String = ""          ## "" | "champion" | "leader"
 var asleep: bool = false        ## waits with its pack until the hero comes near
 var points: float = 0.0         ## what its death adds to the rift bar
+var chill_t: float = 0.0          ## seconds slowed by the hero's cold
+var stun_t: float = 0.0           ## seconds it cannot act
+var _stun_rest: float = 0.0       ## then for a while it cannot be stunned again
 var nudge: Vector2 = Vector2.ZERO   ## kept apart from its neighbours (Room)
 var hp_mult: float = 1.0
 var dmg_mult: float = 1.0
@@ -129,6 +132,16 @@ func add_status(key: String, value: float, dur: float) -> void:
 	var old: Array = status.get(key, [0.0, 0.0])
 	status[key] = [maxf(old[0] as float, value), maxf(old[1] as float, dur)]
 
+## Bosses only flinch; everyone else is held, then left alone for a while.
+func stun(sec: float) -> void:
+	if self is Boss or _stun_rest > 0.0 or health.is_dead():
+		return
+	stun_t = sec * (0.6 if elite else 1.0)
+	_stun_rest = stun_t + 1.6
+	if state == "tele" or state == "charge":
+		state = "move"
+		cd = maxf(cd, 0.5)
+
 func is_burning() -> bool:
 	return _burn_t > 0.0
 
@@ -190,8 +203,17 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 		queue_redraw()
 		return
+	chill_t = maxf(chill_t - delta, 0.0)
+	_stun_rest = maxf(_stun_rest - delta, 0.0)
+	if stun_t > 0.0:
+		stun_t -= delta
+		velocity = _kb
+		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
+		move_and_slide()
+		queue_redraw()
+		return
 	state_t -= delta
-	cd -= delta
+	cd -= delta * (0.6 if chill_t > 0.0 else 1.0)
 	var hero := player_ref()
 	if hero != null and not _ignores_player:   # the hero's body must never shove an enemy out of the way
 		add_collision_exception_with(hero)
@@ -218,6 +240,8 @@ func _physics_process(delta: float) -> void:
 		_detour_t = 0.8
 		_detour_side = -_detour_side if randf() < 0.5 else _detour_side
 		_stuck_t = 0.0
+	if chill_t > 0.0:
+		velocity *= 0.75 if self is Boss else 0.5
 	var wanted := velocity.length()
 	velocity += _kb + (nudge if state != "charge" else Vector2.ZERO)
 	_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
@@ -344,6 +368,13 @@ func _draw() -> void:
 	Telegraph.overlay(self)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
+	var crown := -(float(_sprite_info.get("top_h", 90.0)) - float(_sprite_info.get("feet", hit_radius))) - 4.0
+	if stun_t > 0.0:   # stars round its head
+		for i in 4:
+			var a := _age * 7.0 + TAU * i / 4.0
+			draw_circle(Vector2(cos(a) * 15.0, crown + sin(a) * 5.0), 3.0, Color(1.0, 0.9, 0.45))
+	if chill_t > 0.0:
+		draw_circle(Vector2(0, hit_radius + 4.0), hit_radius * 1.2, Color(0.6, 0.88, 1.0, 0.28))
 	if self is Boss or (health.current >= health.max_health and not elite):
 		return   # bosses use the HUD bar; full-health normals stay clean
 	var w := hit_radius * 2.4

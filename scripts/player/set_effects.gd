@@ -184,7 +184,7 @@ func _on_hit(t: Node2D, _amount: float, crit: bool) -> void:
 	_chain += 1
 	if heavy:
 		_heavies += 1
-	_gain_all("heavy" if heavy else "hit")
+	_gain_all("heavy" if heavy else "hit", 0.25 if player.weapons.skill_hit else 1.0)
 	if crit:
 		_gain_all("crit")
 	if t is Boss:

@@ -96,7 +96,7 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 	var par := player.get_parent()
 	var w := player.weapons
 	var combo: Array = w.def.get("combo", [1.0]) as Array
-	var finisher: bool = combo.size() > 1 and w.anim_step == combo.size() - 1
+	var finisher: bool = combo.size() > 1 and w.anim_step == combo.size() - 1 and not w.skill_hit
 	var face := player.facing if player.facing != Vector2.ZERO else Vector2.RIGHT
 	var st := _st(t)
 	var bonus := 0.0
@@ -226,12 +226,13 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 	var at := t.global_position
 	_hits += 1
 	_specials(t, amount, crit, at)
-	if _m("thunder") > 0.0 and rng.randf() < _m("thunder"):
+	var odds := 0.3 if player.weapons.skill_hit else 1.0   # a skill strikes many at once
+	if _m("thunder") > 0.0 and rng.randf() < _m("thunder") * odds:
 		var o := _nearest(at, 280.0, t)
 		if o != null and o.take_hit(amount * 0.6, at):
 			Fx.beam(par, at + Vector2(0, -20), (o.global_position - at).normalized(), at.distance_to(o.global_position), 4.0, Color(0.6, 0.85, 1.0), 0.18)
 			Fx.popup(par, o.global_position + Vector2(0, -30), str(int(round(amount * 0.6))), Color(0.6, 0.85, 1.0))
-	if _m("echo") > 0.0 and rng.randf() < _m("echo"):
+	if _m("echo") > 0.0 and rng.randf() < _m("echo") * odds:
 		var tid := t.get_instance_id()   # by id: the foe or the floor may be gone by then
 		var pid := par.get_instance_id()
 		get_tree().create_timer(0.12, false).timeout.connect(func() -> void:

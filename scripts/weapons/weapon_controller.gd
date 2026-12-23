@@ -6,6 +6,15 @@ extends Node
 signal hit_landed(target: Node2D, amount: float, crit: bool)
 signal special_used
 
+## Power (0-100) pays for skills: every swing or shot that lands fills it by its own weight, so fast weapons gain no faster.
+const POWER_MAX := 100.0
+const POWER_PER_S := 13.0      ## for a weapon that never misses
+const POWER_REGEN := 2.5
+const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
+var power: float = 50.0
+var skill_hit: bool = false    ## the hit being reported came from a skill (relics and sets weigh it less)
+var _paid: bool = false        ## this swing has already given its Power
+
 const DASH_WINDOW := 0.3
 
 var player: Player
@@ -56,6 +65,7 @@ func equip(id: String) -> void:
 	_special_cd = 0.0
 	_combo = 0
 	frenzy = 0
+	_queue.clear()
 
 func tier_color() -> Color:
 	return WeaponsData.TIER_COLORS[clampi(form_index / 2, 0, 3)]
@@ -75,6 +85,8 @@ func can_act() -> bool:
 
 # --- input entry points --------------------------------------------------------
 func press_primary(dir: Vector2) -> bool:
+	if player.skills != null and player.skills.whirling():
+		return false
 	if not can_act() or _cd > 0.0 or charging or reload_left > 0.0:
 		if _cd > 0.0 and can_act():
 			_buffer_t = BUFFER
@@ -354,12 +366,30 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position)).lift = 48.0
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
+func skill_hit_on(t: Node2D, dmg: float, from: Vector2) -> bool:
+	skill_hit = true
+	var ok := _hit(t, dmg, from, 0.0, true)
+	skill_hit = false
+	return ok
+
+## The body language of a skill: the weapon's special, as far as it is painted.
+func show_heavy(dur: float = 0.35) -> void:
+	anim_dash = false
+	_start_anim(true, dur)
+	_paid = true
+
+func _gain_power() -> void:
+	if _paid:
+		return
+	_paid = true
+	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.6 if anim_special else 1.0) * (1.0 + _m("power_gain")), POWER_MAX)
+
 func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
 		return false
 	var crit := rng.randf() < _m("crit")
-	last_heavy = is_heavy()
-	var amount := dmg * (2.0 if crit else 1.0) * (1.0 + (_m("special_dmg") if anim_special else 0.0))
+	last_heavy = is_heavy() and not skill_hit
+	var amount := dmg * (2.0 if crit else 1.0) * (1.0 + (_m("special_dmg") if anim_special and not skill_hit else 0.0))
 	if player.set_fx != null:
 		amount *= player.set_fx.hit_mult(t, last_heavy)
 	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
@@ -368,8 +398,10 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if not t.take_hit(amount, from):
 		return false
 	total_hits += 1
+	if not skill_hit:
+		_gain_power()
 	var fz: Dictionary = def.get("frenzy", {})
-	if not fz.is_empty():
+	if not fz.is_empty() and not skill_hit:
 		frenzy = mini(frenzy + 1, fz.max as int)
 		_frenzy_t = fz.decay as float
 		player.health.heal(fz.heal as float)
@@ -377,7 +409,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 			Fx.ring(player.get_parent(), player.global_position, 30.0, Color(0.9, 0.1, 0.1), 0.2)
 	var life := _m("lifesteal")
 	if life > 0.0:
-		player.health.heal(amount * life)
+		player.health.heal(amount * life * (SKILL_LEECH if skill_hit else 1.0))
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
@@ -398,6 +430,7 @@ func _start_anim(special: bool, dur: float) -> void:
 	anim_dur = clampf(dur, 0.12, 0.4)
 	anim_side = -anim_side
 	swing_t = 0.0
+	_paid = false
 
 func _combo_color() -> Color:
 	if weapon_id == "claws":   # bright steel, running red as the frenzy builds
@@ -413,6 +446,7 @@ func _later(t: float, cb: Callable) -> void:
 func _process(delta: float) -> void:
 	anim = maxf(anim - delta / anim_dur, 0.0)
 	swing_t += delta
+	power = minf(power + POWER_REGEN * delta, POWER_MAX)
 	_cd = maxf(_cd - delta, 0.0)
 	if _buffer_t > 0.0:
 		_buffer_t -= delta
