@@ -46,7 +46,8 @@ const WALL_LAYER := 9             ## layers 1 and 4: a dash passes everything bu
 const WAKE_CELLS := 7             ## steps at which a pack notices the hero
 const SPAWN_PX := 950.0
 const LIT: Array = ["brazier", "crystal", "candelabra"]
-const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "rune": 62.0, "banner": 122.0, "crystal": 72.0, "tree": 176.0, "pot": 62.0, "root": 90.0, "candelabra": 92.0}
+const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "rune": 62.0, "banner": 122.0, "crystal": 72.0, "tree": 176.0, "pot": 62.0, "root": 90.0, "candelabra": 92.0,
+	"6_rune": 40.0, "6_statue": 84.0, "7_rune": 96.0, "7_statue": 98.0}
 const DECAL_TINT := Color(0.8, 0.78, 0.76)
 
 func setup(room_def: Dictionary, p: Player) -> void:
@@ -145,7 +146,7 @@ func _build_hazards() -> void:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
-		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4] else Vector2.ZERO)
+		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6] else Vector2.ZERO)
 		TexLayer.light(self, r.get_center(), r.size.x * 0.75, hz.color as Color, 0.22)
 
 ## Litter all over, props along the walls, both drawn once in chunks so only what is on screen costs anything.
@@ -177,7 +178,7 @@ func _build_decor() -> void:
 				used.append(p)
 				var kind: String = kinds[_rng.randi() % kinds.size()]
 				var at := p + Vector2(0, 0.0 if north else 20.0)
-				put.call(p, {"tex": WeaponArt.prop(kind, art), "pos": at, "h": (PROP_H.get(kind, 70.0) as float) * _rng.randf_range(0.88, 1.15), "flip": _rng.randf() < 0.5, "flat": false})
+				put.call(p, {"tex": WeaponArt.prop(kind, art), "pos": at, "h": (PROP_H.get("%d_%s" % [art, kind], PROP_H.get(kind, 70.0)) as float) * _rng.randf_range(0.88, 1.15), "flip": _rng.randf() < 0.5, "flat": false})
 				if kind in LIT:
 					TexLayer.light(self, at, 200.0, fd.accent as Color, 0.42, 0.0)
 	for key in chunks:

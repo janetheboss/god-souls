@@ -2,7 +2,7 @@ extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
 ##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
-## geared: he wears the weapon's best set and stat items at that level, with a web as far along as the level suggests.
+## geared: he begins with three of the weapon's rarest relics at that level, with a web as far along as the level suggests.
 
 var weapon := "sword"
 var level := 0
@@ -39,7 +39,7 @@ func _gear(save: Dictionary) -> void:
 	ids.sort_custom(func(x: String, y: String) -> bool: return RelicsData.RARITY_RANK[RelicsData.get_def(x).rarity] > RelicsData.RARITY_RANK[RelicsData.get_def(y).rarity])
 	for id in ids:
 		var sl := rs.auto_slot(id) if rs.can_take(id) else ""
-		if sl != "" and not rs.relics.has(sl):
+		if rs.relics.size() < RiftData.START_RELICS and sl != "" and not rs.relics.has(sl):
 			rs.relics[sl] = id
 			save.items[id] = level
 	save.worn[weapon] = rs.relics

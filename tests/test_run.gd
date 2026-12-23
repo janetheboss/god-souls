@@ -16,7 +16,8 @@ func _init() -> void:
 	for f in FloorsData.FLOORS.size():
 		var fd := FloorsData.get_floor(f)
 		check((fd.enemies as Array).size() >= 3 and EnemiesData.ENEMIES.has(fd.elite) and BossesData.BOSSES.has(fd.boss) and RiftMap.SIZE.has(fd.layout) and (fd.props as Array).size() >= 6, "theme %d data complete" % (f + 1))
-		check(WeaponArt.world("floor_%d_0" % fd.art) != null and WeaponArt.world("floor_%d_1" % fd.art) != null and WeaponArt.world("wall_%d" % fd.art) != null and WeaponArt.world("abyss_%d" % fd.art) != null and WeaponArt.world("hazard_%d" % fd.art) != null, "theme %d has its painted ground" % (f + 1))
+		check(WeaponArt.world("floor_%d_0" % fd.get("ground", fd.art)) != null and WeaponArt.world("floor_%d_1" % fd.get("ground", fd.art)) != null and WeaponArt.world("wall_%d" % fd.get("wall", fd.art)) != null and WeaponArt.world("abyss_%d" % fd.art) != null and WeaponArt.world("hazard_%d" % fd.art) != null, "theme %d has its painted ground" % (f + 1))
+		check((fd.props as Array).all(func(k): return WeaponArt.prop(k, fd.art) != null) and range(6).all(func(n): return WeaponArt.decal(fd.art, n) != null), "theme %d has its props and litter" % (f + 1))
 	# ---- full game flow
 	var game := Game.new()
 	root.add_child(game)

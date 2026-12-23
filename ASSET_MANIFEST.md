@@ -27,3 +27,4 @@ Combat effects: `tools/gen_fx.py` -> `art/fx/` (48 white tintable sprites: slash
 All character art (enemies, bosses, NPCs, dummy) and floor decals are baked at 4x (PE_K=4: gen_enemies/gen_bosses/gen_decals); runtime scale 0.25.
 
 Realistic repaint: AI-generated on this machine with ComfyUI. Stills: DreamShaper XL Turbo v2 SFW (openrail++, Lykon); motion: Wan 2.2 5B; cutouts: BiRefNet (MIT). Lives beside the older art (`art/world/`, `art/*/real/`, `art/enemies/anim/`, `art/bosses_real/`; relic icons: `art/icons/relics/`), which stays as the fallback.
+Foe walks and strikes led by a drawn skeleton: Wan 2.2 Fun Control 5B (alibaba-pai, Apache-2.0; Comfy-Org repackaged). Floors 6 (catacombs), 7 (frost), cave rock 8 and mossy rock 9 in `art/world/`: DreamShaper XL Turbo v2 SFW.
