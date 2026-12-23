@@ -22,6 +22,30 @@ HIT = {}                # "id/move": source frame of the blow, by eye
 # Cut by eye: id -> {pose: ["take:first-last*count", ...]}; poses not listed are cut automatically. Enemies: walk, attack, and
 # "hit" = the strike's index in attack. first > last plays it backwards.
 SEQ = {
+    # enemies: "attack" winds up to frame `hit`, then follows through
+    # walks that grow towards the camera, drop the weapon or leap use their good steps there and back
+    "forge_cultist": {"walk": ["walk__s0:1-12*4", "walk__s0:12-1*4"], "attack": ["attack__s1:2-10*4", "attack__s1:12-22*4"], "hit": 4},
+    "lava_hound": {"walk": ["walk__s0:2-16*4", "walk__s0:16-2*4"], "attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
+    "soulforge_mage": {"walk": ["walk__s0:0-12*4", "walk__s0:12-0*4"]},
+    "spore_shaman": {"walk": ["walk__s0:1-15*4", "walk__s0:15-1*4"], "attack": ["attack__s0:9-18*4", "attack__s0:20-24*4"], "hit": 4},
+    "root_stalker": {"attack": ["attack__s0:3-10*4", "attack__s0:12-22*4"], "hit": 4},
+    "astral_sentinel": {"walk": ["walk__s0:1-10*4", "walk__s0:10-1*4"], "attack": ["attack__s0:2-8*4", "attack__s0:11-24*4"], "hit": 4},
+    "gilded_lancer": {"attack": ["attack__s0:4-11*4", "attack__s0:14-24*4"], "hit": 4},
+    "void_acolyte": {"walk": ["walk__s0:0-3*4", "walk__s0:3-0*4"], "attack": ["attack__s0:2-15*5", "attack__s0:18-24*3"], "hit": 5},
+    "throne_guard": {"walk": ["walk__s0:1-14*4", "walk__s0:14-1*4"], "attack": ["attack__s0:2-7*4", "attack__s0:9-11*3"], "hit": 4},   # from 12 the shield melts
+    "forge_sentinel": {"walk": ["walk__s1:0-12*4", "walk__s1:12-0*4"]},
+    "bramble_brute": {"attack": ["attack__s1:11-18*4", "attack__s1:19-24*4"], "hit": 4},
+    "shade_stalker": {"attack": ["attack__s1:4-11*4", "attack__s1:13-22*4"], "hit": 4},
+    "fallen_champion": {"walk": ["walk__s0:2-16*4", "walk__s0:16-2*4"], "attack": ["attack__s0:3-10*4", "attack__s0:13-22*4"], "hit": 4},
+    "voidbeast": {"walk": ["walk__s1:1-16*4", "walk__s1:16-1*4"], "attack": ["walk__s1:10-19*4", "walk__s1:20-25*3"], "hit": 4},   # its walk lunges better than its attack
+    "ash_thrall": {"attack": ["attack__s0:0-1*1", "attack__s0:6-9*3", "attack__s0:14-24*5"], "hit": 5},   # 3-5: the blade smears
+    "cinder_archer": {"attack": ["attack__s0:8-22*5", "attack__s0:23-24*2"], "hit": 5},   # stands his ground: barely steps in any take
+    "chain_warden": {"attack": ["attack__s0:3-10*4", "attack__s0:13-18*4"], "hit": 5},
+    "soul_wraith": {"attack": ["attack__s0:9-15*4", "attack__s0:17-24*5"], "hit": 4},
+    "cursed_sentinel": {"walk": ["walk__s1:2-26*4", "walk__s1:26-2*4"], "attack": ["attack__s0:1-15*5", "attack__s0:18-23*4"], "hit": 5},
+    "spawnling": {"attack": ["attack__s0:3-9*4", "attack__s0:12-21*4"], "hit": 4},
+    "infernal_slime": {"attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
+    "soul_leaper": {"walk": ["walk__s1:2-28*4", "walk__s1:28-2*4"], "attack": ["attack__s0:1-9*4", "attack__s0:12-22*4"], "hit": 4},
     "gate_warden": {"cast_wind": ["cast__s1:6-14*4"], "cast": ["cast__s1:15-20*3"],
                     "slam_wind": ["cast__s0:14-28*4"], "slam_hit": ["hurt__s0:24-31*3"],   # his mightiest chop is in the clip meant for "hurt"
                     "bash_wind": ["slam__s1:17-30*3"], "bash": ["bash__s1:18-26*2"], "hurt": ["hurt__s0:22-22*1"]},
@@ -54,6 +78,13 @@ def load(d):
     for f in sorted(glob.glob(os.path.join(d, "f*.png"))):
         a = np.asarray(Image.open(f).convert("RGBA")).copy()
         al = np.clip((a[..., 3].astype(float) - 30) * 255 / 215, 0, 255)
+        off = np.abs(a[..., :3].astype(int) - 127).max(-1)
+        flat = (off <= 3) & (al > 0)   # the clip's grey backdrop left in gaps of a robe
+        lab, n = ndi.label(ndi.binary_opening(flat, np.ones((3, 3))))
+        if n:
+            sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))
+            core = np.isin(lab, [i + 1 for i, s in enumerate(sz) if s >= 60])
+            al[ndi.binary_dilation(ndi.binary_dilation(core, iterations=12, mask=off <= 30), iterations=2)] = 0   # and its soft edge, never far from the core
         lab, n = ndi.label(al > 60)
         if n > 1:
             sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))

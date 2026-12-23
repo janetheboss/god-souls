@@ -63,6 +63,12 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - World repaint (grim realistic dark fantasy, painted locally): lobby, title, five floors, walls, abysses, hazards, props,
   litter, NPCs (tools/comfy/gen_world.py -> tools/install_world_real.py -> art/world, art/*/real), effects
   (tools/paint_fx_real.py), light pools and raised masonry (room.gd, tex_layer.gd), blackened iron menus (paint_ui.py).
+- Cast repaint: the hero is a knight in battered steel, horned helm and torn crimson cape (gen_hero_base.py, movement
+  gen_hero_moves.py + gen_hero_walk.py, 29 attacks gen_hero_attacks_real.py); moves cut by eye from the best frames are
+  listed in install_hero_attacks.SEQ. All 5 bosses and 27 enemies are painted stills animated by gen_foe_moves.py and
+  cut by install_foes.py (its SEQ): bosses in art/bosses_real/ (burning cracks from phase two), enemies in
+  art/enemies/anim/. Many walks are one good step played there and back; archers and the thorn crawler barely step.
+  Summons are painted stills (art/allies/real/). Figures are brightened at install to read on dark floors (tools/lift.py).
 - Next: 8-direction facing (the hero is side view only);
   specials and dash attacks;
   set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;

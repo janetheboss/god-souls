@@ -25,10 +25,14 @@ WALK_NEG = ("blurry, low quality, extra limbs, text, watermark, background scene
 MIRROR = {"gate_warden", "forge_titan", "storm_archon", "god_king", "ash_thrall", "forge_cultist", "forge_sentinel", "astral_sentinel", "shade_stalker", "spore_shaman"}
 ARM = {"gate_warden": "the long poleaxe", "forge_titan": "the war hammer", "heart_tree": "its huge clawed arms", "storm_archon": "the long sword", "god_king": "the skull staff"}
 FLY = {"soul_wraith", "storm_wisp"}
-BEAST = {"gate_hound", "lava_hound", "soul_leaper", "thorn_crawler", "voidbeast", "spawnling"}
+QUAD = {"gate_hound", "lava_hound", "thorn_crawler"}
+BEAST = {"gate_hound", "lava_hound", "soul_leaper", "thorn_crawler", "voidbeast", "spawnling", "bramble_brute"}
 RANGED = {"cinder_archer": "draws the bowstring fully back, then looses the arrow", "ash_archer": "draws the bowstring fully back, then looses the arrow",
           "soulforge_mage": "raises the burning orb high, then thrusts the arm forward casting it", "spore_shaman": "raises the staff high, then swings it forward casting",
           "void_acolyte": "raises both arms with the energy sphere, then thrusts them forward casting it", "soul_wraith": "raises both claws, then lunges them forward casting",
+          # not ranged, but the plain wording made them invent a new weapon or drop their gear
+          "shade_stalker": "draws the long thin curved scythe back, then sweeps it forward in a wide low slash, holding the same scythe",
+          "throne_guard": "holds the shield close and thrusts the straight sword forward in a fast lunge, helmet plume and shield stay on",
           "storm_wisp": "swells up crackling, then lashes forward with lightning"}
 
 
@@ -42,8 +46,10 @@ def moves(fid):
         if fid == "gate_warden":
             m["slam"] = "heaves the long poleaxe high over his head with both hands, then chops it down with crushing force into the ground in front of him"
         return m
-    walk = ("drifts forward hovering, tattered shrouds flowing behind" if fid in FLY else
-            "runs forward in a full running cycle, all legs striding" if fid in BEAST else "walks forward at a brisk pace in a full walking cycle, the left leg steps forward then the right leg steps past it, legs crossing, arms swinging, cloth swaying")
+    walk = ("drifts forward hovering, body leaning into the movement, tattered shrouds streaming far behind" if fid in FLY else
+            "gallops forward to the right at full speed, front legs reaching far out, then hind legs driving under the body, spine flexing with every bound" if fid in QUAD else
+            "strides forward to the right with big fast steps, lifting each knee high, the left leg swings forward and plants, then the right leg swings past it, "
+            "shoulders and arms swaying with every step")   # milder wording left most of them standing on the spot
     att = RANGED.get(fid) or ("crouches back, then lunges forward biting and slashing with full force" if fid in BEAST or fid == "infernal_slime"
                               else "pulls the weapon back, then lunges forward swinging it in a fast powerful slash to the right, then recovers")
     return {"walk": walk, "attack": att}
