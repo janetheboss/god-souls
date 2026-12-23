@@ -3,7 +3,7 @@ extends RefCounted
 ## What falls. Everything is legendary or of a set. Nobody brings a set into a rift (the Reliquary gives legendaries only), so sets
 ## are made here: once a piece is worn, the set pieces that fall are the ones still missing.
 
-const SET_SHARE := 0.6            ## of ordinary drops, until a set is whole; then mostly legendaries
+const SET_SHARE := 0.3            ## of ordinary drops, until a set is whole; then mostly legendaries
 const SET_AFTER := 0.15
 const CALL := 1                   ## pieces worn before a set calls
 

@@ -102,7 +102,7 @@ func _one_run() -> void:
 	var fl := 0
 	var room := run.room
 	print("%s, level %d, skill %.1f, health %.0f%s" % [weapon, level, skill, p.health.max_health, ", geared" if geared else ""])
-	while not run.over and total_t < 1500.0 and fl < floors:
+	while not run.over and total_t < 2400.0 and fl < floors:
 		var t0 := Time.get_ticks_usec()
 		await physics_frame
 		ms += (Time.get_ticks_usec() - t0) / 1000.0
@@ -171,6 +171,28 @@ func _one_run() -> void:
 		for e in room.enemies:
 			if is_instance_valid(e) and e.state in ["tele", "charge"] and e.global_position.distance_to(p.global_position) < ((e.def.get("range", 110.0) as float) if e.def.get("behavior", "") == "charger" else 110.0) + 30.0:
 				danger -= (e.global_position - p.global_position).normalized().rotated(1.3) * 1.2
+		var hz := get_nodes_in_group("hazard")
+		if not hz.is_empty():   # he looks where it is safe to stand, near first
+			var bad := func(at: Vector2) -> int: return hz.reduce(func(n: int, z) -> int: return n + int((z as Hazard).soon(at)), 0)
+			var here: int = bad.call(p.global_position)
+			var still_now := hz.any(func(z) -> bool: return (z as Hazard).kind == "still" and (z as Hazard).t > (z as Hazard).warn() - 0.15)
+			if still_now and rng.randf() < 0.9: 
+				p.velocity = Vector2.ZERO
+				continue
+			if here > 0 and rng.randf() < skill:
+				var pick := Vector2.ZERO
+				var least := here * 1000
+				for r in [70.0, 140.0, 230.0, 340.0]:
+					for q in 12:
+						var d3 := Vector2.from_angle(TAU * q / 12.0)
+						if room.solid_at(p.global_position + d3 * r): continue
+						var n3: int = bad.call(p.global_position + d3 * r) * 1000 + int(r)
+						if n3 < least:
+							least = n3
+							pick = d3
+				if pick != Vector2.ZERO:
+					danger = pick * 2.0
+					move = pick
 		if danger != Vector2.ZERO and rng.randf() < skill:
 			move = (move * 0.3 + danger).normalized()
 			if dash_cd <= 0.0 and rng.randf() < 0.12 * skill and p.try_dash(move):

@@ -65,15 +65,15 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	p.skills.setup(w, (save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary)
 	p.health.reset()
 
-## Random themes, none twice, each with a random boss, none twice.
+## Every theme once, in a random order, each guarded by one of its own three.
 static func make_plan(r: RandomNumberGenerator, level: int) -> Array:
-	var themes := range(FloorsData.FLOORS.size())
-	var bosses := BossesData.BOSSES.keys()
+	var themes: Array = []
 	var out: Array = []
 	for i in RiftData.FLOORS:
 		if themes.is_empty(): themes = range(FloorsData.FLOORS.size())
-		if bosses.is_empty(): bosses = BossesData.BOSSES.keys()
-		out.append({"theme": themes.pop_at(r.randi() % themes.size()), "boss": bosses.pop_at(r.randi() % bosses.size()), "level": level, "depth": i, "seed": r.randi()})
+		var t: int = themes.pop_at(r.randi() % themes.size())
+		var own := BossesData.ready_ones(t)
+		out.append({"theme": t, "boss": own[r.randi() % own.size()] if not own.is_empty() else FloorsData.get_floor(t).boss, "level": level, "depth": i, "seed": r.randi()})
 	return out
 
 ## Debug and tests: the theme with its own boss, on this floor of the run. at_boss: the bar is full and he stands in the arena.
@@ -148,7 +148,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e is Boss:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
-			_drop(e.global_position, i == 0 or RewardRoller.calling(rs.relics) != "")
+			_drop(e.global_position, i == 0)
 		return
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing

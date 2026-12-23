@@ -13,10 +13,13 @@ var _wheel: float = 0.0            ## arcane: seconds of the wheel left
 var _wheel_a: float = 0.0
 var _shot: float = 0.0
 var _t: float = 0.0
+var thorns: float = 0.0           ## seconds what strikes it is struck back
+var anger: int = 0                ## avenger: how many of its pack have fallen
 var _tag: Node2D = null            ## name and powers over its head, clear of the creature's outline shader
 
 const PULL_R := 330.0
-const K := {"molten": 6.0, "burst": 18.0, "frozen": 13.0, "mortar": 13.0, "blighted": 8.0, "spark": 7.0, "arcane": 9.0}   ## damage before the floor's threat
+const K := {"molten": 6.0, "burst": 18.0, "frozen": 13.0, "mortar": 13.0, "blighted": 8.0, "spark": 7.0, "arcane": 9.0,
+	"thunder": 13.0, "orbiter": 9.0, "erupting": 13.0, "firechain": 9.0, "pulsing": 10.0, "toxic": 10.0, "thorned": 4.0}   ## damage before the floor's threat
 
 func _ready() -> void:
 	foe = get_parent() as Enemy
@@ -34,6 +37,17 @@ func _ready() -> void:
 		if hero != null:
 			hero.hurt_taken.connect(_drink)
 
+## One of its pack fell: Avenger.
+func mourn() -> void:
+	if not powers.has("avenger") or foe.health.is_dead() or anger >= 4:
+		return
+	anger += 1
+	foe.dmg_mult *= 1.3
+	foe.size_k *= 1.09
+	foe.def = foe.def.duplicate()
+	foe.def["speed"] = (foe.def.get("speed", 0.0) as float) * 1.12
+	Fx.ring(foe.get_parent(), foe.global_position, 90.0, _col("avenger"), 0.4)
+
 func _drink(_amount: float) -> void:
 	if is_instance_valid(foe) and not foe.asleep and not foe.health.is_dead() and foe.global_position.distance_to(foe.player_ref().global_position) < 520.0:
 		foe.health.heal(foe.health.max_health * (0.015 if foe is Boss else 0.08))
@@ -42,11 +56,19 @@ func _drink(_amount: float) -> void:
 func _col(p: String) -> Color:
 	return AffixData.POWERS[p].color as Color
 
-func _zone(at: Vector2, r: float, delay: float, dmg: float, p: String) -> AoeZone:
+## A patch of ground that is struck after `delay`; more: what else the Hazard should know (skin, dur, effect).
+func _zone(at: Vector2, r: float, delay: float, dmg: float, p: String, more: Dictionary = {}) -> Hazard:
 	var rm := foe.get_parent() as Room
 	if rm != null and rm.solid_at(at) and not foe is Boss:
 		return null
-	return AoeZone.spawn(foe.get_parent(), at, r, delay, dmg, _col(p))
+	return Hazard.cast(foe.get_parent(), at, "circle", {"r": r, "warn": delay, "dmg": dmg, "dur": 0.42, "tick": 0.5, "col": _col(p)}.merged(more, true))
+
+func _more(kind: String, at: Vector2, d: Dictionary, p: String) -> Hazard:
+	return Hazard.cast(foe.get_parent(), at, kind, {"col": _col(p), "dmg": K.get(p, 10.0)}.merged(d, true), foe)
+
+## Those who fight beside it, near enough to matter.
+func _pack() -> Array:
+	return foe.get_tree().get_nodes_in_group("enemy").filter(func(o) -> bool: return o != foe and not (o as Enemy).asleep and (o as Enemy).global_position.distance_to(foe.global_position) < 620.0)
 
 func _physics_process(delta: float) -> void:
 	_t += delta
@@ -56,6 +78,12 @@ func _physics_process(delta: float) -> void:
 	if foe.asleep or foe.health.is_dead():
 		return
 	shield = maxf(shield - delta, 0.0)
+	thorns = maxf(thorns - delta, 0.0)
+	for q in _soon.duplicate():
+		q[0] = (q[0] as float) - delta
+		if (q[0] as float) <= 0.0:
+			_soon.erase(q)
+			(q[1] as Callable).call()
 	_spark = maxf(_spark - delta, 0.0)
 	var hero := foe.player_ref()
 	if hero == null or hero.health.is_dead():
@@ -90,22 +118,16 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 	match p:
 		"molten":
 			if foe.velocity.length() > 15.0:
-				var z := _zone(foe.global_position, 34.0, 0.7, K.molten, p)
-				if z != null:
-					z.linger = 2.2
+				_zone(foe.global_position, 34.0, 0.7, K.molten, p, {"dur": 2.4})
 		"frozen":
 			for i in 3:
-				var z2 := _zone(hero.global_position + Vector2.from_angle(TAU * i / 3.0 + randf()) * randf_range(20.0, 60.0 if i == 0 else 130.0), 78.0, 1.5, K.frozen, p)
-				if z2 != null:
-					z2.effect = "chill"
+				_zone(hero.global_position + Vector2.from_angle(TAU * i / 3.0 + randf()) * randf_range(20.0, 60.0 if i == 0 else 130.0), 78.0, 1.5, K.frozen, p, {"skin": "ice", "effect": "chill"})
 		"vortex":
 			if to.length() < PULL_R:
 				_pull = 0.0
 				Sfx.play("enemy_telegraph")
 		"jailer":
-			var z3 := _zone(hero.global_position, 62.0, 0.95, 4.0, p)
-			if z3 != null:
-				z3.effect = "root"
+			_zone(hero.global_position, 62.0, 0.95, 4.0, p, {"skin": "bone", "effect": "root"})
 		"teleporter":
 			if to.length() > 130.0:
 				var rm := foe.get_parent() as Room
@@ -123,20 +145,65 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 				for i in 2:
 					_zone(hero.global_position + Vector2(randf_range(-70, 70), randf_range(-70, 70)) * i, 56.0, 1.1, K.mortar, p)
 		"blighted":
-			var z4 := _zone(hero.global_position, 82.0, 1.0, K.blighted, p)
-			if z4 != null:
-				z4.linger = 3.5
+			_zone(hero.global_position, 82.0, 1.0, K.blighted, p, {"dur": 3.6})
 		"arcane":
 			_wheel = 2.4
 			_wheel_a = randf() * TAU
 			_shot = 0.7   # the glow turns before the first bolts
+		"thunder":
+			for i in 5:
+				_later(0.55 * i, func() -> void:
+					_zone(hero.global_position + hero.velocity * 0.25 + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 46.0), 58.0, 0.75, K.thunder, p, {"skin": "storm"}))
+		"orbiter":
+			_more("orbit", hero.global_position + Vector2.from_angle(randf() * TAU) * 60.0, {"skin": "storm", "warn": 0.9, "dur": 6.5, "n": 3, "rr": 14.0, "r0": 105.0, "sway": 26.0, "spin": 2.1, "a0": randf() * TAU}, p)
+		"erupting":
+			var along := to.normalized()
+			for i in 7:
+				_zone(foe.global_position + along * (80.0 + 74.0 * i) + along.orthogonal() * randf_range(-22, 22), 44.0, 0.8 + 0.13 * i, K.erupting, p, {"dur": 1.5})
+		"firechain":
+			var near := _pack()
+			near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_to(foe.global_position) < b.global_position.distance_to(foe.global_position))
+			for o in near.slice(0, 2):
+				_more("line", foe.global_position, {"a": foe, "b": o, "w": 16.0, "warn": 0.8, "dur": 3.4, "tick": 0.6}, p)
+		"walling":
+			if to.length() < 420.0 and foe.get_parent() is Room:
+				Barrier.raise(foe.get_parent() as Room, hero.global_position + to.normalized() * 92.0, to.angle() + PI * 0.5, _col(p))
+		"pulsing":
+			_more("ball", foe.global_position, {"skin": "ice", "warn": 0.7, "dur": 7.0, "v": to.normalized() * 118.0, "home": 1.5, "r": 27.0, "bounce": 99, "effect": "chill", "tick": 1.1}, p)
+		"toxic":
+			_more("beam", foe.global_position, {"warn": 0.95, "dur": 1.5, "n": 4, "a0": to.angle(), "len": 420.0, "w": 34.0, "skip": 26.0, "tick": 0.6}, p)
+		"illusion":
+			var room := foe.get_parent() as Room
+			if room != null and foe.health.current < foe.health.max_health * 0.85:
+				for i in 2:
+					var twin := room.add_enemy(foe.def_id, foe.global_position + Vector2.from_angle(randf() * TAU) * 80.0)
+					twin.uncounted = true
+					twin.size_k = foe.size_k
+					twin.modulate = Color(1, 1, 1, 0.55)
+					twin.health.max_health = foe.health.max_health * 0.04
+					twin.health.current = twin.health.max_health
+					twin.dmg_mult = foe.dmg_mult * 0.4
+					Fx.ring(room, twin.global_position, 60.0, _col(p), 0.4)
+		"thorned":
+			thorns = 2.4
+			Sfx.play("special_sword")
+
+var _soon: Array = []
+func _later(sec: float, cb: Callable) -> void:
+	_soon.append([sec, cb])
 
 ## The foe was struck. False = the blow does nothing (shield).
 func struck() -> bool:
 	if shield > 0.0:
 		return false
+	if thorns > 0.0 and _spark <= 0.0:
+		_spark = 0.35
+		var hero := foe.player_ref()
+		if hero != null and hero.global_position.distance_to(foe.global_position) < 230.0:
+			hero.hurt(K.thorned, foe.global_position)
 	if powers.has("electrified") and _spark <= 0.0 and randf() < 0.4:
 		_spark = 0.8
+		Fx.ring(foe.get_parent(), foe.global_position, 70.0, _col("electrified"), 0.25)
 		var a := randf() * TAU
 		for i in 5:
 			var d := Vector2.from_angle(a + TAU * i / 5.0)
@@ -145,7 +212,7 @@ func struck() -> bool:
 
 func _on_death(_e: Enemy) -> void:
 	if powers.has("molten"):
-		AoeZone.spawn(foe.get_parent(), foe.global_position, 120.0, 1.3, K.burst, _col("molten"))
+		_zone(foe.global_position, 120.0, 1.3, K.burst, "molten")
 
 func _draw_tag() -> void:
 	if not foe.titled:
@@ -182,6 +249,33 @@ func _draw() -> void:
 		for i in 3:
 			var d := Vector2.from_angle(_wheel_a + TAU * i / 3.0)
 			draw_line(d * r, d * 420.0, Color(ac.r, ac.g, ac.b, 0.28), 6.0)
+	if powers.has("electrified") or powers.has("thunder") or powers.has("orbiter"):   # lightning crawls over it
+		var ec := _col("electrified")
+		for i in 2:
+			var a2 := randf() * TAU
+			var q := Vector2(cos(a2) * r * 1.2, -r * 1.2 + sin(a2) * r * 1.5)
+			var pts := PackedVector2Array([q])
+			for j in 4:
+				q += Vector2(randf_range(-11, 11), randf_range(-11, 11))
+				pts.append(q)
+			draw_polyline(pts, Color(ec.r, ec.g, ec.b, 0.4), 6.0)
+			draw_polyline(pts, Color(1, 1, 1, 0.9), 1.5)
+	if powers.has("molten") or powers.has("erupting") or powers.has("firechain"):   # it burns
+		for i in 5:
+			var h := fposmod(_t * 1.1 + i * 0.21, 1.0)
+			var gl := r * 1.1 * (1.0 - h)
+			var mc := _col("erupting")
+			draw_texture_rect(WeaponArt.glow(), Rect2(Vector2(sin(i * 2.1 + _t * 2.0) * r * 0.9 - gl, -r * 3.4 * h - gl + r), Vector2(gl, gl) * 2.0), false, Color(mc.r, mc.g + 0.2 * (1.0 - h), mc.b, 0.6 * (1.0 - h)))
+	if powers.has("frozen") or powers.has("pulsing"):   # frost falls from it
+		for i in 5:
+			var h2 := fposmod(_t * 0.6 + i * 0.21, 1.0)
+			draw_circle(Vector2(sin(i * 2.4) * r * 1.3, -r * 3.0 * (1.0 - h2) + r), 2.5, Color(0.8, 0.95, 1.0, 0.8 * sin(h2 * PI)))
+	if thorns > 0.0:
+		for i in 12:
+			var d3 := Vector2.from_angle(TAU * i / 12.0 + _t)
+			draw_line(Vector2(0, -r) + d3 * r * 1.7, Vector2(0, -r) + d3 * r * 2.5, Color(1.0, 0.35, 0.3, 0.9), 4.0)
+	if anger > 0:
+		draw_texture_rect(WeaponArt.glow(), Rect2(Vector2(-r * 3.0, -r * 4.0), Vector2(r * 6.0, r * 6.0)), false, Color(1.0, 0.12, 0.08, minf(0.2 * anger, 0.7)))
 	if shield > 0.0:
 		var sc := _col("shielding")
 		draw_circle(Vector2(0, -r), r * 2.3, Color(sc.r, sc.g, sc.b, 0.22))

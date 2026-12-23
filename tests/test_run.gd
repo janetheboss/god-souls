@@ -76,7 +76,7 @@ func _init() -> void:
 		await frames(20)
 		room.kill_all()
 		await frames(3)
-		check(room.exit_open and run.dropped <= RiftData.MAX_ITEMS and run.dropped >= 1, "floor %d: boss dead, portal open, %d items (5 at most)" % [f + 1, run.dropped])
+		check(room.exit_open and run.dropped <= RiftData.MAX_ITEMS and run.dropped >= 1, "floor %d: boss dead, portal open, %d items" % [f + 1, run.dropped])
 		if f < RiftData.FLOORS - 1:
 			var gate: Dictionary = room.things.filter(func(t): return (t.label as String).contains("portal"))[0]
 			room.use(gate)
@@ -146,26 +146,26 @@ func _init() -> void:
 		await frames(400)
 		check(Sfx.played.has("boss_attack"), "boss %s attacks" % boss.def_id)
 		var tall := float(boss._sprite_info.get("top_h", 0.0)) > 200.0
-		check(FileAccess.file_exists("res://art/bosses/%s/frames.json" % boss.def_id) and tall, "boss %s is drawn from its posed art" % boss.def_id)
+		check(FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % boss.def_id) and tall, "boss %s is drawn from its posed art" % boss.def_id)
 		if bi == 0:   # the Warden: posed frames, and a gate slam lands where aimed and throws its ring
 			check(CreatureArt.boss_pose(boss, {"walk": 6, "idle": 4})[0] in ["idle", "walk", "slam_hit", "cast", "bash", "slam_wind", "bash_wind", "cast_wind", "hurt"], "warden: picks a pose")
 			check(WeaponArt._load("res://art/bosses_real/gate_warden/broken_slam_hit_0.png") != null and boss._sprite_info.h > 200.0, "warden: new posed art is drawn")
-			var slam: Dictionary = (BossesData.get_def("gate_warden").phases[0].patterns as Array)[0]
+			var slam: Dictionary = (BossesData.get_def("gate_warden").phases[0].patterns as Array).filter(func(q): return q.t == "slam")[0]
 			boss.state = "tele"
 			boss._pending = slam
 			boss._wind = 0.0
 			boss.tele_dir = Vector2.RIGHT
-			check(CreatureArt.boss_pose(boss, {})[0] == "slam_wind", "warden: winds up the slam")
+			check(CreatureArt.boss_pose(boss, {"slam_wind": 4, "slam_hit": 3})[0] == "slam_wind", "warden: winds up the slam")
 			var shots := boss.get_parent().get_children().filter(func(n: Node) -> bool: return n is Projectile).size()
 			boss._cast(rc.player)
 			var after := boss.get_parent().get_children().filter(func(n: Node) -> bool: return n is Projectile).size()
 			check(after - shots >= int(slam.n) and boss.get_parent().get_children().any(func(n: Node) -> bool: return n is AoeZone and n.global_position.distance_to(boss.global_position + Vector2.RIGHT * float(slam.reach)) < 1.0), "warden: the slam lands ahead and throws a ring")
-			check(boss.last_t == "slam" and CreatureArt.boss_pose(boss, {})[0] == "slam_hit", "warden: strike pose after the slam")
+			check(boss.last_t == "slam" and CreatureArt.boss_pose(boss, {"slam_wind": 4, "slam_hit": 3})[0] == "slam_hit", "warden: strike pose after the slam")
 		boss.health.take_damage(boss.health.max_health * 0.55)
 		await frames(5)
 		check(boss.phase >= 1, "boss %s enters phase 2" % boss.def_id)
 		if bi == 0:
-			var slam2: Dictionary = (BossesData.get_def("gate_warden").phases[1].patterns as Array)[0]
+			var slam2: Dictionary = (BossesData.get_def("gate_warden").phases[1].patterns as Array).filter(func(q): return q.t == "slam")[0]
 			boss._stun = 0.0
 			boss._pending = slam2
 			boss._cast(rc.player)

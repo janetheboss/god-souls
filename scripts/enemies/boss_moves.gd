@@ -1,0 +1,380 @@
+class_name BossMoves
+extends RefCounted
+## The signatures: three moves for each of the twenty-one bosses that nobody else has, made of Hazards (which warn, hurt and clean up
+## after themselves) and of what the boss does with its own body (Boss.leap, bounce, vanish). MOVES says whose each is and what the
+## warning over its head reads; `amp` is true from its second phase on: more, faster, twice.
+
+## move -> [boss, label, seconds of wind-up]
+const MOVES: Dictionary = {
+	"cell": ["gate_warden", "THE CELL - FIND THE DOOR", 0.6], "thrown_key": ["gate_warden", "THE THROWN KEY", 0.6], "roll_call": ["gate_warden", "ROLL CALL", 0.7],
+	"burning_web": ["cinder_widow", "BURNING WEB", 0.6], "ember_sacs": ["cinder_widow", "EMBER SACS", 0.5], "pounce": ["cinder_widow", "POUNCE", 0.55],
+	"wheel_of_stakes": ["pyre_saint", "WHEEL OF STAKES", 0.7], "immolation": ["pyre_saint", "IMMOLATION - INTO THE CIRCLES", 0.6], "penance": ["pyre_saint", "PENANCE - KEEP MOVING", 0.5],
+	"anvil": ["forge_titan", "THE ANVIL FALLS", 0.6], "slag_rivers": ["forge_titan", "RIVERS OF SLAG", 0.7], "three_blows": ["forge_titan", "THREE BLOWS", 0.6],
+	"inhale": ["bellows_drake", "IT BREATHES IN", 0.4], "magma_balls": ["bellows_drake", "ROLLING MAGMA", 0.6], "vents": ["bellows_drake", "PRESSURE VENTS", 0.6],
+	"scales": ["brass_magistrate", "THE SCALES TIP", 0.6], "cogs": ["brass_magistrate", "THE COGS TURN", 0.6], "clock_hands": ["brass_magistrate", "SENTENCE: THE CLOCK", 0.7],
+	"root_rows": ["heart_tree", "THE ROOTS MARCH", 0.6], "heartbeat": ["heart_tree", "HEARTBEAT", 0.6], "stranglehold": ["heart_tree", "STRANGLEHOLD", 0.5],
+	"ricochet": ["antlered_hunger", "IT WILL NOT STOP", 0.75], "dark_hunt": ["antlered_hunger", "THE LIGHT GOES OUT", 0.6], "bone_bloom": ["antlered_hunger", "BONE BLOOM", 0.55],
+	"tongue": ["rot_matron", "THE TONGUE", 0.7], "hop_quake": ["rot_matron", "SHE HOPS", 0.5], "spore_clouds": ["rot_matron", "SPORES", 0.6],
+	"pylons": ["storm_archon", "LIGHTNING RODS", 0.6], "thunder_dive": ["storm_archon", "THUNDER DIVE", 0.5], "storm_front": ["storm_archon", "THE STORM FRONT", 0.6],
+	"eclipse": ["eclipse_oracle", "ECLIPSE - HIDE UNDER THE MOON", 0.6], "moons": ["eclipse_oracle", "THE MOONS TURN", 0.6], "gravity": ["eclipse_oracle", "GRAVITY WELLS", 0.6],
+	"star_trail": ["comet_serpent", "STAR TRAIL", 0.6], "coil": ["comet_serpent", "THE COIL CLOSES", 0.6], "meteor_shower": ["comet_serpent", "METEOR SHOWER", 0.6],
+	"decree": ["god_king", "ROYAL DECREE", 0.7], "crown_of_thorns": ["god_king", "CROWN OF THORNS", 0.6], "kneel": ["god_king", "KNEEL - DO NOT MOVE", 0.5],
+	"reflections": ["mirror_queen", "REFLECTIONS", 0.6], "shard_beams": ["mirror_queen", "SHARDS OF LIGHT", 0.6], "mirror_mirror": ["mirror_queen", "MIRROR, MIRROR", 0.6],
+	"guillotine": ["headsman", "GUILLOTINE", 0.6], "returning_axe": ["headsman", "THE AXE RETURNS", 0.6], "condemned": ["headsman", "CONDEMNED", 0.4],
+	"tide": ["abyss_priest", "THE TIDE", 0.7], "whirlpool": ["abyss_priest", "WHIRLPOOL", 0.6], "follow_light": ["abyss_priest", "FOLLOW THE LIGHT", 0.6],
+	"three_breaths": ["tidebound_hydra", "THREE BREATHS", 0.7], "venom_rain": ["tidebound_hydra", "VENOM RAIN", 0.6], "snapping_necks": ["tidebound_hydra", "SNAPPING NECKS", 0.5],
+	"open_graves": ["casket_saint", "OPEN GRAVES", 0.6], "interment": ["casket_saint", "INTERMENT", 0.6], "procession": ["casket_saint", "THE PROCESSION", 0.6],
+	"avalanche": ["rime_colossus", "AVALANCHE", 0.6], "glacier_spikes": ["rime_colossus", "GLACIER SPIKES", 0.6], "deep_freeze": ["rime_colossus", "DEEP FREEZE - COME CLOSE", 0.5],
+	"ricochet_arrows": ["pale_huntress", "RICOCHET ARROWS", 0.6], "hunters_eye": ["pale_huntress", "THE HUNTRESS AIMS", 0.4], "wolf_pack": ["pale_huntress", "THE PACK RUNS", 0.6],
+	"hymn": ["frozen_choir", "THE HYMN", 0.6], "dissonance": ["frozen_choir", "DISSONANCE", 0.6], "silence": ["frozen_choir", "BETWEEN THE NOTES", 0.6],
+}
+
+static func of(boss: String) -> Array:
+	return MOVES.keys().filter(func(m: String) -> bool: return MOVES[m][0] == boss)
+
+static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
+	var rm := b.get_parent()
+	var a := b.arena
+	var mid := a.get_center()
+	var me := b.global_position
+	var him := p.global_position
+	var to := (him - me).normalized() if him != me else Vector2.RIGHT
+	var ang := to.angle()
+	var c: Color = b.def.color
+	var put := func(at: Vector2, k: String, d: Dictionary) -> Hazard:
+		if not d.has("col"): d["col"] = c
+		return Hazard.cast(rm, at, k, d, b)
+	var spot := func(edge: float = 90.0) -> Vector2: return a.position + Vector2(randf_range(edge, a.size.x - edge), randf_range(edge, a.size.y - edge))
+	var rnd := func() -> float: return randf() * TAU
+	match id:
+		# --- the Warden of the Sealed Gate: bars, keys, chains
+		"cell":
+			put.call(him, "cage", {"skin": "iron", "warn": 0.8, "dur": 4.2, "r0": 210.0, "r1": 74.0, "gap": [rnd.call(), 0.55], "turn": 0.8 if not amp else 1.25, "dmg": 16.0})
+			put.call(him, "circle", {"warn": 4.7, "dur": 0.4, "r": 92.0, "dmg": 24.0})   # whoever has not found the door by then
+		"thrown_key":
+			for i in 3 if amp else 1:
+				put.call(me, "fling", {"skin": "key", "warn": 0.35 + 0.2 * i, "dur": 1.5, "d": to.rotated(0.5 * (i - 1) if amp else 0.0), "len": 540.0, "curve": 26.0 if i % 2 == 0 else -26.0, "r": 34.0, "dmg": 18.0})
+		"roll_call":
+			for set_i in 2:
+				for i in 3:
+					put.call(Vector2(a.position.x, a.position.y + a.size.y * (i * 2 + set_i + 0.5) / 6.0), "beam", {"warn": 1.0 + set_i * (0.9 if amp else 1.15), "dur": 0.3, "len": a.size.x, "w": a.size.y / 6.0 - 12.0, "dmg": 20.0})
+		# --- the Cinder Widow: threads, eggs, a leap
+		"burning_web":
+			for i in 7 if amp else 5:
+				var th: float = rnd.call()
+				var o := him + Vector2.from_angle(rnd.call()) * randf_range(0.0, 170.0)
+				put.call(o - Vector2.from_angle(th) * 700.0, "beam", {"warn": 1.1, "dur": 2.6, "a0": th, "len": 1400.0, "w": 15.0, "dmg": 13.0, "col": Color(1.0, 0.5, 0.15)})
+		"ember_sacs":
+			for i in 9 if amp else 6:
+				put.call(him + Vector2.from_angle(rnd.call()) * randf_range(90.0, 230.0) if i % 2 == 0 else spot.call(), "mine", {"warn": 0.8 + 0.1 * i, "dur": 3.0, "r": 20.0, "n": 8 if amp else 6, "dmg": 11.0})
+		"pounce":
+			b.leap(him, 0.75, 190.0, func() -> void:
+				put.call(b.global_position, "circle", {"warn": 0.02, "dur": 0.4, "r": 125.0, "dmg": 24.0})
+				for i in 8:
+					put.call(b.global_position + Vector2.from_angle(TAU * i / 8.0) * 190.0, "circle", {"warn": 0.4, "dur": 3.2, "r": 42.0, "dmg": 7.0, "effect": "chill", "col": Color(0.8, 0.75, 0.7)}))
+			put.call(him, "circle", {"warn": 0.75, "dur": 0.05, "r": 125.0, "dmg": 0.0})
+			if amp: b.later(1.5, func() -> void: cast(b, p, "pounce", false))
+		# --- the Pyre Saint: fire that turns, fire everywhere, fire that follows
+		"wheel_of_stakes":
+			put.call(me, "beam", {"from": b, "warn": 1.0, "dur": 5.0, "n": 4 if amp else 3, "a0": ang + 0.6, "spin": 0.62 if randf() < 0.5 else -0.62, "len": 760.0, "w": 34.0, "skip": 40.0, "dmg": 16.0})
+		"immolation":
+			var safe: Array = []
+			for i in 2:
+				safe.append([spot.call(150.0), 92.0 if not amp else 78.0])
+			put.call(mid, "doom", {"warn": 2.1 if not amp else 1.8, "dur": 0.55, "box": a, "safe": safe, "dmg": 34.0})
+		"penance":
+			for i in 14 if amp else 10:
+				b.later(0.3 * i, func() -> void: put.call(p.global_position, "circle", {"warn": 0.65, "dur": 2.4, "r": 48.0, "dmg": 11.0}))
+		# --- the Forge Titan: weight
+		"anvil":
+			put.call(him, "circle", {"skin": "", "mark": true, "warn": 1.2, "lock": 0.5, "dur": 0.4, "r": 120.0, "dmg": 28.0})
+			b.later(1.25, func() -> void:
+				var g0: float = rnd.call()
+				for i in 2 if amp else 1:
+					put.call(b.last_mark, "ring", {"warn": 0.05 + 0.6 * i, "dur": 2.4, "v": 230.0, "r0": 60.0, "thick": 28.0, "gaps": [[g0 + i, 0.42], [g0 + 2.1 + i, 0.42], [g0 + 4.2 + i, 0.42]], "dmg": 15.0}))
+			b.last_mark = him
+		"slag_rivers":
+			var free := randi() % 5
+			for i in 5:
+				if i != free and (amp or i != (free + 2) % 5):
+					put.call(Vector2(a.position.x + a.size.x * (i + 0.5) / 5.0, mid.y), "box", {"warn": 1.3, "dur": 3.2, "size": Vector2(a.size.x / 5.0 - 40.0, a.size.y), "dmg": 13.0, "tick": 0.6})
+		"three_blows":
+			for i in 4 if amp else 3:
+				var g: float = rnd.call()
+				put.call(me, "ring", {"from": b, "warn": 0.5 + 0.75 * i, "dur": 3.0, "v": 260.0, "r0": 50.0, "thick": 30.0, "gaps": [[g, 0.5], [g + PI, 0.5]], "dmg": 17.0})
+		# --- the Bellows Drake: breath
+		"inhale":
+			put.call(me + to * 60.0, "well", {"warn": 0.2, "dur": 1.5, "pull": 150.0 if not amp else 200.0, "reach": 900.0, "r": 26.0, "dmg": 6.0})
+			b.later(1.0, func() -> void:
+				var d := (p.global_position - b.global_position).angle()
+				put.call(b.global_position, "cone", {"warn": 0.75, "dur": 0.9, "a0": d, "arc": 1.5 if amp else 1.15, "len": 430.0, "dmg": 26.0, "tick": 0.5}))
+		"magma_balls":
+			for i in 5 if amp else 3:
+				put.call(me + to.rotated((i - 1.0) * 0.6) * 50.0, "ball", {"warn": 0.5 + 0.15 * i, "dur": 6.5, "v": to.rotated((i - 1.0) * 0.6) * 300.0, "r": 26.0, "bounce": 4, "box": a, "dmg": 17.0, "skin": "stone"})
+		"vents":
+			for beat in 3 if amp else 2:
+				for y in 4:
+					for x in 7:
+						if (x + y) % 2 == beat % 2:
+							put.call(a.position + Vector2(a.size.x * (x + 0.5) / 7.0, a.size.y * (y + 0.5) / 4.0), "circle", {"warn": 1.0 + beat * 0.85, "dur": 0.42, "r": 70.0, "dmg": 18.0})
+		# --- the Brass Magistrate: measure
+		"scales":
+			var first := 1.0 if randf() < 0.5 else -1.0
+			for i in 4 if amp else 2:
+				var side := first * (1.0 if i % 2 == 0 else -1.0)
+				if i < 2: put.call(mid + Vector2(a.size.x * 0.25 * side, 0), "box", {"warn": 1.2 + 0.95 * i, "dur": 0.3, "size": Vector2(a.size.x * 0.5, a.size.y), "dmg": 26.0})
+				else: put.call(mid + Vector2(0, a.size.y * 0.25 * side), "box", {"warn": 1.2 + 0.95 * i, "dur": 0.3, "size": Vector2(a.size.x, a.size.y * 0.5), "dmg": 26.0})
+		"cogs":
+			put.call(me, "orbit", {"warn": 0.7, "dur": 5.0, "n": 5 if amp else 4, "rr": 24.0, "r0": 60.0, "r1": 620.0, "spin": 1.5, "two": amp, "dmg": 15.0})
+		"clock_hands":
+			var a0 := (him - mid).angle() + PI
+			put.call(mid, "beam", {"warn": 1.1, "dur": 5.2, "a0": a0, "spin": 1.15, "len": 760.0, "w": 34.0, "dmg": 17.0})
+			put.call(mid, "beam", {"warn": 1.1, "dur": 5.2, "a0": a0 + 0.9, "spin": -0.6 if not amp else -1.0, "len": 380.0, "w": 46.0, "dmg": 17.0})
+		# --- the Heart-Tree: rooted, so the room moves
+		"root_rows":
+			for i in 3 if amp else 2:
+				var g1 := randf_range(-a.size.y * 0.32, a.size.y * 0.32)
+				var side2 := 1.0 if (i % 2 == 0) else -1.0
+				put.call(Vector2(a.position.x if side2 > 0.0 else a.end.x, mid.y), "wall", {"skin": "thorn", "warn": 0.9 + 1.15 * i, "dur": a.size.x / 250.0, "v": Vector2(250.0 * side2, 0), "len": a.size.y, "thick": 34.0, "gaps": [[g1 * side2, 78.0]], "dmg": 17.0, "col": Color(0.55, 0.95, 0.3)})
+		"heartbeat":
+			for i in 7 if amp else 5:
+				put.call(me, "ring", {"warn": 0.4 + (0.55 if i % 2 == 1 else 0.85) * 0.5 + 0.62 * i, "dur": 3.4, "v": 215.0, "r0": 50.0, "thick": 20.0, "gaps": [[ang + sin(i * 1.7) * 0.9, 0.34]], "dmg": 14.0, "col": Color(1.0, 0.2, 0.25)})
+		"stranglehold":
+			put.call(him, "circle", {"skin": "thorn", "mark": true, "warn": 1.2, "lock": 0.45, "dur": 0.4, "r": 66.0, "dmg": 8.0, "effect": "root", "col": Color(0.55, 0.95, 0.3)})
+			b.last_mark = him
+			b.later(1.25, func() -> void:
+				for i in 8:
+					put.call(b.last_mark + Vector2.from_angle(TAU * i / 8.0) * 120.0, "circle", {"skin": "thorn", "warn": 0.35 + 0.05 * i, "dur": 0.45, "r": 50.0, "dmg": 13.0, "col": Color(0.55, 0.95, 0.3)})
+				put.call(b.last_mark, "circle", {"skin": "thorn", "warn": 1.45, "dur": 0.45, "r": 86.0, "dmg": 24.0, "col": Color(0.55, 0.95, 0.3)}))
+		# --- the Antlered Hunger: the hunt
+		"ricochet":
+			b.bounce(to, 760.0 if amp else 660.0, 5 if amp else 3, 22.0)
+		"dark_hunt":
+			put.call(him, "light", {"warn": 0.4, "dur": 4.4, "r": 250.0, "v": (mid - him).limit_length(70.0), "box": a, "dmg": 0.0, "col": Color(0.9, 0.85, 0.7)})
+			for i in 7 if amp else 5:
+				b.later(0.7 + 0.62 * i, func() -> void:
+					var th: float = rnd.call()
+					put.call(p.global_position - Vector2.from_angle(th) * 460.0, "beam", {"warn": 0.62, "dur": 0.22, "a0": th, "len": 920.0, "w": 62.0, "dmg": 19.0, "col": Color(1.0, 0.25, 0.2)}))
+		"bone_bloom":
+			for k in 5 if amp else 3:
+				var dir := to.rotated((k - (2.0 if amp else 1.0)) * 0.5)
+				for i in 9:
+					put.call(me + dir * (90.0 + 68.0 * i), "circle", {"skin": "bone", "warn": 0.45 + 0.09 * i, "dur": 0.45, "r": 42.0, "dmg": 16.0, "col": Color(0.95, 0.88, 0.7)})
+		# --- the Rot Matron: weight and slime
+		"tongue":
+			put.call(me, "beam", {"warn": 0.55, "dur": 0.25, "a0": ang, "len": 620.0, "w": 44.0, "dmg": 10.0, "col": Color(1.0, 0.45, 0.5), "then": func() -> void:
+				var h := p as Player
+				if h != null: h.drag(b.global_position + (h.global_position - b.global_position).normalized() * 105.0 - h.global_position)
+				put.call(b.global_position, "circle", {"warn": 0.6, "dur": 0.4, "r": 165.0, "dmg": 26.0})})
+			if amp: b.later(0.9, func() -> void: put.call(b.global_position, "beam", {"warn": 0.5, "dur": 0.25, "a0": (p.global_position - b.global_position).angle(), "len": 620.0, "w": 44.0, "dmg": 14.0, "col": Color(1.0, 0.45, 0.5)}))
+		"hop_quake":
+			for i in 4 if amp else 3:
+				b.later(1.05 * i, func() -> void:
+					var at := p.global_position
+					put.call(at, "circle", {"warn": 0.7, "dur": 0.4, "r": 118.0, "dmg": 22.0})
+					b.leap(at, 0.7, 230.0, func() -> void: put.call(b.global_position, "ring", {"warn": 0.02, "dur": 1.5, "v": 260.0, "r0": 70.0, "thick": 22.0, "gaps": [[randf() * TAU, 0.6], [randf() * TAU, 0.6]], "dmg": 12.0})))
+		"spore_clouds":
+			for i in 6 if amp else 4:
+				put.call(me + Vector2.from_angle(TAU * i / 5.0) * 70.0, "ball", {"warn": 0.6, "dur": 7.0, "v": Vector2.from_angle(TAU * i / 5.0) * 92.0, "home": 0.9, "r": 40.0, "bounce": 99, "dmg": 11.0, "tick": 0.7, "col": Color(0.6, 0.9, 0.2)})
+		# --- the Storm Archon: the sky
+		"pylons":
+			var ps: Array = []
+			var n := 5 if amp else 4
+			for i in n:
+				ps.append(mid + Vector2.from_angle(TAU * i / n + 0.4) * Vector2(420.0, 230.0))
+				put.call(ps[i], "circle", {"skin": "storm", "warn": 0.8, "dur": 0.4, "r": 46.0, "dmg": 14.0})
+			for i in n * 2:
+				put.call(mid, "line", {"skin": "storm", "warn": 1.2 + 0.42 * i, "dur": 0.75, "a": ps[i % n], "b": ps[(i * 2 + 2) % n] if ps[i % n] != ps[(i * 2 + 2) % n] else ps[(i + 1) % n], "w": 30.0, "dmg": 18.0})
+		"thunder_dive":
+			b.vanish(2.9 if not amp else 3.5)
+			for i in 6 if amp else 5:
+				b.later(0.35 + 0.5 * i, func() -> void: put.call(p.global_position, "circle", {"skin": "storm", "warn": 0.62, "dur": 0.35, "r": 72.0, "dmg": 18.0}))
+			b.later(2.6 if not amp else 3.2, func() -> void:
+				var at := p.global_position
+				put.call(at, "circle", {"skin": "storm", "warn": 0.7, "dur": 0.4, "r": 150.0, "dmg": 28.0})
+				b.later(0.3, func() -> void: b.global_position = at.clamp(a.position + Vector2(60, 90), a.end - Vector2(60, 40))))
+		"storm_front":
+			var way := randf() < 0.5
+			var skip_y := randi() % 5
+			for i in 11:
+				for j in 5:
+					if j != skip_y:
+						put.call(a.position + Vector2(a.size.x * ((i if way else 10 - i) + 0.5) / 11.0, a.size.y * (j + 0.5) / 5.0), "circle", {"skin": "storm", "warn": 0.7 + 0.24 * i, "dur": 0.3, "r": 56.0, "dmg": 17.0})
+				if i % 4 == 3: skip_y = clampi(skip_y + (1 if randf() < 0.5 else -1), 0, 4)
+		# --- the Eclipse Oracle: moons
+		"eclipse":
+			var o2: Vector2 = spot.call(200.0)
+			put.call(mid, "doom", {"warn": 3.0 if not amp else 2.6, "dur": 0.6, "box": a, "safe": [[o2, 86.0, Vector2.from_angle(rnd.call()) * (110.0 if not amp else 160.0)]], "dmg": 36.0, "col": Color(1.0, 0.8, 0.35)})
+		"moons":
+			put.call(me, "orbit", {"on": b, "warn": 0.7, "dur": 7.0, "n": 4 if not amp else 6, "rr": 21.0, "r0": 150.0, "sway": 55.0, "spin": 1.35, "two": true, "dmg": 14.0, "col": Color(0.85, 0.88, 1.0)})
+		"gravity":
+			for i in 3 if amp else 2:
+				var w0: Vector2 = spot.call(170.0)
+				put.call(w0, "well", {"warn": 0.9, "dur": 4.4, "pull": 105.0, "reach": 420.0, "r": 40.0, "dmg": 16.0, "tick": 0.6})
+				for j in 10:
+					b.later(1.0 + 0.38 * j, func() -> void:
+						var d3 := Vector2.from_angle(randf() * TAU)
+						Projectile.spawn(rm, w0 + d3 * 330.0, -d3 * 210.0, 10.0, c, true).life = 1.6)
+		# --- the Comet Serpent: it never holds still
+		"star_trail":
+			for i in 4 if amp else 3:
+				b.later(0.95 * i, func() -> void:
+					var from := b.global_position
+					var d4 := (p.global_position - from).normalized()
+					var end := (from + d4 * 760.0).clamp(a.position + Vector2(60, 80), a.end - Vector2(60, 50))
+					put.call(from, "beam", {"warn": 0.55, "dur": 2.4, "a0": d4.angle(), "len": from.distance_to(end), "w": 40.0, "dmg": 15.0, "col": Color(0.6, 0.75, 1.0)})
+					b.later(0.5, func() -> void: b.leap(end, 0.3, 30.0, Callable())))
+		"coil":
+			put.call(him, "orbit", {"on": null, "warn": 0.9, "dur": 4.6, "n": 15 if not amp else 18, "rr": 17.0, "r0": 270.0, "r1": 66.0, "a0": rnd.call(), "spin": 0.7, "dmg": 13.0, "col": Color(0.6, 0.75, 1.0)})
+			b.later(5.6, func() -> void: put.call(him, "circle", {"warn": 0.5, "dur": 0.4, "r": 90.0, "dmg": 18.0}))
+		"meteor_shower":
+			for i in 26 if amp else 17:
+				var at2: Vector2 = spot.call(60.0) if i % 3 != 0 else him + Vector2.from_angle(rnd.call()) * randf_range(0.0, 150.0)
+				put.call(at2, "circle", {"warn": 0.8 + 0.16 * i, "dur": 0.42, "r": randf_range(52.0, 88.0), "dmg": 18.0})
+		# --- the God-King: commands
+		"decree":
+			for turn in 2:
+				var free2 := randi() % 5
+				for i in 5:
+					if i == free2: continue
+					if turn == 0: put.call(Vector2(a.position.x + a.size.x * (i + 0.5) / 5.0, a.position.y), "beam", {"warn": 1.15, "dur": 0.35, "a0": PI * 0.5, "len": a.size.y, "w": a.size.x / 5.0 - 14.0, "dmg": 22.0})
+					else: put.call(Vector2(a.position.x, a.position.y + a.size.y * (i + 0.5) / 5.0), "beam", {"warn": 2.35 if not amp else 1.95, "dur": 0.35, "a0": 0.0, "len": a.size.x, "w": a.size.y / 5.0 - 14.0, "dmg": 22.0})
+		"crown_of_thorns":
+			var n2 := 12 if amp else 8
+			for i in n2:
+				b.later(0.14 * i, func() -> void: put.call(b.global_position + Vector2.from_angle(TAU * i / n2) * 95.0, "ball", {"warn": 1.5, "dur": 2.2, "v": (p.global_position - (b.global_position + Vector2.from_angle(TAU * i / n2) * 95.0)).normalized() * 520.0, "r": 15.0, "dmg": 14.0, "col": Color(1.0, 0.75, 0.3)}))
+		"kneel":
+			put.call(mid, "still", {"warn": 1.0, "dur": 1.3, "dmg": 26.0, "tick": 0.8})
+			if amp: put.call(mid, "still", {"warn": 3.0, "dur": 1.0, "dmg": 26.0, "tick": 0.8})
+		# --- the Mirror Queen: more of everything
+		"reflections":
+			for i in 5 if amp else 3:
+				var at3: Vector2 = spot.call(110.0)
+				b.image(at3, 3.6)
+				for s in 2:
+					b.later(0.9 + 0.5 * i + 1.4 * s, func() -> void:
+						var d5 := (p.global_position - at3).normalized()
+						for k in 3: Projectile.spawn(rm, at3, d5.rotated((k - 1) * 0.22) * 330.0, 12.0, c, true))
+		"shard_beams":
+			for i in 3 if amp else 2:
+				var pos := me
+				var d6 := to.rotated(0.5 * (i - 0.5) if not amp else 0.5 * (i - 1))
+				for k in 4:   # it breaks on the walls
+					var end2 := _edge(a, pos, d6)
+					put.call(mid, "line", {"warn": 1.05 + 0.12 * k, "dur": 0.55, "a": pos, "b": end2, "w": 26.0, "dmg": 20.0, "col": Color(0.9, 0.8, 1.0)})
+					if end2.x <= a.position.x + 1.0 or end2.x >= a.end.x - 1.0: d6.x = -d6.x
+					else: d6.y = -d6.y
+					pos = end2
+		"mirror_mirror":
+			for i in 16 if amp else 11:
+				b.later(0.32 * i, func() -> void:
+					var img := mid * 2.0 - p.global_position
+					put.call(img, "circle", {"warn": 0.55, "dur": 0.35, "r": 60.0, "dmg": 16.0, "col": Color(0.9, 0.8, 1.0)})
+					if i % 3 == 0:
+						put.call(p.global_position, "circle", {"warn": 0.75, "dur": 0.35, "r": 60.0, "dmg": 16.0, "col": Color(0.9, 0.8, 1.0)}))
+		# --- the Headsman of Saints: edges
+		"guillotine":
+			for i in 7 if amp else 4:
+				b.later(0.42 * i, func() -> void:
+					var th2: float = rnd.call()
+					put.call(p.global_position - Vector2.from_angle(th2) * 750.0, "beam", {"warn": 0.75, "dur": 0.22, "a0": th2, "len": 1500.0, "w": 40.0, "dmg": 21.0, "col": Color(0.95, 0.95, 1.0)}))
+		"returning_axe":
+			for i in 2 if amp else 1:
+				put.call(me, "fling", {"warn": 0.45 + 0.35 * i, "dur": 2.3, "d": to.rotated(-0.34 if i == 0 else 0.34), "len": 560.0, "curve": 130.0 if i == 0 else -130.0, "r": 52.0, "dmg": 24.0, "tick": 0.8, "col": Color(0.95, 0.3, 0.3)})
+		"condemned":
+			for i in 2 if amp else 1:
+				put.call(him, "circle", {"mark": true, "chase": 330.0, "warn": 2.6 + 1.1 * i, "lock": 0.55, "dur": 0.45, "r": 135.0, "dmg": 34.0, "col": Color(1.0, 0.2, 0.2)})
+		# --- the Abyss Priest: the sea
+		"tide":
+			for i in 4 if amp else 3:
+				var up := i % 2 == 0
+				var g3 := randf_range(-a.size.x * 0.36, a.size.x * 0.36)
+				put.call(Vector2(mid.x, a.position.y if up else a.end.y), "wall", {"warn": 0.9 + 1.05 * i, "dur": a.size.y / 215.0, "v": Vector2(0, 215.0 if up else -215.0), "len": a.size.x, "thick": 38.0, "gaps": [[g3, 95.0], [g3 + (a.size.x * 0.4 if g3 < 0.0 else -a.size.x * 0.4), 80.0]], "dmg": 18.0, "col": Color(0.25, 0.7, 0.8)})
+		"whirlpool":
+			put.call(mid, "well", {"warn": 0.8, "dur": 5.0, "pull": 120.0 if not amp else 150.0, "reach": 900.0, "r": 58.0, "dmg": 20.0, "tick": 0.6, "col": Color(0.2, 0.65, 0.75)})
+			put.call(mid, "orbit", {"warn": 0.9, "dur": 5.0, "n": 3 if not amp else 4, "rr": 22.0, "r0": 420.0, "r1": 90.0, "spin": 1.5, "dmg": 14.0, "col": Color(0.4, 0.9, 0.9)})
+		"follow_light":
+			put.call(him, "light", {"warn": 1.3, "dur": 5.0, "r": 150.0 if not amp else 125.0, "v": Vector2.from_angle(rnd.call()) * 120.0, "box": a, "dmg": 9.0, "tick": 0.5, "col": Color(0.5, 1.0, 0.85)})
+		# --- the Tidebound Hydra: three heads
+		"three_breaths":
+			for i in 3:
+				var s0 := -1.0 if i % 2 == 0 else 1.0
+				put.call(me + Vector2((i - 1) * 46.0, -20.0), "beam", {"warn": 0.8 + 0.75 * i, "dur": 1.7, "a0": ang - s0 * 0.75, "spin": s0 * (0.88 if not amp else 1.15), "len": 820.0, "w": 36.0, "skip": 30.0, "dmg": 17.0, "col": Color(0.3, 0.95, 0.75)})
+		"venom_rain":
+			for i in 12 if amp else 8:
+				put.call(him if i == 0 else spot.call(80.0) if i % 2 == 0 else him + Vector2.from_angle(rnd.call()) * randf_range(20.0, 190.0), "circle", {"warn": 0.9 + 0.1 * i, "dur": 5.0, "r": 58.0, "dmg": 9.0, "tick": 0.6, "col": Color(0.55, 0.95, 0.25)})
+		"snapping_necks":
+			for i in 5 if amp else 3:
+				b.later(0.38 * i, func() -> void:
+					var d7 := (p.global_position - b.global_position).angle() + randf_range(-0.12, 0.12)
+					put.call(b.global_position, "beam", {"warn": 0.5, "dur": 0.22, "a0": d7, "len": 470.0, "w": 78.0, "dmg": 20.0, "col": Color(0.35, 0.8, 0.6)}))
+		# --- the Casket Saint: burial
+		"open_graves":
+			for i in 5 if amp else 4:
+				var at4: Vector2 = him + Vector2.from_angle(rnd.call()) * 80.0 if i == 0 else spot.call(120.0)
+				var rises := i < (3 if amp else 2)
+				put.call(at4, "mine", {"warn": 1.0, "dur": 2.6 + 0.3 * i, "r": 26.0, "n": 6, "dmg": 11.0, "col": Color(0.6, 0.9, 0.7), "then": func() -> void:
+					if rises and b.spawn_cb.is_valid(): b.spawn_cb.call("ash_thrall", at4)})
+		"interment":
+			var s1 := 150.0
+			for i in 4:   # four lids fall around him, then the fifth
+				var off := Vector2.from_angle(PI * 0.5 * i) * s1
+				put.call(him + off, "box", {"warn": 0.75, "dur": 0.3, "size": Vector2(230, 90) if i % 2 == 1 else Vector2(90, 230), "dmg": 17.0})
+			put.call(him, "box", {"warn": 1.75 if not amp else 1.45, "dur": 0.35, "size": Vector2(215, 215), "dmg": 28.0})
+			if amp: put.call(him, "ring", {"warn": 1.75, "dur": 2.0, "v": 240.0, "r0": 110.0, "gaps": [[rnd.call(), 0.6]], "dmg": 14.0})
+		"procession":
+			for row in 2 if amp else 1:
+				var y0 := clampf(him.y + (row * 170.0 - 60.0), a.position.y + 80.0, a.end.y - 80.0)
+				for i in 13:
+					b.later(0.17 * i, func() -> void:
+						var side3 := 1.0 if row == 0 else -1.0
+						put.call(Vector2(a.position.x + 30.0 if side3 > 0.0 else a.end.x - 30.0, y0 + sin(i * 0.75) * 120.0), "ball", {"warn": 0.7, "dur": 5.5, "v": Vector2(side3 * 250.0, 0), "r": 19.0, "dmg": 14.0, "col": Color(0.7, 1.0, 0.8)}))
+		# --- the Rime Colossus: the mountain
+		"avalanche":
+			for i in 13 if amp else 9:
+				b.later(0.3 * i, func() -> void: put.call(Vector2(a.position.x + randf_range(50.0, a.size.x - 50.0), a.position.y + 30.0), "ball", {"skin": "ice", "warn": 0.6, "dur": 3.0, "v": Vector2(randf_range(-50, 50), 290.0), "r": 22.0, "grow": 11.0, "dmg": 18.0, "effect": "chill", "col": Color(0.6, 0.85, 1.0)}))
+		"glacier_spikes":
+			var n3 := 8 if amp else 6
+			for wave_i in 2:
+				for k in n3:
+					var d8 := Vector2.from_angle(ang + TAU * (k + 0.5 * wave_i) / n3)
+					for i in 8:
+						put.call(me + d8 * (85.0 + 70.0 * i), "circle", {"skin": "ice", "warn": 0.6 + 0.07 * i + 1.05 * wave_i, "dur": 0.45, "r": 38.0, "dmg": 16.0, "effect": "chill"})
+		"deep_freeze":
+			put.call(mid, "doom", {"warn": 1.8 if not amp else 1.5, "dur": 0.6, "box": a, "near": 175.0, "dmg": 32.0, "effect": "root", "col": Color(0.65, 0.88, 1.0)})
+		# --- the Pale Huntress: aim
+		"ricochet_arrows":
+			for i in 7 if amp else 5:
+				put.call(me, "ball", {"warn": 0.4 + 0.07 * i, "dur": 4.0, "v": to.rotated((i - 2.0) * 0.3) * 460.0, "r": 12.0, "bounce": 3, "box": a, "dmg": 13.0})
+		"hunters_eye":
+			for i in 5 if amp else 3:
+				b.later(0.8 * i, func() -> void:
+					var from2 := b.global_position
+					put.call(from2, "beam", {"warn": 0.62, "dur": 0.2, "a0": (p.global_position + (p as Player).velocity * 0.3 - from2).angle(), "len": 1300.0, "w": 24.0, "dmg": 25.0, "effect": "chill"}))
+		"wolf_pack":
+			for i in 7 if amp else 5:
+				b.later(0.34 * i, func() -> void:
+					var from3: Vector2 = p.global_position + Vector2.from_angle(TAU * i * 0.38 + 0.4) * 460.0
+					put.call(from3.clamp(a.position, a.end), "ball", {"warn": 0.55, "dur": 1.9, "v": (p.global_position - from3.clamp(a.position, a.end)).normalized() * 480.0, "r": 24.0, "dmg": 16.0, "col": Color(0.75, 0.92, 1.0)}))
+		# --- the Frozen Choir: sound
+		"hymn":
+			var corners := [a.position, a.end, Vector2(a.end.x, a.position.y), Vector2(a.position.x, a.end.y)]
+			for i in 6 if amp else 4:
+				var o3: Vector2 = corners[i % 4]
+				var g4 := (mid - o3).angle()
+				put.call(o3, "ring", {"skin": "ice", "warn": 0.7 + 0.8 * i, "dur": 5.0, "v": 265.0, "r0": 20.0, "thick": 22.0, "gaps": [[g4 + randf_range(-0.42, 0.42), 0.15]], "dmg": 15.0})
+		"dissonance":
+			for i in 8 if amp else 5:
+				put.call(me + Vector2.from_angle(TAU * i / 6.0) * 60.0, "ball", {"warn": 0.5 + 0.25 * i, "dur": 4.6, "v": Vector2.from_angle(TAU * i / 6.0) * 205.0, "home": 1.7, "r": 15.0, "dmg": 13.0})
+		"silence":
+			for i in 5 if amp else 3:
+				put.call(me, "beam", {"from": b, "warn": 0.9 + 0.85 * i, "dur": 0.45, "n": 8, "a0": ang + (0.0 if i % 2 == 0 else TAU / 16.0), "len": 820.0, "w": 52.0, "skip": 40.0, "dmg": 18.0})
+
+## Where a ray from p along d leaves the box.
+static func _edge(a: Rect2, p: Vector2, d: Vector2) -> Vector2:
+	var s := INF
+	if d.x > 0.001: s = minf(s, (a.end.x - p.x) / d.x)
+	elif d.x < -0.001: s = minf(s, (a.position.x - p.x) / d.x)
+	if d.y > 0.001: s = minf(s, (a.end.y - p.y) / d.y)
+	elif d.y < -0.001: s = minf(s, (a.position.y - p.y) / d.y)
+	return p + d * (s if s < INF else 0.0)

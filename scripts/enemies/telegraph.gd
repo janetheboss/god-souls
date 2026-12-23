@@ -125,7 +125,7 @@ static func overlay(e: Enemy) -> void:
 		return
 	var t := b._pending.t as String
 	var k := b.tele_k()
-	var label := str(b._pending.get("label", LABELS.get(t, "ATTACK")))
+	var label := str(b._pending.get("label", LABELS.get(t, BossMoves.MOVES[t][1] if BossMoves.MOVES.has(t) else "ATTACK")))
 	var f := ThemeDB.fallback_font
 	var sz := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 	var lp3 := Vector2(-sz.x * 0.5, minf(top, -b.hit_radius * 3.0) - 10.0)

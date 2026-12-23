@@ -36,6 +36,8 @@ func _init() -> void:
 	var p: Player = rc.player
 	check(b != null and b.def_id == "gate_warden", "floor 1 boss is the Warden")
 	b.get_parent().child_entered_tree.connect(_on_spawn)
+	b.def = b.def.duplicate(true)   # his own old attacks here; the signatures are in test_bosses.gd
+	for ph in b.def.phases: ph.patterns = ph.patterns.filter(func(q): return not BossMoves.MOVES.has(q.t))
 	var pats: Array = b.def.phases[0].patterns
 	var arena := b.arena
 

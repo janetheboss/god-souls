@@ -389,6 +389,10 @@ func _spawn_pack(pk: Dictionary) -> void:
 		e.asleep = true
 		e.titled = i == 0
 		e.stirred.connect(func() -> void: _wake(pk))
+		e.died.connect(func(_x: Enemy) -> void:
+			for m in pk.members:
+				if is_instance_valid(m) and m != e and (m as Enemy).kit != null:
+					(m as Enemy).kit.mourn())
 		(pk.members as Array).append(e)
 
 func _wake(pk: Dictionary) -> void:

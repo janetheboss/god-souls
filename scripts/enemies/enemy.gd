@@ -138,7 +138,7 @@ func add_status(key: String, value: float, dur: float) -> void:
 
 ## Bosses only flinch; everyone else is held, then left alone for a while.
 func stun(sec: float) -> void:
-	if self is Boss or _stun_rest > 0.0 or health.is_dead():
+	if firm() or self is Boss or _stun_rest > 0.0 or health.is_dead():
 		return
 	stun_t = sec * (0.6 if elite else 1.0)
 	_stun_rest = stun_t + 1.6
@@ -153,7 +153,12 @@ func is_poisoned() -> bool:
 	return status.has("poison")
 
 func knockback(v: Vector2) -> void:
-	_kb = v
+	if not firm():
+		_kb = v
+
+## Unstoppable: nothing holds or moves it.
+func firm() -> bool:
+	return kit != null and kit.powers.has("unstoppable")
 
 func pull_to(pos: Vector2) -> void:
 	global_position = pos
@@ -211,7 +216,7 @@ func _physics_process(delta: float) -> void:
 			move_and_slide()
 		queue_redraw()
 		return
-	chill_t = maxf(chill_t - delta, 0.0)
+	chill_t = maxf(chill_t - delta, 0.0) if not firm() else 0.0
 	_stun_rest = maxf(_stun_rest - delta, 0.0)
 	if stun_t > 0.0:
 		stun_t -= delta

@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from PIL import Image, ImageOps
 import i2v, sdxl
-from gen_foes import ENEMY, BOSS
+from gen_foes import ENEMY, BOSS, BOSS2
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
 KEYS = os.path.join(ROOT, "tools", "_gen", "foes")
@@ -37,7 +37,33 @@ RANGED = {"cinder_archer": "draws the bowstring fully back, then looses the arro
           "storm_wisp": "swells up crackling, then lashes forward with lightning"}
 
 
+# The sixteen new bosses: how each breathes, moves (the seven that walk), casts and strikes
+ACT2 = {
+    "cinder_widow": ("crouches breathing, legs twitching one after another, the ember abdomen pulsing with light", "scuttles forward on its eight legs, legs lifting and stepping in a fast rippling wave", "rears up high on its back legs, front legs raised wide, mandibles open, then slams the front legs down", "crouches low, then springs forward with all front legs stabbing out"),
+    "pyre_saint": ("hovers burning, flames licking upward, robes and chains swaying", None, "slowly spreads both arms and raises them to the sky, the flames flaring up huge", "leans back, then sweeps both arms forward throwing a wave of fire"),
+    "bellows_drake": ("breathes heavily, ribs swelling and sinking, tail swaying, smoke from its nostrils", "prowls forward on its heavy clawed legs, step after step, tail swinging", "draws its head far back with its chest swelling, then thrusts the head forward with jaws wide open breathing fire", "rears back, then lunges forward swiping with its front claws and biting"),
+    "brass_magistrate": ("hovers in place, gears slowly turning, robe swaying below", None, "raises the scales high over its head, gears spinning fast, then lowers them with a commanding gesture", "draws one arm back, then thrusts it forward pointing in judgement"),
+    "antlered_hunger": ("stands hunched, breathing raggedly, head twitching, long arms swaying", "stalks forward with long slow strides on its hoofed legs, long arms swinging", "throws its head back in a howl with both long arms spread wide, then hunches forward", "lowers its antlers, then lunges forward raking with both claws"),
+    "rot_matron": ("squats breathing, the throat sac swelling and sinking, warts quivering", "hops forward heavily, crouching then pushing off with its thick legs, landing with a wobble", "swells up huge, then opens its mouth wide and belches forward", "crouches back, then snaps its head forward with a gaping mouth"),
+    "eclipse_oracle": ("hovers serenely, robes drifting and billowing slowly", None, "raises both arms slowly overhead, the sun disc behind it flaring, then brings them down", "sweeps one arm across in a wide commanding gesture, robes swirling"),
+    "comet_serpent": ("hovers breathing, neck swaying, tail curling and uncurling slowly", None, "coils its neck back, then whips the head up and roars at the sky", "draws the neck back like a snake, then strikes forward biting"),
+    "mirror_queen": ("hovers in place, head tilting slowly, the long gown and train swaying", None, "raises both hands slowly to the sides, fingers spread, head thrown back", "swings one arm forward in a sharp cutting gesture"),
+    "headsman": ("stands breathing heavily, shoulders rising, the long axe resting in his hand", "walks forward with heavy steady steps, the axe held at his side, coat swinging", "lifts the long axe straight up over his head with both hands, holds it, then slams its butt on the ground", "swings the long axe back, then chops it down forward with full force"),
+    "abyss_priest": ("sways in place, robe and fins drifting as if under water", None, "lifts the staff high with both hands, robe billowing, then thrusts it forward", "swings the staff across in a wide arc"),
+    "tidebound_hydra": ("breathes, the necks weaving slowly like snakes", None, "rears all its heads up high, jaws opening wide, then thrusts them forward roaring", "pulls the necks back, then all heads snap forward biting"),
+    "casket_saint": ("stands swaying on its long bone legs, breathing, legs shifting", "walks forward on its long spider legs, legs lifting and stepping one after another", "rises up tall on its legs, the coffin tilting back, then drops down hard", "leans back, then lunges forward stabbing with its front legs"),
+    "rime_colossus": ("stands breathing heavily, huge shoulders rising and falling, fists clenching", "walks forward with huge slow stomping steps, fists swinging", "raises both giant fists high over its head, then smashes them down to the ground", "pulls one fist far back, then punches forward with its whole body"),
+    "pale_huntress": ("hovers in place, furs and cloak drifting in a cold wind", None, "raises the bow to the sky, pulls the string fully back, then looses", "draws the bowstring back aiming forward, then releases the shot"),
+    "frozen_choir": ("hovers, slowly bobbing and turning a little, cold light pulsing inside", None, "the light inside flares bright and dims, the whole mass shuddering", "tilts back, then lurches forward"),
+}
+KEY.update({"cinder_widow": 1, "bellows_drake": 0, "antlered_hunger": 1, "rot_matron": 0, "eclipse_oracle": 2, "comet_serpent": 2, "mirror_queen": 2, "headsman": 0, "abyss_priest": 1, "casket_saint": 2, "rime_colossus": 0, "pyre_saint": 3, "brass_magistrate": 4, "tidebound_hydra": 5, "pale_huntress": 3, "frozen_choir": 3})
+MIRROR |= {"bellows_drake", "antlered_hunger", "comet_serpent"}
+
+
 def moves(fid):
+    if fid in ACT2:
+        i, w, c, b = ACT2[fid]
+        return {"idle": i, "cast": c, "bash": b} | ({"walk": w} if w else {})
     if fid in BOSS:
         m = {"idle": "stands in place breathing heavily, cloth and chains swaying, feet planted, staying in place",
              "walk": "strides forward to the right with huge stomping steps, lifting each knee high, the left leg swings forward and plants, then the right leg swings past it, shoulders and arms swaying with every step",
@@ -97,7 +123,7 @@ def start(fid, move):
     if fid in MIRROR:
         key = ImageOps.mirror(key)
     calm = move in ("idle", "walk", "hurt")
-    px, py = (0.16, 0.08) if calm else (0.34, 0.34 if fid in BOSS else 0.22)
+    px, py = (0.16, 0.08) if calm else (0.34, 0.34 if fid in BOSS else 0.16 if fid in BOSS2 else 0.22)
     W, H = round(key.width * (1 + 2 * px)), round(key.height * (1 + py + 0.05))
     side = max(W, H)
     can = Image.new("RGBA", (side, side))
@@ -120,14 +146,14 @@ def clip(img, out, prompt, seed, size, frames, neg):
 
 def main(only):
     seed = int(os.environ.get("SEED", "0"))
-    jobs = [(f, m) for f in [*BOSS, *ENEMY] for m in moves(f) if not only or f in only or f"{f}/{m}" in only]
+    jobs = [(f, m) for f in [*BOSS, *ENEMY, *BOSS2] for m in moves(f) if not only or f in only or f"{f}/{m}" in only]
     for i, (f, m) in enumerate(jobs):
         d = os.path.join(OUT, f, f"{m}__s{seed}")
         if os.path.exists(os.path.join(d, "meta.json")):
             continue
         img, meta = start(f, m)
-        size, frames = 704, 33 if f in BOSS else 25   # smaller sizes tear blades and armour apart
-        desc = {**ENEMY, **BOSS}[f].split(",")[0].strip("(")   # short: a long description drowns the action out
+        size, frames = 704, 33 if f in BOSS else 29 if f in BOSS2 else 25   # smaller sizes tear blades and armour apart
+        desc = {**ENEMY, **BOSS, **BOSS2}[f].split(",")[0].strip("(").split(":")[0]   # short: a long description drowns the action out
         walk = m == "walk"
         if walk:
             frames = 33   # it starts from standing: the cycle needs room after the first steps

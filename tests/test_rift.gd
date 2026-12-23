@@ -123,10 +123,33 @@ func _powers() -> void:
 		var ok := false
 		var hp0 := e.health.current
 		if pw == "swift": ok = (e.def.speed as float) > (EnemiesData.get_def("cursed_sentinel").speed as float)
-		for i in 260:
+		var mate: Enemy = null
+		if pw in ["firechain", "avenger"]:
+			mate = rm.add_enemy("cursed_sentinel", p.global_position + Vector2(-120, 0))
+			mate.cd = 999.0
+			mate.def = mate.def.duplicate(); mate.def["speed"] = 0.0
+		if pw == "illusion": e.health.current = e.health.max_health * 0.5
+		var foes0 := rm.enemies.size()
+		var dmg0 := e.dmg_mult
+		for i in 460:
 			await physics_frame
 			match pw:
-				"molten", "frozen", "mortar", "blighted": ok = ok or p.health.current < p.health.max_health or (pw == "molten" and rm.get_children().any(func(n): return n is AoeZone))
+				"thunder", "erupting", "toxic", "pulsing", "firechain", "orbiter": 
+					if pw == "orbiter" and i == 70: p.global_position += Vector2(105, 0)
+					ok = ok or p.health.current < p.health.max_health - 2.0
+				"walling": ok = ok or not get_nodes_in_group("barrier").is_empty() and get_nodes_in_group("barrier").size() == 1
+				"illusion": ok = ok or rm.enemies.size() == foes0 + 2 and rm.enemies.slice(-2).all(func(t): return t.uncounted and t.points == 0.0)
+				"thorned":
+					if e.kit.thorns > 0.0: e.take_hit(1.0, p.global_position)
+					if i == 0: e.global_position = p.global_position + Vector2(120, 0)
+					ok = ok or p.health.current < p.health.max_health
+				"unstoppable":
+					e.stun(2.0); e.knockback(Vector2(500, 0)); e.chill_t = 2.0
+					if i == 3: ok = e.stun_t <= 0.0 and e._kb == Vector2.ZERO
+				"avenger":
+					if i == 2: e.kit.mourn()
+					ok = ok or e.dmg_mult > dmg0
+				"molten", "frozen", "mortar", "blighted": ok = ok or p.health.current < p.health.max_health or (pw == "molten" and rm.get_children().any(func(n): return n is Hazard))
 				"arcane": ok = ok or rm.get_children().any(func(n): return n is Projectile and n.hostile)
 				"vortex": ok = ok or p.global_position.distance_to(e.global_position) < 120.0
 				"jailer": ok = ok or p.root_t > 0.0
@@ -148,7 +171,7 @@ func _powers() -> void:
 		check(ok, "elite power %s works" % pw)
 		rm.kill_all()
 		for n in rm.get_children():
-			if n is AoeZone or n is Projectile: n.queue_free()
+			if n is AoeZone or n is Projectile or n is Hazard or n is Barrier: n.queue_free()
 		await frames(2)
 	rc.jump(0, true)
 	await frames(10)

@@ -3,9 +3,9 @@ extends RefCounted
 ## Tuning of the rifts: how many floors, how the bar fills, what drops, and what each enhanced level (1-150) changes.
 ## Level 0 is the normal dungeon.
 
-const FLOORS := 3                ## floors in one run
+const FLOORS := 7                ## floors in one run: every theme once, in any order
 const MAX_LEVEL := 150
-const MAX_ITEMS := 5             ## items a floor can drop, its boss included
+const MAX_ITEMS := 4             ## items a floor can drop, its boss included
 const START_RELICS := 3          ## relics each weapon may carry into a run (chosen at the Reliquary); the rest is found on the way
 const BOSS_ITEMS := 2            ## of those, kept back for the boss
 const SURPLUS := 1.4             ## enemies on a floor are worth this many full bars
@@ -13,7 +13,7 @@ const ORB_CHANCE := 0.03         ## a common foe's chance to spill a healing orb
 const ELITE_ORB := 0.3           ## a champion's (a leader always does)
 const HORDE := Vector2i(3, 6)    ## foes in a common pack
 const PACK_GAP := 5.5            ## cells between packs
-const PACKS := 26                ## packs on a floor at most
+const PACKS := 22                ## packs on a floor at most
 const ELITE_PACKS := 5
 const POINTS: Dictionary = {"champion": 4.0, "leader": 10.0}   ## what an elite adds to the bar; others add by their health
 const LEADER_CHANCE := 0.45      ## an elite pack is one leader with minions, else three champions
@@ -39,11 +39,11 @@ static func item_mods(id: String, level: int) -> Dictionary:
 		out[k] = (m[k] as float) * (item_mult(level) if k in SCALES else 1.0)
 	return out
 
-## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run. The first is met with three
-## legendaries; a set comes together during the second and is whole on the third, so they climb steeply.
-const DEEP_HP: Array[float] = [0.9, 1.4, 3.0]
-const DEEP_DMG: Array[float] = [1.0, 1.2, 1.9]
-const DEEP_BOSS: Array[float] = [0.6, 0.9, 1.0]   ## and of that, a boss's share: before a set is whole it is one foe who takes longest
+## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run. The first floors are met with
+## three legendaries; a set is whole around the fourth, so they climb steepest there.
+const DEEP_HP: Array[float] = [0.9, 1.15, 1.6, 2.3, 3.0, 3.6, 4.3]
+const DEEP_DMG: Array[float] = [1.0, 1.1, 1.25, 1.5, 1.7, 1.9, 2.1]
+const DEEP_BOSS: Array[float] = [0.6, 0.7, 0.85, 1.0, 1.0, 1.0, 1.05]   ## and of that, a boss's share: before a set is whole it is one foe who takes longest
 
 static func hp_mult(level: int, depth: int) -> float:
 	return DEEP_HP[mini(depth, FLOORS - 1)] * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0035 * level * level)

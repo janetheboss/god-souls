@@ -17,6 +17,15 @@ var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled whe
 var _wave_gap: int = 0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _next_dash: float = 1.2
+var last_mark: Vector2 = Vector2.ZERO   ## where a mark on the hero fell (BossMoves)
+var _soon: Array = []          ## [seconds, callable]: the rest of a move; ends with him
+var _leap: Array = []          ## [from, to, seconds, how high, what happens where he lands]
+var _bounces: int = 0
+var _bounce_v: Vector2 = Vector2.ZERO
+var _bounce_dmg: float = 20.0
+var hop: float = 0.0           ## how high he is now (CreatureArt draws it)
+var gone_t: float = 0.0        ## seconds he is not here: unseen, untouchable
+var images: Array = []         ## [where, seconds left]: likenesses of him that only shoot
 var last_t: String = ""   ## the pattern that fired last (drives the strike pose)
 
 ## Bosses are fast and relentless: attacks come at 0.6x the data cadence, wind-ups are short, and between attacks they dash around the arena.
@@ -27,6 +36,33 @@ const DASH_TIME := 0.26
 const DASH_TOUCH_DMG := 10.0
 const CHARGE_SPEED := 720.0
 const CHARGE_TIME := 0.7   ## a charge covers CHARGE_SPEED * CHARGE_TIME (the telegraph lane shows exactly that)
+
+func later(sec: float, cb: Callable) -> void:
+	_soon.append([sec, cb])
+
+func leap(to: Vector2, sec: float, high: float, landed: Callable) -> void:
+	_leap = [global_position, to.clamp(arena.position + Vector2(50, 70), arena.end - Vector2(50, 40)), sec, high, landed]
+	state = "leap"
+	state_t = sec
+	tele_dir = (to - global_position).normalized()
+
+## A charge that comes back off the walls n times.
+func bounce(d: Vector2, v: float, n: int, dmg: float) -> void:
+	state = "bounce"
+	state_t = 5.0
+	_bounce_v = d * v
+	_bounces = n
+	_bounce_dmg = dmg
+	_hit_done = false
+
+func vanish(sec: float) -> void:
+	gone_t = sec
+	health.invulnerable = true
+	Fx.burst(get_parent(), global_position, def.color as Color, 20, 90.0)
+
+func image(at: Vector2, sec: float) -> void:
+	images.append([at, sec])
+	Fx.ring(get_parent(), at, 60.0, def.color as Color, 0.4)
 
 ## Bosses are immovable: no knockback, and the player's body never shoves them (see _think).
 func knockback(_v: Vector2) -> void:
@@ -63,13 +99,35 @@ func _update_phase() -> void:
 		_pat_i = 0
 		_stun = 1.0
 		_pending = {}
+		_soon.clear()
+		_leap = []
+		hop = 0.0
+		if gone_t > 0.0: _back()
 		state = "move"
 		Fx.ring(get_parent(), global_position, 260.0, def.color as Color, 0.6)
 		Sfx.play("boss_phase")
 		phase_changed.emit(phase)
 
+func _back() -> void:
+	gone_t = 0.0
+	health.invulnerable = false
+	Fx.ring(get_parent(), global_position, 120.0, def.color as Color, 0.4)
+
 func _think(delta: float, p: Node2D, to: Vector2) -> void:
 	_update_phase()
+	for q in _soon.duplicate():
+		q[0] = (q[0] as float) - delta
+		if (q[0] as float) <= 0.0:
+			_soon.erase(q)
+			(q[1] as Callable).call()
+	for im in images.duplicate():
+		im[1] = (im[1] as float) - delta
+		if (im[1] as float) <= 0.0: images.erase(im)
+	if gone_t > 0.0:
+		gone_t -= delta
+		velocity = Vector2.ZERO
+		if gone_t <= 0.0: _back()
+		return
 	if _stun > 0.0:
 		_stun -= delta
 		velocity = Vector2.ZERO
@@ -92,7 +150,7 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 				_pending = pats[_pat_i % pats.size()] as Dictionary
 				_pat_i += 1
 				state = "tele"
-				_wind_total = float(_pending.get("wind", 0.55 if phase == 0 else 0.42))
+				_wind_total = float(_pending.get("wind", BossMoves.MOVES[_pending.t][2] if BossMoves.MOVES.has(_pending.t) else (0.55 if phase == 0 else 0.42)))
 				_wind = _wind_total
 				tele_dir = to.normalized()
 				_radial_off = randf() * TAU
@@ -113,6 +171,31 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
 				state = "move"
 				_next_dash = randf_range(0.8, 1.6) / (1.0 + 0.3 * phase)
+		"leap":
+			velocity = Vector2.ZERO
+			var k := 1.0 - clampf(state_t / maxf(_leap[2] as float, 0.01), 0.0, 1.0)
+			global_position = (_leap[0] as Vector2).lerp(_leap[1] as Vector2, k)
+			hop = sin(PI * k) * (_leap[3] as float)
+			if state_t <= 0.0:
+				hop = 0.0
+				state = "move"
+				_strike_t = 0.3
+				var landed: Callable = _leap[4]
+				_leap = []
+				if landed.is_valid(): landed.call()
+		"bounce":
+			velocity = _bounce_v
+			var box := arena.grow(-hit_radius)
+			if global_position.x < box.position.x and _bounce_v.x < 0.0 or global_position.x > box.end.x and _bounce_v.x > 0.0:
+				_turn(p)
+			elif global_position.y < box.position.y and _bounce_v.y < 0.0 or global_position.y > box.end.y and _bounce_v.y > 0.0:
+				_turn(p)
+			tele_dir = _bounce_v.normalized()
+			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
+				_hit_done = _strike(p, _bounce_dmg, global_position)
+			if _bounces < 0 or state_t <= 0.0:
+				state = "move"
+				cd = _cadence_of(ph)
 		"charge":
 			velocity = tele_dir * CHARGE_SPEED
 			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
@@ -122,6 +205,15 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 				cd = _cadence_of(ph)
 		_:
 			state = "move"
+
+## Off the wall and at him again.
+func _turn(p: Node2D) -> void:
+	_bounces -= 1
+	_hit_done = false
+	_bounce_v = (p.global_position - global_position).normalized() * _bounce_v.length()
+	Fx.shake(self, 9.0, 0.25)
+	Fx.burst(get_parent(), global_position, def.color as Color, 14, 90.0)
+	Sfx.play("aoe_blast")
 
 func _cast(p: Node2D) -> void:
 	var ph: Dictionary = _phases()[phase]
@@ -190,6 +282,9 @@ func _cast(p: Node2D) -> void:
 				bar.radius = 12.0
 				bar.art = pat.get("art", "")
 				bar.life = arena.size.y / (pat.speed as float) + 0.2   # all the way down the room (the default 2 s ran out partway)
+		_:   # a signature
+			BossMoves.cast(self, p, pat.t as String, phase >= 1)
+			cd = maxf(cd, float(pat.get("rest", 1.4)))
 	Sfx.play("boss_attack")
 
 ## Where a slam lands: `reach` ahead along the aim, kept inside the room when he stands against a wall.
@@ -198,6 +293,8 @@ func slam_point(pat: Dictionary) -> Vector2:
 	return at.clamp(arena.position + Vector2(30, 30), arena.end - Vector2(30, 30))
 
 func _draw() -> void:
+	if gone_t > 0.0:
+		return
 	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
 	draw_circle(Vector2.ZERO, hit_radius * (1.5 + 0.15 * pulse), Color((def.color as Color).r, (def.color as Color).g, (def.color as Color).b, 0.10 + 0.06 * phase))
 	super._draw()

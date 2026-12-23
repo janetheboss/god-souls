@@ -69,9 +69,9 @@ BOSS = {
 # sixteen more, three to a theme with the five above; most of them float, crawl or stand rooted, so they do not all move alike
 BOSS2 = {
     "cinder_widow": "a gigantic demonic spider boss of black cracked volcanic chitin with molten orange seams, eight long armoured spiked legs, a swollen glowing ember abdomen, a cluster of burning eyes, huge mandibles, side view",
-    "pyre_saint": "(a charred skeletal martyr chained upright to a tall burning wooden stake:1.3), hovering above the ground, iron crown of candles, tattered burning robes, chains hanging down, arms spread, no legs visible, fire around the feet",
+    "pyre_saint": "(a burning skeletal martyr saint hovering in the air:1.3), wrapped in long tattered flaming robes that end in fire instead of legs, a tall iron crown of burning candles, broken chains hanging from both wrists, arms spread wide, charred black bones glowing orange, huge flames rising behind",
     "bellows_drake": "a massive low slung wingless dragon boss of black iron scales and leather bellows ribs, four thick clawed legs, a furnace glowing deep in its open throat, iron rivets, smoking vents along the spine, long heavy tail, side view",
-    "brass_magistrate": "(a floating clockwork judge automaton:1.3) of tarnished brass and black iron, a tall narrow judge's mask, a torso of turning gears, no legs, long torn black judge's robe trailing, holding huge iron weighing scales in one hand, big toothed gears floating behind",
+    "brass_magistrate": "(a floating clockwork judge automaton:1.3) of tarnished brass and black iron, a tall narrow metal judge's mask, a chest of turning gears, (a long ragged black robe hanging down with nothing below it, no legs, no feet:1.4), holding big iron weighing scales in one raised hand, large toothed gears floating behind its shoulders",
     "antlered_hunger": "a towering gaunt wendigo monster boss, a bleached deer skull head with enormous branching antlers, emaciated black furred body, very long arms with bone claws, hunched on two hoofed legs, moss and rags hanging",
     "rot_matron": "a colossal bloated swamp toad demon boss covered in fungus and mushrooms, warty dark green hide, wide gaping mouth with a long tongue, glowing sickly yellow spore sacs on the back, thick crouching legs, side view",
     "eclipse_oracle": "(a floating faceless seer in long flowing midnight blue robes:1.3), a black eclipsed sun disc with a thin golden corona in place of the head, many thin arms holding small moons, no legs, silver star embroidery, robe fading into mist",
@@ -79,11 +79,11 @@ BOSS2 = {
     "mirror_queen": "(a floating ghostly pale queen in a black and crimson gothic high collared gown:1.2), a tall crown of broken mirror shards, a cracked porcelain mask, large floating shards of mirror around her, long torn train instead of legs",
     "headsman": "a gigantic executioner boss in a black leather hood and blood stained iron plate, bare scarred arms wrapped with chains, holding a colossal guillotine blade axe with both hands, a belt of keys and skulls",
     "abyss_priest": "a hulking deep sea priest boss with an anglerfish head, a glowing lure hanging before its toothed jaws, barnacle covered dark teal robes, fins and tentacles under the robe instead of legs, holding a tall coral crozier staff",
-    "tidebound_hydra": "a massive hydra boss with three long eel necks and snarling fanged heads rising from one thick coiled body, dark sea green wet scales, bioluminescent teal spots, no legs, side view",
+    "tidebound_hydra": "(a hydra with three long serpent necks and three snarling dragon heads:1.4) rising out of one thick coiled scaly body in a low mound, dark sea green wet scales, glowing teal spots, no legs, no arms, whole creature centered with empty space around it, side view",
     "casket_saint": "(a huge ornate black iron coffin walking on six long skeletal spider legs:1.4), the coffin lid half open with a mummified crowned saint inside reaching out, candles melted on top, hanging bones and prayer chains, side view",
     "rime_colossus": "a colossal hulking golem boss built of jagged blue glacier ice and frozen black rock, icicle beard, huge ice block fists, deep blue glow in the cracks and eyes, frozen swords stuck in its back",
-    "pale_huntress": "a tall ghostly undead huntress boss in tattered white furs and frosted silver armour, antler circlet, long white hair, hovering on trailing frozen mist instead of feet, drawing a huge bow made of ice, pale blue glow",
-    "frozen_choir": "(a floating mass of pale frozen screaming human faces and torsos fused together in one huge block of cloudy blue ice:1.4), hovering, long icicles hanging below, frozen robes, eerie pale light inside, no legs",
+    "pale_huntress": "a tall undead ice huntress boss, (fully covered in thick white wolf furs, heavy frosted steel plate armour and a long dark blue cloak:1.4), a hood with an antler circlet, a pale skull mask, hovering on trailing frozen mist, holding a huge longbow made of ice",
+    "frozen_choir": "(one huge floating jagged iceberg crystal:1.4) of cloudy blue ice with many pale stone singing faces and hooded monks in long heavy robes frozen inside it, open mouths, long icicles hanging below, eerie cold light inside, hovering",
 }
 ALL = {**ENEMY, **ALLY, **BOSS, **BOSS2}
 

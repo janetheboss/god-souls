@@ -3,7 +3,8 @@ extends RefCounted
 ## Bosses. phases: list sorted by descending "below" (health fraction at which the phase starts).
 ## Patterns: radial{n,speed,dmg} volley{n,spread,speed,dmg} zones{count,radius,delay,dmg,mode:random|player|ring}
 ## charge{dmg} summon{id,n} wave{n,gap,speed,dmg} slam{dmg,radius,reach,n,speed,ring_dmg,repeat}: a ground strike `reach` ahead
-## that throws a ring of n shots from where it lands. Any pattern may set wind (wind-up seconds) and label (its warning name). Each boss mixes these differently and has its own cadence.
+## that throws a ring of n shots from where it lands. Any other "t" is a signature (BossMoves.MOVES): three moves each boss has alone.
+## Any pattern may set wind (wind-up seconds) and label (its warning name). Each boss mixes these differently and has its own cadence.
 
 const BOSSES: Dictionary = {
 	# a towering gaoler: padlock helm, portcullis shield with the gate's seal, a giant key for a maul (tools/paint_gate_warden.py).
@@ -11,12 +12,12 @@ const BOSSES: Dictionary = {
 	"gate_warden": {"name": "Warden of the Sealed Gate", "hp": 5220.0, "speed": 55.0, "radius": 38.0, "color": Color(0.95, 0.42, 0.12), "reward": 60,
 		"phases": [
 			{"below": 1.0, "cadence": 2.2, "patterns": [
-				{"t": "slam", "dmg": 22.0, "radius": 95.0, "reach": 120.0, "n": 10, "speed": 200.0, "ring_dmg": 11.0, "wind": 0.75, "label": "GATE SLAM", "art": "seal"},
+				{"t": "cell"}, {"t": "thrown_key"}, {"t": "slam", "dmg": 22.0, "radius": 95.0, "reach": 120.0, "n": 10, "speed": 200.0, "ring_dmg": 11.0, "wind": 0.75, "label": "GATE SLAM", "art": "seal"},
 				{"t": "charge", "dmg": 18.0, "label": "SHIELD BASH"},
 				{"t": "wave", "n": 14, "gap": 3, "speed": 190.0, "dmg": 13.0, "label": "PORTCULLIS - FIND THE GAP", "art": "bar"},
 				{"t": "radial", "n": 10, "speed": 210.0, "dmg": 12.0, "label": "SEAL BURST", "art": "seal"}]},
 			{"below": 0.5, "cadence": 1.6, "patterns": [
-				{"t": "slam", "dmg": 24.0, "radius": 100.0, "reach": 125.0, "n": 14, "speed": 230.0, "ring_dmg": 12.0, "wind": 0.65, "repeat": 2, "label": "GATE SLAM", "art": "seal"},
+				{"t": "cell"}, {"t": "roll_call"}, {"t": "thrown_key"}, {"t": "slam", "dmg": 24.0, "radius": 100.0, "reach": 125.0, "n": 14, "speed": 230.0, "ring_dmg": 12.0, "wind": 0.65, "repeat": 2, "label": "GATE SLAM", "art": "seal"},
 				{"t": "zones", "count": 6, "radius": 80.0, "delay": 0.9, "dmg": 18.0, "mode": "ring", "label": "CHAINS", "art": "chain"},
 				{"t": "charge", "dmg": 22.0, "label": "SHIELD BASH"},
 				{"t": "summon", "id": "ash_thrall", "n": 2, "label": "THE GATE OPENS"},
@@ -24,22 +25,95 @@ const BOSSES: Dictionary = {
 				{"t": "radial", "n": 14, "speed": 230.0, "dmg": 12.0, "label": "SEAL BURST", "art": "seal"}]}]},
 	"forge_titan": {"name": "The Forge Titan", "hp": 6300.0, "speed": 45.0, "radius": 42.0, "color": Color(1.0, 0.4, 0.15), "reward": 80,
 		"phases": [
-			{"below": 1.0, "cadence": 2.0, "patterns": [{"t": "volley", "n": 5, "spread": 50.0, "speed": 320.0, "dmg": 12.0}, {"t": "wave", "n": 14, "gap": 3, "speed": 200.0, "dmg": 14.0}, {"t": "zones", "count": 3, "radius": 90.0, "delay": 1.0, "dmg": 20.0, "mode": "player"}]},
-			{"below": 0.5, "cadence": 1.5, "patterns": [{"t": "volley", "n": 7, "spread": 70.0, "speed": 360.0, "dmg": 12.0}, {"t": "wave", "n": 16, "gap": 2, "speed": 260.0, "dmg": 15.0}, {"t": "summon", "id": "forge_cultist", "n": 3}, {"t": "zones", "count": 6, "radius": 85.0, "delay": 0.9, "dmg": 22.0, "mode": "ring"}]}]},
+			{"below": 1.0, "cadence": 2.0, "patterns": [{"t": "three_blows"}, {"t": "anvil"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 320.0, "dmg": 12.0}, {"t": "wave", "n": 14, "gap": 3, "speed": 200.0, "dmg": 14.0}, {"t": "zones", "count": 3, "radius": 90.0, "delay": 1.0, "dmg": 20.0, "mode": "player"}]},
+			{"below": 0.5, "cadence": 1.5, "patterns": [{"t": "three_blows"}, {"t": "slag_rivers"}, {"t": "anvil"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 360.0, "dmg": 12.0}, {"t": "wave", "n": 16, "gap": 2, "speed": 260.0, "dmg": 15.0}, {"t": "summon", "id": "forge_cultist", "n": 3}, {"t": "zones", "count": 6, "radius": 85.0, "delay": 0.9, "dmg": 22.0, "mode": "ring"}]}]},
 	"heart_tree": {"name": "The Heart-Tree", "hp": 10440.0, "speed": 0.0, "radius": 46.0, "color": Color(0.35, 0.75, 0.3), "reward": 100,
 		"phases": [
-			{"below": 1.0, "cadence": 2.2, "patterns": [{"t": "radial", "n": 10, "speed": 170.0, "dmg": 12.0}, {"t": "summon", "id": "root_stalker", "n": 2}, {"t": "zones", "count": 4, "radius": 95.0, "delay": 1.1, "dmg": 17.0, "mode": "random"}]},
-			{"below": 0.5, "cadence": 1.6, "patterns": [{"t": "radial", "n": 16, "speed": 200.0, "dmg": 12.0}, {"t": "summon", "id": "thorn_crawler", "n": 3}, {"t": "zones", "count": 6, "radius": 90.0, "delay": 1.0, "dmg": 19.0, "mode": "ring"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 330.0, "dmg": 14.0}]}]},
+			{"below": 1.0, "cadence": 2.2, "patterns": [{"t": "root_rows"}, {"t": "stranglehold"}, {"t": "radial", "n": 10, "speed": 170.0, "dmg": 12.0}, {"t": "summon", "id": "root_stalker", "n": 2}, {"t": "zones", "count": 4, "radius": 95.0, "delay": 1.1, "dmg": 17.0, "mode": "random"}]},
+			{"below": 0.5, "cadence": 1.6, "patterns": [{"t": "root_rows"}, {"t": "heartbeat"}, {"t": "stranglehold"}, {"t": "radial", "n": 16, "speed": 200.0, "dmg": 12.0}, {"t": "summon", "id": "thorn_crawler", "n": 3}, {"t": "zones", "count": 6, "radius": 90.0, "delay": 1.0, "dmg": 19.0, "mode": "ring"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 330.0, "dmg": 14.0}]}]},
 	"storm_archon": {"name": "The Storm Archon", "hp": 15300.0, "speed": 70.0, "radius": 36.0, "color": Color(0.5, 0.7, 1.0), "reward": 120,
 		"phases": [
-			{"below": 1.0, "cadence": 1.8, "patterns": [{"t": "zones", "count": 5, "radius": 60.0, "delay": 0.7, "dmg": 21.5, "mode": "player"}, {"t": "volley", "n": 3, "spread": 20.0, "speed": 420.0, "dmg": 12.5}, {"t": "charge", "dmg": 21.5}]},
-			{"below": 0.5, "cadence": 1.2, "patterns": [{"t": "zones", "count": 8, "radius": 60.0, "delay": 0.6, "dmg": 23.5, "mode": "random"}, {"t": "volley", "n": 5, "spread": 30.0, "speed": 460.0, "dmg": 13.5}, {"t": "charge", "dmg": 25.0}, {"t": "summon", "id": "storm_wisp", "n": 2}]}]},
+			{"below": 1.0, "cadence": 1.8, "patterns": [{"t": "pylons"}, {"t": "storm_front"}, {"t": "zones", "count": 5, "radius": 60.0, "delay": 0.7, "dmg": 21.5, "mode": "player"}, {"t": "volley", "n": 3, "spread": 20.0, "speed": 420.0, "dmg": 12.5}, {"t": "charge", "dmg": 21.5}]},
+			{"below": 0.5, "cadence": 1.2, "patterns": [{"t": "pylons"}, {"t": "thunder_dive"}, {"t": "storm_front"}, {"t": "zones", "count": 8, "radius": 60.0, "delay": 0.6, "dmg": 23.5, "mode": "random"}, {"t": "volley", "n": 5, "spread": 30.0, "speed": 460.0, "dmg": 13.5}, {"t": "charge", "dmg": 25.0}, {"t": "summon", "id": "storm_wisp", "n": 2}]}]},
 	"god_king": {"name": "The God-King of the Blackened Throne", "hp": 28800.0, "speed": 60.0, "radius": 44.0, "color": Color(0.85, 0.15, 0.25), "reward": 200,
 		"phases": [
-			{"below": 1.0, "cadence": 1.9, "patterns": [{"t": "volley", "n": 5, "spread": 45.0, "speed": 360.0, "dmg": 12.5}, {"t": "radial", "n": 10, "speed": 250.0, "dmg": 11.5}, {"t": "charge", "dmg": 23.5}]},
-			{"below": 0.66, "cadence": 1.5, "patterns": [{"t": "wave", "n": 16, "gap": 3, "speed": 280.0, "dmg": 14.5}, {"t": "zones", "count": 6, "radius": 85.0, "delay": 0.9, "dmg": 21.5, "mode": "ring"}, {"t": "summon", "id": "throne_guard", "n": 2}]},
-			{"below": 0.33, "cadence": 1.0, "patterns": [{"t": "radial", "n": 16, "speed": 300.0, "dmg": 12.5}, {"t": "zones", "count": 8, "radius": 80.0, "delay": 0.7, "dmg": 23.5, "mode": "random"}, {"t": "charge", "dmg": 27.0}, {"t": "volley", "n": 9, "spread": 80.0, "speed": 400.0, "dmg": 12.5}, {"t": "summon", "id": "shade_stalker", "n": 2}]}]},
+			{"below": 1.0, "cadence": 1.9, "patterns": [{"t": "decree"}, {"t": "kneel"}, {"t": "volley", "n": 5, "spread": 45.0, "speed": 360.0, "dmg": 12.5}, {"t": "radial", "n": 10, "speed": 250.0, "dmg": 11.5}, {"t": "charge", "dmg": 23.5}]},
+			{"below": 0.66, "cadence": 1.5, "patterns": [{"t": "decree"}, {"t": "crown_of_thorns"}, {"t": "kneel"}, {"t": "wave", "n": 16, "gap": 3, "speed": 280.0, "dmg": 14.5}, {"t": "zones", "count": 6, "radius": 85.0, "delay": 0.9, "dmg": 21.5, "mode": "ring"}, {"t": "summon", "id": "throne_guard", "n": 2}]},
+			{"below": 0.33, "cadence": 1.0, "patterns": [{"t": "decree"}, {"t": "crown_of_thorns"}, {"t": "kneel"}, {"t": "radial", "n": 16, "speed": 300.0, "dmg": 12.5}, {"t": "zones", "count": 8, "radius": 80.0, "delay": 0.7, "dmg": 23.5, "mode": "random"}, {"t": "charge", "dmg": 27.0}, {"t": "volley", "n": 9, "spread": 80.0, "speed": 400.0, "dmg": 12.5}, {"t": "summon", "id": "shade_stalker", "n": 2}]}]},
+	# --- sixteen more. tall: height on screen, px
+	"cinder_widow": {"name": "The Cinder Widow", "hp": 6000.0, "speed": 85.0, "radius": 44.0, "color": Color(1.0, 0.45, 0.15), "reward": 90, "tall": 215.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "burning_web"}, {"t": "volley", "n": 3, "spread": 24.0, "speed": 330.0, "dmg": 12.0}, {"t": "ember_sacs"}, {"t": "zones", "count": 3, "radius": 70.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "burning_web"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 360.0, "dmg": 12.0}, {"t": "pounce"}, {"t": "radial", "n": 12, "speed": 240.0, "dmg": 11.0}, {"t": "ember_sacs"}, {"t": "summon", "id": "spawnling", "n": 2}]}]},
+	"pyre_saint": {"name": "The Pyre Saint", "hp": 6000.0, "speed": 50.0, "radius": 34.0, "color": Color(1.0, 0.55, 0.15), "reward": 90, "tall": 265.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "wheel_of_stakes"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 300.0, "dmg": 12.0}, {"t": "penance"}, {"t": "radial", "n": 10, "speed": 220.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "wheel_of_stakes"}, {"t": "radial", "n": 14, "speed": 240.0, "dmg": 12.0}, {"t": "immolation"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 340.0, "dmg": 12.0}, {"t": "penance"}, {"t": "summon", "id": "cinder_archer", "n": 2}]}]},
+	"bellows_drake": {"name": "The Bellows Drake", "hp": 6000.0, "speed": 60.0, "radius": 48.0, "color": Color(1.0, 0.42, 0.12), "reward": 100, "tall": 240.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "inhale"}, {"t": "charge", "dmg": 20.0, "label": "THE DRAKE CHARGES"}, {"t": "magma_balls"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 320.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "inhale"}, {"t": "charge", "dmg": 24.0, "label": "THE DRAKE CHARGES"}, {"t": "vents"}, {"t": "zones", "count": 5, "radius": 80.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}, {"t": "magma_balls"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 360.0, "dmg": 12.0}]}]},
+	"brass_magistrate": {"name": "The Brass Magistrate", "hp": 6000.0, "speed": 45.0, "radius": 36.0, "color": Color(0.95, 0.75, 0.35), "reward": 100, "tall": 270.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "scales"}, {"t": "volley", "n": 3, "spread": 16.0, "speed": 400.0, "dmg": 13.0}, {"t": "cogs"}, {"t": "radial", "n": 12, "speed": 200.0, "dmg": 11.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "scales"}, {"t": "volley", "n": 5, "spread": 30.0, "speed": 420.0, "dmg": 13.0}, {"t": "clock_hands"}, {"t": "zones", "count": 4, "radius": 75.0, "delay": 0.8, "dmg": 18.0, "mode": "player"}, {"t": "cogs"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 11.0}]}]},
+	"antlered_hunger": {"name": "The Antlered Hunger", "hp": 6000.0, "speed": 90.0, "radius": 38.0, "color": Color(0.8, 0.85, 0.65), "reward": 110, "tall": 280.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "ricochet"}, {"t": "charge", "dmg": 20.0, "label": "IT LUNGES"}, {"t": "bone_bloom"}, {"t": "zones", "count": 3, "radius": 75.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "ricochet"}, {"t": "charge", "dmg": 24.0, "label": "IT LUNGES"}, {"t": "dark_hunt"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 340.0, "dmg": 12.0}, {"t": "bone_bloom"}, {"t": "summon", "id": "root_stalker", "n": 2}]}]},
+	"rot_matron": {"name": "The Rot Matron", "hp": 6000.0, "speed": 40.0, "radius": 50.0, "color": Color(0.6, 0.9, 0.25), "reward": 110, "tall": 235.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "tongue"}, {"t": "volley", "n": 5, "spread": 70.0, "speed": 260.0, "dmg": 12.0}, {"t": "hop_quake"}, {"t": "summon", "id": "spore_shaman", "n": 1}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "tongue"}, {"t": "radial", "n": 14, "speed": 210.0, "dmg": 12.0}, {"t": "spore_clouds"}, {"t": "volley", "n": 7, "spread": 90.0, "speed": 290.0, "dmg": 12.0}, {"t": "hop_quake"}, {"t": "summon", "id": "thorn_crawler", "n": 2}]}]},
+	"eclipse_oracle": {"name": "The Eclipse Oracle", "hp": 6000.0, "speed": 45.0, "radius": 34.0, "color": Color(1.0, 0.82, 0.4), "reward": 120, "tall": 270.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "moons"}, {"t": "volley", "n": 3, "spread": 30.0, "speed": 360.0, "dmg": 12.0}, {"t": "gravity"}, {"t": "radial", "n": 12, "speed": 210.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "moons"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 12.0}, {"t": "eclipse"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 380.0, "dmg": 12.0}, {"t": "gravity"}, {"t": "zones", "count": 5, "radius": 70.0, "delay": 0.8, "dmg": 19.0, "mode": "ring"}]}]},
+	"comet_serpent": {"name": "The Comet Serpent", "hp": 6000.0, "speed": 95.0, "radius": 40.0, "color": Color(0.55, 0.7, 1.0), "reward": 120, "tall": 255.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "star_trail"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 400.0, "dmg": 12.0}, {"t": "coil"}, {"t": "charge", "dmg": 20.0, "label": "IT DIVES THROUGH"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "star_trail"}, {"t": "volley", "n": 7, "spread": 60.0, "speed": 430.0, "dmg": 12.0}, {"t": "meteor_shower"}, {"t": "charge", "dmg": 24.0, "label": "IT DIVES THROUGH"}, {"t": "coil"}, {"t": "radial", "n": 14, "speed": 270.0, "dmg": 12.0}]}]},
+	"mirror_queen": {"name": "The Mirror Queen", "hp": 6000.0, "speed": 50.0, "radius": 34.0, "color": Color(0.9, 0.6, 0.95), "reward": 140, "tall": 265.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "reflections"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 360.0, "dmg": 12.0}, {"t": "shard_beams"}, {"t": "radial", "n": 12, "speed": 240.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "reflections"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 390.0, "dmg": 12.0}, {"t": "mirror_mirror"}, {"t": "radial", "n": 18, "speed": 260.0, "dmg": 12.0}, {"t": "shard_beams"}, {"t": "zones", "count": 6, "radius": 70.0, "delay": 0.8, "dmg": 19.0, "mode": "ring"}]}]},
+	"headsman": {"name": "The Headsman of Saints", "hp": 6000.0, "speed": 70.0, "radius": 40.0, "color": Color(0.95, 0.3, 0.25), "reward": 140, "tall": 280.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "guillotine"}, {"t": "charge", "dmg": 22.0, "label": "HE COMES FOR YOU"}, {"t": "returning_axe"}, {"t": "slam", "dmg": 24.0, "radius": 95.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "THE AXE FALLS"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "guillotine"}, {"t": "charge", "dmg": 26.0, "label": "HE COMES FOR YOU"}, {"t": "condemned"}, {"t": "slam", "dmg": 26.0, "radius": 100.0, "reach": 120.0, "n": 12, "speed": 240.0, "ring_dmg": 12.0, "wind": 0.6, "repeat": 2, "label": "THE AXE FALLS"}, {"t": "returning_axe"}, {"t": "summon", "id": "throne_guard", "n": 2}]}]},
+	"abyss_priest": {"name": "The Abyss Priest", "hp": 6000.0, "speed": 50.0, "radius": 38.0, "color": Color(0.3, 0.85, 0.8), "reward": 130, "tall": 270.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "tide"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 320.0, "dmg": 12.0}, {"t": "follow_light"}, {"t": "zones", "count": 4, "radius": 80.0, "delay": 1.0, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "tide"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 350.0, "dmg": 12.0}, {"t": "whirlpool"}, {"t": "radial", "n": 14, "speed": 220.0, "dmg": 12.0}, {"t": "follow_light"}, {"t": "summon", "id": "soul_wraith", "n": 2}]}]},
+	"tidebound_hydra": {"name": "The Tidebound Hydra", "hp": 6000.0, "speed": 0.0, "radius": 52.0, "color": Color(0.35, 0.9, 0.65), "reward": 130, "tall": 265.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "three_breaths"}, {"t": "volley", "n": 3, "spread": 40.0, "speed": 340.0, "dmg": 13.0}, {"t": "snapping_necks"}, {"t": "radial", "n": 10, "speed": 210.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "three_breaths"}, {"t": "volley", "n": 9, "spread": 100.0, "speed": 340.0, "dmg": 12.0}, {"t": "venom_rain"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 12.0}, {"t": "snapping_necks"}, {"t": "zones", "count": 5, "radius": 80.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}]}]},
+	"casket_saint": {"name": "The Casket Saint", "hp": 6000.0, "speed": 60.0, "radius": 42.0, "color": Color(0.65, 0.95, 0.75), "reward": 130, "tall": 265.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "interment"}, {"t": "radial", "n": 12, "speed": 220.0, "dmg": 12.0}, {"t": "procession"}, {"t": "charge", "dmg": 20.0, "label": "THE COFFIN COMES"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "interment"}, {"t": "radial", "n": 16, "speed": 240.0, "dmg": 12.0}, {"t": "open_graves"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 350.0, "dmg": 12.0}, {"t": "procession"}, {"t": "charge", "dmg": 24.0, "label": "THE COFFIN COMES"}]}]},
+	"rime_colossus": {"name": "The Rime Colossus", "hp": 6000.0, "speed": 45.0, "radius": 50.0, "color": Color(0.55, 0.82, 1.0), "reward": 130, "tall": 290.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "glacier_spikes"}, {"t": "slam", "dmg": 24.0, "radius": 110.0, "reach": 120.0, "n": 10, "speed": 200.0, "ring_dmg": 11.0, "wind": 0.8, "label": "THE FIST"}, {"t": "avalanche"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 280.0, "dmg": 13.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "glacier_spikes"}, {"t": "slam", "dmg": 26.0, "radius": 115.0, "reach": 125.0, "n": 14, "speed": 230.0, "ring_dmg": 12.0, "wind": 0.65, "repeat": 2, "label": "THE FISTS"}, {"t": "deep_freeze"}, {"t": "charge", "dmg": 24.0, "label": "IT ROLLS FORWARD"}, {"t": "avalanche"}, {"t": "radial", "n": 14, "speed": 220.0, "dmg": 12.0}]}]},
+	"pale_huntress": {"name": "The Pale Huntress", "hp": 6000.0, "speed": 85.0, "radius": 34.0, "color": Color(0.7, 0.9, 1.0), "reward": 130, "tall": 270.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "hunters_eye"}, {"t": "volley", "n": 3, "spread": 14.0, "speed": 480.0, "dmg": 13.0}, {"t": "ricochet_arrows"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 340.0, "dmg": 11.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "hunters_eye"}, {"t": "volley", "n": 5, "spread": 24.0, "speed": 500.0, "dmg": 13.0}, {"t": "wolf_pack"}, {"t": "radial", "n": 14, "speed": 280.0, "dmg": 11.0}, {"t": "ricochet_arrows"}, {"t": "volley", "n": 9, "spread": 100.0, "speed": 360.0, "dmg": 11.0}]}]},
+	"frozen_choir": {"name": "The Frozen Choir", "hp": 6000.0, "speed": 35.0, "radius": 46.0, "color": Color(0.65, 0.85, 1.0), "reward": 130, "tall": 250.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "hymn"}, {"t": "radial", "n": 14, "speed": 190.0, "dmg": 12.0}, {"t": "dissonance"}, {"t": "volley", "n": 5, "spread": 70.0, "speed": 300.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "hymn"}, {"t": "radial", "n": 18, "speed": 210.0, "dmg": 12.0}, {"t": "silence"}, {"t": "volley", "n": 7, "spread": 90.0, "speed": 320.0, "dmg": 12.0}, {"t": "dissonance"}, {"t": "zones", "count": 6, "radius": 75.0, "delay": 0.9, "dmg": 18.0, "mode": "random"}]}]},
 }
+
+## Three for each floor theme (FloorsData order).
+const HOME: Array = [["gate_warden", "cinder_widow", "pyre_saint"], ["forge_titan", "bellows_drake", "brass_magistrate"], ["heart_tree", "antlered_hunger", "rot_matron"],
+	["storm_archon", "eclipse_oracle", "comet_serpent"], ["god_king", "mirror_queen", "headsman"], ["abyss_priest", "tidebound_hydra", "casket_saint"], ["rime_colossus", "pale_huntress", "frozen_choir"]]
+
+## Those whose paintings are in the game (all of them, unless some are still being made).
+static func ready_ones(theme: int) -> Array:
+	return (HOME[theme] as Array).filter(func(id: String) -> bool: return FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % id))
 
 static func get_def(id: String) -> Dictionary:
 	return BOSSES.get(id, {}) as Dictionary

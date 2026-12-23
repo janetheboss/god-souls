@@ -359,23 +359,26 @@ const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
 
 ## The pose for what the boss is doing: winding up (by attack), striking, charging, staggered, walking or idle.
 ## Phase two and on uses the "broken" set. Returns [pose, frame].
+const BODY_MOVES: Array[String] = ["charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale"]
 static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t
 	var k := b.tele_k()
-	var at := func(pose: String, u: float, n: int) -> Array:   # frame of `pose` at progress u (n: its count when the art doesn't say)
-		var c := int(counts.get(pose, n))
+	var at := func(pose: String, u: float) -> Array:   # frame of `pose` at progress u
+		var c := maxi(int(counts.get(pose, 1)), 1)
 		return [pose, clampi(int(u * c), 0, c - 1)]
+	var body := BODY_MOVES.has(t)
 	if b._stun > 0.0:
 		return ["hurt", 0]
 	if b.state == "tele":
-		return at.call("slam_wind" if t == "slam" else ("bash_wind" if t == "charge" else "cast_wind"), k, {"slam": 3, "charge": 1}.get(t, 2))
-	if b.state == "charge":
-		return at.call("bash", fmod(b._age * 5.0, 1.0), 1)
+		return at.call("slam_wind" if t == "slam" and counts.has("slam_wind") else ("bash_wind" if body or t == "slam" else "cast_wind"), k)
+	if b.state in ["charge", "bounce", "leap"]:
+		return at.call("bash", fmod(b._age * 5.0, 1.0) if b.state != "leap" else 0.4)
 	if b._strike_t > 0.0 and t != "charge":
-		return at.call("slam_hit" if t == "slam" else "cast", 1.0 - b._strike_t / 0.3, 3 if t == "slam" else 2)
-	if b.velocity.length() > 10.0:
-		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0) * int(counts.get("walk", 6)) / 8.0) % int(counts.get("walk", 6))]
-	return ["idle", int(b._age * (6.0 if int(counts.get("idle", 4)) > 4 else 3.0)) % int(counts.get("idle", 4))]
+		return at.call("slam_hit" if t == "slam" and counts.has("slam_hit") else ("bash" if body or t == "slam" else "cast"), 1.0 - b._strike_t / 0.3)
+	var idle := maxi(int(counts.get("idle", 1)), 1)
+	if b.velocity.length() > 10.0 and counts.has("walk"):
+		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0) * int(counts.walk) / 8.0) % int(counts.walk)]
+	return ["idle", int(b._age * idle / 1.9) % idle]
 
 static func _boss_rig(b: Boss) -> bool:
 	var dir := "res://art/bosses/%s/" % b.def_id
@@ -387,22 +390,70 @@ static func _boss_rig(b: Boss) -> bool:
 	if meta == null:
 		return false
 	var pz := boss_pose(b, meta.frames as Dictionary)
-	var frame := "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]]
-	var tex := WeaponArt._load(real + frame)
+	var tex := WeaponArt._load(real + "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
 	if tex == null:
-		tex = WeaponArt._load(dir + frame)
+		tex = WeaponArt._load(real + "%s_%d.png" % [pz[0], pz[1]])   # the later ones: one set of frames, the second phase is light
+	if tex == null:
+		tex = WeaponArt._load(dir + "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
 	if tex == null:
 		return false
 	var anchor := Vector2((meta.anchor as Array)[0], (meta.anchor as Array)[1])
-	var fig_h := float(meta.get("screen_h", BOSS_FIG_H))
+	var fig_h := float(b.def.get("tall", meta.get("screen_h", BOSS_FIG_H)))
 	var s := fig_h / float(meta.get("fig_h", 770.0)) * clampf(b._age / 0.3, 0.0, 1.0)   # fig_h: the figure's height in its canvas (the Warden's ~770)
 	var feet := b.hit_radius + 14.0
+	var hue: Color = b.def.color
+	# --- the body behind the frames: breath, weight thrown back before a blow and forward with it, squash where it lands
+	var sx := 1.0 + 0.012 * sin(b._age * 2.6)
+	var sy := 1.0 - 0.016 * sin(b._age * 2.6)
+	var lean := 0.0
+	var off := Vector2(0, -b.hop)
+	var side := signf(b.tele_dir.x) if absf(b.tele_dir.x) > 0.1 else _L
+	if meta.get("floats", false):
+		off.y -= 12.0 + 7.0 * sin(b._age * 1.9)
+		lean = 0.03 * sin(b._age * 1.3) + clampf(b.velocity.x / 900.0, -0.12, 0.12)
+	if b.state == "tele":
+		var ez := b.tele_k() * b.tele_k()
+		sx += 0.05 * ez
+		sy -= 0.07 * ez
+		lean -= 0.09 * ez * side
+		off -= b.tele_dir * 10.0 * ez
+		if b.tele_k() > 0.75:
+			off.x += sin(b._age * 95.0) * 2.0
+	elif b.state in ["charge", "bounce", "dash"]:
+		sx += 0.1
+		sy -= 0.06
+		lean += 0.13 * side
+	elif b.state == "leap":
+		sx -= 0.05
+		sy += 0.08
+	elif b._strike_t > 0.0:
+		var u := b._strike_t / 0.3
+		sx += 0.09 * u
+		sy -= 0.07 * u
+		lean += 0.1 * u * side
+		off += b.tele_dir * 20.0 * u
 	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))   # shadow
-	_ci.draw_circle(Vector2.ZERO, b.hit_radius * 1.9, Color(0, 0, 0, 0.5))
-	var col := Color(3, 3, 3) if b._flash > 0.0 else Color.WHITE
-	_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(s * _L, s))
+	_ci.draw_circle(Vector2.ZERO, b.hit_radius * 1.9 * (1.0 - clampf(b.hop / 500.0, 0.0, 0.5)), Color(0, 0, 0, 0.5))
+	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if b.phase >= 1:   # its second life: it burns from within
+		var gr := fig_h * 0.62 * (1.0 + 0.05 * sin(b._age * 5.0))
+		_ci.draw_texture_rect(WeaponArt.glow(), Rect2(Vector2(-gr, feet - fig_h * 0.55 - gr) + off, Vector2(gr, gr) * 2.0), false, Color(hue.r, hue.g, hue.b, 0.34))
+	for im in b.images:   # likenesses: pale, a little out of step
+		_ci.draw_set_transform(b.to_local(im[0] as Vector2) + Vector2(0, feet), 0.0, Vector2(s * -_L, s))
+		_ci.draw_texture(tex, -anchor, Color(hue.r * 0.6 + 0.4, hue.g * 0.6 + 0.4, hue.b * 0.6 + 0.4, 0.5 * minf(im[1] as float, 1.0)))
+	if b.state in ["charge", "bounce", "leap", "dash"]:   # what it leaves behind it as it goes
+		var v := b.velocity if b.state != "leap" else ((b._leap[1] as Vector2) - (b._leap[0] as Vector2)) / maxf(b._leap[2] as float, 0.05)
+		for i in [3, 2, 1]:
+			_ci.draw_set_transform(Vector2(0, feet) + off - v * 0.035 * i, lean, Vector2(s * _L * sx, s * sy))
+			_ci.draw_texture(tex, -anchor, Color(hue.r, hue.g, hue.b, 0.26 - 0.06 * i))
+	var col := Color(3, 3, 3) if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
+	_ci.draw_set_transform(Vector2(0, feet) + off, lean, Vector2(s * _L * sx, s * sy))
 	_ci.draw_texture(tex, -anchor, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if b.phase >= 1:
+		for i in 9:
+			var h2 := fposmod(b._age * (0.45 + 0.06 * i) + i * 0.37, 1.0)
+			_ci.draw_circle(Vector2(sin(i * 2.4 + b._age) * fig_h * 0.26, feet - fig_h * h2) + off, 4.0 * (1.0 - h2) + 1.0, Color(hue.r, hue.g, hue.b, 0.9 * (1.0 - h2)))
 	var h := fig_h
 	b.body_c = Vector2(0, feet - h * 0.5)
 	b.body_rx = maxf(h * 0.28, b.hit_radius)

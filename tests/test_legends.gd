@@ -316,23 +316,26 @@ func _init() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for ring in [false, true]:
-		var after := [0.0, 0.0, 0.0]
-		var full := [0, 0, 0]
-		var runs := 400
+		var after := []
+		var full := []
+		for f in RiftData.FLOORS:
+			after.append(0.0)
+			full.append(0)
+		var runs := 280
 		for r in runs:
 			var rs := RunState.new()
 			rs.weapon_id = WeaponsData.ORDER[r % 7]
 			for id in (["r_proteus"] if ring else ["r_tyr"]) + ["a_horus", "l_perseus"]: rs.relics[rs.auto_slot(id)] = id
-			for fl in 3:
-				for k in 5:   # three from the packs, two from the boss (the first a set piece)
-					var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, k == 3 or k == 4 and RewardRoller.calling(rs.relics) != "")
+			for fl in RiftData.FLOORS:
+				for k in RiftData.MAX_ITEMS:   # the last two from the boss, the first of those a set piece
+					var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, k == RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS)
 					if rs.can_take(id) and not rs.spoils(id): rs.relics[rs.auto_slot(id)] = id
 				var most := 0
 				for s in LegendData.SETS: most = maxi(most, RelicsData.set_count(rs.relics, s))
 				after[fl] += most / float(runs)
 				if most >= 6: full[fl] += 1
-		print("  three legendaries%s: after each floor %.1f, %.1f, %.1f pieces; whole in %d%%, %d%%, %d%% of rifts" % [" (the Ring of Proteus one of them)" if ring else "", after[0], after[1], after[2], full[0] * 100 / runs, full[1] * 100 / runs, full[2] * 100 / runs])
-		check(after[0] >= 3.0 and full[0] < runs / 4 and full[1] > runs / 2 and full[2] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last one")
+		print("  three legendaries%s: pieces after each floor %s; whole in %% of rifts %s" % [" (the Ring of Proteus one of them)" if ring else "", after.map(func(v): return snappedf(v, 0.1)), full.map(func(v): return v * 100 / runs)])
+		check(after[0] >= 1.5 and full[1] < runs / 4 and full[3] > runs * 0.6 and full[4] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last two or three")
 	rc.queue_free()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
