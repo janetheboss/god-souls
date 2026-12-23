@@ -1,12 +1,16 @@
 class_name SkillsData
 extends RefCounted
-## Six skills per weapon, in the order of the gem web's arms: the first is known from the start, the others are taught by the
-## notable gem of their arm ("a<i>_3"). SkillRunner plays them from a few shapes. mult: share of the weapon's hit damage per
-## hit; cost: Power; cd: seconds. `sway`: burn, chill, poison, stun (what a hit leaves behind).
+## Four abilities per weapon, on Q W E R, his from the start: Q often and cheap, W movement, E control, R the great one.
+## Each weapon follows a class of the great action RPGs: sword barbarian, spear necromancer, hammer crusader, bow demon hunter,
+## gun wizard, daggers monk, claws witch doctor. SkillRunner plays them from a few shapes.
+## mult: damage of one hit in SECONDS OF PLAIN BLOWS, so every weapon's abilities are measured alike. cost: Power. cd: seconds.
+## coef: how much one hit counts for things that happen "on hit" (1 for a great blow, little for a tick). heavy: counts as a heavy attack.
+## sway: what a hit leaves (burn, chill, poison, stun, doom). move: the painted attack he does. rune: what the notable gem of the
+## web's arm with the same number changes (merged over the ability), and says.
 
-const BAR := 4                    ## skills carried at once (keys 1-4)
-const NOTABLE_BONUS := 0.05       ## damage per rank of the arm's notable gem past the first
-const GREAT_BONUS := 0.08         ## and per rank of its great gem
+const BAR := 4
+const RUNE_BONUS := 0.06          ## ability damage per rank of its rune gem past the first
+const GREAT_BONUS := 0.08         ## and per rank of the great gem at the end of that arm
 
 const FIRE := Color(1.0, 0.45, 0.12)
 const FROST := Color(0.55, 0.85, 1.0)
@@ -20,87 +24,81 @@ const STEEL := Color(0.9, 0.93, 1.0)
 
 const SKILLS: Dictionary = {
 	"sword": [
-		{"id": "reaping_circle", "name": "Reaping Circle", "shape": "whirl", "cost": 30, "cd": 1.0, "mult": 0.55, "r": 120.0, "dur": 1.5, "tick": 0.18, "col": STEEL, "text": "Spin with the blade out, cutting everything around you while you walk."},
-		{"id": "oath_wave", "name": "Oath Wave", "shape": "wave", "cost": 25, "cd": 1.0, "mult": 2.2, "w": 90.0, "len": 620.0, "speed": 760.0, "col": HOLY, "text": "Send a wall of light down the room that passes through every foe."},
-		{"id": "falling_judgement", "name": "Falling Judgement", "shape": "leap", "cost": 35, "cd": 4.0, "mult": 3.6, "dist": 330.0, "r": 135.0, "sway": "stun", "col": HOLY, "text": "Leap and come down sword first, stunning all you land among."},
-		{"id": "crimson_rush", "name": "Crimson Rush", "shape": "rush", "cost": 30, "cd": 2.5, "mult": 2.4, "dist": 300.0, "w": 70.0, "sway": "burn", "col": BLOOD, "text": "Cut a straight line through the horde and leave it burning."},
-		{"id": "ring_of_blades", "name": "Ring of Blades", "shape": "orbit", "cost": 45, "cd": 9.0, "mult": 0.6, "n": 5, "r": 95.0, "dur": 7.0, "tick": 0.45, "col": STEEL, "text": "Five spectral swords circle you and cut whoever comes close."},
-		{"id": "oathbreakers_cry", "name": "Oathbreaker's Cry", "shape": "cry", "cost": 30, "cd": 16.0, "r": 220.0, "dur": 7.0, "mods": {"damage": 0.25, "lifesteal": 0.02}, "sway": "stun", "col": BLOOD, "text": "A roar that stuns those near and fills your blows with blood: more damage and life stolen."}],
+		{"id": "reaping_circle", "name": "Reaping Circle", "shape": "whirl", "cost": 20, "cd": 0.2, "mult": 0.24, "coef": 0.2, "r": 125.0, "dur": 1.1, "tick": 0.14, "col": STEEL, "move": "special", "text": "Spin with the blade out and walk through them. Hold to keep turning.",
+			"rune": {"r": 160.0, "sway": "burn", "say": "a wider circle that sets them alight"}},
+		{"id": "crimson_rush", "name": "Crimson Rush", "shape": "rush", "cost": 10, "cd": 3.0, "mult": 1.4, "heavy": true, "dist": 320.0, "w": 80.0, "col": BLOOD, "move": "dash", "text": "Cut a straight line through the horde.",
+			"rune": {"dist": 400.0, "cd": 2.2, "say": "farther and sooner again"}},
+		{"id": "oath_wave", "name": "Oath Wave", "shape": "wave", "cost": 25, "cd": 5.0, "mult": 2.0, "heavy": true, "w": 120.0, "len": 640.0, "speed": 820.0, "sway": "stun", "col": HOLY, "move": "cut3", "text": "Break the ground with an oath: a wall of light stuns all it passes.",
+			"rune": {"n": 3, "spread": 40.0, "mult": 1.5, "say": "three walls instead of one"}},
+		{"id": "oathbreakers_cry", "name": "Wrath of the Oathbreaker", "shape": "cry", "cost": 0, "cd": 40.0, "r": 240.0, "dur": 12.0, "mods": {"damage": 0.4, "attack_speed": 0.3, "move_speed": 0.2, "lifesteal": 0.02}, "sway": "stun", "col": BLOOD, "move": "cut2", "text": "Every broken vow at once: stronger, faster, drinking blood.",
+			"rune": {"dur": 16.0, "heal": 0.3, "say": "longer, and it heals 30% of your life"}}],
 	"spear": [
-		{"id": "skewering_line", "name": "Skewering Line", "shape": "wave", "cost": 25, "cd": 0.9, "mult": 2.3, "w": 60.0, "len": 760.0, "speed": 1100.0, "col": STEEL, "text": "Hurl the spear's ghost through everything in a long line."},
-		{"id": "spear_rain", "name": "Rain of Spears", "shape": "rain", "cost": 35, "cd": 3.0, "mult": 1.3, "r": 170.0, "n": 14, "dur": 1.3, "hit_r": 58.0, "col": HOLY, "text": "Spears fall from the dark over a wide patch of ground."},
-		{"id": "vaulting_thrust", "name": "Vaulting Thrust", "shape": "leap", "cost": 30, "cd": 3.5, "mult": 3.2, "dist": 380.0, "r": 105.0, "sway": "stun", "col": STEEL, "text": "Vault over the horde and drive the point into the ground."},
-		{"id": "phantom_phalanx", "name": "Phantom Phalanx", "shape": "volley", "cost": 30, "cd": 1.5, "mult": 1.2, "n": 7, "spread": 46.0, "speed": 860.0, "pierce": 3, "col": SHADE, "text": "Seven dead lancers thrust with you, once."},
-		{"id": "storm_pin", "name": "Storm Pin", "shape": "field", "cost": 40, "cd": 7.0, "mult": 0.6, "r": 140.0, "dur": 5.0, "tick": 0.5, "sway": "chill", "col": STORM, "text": "Plant a lightning spear: the ground around it shocks and slows."},
-		{"id": "hunters_vow", "name": "Hunter's Vow", "shape": "cry", "cost": 30, "cd": 16.0, "r": 0.0, "dur": 8.0, "mods": {"crit": 0.2, "range": 0.2}, "col": HOLY, "text": "Your thrusts reach further and find the heart more often."}],
+		{"id": "skewering_line", "name": "Skewering Line", "shape": "wave", "cost": 20, "cd": 0.3, "mult": 1.3, "coef": 0.6, "w": 64.0, "len": 780.0, "speed": 1250.0, "col": STEEL, "move": "thrust1", "text": "A spear of bone through everything in a long line.",
+			"rune": {"n": 3, "spread": 22.0, "mult": 0.8, "say": "three spears instead of one"}},
+		{"id": "vaulting_thrust", "name": "Vaulting Thrust", "shape": "leap", "cost": 10, "cd": 3.5, "mult": 1.4, "heavy": true, "dist": 400.0, "r": 115.0, "sway": "stun", "col": STEEL, "move": "dash", "text": "Vault over the horde and drive the point into the ground.",
+			"rune": {"heal": 0.06, "cd": 2.6, "say": "sooner again, and it heals 6% of your life"}},
+		{"id": "grave_bloom", "name": "Grave Bloom", "shape": "corpse", "cost": 20, "cd": 3.0, "mult": 1.5, "coef": 0.5, "n": 5, "reach": 300.0, "r": 130.0, "col": VENOM, "move": "thrust2", "text": "The bodies near the cursor burst. With none there, bones break from the floor.",
+			"rune": {"n": 9, "sway": "poison", "say": "nine bodies, and the burst poisons"}},
+		{"id": "host_below", "name": "The Host Below", "shape": "rain", "cost": 0, "cd": 38.0, "mult": 0.9, "coef": 0.3, "r": 230.0, "n": 30, "dur": 3.0, "hit_r": 75.0, "below": true, "sway": "chill", "col": SHADE, "move": "sweep", "text": "The dead under this floor strike up through it, again and again.",
+			"rune": {"n": 42, "dur": 4.0, "sway": "stun", "say": "more of them, and their blows stun"}}],
 	"hammer": [
-		{"id": "earthrender", "name": "Earthrender", "shape": "wave", "cost": 30, "cd": 1.4, "mult": 1.5, "w": 120.0, "len": 560.0, "speed": 620.0, "sway": "stun", "col": STONE, "text": "Split the floor open in a line; those on it are stunned."},
-		{"id": "falling_star", "name": "Falling Star", "shape": "leap", "cost": 40, "cd": 5.0, "mult": 2.6, "dist": 300.0, "r": 190.0, "sway": "burn", "col": FIRE, "text": "Leap and strike like a burning stone from the sky."},
-		{"id": "deep_pull", "name": "The Deep Pull", "shape": "pull", "cost": 30, "cd": 5.0, "mult": 1.0, "r": 300.0, "col": SHADE, "text": "The hammer's weight drags every foe around to your feet."},
-		{"id": "molten_ground", "name": "Molten Ground", "shape": "field", "cost": 40, "cd": 7.0, "mult": 0.35, "r": 165.0, "dur": 6.0, "tick": 0.5, "sway": "burn", "col": FIRE, "text": "Melt the floor where you point; it burns whoever stands on it."},
-		{"id": "thunderclap", "name": "Thunderclap", "shape": "nova", "cost": 35, "cd": 3.0, "mult": 1.8, "r": 240.0, "kb": 380.0, "sway": "stun", "col": STORM, "text": "Clap the storm out of the hammer, throwing all back."},
-		{"id": "stone_blood", "name": "Stone Blood", "shape": "cry", "cost": 30, "cd": 18.0, "r": 0.0, "dur": 8.0, "heal": 0.15, "mods": {"armor": 0.25, "damage": 0.15}, "col": STONE, "text": "Your blood turns to stone: healed, hard to hurt, heavy-handed."}],
+		{"id": "circling_bells", "name": "Circling Bells", "shape": "spiral", "cost": 18, "cd": 0.35, "mult": 0.9, "coef": 0.4, "n": 1, "r": 300.0, "dur": 1.7, "size": 34.0, "col": HOLY, "move": "swing", "text": "A ringing hammer of light winds outward around you.",
+			"rune": {"n": 2, "mult": 0.7, "say": "two hammers at a time"}},
+		{"id": "falling_star", "name": "Falling Star", "shape": "leap", "cost": 15, "cd": 5.0, "mult": 2.2, "heavy": true, "dist": 420.0, "r": 180.0, "sway": "burn", "col": FIRE, "move": "quake", "text": "Leap and strike like a burning stone from the sky.",
+			"rune": {"r": 230.0, "sway": "stun", "say": "a wider crash that stuns"}},
+		{"id": "deep_pull", "name": "The Deep Pull", "shape": "pull", "cost": 20, "cd": 6.0, "mult": 1.8, "heavy": true, "r": 330.0, "sway": "stun", "col": SHADE, "move": "slam", "text": "The hammer's weight drags every foe around to your feet, then falls on them.",
+			"rune": {"cd": 4.2, "r": 400.0, "say": "farther and sooner again"}},
+		{"id": "day_of_stones", "name": "Day of Stones", "shape": "rain", "cost": 0, "cd": 38.0, "mult": 3.2, "heavy": true, "r": 210.0, "n": 6, "dur": 2.4, "hit_r": 135.0, "sway": "burn", "col": FIRE, "move": "quake", "text": "Six great burning stones, called down one after another.",
+			"rune": {"n": 9, "dur": 3.0, "say": "nine stones"}}],
 	"bow": [
-		{"id": "splinter_volley", "name": "Splinter Volley", "shape": "volley", "cost": 25, "cd": 0.8, "mult": 0.9, "n": 9, "spread": 60.0, "speed": 900.0, "pierce": 1, "col": STEEL, "text": "Loose a fan of nine arrows."},
-		{"id": "arrow_storm", "name": "Arrow Storm", "shape": "rain", "cost": 40, "cd": 3.5, "mult": 1.0, "r": 200.0, "n": 22, "dur": 2.0, "hit_r": 55.0, "col": STORM, "text": "Darken the sky over a place and let it fall."},
-		{"id": "winters_edge", "name": "Winter's Edge", "shape": "field", "cost": 35, "cd": 6.0, "mult": 0.45, "r": 150.0, "dur": 5.0, "tick": 0.5, "sway": "chill", "col": FROST, "text": "An arrow that freezes the ground it strikes, slowing all on it."},
-		{"id": "piercing_star", "name": "Piercing Star", "shape": "wave", "cost": 35, "cd": 2.5, "mult": 3.4, "w": 54.0, "len": 1100.0, "speed": 1500.0, "col": HOLY, "text": "One arrow of light that nothing stops."},
-		{"id": "vault_back", "name": "Vault and Loose", "shape": "blink", "cost": 20, "cd": 3.0, "mult": 1.6, "dist": -230.0, "r": 120.0, "sway": "stun", "col": STEEL, "text": "Spring away from danger, leaving a burst where you stood."},
-		{"id": "spirit_falcon", "name": "Spirit Falcon", "shape": "orbit", "cost": 40, "cd": 10.0, "mult": 0.8, "n": 2, "r": 160.0, "dur": 9.0, "tick": 0.4, "col": FROST, "text": "Two falcons of mist wheel around you and tear at your foes."}],
+		{"id": "splinter_volley", "name": "Splinter Volley", "shape": "volley", "cost": 20, "cd": 0.3, "mult": 0.55, "coef": 0.3, "n": 9, "spread": 56.0, "speed": 980.0, "pierce": 1, "col": STEEL, "move": "shoot", "text": "Loose a fan of nine arrows.",
+			"rune": {"n": 13, "pierce": 3, "say": "thirteen arrows that pass through more"}},
+		{"id": "vault_back", "name": "Vault and Loose", "shape": "blink", "cost": 10, "cd": 2.5, "mult": 1.2, "dist": 260.0, "leave": true, "r": 125.0, "sway": "stun", "col": STEEL, "move": "shoot", "text": "Tumble to where you point, leaving a burst where you stood.",
+			"rune": {"cd": 1.6, "sway": "burn", "say": "sooner again, and the burst burns"}},
+		{"id": "watcher", "name": "The Watcher", "shape": "sentry", "cost": 25, "cd": 7.0, "mult": 0.42, "coef": 0.2, "dur": 12.0, "rate": 0.4, "r": 460.0, "speed": 1100.0, "max": 1, "col": SHADE, "move": "shoot", "text": "Set down an iron eye that shoots whatever it sees.",
+			"rune": {"rate": 0.28, "sway": "chill", "say": "it shoots faster and chills"}},
+		{"id": "arrow_storm", "name": "Arrow Storm", "shape": "rain", "cost": 0, "cd": 35.0, "mult": 0.8, "coef": 0.2, "r": 230.0, "n": 40, "dur": 3.4, "hit_r": 62.0, "col": STORM, "move": "shoot", "text": "Darken the sky over a place and let it fall.",
+			"rune": {"n": 56, "r": 260.0, "say": "a wider, denser storm"}}],
 	"gun": [
-		{"id": "bullet_storm", "name": "Bullet Storm", "shape": "volley", "cost": 30, "cd": 1.2, "mult": 0.8, "n": 12, "spread": 360.0, "speed": 1100.0, "pierce": 1, "col": HOLY, "text": "Turn on your heel and shoot in every direction."},
-		{"id": "ricochet", "name": "Dead Man's Ricochet", "shape": "chain", "cost": 25, "cd": 1.0, "mult": 2.0, "n": 6, "r": 300.0, "col": STORM, "text": "One bullet that leaps from skull to skull, six times."},
-		{"id": "watcher", "name": "The Watcher", "shape": "sentry", "cost": 45, "cd": 12.0, "mult": 0.7, "dur": 9.0, "rate": 0.35, "r": 420.0, "speed": 1100.0, "col": SHADE, "text": "Set down an iron eye that shoots whatever it sees."},
-		{"id": "powder_keg", "name": "Powder Keg", "shape": "rain", "cost": 35, "cd": 4.0, "mult": 5.0, "r": 10.0, "n": 1, "dur": 0.7, "hit_r": 170.0, "sway": "burn", "col": FIRE, "text": "Throw a keg with a short fuse. Stand back."},
-		{"id": "smoke_step", "name": "Smoke Step", "shape": "blink", "cost": 20, "cd": 3.0, "mult": 1.4, "dist": 280.0, "r": 120.0, "sway": "chill", "col": SHADE, "text": "Vanish in smoke and appear where you point, choking those nearby."},
-		{"id": "cold_blood", "name": "Cold Blood", "shape": "cry", "cost": 30, "cd": 16.0, "r": 0.0, "dur": 7.0, "mods": {"attack_speed": 0.35, "crit": 0.12}, "col": FROST, "text": "Your hand stops shaking. Faster shots, better aimed."}],
+		{"id": "ricochet", "name": "Dead Man's Ricochet", "shape": "chain", "cost": 18, "cd": 0.3, "mult": 1.1, "coef": 0.5, "n": 6, "r": 300.0, "col": STORM, "move": "shot", "text": "A spell in a bullet: it leaps from skull to skull, six times.",
+			"rune": {"n": 10, "say": "ten skulls"}},
+		{"id": "smoke_step", "name": "Smoke Step", "shape": "blink", "cost": 10, "cd": 3.0, "mult": 1.2, "dist": 340.0, "r": 130.0, "sway": "chill", "col": SHADE, "move": "shot", "text": "Vanish in smoke and appear where you point, choking those nearby.",
+			"rune": {"cd": 2.0, "dist": 420.0, "say": "farther and sooner again"}},
+		{"id": "hungry_dark", "name": "The Hungry Dark", "shape": "field", "cost": 25, "cd": 8.0, "mult": 0.45, "coef": 0.2, "r": 200.0, "dur": 2.8, "tick": 0.3, "pull": 260.0, "col": SHADE, "move": "shot", "text": "Shoot a hole in the world. It drags them in and chews.",
+			"rune": {"r": 260.0, "dur": 3.8, "say": "a larger hole that stays longer"}},
+		{"id": "falling_sun", "name": "Falling Sun", "shape": "rain", "cost": 0, "cd": 36.0, "mult": 9.0, "heavy": true, "r": 10.0, "n": 1, "dur": 0.7, "hit_r": 210.0, "sway": "burn", "col": FIRE, "move": "shot", "text": "Shoot down a sun. The ground burns long after.",
+			"leaves": {"shape": "field", "mult": 0.4, "coef": 0.1, "r": 190.0, "dur": 5.0, "tick": 0.5}, "rune": {"mult": 13.0, "hit_r": 250.0, "say": "a greater sun"}}],
 	"daggers": [
-		{"id": "fan_of_knives", "name": "Fan of Knives", "shape": "volley", "cost": 25, "cd": 0.9, "mult": 1.5, "n": 14, "spread": 360.0, "speed": 760.0, "pierce": 1, "col": STEEL, "text": "Throw knives in every direction at once."},
-		{"id": "shadow_step", "name": "Shadow Step", "shape": "blink", "cost": 20, "cd": 2.0, "mult": 5.0, "dist": 320.0, "r": 85.0, "seek": true, "col": SHADE, "text": "Step out of the shadow behind a foe, blades first."},
-		{"id": "death_blossom", "name": "Death Blossom", "shape": "whirl", "cost": 35, "cd": 2.0, "mult": 1.0, "r": 110.0, "dur": 1.4, "tick": 0.12, "col": BLOOD, "text": "A dance too fast to follow."},
-		{"id": "crimson_thread", "name": "Crimson Thread", "shape": "rush", "cost": 25, "cd": 1.5, "mult": 4.0, "dist": 280.0, "w": 60.0, "sway": "poison", "col": BLOOD, "text": "Pass through a line of foes; the wounds open a moment later."},
-		{"id": "drowning_mist", "name": "Drowning Mist", "shape": "field", "cost": 35, "cd": 6.0, "mult": 1.0, "r": 150.0, "dur": 6.0, "tick": 0.5, "sway": "poison", "col": VENOM, "text": "A cloud that poisons all who breathe it."},
-		{"id": "blade_echoes", "name": "Blade Echoes", "shape": "orbit", "cost": 40, "cd": 9.0, "mult": 1.3, "n": 6, "r": 85.0, "dur": 7.0, "tick": 0.4, "col": SHADE, "text": "The cuts you have made come back and circle you."}],
+		{"id": "bursting_wound", "name": "Bursting Wound", "shape": "cone", "cost": 18, "cd": 0.3, "mult": 1.1, "coef": 0.6, "r": 125.0, "arc": 150.0, "sway": "doom", "col": BLOOD, "move": "stab3", "text": "Cut where it will not close. Those who die of it burst.",
+			"rune": {"r": 160.0, "arc": 360.0, "say": "it cuts all around you"}},
+		{"id": "shadow_step", "name": "Shadow Step", "shape": "blink", "cost": 8, "cd": 1.8, "mult": 2.0, "heavy": true, "dist": 380.0, "r": 90.0, "seek": true, "col": SHADE, "move": "stab2", "text": "Step out of the shadow behind a foe, blades first.",
+			"rune": {"r": 150.0, "cd": 1.2, "say": "sooner again, and it cuts wider"}},
+		{"id": "drawn_breath", "name": "Drawn Breath", "shape": "pull", "cost": 20, "cd": 5.0, "mult": 1.8, "r": 300.0, "sway": "chill", "col": FROST, "move": "special", "text": "Breathe in, and they come with it. Breathe out, and they bleed.",
+			"rune": {"sway": "doom", "mult": 2.4, "say": "it leaves Bursting Wounds"}},
+		{"id": "seven_names", "name": "Seven Unspoken Names", "shape": "strikes", "cost": 0, "cd": 32.0, "mult": 2.0, "heavy": true, "n": 7, "r": 420.0, "hit_r": 80.0, "col": SHADE, "move": "stab1", "text": "Seven strikes from seven shadows. Nothing touches you until the last.",
+			"rune": {"n": 11, "say": "eleven names"}}],
 	"claws": [
-		{"id": "blood_howl", "name": "Blood Howl", "shape": "cry", "cost": 25, "cd": 14.0, "r": 240.0, "dur": 7.0, "mods": {"attack_speed": 0.3, "lifesteal": 0.03}, "sway": "stun", "col": BLOOD, "text": "Howl until they freeze, then feed: faster claws, more life stolen."},
-		{"id": "savage_leap", "name": "Savage Leap", "shape": "leap", "cost": 25, "cd": 2.5, "mult": 5.0, "dist": 340.0, "r": 115.0, "col": BLOOD, "text": "Spring onto them from across the room."},
-		{"id": "wildfire", "name": "Wildfire", "shape": "field", "cost": 35, "cd": 6.0, "mult": 0.9, "r": 145.0, "dur": 6.0, "tick": 0.5, "sway": "burn", "col": FIRE, "text": "Rake the floor alight. It keeps burning."},
-		{"id": "ghost_pack", "name": "Ghost Pack", "shape": "orbit", "cost": 40, "cd": 10.0, "mult": 1.5, "n": 3, "r": 130.0, "dur": 8.0, "tick": 0.45, "col": FROST, "text": "Three spirit wolves run circles round you."},
-		{"id": "carnage", "name": "Carnage", "shape": "whirl", "cost": 35, "cd": 1.5, "mult": 1.0, "r": 115.0, "dur": 1.6, "tick": 0.13, "col": BLOOD, "text": "Tear at everything around you, all at once."},
-		{"id": "rending_gale", "name": "Rending Gale", "shape": "wave", "cost": 30, "cd": 1.2, "mult": 3.6, "w": 110.0, "len": 560.0, "speed": 820.0, "col": STEEL, "text": "Three claws of wind that go on without you."}],
+		{"id": "rending_gale", "name": "Rending Gale", "shape": "wave", "cost": 18, "cd": 0.3, "mult": 1.2, "coef": 0.6, "w": 115.0, "len": 520.0, "speed": 900.0, "col": FROST, "move": "rake1", "text": "The beasts behind you strike too: claws of wind that go on without you.",
+			"rune": {"n": 2, "spread": 24.0, "sway": "chill", "say": "two gales, and they chill"}},
+		{"id": "savage_leap", "name": "Savage Leap", "shape": "leap", "cost": 8, "cd": 2.4, "mult": 1.5, "heavy": true, "dist": 380.0, "r": 120.0, "col": BLOOD, "move": "dash", "text": "Spring onto them from across the room.",
+			"rune": {"cd": 1.6, "sway": "stun", "say": "sooner again, and it stuns"}},
+		{"id": "locust_crown", "name": "Locust Crown", "shape": "orbit", "cost": 25, "cd": 9.0, "mult": 0.32, "coef": 0.15, "n": 26, "r": 150.0, "dur": 7.0, "tick": 0.4, "sway": "plague", "swarm": true, "col": VENOM, "move": "rake2", "text": "A plague walks with you, and passes from the dying to the living.",
+			"rune": {"r": 200.0, "dur": 9.0, "say": "a wider swarm that stays longer"}},
+		{"id": "great_hunt", "name": "The Great Hunt", "shape": "hunt", "cost": 0, "cd": 38.0, "n": 4, "dur": 13.0, "mult": 0.0, "mods": {"attack_speed": 0.3, "move_speed": 0.15}, "col": FROST, "move": "rake3", "text": "Four spirit wolves hunt at your side, and you hunt faster with them.",
+			"rune": {"n": 6, "dur": 16.0, "say": "six wolves, longer"}}],
 }
 
 static func of(weapon: String) -> Array:
 	return SKILLS.get(weapon, []) as Array
 
-static func find(weapon: String, id: String) -> Dictionary:
-	for s in of(weapon):
-		if s.id == id:
-			return s
-	return {}
+static func rune_on(i: int, gems: Dictionary) -> bool:
+	return gems.has("a%d_3" % i)
 
-## Which of a weapon's skills these set gems teach.
-static func known(weapon: String, gems: Dictionary) -> Array[String]:
-	var out: Array[String] = []
-	var all := of(weapon)
-	for i in all.size():
-		if i == 0 or gems.has("a%d_3" % i):
-			out.append(all[i].id as String)
-	return out
-
-## The bar: what he chose, as far as he knows it, then whatever else he knows.
-static func bar(weapon: String, gems: Dictionary, chosen: Array) -> Array[String]:
-	var k := known(weapon, gems)
-	var out: Array[String] = []
-	for id in chosen + k:
-		if out.size() < BAR and k.has(id) and not out.has(id):
-			out.append(id as String)
-	return out
-
-## Damage of a skill from its arm's gems.
-static func power(weapon: String, id: String, gems: Dictionary) -> float:
-	var all := of(weapon)
-	for i in all.size():
-		if all[i].id == id:
-			return 1.0 + NOTABLE_BONUS * maxi(int(gems.get("a%d_3" % i, 0)) - 1, 0) + GREAT_BONUS * int(gems.get("a%d_6" % i, 0))
-	return 1.0
+## Ability i of a weapon as these gems leave it: its rune merged in, its damage raised by the gems of its arm.
+static func with_gems(weapon: String, i: int, gems: Dictionary) -> Dictionary:
+	var s: Dictionary = (of(weapon)[i] as Dictionary).duplicate()
+	if rune_on(i, gems):
+		s.merge(s.rune as Dictionary, true)
+	s["mult"] = (s.get("mult", 0.0) as float) * (1.0 + RUNE_BONUS * maxi(int(gems.get("a%d_3" % i, 0)) - 1, 0) + GREAT_BONUS * int(gems.get("a%d_6" % i, 0)))
+	s["slot"] = i
+	return s

@@ -4,17 +4,22 @@ extends Node
 ## Damage timing: attacks resolve after def.windup via a small action queue.
 
 signal hit_landed(target: Node2D, amount: float, crit: bool)
-signal special_used
-
 ## Power (0-100) pays for skills: every swing or shot that lands fills it by its own weight, so fast weapons gain no faster.
 const POWER_MAX := 100.0
-const POWER_PER_S := 13.0      ## for a weapon that never misses
-const POWER_REGEN := 2.5
+const POWER_PER_S := 20.0      ## for a weapon that never misses
+const POWER_REGEN := 5.0
 const LEECH_PER_S := 0.05
 var _leech_left: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
-var skill_hit: bool = false    ## the hit being reported came from a skill (relics and sets weigh it less)
+## Where the hit being dealt comes from: "" a plain blow, an ability's id, or "proc" (set off by an item or a set). Procs are
+## told to nobody but the kill count, so nothing they do can set off another.
+var source: String = ""
+var coef: float = 1.0          ## how much this hit counts for things that happen on hit
+var _heavy_src: bool = false
+signal killed(t: Node2D, source: String)
+var skill_hit: bool:
+	get: return source != ""
 var power_share: float = 1.0    ## what the demon's terms leave of it
 var _paid: bool = false        ## this swing has already given its Power
 
@@ -26,15 +31,14 @@ var def: Dictionary = {}
 var form_index: int = 0
 var ammo: int = 0
 var reload_left: float = 0.0
-var charging: bool = false
-var charge: float = 0.0
 var total_hits: int = 0
 var rng := RandomNumberGenerator.new()
 var anim: float = 0.0          ## 1 -> 0 swing animation progress (read by Player._draw)
 var anim_dur: float = 0.25
 var anim_side: float = 1.0
-var anim_special: bool = false
-var anim_skill: bool = false    ## it only looks like the special: a skill is being cast
+var anim_special: bool:
+	get: return anim_move == "special"
+var anim_move: String = ""      ## an ability is being cast: the painted move he does
 var anim_step: int = 0          ## combo step (0-based) of the current basic swing
 var anim_dash: bool = false     ## the current basic swing started inside the dash window
 var _cd: float = 0.0
@@ -43,7 +47,6 @@ var _buffer_t: float = 0.0      ## a tap during the cooldown, kept briefly so ta
 var _buffer_dir: Vector2 = Vector2.ZERO
 const BUFFER := 0.15
 const PLANT_MIN := 0.1          ## shots with no windup still plant him this long, so the shot reads
-var _special_cd: float = 0.0
 var _combo: int = 0
 var _combo_t: float = 0.0
 var _queue: Array = []
@@ -55,21 +58,16 @@ var _frenzy_t: float = 0.0
 func swing_landed() -> bool:
 	return swing_t >= maxf(float(def.get("windup", 0.0)), PLANT_MIN)
 
-## The game's one meaning of a "heavy attack" (set powers read it): the combo's last hit, or the special.
-func _special() -> bool:
-	return anim_special and not anim_skill
-
+## The game's one meaning of a "heavy attack" (set powers read it): the combo's last hit, or an ability marked heavy.
 func is_heavy() -> bool:
-	return _special() or anim_step == (def.get("combo", [1.0]) as Array).size() - 1
+	return anim_step == (def.get("combo", [1.0]) as Array).size() - 1
 
 func equip(id: String) -> void:
 	weapon_id = id
 	def = WeaponsData.get_def(id)
 	ammo = def.get("mag", 0) as int
 	reload_left = 0.0
-	charging = false
 	_cd = 0.0
-	_special_cd = 0.0
 	_combo = 0
 	frenzy = 0
 	_queue.clear()
@@ -85,7 +83,8 @@ func _m(stat: String) -> float: return player.mods.total(stat)
 func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage"))
 func _reach(base: float) -> float: return base * (1.0 + _m("range"))
 func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0) + frenzy * float(def.get("frenzy", {}).get("speed", 0.0)))
-func _special_cooldown(base: float) -> float: return base * (1.0 - _m("special_cd"))
+## What one second of plain blows deals: the measure of every ability.
+func second() -> float: return _dmg() / (def.cooldown as float) * (1.0 + _m("attack_speed") * 0.5)
 
 ## How far a plain blow reaches from him: near enough to strike without a step.
 func arm_length() -> float:
@@ -100,7 +99,7 @@ func can_act() -> bool:
 func press_primary(dir: Vector2) -> bool:
 	if player.skills != null and player.skills.whirling():
 		return false
-	if not can_act() or _cd > 0.0 or charging or reload_left > 0.0:
+	if not can_act() or _cd > 0.0 or reload_left > 0.0:
 		if _cd > 0.0 and can_act():
 			_buffer_t = BUFFER
 			_buffer_dir = dir
@@ -125,7 +124,7 @@ func press_primary(dir: Vector2) -> bool:
 	anim_dash = dash
 	_combo = (_combo + 1) % combo.size()
 	_combo_t = 0.8
-	_start_anim(false, _basic_cd())
+	_start_anim(_basic_cd())
 	Sfx.play("attack_" + weapon_id)
 	match kind:
 		"arc":
@@ -155,101 +154,10 @@ func press_primary(dir: Vector2) -> bool:
 				player.lunge(-d, rec)
 	return true
 
-func press_special(dir: Vector2) -> bool:
-	if not can_act() or _special_cd > 0.0 or charging or reload_left > 0.0:
-		return false
-	if player.set_fx != null and player.set_fx.owns_special():   # Tempest set: the bow's special becomes the barrage
-		if not player.set_fx.tempest_special(dir):
-			return false
-		special_used.emit()
-		_special_cd = _special_cooldown(def.special.cooldown as float)
-		return true
-	var sp: Dictionary = def.special
-	player.facing = dir.normalized() if dir != Vector2.ZERO else player.facing
-	if (sp.charge as float) > 0.0:
-		charging = true
-		charge = 0.0
-		return true
-	_fire_special(1.0)
-	return true
-
-func release_special() -> void:
-	if not charging:
-		return
-	charging = false
-	var r := clampf(charge / (def.special.charge as float), 0.0, 1.0)
-	charge = 0.0
-	_fire_special(0.35 + 0.65 * r)
-
 func start_reload() -> void:
 	if def.has("mag") and reload_left <= 0.0 and ammo < (def.mag as int):
 		reload_left = def.reload as float
 		Sfx.play("reload")
-
-# --- special attacks -----------------------------------------------------------
-func _fire_special(power: float) -> void:
-	special_used.emit()
-	var sp: Dictionary = def.special
-	var d := player.facing
-	var dmg := _dmg() * (sp.mult as float) * power
-	_special_cd = _special_cooldown(sp.cooldown as float)
-	anim_dash = false
-	_start_anim(true, 0.35)
-	Sfx.play("special_" + weapon_id)
-	match sp.type as String:
-		"spin":
-			_arc(player.global_position, d, _reach(sp.range), 360.0, dmg, tier_color())
-		"charge_thrust":
-			player.lunge(d, 90.0)
-			_line(d, _reach(sp.range), 40.0, dmg)
-		"shockwave":
-			_impact(player.global_position, _reach(sp.radius), _circle(player.global_position, _reach(sp.radius), dmg, sp.knockback as float), true)
-		"charge_shot":
-			var n := 1 + int(_m("proj_count"))
-			_fire(d, n, 0.0, sp.speed, dmg, (sp.pierce as int) + int(_m("pierce")), _spread_for(n))
-			Fx.shake(player, 3.0 + 6.0 * power, 0.2)
-			player.lunge(-d, 10.0 + 20.0 * power)
-		"fan":   # fan the hammer: every round left in the cylinder, fast and loose, then the reload
-			if ammo <= 0:
-				start_reload()
-				_special_cd = 0.0
-				return
-			var shots := ammo
-			for i in shots:
-				_later((sp.interval as float) * i, func() -> void:
-					if ammo <= 0 or reload_left > 0.0:
-						return
-					ammo -= 1
-					_fire(player.facing, 1 + int(_m("proj_count")), sp.spread as float, def.speed, dmg, def.pierce as int + int(_m("pierce")), _spread_for(1 + int(_m("proj_count"))))
-					player.lunge(-player.facing, 6.0)
-					Fx.shake(player, 4.0, 0.08)
-					Sfx.play("attack_gun"))
-			_later((sp.interval as float) * shots + 0.05, start_reload)
-		"flurry":
-			var hits: int = sp.hits
-			for i in hits:
-				_later(0.06 * i, func() -> void: _arc(player.global_position, d, _reach(sp.range), 120.0, dmg, tier_color()))
-		"pounce":   # leap onto the closest foe and shred it: a flurry of slashes, the last one a heavy cross
-			var ptgt := _nearest_target(sp.seek as float)
-			var pplan := lunge_plan(d, center_of(ptgt) - player.global_position if ptgt != null else Vector2.ZERO, ptgt != null, sp.lunge as float)
-			var pd := pplan[0] as Vector2
-			player.lunge(pd, pplan[1] as float)
-			var nh: int = sp.hits
-			for i in nh:
-				var last := i == nh - 1
-				_later(0.1 + 0.045 * i, func() -> void:
-					_arc(player.global_position, pd.rotated(0.35 * (1.0 if i % 2 == 0 else -1.0)), _reach(sp.range), 150.0, dmg * (2.0 if last else 1.0), _combo_color())
-					if last:
-						Fx.shake(player, 7.0, 0.2)
-						Fx.hitstop(player, 0.07))
-		"lunge":
-			var tgt := _nearest_target(sp.seek as float)
-			var plan := lunge_plan(d, center_of(tgt) - player.global_position if tgt != null else Vector2.ZERO, tgt != null, sp.lunge as float)
-			d = plan[0] as Vector2
-			player.lunge(d, plan[1] as float)
-			_later(0.08, func() -> void: _arc(player.global_position, d, _reach(sp.range), 130.0, dmg, Color(1.0, 0.5, 0.2), sp.burn as float))
-		"pull":
-			_arc(player.global_position, d, _reach(sp.range), sp.arc, dmg, tier_color(), 0.0, sp.stop as float)
 
 ## Closest damageable target within `seek` px (by body gap), or null.
 func _nearest_target(seek: float) -> Node2D:
@@ -261,12 +169,6 @@ func _nearest_target(seek: float) -> Node2D:
 			best_gap = g
 			best = t
 	return best
-
-## Claws special: aim at the closest enemy instead of the cursor and stop next to it (never longer than max_len). Returns [direction, distance].
-static func lunge_plan(aim: Vector2, to_enemy: Vector2, has_enemy: bool, max_len: float) -> Array:
-	if not has_enemy or to_enemy.length() < 1.0:
-		return [aim, max_len]
-	return [to_enemy.normalized(), minf(max_len, maxf(to_enemy.length() - 40.0, 0.0))]
 
 # --- hit shapes ----------------------------------------------------------------
 func _targets() -> Array[Node2D]:
@@ -379,18 +281,23 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position)).lift = 48.0
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
-func skill_hit_on(t: Node2D, dmg: float, from: Vector2) -> bool:
-	skill_hit = true
+func hit_with(t: Node2D, dmg: float, from: Vector2, src: String, co: float = 1.0, heavy: bool = false) -> bool:
+	var was := [source, coef, _heavy_src]
+	source = src
+	coef = co
+	_heavy_src = heavy
 	var ok := _hit(t, dmg, from, 0.0, true)
-	skill_hit = false
+	source = was[0]
+	coef = was[1]
+	_heavy_src = was[2]
 	return ok
 
-## The body language of a skill: the weapon's special, as far as it is painted.
-func show_heavy(dur: float = 0.35) -> void:
+## The body language of an ability: one of the weapon's painted moves.
+func show_move(move: String, dur: float = 0.32) -> void:
 	var was := _paid
 	anim_dash = false
-	_start_anim(true, dur)
-	anim_skill = true
+	_start_anim(dur)
+	anim_move = move
 	_paid = was
 
 ## Life won by striking, LEECH_PER_S of his life a second at most: damage grows without end, so this must not.
@@ -404,14 +311,14 @@ func _gain_power() -> void:
 	if _paid:
 		return
 	_paid = true
-	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.6 if _special() else 1.0) * (1.0 + _m("power_gain")) * power_share, POWER_MAX)
+	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.0 + _m("power_gain")) * power_share, POWER_MAX)
 
 func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
 		return false
 	var crit := rng.randf() < _m("crit")
-	last_heavy = is_heavy() and not skill_hit
-	var amount := dmg * (2.0 if crit else 1.0) * (1.0 + (_m("special_dmg") if _special() and not skill_hit else 0.0))
+	last_heavy = _heavy_src if skill_hit else is_heavy()
+	var amount := dmg * (2.0 + _m("crit_dmg") if crit else 1.0)
 	if player.set_fx != null:
 		amount *= player.set_fx.hit_mult(t, last_heavy)
 	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
@@ -447,13 +354,15 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if not quiet:   # a barrage's dozens of arrows would freeze and shake the screen on every one
 		_feel(t, amount, from)
 	Sfx.play("hit")
-	hit_landed.emit(t, amount, crit)
+	if source != "proc":
+		hit_landed.emit(t, amount, crit)
+	if is_instance_valid(t) and t.get("health") is Health and (t.get("health") as Health).is_dead():
+		killed.emit(t, source)
 	return true
 
-func _start_anim(special: bool, dur: float) -> void:
+func _start_anim(dur: float) -> void:
 	anim = 1.0
-	anim_special = special
-	anim_skill = false
+	anim_move = ""
 	anim_dur = clampf(dur, 0.12, 0.4)
 	anim_side = -anim_side
 	swing_t = 0.0
@@ -481,14 +390,11 @@ func _process(delta: float) -> void:
 		_buffer_t -= delta
 		if _cd <= 0.0 and _buffer_t > 0.0 and press_primary(_buffer_dir):
 			_buffer_t = 0.0
-	_special_cd = maxf(_special_cd - delta, 0.0)
 	_combo_t = maxf(_combo_t - delta, 0.0)
 	if frenzy > 0:
 		_frenzy_t -= delta
 		if _frenzy_t <= 0.0:
 			frenzy = 0
-	if charging:
-		charge += delta
 	if reload_left > 0.0:
 		reload_left -= delta
 		if reload_left <= 0.0:

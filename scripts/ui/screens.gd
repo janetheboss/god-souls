@@ -693,32 +693,26 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		cell.add_child(b)
 		cell.add_child(_line(("Worn" if run != null else "Chosen") if on else "%s%d%%" % ["L%d " % lvl if lvl > 0 else "", ItemData.luck_of(copy)], RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 12))
 		grid.add_child(cell)
-	# skills
-	var gems: Dictionary = (save.gems as Dictionary).get(w, {})
-	var known := SkillsData.known(w, gems)
-	var bar := SkillsData.bar(w, gems, (save.skills as Dictionary).get(w, []) as Array)
-	right.add_child(_line("Skills: %d of %d known. Press one to carry it (four at most) or set it aside." % [known.size(), SkillsData.of(w).size()], Color(0.8, 0.76, 0.68), 15))
+	# abilities
+	right.add_child(_line("Abilities. Each has a rune in the gem web.", Color(0.8, 0.76, 0.68), 15))
 	var sr := HBoxContainer.new()
-	sr.add_theme_constant_override("separation", 6)
+	sr.add_theme_constant_override("separation", 10)
 	right.add_child(sr)
-	for i in SkillsData.of(w).size():
-		var s: Dictionary = SkillsData.of(w)[i]
-		var have := known.has(s.id)
-		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		var b := Button.new()
-		b.set_meta("skill", s.id)
-		b.icon = WeaponArt.skill_icon(s.id as String)
-		b.expand_icon = true
-		b.custom_minimum_size = Vector2(76, 76)
-		b.disabled = not have
-		b.tooltip_text = "%s\n%s\n%d Power, %.1f s cooldown%s" % [s.name, s.text, s.cost, (s.cd as float) * (1.0 - p.mods.total("special_cd")), "" if have else "\nTaught by the gem \"%s\" in the web" % GemData.web(w)["a%d_3" % i].name]
-		b.pressed.connect(func() -> void:
-			choose_skill(save, w, s.id as String)
-			p.skills.choose(w, gems, (save.skills as Dictionary)[w] as Array)
-			again.call())
-		cell.add_child(b)
-		cell.add_child(_line("Key " + "QWER"[bar.find(s.id)] if bar.has(s.id) else ("Known" if have else "Locked"), UiTheme.GOLD if bar.has(s.id) else MUTED, 13))
+	var gems: Dictionary = (save.gems as Dictionary).get(w, {})
+	for i in SkillsData.BAR:
+		var s := p.skills.def(i)
+		var cell := HBoxContainer.new()
+		var ic := TextureRect.new()
+		ic.set_meta("skill", s.id)
+		ic.texture = WeaponArt.skill_icon(s.id as String)
+		ic.custom_minimum_size = Vector2(60, 60)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.tooltip_text = "%s\n%s\n%d Power, %.1f s cooldown\nRune: %s%s" % [s.name, s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i), s.rune.say, "" if SkillsData.rune_on(i, gems) else "  (set the gem \"%s\" in the web)" % GemData.web(w)["a%d_3" % i].name]
+		ic.mouse_filter = Control.MOUSE_FILTER_STOP
+		cell.add_child(ic)
+		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if SkillsData.rune_on(i, gems) else ""], UiTheme.GOLD, 15)
+		tl.custom_minimum_size = Vector2(44, 0)
+		cell.add_child(tl)
 		sr.add_child(cell)
 	_button("Back", on_done)
 
@@ -734,7 +728,7 @@ func _numbers(p: Player) -> Control:
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 14)
 	for pair in [["Damage a hit", "%.0f" % hit], ["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Attacks a second", "%.2f" % rate], ["Critical chance", "%.0f%%" % (crit * 100.0)],
-			["Skill damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % (minf(p.mods.total("armor"), 0.6) * 100.0)],
+			["Ability damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % (minf(p.mods.total("armor"), 0.6) * 100.0)],
 			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]]:
 		var a := _line(pair[0] as String, MUTED, 15)
 		a.custom_minimum_size = Vector2(130, 0)
@@ -744,28 +738,6 @@ func _numbers(p: Player) -> Control:
 		g.add_child(b)
 	return g
 
-## On the bar: off it. Off the bar: onto it, in place of the last when it is full.
-static func choose_skill(save: Dictionary, weapon: String, id: String) -> void:
-	var gems: Dictionary = (save.gems as Dictionary).get(weapon, {})
-	var bar := SkillsData.bar(weapon, gems, (save.skills as Dictionary).get(weapon, []) as Array)
-	if bar.has(id):
-		bar.erase(id)
-		bar.append(id)   # to the end: with more known than fit, it drops off
-		var k := SkillsData.known(weapon, gems)
-		if k.size() > SkillsData.BAR:
-			bar.erase(id)
-			for o in k:
-				if o != id and not bar.has(o):
-					bar.append(o)
-					break
-	else:
-		if bar.size() >= SkillsData.BAR:
-			bar.pop_back()
-		bar.append(id)
-	(save.skills as Dictionary)[weapon] = bar
-	SaveService.save_data(save)
-
-## Chooses an owned item for the weapon (three at most), or puts it back.
 static func wear(save: Dictionary, id: String) -> void:
 	var rs := RunState.new()
 	rs.weapon_id = save.selected_weapon

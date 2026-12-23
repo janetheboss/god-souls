@@ -180,15 +180,13 @@ func _one_run() -> void:
 			move = move.orthogonal()
 		p.facing = to_t.normalized()
 		if move != Vector2.ZERO: p.velocity = move * p.move_speed()
+		if p.health.current < p.health.max_health * 0.4:
+			p.drink()
 		if target != null and best < 330.0 and skilled:
 			for i in SkillsData.BAR:
-				if p.skills.missing(i) == "" and p.skills.cast(i, to_t):
+				if p.skills.missing(i) == "" and (i > 0 or p.weapons.power > 40.0) and p.skills.cast(i, to_t):
 					cast += 1
 					break
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
-			if p.weapons.charging:
-				if p.weapons.charge >= (p.weapons.def.special.charge as float): p.weapons.release_special()
-			else:
-				p.weapons.press_special(to_t)
 	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found, run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

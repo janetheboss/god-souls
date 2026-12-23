@@ -184,7 +184,7 @@ func _on_hit(t: Node2D, _amount: float, crit: bool) -> void:
 	_chain += 1
 	if heavy:
 		_heavies += 1
-	_gain_all("heavy" if heavy else "hit", 0.25 if player.weapons.skill_hit else 1.0)
+	_gain_all("heavy" if heavy else "hit", player.weapons.coef)
 	if crit:
 		_gain_all("crit")
 	if t is Boss:
@@ -459,13 +459,9 @@ func _summon(sid: String, kind: String, dur: float, army: bool) -> Ally:
 	allies.append(a)
 	return a
 
-## Tempest set: the bow's special is the barrage. Returns true when it took the special (WeaponController).
-func owns_special() -> bool:
-	return tier("tempest") >= 1 and player.weapons.weapon_id == "bow"
-
-## Starts the barrage; false while one still runs (no restart, no cancel, no second special signal).
-func tempest_special(_dir: Vector2) -> bool:
-	if storm_left > 0.0:
+## Tempest: the bow's great ability is the barrage. False when the set is not worn.
+func tempest_storm(_dir: Vector2) -> bool:
+	if tier("tempest") < 1 or player.weapons.weapon_id != "bow":
 		return false
 	var tp: Dictionary = SetMechanicsData.TEMPEST
 	storm_left = (tp.dur as float) * (1.8 if tier("tempest") >= 3 else 1.0)
@@ -497,7 +493,7 @@ func _storm_arrow() -> void:
 			_storm_foes[f] = n
 			if f is Boss and n > (tp.boss_hit_cap as int):   # bosses: past the cap each arrow does a fifth
 				amount *= 0.2
-			player.weapons._hit(f, amount, player.global_position, 0.0, true)
+			player.weapons.hit_with(f, amount, player.global_position, "arrow_storm", 0.2)
 			if boom:
 				_area(f.global_position, 60.0, _base() * 0.5, Color(0.6, 0.6, 1.0))
 			if not _storm_called and _storm_foes.size() >= (tp.storm_hits as int) and tier("tempest") >= 3:
@@ -533,10 +529,8 @@ func _blow(g: Array) -> void:
 ## Puts this key's stats on the player, taking back what it added before (never stacks on itself).
 func _set_temp(key: String, mods: Dictionary) -> void:
 	var old: Dictionary = _temp.get(key, {})
-	for k in old:
-		player.mods.add(k, -(old[k] as float))
 	_temp[key] = mods.duplicate()
-	player.mods.add_all(mods)
+	player.mods.set_layer("set_" + key, mods)
 	if old.has("max_health") or mods.has("max_health"):
 		player.apply_mods()
 
@@ -556,6 +550,13 @@ func clear_all() -> void:
 		if is_instance_valid(a):
 			a.queue_free()
 	allies.clear()
+
+## A helper called by an ability or an item ("skill"): it lives its time whatever sets are worn, and hits by the hero's own strength.
+func call_ally(from: String, kind: String, dur: float) -> Ally:
+	var a := _summon(from, kind, dur, true)
+	if a != null:
+		a.dmg_bonus = maxf(player.weapons.second() / 14.0 - 1.0, 0.0)
+	return a
 
 ## Wild Hunt pets: the ones this tier brings, back after their respawn time if killed; Pack Bond counts the living.
 func _pets(delta: float) -> void:
@@ -649,7 +650,7 @@ func _physics_process(delta: float) -> void:
 		if storm_left <= 0.0:
 			_set_temp("storm", {})
 			if tier("tempest") >= 3:
-				player.weapons._special_cd = 0.0   # (6): ready again the moment the barrage ends
+				player.skills.cool(3, 12.0)   # (6): much sooner again
 	if tier("tempest") >= 2 and not _foes().is_empty():
 		_grenade_t -= delta
 		if _grenade_t <= 0.0:
@@ -662,7 +663,7 @@ func _physics_process(delta: float) -> void:
 			_blow(g)
 	_pets(delta)
 	for a in allies.duplicate():   # summons of a set taken off go too
-		if is_instance_valid(a) and tier(a.owner_set) < 1:
+		if is_instance_valid(a) and a.owner_set != "skill" and tier(a.owner_set) < 1:
 			a.queue_free()
 			allies.erase(a)
 	queue_redraw()

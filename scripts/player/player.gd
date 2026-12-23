@@ -67,13 +67,14 @@ func _ready() -> void:
 	weapons = WeaponController.new()
 	weapons.player = self
 	add_child(weapons)
-	weapons.equip("sword")
 	effects = RelicEffects.new()
 	effects.player = self
 	add_child(effects)
 	skills = SkillRunner.new()
 	skills.player = self
 	add_child(skills)
+	skills.cast_done.connect(effects.on_ability)
+	equip("sword")
 	set_fx = SetEffects.new()
 	set_fx.player = self
 	add_child(set_fx)
@@ -130,6 +131,7 @@ func _lead_camera(delta: float) -> void:
 
 func equip(id: String) -> void:
 	weapons.equip(id)
+	skills.setup(id, {})
 
 ## Re-derives health from mods (call after mods change). Raises current by the gain.
 func apply_mods() -> void:
@@ -396,7 +398,7 @@ func _process(delta: float) -> void:
 	else:
 		_death_t = 0.0
 	# Facing: attacks/charges face the aim, dashes face the dash, walking faces the direction of travel, idle faces the aim.
-	var attacking := weapons != null and (weapons.anim > 0.0 or weapons.charging)
+	var attacking := weapons != null and (weapons.anim > 0.0)
 	var speed := velocity.length()
 	if is_dashing():
 		if absf(_dash_dir.x) > 0.1:
@@ -459,9 +461,6 @@ func _draw() -> void:
 	draw_circle(facing * 7.0 + facing.orthogonal() * 4.0, 2.5, Color.WHITE)
 	draw_circle(facing * 7.0 - facing.orthogonal() * 4.0, 2.5, Color.WHITE)
 	_draw_weapon()
-	if weapons and weapons.charging:
-		var ratio := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
-		draw_arc(Vector2.ZERO, 24.0, 0.0, TAU * ratio, 24, Color(1, 0.9, 0.4), 3.0)
 
 ## Weapon silhouette per family; swings/thrusts/recoils using weapons.anim (1 -> 0).
 func _draw_weapon() -> void:
@@ -502,8 +501,7 @@ func _draw_weapon() -> void:
 			draw_rect(Rect2(o + Vector2(30, -12), Vector2(18, 24)), c)
 		"bow":
 			draw_arc(o + Vector2(6, 0), 20.0, -1.2, 1.2, 12, c, 3.0)
-			var pull := (weapons.charge / maxf(weapons.def.special.charge as float, 0.01) * 10.0) if weapons.charging else 0.0
-			draw_line(o + Vector2(6 + 20 * cos(1.2) - pull, -20 * sin(1.2)), o + Vector2(6 + 20 * cos(1.2) - pull, 20 * sin(1.2)), Color(1, 1, 1, 0.6), 1.5)
+			draw_line(o + Vector2(6 + 20 * cos(1.2), -20 * sin(1.2)), o + Vector2(6 + 20 * cos(1.2), 20 * sin(1.2)), Color(1, 1, 1, 0.6), 1.5)
 		"gun":
 			draw_rect(Rect2(o + Vector2(0, -4), Vector2(26, 8)), c.darkened(0.3))
 			draw_rect(Rect2(o + Vector2(4, 2), Vector2(7, 10)), c.darkened(0.5))
@@ -631,7 +629,7 @@ func _draw_weapon_aura() -> void:
 	if f < 2 or (health != null and health.is_dead()):
 		return
 	var col: Color = FORM_AURA[clampi(f, 0, 7)]
-	var attacking := weapons.anim > 0.0 or weapons.charging
+	var attacking := weapons.anim > 0.0
 	var reach := (float(weapons.def.get("range", 60.0)) * 0.55 if weapons.def.get("kind", "") in ["arc", "thrust", "slam"] else 40.0) if attacking else 22.0
 	var tip := Vector2(_look_x * reach, 4.0 if attacking else 2.0)
 	var pulse := 1.0 + 0.12 * sin(_t * 7.0)
@@ -745,9 +743,9 @@ static func rig_key(combo: Array, dash: bool, special: bool, step: int, pp: floa
 	var move: String = "dash" if dash else ("special" if special else (combo[step % combo.size()] as String))
 	return "%s_%02d" % [move, mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)]
 
-## Rig frame for the current spear action: the charge hold, or a move's frame at progress pp.
-static func spear_key(charging: bool, dash: bool, special: bool, step: int, pp: float) -> String:
-	return "hold_00" if charging else rig_key(["thrust1", "thrust2", "sweep"], dash, special, step, pp)
+## Rig frame for the current spear action: a move's frame at progress pp.
+static func spear_key(dash: bool, special: bool, step: int, pp: float) -> String:
+	return rig_key(["thrust1", "thrust2", "sweep"], dash, special, step, pp)
 
 ## Melee weapons rigged on the hero (tools/rig_spear.py -> art/hero/<id>_rig/), each drawn in his hand from its painted
 ## sprite (tools/paint_weapons.py; grip = paint_weapons.ANCHORS). dual: a second one in the off hand.
@@ -761,9 +759,7 @@ const MELEE_RIG := {
 ## Painted attacks (tools/comfy/gen_hero_attacks.py -> tools/install_hero_attacks.py -> art/hero/<id>_paint/): a short
 ## painted clip of the whole move, weapon in hand, played so its strike frame lands on the hit.
 const PAINT_COMBO := {"spear": ["thrust1", "thrust2", "sweep"], "bow": ["shoot"], "gun": ["shot"]}
-## Charged specials (realistic hero): the charge plays this move's wind-up, the release its strike and follow-through.
 const GUN_AIM_HOLD := 0.6   ## seconds he keeps the revolver aimed after a shot
-const CHARGE_MOVE := {"bow": ["special", "shoot"], "spear": ["special", "thrust2"]}   # the first painted one
 static var _paint_idx: Dictionary = {}
 
 static func paint_index(id: String) -> Dictionary:
@@ -777,28 +773,15 @@ func painted_frame(id: String) -> Array:
 	var idx := paint_index(id)
 	if idx.is_empty():
 		return []
-	if WeaponArt.REAL_HERO and CHARGE_MOVE.has(id) and (weapons.charging or weapons.anim_special):
-		var cm := ""
-		for m in CHARGE_MOVE[id]:
-			if cm == "" and idx.has(m):
-				cm = m
-		if cm == "":
-			return []
-		var cr: Dictionary = idx[cm]
-		var ch: int = cr.hit
-		if weapons.charging:   # the move's wind-up, drawn further as the charge fills, held on the frame before the strike
-			var ratio := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
-			return [cr, int(ratio * float(ch - 1)), cm]
-		return [cr, clampi(ch + int((1.0 - weapons.anim) * float(int(cr.n) - ch)), 0, int(cr.n) - 1), cm]   # release: from the strike on
 	var combo: Array = (MELEE_RIG[id] as Dictionary).combo if MELEE_RIG.has(id) else PAINT_COMBO.get(id, [])
 	if combo.is_empty():
 		return []
-	var move: String = "dash" if weapons.anim_dash else ("special" if weapons.anim_special else combo[weapons.anim_step % combo.size()] as String)
+	var move: String = "dash" if weapons.anim_dash else (weapons.anim_move if weapons.anim_move != "" else combo[weapons.anim_step % combo.size()] as String)
 	if not idx.has(move) and WeaponArt.REAL_HERO and idx.has(combo[-1]):
-		move = combo[-1] as String   # no realistic take of this special/dash: the finisher, so he never drops back to the pixel rig
+		move = combo[-1] as String   # no realistic take of this move: the finisher, so he never drops back to the pixel rig
 	if not idx.has(move):
 		return []
-	if not weapons.anim_dash and not weapons.anim_special:   # a combo is all painted or all rigged: no style jump mid-combo
+	if not weapons.anim_dash and weapons.anim_move == "":   # a combo is all painted or all rigged: no style jump mid-combo
 		for m in combo:
 			if not idx.has(m):
 				return []
@@ -808,10 +791,10 @@ func painted_frame(id: String) -> Array:
 	var pp := 1.0 - weapons.anim
 	if weapons.def.get("kind", "") == "projectile":   # the shot leaves at once: from the aimed pose on
 		return [rec, clampi(hit + int(pp * float(n - hit)), 0, n - 1), move]
-	# the strike frame arrives when the blow deals its damage: after the wind-up, at once for a special, 0.1 s into the pounce
+	# the strike frame arrives when the blow deals its damage: after the wind-up, at once for an ability
 	var strike := float(weapons.def.get("windup", 0.0))
-	if weapons.anim_special:
-		strike = 0.1 if (weapons.def.special as Dictionary).get("type", "") == "pounce" else 0.0
+	if weapons.anim_move != "":
+		strike = 0.0
 	var ct := clampf(strike / maxf(weapons.anim_dur, 0.01), 0.12, 0.6)
 	var f := pp / ct * hit if pp < ct else hit + (pp - ct) / (1.0 - ct) * (n - 1 - hit)
 	return [rec, clampi(int(f), 0, n - 1), move]
@@ -841,8 +824,7 @@ func _draw_painted(id: String, mod: Color, pf_at: Array = []) -> bool:
 	var feet: Array = ((pf[0] as Dictionary).feet as Array)[pf[1]]
 	var k := HERO_H / SHEET_H
 	_form_look(true)
-	var full := weapons.charging and weapons.charge >= (weapons.def.special.charge as float)
-	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(sin(_t * 70.0) * 0.8 if full else 0.0, 17)))   # full charge trembles
+	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(0.0, 17.0 - (skills.hop if skills != null else 0.0))))
 	draw_texture_rect(tex, Rect2(-Vector2(feet[0], feet[1]) * k, tex.get_size() * k), false, mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
@@ -988,14 +970,13 @@ static func spear_tip(key: String, sz: Vector2) -> Vector2:
 ## Spear: the hero's own rigged frames (one fluid motion per move) with the painted spear in his hand.
 func _draw_spear_rig(mod: Color) -> bool:
 	var pp := 1.0 - weapons.anim
-	var key := spear_key(weapons.charging, weapons.anim_dash, weapons.anim_special, weapons.anim_step, pp)
+	var key := spear_key(weapons.anim_dash, weapons.anim_special, weapons.anim_step, pp)
 	var body := WeaponArt._load(SPEAR_RIG + key + ".png")
 	var spear := WeaponArt._load(SPEAR_HELD)
 	var hold := spear_hold(key)
 	if body == null or spear == null or hold.is_empty():
 		return false
-	var ch := clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0) if weapons.charging else 0.0
-	var at := Vector2((sin(_t * 70.0) * 0.8 if ch >= 1.0 else 0.0) * _look_x, 0.0)   # full charge trembles
+	var at := Vector2.ZERO
 	_form_look(true)
 	_draw_tex(body, 1.0, mod, at, Vector2.ONE, 0.0, SHEET_H)
 	var k := HERO_H / SHEET_H
@@ -1009,7 +990,7 @@ func _draw_spear_rig(mod: Color) -> bool:
 	draw_set_transform_matrix(base * Transform2D(ang, hand))
 	draw_texture_rect(spear, Rect2(-SPEAR_GRIP_PX * k, spear.get_size() * k), false, mod)
 	draw_set_transform_matrix(base)
-	var thrust := not weapons.charging and not key.begins_with("sweep")
+	var thrust := not key.begins_with("sweep")
 	if thrust and pp > 0.12 and pp < 0.45:   # thrust streak trailing the tip
 		var a := 1.0 - absf(pp - 0.26) / 0.19
 		draw_line(tip - dir * 60.0, tip + dir * 4.0, Color(tc.r, tc.g, tc.b, 0.35 * a), 4.0)
@@ -1020,16 +1001,6 @@ func _draw_spear_rig(mod: Color) -> bool:
 		var a1 := ang
 		draw_arc(hand, r, a1 - 1.6, a1, 24, Color(tc.r, tc.g, tc.b, 0.5 * a2), 5.0)
 		draw_arc(hand, r - 3.0, a1 - 1.2, a1, 24, Color(1.0, 0.95, 0.9, 0.55 * a2), 1.5)
-	if ch > 0.0:   # crimson light gathering on the blade
-		var c := tip - dir * 8.0
-		draw_circle(c, 4.0 + 9.0 * ch, Color(tc.r, tc.g, tc.b, 0.3 * ch))
-		draw_circle(c, 1.5 + 2.5 * ch, Color(1.0, 0.85, 0.6, 0.8 * ch))
-		for j in 5:
-			var a3 := TAU * float(j) / 5.0 + _t * 3.0
-			var rr := (1.0 - fmod(_t * 2.2 + float(j) / 5.0, 1.0)) * 22.0 * ch
-			draw_circle(c + Vector2(cos(a3), sin(a3)) * rr, 1.4, Color(tc.r, tc.g, tc.b, 0.9 * ch))
-		if ch >= 1.0:
-			draw_arc(c, 12.0 + 3.0 * sin(_t * 12.0), 0.0, TAU, 20, Color(tc.r, tc.g, tc.b, 0.8), 1.5)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 
@@ -1051,24 +1022,16 @@ const BOW_TEX_SCALE := HERO_H / SHEET_H         # one bow pixel = one hero pixel
 ## then nocks the next arrow) with the painted bow in his bow hand and the string run through his draw hand.
 func _draw_bow(mod: Color) -> bool:
 	var pull := 0.0
-	var glow := 0.0
-	var since := -1.0   # seconds since the release, -1 while drawing
-	var key: String
-	if weapons.charging:
-		glow = clampf(weapons.charge / maxf(weapons.def.special.charge as float, 0.01), 0.0, 1.0)
-		pull = 0.3 + 0.7 * glow
-		key = "draw_%02d" % int(round(glow * 5.0))
-	else:
-		var pp := 1.0 - weapons.anim
-		since = pp * weapons.anim_dur
-		pull = 0.45 if pp > 0.62 else 0.0   # the next arrow is nocked and half drawn
-		key = "%s_%02d" % ["special" if weapons.anim_special else "shoot", mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)]
+	var pp := 1.0 - weapons.anim
+	var since := pp * weapons.anim_dur
+	pull = 0.45 if pp > 0.62 else 0.0   # the next arrow is nocked and half drawn
+	var key := "%s_%02d" % ["special" if weapons.anim_special else "shoot", mini(int(pp * SPEAR_FRAMES), SPEAR_FRAMES - 1)]
 	var body := WeaponArt._load(BOW_RIG + key + ".png")
 	var btex := WeaponArt._load(BOW_TEX)
 	var hold := rig_hold(BOW_RIG, key)
 	if body == null or btex == null or hold.is_empty():
 		return false
-	var at := Vector2((sin(_t * 70.0) * 0.7 if glow >= 1.0 else 0.0) * _look_x, 0.0)   # full draw trembles
+	var at := Vector2.ZERO
 	_form_look(true)
 	_draw_tex(body, 1.0, mod, at, Vector2.ONE, 0.0, SHEET_H)
 	var sz := body.get_size()
@@ -1080,7 +1043,7 @@ func _draw_bow(mod: Color) -> bool:
 	var bsc := Vector2(BOW_TEX_SCALE * (1.0 + 0.22 * pull), BOW_TEX_SCALE * (1.0 - 0.05 * pull))   # limbs flex as it is drawn
 	var top := (BOW_TEX_TOP - BOW_TEX_GRIP) * bsc
 	var bot := (BOW_TEX_BOT - BOW_TEX_GRIP) * bsc
-	var nocked := weapons.charging or pull > 0.0
+	var nocked := pull > 0.0
 	var quiver := sin(_t * 95.0) * 3.0 * exp(-since * 9.0) if since >= 0.0 else 0.0
 	var nock := (rear - hand).rotated(-aim) if nocked else Vector2((top.x + bot.x) * 0.5 + quiver, (top.y + bot.y) * 0.5)
 	draw_set_transform_matrix(frame)
@@ -1094,16 +1057,6 @@ func _draw_bow(mod: Color) -> bool:
 		draw_colored_polygon(PackedVector2Array([head + Vector2(7, 0), head + Vector2(0, -3), head + Vector2(0, 3)]), tc.lightened(0.3))
 		draw_colored_polygon(PackedVector2Array([nock + Vector2(1, 0), nock + Vector2(7, -3.5), nock + Vector2(9, 0)]), Color(0.8, 0.12, 0.2) * mod)
 		draw_colored_polygon(PackedVector2Array([nock + Vector2(1, 0), nock + Vector2(9, 0), nock + Vector2(7, 3.5)]), Color(0.6, 0.08, 0.15) * mod)
-		if glow > 0.0:   # charge gathering on the arrowhead
-			var c := head + Vector2(4, 0)
-			draw_circle(c, 4.0 + 9.0 * glow, Color(tc.r, tc.g, tc.b, 0.28 * glow))
-			draw_circle(c, 2.0 + 3.0 * glow, Color(1.0, 0.85, 0.6, 0.8 * glow))
-			for j in 6:
-				var a := TAU * float(j) / 6.0 + _t * 3.0
-				var r := (1.0 - fmod(_t * 2.2 + float(j) / 6.0, 1.0)) * 26.0 * glow
-				draw_circle(c + Vector2(cos(a), sin(a)) * r, 1.6, Color(tc.r, tc.g, tc.b, 0.9 * glow))
-			if glow >= 1.0:
-				draw_arc(c, 14.0 + 3.0 * sin(_t * 12.0), 0.0, TAU, 20, Color(tc.r, tc.g, tc.b, 0.8), 1.5)
 	if since >= 0.0 and since < 0.16:   # release flash, bigger for the charged shot
 		var f := since / 0.16
 		var big := 2.2 if weapons.anim_special else 1.0
@@ -1244,9 +1197,7 @@ func _draw_sprites() -> void:
 	var col := -1
 	var prev := -1
 	var pp := 0.0
-	if weapons.charging:
-		col = seq.hold as int
-	elif weapons.anim > 0.0 and not is_dashing():
+	if weapons.anim > 0.0 and not is_dashing():
 		var chain: Array
 		if weapons.anim_special:
 			chain = seq.special as Array
@@ -1261,12 +1212,11 @@ func _draw_sprites() -> void:
 		if ci > 0:
 			prev = chain[ci - 1] as int
 	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
-	var charge_pose := weapons.charging and WeaponArt.REAL_HERO and CHARGE_MOVE.has(id)
-	if (charge_pose or (attacking and not weapons.charging)) and (MELEE_RIG.has(id) or PAINT_COMBO.has(id)) and _draw_painted(id, mod):
+	if attacking and (MELEE_RIG.has(id) or PAINT_COMBO.has(id)) and _draw_painted(id, mod):
 		if id == "gun":
 			_draw_painted_flash()
 		var tail := (1.0 - weapons.anim - 0.85) / 0.15   # the clip's last 15%: the ready stance fades in, so the swing ends with no pop
-		if tail > 0.0 and id != "gun" and not weapons.charging and not weapons.anim_dash and not weapons.anim_special:   # the gun holds its aim (below)
+		if tail > 0.0 and id != "gun" and not weapons.anim_dash and weapons.anim_move == "":   # the gun holds its aim (below)
 			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
 		return
 	if id == "gun" and WeaponArt.REAL_HERO and weapons.anim <= 0.0 and weapons.swing_t < GUN_AIM_HOLD and velocity.length() < 30.0 and not is_dashing():
@@ -1278,42 +1228,35 @@ func _draw_sprites() -> void:
 				if lower > 0.0:
 					_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(lower, 0.0, 1.0)))
 				return
-	if WeaponArt.REAL_HERO and weapons.charging and _draw_ready(id, mod):   # a charge with no painted wind-up holds the stance
-		return
-	if id == "bow" and (weapons.charging or (weapons.anim > 0.0 and not is_dashing())) and _draw_bow(mod):
+	if id == "bow" and weapons.anim > 0.0 and not is_dashing() and _draw_bow(mod):
 		return
 	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
 		return
-	if id == "spear" and (weapons.charging or attacking) and _draw_spear_rig(mod):
+	if id == "spear" and attacking and _draw_spear_rig(mod):
 		return
 	if MELEE_RIG.has(id) and attacking and _draw_melee_rig(id, mod):
 		return
-	if col >= 0 and ATTACKS.has(id) and not weapons.charging and _draw_sheet_attack(id, mod):
+	if col >= 0 and ATTACKS.has(id) and _draw_sheet_attack(id, mod):
 		return
 	if col >= 0:
 		# wind-up (pull back) -> strike (surge forward) -> settle; frames are held, so body motion carries the swing
 		var surge := 0.0
 		var sq := Vector2.ONE
 		var lean := 0.0
-		if weapons.charging:
-			surge = -3.0
-			lean = -0.05
-			sq = Vector2(0.98, 1.02)
-		else:
-			var kind: String = weapons.def.kind
-			var amp := 14.0 if kind in ["thrust", "slam", "arc"] else 5.0
-			# anticipation (0-0.12): coil back and down; strike (0.12-0.4): lunge + stretch; recovery (0.4-1): overshoot, settle
-			var coil := sin(clampf(pp / 0.12, 0.0, 1.0) * PI * 0.5) * (1.0 - clampf((pp - 0.12) / 0.06, 0.0, 1.0))
-			var strike := sin(clampf((pp - 0.1) / 0.3, 0.0, 1.0) * PI * 0.5)
-			var settle := 1.0 - clampf((pp - 0.4) / 0.6, 0.0, 1.0)
-			surge = amp * strike * settle * settle - 5.0 * coil - amp * 0.18 * sin(clampf((pp - 0.4) / 0.6, 0.0, 1.0) * PI)
-			lean = 0.13 * strike * settle - 0.07 * coil
-			var dip := 0.035 * sin(clampf((pp - 0.55) / 0.45, 0.0, 1.0) * PI)   # weight drops as the body catches itself
-			sq = Vector2(1.0 + 0.07 * strike * settle + 0.03 * coil, 1.0 - 0.04 * strike * settle - 0.04 * coil - dip)
+		var kind: String = weapons.def.kind
+		var amp := 14.0 if kind in ["thrust", "slam", "arc"] else 5.0
+		# anticipation (0-0.12): coil back and down; strike (0.12-0.4): lunge + stretch; recovery (0.4-1): overshoot, settle
+		var coil := sin(clampf(pp / 0.12, 0.0, 1.0) * PI * 0.5) * (1.0 - clampf((pp - 0.12) / 0.06, 0.0, 1.0))
+		var strike := sin(clampf((pp - 0.1) / 0.3, 0.0, 1.0) * PI * 0.5)
+		var settle := 1.0 - clampf((pp - 0.4) / 0.6, 0.0, 1.0)
+		surge = amp * strike * settle * settle - 5.0 * coil - amp * 0.18 * sin(clampf((pp - 0.4) / 0.6, 0.0, 1.0) * PI)
+		lean = 0.13 * strike * settle - 0.07 * coil
+		var dip := 0.035 * sin(clampf((pp - 0.55) / 0.45, 0.0, 1.0) * PI)   # weight drops as the body catches itself
+		sq = Vector2(1.0 + 0.07 * strike * settle + 0.03 * coil, 1.0 - 0.04 * strike * settle - 0.04 * coil - dip)
 		if prev >= 0 and pp > 0.0 and pp < 0.5:   # smear: previous frame ghosted behind the new one
 			_draw_board(id, prev, Color(mod.r, mod.g, mod.b, 0.35 * (1.0 - pp * 2.0)), Vector2(surge - 8.0, 0.0), sq, lean)
 		_draw_board(id, col, mod, Vector2(surge, 0.0), sq, lean)
-		if not weapons.charging and pp > 0.78 and col != 0:   # recover: crossfade into the ready stance
+		if pp > 0.78 and col != 0:   # recover: crossfade into the ready stance
 			_draw_board(id, 0, Color(mod.r, mod.g, mod.b, (pp - 0.78) / 0.22), Vector2(surge, 0.0), sq, lean)
 		return
 	var speed := velocity.length()

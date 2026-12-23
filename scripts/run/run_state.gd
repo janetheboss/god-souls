@@ -71,14 +71,12 @@ func take_off(slot: String, player: Player) -> void:
 	refresh(player)
 
 func refresh(player: Player) -> void:
-	for k in _applied:
-		player.mods.add(k, -(_applied[k] as float))
 	_applied = RelicsData.set_mods(relics)
 	for s in relics:
 		var m := ItemData.total(relics[s] as String, items.get(relics[s], 0))
 		for k in m:
 			_applied[k] = (_applied.get(k, 0.0) as float) + (m[k] as float)
-	player.mods.add_all(_applied)
+	player.mods.set_layer("relics", _applied)
 	player.weapons.form_index = form_index()
 	player.apply_mods()
 	player.relics = relics.duplicate()

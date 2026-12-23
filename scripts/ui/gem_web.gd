@@ -69,8 +69,9 @@ func _look(id: String) -> void:
 	var open := GemData.can_set(weapon, _mine(), id)
 	_text(g.name as String, (g.color as Color).lightened(0.25), 24)
 	_text(["", "Heart of the web", "Gem", "Notable gem", "Great gem"][["", "heart", "small", "notable", "great"].find(g.kind)] + "   %d / %d" % [rank, GemData.MAX_RANK], Color(0.7, 0.65, 0.58), 15)
-	if g.kind == "notable" or g.kind == "great":
-		var sk: Dictionary = SkillsData.of(weapon)[int(id.substr(1, 1))]
+	var arm := int(id.substr(1, 1)) if id.begins_with("a") else 9
+	if (g.kind == "notable" or g.kind == "great") and arm < SkillsData.BAR:
+		var sk: Dictionary = SkillsData.of(weapon)[arm]
 		var row := HBoxContainer.new()
 		var ic := TextureRect.new()
 		ic.texture = WeaponArt.skill_icon(sk.id as String)
@@ -78,11 +79,11 @@ func _look(id: String) -> void:
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		row.add_child(ic)
 		var tl := Label.new()
-		tl.text = ("Teaches %s" if g.kind == "notable" and int(id.substr(1, 1)) > 0 else "Strengthens %s") % sk.name
+		tl.text = "Rune of %s (%s)" % [sk.name, "QWER"[arm]] if g.kind == "notable" else "Strengthens %s (%s)" % [sk.name, "QWER"[arm]]
 		tl.add_theme_color_override("font_color", (sk.col as Color).lightened(0.3))
 		row.add_child(tl)
 		_side.add_child(row)
-		_text(sk.text as String, Color(0.75, 0.72, 0.66), 14)
+		_text(("%s Then +%d%% damage a rank." % [((sk.rune.say as String).left(1).to_upper() + (sk.rune.say as String).substr(1) + "."), roundi(SkillsData.RUNE_BONUS * 100.0)]) if g.kind == "notable" else "+%d%% damage a rank." % roundi(SkillsData.GREAT_BONUS * 100.0), Color(0.75, 0.72, 0.66), 14)
 	if rank > 0:
 		_text("Now: " + RelicsData.describe(_times(g.mods as Dictionary, rank)), Screens.STAT_BLUE, 17)
 	if rank < GemData.MAX_RANK:
@@ -170,7 +171,7 @@ func _draw_gem(g: Dictionary, rank: int, open: bool, sel: bool) -> void:
 	_view.draw_colored_polygon(table, Color(col.r * k, col.g * k, col.b * k).lightened(0.12 if on else 0.0))
 	if on:
 		_view.draw_line(p + Vector2(-q * 0.3, -q * 0.35), p + Vector2(q * 0.05, -q * 0.42), Color(1, 1, 1, 0.7), 1.5, true)
-	if g.kind == "notable":   # the skill it teaches, set in the stone
+	if g.kind == "notable" and int((g.id as String).substr(1, 1)) < SkillsData.BAR:   # the ability whose rune it is, set in the stone
 		var ic := WeaponArt.skill_icon(SkillsData.of(weapon)[int((g.id as String).substr(1, 1))].id as String)
 		if ic != null:
 			_view.draw_texture_rect(ic, Rect2(p - Vector2(r, r) * 0.66, Vector2(r, r) * 1.32), false, Color(1, 1, 1) if on else Color(k, k, k))

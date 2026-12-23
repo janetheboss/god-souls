@@ -6,11 +6,11 @@ extends RefCounted
 ## Ids: "c" the heart; "a<arm>_<1-6>" along an arm (3 = notable, 6 = great); "r<arm>" inner ring, "o<arm>" outer ring.
 
 const STAT_TEXT: Dictionary = {"damage": "%s%% damage", "range": "%s%% reach", "crit": "%s%% crit chance", "attack_speed": "%s%% attack speed",
-	"special_cd": "special cooldown -%s%%", "lifesteal": "heal %s%% of damage dealt", "max_health": "%s%% max health", "move_speed": "%s%% move speed",
+	"special_cd": "ability cooldowns -%s%%", "potion_cd": "potion cooldown -%s%%", "potion_heal": "%s%% potion healing", "crit_dmg": "%s%% critical damage", "cost_red": "ability cost -%s%%", "lifesteal": "heal %s%% of damage dealt", "max_health": "%s%% max health", "move_speed": "%s%% move speed",
 	"dash_cd": "dash cooldown -%s%%", "burn": "%s burn damage/s", "pierce": "pierce +%s", "proj_count": "+%s projectile", "armor": "-%s%% damage taken",
-	"special_dmg": "%s%% special damage", "dash_dist": "%s%% dash distance", "heal_recv": "%s%% healing received", "proj_speed": "%s%% projectile speed",
-	"skill_dmg": "%s%% skill damage", "power_gain": "%s%% Power gained"}
-const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed", "skill_dmg", "power_gain"]
+	"special_dmg": "%s%% damage of E and R", "dash_dist": "%s%% dash distance", "heal_recv": "%s%% healing received", "proj_speed": "%s%% projectile speed",
+	"skill_dmg": "%s%% ability damage", "power_gain": "%s%% Power gained"}
+const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed", "skill_dmg", "power_gain", "potion_heal", "crit_dmg"]
 const COUNTS: Array[String] = ["burn", "pierce", "proj_count"]
 
 ## stat -> the gem that carries it, its colour, and what one rank of a small gem gives
@@ -87,6 +87,9 @@ static func web(weapon: String) -> Dictionary:
 		var mid := func(x: String, y: String, r: float) -> Vector2: return ((out[x].pos as Vector2).normalized() + (out[y].pos as Vector2).normalized()).normalized() * r
 		add.call("r%d" % i, GEMS[rs][0], "small", GEMS[rs][1], {rs: GEMS[rs][2]}, mid.call("a%d_2" % i, "a%d_2" % j, 0.37), ["a%d_2" % i, "a%d_2" % j])
 		add.call("o%d" % i, GEMS[os][0], "small", GEMS[os][1], {os: GEMS[os][2]}, mid.call("a%d_5" % i, "a%d_4" % j, 0.74), ["a%d_5" % i, "a%d_4" % j])
+	out.a4_3.mods["potion_cd"] = 0.05   # arms 1-4 hold the runes of Q W E R (SkillsData), the last two his potion and his dash
+	out.a4_3.mods["potion_heal"] = 0.06
+	out.a5_3.mods["dash_cd"] = (out.a5_3.mods.get("dash_cd", 0.0) as float) + 0.05
 	for id in out:   # links both ways
 		for l in out[id].links as Array:
 			if not (out[l].links as Array).has(id):

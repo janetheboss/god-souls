@@ -21,7 +21,7 @@ func _init() -> void:
 	check(not p.try_dash(Vector2.RIGHT), "dash on cooldown")
 	for i in 30: await physics_frame
 	check(not p.is_dashing() and not p.health.invulnerable, "dash ends, i-frames clear")
-	# --- every weapon: primary and special deal damage to a dummy in front
+	# --- every weapon: a plain blow and Q deal damage to a dummy in front
 	var dummy: TrainingDummy = null
 	for n in room.get_children():
 		if n is TrainingDummy: dummy = n; break
@@ -37,13 +37,11 @@ func _init() -> void:
 		for i in 60: await physics_frame
 		before = dummy.total_damage
 		p.global_position = dummy.global_position - Vector2(70, 0)
-		p.weapons.press_special(Vector2.RIGHT)
-		if p.weapons.charging:
-			for i in 60: await physics_frame
-			p.facing = Vector2.RIGHT
-			p.weapons.release_special()
+		p.skills.setup(id, {})
+		p.weapons.power = 100.0
+		p.skills.cast(0, Vector2(70, 0))
 		for i in 40: await physics_frame
-		check(dummy.total_damage > before, "%s special damages dummy" % id)
+		check(dummy.total_damage > before, "%s: Q damages the dummy" % id)
 		for i in 60: await physics_frame
 	# --- procedural audio: every gameplay Sfx key resolves to a non-empty stream
 	var au := Audio.new()
@@ -177,12 +175,6 @@ func _init() -> void:
 	check(not p.weapons.press_primary(Vector2.RIGHT) and p.weapons.reload_left > 0.0, "empty gun starts reload")
 	for i in 100: await physics_frame
 	check(p.weapons.ammo == 6, "gun reload refills magazine")
-	p.weapons.ammo = 4
-	p.weapons._special_cd = 0.0
-	p.weapons.press_special(Vector2.RIGHT)
-	for i in 30: await physics_frame
-	check(p.weapons.ammo == 0 and p.weapons.reload_left > 0.0, "gun special fans the hammer: the rest of the cylinder, then a reload")
-	for i in 100: await physics_frame
 	# --- claws: hits build frenzy (faster slashes, healing), lost after a pause
 	p.equip("claws")
 	var fz_cd0 := p.weapons._basic_cd()
@@ -222,7 +214,7 @@ func _init() -> void:
 	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("berserker") == 6 and RelicsData.pool("bow").has("c_castor"), "pairs have 2 pieces and drop for every weapon; sets have 6")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
-	check(m.total("attack_speed") == 1.0, "stat cap enforced")
+	check(m.total("attack_speed") == Modifiers.CAPS.attack_speed, "stat cap enforced")
 	var w := RewardRoller.normalized_weights()
 	check(absf((w.values() as Array).reduce(func(a, c): return a + c) - 1.0) < 0.0001 and absf(w["common"] - 0.46) < 0.0001, "rarity weights normalize (46/26/14/8/6)")
 	var rng := RandomNumberGenerator.new()
@@ -356,9 +348,9 @@ func _init() -> void:
 			"sp_radiance":
 				fx._on_hit(d1, 20.0, true)
 			"sp_storm":
-				fx._on_special()
+				fx.on_ability(1)
 			"pair_thought":
-				fx._on_special()
+				fx.on_ability(1)
 				fx._on_hit(d1, 20.0, false)
 			"sp_mark":
 				fx._on_hit(d1, 20.0, true); fx._on_hit(d1, 20.0, false)
@@ -398,7 +390,7 @@ func _init() -> void:
 		p.weapons.equip(id)
 		var pw := p.weapons
 		pw.anim_dash = false
-		pw.anim_special = false
+		pw.anim_move = ""
 		pw.anim_step = 1
 		pw.anim_dur = clampf(float(pw.def.cooldown), 0.12, 0.4)
 		var ct := clampf(float(pw.def.get("windup", 0.0)) / pw.anim_dur, 0.12, 0.6)
@@ -407,29 +399,21 @@ func _init() -> void:
 		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
 	for id in ["bow", "gun", "hammer"]:   # a shot leaves from the aimed pose, a special's strike shows as it deals damage
 		p.weapons.equip(id)
-		p.weapons.anim_special = id == "hammer"
+		p.weapons.anim_move = "special" if id == "hammer" else ""
 		p.weapons.anim_dur = 0.35
 		p.weapons.anim = 0.87 if id == "hammer" else 1.0
 		var sf := p.painted_frame(id)
 		check(not sf.is_empty() and sf[1] >= int((sf[0] as Dictionary).hit), "%s: on its strike pose as the damage goes out" % id)
-	p.weapons.anim_special = false
+	p.weapons.anim_move = ""
 	p.weapons.anim = 0.0
-	if WeaponArt.REAL_HERO:   # charged specials: the wind-up draws further as the charge fills, then releases from the strike
-		for id in Player.CHARGE_MOVE:
-			p.weapons.equip(id)
-			var cw := p.weapons
-			cw.charging = true
-			cw.charge = 0.0
-			var c0 := p.painted_frame(id)
-			cw.charge = float(cw.def.special.charge)
-			var c1 := p.painted_frame(id)
-			cw.charging = false
-			cw.anim_special = true
-			cw.anim = 0.999
-			var c2 := p.painted_frame(id)
-			cw.anim_special = false
-			cw.anim = 0.0
-			check(not c0.is_empty() and not c1.is_empty() and c0[1] == 0 and c1[1] == int((c1[0] as Dictionary).hit) - 1 and c2[1] == int((c2[0] as Dictionary).hit), "%s: painted charge pose, released from the strike" % id)
+	for id in WeaponsData.ORDER:   # every ability has a painted move of its own weapon
+		p.weapons.equip(id)
+		p.weapons.anim = 0.9
+		for ab in SkillsData.of(id):
+			p.weapons.show_move(ab.move as String)
+			check(not p.painted_frame(id).is_empty(), "%s: %s is painted" % [id, ab.name])
+		p.weapons.anim_move = ""
+		p.weapons.anim = 0.0
 	# planted swings: he barely moves until the blow lands, then moving cuts the follow-through; a tap in the cooldown is kept
 	p.weapons.equip("sword")
 	p.weapons._cd = 0.0
@@ -520,20 +504,12 @@ func _init() -> void:
 	for i in 40: await physics_frame
 	var dash_len := p.global_position.x - dash_from.x
 	check(dashed and dash_len > 70.0 and dash_len < 170.0, "space dash is short (%.0f px incl. stop)" % dash_len)
-	var csp: Dictionary = WeaponsData.get_def("claws").special
-	check((csp.lunge as float) <= 110.0 and (csp.cooldown as float) >= 1.8, "claws special lunge nerfed (shorter, slower)")
-	var lp := WeaponController.lunge_plan(Vector2.RIGHT, Vector2(0, 300), true, 110.0)
-	check((lp[0] as Vector2).is_equal_approx(Vector2.DOWN) and absf((lp[1] as float) - 110.0) < 0.01, "claws special lunges at the closest enemy, not the cursor")
-	lp = WeaponController.lunge_plan(Vector2.RIGHT, Vector2(0, 80), true, 110.0)
-	check(absf((lp[1] as float) - 40.0) < 0.01, "claws special stops next to a near enemy instead of overshooting")
 	var bb := Boss.new()
 	bb.knockback(Vector2(900, 0))
 	bb.pull_to(Vector2(500, 500))
 	check(bb._kb == Vector2.ZERO, "bosses cannot be knocked back or pulled")
 	bb.free()
 	check(Boss.CADENCE_K < 0.7 and Boss.SPEED_K > 1.5 and BossesData.get_def("gate_warden").hp >= 5000.0, "bosses attack faster, move faster and are tankier")
-	lp = WeaponController.lunge_plan(Vector2.LEFT, Vector2.ZERO, false, 110.0)
-	check((lp[0] as Vector2) == Vector2.LEFT and (lp[1] as float) == 110.0, "claws special falls back to the aim with no enemy")
 	check(absf(p._run_rate(340.0) - 340.0 / 16.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 26.0, "run cycle rate follows speed within bounds")
 	var b0: Array = Player.rig_hold(Player.BOW_RIG, "draw_00")
 	var b5: Array = Player.rig_hold(Player.BOW_RIG, "draw_05")
@@ -547,8 +523,8 @@ func _init() -> void:
 	for fi in Player.SPEAR_FRAMES:
 		peak = maxf(peak, Player.spear_tip("thrust1_%02d" % fi, rsz).x)
 	check(absf(peak - (WeaponsData.WEAPONS.spear.range as float)) < 15.0, "spear tip reaches the spear's range at full thrust (%.0f)" % peak)
-	check(Player.spear_tip(Player.spear_key(false, false, false, 0, 0.21), rsz).x > peak - 25.0, "the thrust is near full extension when the hit lands")
-	check(Player.spear_key(false, false, false, 2, 0.5).begins_with("sweep") and Player.spear_key(true, false, false, 0, 0.0) == "hold_00" and Player.spear_key(false, true, false, 0, 0.99) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "spear frames: combo step, charge hold and dash pick their moves")
+	check(Player.spear_tip(Player.spear_key(false, false, 0, 0.21), rsz).x > peak - 25.0, "the thrust is near full extension when the hit lands")
+	check(Player.spear_key(false, false, 2, 0.5).begins_with("sweep") and Player.spear_key(true, false, 0, 0.99) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "spear frames: combo step and dash pick their moves")
 	var r0: Array = Player.spear_hold("thrust1_00")[0]
 	var r1: Array = Player.spear_hold("sweep_%02d" % (Player.SPEAR_FRAMES - 1))[0]
 	check(Vector2(r0[0], r0[1]).distance_to(Vector2(r1[0], r1[1])) < 12.0, "spear combo returns to the ready pose it started from (one motion)")

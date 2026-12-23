@@ -106,14 +106,11 @@ func _init() -> void:
 	await frames(2)
 	p.facing = Vector2.RIGHT
 	for i in 5:
-		p.weapons.anim_special = false
 		p.weapons.anim_step = 0
 		p.weapons._hit(e, 1.0, p.global_position)
 	check(fx.impale == 5, "holy: five hits on one foe build five stacks")
 	var hp0 := e.health.current
-	p.weapons.anim_special = true
-	p.weapons._hit(e, 1.0, p.global_position)
-	p.weapons.anim_special = false
+	p.weapons.hit_with(e, 1.0, p.global_position, "vaulting_thrust", 1.0, true)
 	check(fx.impale == 0 and e.status.has("wound") and hp0 - e.health.current > 20.0, "holy: a heavy at 5 stacks is a Holy Execution that wounds")
 	e.queue_free()
 	strip(rs)
@@ -171,17 +168,13 @@ func _init() -> void:
 	await frames(3)
 	check(fx.allies.any(func(a: Ally) -> bool: return a.kind == "hound"), "wild hunt: a pet comes back after its wait")
 	strip(rs)
-	# --- Tempest: the bow's special is the barrage, it can't be restarted mid-way
+	# --- Tempest: the bow's great ability is the barrage
 	rs = wear("tempest", 2)
 	e = foe(p.global_position + Vector2(150, 0))
 	await frames(2)
-	p.weapons._special_cd = 0.0
-	check(p.weapons.press_special(Vector2.RIGHT) and fx.storm_left > 0.0, "tempest: the special starts the barrage")
-	var left := fx.storm_left
-	p.weapons._special_cd = 0.0
-	var specials := [0]
-	p.weapons.special_used.connect(func() -> void: specials[0] += 1)
-	check(not p.weapons.press_special(Vector2.RIGHT) and fx.storm_left <= left and specials[0] == 0, "tempest: a press mid-barrage is refused (no restart, no second special signal)")
+	p.skills.setup("bow", {})
+	check(p.skills.cast(3, Vector2.RIGHT * 150.0) and fx.storm_left > 0.0, "tempest: R starts the barrage")
+	check(not p.skills.cast(3, Vector2.RIGHT * 150.0) and room.get_children().filter(func(n): return n is SkillField).is_empty(), "tempest: in place of the Arrow Storm, and once a cooldown")
 	hp0 = e.health.current
 	await frames(90)
 	check(not is_instance_valid(e) or e.health.current < hp0, "tempest: the arrows hit")

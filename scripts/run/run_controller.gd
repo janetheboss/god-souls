@@ -50,7 +50,6 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int =
 ## The hero as his save has him: weapon, gems, armour, NPC gifts and the items this weapon wears.
 static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	var w := state.weapon_id
-	p.skills.clear()   # takes back what a cry lent before the stats are wiped
 	p.mods.clear()
 	p.equip(w)
 	p.mods.add_all(GemData.mods_for((save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary, w))
@@ -63,7 +62,7 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 		state.relics[sl] = worn[sl]
 		state.items[worn[sl]] = ItemData.of((save.get("items", {}) as Dictionary).get(worn[sl], 0))
 	state.refresh(p)
-	p.skills.setup(w, (save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary, (save.get("skills", {}) as Dictionary).get(w, []) as Array)
+	p.skills.setup(w, (save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary)
 	p.health.reset()
 
 ## Random themes, none twice, each with a random boss, none twice.

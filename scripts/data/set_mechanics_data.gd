@@ -44,8 +44,8 @@ const PARRY_WINDOW := 0.12
 const CYBER := {"every": 5, "slash": 0.6, "counter": 2.0, "storm_every": 3, "storm_mult": 2.5}
 ## Metalhead
 const RIFF := {"every": 3, "wave": 0.6, "wave_r": 150.0, "chain_step": 0.02, "chain_max": 0.20, "bolt_every": 5, "bolt": 1.2}
-## Tempest Barrage (the bow's special while the set is worn)
-const TEMPEST := {"dur": 1.4, "rate": 0.07, "mult": 0.45, "pierce_chance": 0.3, "slow": 0.5, "storm_hits": 5, "boss_hit_cap": 8,
+## Tempest Barrage (in place of the bow's Arrow Storm while the set is worn)
+const TEMPEST := {"dur": 2.6, "rate": 0.07, "mult": 0.45, "pierce_chance": 0.3, "slow": 0.5, "storm_hits": 5, "boss_hit_cap": 8,
 	"grenade_every": 2.5, "grenade": 1.4, "grenade_r": 90.0}
 
 ## Allies: every summon and pet is a row here, run by one Ally class. ai: melee, ranged, charger, support.

@@ -122,7 +122,7 @@ func _process(delta: float) -> void:
 		_streak = 0.0
 	var w := player.weapons
 	var n := (w.def.get("combo", [1.0]) as Array).size()
-	var move := "special" if w.anim_special else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
+	var move := "ability" if w.anim_move != "" else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
 	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   Q W E R abilities   T slow motion%s" % [
 		w.def.get("name", ""), move, _last_hit, _streak, " (ON)" if slow else ""]
 

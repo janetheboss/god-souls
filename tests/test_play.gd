@@ -151,7 +151,7 @@ func _init() -> void:
 	tab.pressed = true
 	Input.parse_input_event(tab)
 	await frames(3)
-	check(g.screens.is_sheet and buttons().filter(func(b): return b.has_meta("skill")).size() == 6, "I opens the character sheet with the six skills")
+	check(g.screens.is_sheet and g.screens.find_children("*", "TextureRect", true, false).filter(func(b): return b.has_meta("skill")).size() == 4, "I opens the character sheet with the four abilities")
 	Input.parse_input_event(tab.duplicate())
 	await frames(3)
 	check(not g.screens.open and not paused, "and I closes it")

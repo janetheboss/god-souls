@@ -26,13 +26,12 @@ var _riposte_t: float = -1.0       # Durendal: time a hit on you was taken
 var _frenzy: int = 0
 var _frenzy_t: float = 0.0
 var _dot_tick: float = 0.0
-var _special_t: float = -99.0      # when the special was last used (Thunderer, Thought and Memory)
+var _special_t: float = -99.0      # when an ability other than Q was last used (Thunderer, Thought and Memory)
 
 func _ready() -> void:
 	rng.randomize()
 	z_index = 2
 	player.weapons.hit_landed.connect(_on_hit)
-	player.weapons.special_used.connect(_on_special)
 	player.health.damaged.connect(func(_a: float) -> void: _riposte_t = _t)
 
 func _m(stat: String) -> float:
@@ -175,7 +174,7 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 	if _m("pair_thought") > 0.0:
 		if _t - _special_t <= 3.0:
 			bonus += _m("pair_thought"); tags.append("THOUGHT")
-		w._special_cd = maxf(w._special_cd - 0.2, 0.0)
+		player.skills.cool(-1, 0.15 * w.coef)
 	if _m("pair_sunmoon") > 0.0 and player.velocity.length() < 10.0:
 		bonus += _m("pair_sunmoon"); tags.append("SOL")
 	if _m("pair_twins") > 0.0 and rng.randf() < _m("pair_twins"):
@@ -202,8 +201,10 @@ func _on_kill(t: Node2D, at: Vector2) -> void:
 				_st(f).plague_t = _t + 4.0
 	_foe.erase(t)
 
-## Mjolnir: the special calls lightning down on the nearest foes.
-func _on_special() -> void:
+## Mjolnir: an ability other than Q calls lightning down on the nearest foes.
+func on_ability(slot: int) -> void:
+	if slot == 0:
+		return
 	_special_t = _t
 	var n := int(_m("sp_storm"))
 	if n <= 0:
@@ -226,7 +227,7 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 	var at := t.global_position
 	_hits += 1
 	_specials(t, amount, crit, at)
-	var odds := 0.3 if player.weapons.skill_hit else 1.0   # a skill strikes many at once
+	var odds := player.weapons.coef   # an ability strikes many at once
 	if _m("thunder") > 0.0 and rng.randf() < _m("thunder") * odds:
 		var o := _nearest(at, 280.0, t)
 		if o != null and o.take_hit(amount * 0.6, at):

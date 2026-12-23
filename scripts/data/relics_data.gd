@@ -23,7 +23,7 @@ const EFFECT_STATS: Array[String] = ["thunder", "echo", "nova", "ghost", "burn",
 	# set-equipment stats (SetEffects, Player, WeaponController and Ally read them)
 	"dmg_full", "dmg_marked", "dash_dist", "heal_recv", "dmg_burning", "dmg_poisoned", "status_dmg", "status_dur", "minion_dmg",
 	"summon_dur", "minion_hp", "summon_cdr", "minion_as", "minion_ms", "rage_gain", "parry_win", "dash_charges", "shock_dmg",
-	"meter_gain", "katana_slash", "wave_dmg", "area_dmg", "special_dmg", "proj_speed", "range", "skill_dmg", "power_gain"]
+	"meter_gain", "katana_slash", "wave_dmg", "area_dmg", "special_dmg", "proj_speed", "range", "skill_dmg", "power_gain", "potion_cd", "potion_heal", "crit_dmg", "cost_red"]
 ## Each weapon's own three powers (its two epics and one legendary), set and pair powers; read by RelicEffects.
 const SPECIAL_TEXT: Dictionary = {
 	"sp_windcut": "combo finishers loose a wind blade that cuts through foes for %d%% damage",
@@ -59,7 +59,7 @@ const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "d
 	"summon_cdr": "-%d%% summon cooldown", "minion_as": "+%d%% minion attack speed", "minion_ms": "+%d%% minion speed",
 	"rage_gain": "+%d%% Rage generation", "parry_win": "+%d%% parry window", "dash_charges": "+%d dash charge",
 	"shock_dmg": "+%d%% electric damage", "meter_gain": "+%d%% energy generation", "katana_slash": "every 5th hit releases an electric slash",
-	"wave_dmg": "+%d%% soundwave damage", "area_dmg": "+%d%% area damage", "special_dmg": "+%d%% special damage", "proj_speed": "+%d%% projectile speed"}
+	"wave_dmg": "+%d%% soundwave damage", "area_dmg": "+%d%% area damage", "special_dmg": "+%d%% damage of E and R", "proj_speed": "+%d%% projectile speed"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -310,9 +310,9 @@ const TIER_TEXT: Dictionary = {
 	"wildhunt": ["a Shadow Bat flies with you and shoots; +5% damage, bat +10% damage",
 		"a Guardian Hound joins: it charges, bites and knocks foes back; +10% damage in all, pets +20% damage, +10% attack speed",
 		"a Spirit Crow (piercing feathers, marks) and an Emerald Fox (claws, curse) join; with all four alive +20% damage, pets +40%, +20% attack speed; press F: Call of the Wild for 12 s; 45 s cooldown"],
-	"tempest": ["your special becomes Tempest Barrage: you spin and loose arrows all around at nearby foes, moving slowly; arrows may pierce",
-		"special cooldown -40%; grenades (fire, lightning, void) fall around you and blow up",
-		"the barrage is a continuous storm: seeking arrows, every 5th explodes, every 10th is lightning, ready again when it ends; +30% attack speed and +20% speed while it runs; hitting 5+ foes calls one arrow storm"],
+	"tempest": ["Arrow Storm becomes Tempest Barrage: you spin and loose arrows all around at nearby foes, moving slowly; arrows may pierce",
+		"ability cooldowns -40%; grenades (fire, lightning, void) fall around you and blow up",
+		"the barrage is a continuous storm: seeking arrows, every 5th explodes, every 10th is lightning, ready 12 s sooner; +30% attack speed and +20% speed while it runs; hitting 5+ foes calls one arrow storm"],
 }
 
 ## Shards for an item left on the ground or found again without being better.

@@ -215,14 +215,14 @@ func _draw_hud() -> void:
 	var x0 := 640.0 - 8 * 58.0 * 0.5 + 3.0
 	var y0 := BAR_POS.y + 9.0
 	var sk := player.skills
-	for i in SkillsData.BAR:   # the four skills: dark while cooling, blue-grey while Power is short
+	for i in SkillsData.BAR:   # the four abilities: dark while cooling, blue-grey while Power is short
 		var s := sk.def(i)
 		var at := Vector2(x0 + i * 58, y0)
 		if s.is_empty():
 			_slot(at, "QWER"[i], null, "", 0.0, false)
 			continue
 		var why := sk.missing(i)
-		_slot(at, "QWER"[i], WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf((s.cd as float) * (1.0 - player.mods.total("special_cd")), 0.01), why == "")
+		_slot(at, "QWER"[i], WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01), why == "")
 		if why == "power":
 			_canvas.draw_rect(Rect2(at + Vector2(4, 4), Vector2(44, 44)), Color(0.05, 0.08, 0.25, 0.62))
 	var mag := w.def.has("mag")
