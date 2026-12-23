@@ -33,21 +33,21 @@ SEQ = {
     "root_stalker": {"attack": ["attack__s0:3-10*4", "attack__s0:12-22*4"], "hit": 4},
     "astral_sentinel": {"walk": ["walk__s0:1-10*4", "walk__s0:10-1*4"], "attack": ["attack__s0:2-8*4", "attack__s0:11-24*4"], "hit": 4},
     "gilded_lancer": {"attack": ["attack__s0:4-11*4", "attack__s0:14-24*4"], "hit": 4},
-    "void_acolyte": {"walk": ["walk__s0:0-3*4", "walk__s0:3-0*4"], "attack": ["attack__s0:2-15*5", "attack__s0:18-24*3"], "hit": 5},
+    "void_acolyte": {"walk": ["walk__s0:0-3*4", "walk__s0:3-0*4"], "attack": ["pattack__s0:0-17*5", "pattack__s0:21-30*4"], "hit": 5},
     "throne_guard": {"walk": ["walk__s0:1-14*4", "walk__s0:14-1*4"], "attack": ["attack__s0:2-7*4", "attack__s0:9-11*3"], "hit": 4},   # from 12 the shield melts
     "forge_sentinel": {"walk": ["walk__s1:0-12*4", "walk__s1:12-0*4"]},
     "bramble_brute": {"attack": ["attack__s1:11-18*4", "attack__s1:19-24*4"], "hit": 4},
     "shade_stalker": {"attack": ["attack__s1:4-11*4", "attack__s1:13-22*4"], "hit": 4},
     "fallen_champion": {"walk": ["walk__s0:2-16*4", "walk__s0:16-2*4"], "attack": ["attack__s0:3-10*4", "attack__s0:13-22*4"], "hit": 4},
-    "voidbeast": {"walk": ["walk__s1:1-16*4", "walk__s1:16-1*4"], "attack": ["walk__s1:10-19*4", "walk__s1:20-25*3"], "hit": 4},   # its walk lunges better than its attack
-    "ash_thrall": {"attack": ["attack__s0:0-1*1", "attack__s0:6-9*3", "attack__s0:14-24*5"], "hit": 5},   # 3-5: the blade smears
+    "voidbeast": {"walk": ["walk__s1:1-16*4", "walk__s1:16-1*4"], "attack": ["pattack__s0:0-17*4", "pattack__s0:21-30*4"], "hit": 4},
+    "ash_thrall": {"attack": ["pattack__s0:0-0*1", "pattack__s0:9-17*3", "pattack__s0:21-30*4"], "hit": 4},
     "cinder_archer": {"attack": ["attack__s0:8-22*5", "attack__s0:23-24*2"], "hit": 5},   # stands his ground: barely steps in any take
     "chain_warden": {"attack": ["attack__s0:3-10*4", "attack__s0:13-18*4"], "hit": 5},
     "soul_wraith": {"walk": ["stride__s0:12-44*10"], "attack": ["attack__s0:9-15*4", "attack__s0:17-24*5"], "hit": 4},
     "cursed_sentinel": {"walk": ["walk__s1:2-26*4", "walk__s1:26-2*4"], "attack": ["attack__s0:1-15*5", "attack__s0:18-23*4"], "hit": 5},
     "spawnling": {"attack": ["attack__s0:3-9*4", "attack__s0:12-21*4"], "hit": 4},
     "infernal_slime": {"attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
-    "soul_leaper": {"walk": ["walk__s1:2-28*4", "walk__s1:28-2*4"], "attack": ["attack__s0:1-9*4", "attack__s0:12-22*4"], "hit": 4},
+    "soul_leaper": {"walk": ["walk__s1:2-28*4", "walk__s1:28-2*4"], "attack": ["pattack__s0:2-17*4", "pattack__s0:21-30*4"], "hit": 4},
     "gate_warden": {"cast_wind": ["cast__s1:6-14*4"], "cast": ["cast__s1:15-20*3"],
                     "slam_wind": ["cast__s0:14-28*4"], "slam_hit": ["hurt__s0:24-31*3"],   # his mightiest chop is in the clip meant for "hurt"
                     "bash_wind": ["slam__s1:17-30*3"], "bash": ["bash__s1:18-26*2"], "hurt": ["hurt__s0:22-22*1"]},
@@ -294,6 +294,9 @@ def enemy(fid):
     out, size, anchor, fig = assemble(sets, min(230.0, 400.0 * key_h / key_w))
     d = os.path.join(ROOT, "art", "enemies", "anim", fid)
     os.makedirs(d, exist_ok=True)
+    for f in glob.glob(os.path.join(d, "*.png")) + glob.glob(os.path.join(d, "*.png.import")):   # frames of a longer cut before this one
+        if tuple(os.path.basename(f).split(".")[0].rsplit("_", 1)) not in {(p, str(k)) for p, k in out}:
+            os.remove(f)
     g = gamma_of(out[("idle", 0)])
     for (pose, k), im in out.items():
         lift(im, g).save(os.path.join(d, f"{pose}_{k}.png"))

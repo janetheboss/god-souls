@@ -51,6 +51,11 @@ STRIKE = {"ash_thrall": (SLASH, "swings the longsword down from overhead in one 
           "soul_leaper": (SLASH, "swings the long curved scythe down from overhead in one powerful slash"), "voidbeast": (CLAW, "rears back with both claws raised, then rakes both claws down and forward"),
           "void_acolyte": (CAST, "draws the glowing violet sphere to the chest, then thrusts both arms forward hurling it"),
           "forge_titan": (SMASH, "heaves the war hammer overhead, then smashes it down to the ground in front"), "storm_archon": (SLASH, "swings the long sword down from overhead in one powerful slash, wings spread wide")}
+# The weapon drawn into the lead, or it shrinks and changes on the way: length, half width, hammer head (length, half width) or
+# None, and its angle in degrees (0 = right, 90 = down) at each key frame
+WEAPON = {"cursed_sentinel": (96, 5, None, {0: 84, 13: -150, 17: -156, 21: -4, 25: 34, 32: 42}),
+          "storm_archon": (92, 5, None, {0: 42, 13: -128, 17: -134, 21: -6, 25: 30, 32: 40}),
+          "forge_titan": (66, 4, (18, 21), {0: -60, 13: -112, 17: -118, 21: 12, 25: 44, 32: 48})}
 # OpenPose's own limbs and colours, which is what the model was trained on
 LIMBS = [(1, 2), (1, 5), (2, 3), (3, 4), (5, 6), (6, 7), (1, 8), (8, 9), (9, 10), (1, 11), (11, 12), (12, 13), (1, 0), (0, 14), (14, 16), (0, 15), (15, 17)]
 COL = [(255, 0, 0), (255, 85, 0), (255, 170, 0), (255, 255, 0), (170, 255, 0), (85, 255, 0), (0, 255, 0), (0, 255, 85), (0, 255, 170), (0, 255, 255),
@@ -121,6 +126,15 @@ def strike_pose(fid, f):
     arm = lambda s, h, side: bend(s, h, 46 * k, 46 * k, side)
     pts = [n, up(neck), s_r, arm(s_r, h_r, -1), h_r, s_l, arm(s_l, h_l, -1), h_l, r, bend(r, ar, L, L, 1), ar, l, bend(l, al, L, L, 1), al,
            (n[0] - 5, n[1] - 5), (n[0] + 3, n[1] - 5), (n[0] - 14, n[1] - 1), None]
+    if fid in WEAPON:   # its outline, in the near hand
+        long, half, head, turn = WEAPON[fid]
+        A2, B2 = math.radians(turn[a]), math.radians(turn[b])
+        g = A2 + (B2 - A2) * t
+        ux, uy = math.cos(g), math.sin(g)
+        at = lambda along, across: (h_l[0] + ux * along - uy * across, h_l[1] + uy * along + ux * across)
+        shape = [at(-14, -half), at(long * 0.86, -half), at(long, 0), at(long * 0.86, half), at(-14, half)] if head is None else \
+                [at(-16, -half), at(long, -half), at(long, -head[1]), at(long + head[0], -head[1]), at(long + head[0], head[1]), at(long, head[1]), at(long, half), at(-16, half)]
+        pts += shape
     w, z = start(fid, "walk")[1], start(fid, "attack")[1]
     conv = lambda p, i: ((p * w["side"] / 300 - w["box"][i]) + z["box"][i]) * 300 / z["side"]
     return [q and (conv(q[0], 0), conv(q[1], 1)) for q in pts]
@@ -133,7 +147,9 @@ def draw(pts):
         if pts[a] and pts[b]:
             c = tuple(int(v * 0.6) for v in c)
             d.line([(pts[a][0] * k, pts[a][1] * k), (pts[b][0] * k, pts[b][1] * k)], fill=c, width=9)
-    for p, c in zip(pts, COL):
+    if len(pts) > 18:
+        d.line([(x * k, y * k) for x, y in pts[18:] + pts[18:19]], fill=(255, 255, 255), width=3)
+    for p, c in zip(pts[:18], COL):
         if p:
             d.ellipse((p[0] * k - 5, p[1] * k - 5, p[0] * k + 5, p[1] * k + 5), fill=c)
     return im
