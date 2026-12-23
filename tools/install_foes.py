@@ -406,6 +406,8 @@ CUT2 = {
     "bellows_drake": {"bash": ["bash__s0:11-16*6"]},           # later his wing swallows the head
     "rime_colossus": {"cast_wind": ["cast__s0:1-9*8"], "cast": ["cast__s0:10-13*4"],      # later a loose rock lies at his fist
                       "bash_wind": ["bash__s0:8-17*6"], "bash": ["bash__s0:18-20*3"]},    # later the hand comes apart
+    "comet_serpent": {"cast_wind": ["cast__s0:4-22*8"], "cast": ["cast__s0:21-8*7"]},    # the neck rears up, then comes down
+    "rot_matron": {"bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-6*6"]},        # she stands up, then drops on him
     "headsman": {"cast_wind": ["cast__s0:4-13*8"], "cast": ["cast__s0:14-22*7"],
                  "bash_wind": ["bash__s0:6-16*8"], "bash": ["bash__s0:17-24*7"]},
 }
