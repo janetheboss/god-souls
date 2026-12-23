@@ -28,7 +28,7 @@ var terms: Array = []             ## the demon's terms this rift was entered on 
 var bounds: Rect2
 var hazards: Array = []
 var remains: Array[Remains] = []
-var things: Array = []            ## what E can use: {pos, label, act: Callable}
+var things: Array = []            ## what a click can use: {pos, label, act: Callable}
 var entry: Vector2
 var portal: Vector2
 var fog: Image                    ## the minimap: floor cells seen so far
@@ -508,7 +508,7 @@ func _finish() -> void:
 	things.append({"pos": portal, "label": "Step through the portal", "act": func() -> void: exit_entered.emit()})
 	cleared.emit()
 
-## The nearest thing E would use, or {}.
+## The nearest thing he could use, or {}.
 func near_thing() -> Dictionary:
 	var best: Dictionary = {}
 	var bd := 84.0

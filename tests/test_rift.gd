@@ -309,35 +309,16 @@ func _wagers() -> void:
 	check(bad == 0, "every item can be staked and sealed, and survives the save (%d wrong)" % bad)
 	check(absf(wins / float(RelicsData.all().size()) - 0.5) < 0.13, "the Last Bet is even odds (%d of %d won)" % [wins, RelicsData.all().size()])
 
-## What a hero can deal and take against the curve, with a web as far along as the level suggests: on the first floor with only
-## his three chosen relics, and on the last with six more found on the way.
-const CHOSEN := ["w_sword_excalibur", "r_draupnir", "g_berserk_torso"]
-const FOUND := ["r_nibelung", "a_brisingamen", "h_ajax", "l_perseus", "p_oya", "m_jarn"]
-
-func _measure(lv: int, relics: Array, depth: int) -> Array:
-	var m := Modifiers.new()
-	var web := {}
-	for id in GemData.web("sword"): web[id] = GemData.MAX_RANK
-	var gm := GemData.mods_for(web, "sword")
-	for k in gm: m.add(k, (gm[k] as float) * clampf(lv / 100.0, 0.05, 1.0))
-	for id in relics: m.add_all(RiftData.item_mods(id, lv))
-	var w := WeaponsData.get_def("sword")
-	var dps := (w.damage as float) * 1.27 / (w.cooldown as float) * (1.0 + m.total("damage")) * (1.0 + m.total("attack_speed")) * (1.0 + m.total("crit"))
-	var hp := 100.0 * (1.0 + m.total("max_health"))
-	return [110.0 * RiftData.hp_mult(lv, depth) / dps, RiftData.BOSS_HP * RiftData.hp_mult(lv, depth) / dps, 12.0 * RiftData.dmg_mult(lv, depth) * (1.0 - minf(m.total("armor"), 0.6)) / hp]
-
+## What the curve promises; how long foes last against real builds is the bot's to say (tests/sim_balance.gd: abilities, sets and
+## powers are worth many plain blows, and no sum of stats tells it).
 func _balance() -> void:
-	var a := {}
-	var b := {}
-	for lv in [1, 10, 50, 100, 150]:
-		a[lv] = _measure(lv, CHOSEN, 0)
-		b[lv] = _measure(lv, CHOSEN + FOUND, 2)
-		print("  level %3d: first floor: foe %.1f s, boss %.0f s, a blow %.0f%% of health | last floor: foe %.1f s, boss %.0f s, a blow %.0f%%" % [lv, a[lv][0], a[lv][1], a[lv][2] * 100.0, b[lv][0], b[lv][1], b[lv][2] * 100.0])
-	for t in [a, b]:
-		check((t[1][0] as float) < 3.0 and (t[150][0] as float) < 15.0, "a common foe never becomes a wall")
-		check((t[150][1] as float) > (t[1][1] as float) * 2.0 and (t[150][1] as float) < 700.0, "a level 150 boss is far harder and still can be slain")
-		check((t[150][2] as float) < 0.5 and (t[150][2] as float) > (t[1][2] as float), "blows hurt more at 150 but never kill at once")
+	var share := {}
+	for lv in [0, 1, 50, 100, 150]:
+		var m := Modifiers.new()
+		for id in ["g_waste_head", "g_waste_torso", "g_waste_shoulders", "t_karna", "a_brisingamen"]: m.add_all(RiftData.item_mods(id, lv))
+		share[lv] = 12.0 * RiftData.dmg_mult(lv, 0) * (1.0 - minf(m.total("armor"), 0.6)) / (100.0 * (1.0 + m.total("max_health")))
+	check(share[150] < 0.5 and share[150] > share[1] and share[1] > share[0], "blows hurt more with every level but never kill at once (%.0f%% of his life in the dungeon, %.0f%% at 1, %.0f%% at 150)" % [share[0] * 100.0, share[1] * 100.0, share[150] * 100.0])
 	var up := true
-	for lv in range(1, 150):
+	for lv in range(0, 150):
 		up = up and RiftData.hp_mult(lv + 1, 0) > RiftData.hp_mult(lv, 0) and RiftData.dmg_mult(lv + 1, 0) > RiftData.dmg_mult(lv, 0)
-	check(up and RiftData.hp_mult(1, 0) > 1.2, "every level is harder than the last, and level 1 than the dungeon")
+	check(up, "every level is harder than the last, and level 1 than the dungeon")

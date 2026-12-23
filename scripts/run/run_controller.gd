@@ -172,7 +172,7 @@ func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already 
 func owned(id: String) -> Variant:
 	return (save_ref.items as Dictionary).get(id) if save_ref != null else null
 
-## E looks at it; looking and walking on leaves it where it is.
+## A click looks at it; looking and walking on leaves it where it is.
 func _lay(l: Loot) -> void:
 	var d := RelicsData.get_def(l.id)
 	room.things.append({"pos": l.position, "label": "%s  (%s)" % [d.name, "Legendary" if d.set == "" else RelicsData.SETS[d.set].name], "act": func() -> void:

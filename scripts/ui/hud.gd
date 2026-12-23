@@ -212,7 +212,7 @@ func _draw_hud() -> void:
 	if bar != null:
 		_canvas.draw_texture_rect(bar, Rect2(BAR_POS, Vector2(bar.get_width(), bar.get_height()) * BAR_K), false)
 	var icon := WeaponArt.icon(w.weapon_id, w.form_index)
-	var x0 := 640.0 - 8 * 58.0 * 0.5 + 3.0
+	var x0 := 640.0 - 7 * 58.0 * 0.5 + 3.0
 	var y0 := BAR_POS.y + 9.0
 	var sk := player.skills
 	for i in SkillsData.BAR:   # the four abilities: dark while cooling, blue-grey while Power is short

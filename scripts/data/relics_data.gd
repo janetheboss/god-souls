@@ -32,7 +32,7 @@ const SPECIAL_TEXT: Dictionary = {
 	"sp_gungnir": "every 4th hit hurls a spectral spear through the foes in its path for %d%% damage",
 	"sp_quake": "combo finishers crack the ground: foes within 150 take %d%% damage and are thrown back",
 	"sp_sunder": "hits sunder: the foe takes +%d%% damage from you for 4 s, stacking 5 times",
-	"sp_storm": "your special calls down %d lightning bolts on the nearest foes",
+	"sp_storm": "W, E and R call down %d lightning bolts on the nearest foes",
 	"sp_split": "arrows that hit split into 2 shards that fly on for %d%% damage",
 	"sp_mark": "crits mark the foe: it takes +%d%% damage from you for 4 s",
 	"sp_plague": "hits infect: %d damage a second for 4 s; a foe that dies infected passes it on",
@@ -45,7 +45,7 @@ const SPECIAL_TEXT: Dictionary = {
 	"sp_frenzy": "hits whip you into a frenzy: +%d%% attack speed a stack, up to 5, fading after 2 s",
 	"sp_maul": "every 3rd hit in a row on the same foe rends it for +%d%% damage",
 	"sp_chimera": "slain foes breathe fire: foes within 110 burn for %d a second",
-	"pair_thought": "for 3 s after your special, hits deal +%d%% damage; every hit shortens the special's cooldown by 0.2 s",
+	"pair_thought": "for 3 s after W, E or R, hits deal +%d%% damage; every hit takes a little off all cooldowns",
 	"pair_sunmoon": "standing still, your hits deal +%d%% damage; moving, you heal 1%% of your health a second",
 	"pair_twins": "%d%% chance a hit strikes twice",
 }

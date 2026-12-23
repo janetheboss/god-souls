@@ -17,7 +17,8 @@ const CONVOS: Dictionary = {
 	"ferryman": [
 		{"need": {}, "lines": [
 			"Another soul at the river's edge. You walk like someone who still thinks he can win.",
-			"Move with WASD, aim with the mouse. Left click strikes, right click is your special. Space dashes, and for an instant nothing can touch you.",
+			"The right button walks you there, the left one strikes. Q, W, E and R are what your weapon taught you. D drinks: life, once in a while. Space dashes, and for an instant nothing can touch you.",
+			"What falls in there is worth having, all of it. Wear two pieces of one set and you will not know yourself in the water.",
 			"The rifts never open on the same place twice. Slay until the seal breaks, end what sleeps behind it, step through the light. Go on."]},
 		{"need": {"runs": 1}, "lines": [
 			"Back already. The river remembers every soul it carries. Yours it carries often.",

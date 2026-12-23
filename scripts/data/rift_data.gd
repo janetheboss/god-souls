@@ -19,7 +19,7 @@ const LEADER_CHANCE := 0.45      ## an elite pack is one leader with minions, el
 const HOME_HP: Array[float] = [0.8, 0.8, 0.72, 0.64, 0.52]    ## enemies were tuned for floors 1-5 in order; any of them can now
 const HOME_DMG: Array[float] = [1.15, 1.0, 0.82, 0.76, 0.62]    ## turn up anywhere, so each is brought back to one common strength
 
-const BOSS_HP := 6000.0          ## any boss can guard any floor, so they share one health
+const BOSS_HP := 17000.0          ## any boss can guard any floor, so they share one health
 
 ## Item stats that grow with the item's level. Counts, set markers and weapon powers never do.
 const SCALES: Array[String] = ["damage", "attack_speed", "range", "crit", "lifesteal", "max_health", "move_speed", "dash_cd", "special_cd",
@@ -40,10 +40,10 @@ static func item_mods(id: String, level: int) -> Dictionary:
 
 ## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run.
 static func hp_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.2 * depth) * (0.75 if level == 0 else 1.25 + 0.045 * level + 0.0009 * level * level)
+	return (1.0 + 0.45 * depth) * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0045 * level * level)
 
 static func dmg_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.12 * depth) * (0.6 if level == 0 else 1.0 + 0.03 * level)
+	return (1.0 + 0.15 * depth) * (0.72 if level == 0 else 1.15 + 0.037 * level)
 
 ## Elite powers per elite (and, in enhanced rifts, per boss).
 static func powers(level: int) -> int:

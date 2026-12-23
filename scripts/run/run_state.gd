@@ -84,6 +84,7 @@ func refresh(player: Player) -> void:
 	player.legend.wear(LegendData.worn(relics))
 	player.apply_mods()
 	player.relics = relics.duplicate()
+	player._dress()
 
 func shard_total() -> int:
 	return shards

@@ -546,10 +546,81 @@ func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: V
 	var h := tex.get_height() * k
 	# lean shears the top of the sprite toward the facing direction (in world x)
 	draw_set_transform_matrix(Transform2D(Vector2(_look_x * stretch.x, 0.0), Vector2(-_look_x * lean, stretch.y), at + Vector2(0, 17.0 - (skills.hop if skills != null else 0.0))))
+	var own := Transform2D(Vector2(_look_x * stretch.x, 0.0), Vector2(-_look_x * lean, stretch.y), at + Vector2(0, 17.0 - (skills.hop if skills != null else 0.0)))
+	if alpha > 0.9:
+		_draw_back(tex, own * Transform2D(Vector2(k, 0.0), Vector2(0.0, k), Vector2(-w * 0.5, -h)), mod)
+		draw_set_transform_matrix(own)
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(mod.r, mod.g, mod.b, alpha))
-	if alpha >= 0.99 and not gear.is_empty():
+	if alpha > 0.4:
+		_draw_worn(tex, own * Transform2D(Vector2(k, 0.0), Vector2(0.0, k), Vector2(-w * 0.5, -h)), Color(mod.r, mod.g, mod.b, alpha))
+		draw_set_transform_matrix(own)
+	if alpha >= 0.99 and not gear.is_empty() and LookData.dressed(relics) == "":
 		_draw_gear(tex, w, h)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## The helm and the near pauldron he wears, over the painted frame. to: frame pixels -> his own space.
+func _draw_worn(tex: Texture2D, to: Transform2D, mod: Color) -> void:
+	if relics.is_empty() or not tex.has_meta("frame"):
+		return
+	var a := LookData.anchor(tex.get_meta("frame") as String)
+	if a.is_empty():
+		return
+	var turn := deg_to_rad(a[2] as float)
+	var head := to * Transform2D(turn, Vector2(a[0], a[1]))
+	var plain := Color(2.0 + mod.r, 2.0 + mod.g, 2.0 + mod.b, mod.a)   # +2: the shader leaves it as painted
+	var sh := WeaponArt.worn(LookData.worn(relics, "shoulders"))
+	if sh != null:
+		var ks := 62.0 / sh.get_height()
+		draw_set_transform_matrix(head * Transform2D(turn * 0.4, Vector2(-9.0, 43.0)))
+		draw_texture_rect(sh, Rect2(-sh.get_size() * ks * Vector2(0.5, 0.42), sh.get_size() * ks), false, plain)
+	var id := LookData.worn(relics, "head")
+	var hd := WeaponArt.worn(id)
+	if hd != null:
+		draw_set_transform_matrix(head)
+		if LookData.CROWNS.has(id):
+			var kc := 46.0 / hd.get_width()
+			draw_texture_rect(hd, Rect2(-23.0, -39.0, 46.0, hd.get_height() * kc * 0.72), false, plain)
+		else:
+			var kh := 64.0 / hd.get_height()
+			draw_texture_rect(hd, Rect2(-hd.get_size() * kh * Vector2(0.5, 0.54), hd.get_size() * kh), false, plain)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## From four pieces of a set on: what it puts on his back, behind him, swaying a little; at six it burns with the set's light.
+func _draw_back(tex: Texture2D, to: Transform2D, mod: Color) -> void:
+	var sid := LookData.dressed(relics)
+	if sid == "" or not tex.has_meta("frame"):
+		return
+	var n := RelicsData.set_count(relics, sid)
+	var a := LookData.anchor(tex.get_meta("frame") as String)
+	if n < 4 or a.is_empty():
+		return
+	var turn := deg_to_rad(a[2] as float)
+	var spine := to * Transform2D(turn, Vector2(a[0], a[1])) * Transform2D(0.0, Vector2(-16.0, 52.0))
+	if n >= 6:
+		var g: Color = LookData.SETS[sid].glow
+		draw_set_transform_matrix(spine)
+		for i in 4:
+			draw_circle(Vector2(0, -10), 150.0 - i * 30.0 + 8.0 * sin(_t * 3.0), Color(g.r, g.g, g.b, 0.05 + 0.015 * i))
+		for i in 9:   # its light rising off him
+			var h := fposmod(_t * (0.5 + 0.07 * i) + i * 0.37, 1.0)
+			draw_circle(Vector2(sin(i * 2.4 + _t) * 70.0, 90.0 - 230.0 * h), 6.0 * (1.0 - h) + 1.0, Color(g.r, g.g, g.b, 0.8 * (1.0 - h)))
+	var bk := WeaponArt.worn("back_" + sid)
+	if bk != null:
+		var k := 172.0 / maxf(bk.get_height(), bk.get_width())
+		draw_set_transform_matrix(spine * Transform2D(0.05 * sin(_t * 1.7) - 0.12 * clampf(absf(velocity.x) / 385.0, 0.0, 1.0), Vector2(-26.0, -18.0)))
+		draw_texture_rect(bk, Rect2(-bk.get_size() * k * Vector2(0.6, 0.72), bk.get_size() * k), false, Color(2.0 + mod.r * 0.92, 2.0 + mod.g * 0.92, 2.0 + mod.b * 0.92, mod.a))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## His cloth and steel in the colours of the set that dresses him.
+func _dress() -> void:
+	var l: Dictionary = LookData.SETS.get(LookData.dressed(relics), {})
+	_form_mat.set_shader_parameter("cloth_mix", 0.0 if l.is_empty() else 1.0)
+	if not l.is_empty():
+		var c: Color = l.cloth
+		var m: Color = l.metal
+		_form_mat.set_shader_parameter("cloth", Vector3(c.r, c.g, c.b))
+		_form_mat.set_shader_parameter("metal", Vector3(m.r, m.g, m.b))
+		_form_mat.set_shader_parameter("metal_mix", l.mix)
 
 ## A sigil under his feet once four pieces of a set are on, a second ring turning against it at six.
 func _draw_relic_flair() -> void:
@@ -630,6 +701,10 @@ uniform float shift = 0.0;
 uniform vec3 steel = vec3(1.0);
 uniform float steel_mix = 0.0;
 uniform float gain = 1.0;
+uniform vec3 cloth = vec3(1.0);   // a set's cloth and metal (LookData)
+uniform float cloth_mix = 0.0;
+uniform vec3 metal = vec3(1.0);
+uniform float metal_mix = 0.0;
 varying vec4 vcol;
 void vertex() { vcol = COLOR; }
 void fragment() {
@@ -651,10 +726,15 @@ void fragment() {
 		float m = smoothstep(0.5, 0.62, mx) * (1.0 - smoothstep(0.25, 0.4, sat)) * smoothstep(0.5, 0.64, UV.x) * steel_mix;
 		c.rgb = mix(c.rgb, clamp(steel * mx * gain, 0.0, 1.0), m);
 	}
-	if (vcol.r > 1.9) {   // relic band (modulate r >= 2 flags it; the hurt flash tops out at 1.6): the sprite's shading, recoloured in the relic's colour
-		vec4 t = texture(TEXTURE, UV);
-		float l = max(t.r, max(t.g, t.b));
-		c = vec4(clamp((vcol.rgb - 2.0) * (0.1 + l * 1.25), 0.0, 1.0), t.a * vcol.a * (1.0 - smoothstep(0.3, 0.5, (l - min(t.r, min(t.g, t.b))) / (l + 1e-5))));   // his steel only: the red cape and leather keep their own colours
+	if (cloth_mix > 0.0) {
+		float h2 = (mx == c.r) ? mod((c.g - c.b) / d, 6.0) / 6.0 : 0.5;
+		float red2 = (1.0 - smoothstep(0.06, 0.1, min(h2, 1.0 - h2))) * smoothstep(0.34, 0.5, sat) * smoothstep(0.03, 0.08, mx);
+		c.rgb = mix(c.rgb, clamp(cloth * pow(mx, 0.65) * 1.55, 0.0, 1.0), red2 * cloth_mix);
+		float iron = (1.0 - smoothstep(0.3, 0.5, sat)) * smoothstep(0.03, 0.12, mx);
+		c.rgb = mix(c.rgb, clamp(metal * pow(mx, 0.8) * 1.3, 0.0, 1.0), iron * metal_mix);
+	}
+	if (vcol.r > 1.9) {   // a painted item he wears: as it is
+		c = texture(TEXTURE, UV) * vec4(vcol.rgb - 2.0, vcol.a);
 	}
 	COLOR = c;
 }
@@ -791,7 +871,11 @@ func _draw_painted(id: String, mod: Color, pf_at: Array = []) -> bool:
 	var k := HERO_H / SHEET_H
 	_form_look(true)
 	draw_set_transform_matrix(Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(0.0, 17.0 - (skills.hop if skills != null else 0.0))))
+	var own := Transform2D(Vector2(_look_x, 0.0), Vector2(0.0, 1.0), Vector2(0.0, 17.0 - (skills.hop if skills != null else 0.0)))
+	_draw_back(tex, own * Transform2D(Vector2(k, 0.0), Vector2(0.0, k), -Vector2(feet[0], feet[1]) * k), mod)
+	draw_set_transform_matrix(own)
 	draw_texture_rect(tex, Rect2(-Vector2(feet[0], feet[1]) * k, tex.get_size() * k), false, mod)
+	_draw_worn(tex, own * Transform2D(Vector2(k, 0.0), Vector2(0.0, k), -Vector2(feet[0], feet[1]) * k), mod)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	return true
 

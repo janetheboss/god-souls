@@ -59,7 +59,7 @@ START.update({
 })
 
 KIND_START = {"head": ("real_w", "h_awe", "an empty war helmet, no shoulders"), "torso": ("real_w", "g_rev_torso", "an empty battered breastplate with pauldrons, no head"),
-              "legs": ("real", "g_cyber_legs", BOOTS), "arm_l": ("real", "g_berserk_arml", GLOVE), "arm_r": ("real", "g_berserk_armr", GLOVE)}   # the later sets
+              "legs": ("real", "g_cyber_legs", BOOTS), "shoulders": ("real_w", "_pauldrons", "two empty separate armour pauldrons side by side"), "arm_l": ("real", "g_berserk_arml", GLOVE), "arm_r": ("real", "g_berserk_armr", GLOVE)}   # the later sets
 OLD_SETS = ("", "thought", "sunmoon", "twins", "holy", "dragon", "demon", "berserker", "cyber", "metal", "revenant", "wildhunt", "tempest")
 HEADS = {"g_waste_head": "a horned animal skull helmet", "g_bell_head": "a tall bronze bishop mitre helmet", "g_eye_head": "an iron helmet with one round glass lens", "g_phoenix_head": "an iron helmet with a crest of burning feathers",
          "g_verdict_head": "a dark pointed hood of cloth and violet steel", "g_star_head": "a silver crown with a halo of light", "g_storms_head": "a smooth silver blue full face mask", "g_faces_head": "a laughing gold and black theatre mask with horns and bells",
@@ -81,6 +81,18 @@ def katana():
         d.line([at(t, 17), at(t + 0.015, -17)], fill=(110, 30, 30, 255), width=7)
     d.polygon([at(0.25, 52), at(0.275, 52), at(0.275, -52), at(0.25, -52)], fill=(70, 72, 80, 255))
     return im
+
+
+def pauldrons():
+    """A pair of empty pauldrons: one cut out of a painted breastplate, and its mirror. Asked for in words they came with the whole chest."""
+    im = Image.open(os.path.join(OUT, "g_bell_torso.png")).convert("RGBA")
+    k = im.height / 420
+    m = Image.new("L", im.size); ImageDraw.Draw(m).polygon([(x * k, y * k) for x, y in ((2, 150), (12, 100), (38, 66), (86, 40), (112, 40), (128, 62), (120, 92), (100, 112), (84, 150), (80, 200), (74, 236), (40, 238), (2, 232))], fill=255)
+    one = im.copy(); one.putalpha(Image.fromarray(np.minimum(np.asarray(m), np.asarray(im)[..., 3])))
+    one = one.crop(one.getbbox()); one = one.resize((round(one.width * 560 / one.height), 560), Image.LANCZOS)
+    out = Image.new("RGBA", (1024, 1024))
+    out.paste(one, (490 - one.width, 230), one); two = one.transpose(Image.FLIP_LEFT_RIGHT); out.paste(two, (534, 230), two)
+    return out
 
 
 def ankh():
@@ -159,12 +171,12 @@ def main(only):
         look = SET_LOOK.get(r["set"]) or f"made of dark tarnished {metal[h(r['id'], len(metal))]}, {CULTURE.get(cul, 'dark fantasy')}, {GEM}"
         tail = "photorealistic dark fantasy, plain flat grey background"
         seed = 5 + h(r["id"], 1000) + int(os.environ.get("SEED_OFFSET", "0"))
-        first = START.get(r["id"]) or (KIND_START.get(r["kind"]) if r["set"] not in OLD_SETS else None)
+        first = START.get(r["id"]) or (KIND_START.get(r["kind"]) if r["set"] not in OLD_SETS or r["kind"] == "shoulders" else None)
         if first:
             folder, name, n = first
             n = HEADS.get(r["id"], n)
             sdxl.i2i(start(folder, name), o, f"{n or noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}",
-                     seed=seed, denoise=0.55 if name == "_katana" else 0.8 if r["id"] in HEADS else 0.7 if r["kind"] == "head" else 0.66, cut=True, neg=NEG)
+                     seed=seed, denoise=0.55 if name == "_katana" else 0.8 if r["id"] in HEADS else 0.62 if r["kind"] == "shoulders" else 0.7 if r["kind"] == "head" else 0.66, cut=True, neg=NEG)
             sdxl.trim(o)
             print(r["id"], flush=True)
             continue

@@ -33,6 +33,8 @@ static func _load(path: String) -> Texture2D:
 		if img != null:
 			img.generate_mipmaps()   # clean minification when a sprite is drawn smaller than its source
 			tex = ImageTexture.create_from_image(img)
+			if path.begins_with("res://art/hero/"):   # its name in anchors.json
+				tex.set_meta("frame", path.trim_prefix("res://art/hero/").trim_suffix(".png").replace("sheet_real", "sheet").replace("_paint_real", ""))
 	_cache[path] = tex
 	return tex
 
@@ -140,6 +142,10 @@ static func relic_icon(id: String) -> Texture2D:
 ## Skill icon (tools/comfy/gen_skill_icons.py).
 static func skill_icon(id: String) -> Texture2D:
 	return _load("res://art/icons/skills/%s.png" % id)
+
+## A helm or pauldron as he wears it (tools/install_worn.py).
+static func worn(id: String) -> Texture2D:
+	return _load("res://art/hero/worn/%s.png" % id) if id != "" else null
 
 ## Combat effects: tools/paint_fx_real.py, else the older shapes.
 static func fx(name: String) -> Texture2D:

@@ -62,7 +62,9 @@ Not in this: new legendaries or sets (the owner's to invent), trading, seasons, 
 Balance
 - Life steal gives back at most 5% of his life a second, however hard he hits.
 - The first dungeon is there to be won with nothing (that is where keystones come from); rift 1 is already harder than it.
-  Enemy health grows from 1.3x at level 1 to 28x at 150, their damage from 1.03x to 5.5x, both steadily.
+  Enemy health: x1.5 in the dungeon, x2.7 at level 1, x22 at 50, x129 at 150; their damage x0.72, x1.2, x3, x6.7. Bosses share
+  17000 health before that. Fitted with the bot wearing three pieces of a set: a floor takes 1.5-4 minutes, the boss about half
+  of it. Every one of the 21 sets was played on the same level 50 floor.
 
 ## Fast hands: seven classes, legendaries only, three sets a weapon
 Asked for: Diablo 3's sets, legendaries and class skills studied and reimagined as ours; 3 sets per weapon; four abilities per
@@ -95,7 +97,8 @@ Items
 - One engine (LegendFx) runs every power from data (LegendData): when (hit, crit, kill, hurt, dash, potion, an ability, every
   few seconds) - how often - what (cast a shape, a stacking buff, heal, Power, cooldowns, a helper), standing conditions
   (moving, still, wounded, crowded...) and changes to an ability. Its text is written from the same data, so it cannot lie.
-- A set calls to its own: once two pieces are worn, that set's pieces drop more often.
+- A set calls to its own: once two pieces are worn, the set pieces that fall are the ones still missing (one from every boss for
+  certain). Begun with three, it is whole in about four rifts of five by the second floor.
 
 Sets (6 pieces, bonuses at 2, 4, 6). The owner's nine stay as they are and gain ability bonuses. Twelve new:
 - Sword: Berserker (Immortal King, Savages), Cyber Samurai (Raekor), NEW Reapers of the Red Waste (Wastes, Earth).
