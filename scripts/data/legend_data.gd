@@ -273,7 +273,7 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	if on in ["q", "w", "e", "r"]:
 		head = "When you use %s" % _ability("qwer".find(on), weapon)
 	elif on == "tick":
-		head = "Every %s s near foes" % GemData.num(p.every)
+		head = "Every %s s near foes" % String.num(p.every, 2)
 	else:
 		head = ON[on]
 	if p.has("by"):
@@ -281,7 +281,7 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	if p.has("need"):
 		head += " " + COND[p.need]
 	if p.has("n"):
-		head = "Every %d%s time: %s" % [p.n, "th", head.left(1).to_lower() + head.substr(1)]
+		head = "Every %d%s %s" % [p.n, "rd" if int(p.n) == 3 else "th", ("plain blow" if int(p.get("by", 0)) < 0 else "hit") if on == "hit" else "kill"]
 	if p.has("chance"):
 		out.append("%s chance of" % _pc(p.chance))
 	var does: Array[String] = []
@@ -302,14 +302,14 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	if p.has("power"):
 		does.append("%d Power" % int(p.power))
 	if p.has("cool"):
-		does.append("%s off %s" % ["everything" if (p.cool[1] as float) >= 90.0 else GemData.num(p.cool[1]) + " s", "all cooldowns" if int(p.cool[0]) < 0 else "%s's cooldown" % _ability(int(p.cool[0]), weapon)])
+		does.append("%s off %s" % ["everything" if (p.cool[1] as float) >= 90.0 else String.num(p.cool[1], 2) + " s", "all cooldowns" if int(p.cool[0]) < 0 else "%s's cooldown" % _ability(int(p.cool[0]), weapon)])
 	if p.has("ally"):
 		does.append("%s at your side for %d s" % [SetMechanicsData.ALLIES[p.ally[0]].name, int(p.ally[1])])
 	if p.get("recast", false):
 		does.append("it going off again for nothing")
 	var txt := head + ": " + (" ".join(out) + " " if not out.is_empty() else "") + " and ".join(does)
 	if p.has("icd"):
-		txt += " (every %s s at most)" % GemData.num(p.icd)
+		txt += " (every %s s at most)" % String.num(p.icd, 2)
 	return txt
 
 const KEYS: Dictionary = {"cd": ["cooldown", true], "cost": ["cost", true], "r": ["area", false], "dist": ["distance", false], "w": ["width", false], "len": ["reach", false], "dur": ["duration", false], "spread": ["spread", false], "rate": ["time between shots", true]}
