@@ -123,8 +123,82 @@ func _init() -> void:
 		check(p.weapons.power > 22.0 and p.weapons.power < 75.0, "%s: three seconds of blows give %.0f Power" % [w, p.weapons.power])
 		rc.queue_free()
 		await frames(2)
+	await _lobby()
+	await _plain_blow()
 	check(ids.size() == 42, "42 different skills")
 	check(ids.keys().all(func(i): return FileAccess.file_exists("res://art/icons/skills/%s.png" % i)), "each has its icon")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+## Practice in the lobby: nothing he can do puts him outside it.
+func _lobby() -> void:
+	var out: Array = []
+	var hub := Hub.new()
+	hub.save = SaveService.defaults()
+	root.add_child(hub)
+	var p := hub.player
+	p.controls_enabled = false
+	for w in WeaponsData.ORDER:
+		hub.save.selected_weapon = w
+		hub.refresh_hero()
+		for s in SkillsData.of(w) + [{"id": "dash", "shape": "dash", "cost": 0}]:
+			if not s.shape in ["leap", "rush", "blink", "dash"]:
+				continue
+			for way in [[Vector2(640, 260), Vector2.UP], [Vector2(640, 690), Vector2.DOWN], [Vector2(40, 480), Vector2.LEFT], [Vector2(1240, 480), Vector2.RIGHT]]:
+				for turn in [1.0, -1.0]:   # some step backwards
+					p.global_position = way[0]
+					p.velocity = Vector2.ZERO
+					p.dash_cooldown_left = 0.0
+					p.skills.cd.clear()
+					p.weapons.power = 100.0
+					if s.shape == "dash":
+						p.try_dash((way[1] as Vector2) * turn)
+					else:
+						p.skills.bar.assign([s.id])
+						p.skills.cast(0, (way[1] as Vector2) * turn * 400.0)
+					await frames(30)
+					if not Rect2(0, 200, 1280, 520).has_point(p.global_position): out.append([w, s.id, p.global_position])
+	check(out.is_empty(), "no skill or dash leaves the lobby %s" % [out.slice(0, 4)])
+	# the sheet: numbers follow the choice, and a new bar does not wind the clocks back
+	hub.save.selected_weapon = "sword"
+	hub.save.items = {"h_ajax": {"level": 50, "lines": [["max_health", 100, 0]], "sealed": false}}
+	hub.save.gems = {"sword": {"c": 1, "a1_0": 1, "a1_1": 1, "a1_2": 1, "a1_3": 1}}
+	hub.refresh_hero()
+	var sc := Screens.new()
+	root.add_child(sc)
+	sc.sheet(hub.save, p, sc.close)
+	var by := func(key: String) -> Button: return sc.find_children("*", "Button", true, false).filter(func(b): return b.has_meta(key) and not b.is_queued_for_deletion())[0]
+	var before := p.health.max_health
+	(by.call("item") as Button).pressed.emit()
+	await process_frame
+	var shown := sc.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
+	check(p.health.max_health > before and shown.has("%.0f" % p.health.max_health), "the sheet shows what the chosen item changes, at once")
+	var first: String = p.skills.bar[0]
+	p.skills.cd[first] = 9.0
+	(by.call("skill") as Button).pressed.emit()
+	check(p.skills.cd.get(first, 0.0) > 8.0, "choosing skills does not end their cooldowns")
+	sc.close()
+	hub.queue_free()
+	sc.queue_free()
+	await frames(2)
+
+## A blow already swung that lands while a skill is being cast is still a plain blow: it pays Power and is no special.
+func _plain_blow() -> void:
+	var rc := RunController.new()
+	root.add_child(rc)
+	rc.auto_pick = true
+	rc.start(SaveService.defaults(), "sword", 4)
+	var p := rc.player
+	var e := rc.room.add_enemy("cursed_sentinel", p.global_position + Vector2(50, 0))
+	e.health.max_health = 1e7; e.health.current = 1e7
+	p.mods.add("special_dmg", 1.0)
+	p.mods.add("crit", -1.0)
+	p.weapons._start_anim(false, 0.3)
+	p.weapons.anim_step = 0
+	p.weapons.show_heavy()
+	p.weapons.power = 0.0
+	p.weapons._hit(e, 100.0, p.global_position)
+	check(is_equal_approx(1e7 - e.health.current, 100.0) and p.weapons.power > 0.0 and not p.weapons.last_heavy, "a blow landing during a skill is still a plain blow")
+	rc.queue_free()
+	await frames(2)

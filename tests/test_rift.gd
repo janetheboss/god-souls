@@ -238,7 +238,26 @@ func _wagers() -> void:
 	check(is_equal_approx(b.def.speed, a.def.speed * 1.25) and is_equal_approx(EnemiesData.get_def("cursed_sentinel").speed, a.def.speed), "Restless Dead are faster, and only in that rift")
 	var most := func(r: Room) -> int: return r.packs.map(func(q): return (q.foes[0].powers as Array).size()).max()
 	check(most.call(made[2].room) == most.call(plain) + 1 and made[2].room.boss_powers.size() == plain.boss_powers.size() + 2, "Crowned Horde and the Demon's Favourite add powers")
-	check(made[3].player.health.max_health < made[0].player.health.max_health * 0.8 and is_equal_approx(made[3].player.weapons._m("power_gain"), -0.33) and made[3].player.health.current == made[3].player.health.max_health, "Pound of Flesh and Hollow Hands are taken from the hero")
+	var geared := SaveService.defaults()
+	for id in ["h_ajax", "m_jarn", "r_tyr"]: geared.items[id] = {"level": 100, "lines": [["max_health", 100, 0], ["power_gain", 100, 0]], "sealed": false}
+	geared.worn = {"sword": {"head": "h_ajax", "ring_1": "r_tyr"}}
+	var two: Array[RunController] = []
+	for t in [[], ["mortal", "hollow"]]:
+		var rc := RunController.new()
+		root.add_child(rc)
+		rc.auto_pick = true
+		rc.start(geared, "sword", 6, 30, t)
+		two.append(rc)
+	var shares := func() -> bool:
+		for rc in two:
+			rc.player.weapons.power = 0.0
+			rc.player.weapons._paid = false
+			rc.player.weapons._gain_power()
+		return is_equal_approx(two[1].player.health.max_health, two[0].player.health.max_health * 0.75) and is_equal_approx(two[1].player.weapons.power, two[0].player.weapons.power * 0.67) and two[0].player.weapons.power > 0.0
+	var at_first: bool = shares.call()
+	for rc in two: rc.rs.equip("m_jarn", rc.player, "", geared.items.m_jarn)
+	check(two[0].player.health.max_health > 125.0 and at_first and shares.call(), "Pound of Flesh and Hollow Hands take their share of a geared hero too, whatever he puts on later")
+	for rc in two: rc.queue_free()
 	made[0]._pay(100); made[1]._pay(100)
 	check(made[1].rs.shards == roundi(100 * RiftData.shard_mult(30) * 1.95) and made[1].rs.shards > made[0].rs.shards, "and the rift pays for it")
 	var orbs := func(rc: RunController) -> int: return rc.room.get_children().filter(func(n): return n is BloodOrb).size()
@@ -252,7 +271,13 @@ func _wagers() -> void:
 	rc0.rs.shards = 0
 	rc0.player.weapons.power = 0.0
 	for i in 12: rc0._on_enemy_died(rc0.room.add_enemy("cursed_sentinel", rc0.room.entry))
+	check(rc0.streak == 0 and rc0.player.weapons.power == 0.0, "what a boss calls up counts for no Slaughter")
+	for i in 12:
+		var e: Enemy = rc0.room.add_enemy("cursed_sentinel", rc0.room.entry)
+		e.points = 1.0
+		rc0._on_enemy_died(e)
 	var full_p := rc0.player.weapons.power
+	rc0.rs.shards = 0
 	rc0._process(2.9)
 	var alive := rc0.streak == 12
 	rc0._process(0.2)

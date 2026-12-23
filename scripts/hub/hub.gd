@@ -6,6 +6,7 @@ signal interacted(id: String)
 
 const SIZE := Vector2(1280, 720)
 const FIRE := Color(1.0, 0.48, 0.18)
+const INSIDE := Rect2(20, 225, 1240, 475)   ## where a skill may set him down
 const WALL_Y := 215.0   ## where the back wall meets the floor
 var player: Player
 var spots: Array = [
@@ -30,8 +31,9 @@ var _streak := 0.0
 var _streak_t := 0.0
 
 func _ready() -> void:
-	for r in [Rect2(-60, -60, SIZE.x + 120, 60), Rect2(-60, SIZE.y, SIZE.x + 120, 60), Rect2(-60, 0, 60, SIZE.y), Rect2(SIZE.x, 0, 60, SIZE.y)]:
+	for r in [Rect2(-60, -60, SIZE.x + 120, WALL_Y + 50.0), Rect2(-60, SIZE.y, SIZE.x + 120, 60), Rect2(-60, 0, 60, SIZE.y), Rect2(SIZE.x, 0, 60, SIZE.y)]:
 		var b := StaticBody2D.new()
+		b.collision_layer = Room.WALL_LAYER   # dashes and leaps pass everything else
 		var s := CollisionShape2D.new()
 		var rs := RectangleShape2D.new()
 		rs.size = (r as Rect2).size

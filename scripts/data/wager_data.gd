@@ -4,7 +4,7 @@ extends RefCounted
 ## The Wager Table: shards staked on one line of an item, and the Last Bet that seals it.
 
 const MOST := 3                   ## terms in one rift
-## pays: added to the shard multiplier. mods: put on the hero for the run. The rest is read by Room and RunController.
+## pays: added to the shard multiplier. The rest is read by Room (foes) and RunController (the hero).
 const TERMS: Dictionary = {
 	"restless": {"name": "Restless Dead", "text": "Every foe moves a quarter faster.", "pays": 0.25, "speed": 1.25},
 	"stubborn": {"name": "Stubborn Flesh", "text": "Foes and their master have half again the health.", "pays": 0.35, "hp": 1.5},
@@ -12,8 +12,8 @@ const TERMS: Dictionary = {
 	"dry": {"name": "Dry Altars", "text": "No healing orbs fall.", "pays": 0.25},
 	"crowned": {"name": "Crowned Horde", "text": "Every elite carries one more power.", "pays": 0.25, "elite": 1},
 	"court": {"name": "The Demon's Favourite", "text": "The boss carries two more powers.", "pays": 0.3, "boss": 2},
-	"mortal": {"name": "Pound of Flesh", "text": "You enter with a quarter less life.", "pays": 0.3, "mods": {"max_health": -0.25}},
-	"hollow": {"name": "Hollow Hands", "text": "Your blows gather a third less Power.", "pays": 0.25, "mods": {"power_gain": -0.33}},
+	"mortal": {"name": "Pound of Flesh", "text": "You enter with a quarter less life.", "pays": 0.3, "life": 0.75},
+	"hollow": {"name": "Hollow Hands", "text": "Your blows gather a third less Power.", "pays": 0.25, "power": 0.67},
 }
 
 ## Known terms, none twice, MOST at most.
@@ -27,7 +27,7 @@ static func clean(terms: Array) -> Array:
 static func pays(terms: Array) -> float:
 	return terms.reduce(func(a: float, t: String) -> float: return a + (TERMS[t].pays as float), 1.0)
 
-## The product (speed, hp, threat) or sum (elite, boss) of one thing over the accepted terms.
+## The product (speed, hp, threat, life, power) or sum (elite, boss) of one thing over the accepted terms.
 static func times(terms: Array, key: String) -> float:
 	return terms.reduce(func(a: float, t: String) -> float: return a * (TERMS[t].get(key, 1.0) as float), 1.0)
 

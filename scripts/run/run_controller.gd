@@ -35,8 +35,8 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int =
 	player = Player.new()
 	add_child(player)
 	dress(player, save, rs)
-	for t in rs.terms:
-		player.mods.add_all(WagerData.TERMS[t].get("mods", {}) as Dictionary)
+	player.life_share = WagerData.times(rs.terms, "life")
+	player.weapons.power_share = WagerData.times(rs.terms, "power")
 	player.apply_mods()
 	run_items.assign(rs.relics.values())
 	player.reset_for_run()
@@ -124,6 +124,14 @@ func _process(delta: float) -> void:
 		if streak_t <= 0.0:
 			end_streak()
 
+func _streak_up() -> void:
+	streak += 1
+	streak_t = STREAK_S
+	if streak % STREAK_MIN == 0:
+		player.weapons.power = minf(player.weapons.power + STREAK_POWER, WeaponController.POWER_MAX)
+		Sfx.play("slaughter")
+		Fx.ring(room, player.global_position, 120.0, Color(0.9, 0.12, 0.08), 0.4)
+
 func end_streak() -> void:
 	if streak >= STREAK_MIN:
 		var had := rs.shards
@@ -133,12 +141,8 @@ func end_streak() -> void:
 
 func _on_enemy_died(e: Enemy) -> void:
 	rs.kills += 1
-	streak += 1
-	streak_t = STREAK_S
-	if streak % STREAK_MIN == 0:
-		player.weapons.power = minf(player.weapons.power + STREAK_POWER, WeaponController.POWER_MAX)
-		Sfx.play("slaughter")
-		Fx.ring(room, player.global_position, 120.0, Color(0.9, 0.12, 0.08), 0.4)
+	if e is Boss or e.points > 0.0 or e.kind != "":   # not what a boss calls up: that could be farmed
+		_streak_up()
 	if e is Boss:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):

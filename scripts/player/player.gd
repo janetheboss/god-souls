@@ -11,6 +11,7 @@ var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from t
 var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refresh), for drawing
 var effects: RelicEffects
 var skills: SkillRunner   ## the four skills on keys 1-4
+var life_share: float = 1.0   ## what the demon's terms leave him of his life
 var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
 var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
 signal parried(from: Vector2)   ## a dash timed into an enemy blow (Cyber Samurai)
@@ -123,7 +124,7 @@ func equip(id: String) -> void:
 
 ## Re-derives health from mods (call after mods change). Raises current by the gain.
 func apply_mods() -> void:
-	health.set_max(stats.max_health * (1.0 + mods.total("max_health")))
+	health.set_max(stats.max_health * (1.0 + mods.total("max_health")) * life_share)
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:

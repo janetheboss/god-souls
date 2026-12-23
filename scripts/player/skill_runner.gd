@@ -34,9 +34,13 @@ func _ready() -> void:
 
 func setup(weapon: String, set_gems: Dictionary, chosen: Array) -> void:
 	clear()
+	cd.clear()
+	choose(weapon, set_gems, chosen)
+
+## Another choice for the bar; what is cooling down goes on cooling down.
+func choose(weapon: String, set_gems: Dictionary, chosen: Array) -> void:
 	gems = set_gems
 	bar = SkillsData.bar(weapon, set_gems, chosen)
-	cd.clear()
 
 ## Everything in the air ends: a new floor, a new weapon, death.
 func clear() -> void:
@@ -141,7 +145,7 @@ func _reach(d: Vector2, dist: float) -> Vector2:
 	var rm := _room()
 	var to := from + d * dist
 	if rm == null:
-		return to
+		return to.clamp(Hub.INSIDE.position, Hub.INSIDE.end) if player.get_parent() is Hub else to
 	while dist > 10.0 and (not rm.map.clear_line(from, from + d * dist) or rm.stops_shot(from + d * dist)):
 		dist -= 15.0
 	return from + d * maxf(dist - 8.0, 0.0)

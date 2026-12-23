@@ -686,6 +686,9 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 				else: rs.equip(id, p, "", copy)
 			else:
 				wear(save, id)
+				var fresh := RunState.new()   # so his numbers show it at once
+				fresh.weapon_id = w
+				RunController.dress(p, save, fresh)
 			again.call())
 		cell.add_child(b)
 		cell.add_child(_line(("Worn" if run != null else "Chosen") if on else "%s%d%%" % ["L%d " % lvl if lvl > 0 else "", ItemData.luck_of(copy)], RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 12))
@@ -712,7 +715,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		b.tooltip_text = "%s\n%s\n%d Power, %.1f s cooldown%s" % [s.name, s.text, s.cost, (s.cd as float) * (1.0 - p.mods.total("special_cd")), "" if have else "\nTaught by the gem \"%s\" in the web" % GemData.web(w)["a%d_3" % i].name]
 		b.pressed.connect(func() -> void:
 			choose_skill(save, w, s.id as String)
-			p.skills.setup(w, gems, (save.skills as Dictionary)[w] as Array)
+			p.skills.choose(w, gems, (save.skills as Dictionary)[w] as Array)
 			again.call())
 		cell.add_child(b)
 		cell.add_child(_line("Key %d" % (bar.find(s.id) + 1) if bar.has(s.id) else ("Known" if have else "Locked"), UiTheme.GOLD if bar.has(s.id) else MUTED, 13))

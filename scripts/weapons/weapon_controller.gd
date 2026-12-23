@@ -15,6 +15,7 @@ var _leech_left: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
 var skill_hit: bool = false    ## the hit being reported came from a skill (relics and sets weigh it less)
+var power_share: float = 1.0    ## what the demon's terms leave of it
 var _paid: bool = false        ## this swing has already given its Power
 
 const DASH_WINDOW := 0.3
@@ -33,6 +34,7 @@ var anim: float = 0.0          ## 1 -> 0 swing animation progress (read by Playe
 var anim_dur: float = 0.25
 var anim_side: float = 1.0
 var anim_special: bool = false
+var anim_skill: bool = false    ## it only looks like the special: a skill is being cast
 var anim_step: int = 0          ## combo step (0-based) of the current basic swing
 var anim_dash: bool = false     ## the current basic swing started inside the dash window
 var _cd: float = 0.0
@@ -54,8 +56,11 @@ func swing_landed() -> bool:
 	return swing_t >= maxf(float(def.get("windup", 0.0)), PLANT_MIN)
 
 ## The game's one meaning of a "heavy attack" (set powers read it): the combo's last hit, or the special.
+func _special() -> bool:
+	return anim_special and not anim_skill
+
 func is_heavy() -> bool:
-	return anim_special or anim_step == (def.get("combo", [1.0]) as Array).size() - 1
+	return _special() or anim_step == (def.get("combo", [1.0]) as Array).size() - 1
 
 func equip(id: String) -> void:
 	weapon_id = id
@@ -376,9 +381,11 @@ func skill_hit_on(t: Node2D, dmg: float, from: Vector2) -> bool:
 
 ## The body language of a skill: the weapon's special, as far as it is painted.
 func show_heavy(dur: float = 0.35) -> void:
+	var was := _paid
 	anim_dash = false
 	_start_anim(true, dur)
-	_paid = true
+	anim_skill = true
+	_paid = was
 
 ## Life won by striking, LEECH_PER_S of his life a second at most: damage grows without end, so this must not.
 func _leech(amount: float) -> void:
@@ -391,14 +398,14 @@ func _gain_power() -> void:
 	if _paid:
 		return
 	_paid = true
-	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.6 if anim_special else 1.0) * (1.0 + _m("power_gain")), POWER_MAX)
+	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.6 if _special() else 1.0) * (1.0 + _m("power_gain")) * power_share, POWER_MAX)
 
 func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
 		return false
 	var crit := rng.randf() < _m("crit")
 	last_heavy = is_heavy() and not skill_hit
-	var amount := dmg * (2.0 if crit else 1.0) * (1.0 + (_m("special_dmg") if anim_special and not skill_hit else 0.0))
+	var amount := dmg * (2.0 if crit else 1.0) * (1.0 + (_m("special_dmg") if _special() and not skill_hit else 0.0))
 	if player.set_fx != null:
 		amount *= player.set_fx.hit_mult(t, last_heavy)
 	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
@@ -440,6 +447,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 func _start_anim(special: bool, dur: float) -> void:
 	anim = 1.0
 	anim_special = special
+	anim_skill = false
 	anim_dur = clampf(dur, 0.12, 0.4)
 	anim_side = -anim_side
 	swing_t = 0.0
