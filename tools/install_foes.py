@@ -27,7 +27,7 @@ SEQ = {
     "forge_cultist": {"walk": ["walk__s0:1-12*4", "walk__s0:12-1*4"], "attack": ["attack__s1:2-10*4", "attack__s1:12-22*4"], "hit": 4},
     "gate_hound": {"walk": ["stride__s0:4-48*12"]},
     "thorn_crawler": {"walk": ["stride__s0:4-20*8"]},
-    "lava_hound": {"walk": ["walk__s0:2-16*4", "walk__s0:16-2*4"], "attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
+    "lava_hound": {"walk": ["pwalk__s0:0-32*12"], "attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
     "soulforge_mage": {"walk": ["walk__s0:0-12*4", "walk__s0:12-0*4"]},
     "spore_shaman": {"walk": ["walk__s0:1-15*4", "walk__s0:15-1*4"], "attack": ["attack__s0:9-18*4", "attack__s0:20-24*4"], "hit": 4},
     "root_stalker": {"attack": ["attack__s0:3-10*4", "attack__s0:12-22*4"], "hit": 4},
@@ -44,21 +44,21 @@ SEQ = {
     "cinder_archer": {"attack": ["attack__s0:8-22*5", "attack__s0:23-24*2"], "hit": 5},   # stands his ground: barely steps in any take
     "chain_warden": {"attack": ["attack__s0:3-10*4", "attack__s0:13-18*4"], "hit": 5},
     "soul_wraith": {"walk": ["stride__s0:12-44*10"], "attack": ["attack__s0:9-15*4", "attack__s0:17-24*5"], "hit": 4},
-    "cursed_sentinel": {"walk": ["walk__s1:2-26*4", "walk__s1:26-2*4"], "attack": ["attack__s0:1-15*5", "attack__s0:18-23*4"], "hit": 5},
+    "cursed_sentinel": {"walk": ["walk__s1:2-26*4", "walk__s1:26-2*4"], "attack": ["pattack__s1:0-17*5", "pattack__s1:21-30*4"], "hit": 5},
     "spawnling": {"attack": ["attack__s0:3-9*4", "attack__s0:12-21*4"], "hit": 4},
     "infernal_slime": {"attack": ["attack__s0:6-15*4", "attack__s0:18-24*4"], "hit": 4},
     "soul_leaper": {"walk": ["walk__s1:2-28*4", "walk__s1:28-2*4"], "attack": ["pattack__s0:2-17*4", "pattack__s0:21-30*4"], "hit": 4},
     "gate_warden": {"cast_wind": ["cast__s1:6-14*4"], "cast": ["cast__s1:15-20*3"],
                     "slam_wind": ["cast__s0:14-28*4"], "slam_hit": ["hurt__s0:24-31*3"],   # his mightiest chop is in the clip meant for "hurt"
                     "bash_wind": ["slam__s1:17-30*3"], "bash": ["bash__s1:18-26*2"], "hurt": ["hurt__s0:22-22*1"]},
-    "forge_titan": {"walk": ["walk__s1:1-27*8"], "cast_wind": ["cast__s0:14-26*4"], "cast": ["cast__s0:24-17*3"],   # raised, then the same way down
+    "forge_titan": {"walk": ["walk__s1:1-27*8"], "cast_wind": ["pattack__s1:3-17*4"], "cast": ["pattack__s1:20-26*3"],   # raised, then the same way down
                     "bash_wind": ["hurt__s0:14-21*3"], "bash": ["hurt__s0:24-27*2"], "hurt": ["cast__s0:20-20*1"]},
     "heart_tree": {"walk": ["walk__s1:0-4*4", "walk__s1:4-0*4"], "cast_wind": ["cast__s0:6-24*4"], "cast": ["cast__s0:27-18*3"],
                    "bash_wind": ["hurt__s0:8-14*3"], "bash": ["bash__s0:15-15*1", "bash__s0:18-18*1"], "hurt": ["hurt__s0:12-12*1"]},
-    "storm_archon": {"walk": ["walk__s1:2-14*4", "walk__s1:14-2*4"], "cast_wind": ["cast__s0:6-17*4"], "cast": ["cast__s0:19-27*3"],   # he hovers
-                     "bash_wind": ["walk__s1:4-12*3"], "bash": ["cast__s0:24-28*2"], "hurt": ["walk__s1:20-20*1"]},   # bash smears his sword
-    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["cast__s0:4-24*4"], "cast": ["cast__s0:26-31*3"],   # later his tabard turns white
-                 "bash_wind": ["bash__s0:3-10*3"], "bash": ["bash__s0:12-12*1", "bash__s0:21-21*1"], "hurt": ["hurt__s0:19-19*1"]},
+    "storm_archon": {"walk": ["walk__s1:2-14*4", "walk__s1:14-2*4"], "cast_wind": ["pattack__s1:3-17*4"], "cast": ["pattack__s1:20-27*3"],   # he hovers
+                     "bash_wind": ["pattack__s1:6-16*3"], "bash": ["pattack__s1:21-24*2"], "hurt": ["walk__s1:20-20*1"]},   # bash smears his sword
+    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["pattack__s1:3-17*4"], "cast": ["pattack__s1:20-27*3"],   # later his tabard turns white
+                 "bash_wind": ["pattack__s1:6-16*3"], "bash": ["pattack__s1:21-24*2"], "hurt": ["hurt__s0:19-19*1"]},
 }
 # Walks led by a drawn skeleton (tools/comfy/gen_foe_pose.py): one exact cycle of 24 frames, so every other one loops cleanly
 POSED = ("ash_thrall", "cinder_archer", "chain_warden", "cursed_sentinel", "soul_leaper", "voidbeast", "forge_cultist", "ash_archer", "forge_sentinel", "soulforge_mage", "spore_shaman",
@@ -99,6 +99,25 @@ def no_ground(fid, a, al):
     al[top:][bad] = 0
 
 
+WHITE_BLADE = ("cursed_sentinel/pattack__s1", "storm_archon/pattack__s1")   # their swords came out as flat white shapes
+
+
+def steel(a, al):
+    """Flat white blades shaded as steel: a dark fuller down the middle, bright edges."""
+    c = a[..., :3].astype(int)
+    m = ndi.binary_opening((c.min(-1) > 176) & (np.ptp(c, axis=-1) < 34) & (al > 100), np.ones((3, 3)))
+    lab, n = ndi.label(m)
+    for i in range(1, n + 1):
+        b = lab == i
+        if b.sum() < 260:          # glints on the armour stay
+            continue
+        b = ndi.binary_dilation(b, iterations=3) & (c.min(-1) > 110) & (al > 60)
+        t = ndi.distance_transform_edt(b)
+        k = np.clip(t / max(np.percentile(t[b], 92), 1), 0, 1)
+        shade = 168 - 96 * k + 26 * (ndi.gaussian_filter(np.random.default_rng(5).random(k.shape), 2.0) - 0.5) * 6
+        a[..., :3][b] = np.clip(np.stack([shade * 0.97, shade, shade * 1.05], -1), 30, 215)[b].astype(np.uint8)
+
+
 def load(d):
     """The clip's frames with matte haze and loose specks dropped."""
     out = []
@@ -113,6 +132,8 @@ def load(d):
             core = np.isin(lab, [i + 1 for i, s in enumerate(sz) if s >= 60])
             al[ndi.binary_dilation(ndi.binary_dilation(core, iterations=12, mask=off <= 30), iterations=2)] = 0   # and its soft edge, never far from the core
         no_ground(os.path.basename(os.path.dirname(os.path.normpath(d))), a, al)
+        if os.path.normpath(d).replace(os.sep, "/").endswith(WHITE_BLADE):
+            steel(a, al)
         lab, n = ndi.label(al > 60)
         if n > 1:
             sz = ndi.sum(np.ones_like(al), lab, range(1, n + 1))
