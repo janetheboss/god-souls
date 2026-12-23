@@ -315,8 +315,8 @@ const TIER_TEXT: Dictionary = {
 		"the barrage is a continuous storm: seeking arrows, every 5th explodes, every 10th is lightning, ready again when it ends; +30% attack speed and +20% speed while it runs; hitting 5+ foes calls one arrow storm"],
 }
 
-## Shards to enshrine a relic at the hub's Reliquary (paid once; after that it can be worn into any run for free).
-const ENSHRINE_COST: Dictionary = {"common": 60, "rare": 120, "epic": 220, "set": 220, "legendary": 400}
+## Shards for an item left on the ground or found again without being better.
+const SALVAGE: Dictionary = {"common": 8, "rare": 15, "epic": 30, "set": 35, "legendary": 60}
 
 ## How many pieces a set has (6, or 2 for a pair).
 static func set_size(set_id: String) -> int:
@@ -329,7 +329,7 @@ const WEAPON_STATS: Dictionary = {
 	"spear": ["range", "damage", "special_cd", "sp_barbs", "sp_reach", "sp_gungnir"],
 	"hammer": ["damage", "special_cd", "range", "sp_quake", "sp_sunder", "sp_storm"],
 	"bow": ["damage", "pierce", "proj_count", "sp_split", "sp_mark", "sp_plague"],
-	"gun": ["damage", "attack_speed", "proj_count", "sp_bolt", "sp_static", "sp_chakra"],
+	"gun": ["damage", "attack_speed", "proj_count", "pierce", "sp_bolt", "sp_static", "sp_chakra"],
 	"daggers": ["damage", "attack_speed", "lifesteal", "crit", "sp_execute", "sp_mistletoe", "sp_answer"],
 	"claws": ["damage", "burn", "lifesteal", "attack_speed", "sp_frenzy", "sp_maul", "sp_chimera"],
 }
@@ -377,10 +377,8 @@ static func describe(mods: Dictionary) -> String:
 		elif SET_STAT_TEXT.has(k):
 			var st: String = SET_STAT_TEXT[k]
 			parts.append(st % int(mods[k]) if k == "dash_charges" else (st if not st.contains("%") else st % int(round(float(mods[k]) * 100.0))))
-		elif k == "lifesteal":   # whole percents would show 1.5% as 2%
-			parts.append("heal %s%% of damage dealt" % String.num(float(mods[k]) * 100.0, 1))
 		else:
-			parts.append(TreeData.describe({k: mods[k]}))
+			parts.append(GemData.describe({k: mods[k]}))
 	return ", ".join(parts)
 
 ## Stats of the set bonuses earned by these equipped relics ({slot: id}).

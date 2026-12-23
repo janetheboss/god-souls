@@ -1,149 +1,179 @@
 extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
-##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <runs> [skill 0..1] [floors]
-## Prints per-room clear time, damage taken and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
+##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1]
+## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
+## geared: he wears the weapon's best set and stat items at that level, with a web as far along as the level suggests.
 
 var weapon := "sword"
-var runs := 1
+var level := 0
 var skill := 0.7
-var floors := 5
+var floors := 1
+var geared := false
 var rng := RandomNumberGenerator.new()
+var field := PackedInt32Array()
+var field_to := Vector2i(-1, -1)
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0: weapon = a[0]
-	if a.size() > 1: runs = int(a[1])
+	if a.size() > 1: level = int(a[1])
 	if a.size() > 2: skill = float(a[2])
-	if a.size() > 3: floors = int(a[3])   # stop once this many floors are cleared
+	if a.size() > 3: floors = int(a[3])
+	if a.size() > 4: geared = a[4] == "1"
 	rng.seed = 7
+	seed(7)
 	await process_frame
 	SaveService.path = "user://sim_save.json"
 	SaveService.reset()
-	for r in runs:
-		await _one_run(r)
+	await _one_run()
 	quit()
 
-func _one_run(idx: int) -> void:
+func _gear(save: Dictionary) -> void:
+	var share := clampf(level / 100.0, 0.05, 1.0)
+	var web := {}
+	for id in GemData.web(weapon): web[id] = maxi(1, roundi(GemData.MAX_RANK * share))
+	save.gems[weapon] = web
+	var rs := RunState.new()
+	rs.weapon_id = weapon
+	var ids: Array = RelicsData.all().keys()
+	ids.sort_custom(func(x: String, y: String) -> bool: return RelicsData.RARITY_RANK[RelicsData.get_def(x).rarity] > RelicsData.RARITY_RANK[RelicsData.get_def(y).rarity])
+	for id in ids:
+		var sl := rs.auto_slot(id) if rs.can_take(id) else ""
+		if sl != "" and not rs.relics.has(sl):
+			rs.relics[sl] = id
+			save.items[id] = level
+	save.worn[weapon] = rs.relics
+
+## The next step towards a cell, down a breadth-first field laid from it.
+func _towards(rm: Room, from: Vector2, cell: Vector2i) -> Vector2:
+	if cell != field_to:
+		field_to = cell
+		field = rm.map.flow_from(cell, 1 << 30)
+	var goal := rm.map.pos_of(cell)
+	if rm.map.clear_line(from, goal):
+		return (goal - from).normalized()
+	var c := rm.map.cell_of(from)
+	var best := 1 << 30
+	var go := Vector2.ZERO
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			var q := c + Vector2i(dx, dy)
+			if rm.map.at(q) == 0 or (dx != 0 and dy != 0 and (rm.map.at(c + Vector2i(dx, 0)) == 0 or rm.map.at(c + Vector2i(0, dy)) == 0)):
+				continue
+			var v := field[rm.map._i(q)]
+			if v >= 0 and v < best:
+				best = v
+				go = rm.map.pos_of(q) - from
+	return go.normalized()
+
+func _one_run() -> void:
 	var run := RunController.new()
 	root.add_child(run)
 	run.auto_pick = true
-	run.start(SaveService.load_data(), weapon, 1000 + idx)
+	var save := SaveService.defaults()
+	if geared: _gear(save)
+	run.start(save, weapon, 1000, level)
 	var p: Player = run.player
 	p.controls_enabled = false
 	var dash_cd := 0.0
 	var last_pos := Vector2.ZERO
 	var stuck_f := 0
-	var strafe_f := 0
-	var lines: Array[String] = []
-	var room_dmg := 0.0
-	var room_low := 999.0
-	var room_t := 0.0
-	var last_key := ""
-	var hp_prev := p.health.current
+	var side_f := 0
+	var floor_t := 0.0
 	var total_t := 0.0
-	while not run.over and total_t < 1500.0 and run.rs.floor_i < floors:
+	var dmg := 0.0
+	var low := 1.0
+	var most := 0
+	var hp_prev := p.health.current
+	var boss_t := 0.0
+	var ms := 0.0
+	var fl := 0
+	var room := run.room
+	print("%s, level %d, skill %.1f, health %.0f%s" % [weapon, level, skill, p.health.max_health, ", geared" if geared else ""])
+	while not run.over and total_t < 1500.0 and fl < floors:
+		var t0 := Time.get_ticks_usec()
 		await physics_frame
+		ms += (Time.get_ticks_usec() - t0) / 1000.0
 		var dt := 1.0 / 60.0
 		total_t += dt
-		room_t += dt
+		floor_t += dt
 		dash_cd = maxf(dash_cd - dt, 0.0)
-		var key := "%d-%d" % [run.rs.floor_i + 1, run.rs.room_i + 1]
-		if key != last_key:
-			if last_key != "":
-				var ln := "  room %s  %5.1fs  dmg taken %5.1f  hp %3d/%d  low %3d" % [last_key, room_t, room_dmg, int(p.health.current), int(p.health.max_health), int(room_low)]
-				lines.append(ln)
-				print(ln)
-			last_key = key
-			room_t = 0.0
-			room_dmg = 0.0
-			room_low = p.health.current
-			hp_prev = p.health.current
-		if p.health.current < hp_prev:
-			room_dmg += hp_prev - p.health.current
+		dmg += maxf(hp_prev - p.health.current, 0.0)
 		hp_prev = p.health.current
-		room_low = minf(room_low, p.health.current)
-		if not is_instance_valid(run.room):
+		low = minf(low, p.health.current / p.health.max_health)
+		most = maxi(most, room.enemies.size())
+		if room.boss != null and is_instance_valid(room.boss): boss_t += dt
+		if room.exit_open:
+			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.fd.layout, room.def.boss, floor_t, boss_t,
+				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])
+			floor_t = 0.0; boss_t = 0.0; dmg = 0.0; low = 1.0; most = 0; ms = 0.0
+			fl += 1
+			if fl < floors and not run.last_floor():
+				run._advance()
+				room = run.room
+				field_to = Vector2i(-1, -1)
 			continue
-		var room := run.room
-		# exit when cleared
-		if room.exit_open and room.enemies.is_empty():
-			p.global_position = Room.EXIT
-			continue
-		if room.type in ["event", "reward"] and room.enemies.is_empty():
-			if room.type == "event":
-				run.event_choice("heal") if run.has_method("event_choice") else null
-			room.exit_open = true
-			p.global_position = Room.EXIT
-			continue
-		if room_t > 90.0 and int(room_t) % 30 == 0 and int(room_t * 60.0) % 60 == 0:
-			print("  STUCK? room ", last_key, " t=", int(room_t), " player=", p.global_position)
-			for e in room.enemies: print("    ", e.def_id, " state=", e.state, " pos=", e.global_position, " hp=", int(e.health.current), " spd=", e.velocity)
-		if room_t > 150.0:
-			room.kill_all()
 		var target: Node2D = null
-		var best := 1e9
+		var best := 620.0
 		for e in room.enemies:
-			if is_instance_valid(e) and not e.health.is_dead():
+			if is_instance_valid(e) and not e.health.is_dead() and not e.asleep:
 				var d := e.global_position.distance_to(p.global_position)
-				if d < best:
+				if d < best and room.map.clear_line(p.global_position, e.global_position):
 					best = d
 					target = e
-		if target == null:
-			continue
-		var to_t := target.global_position - p.global_position
-		var kind: String = p.weapons.def.kind
-		var want := 70.0
-		match kind:
-			"thrust": want = 110.0
-			"projectile": want = 260.0
-			"slam": want = 60.0
-		if p.weapons.def.get("range", 0.0) as float > 150.0: want = 170.0
 		var move := Vector2.ZERO
-		if best > want + 15.0: move = to_t.normalized()
-		elif best < want - 25.0: move = -to_t.normalized()
-		# danger: hostile projectiles, AoE zones, telegraphing melee/charge enemies
+		var to_t := Vector2.RIGHT
+		if target == null:   # on to the next pack, or to the arena
+			var cell := room.map.arena.get_center()
+			if not room.full:
+				var bd := 1 << 30
+				for pk in room.packs:
+					var left: bool = not pk.spawned or (pk.members as Array).any(func(m) -> bool: return is_instance_valid(m))
+					var d2: int = room.map.dist[room.map._i(pk.cell)]
+					if left and d2 < bd:
+						bd = d2
+						cell = pk.cell
+			move = _towards(room, p.global_position, cell)
+			to_t = move
+		else:
+			to_t = target.global_position - p.global_position
+			var want := 70.0
+			match p.weapons.def.kind as String:
+				"thrust": want = 110.0
+				"projectile": want = 260.0
+			if best > want + 15.0: move = to_t.normalized()
+			elif best < want - 25.0: move = -to_t.normalized()
 		var danger := Vector2.ZERO
-		var threat := false
 		for n in room.get_children():
 			if n is Projectile and (n as Projectile).hostile:
 				var rel: Vector2 = n.global_position - p.global_position
 				if rel.length() < 120.0 and (n as Projectile).vel.dot(-rel) > 0.0:
-					danger -= rel.normalized().rotated(0.9) * 1.0
-					threat = true
+					danger -= rel.normalized().rotated(0.9)
 			elif n is AoeZone:
 				var rel2: Vector2 = p.global_position - n.global_position
 				if rel2.length() < (n as AoeZone).radius + 30.0:
 					danger += rel2.normalized() * 1.5
-					threat = true
 		for e in room.enemies:
 			if is_instance_valid(e) and e.state in ["tele", "charge"] and e.global_position.distance_to(p.global_position) < ((e.def.get("range", 110.0) as float) if e.def.get("behavior", "") == "charger" else 110.0) + 30.0:
 				danger -= (e.global_position - p.global_position).normalized().rotated(1.3) * 1.2
-				threat = true
-		if threat and rng.randf() < skill:
+		if danger != Vector2.ZERO and rng.randf() < skill:
 			move = (move * 0.3 + danger).normalized()
-			if dash_cd <= 0.0 and rng.randf() < 0.12 * skill:
-				if p.try_dash(move): dash_cd = p.dash_cooldown()
-		# the bot also sidesteps when it stops making progress against scenery
-		if move != Vector2.ZERO and p.global_position.distance_to(last_pos) < 0.5:
-			stuck_f += 1
-		else:
-			stuck_f = 0
+			if dash_cd <= 0.0 and rng.randf() < 0.12 * skill and p.try_dash(move):
+				dash_cd = p.dash_cooldown()
+		stuck_f = stuck_f + 1 if move != Vector2.ZERO and p.global_position.distance_to(last_pos) < 0.5 else 0
 		last_pos = p.global_position
 		if stuck_f > 25:
-			strafe_f = 40
+			side_f = 30
 			stuck_f = 0
-		if strafe_f > 0:
-			strafe_f -= 1
-			move = to_t.normalized().orthogonal()
+		if side_f > 0:
+			side_f -= 1
+			move = move.orthogonal()
 		p.facing = to_t.normalized()
-		p.velocity = move * p.move_speed() if move != Vector2.ZERO else p.velocity
-		p.weapons.press_primary(to_t)
-		if p.weapons.charging:
-			if p.weapons.charge >= (p.weapons.def.special.charge as float):
-				p.weapons.release_special()
-		else:
-			p.weapons.press_special(to_t)
-	lines.append("  room %s  %5.1fs  dmg taken %5.1f  hp %3d/%d  low %3d" % [last_key, room_t, room_dmg, int(p.health.current), int(p.health.max_health), int(room_low)])
-	print("RUN %d (%s) %s after %.0fs, kills %d, floor %d" % [idx, weapon, "VICTORY" if run.rs.floor_i >= 4 and not p.health.is_dead() else "DEAD", total_t, run.rs.kills, run.rs.floor_i + 1])
-	for l in lines: print(l)
-	run.queue_free()
+		if move != Vector2.ZERO: p.velocity = move * p.move_speed()
+		if target != null and best < 330.0:
+			p.weapons.press_primary(to_t)
+			if p.weapons.charging:
+				if p.weapons.charge >= (p.weapons.def.special.charge as float): p.weapons.release_special()
+			else:
+				p.weapons.press_special(to_t)
+	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found, run.rs.floor_i + 1, room.progress * 100.0, low * 100.0])

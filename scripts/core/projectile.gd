@@ -12,7 +12,6 @@ var life: float = 2.0
 var color: Color = Color.WHITE
 var on_hit: Callable = Callable()
 var art: String = ""   ## a painted spell set (art/fx/spells/<art>_bolt_<0-3>, tools/paint_spells.py); empty = the tinted orb
-var bounds: Rect2 = Rect2(-60, -60, 1320, 780)
 var lift: float = 0.0   ## drawn this high at first (the barrel, the bowstring), sinking onto its true path in LIFT_TIME; hits ignore it
 const LIFT_TIME := 0.25
 var _hit_ids: Dictionary = {}
@@ -34,16 +33,14 @@ func _physics_process(delta: float) -> void:
 	position += vel * delta
 	lift = move_toward(lift, 0.0, 48.0 / LIFT_TIME * delta)
 	life -= delta
-	if life <= 0.0 or not bounds.has_point(position):
+	var room := get_parent() as Room
+	if life <= 0.0 or (room != null and not room.bounds.grow(60.0).has_point(position)):
 		queue_free()
 		return
-	var room := get_parent() as Room
-	if room != null and hostile:   # cover protects you from enemy shots; your own arrows and bullets fly over scenery
-		for o in room.obstacles:
-			if o.grow(-2.0).has_point(position):
-				Fx.burst(room, position, color, 4, 18.0)
-				queue_free()
-				return
+	if room != null and room.stops_shot(position):   # rock stops every shot, yours and theirs
+		Fx.burst(room, position, color, 4, 18.0)
+		queue_free()
+		return
 	if hostile:
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl and position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):

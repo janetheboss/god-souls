@@ -1,244 +1,501 @@
 class_name Room
 extends Node2D
-## One dungeon room built at runtime from a def (RoomPlanner) + floor data. Reusable for all 25 rooms.
+## One rift floor: a long map (RiftMap) with packs that wake as the hero comes near, a bar that fills with every kill, a seal
+## that breaks when it is full and the boss behind it. Its death opens the portal. Everything walkable is decided by `map`.
 
-signal cleared
-signal exit_entered
+signal cleared                    ## the boss is dead
+signal exit_entered               ## the hero steps through the portal
 signal enemy_died(e: Enemy)
+signal seal_broken
 
-const SPAWN := Vector2(600, 590)
-const EXIT := Vector2(600, 92)
-
-var def: Dictionary = {}
+var def: Dictionary = {}          ## theme, boss, level, depth, seed
 var fd: Dictionary = {}
+var map: RiftMap
 var player: Player
-var type: String = "combat"
-var state: String = "intro"      ## intro | fight | cleared
+var state: String = "hunt"        ## hunt | sealed_in (the boss fight) | cleared
+var type: String = "rift"
 var exit_open: bool = false
-var enemies: Array[Enemy] = []
+var enemies: Array[Enemy] = []    ## alive and on the map
+var packs: Array = []             ## waiting: {cell, foes: [{id, kind, powers}], spawned, awake, members}
 var boss: Boss
-var bounds: Rect2 = Rect2(Vector2.ZERO, FloorsData.ROOM_SIZE)
-var obstacles: Array[Rect2] = []
+var boss_powers: Array[String] = []
+var progress: float = 0.0
+var goal: float = 1.0
+var full: bool = false
+var threat: float = 1.0           ## everything that hurts here is multiplied by this (level and depth)
+var hp_scale: float = 1.0
+var bounds: Rect2
 var hazards: Array = []
-var decor: Array = []
-var decals: Array = []   # floor litter: {tex, pos, s}
+var things: Array = []            ## what E can use: {pos, label, act: Callable}
+var entry: Vector2
+var portal: Vector2
+var fog: Image                    ## the minimap: floor cells seen so far
+var fog_tex: ImageTexture
 var _t: float = 0.0
-var _spawned: bool = false
-var _strike_t: float = 4.0   ## countdown to the next periodic floor strike (vents / geysers / lightning ...)
-var _exit_fired: bool = false
-var _exit_light: TexLayer
-var _plate: int = 0   ## which of the floor's painted ground plates, and whether it is mirrored
-var _mirror: bool = false
+var _tick: float = 0.0
+var _strike_t: float = 4.0
 var _hz_tick: float = 0.0
+var _flow := PackedInt32Array()
+var _seal: StaticBody2D
+var _seal_light: TexLayer
+var _portal_light: TexLayer
+var _dust: CPUParticles2D
 var _rng := RandomNumberGenerator.new()
+
+const WALL_LAYER := 9             ## layers 1 and 4: a dash passes everything but layer 4
+const WAKE_CELLS := 10            ## steps at which a pack notices the hero
+const SPAWN_PX := 950.0
+const LIT: Array = ["brazier", "crystal", "candelabra"]
+const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "rune": 62.0, "banner": 122.0, "crystal": 72.0, "tree": 176.0, "pot": 62.0, "root": 90.0, "candelabra": 92.0}
+const DECAL_TINT := Color(0.8, 0.78, 0.76)
 
 func setup(room_def: Dictionary, p: Player) -> void:
 	def = room_def
 	player = p
-	type = def.type as String
-	fd = FloorsData.get_floor(def.floor as int)
+	fd = FloorsData.get_floor(def.theme as int)
+	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int)
+	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int)
 
 func _ready() -> void:
 	_rng.seed = def.get("seed", 1) as int
+	map = RiftMap.generate(fd.layout as String, def.get("seed", 1) as int)
+	bounds = Rect2(0, 0, map.w * RiftMap.CELL, map.h * RiftMap.CELL)
+	entry = map.pos_of(map.start)
+	var ar := arena_rect()
+	portal = ar.get_center()
+	add_child(RiftGround.make(map, fd))
 	_build_walls()
-	for r in FloorsData.TEMPLATES[def.template] as Array:
-		obstacles.append(r as Rect2)
-		_add_block(r as Rect2)
-	var hz: Dictionary = fd.hazard
-	for r in FloorsData.HAZARD_LAYOUTS[def.hazard] as Array:
-		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
+	_plan_packs()
+	_build_hazards()
 	_build_decor()
+	_build_seal()
+	_build_shrine()
+	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
+	fog_tex = ImageTexture.create_from_image(fog)
 	var cam := Camera2D.new()
-	cam.position = bounds.get_center()
+	cam.limit_left = 0
+	cam.limit_top = 0
+	cam.limit_right = int(bounds.size.x)
+	cam.limit_bottom = int(bounds.size.y)
+	cam.position = entry
 	add_child(cam)
 	var tint := CanvasModulate.new()
-	tint.color = fd.tint as Color
+	tint.color = (fd.tint as Color) * Color(0.86, 0.86, 0.86)
 	add_child(tint)
-	_build_layers()
-	_build_particles()
+	_build_dust()
 	if player.get_parent() != null:
 		player.get_parent().remove_child(player)
 	add_child(player)
-	player.global_position = SPAWN
-	player.velocity = Vector2.ZERO
+	place_hero(entry)
 
-func _add_block(r: Rect2) -> void:
+func place_hero(p: Vector2) -> void:
+	player.global_position = p
+	player.velocity = Vector2.ZERO
+	_tick = 0.0
+	_look_around()
+
+func arena_rect() -> Rect2:
+	return map.world_rect(map.arena)
+
+# --- building ------------------------------------------------------------------------------------------------------
+func _build_walls() -> void:
 	var b := StaticBody2D.new()
-	var s := CollisionShape2D.new()
-	var rs := RectangleShape2D.new()
-	rs.size = r.size
-	s.shape = rs
-	b.position = r.get_center()
-	b.add_child(s)
+	b.collision_layer = WALL_LAYER
+	b.collision_mask = 0
+	for poly in map.wall_polygons():
+		var sh := ConvexPolygonShape2D.new()
+		sh.points = poly
+		var c := CollisionShape2D.new()
+		c.shape = sh
+		b.add_child(c)
 	add_child(b)
 
-func _build_layers() -> void:
-	var fi: int = def.floor
-	var dr := RandomNumberGenerator.new()
-	dr.randomize()
-	var tries := 0
-	while decals.size() < 22 and tries < 200:
-		tries += 1
-		var pos := Vector2(dr.randf_range(60, 1140), dr.randf_range(90, 610))
-		var ok := pos.distance_to(EXIT) > 110.0
-		for o in obstacles:
-			if (o as Rect2).grow(26.0).has_point(pos):
-				ok = false
-		for h in hazards:
-			if ((h as Dictionary).rect as Rect2).grow(20.0).has_point(pos):
-				ok = false
-		var tx := WeaponArt.decal(fi, dr.randi() % 6)
-		if ok and tx != null:
-			decals.append({"tex": tx, "pos": pos, "s": dr.randf_range(0.7, 1.0), "flip": dr.randf() < 0.5})
-	for h in hazards:
-		var hr := (h as Dictionary).rect as Rect2
-		TexLayer.pool(self, hr, WeaponArt.world("hazard_%d" % fi), (h as Dictionary).color as Color, Vector2(0.012, 0.006) if fi in [1, 4] else Vector2.ZERO)
-		TexLayer.light(self, hr.get_center(), hr.size.x * 0.75, (h as Dictionary).color as Color, 0.22)
-	for d in decor:   # fires light the floor around them
-		if (d as Dictionary).kind in LIT:
-			TexLayer.light(self, (d as Dictionary).pos as Vector2, 190.0, (fd.accent as Color), 0.42)
-	_exit_light = TexLayer.light(self, EXIT, 170.0, fd.accent as Color, 0.0, 0.2)
-	if type in ["reward", "event"]:
-		TexLayer.light(self, bounds.get_center() + Vector2(0, -20), 230.0, fd.accent as Color, 0.5)
-	var vg := TexLayer.new()
-	vg.tex = WeaponArt.vignette()
-	vg.rect = Rect2(-40, -30, 1280, 720)
-	vg.tiled = false
-	vg.z_index = 30
-	add_child(vg)
+func _build_seal() -> void:
+	var r := map.world_rect(map.door)
+	_seal = StaticBody2D.new()
+	_seal.collision_layer = WALL_LAYER
+	_seal.collision_mask = 0
+	var c := CollisionShape2D.new()
+	var rs := RectangleShape2D.new()
+	rs.size = Vector2(40, r.size.y)
+	c.shape = rs
+	_seal.add_child(c)
+	_seal.position = r.get_center()
+	add_child(_seal)
+	_seal_light = TexLayer.light(self, r.get_center(), 170.0, Color(1.0, 0.15, 0.1), 0.6, 0.25)
 
-func _build_walls() -> void:
-	var t := 60.0
-	var S := bounds.size
-	for r in [Rect2(-t, -t, S.x + 2 * t, t), Rect2(-t, S.y, S.x + 2 * t, t), Rect2(-t, 0, t, S.y), Rect2(S.x, 0, t, S.y)]:
-		_add_block(r as Rect2)
-	for c in [Vector2(0, 0), Vector2(S.x, 0), Vector2(0, S.y), Vector2(S.x, S.y)]:   # cut corners over the abyss: two blocks approximate each triangle
-		var fx := 1.0 if c.x == 0.0 else -1.0
-		var fy := 1.0 if c.y == 0.0 else -1.0
-		for sz in [Vector2(CORNER * 0.66, CORNER * 0.34), Vector2(CORNER * 0.34, CORNER * 0.66)]:
-			_add_block(Rect2(c + Vector2(minf(0.0, fx * sz.x), minf(0.0, fy * sz.y)), sz))
+func sealed() -> bool:
+	return _seal != null and not (_seal.get_child(0) as CollisionShape2D).disabled
 
-## Hades-style chamber: an octagonal floor platform (cut corners) over a dark abyss.
-const CORNER := 150.0
+func _shut(on: bool) -> void:
+	(_seal.get_child(0) as CollisionShape2D).set_deferred("disabled", not on)
+	_seal_light.base_alpha = 0.6 if on else 0.0
 
-func _octagon() -> PackedVector2Array:
-	var S := bounds.size
-	return PackedVector2Array([Vector2(CORNER, 0), Vector2(S.x - CORNER, 0), Vector2(S.x, CORNER), Vector2(S.x, S.y - CORNER),
-		Vector2(S.x - CORNER, S.y), Vector2(CORNER, S.y), Vector2(0, S.y - CORNER), Vector2(0, CORNER)])
-
-func _build_decor() -> void:
-	_plate = _rng.randi() % PLATES
-	_mirror = _rng.randf() < 0.5
-	var kinds: Array = fd.props
-	for i in 40:
-		if decor.size() >= 18:
-			break
-		var pos := Vector2.ZERO
-		if _rng.randf() < 0.55:
-			pos = Vector2(_rng.randf_range(CORNER, bounds.size.x - CORNER), _rng.randf_range(30, 62))
-			if absf(pos.x - EXIT.x) < 110.0:
-				continue
-		else:
-			pos = Vector2(_rng.randf_range(28, 52) if _rng.randf() < 0.5 else _rng.randf_range(1148, 1172), _rng.randf_range(CORNER + 20.0, bounds.size.y - CORNER - 10.0))
-		if decor.any(func(o: Dictionary) -> bool: return (o.pos as Vector2).distance_to(pos) < 62.0):
+func _build_hazards() -> void:
+	var hz: Dictionary = fd.hazard
+	var art := fd.art as int
+	for c in map.spots(_rng, 14.0, 7):
+		var half := Vector2i(_rng.randi_range(1, 2), 1)
+		var ok := map.dist[map._i(c)] > 16
+		for y in range(-half.y - 1, half.y + 2):   # never across the only way through: solid ground all round
+			for x in range(-half.x - 1, half.x + 2):
+				if map.at(c + Vector2i(x, y)) == 0:
+					ok = false
+		if not ok:
 			continue
-		decor.append({"kind": kinds[_rng.randi() % kinds.size()], "pos": pos, "s": _rng.randf_range(0.85, 1.15), "flip": _rng.randf() < 0.5})
-	decor.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return (x.pos as Vector2).y < (y.pos as Vector2).y)   # nearer ones in front
+		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
+		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
+		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4] else Vector2.ZERO)
+		TexLayer.light(self, r.get_center(), r.size.x * 0.75, hz.color as Color, 0.22)
 
-func _build_particles() -> void:
-	var pt := CPUParticles2D.new()
-	pt.amount = 36
-	pt.lifetime = 5.0
-	pt.preprocess = 5.0
-	pt.position = bounds.get_center()
-	pt.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
-	pt.emission_rect_extents = bounds.size / 2.0
-	pt.direction = Vector2.UP
-	pt.spread = 40.0
-	pt.gravity = Vector2(0, fd.gravity as float)
-	pt.initial_velocity_min = 8.0
-	pt.initial_velocity_max = 24.0
-	pt.scale_amount_min = 1.5
-	pt.scale_amount_max = 3.5
-	pt.color = (fd.particle as Color)
-	pt.z_index = 25
-	add_child(pt)
+## Litter all over, props along the walls, both drawn once in chunks so only what is on screen costs anything.
+func _build_decor() -> void:
+	var chunks: Dictionary = {}
+	var kinds: Array = fd.props
+	var art := fd.art as int
+	var put := func(p: Vector2, item: Dictionary) -> void:
+		var key := Vector2i((p / 1200.0).floor())
+		if not chunks.has(key):
+			chunks[key] = []
+		(chunks[key] as Array).append(item)
+	var used: Array[Vector2] = []
+	for y in map.h:
+		for x in map.w:
+			var c := Vector2i(x, y)
+			if map.at(c) == 0:
+				continue
+			var p := map.pos_of(c)
+			if _rng.randf() < 0.07 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
+				var tx := WeaponArt.decal(art, _rng.randi() % 6)
+				if tx != null:
+					put.call(p, {"tex": tx, "pos": p + Vector2(_rng.randf_range(-24, 24), _rng.randf_range(-24, 24)), "h": tx.get_height() * 0.25 * _rng.randf_range(0.7, 1.0), "flip": _rng.randf() < 0.5, "flat": true})
+			var north := map.at(c + Vector2i(0, -1)) == 0
+			var side := map.at(c + Vector2i(-1, 0)) == 0 or map.at(c + Vector2i(1, 0)) == 0
+			if (north and _rng.randf() < 0.2 or side and not north and _rng.randf() < 0.07) and not map.door.grow(1).has_point(c):
+				if used.any(func(o: Vector2) -> bool: return o.distance_to(p) < 130.0):
+					continue
+				used.append(p)
+				var kind: String = kinds[_rng.randi() % kinds.size()]
+				var at := p + Vector2(0, 0.0 if north else 20.0)
+				put.call(p, {"tex": WeaponArt.prop(kind, art), "pos": at, "h": (PROP_H.get(kind, 70.0) as float) * _rng.randf_range(0.88, 1.15), "flip": _rng.randf() < 0.5, "flat": false})
+				if kind in LIT:
+					TexLayer.light(self, at, 200.0, fd.accent as Color, 0.42, 0.0)
+	for key in chunks:
+		var items: Array = chunks[key]
+		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.flat if a.flat != b.flat else (a.pos as Vector2).y < (b.pos as Vector2).y)
+		var n := Node2D.new()
+		n.z_index = -10
+		n.draw.connect(func() -> void:
+			for it in items:
+				put_tex(n, it.tex as Texture2D, it.pos as Vector2, it.h as float, it.flip as bool, not it.flat, DECAL_TINT if it.flat else Color.WHITE))
+		add_child(n)
+	var rune := Sprite2D.new()   # the arena's great seal
+	rune.texture = WeaponArt.fx("rune")
+	rune.position = portal + Vector2(0, 20)
+	rune.scale = Vector2.ONE * (430.0 / rune.texture.get_width())
+	var ac := (fd.accent as Color).lightened(0.35)
+	rune.modulate = Color(ac.r, ac.g, ac.b, 0.6)
+	rune.z_index = -9
+	add_child(rune)
 
-# --- enemies -------------------------------------------------------------------
-func add_enemy(id: String, pos: Vector2) -> Enemy:
+## tex standing at p (its bottom centre), h tall, over a contact shadow.
+static func put_tex(n: CanvasItem, tex: Texture2D, p: Vector2, h: float, flip: bool, shadow: bool = true, tint: Color = Color.WHITE) -> void:
+	if tex == null:
+		return
+	var w := tex.get_width() * h / tex.get_height()
+	if shadow:
+		n.draw_set_transform(p + Vector2(4, -4), 0.0, Vector2(1.0, 0.28))
+		for i in 3:
+			n.draw_circle(Vector2.ZERO, w * (0.42 + i * 0.07), Color(0, 0, 0, 0.2))
+		n.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	n.draw_texture_rect(tex, Rect2(p.x - w * 0.5, p.y - h, -w, h) if flip else Rect2(p.x - w * 0.5, p.y - h, w, h), false, tint)
+
+func _build_dust() -> void:
+	_dust = CPUParticles2D.new()
+	_dust.amount = 40
+	_dust.lifetime = 5.0
+	_dust.preprocess = 5.0
+	_dust.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	_dust.emission_rect_extents = Vector2(760, 440)
+	_dust.direction = Vector2.UP
+	_dust.spread = 40.0
+	_dust.gravity = Vector2(0, fd.gravity as float)
+	_dust.initial_velocity_min = 8.0
+	_dust.initial_velocity_max = 24.0
+	_dust.scale_amount_min = 1.5
+	_dust.scale_amount_max = 3.5
+	_dust.color = fd.particle as Color
+	_dust.z_index = 25
+	add_child(_dust)
+
+## A quiet shrine somewhere on the way (RunController answers it).
+var shrine_used: Callable = Callable()
+func _build_shrine() -> void:
+	var at := map.spots(_rng, 20.0, 3)
+	if at.is_empty():
+		return
+	var p := map.pos_of(at[at.size() / 2])
+	var tex := WeaponArt.prop("brazier", fd.art as int)
+	var n := Node2D.new()
+	n.draw.connect(func() -> void: put_tex(n, tex, Vector2.ZERO, 96.0, false))
+	n.position = p
+	add_child(n)
+	var light := TexLayer.light(self, p, 230.0, fd.accent as Color, 0.55)
+	things.append({"pos": p, "label": "Pray at the quiet shrine", "act": func() -> void:
+		light.base_alpha = 0.12
+		if shrine_used.is_valid():
+			shrine_used.call()})
+
+# --- packs ---------------------------------------------------------------------------------------------------------
+func _plan_packs() -> void:
+	var level := def.get("level", 0) as int
+	var all := EnemiesData.ENEMIES.keys()
+	var spots := map.spots(_rng, RiftData.PACK_GAP, RiftData.PACKS)
+	var elite_at: Dictionary = {}
+	for k in RiftData.ELITE_PACKS:   # spread along the way
+		elite_at[clampi(roundi((k + 0.6) * spots.size() / RiftData.ELITE_PACKS), 0, spots.size() - 1)] = true
+	var total := 0.0
+	for i in spots.size():
+		var foes: Array = []
+		if elite_at.has(i):
+			var id: String = all[_rng.randi() % all.size()]
+			var pw := AffixData.roll(_rng, RiftData.powers(level), id)
+			if _rng.randf() < RiftData.LEADER_CHANCE:
+				foes.append({"id": id, "kind": "leader", "powers": pw})
+				for j in 3:
+					foes.append({"id": _common(), "kind": "", "powers": []})
+			else:
+				for j in 3:
+					foes.append({"id": id, "kind": "champion", "powers": pw})
+		else:
+			var main := _common()
+			for j in _rng.randi_range(RiftData.HORDE.x, RiftData.HORDE.y):
+				foes.append({"id": main if _rng.randf() < 0.6 else _common(), "kind": "", "powers": []})
+		for f in foes:
+			total += points_of(f.id as String, f.kind as String)
+		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": []})
+	goal = maxf(total / RiftData.SURPLUS, 1.0)
+	if level > 0:
+		boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level), "boss"))
+
+func _common() -> String:
+	var pool: Array = fd.enemies
+	return pool[_rng.randi() % pool.size()]
+
+static func points_of(id: String, kind: String) -> float:
+	if RiftData.POINTS.has(kind):
+		return RiftData.POINTS[kind]
+	return clampf((EnemiesData.get_def(id).get("hp", 100.0) as float) / 110.0, 0.5, 2.0)
+
+## kind: "" | "champion" | "leader". Enemies added this way are awake and worth nothing on the bar unless a pack brought them.
+func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) -> Enemy:
 	var e := Enemy.new()
-	e.setup(id, id == (fd.elite as String))
-	e.position = pos.clamp(bounds.position + Vector2(40, 90), bounds.end - Vector2(40, 40))
+	e.setup(id, kind != "")
+	e.kind = kind
+	e.hp_mult = hp_scale * RiftData.HOME_HP[RiftData.home_of(id)]
+	e.dmg_mult = RiftData.HOME_DMG[RiftData.home_of(id)]
+	e.position = _free(pos)
 	add_child(e)
+	if not powers.is_empty():
+		e.empower(powers)
 	_track(e)
-	Fx.ring(self, e.position, 40.0, e.def.color as Color, 0.4)
 	return e
+
+## pos, or the nearest floor to it.
+func _free(pos: Vector2) -> Vector2:
+	if not map.solid_at(pos):
+		return pos
+	var c := map.cell_of(pos)
+	for r in range(1, 8):
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				if map.at(c + Vector2i(x, y)) == 1:
+					return map.pos_of(c + Vector2i(x, y))
+	return entry
 
 func _track(e: Enemy) -> void:
 	enemies.append(e)
 	e.died.connect(func(x: Enemy) -> void:
 		enemies.erase(x)
+		if x.points > 0.0 and not full:
+			progress += x.points / goal
+			if progress >= 1.0:
+				fill_bar()
 		enemy_died.emit(x))
 
-func _spawn_pos() -> Vector2:
-	for i in 30:
-		var p := Vector2(_rng.randf_range(100, 1100), _rng.randf_range(100, 380))
-		var ok := p.distance_to(SPAWN) > 260.0
-		for o in obstacles:
-			if o.grow(30).has_point(p):
-				ok = false
-		if ok:
-			return p
-	return Vector2(600, 150)
+func fill_bar() -> void:
+	progress = 1.0
+	if full:
+		return
+	full = true
+	_shut(false)
+	Sfx.play("boss_phase")
+	Fx.shake(self, 8.0, 0.4)
+	seal_broken.emit()
 
-func _spawn_all() -> void:
-	_spawned = true
-	if type == "boss":
-		var b := Boss.new()
-		b.setup(def.boss as String, false)
-		b.arena = bounds
-		b.position = Vector2(600, 190)
-		b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos)
-		add_child(b)
-		boss = b
-		_track(b)
-		b.died.connect(func(_x: Enemy) -> void: _boss_down())
-	else:
-		for id in def.enemies as Array:
-			add_enemy(id as String, _spawn_pos())
+func _spawn_pack(pk: Dictionary) -> void:
+	pk.spawned = true
+	var at := map.pos_of(pk.cell as Vector2i)
+	var n := (pk.foes as Array).size()
+	for i in n:
+		var f: Dictionary = pk.foes[i]
+		var off := Vector2.ZERO if i == 0 else Vector2.RIGHT.rotated(TAU * i / n + _rng.randf()) * _rng.randf_range(50.0, 78.0)
+		var e := add_enemy(f.id as String, at + off, f.kind as String, f.powers as Array)
+		e.points = points_of(f.id as String, f.kind as String)
+		e.asleep = true
+		e.titled = i == 0
+		e.stirred.connect(func() -> void: _wake(pk))
+		(pk.members as Array).append(e)
 
-func _boss_down() -> void:
-	for e in enemies.duplicate():
-		if is_instance_valid(e):
-			e.health.take_damage(1e9)
+func _wake(pk: Dictionary) -> void:
+	if pk.awake:
+		return
+	pk.awake = true
+	for m in pk.members:
+		if is_instance_valid(m):
+			(m as Enemy).asleep = false
 
 func kill_all() -> void:
 	for e in enemies.duplicate():
 		if is_instance_valid(e):
-			e.health.take_damage(1e9)
+			e.health.take_damage(1e12)
 
-# --- loop ----------------------------------------------------------------------
+# --- where things may go -------------------------------------------------------------------------------------------
+func solid_at(p: Vector2) -> bool:
+	return map.solid_at(p)
+
+## Shots stop at rock and at the seal; over a chasm they fly on.
+func stops_shot(p: Vector2) -> bool:
+	if sealed() and map.door.has_point(map.cell_of(p)):
+		return true
+	return map.solid_at(p) and not fd.get("chasm", false)
+
+func sees(a: Vector2, b: Vector2) -> bool:
+	return fd.get("chasm", false) or map.clear_line(a, b)
+
+## The way from `from` to the hero: straight when nothing is in between, else down the flow field round the corners.
+func steer(from: Vector2, to: Vector2) -> Vector2:
+	var straight := (to - from).normalized()
+	if map.clear_line(from, to):
+		return straight
+	var c := map.cell_of(from)
+	if not map.inside(c) or _flow.is_empty():
+		return straight
+	var best := _flow[map._i(c)]
+	if best < 0:
+		best = 1 << 30
+	var go := Vector2.ZERO
+	for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(-1, -1)]:
+		var q: Vector2i = c + o
+		if map.at(q) == 0 or (o.x != 0 and o.y != 0 and (map.at(c + Vector2i(o.x, 0)) == 0 or map.at(c + Vector2i(0, o.y)) == 0)):
+			continue   # never cut a corner
+		var v := _flow[map._i(q)]
+		if v >= 0 and v < best:
+			best = v
+			go = map.pos_of(q) - from
+	return go.normalized() if go != Vector2.ZERO else straight
+
+# --- loop ----------------------------------------------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
 	_t += delta
-	if state == "intro" and _t >= 0.8:
-		if type in ["reward", "event"]:
-			_finish()
-		else:
-			state = "fight"
-			_spawn_all()
-	elif state == "fight" and _spawned and enemies.is_empty():
-		_finish()
+	_tick -= delta
+	if _tick <= 0.0:
+		_tick = 0.2
+		_look_around()
 	_hazards(delta)
 	_strikes(delta)
-	if exit_open and not _exit_fired and player.global_position.distance_to(EXIT) < 62.0:
-		_exit_fired = true
-		exit_entered.emit()
-	queue_redraw()
+	_dust.position = player.global_position
+	if state == "hunt" and full and arena_rect().grow(-70.0).has_point(player.global_position):
+		_boss_wakes()
 
-## Periodic telegraphed floor strikes, themed per floor (FloorsData 'strike'). Only while a non-boss fight is live;
-## `aim` is the share of strikes dropped on/near the player so standing still is punished.
+func _look_around() -> void:
+	var c := map.cell_of(player.global_position)
+	_flow = map.flow_from(c, 26, map.door if sealed() else Rect2i())
+	for pk in packs:
+		if not pk.spawned and map.pos_of(pk.cell as Vector2i).distance_to(player.global_position) < SPAWN_PX:
+			_spawn_pack(pk)
+		if pk.spawned and not pk.awake:
+			var d := _flow[map._i(pk.cell as Vector2i)]
+			if d >= 0 and d <= WAKE_CELLS:
+				_wake(pk)
+	var art: Color = (fd.accent as Color).lerp(Color.WHITE, 0.55)
+	for y in range(maxi(c.y - 8, 0), mini(c.y + 9, map.h)):
+		for x in range(maxi(c.x - 11, 0), mini(c.x + 12, map.w)):
+			if map.grid[y * map.w + x] == 1:
+				fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
+	fog_tex.update(fog)
+
+func _boss_wakes() -> void:
+	state = "sealed_in"
+	_shut(true)
+	_seal_light.base_alpha = 0.6
+	var b := Boss.new()
+	b.setup(def.boss as String, false)
+	b.arena = arena_rect()
+	b.hp_mult = hp_scale * RiftData.BOSS_HP / (BossesData.get_def(def.boss as String).hp as float)
+	b.position = b.arena.position + Vector2(600, 190)
+	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40)))
+	for e in enemies.duplicate():   # nobody follows him in
+		if not b.arena.has_point(e.global_position):
+			e.asleep = true
+	add_child(b)
+	if not boss_powers.is_empty():
+		b.empower(boss_powers)
+	boss = b
+	_track(b)
+	b.died.connect(func(_x: Enemy) -> void: _boss_down())
+
+func _boss_down() -> void:
+	for e in enemies.duplicate():
+		if is_instance_valid(e) and arena_rect().has_point(e.global_position):
+			e.points = 0.0
+			e.health.take_damage(1e12)
+	_shut(false)
+	_finish()
+
+func _finish() -> void:
+	state = "cleared"
+	exit_open = true
+	_portal_light = TexLayer.light(self, portal, 210.0, (fd.accent as Color).lerp(Color(0.6, 0.7, 1.0), 0.5), 0.9, 0.2)
+	var gate := Node2D.new()
+	var tex := WeaponArt.fx("rune")
+	gate.position = portal
+	gate.draw.connect(func() -> void:   # a standing ring of light
+		var ac := (fd.accent as Color).lightened(0.3)
+		for i in 7:
+			var k := fmod(_t * 0.5 + i / 7.0, 1.0)
+			gate.draw_set_transform(Vector2(0, -52), 0.0, Vector2(0.62, 1.0))
+			gate.draw_circle(Vector2.ZERO, 62.0 * (1.0 - k), Color(ac.r * k, ac.g * k, ac.b * k, 0.35))
+		gate.draw_arc(Vector2.ZERO, 62.0, 0.0, TAU, 48, Color(ac.r, ac.g, ac.b, 0.95), 5.0)
+		gate.draw_set_transform(Vector2(0, -52), _t, Vector2(0.62, 1.0))
+		gate.draw_texture_rect(tex, Rect2(-70, -70, 140, 140), false, Color(ac.r, ac.g, ac.b, 0.7)))
+	var tm := Timer.new()
+	tm.wait_time = 0.033
+	tm.autostart = true
+	tm.timeout.connect(gate.queue_redraw)
+	gate.add_child(tm)
+	add_child(gate)
+	things.append({"pos": portal, "label": "Step through the portal", "act": func() -> void: exit_entered.emit()})
+	cleared.emit()
+
+## The nearest thing E would use, or {}.
+func near_thing() -> Dictionary:
+	var best: Dictionary = {}
+	var bd := 84.0
+	for t in things:
+		var d := (t.pos as Vector2).distance_to(player.global_position)
+		if d < bd:
+			bd = d
+			best = t
+	return best
+
+func use(t: Dictionary) -> void:
+	things.erase(t)
+	(t.act as Callable).call()
+
+## Telegraphed ground strikes of the floor's own kind, near the hero, while a pack is on him.
 func _strikes(delta: float) -> void:
-	if state != "fight" or not _spawned or type == "boss" or enemies.is_empty() or not fd.has("strike"):
+	if state != "hunt" or not fd.has("strike") or not enemies.any(func(e: Enemy) -> bool: return not e.asleep and e.global_position.distance_to(player.global_position) < 700.0):
 		return
 	_strike_t -= delta
 	if _strike_t > 0.0:
@@ -246,18 +503,10 @@ func _strikes(delta: float) -> void:
 	var st: Dictionary = fd.strike
 	_strike_t = (st.interval as float) * randf_range(0.85, 1.15)
 	for i in st.count as int:
-		var pos := Vector2(randf_range(bounds.position.x + 80.0, bounds.end.x - 80.0), randf_range(bounds.position.y + 100.0, bounds.end.y - 60.0))
-		if randf() < (st.aim as float):
-			pos = player.global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0))
-		pos = pos.clamp(bounds.position + Vector2(40, 90), bounds.end - Vector2(40, 40))
+		var near := randf() < (st.aim as float)
+		var pos := _free(player.global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0)) * (1.0 if near else 4.0))
 		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, (fd.hazard as Dictionary).color as Color).art = st.get("art", "")
 	Sfx.play("hazard")
-
-func _finish() -> void:
-	if _exit_light != null:
-		_exit_light.base_alpha = 0.75
-	state = "cleared"
-	cleared.emit()
 
 func _hazards(delta: float) -> void:
 	_hz_tick -= delta
@@ -266,110 +515,6 @@ func _hazards(delta: float) -> void:
 		if (d.rect as Rect2).has_point(player.global_position) and not player.is_dashing():
 			player.slow = minf(player.slow, d.slow as float)
 			if (d.dps as float) > 0.0 and _hz_tick <= 0.0:
-				player.health.take_damage((d.dps as float) * 0.4, true)
+				player.health.take_damage((d.dps as float) * 0.4 * threat, true)
 				_hz_tick = 0.4
 				Sfx.play("hazard")
-
-# --- drawing -------------------------------------------------------------------
-const PLATES := 2          ## painted ground plates per floor
-const LIT: Array = ["brazier", "crystal"]
-const WALL_H := 34.0       ## how far a wall block rises
-
-## A textured strip from a to b (its outer edge) going d inward/down; u runs along it so the wall art never stretches.
-func _strip(tex: Texture2D, a: Vector2, b: Vector2, d: Vector2, v0: float, v1: float, col: Color, px := 1024.0) -> void:
-	var u := minf(a.distance_to(b) / px, 1.0)
-	draw_polygon(PackedVector2Array([a, b, b + d, a + d]), PackedColorArray([col, col, col, col]),
-		PackedVector2Array([Vector2(0, v0), Vector2(u, v0), Vector2(u, v1), Vector2(0, v1)]), tex)
-
-## A raised stone block over its collision rect: soft shadow, front face, lit top.
-func _draw_block(o: Rect2, wall: Texture2D) -> void:
-	for i in 5:
-		draw_rect(Rect2(o.position + Vector2(-2, 4), o.size + Vector2(8 + i * 4, i * 4)), Color(0, 0, 0, 0.13))
-	var up := Vector2(0, -WALL_H)
-	var bl := Vector2(o.position.x, o.end.y)
-	_strip(wall, bl + up, o.end + up, -up, 0.42, 0.42 + WALL_H / 285.0, Color(0.72, 0.68, 0.68), 285.0)
-	var top := Rect2(o.position + up, o.size)
-	draw_texture_rect_region(wall, top, Rect2(Vector2(fmod(o.position.x * 3.0, 300.0), fmod(o.position.y * 3.0, 300.0)), o.size * minf(3.6, 724.0 / maxf(o.size.x, o.size.y))), Color(1.2, 1.16, 1.14))
-	draw_line(top.position, Vector2(top.end.x, top.position.y), Color(1, 0.9, 0.8, 0.18), 2.0)
-	draw_line(Vector2(top.position.x, top.end.y), top.end, Color(1, 0.88, 0.75, 0.3), 2.0)
-	draw_line(bl, o.end, Color(0, 0, 0, 0.6), 3.0)
-
-func _draw() -> void:
-	var S := bounds.size
-	var fi: int = def.floor
-	var wall := WeaponArt.world("wall_%d" % fi)
-	var oct := _octagon()
-	# a stone platform over a painted abyss, with a cliff face below its lower edges and a carved rim
-	draw_texture_rect(WeaponArt.world("abyss_%d" % fi), Rect2(-60, -50, S.x + 120, S.y + 110), false, Color(0.75, 0.75, 0.75))
-	for i in [5, 4, 3]:
-		_strip(wall, oct[i + 1] if i < 7 else oct[0], oct[i], Vector2(0, 40), 0.3, 0.42, Color(0.42, 0.4, 0.42))
-	var uv := PackedVector2Array()
-	for v in oct:
-		uv.append(Vector2(1.0 - v.x / S.x if _mirror else v.x / S.x, v.y / S.y))
-	draw_polygon(oct, PackedColorArray([Color.WHITE]), uv, WeaponArt.world("floor_%d_%d" % [fi, _plate]))
-	for i in 10:   # soft inner shadow
-		var sh := PackedVector2Array()
-		for v in oct:
-			sh.append(v.lerp(bounds.get_center(), float(i) * 0.008))
-		sh.append(sh[0])
-		draw_polyline(sh, Color(0, 0, 0, 0.16 - i * 0.014), 8.0)
-	for i in 8:
-		var a := oct[i]
-		var b := oct[(i + 1) % 8]
-		var inn := (b - a).orthogonal().normalized() * -13.0
-		_strip(wall, a, b, inn, 0.1, 0.14, Color(1.0, 0.95, 0.92))
-		draw_line(a + inn, b + inn, Color(0, 0, 0, 0.65), 2.0)
-		draw_line(a, b, Color(1, 0.9, 0.8, 0.22), 2.0)
-	for dc in decals:
-		var dt: Texture2D = (dc as Dictionary).tex
-		var dw := dt.get_width() * 0.25 * ((dc as Dictionary).s as float)
-		var dh := dt.get_height() * 0.25 * ((dc as Dictionary).s as float)
-		var dp: Vector2 = (dc as Dictionary).pos
-		if (dc as Dictionary).flip:
-			draw_texture_rect(dt, Rect2(dp.x - dw * 0.5, dp.y - dh * 0.5, -dw, dh), false, DECAL_TINT)
-		else:
-			draw_texture_rect(dt, Rect2(dp.x - dw * 0.5, dp.y - dh * 0.5, dw, dh), false, DECAL_TINT)
-	for d in decor:
-		_draw_prop((d as Dictionary).kind as String, (d as Dictionary).pos as Vector2, (d as Dictionary).s as float, (d as Dictionary).flip as bool)
-	var blocks := obstacles.duplicate()
-	blocks.sort_custom(func(x: Rect2, y: Rect2) -> bool: return x.end.y < y.end.y)
-	for o in blocks:
-		var r := o as Rect2
-		if minf(r.size.x, r.size.y) >= 60.0:   # a square footprint is a pillar, the big one the floor's monument
-			var big := r.size.x >= 100.0
-			var kind := "statue" if big and WeaponArt.prop("statue", fi) != null else "column"
-			_put(WeaponArt.prop(kind, fi), Vector2(r.get_center().x, r.end.y + 8.0), r.size.x * (2.0 if big else 2.6), false)
-		else:
-			_draw_block(r, wall)
-	var rune := WeaponArt.fx("rune")
-	var cen := bounds.get_center()
-	if rune != null and type in ["reward", "event", "boss"]:
-		var rw := (380.0 if type == "boss" else 150.0) * 140.0 / 124.0   # sprite ring spans 124 of its 140 units
-		var ac: Color = (fd.accent as Color).lightened(0.35)
-		draw_texture_rect(rune, Rect2(cen.x - rw * 0.5, cen.y + 20.0 - rw * 0.5, rw, rw), false, Color(ac.r, ac.g, ac.b, 0.6 + 0.12 * sin(_t * 2.0)))
-	if type in ["reward", "event"]:
-		_put(WeaponArt.prop("brazier", fi), Vector2(cen.x, cen.y + 12), 96.0, false)
-	# exit gate: dark red while sealed, lit once open
-	_put(WeaponArt.prop("gate", fi), EXIT + Vector2(0, 30), 150.0, false, Color(1.15, 1.08, 1.0) if exit_open else Color(0.62, 0.45, 0.45))
-	var lbl := "%s - %s" % [fd.name, type.capitalize()]
-	if fd.has("strike") and type != "boss":
-		lbl += "  |  Hazard: %s" % (fd.strike as Dictionary).name
-	draw_string_outline(ThemeDB.fallback_font, Vector2(24, 26), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 4, Color(0, 0, 0, 0.8))
-	draw_string(ThemeDB.fallback_font, Vector2(24, 26), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.8, 0.5, 0.75))
-
-const DECAL_TINT := Color(0.8, 0.78, 0.76)
-const PROP_H: Dictionary = {"column": 128.0, "brazier": 78.0, "statue": 118.0, "rune": 62.0, "banner": 122.0, "crystal": 66.0, "tree": 156.0, "pot": 62.0, "root": 84.0, "candelabra": 92.0}
-
-## tex standing at p (its bottom centre), h tall, over a contact shadow.
-func _put(tex: Texture2D, p: Vector2, h: float, flip: bool, tint: Color = Color.WHITE) -> void:
-	if tex == null:
-		return
-	var w := tex.get_width() * h / tex.get_height()
-	draw_set_transform(p + Vector2(4, -4), 0.0, Vector2(1.0, 0.28))
-	for i in 3:
-		draw_circle(Vector2.ZERO, w * (0.42 + i * 0.07), Color(0, 0, 0, 0.2))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	draw_texture_rect(tex, Rect2(p.x - w * 0.5, p.y - h, -w, h) if flip else Rect2(p.x - w * 0.5, p.y - h, w, h), false, tint)
-
-func _draw_prop(kind: String, p: Vector2, s: float, flip: bool) -> void:
-	_put(WeaponArt.prop(kind, def.floor as int), p + Vector2(0, 24), (PROP_H.get(kind, 70.0) as float) * s, flip)

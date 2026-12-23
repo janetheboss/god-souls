@@ -9,12 +9,12 @@ const FIRE := Color(1.0, 0.48, 0.18)
 const WALL_Y := 215.0   ## where the back wall meets the floor
 var player: Player
 var spots: Array = [
-	{"id": "gate", "pos": Vector2(640, 225), "label": "Descend (start run)", "color": Color(0.9, 0.2, 0.15)},
+	{"id": "gate", "pos": Vector2(640, 225), "label": "The Rift Gate", "color": Color(0.9, 0.2, 0.15)},
 	{"id": "weapons", "pos": Vector2(200, 360), "label": "Weapon Altar", "color": Color(0.9, 0.8, 0.4)},
-	{"id": "tree", "pos": Vector2(1080, 360), "label": "Wager Tree (permanent upgrades)", "color": Color(0.5, 0.7, 1.0)},
+	{"id": "tree", "pos": Vector2(1080, 360), "label": "Gem Web (upgrade your gems)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
-	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (keep one relic for every run)", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (your items)", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
@@ -81,11 +81,17 @@ func _unhandled_input(ev: InputEvent) -> void:
 		slow = not slow
 		Engine.time_scale = SLOW if slow else 1.0
 
+## The hero with everything he owns for this weapon on, so practice at the dummy shows the real thing.
+func refresh_hero() -> void:
+	var rs := RunState.new()
+	rs.weapon_id = save.selected_weapon
+	RunController.dress(player, save, rs)
+
 ## Practice: equip weapon id here and keep it as the selected weapon (as the altar does).
 func set_weapon(id: String) -> void:
 	save.selected_weapon = id
 	SaveService.save_data(save)
-	player.equip(id)
+	refresh_hero()
 	_streak = 0.0
 
 func _process(delta: float) -> void:
@@ -182,9 +188,9 @@ func _draw() -> void:
 				_spr("altar", p + Vector2(0, 42), 165.0)
 			"tree":
 				_spr("tree", p + Vector2(0, 42), 290.0)
-			"reliquary":   # a shrine; the kept relic floats over it
+			"reliquary":   # a shrine; the weapon relic worn floats over it
 				_spr("reliquary", p + Vector2(0, 40), 100.0)
-				var kept: String = save.get("start_relic", "")
+				var kept: String = ((save.worn as Dictionary).get(save.selected_weapon, {}) as Dictionary).get("weapon", "")
 				var bob := sin(t * 2.0) * 4.0
 				var gc: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(kept).get("rarity", ""), Color(0.35, 1.0, 0.45))
 				for k in 4:

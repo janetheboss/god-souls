@@ -18,7 +18,7 @@ const CONVOS: Dictionary = {
 		{"need": {}, "lines": [
 			"Another soul at the river's edge. You walk like someone who still thinks he can win.",
 			"Move with WASD, aim with the mouse. Left click strikes, right click is your special. Space dashes, and for an instant nothing can touch you.",
-			"Five floors below, each ending in a guardian. Clear a chamber, take a relic, step through the glowing door. Go on."]},
+			"The rifts never open on the same place twice. Slay until the seal breaks, end what sleeps behind it, step through the light. Go on."]},
 		{"need": {"runs": 1}, "lines": [
 			"Back already. The river remembers every soul it carries. Yours it carries often.",
 			"Dash, then strike at once: the blow lands harder. The dead learn that slowly. Learn it quickly."]},
@@ -26,22 +26,22 @@ const CONVOS: Dictionary = {
 			"Twice now I have rowed you home in pieces. It is tiresome work, and the boat complains.",
 			"Here. An obol from the bottom of the river. Keep it on you; it remembers being alive, and it will lend you some of that."]},
 		{"need": {"best_floor": 2}, "lines": [
-			"You passed the Sealed Gate. The Warden has stood there since before the gods fell. He was not built to lose.",
-			"Below lies the Forge. The fires there were lit to make the chains that hold this place together. Mind the heat."]},
+			"You passed a guardian. They have stood there since before the gods fell. They were not built to lose.",
+			"The rift behind him opened on somewhere else, did it not? It always does. Even I cannot say where it leads."]},
 		{"need": {"runs": 5}, "gift": "lantern", "lines": [
 			"Five crossings. Most souls stop asking where the river goes by now. You never started.",
 			"Take this lantern. It burns with a soul that refused to go out. Your feet will be lighter for the light."]},
-		{"need": {"best_floor": 4}, "gift": "oar_splinter", "lines": [
-			"The Citadel. I rowed the gods themselves there, once, when they still paid their fare.",
+		{"need": {"wins": 1}, "gift": "oar_splinter", "lines": [
+			"A rift, closed. I rowed the gods themselves to one, once, when they still paid their fare.",
 			"A splinter of my old oar. It has crossed more water than any blade has crossed flesh. Carry it, and keep moving."]},
 		{"need": {"wins": 1}, "lines": [
-			"You came back from the Throne. Upright. I did not think I would row anyone that way again.",
+			"You came back from the bottom of a rift. Upright. I did not think I would row anyone that way again.",
 			"Do not thank me. Just keep losing your wagers more slowly than the house expects."]},
 	],
 	"keeper": [
 		{"need": {}, "lines": [
 			"A new face at my table. Everyone down here has already lost; the only question is how much.",
-			"Shards you carry out of a run are yours to keep. Spend them at the Wager Tree. Half is forfeit if you fall; win and you keep it all, plus a bounty."]},
+			"Shards you carry out of a run are yours to keep. Set gems with them at the Gem Web. Half is forfeit if you fall; win and you keep it all, plus a bounty."]},
 		{"need": {"runs": 2}, "gift": "loaded_die", "lines": [
 			"You keep coming back to the table. I respect that in a gambler, and pity it in everyone else.",
 			"A loaded die. Do not ask what it is loaded with. Roll it in your pocket before every swing."]},
@@ -49,7 +49,7 @@ const CONVOS: Dictionary = {
 			"Sixty of the damned sent back to the dark. The house is keeping count, you know. The house always keeps count.",
 			"Every relic you take below is a wager too. The gods who gave them expect to collect."]},
 		{"need": {"best_floor": 3}, "gift": "marked_card", "lines": [
-			"Past the Forge, into the Thornwild. The odds against you just got longer, which means the payout did too.",
+			"Three floors down in one breath. The odds against you just got longer, which means the payout did too.",
 			"A marked card. It always turns up when you need it. Mostly. Strike true and it will not let you down."]},
 		{"need": {"deaths": 5}, "gift": "iou", "lines": [
 			"Five deaths. On any other table you would have been thrown out by now.",

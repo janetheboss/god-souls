@@ -7,6 +7,9 @@ var delay: float = 0.8
 var damage: float = 15.0
 var color: Color = Color(1, 0.3, 0.2)
 var art: String = ""   ## a painted spell set (art/fx/spells/<art>_mark, <art>_blast_<0-3>); empty = the tinted rune and blast
+var effect: String = ""   ## also "chill" (slowed) or "root" (held) whoever it catches
+var linger: float = 0.0   ## seconds the ground stays harmful after the blast
+var _again: float = 0.0
 var _t: float = 0.0
 var _fired: bool = false
 
@@ -27,13 +30,21 @@ func _process(delta: float) -> void:
 		_fired = true
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl and pl.global_position.distance_to(global_position) <= radius:
-			pl.hurt(damage, global_position)
+			if pl.hurt(damage, global_position) and effect != "":
+				pl.hinder(effect)
 		for a in get_tree().get_nodes_in_group("ally"):
 			if (a as Node2D).global_position.distance_to(global_position) <= radius:
 				a.call("hurt", damage, global_position)
 		Sfx.play("aoe_blast")
 		Fx.shake(self, 3.0, 0.15)
-	if _t >= delay + 0.15:
+	if _fired and linger > 0.0:
+		_again += delta
+		if _again >= 0.5:
+			_again = 0.0
+			var hero := get_tree().get_first_node_in_group("player") as Player
+			if hero and hero.global_position.distance_to(global_position) <= radius:
+				hero.hurt(damage * 0.6, global_position)
+	if _t >= delay + 0.15 + linger:
 		queue_free()
 	queue_redraw()
 
@@ -41,6 +52,12 @@ func _draw() -> void:
 	if art != "" and _draw_art():
 		return
 	var sz := radius * 2.0 * 70.0 / 54.0 / 1.0
+	if _fired and _t > delay + 0.15:   # harmful ground, fading as it dies
+		var left := clampf((delay + 0.15 + linger - _t) / 0.6, 0.0, 1.0)
+		for i in 4:
+			draw_circle(Vector2.ZERO, radius * (1.0 - i * 0.2), Color(color.r, color.g, color.b, 0.13 * left))
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color.r, color.g, color.b, 0.75 * left), 2.0)
+		return
 	if _fired:
 		var bt := WeaponArt.fx("blast_%d" % mini(int((_t - delay) / 0.15 * 4.0), 3))
 		if bt == null:

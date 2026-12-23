@@ -19,6 +19,8 @@ var facing: Vector2 = Vector2.RIGHT
 var dash_cooldown_left: float = 0.0
 var dash_since: float = 99.0
 var controls_enabled: bool = true
+var chill_t: float = 0.0   ## seconds slowed by ice
+var root_t: float = 0.0    ## seconds held in place
 var slow: float = 1.0  ## set each frame by hazards; reset after use
 const PLANT_SPEED := 0.06   ## share of move speed kept while planted (under the 30 px/s walk threshold, so the ready stance shows)
 var _dash_left: float = 0.0
@@ -94,15 +96,18 @@ func _build_atmosphere() -> void:
 	layer.add_child(v)
 	add_child(layer)
 
-## Camera leans a little toward where the hero aims and drifts with their position in the room (never past the room edge).
+## The camera follows the hero, leaning toward where he aims (Camera2D's limits keep it on the map).
 func _lead_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
 	var rm := get_parent() as Room
 	if cam == null or rm == null:
 		return
 	var aim := (get_global_mouse_position() - global_position).limit_length(260.0)
-	var want := rm.bounds.get_center() + (global_position - rm.bounds.get_center()) * 0.1 + aim * 0.09
-	cam.position = cam.position.lerp(want, minf(delta * 4.0, 1.0))
+	var want := global_position + aim * 0.22
+	if rm.state == "sealed_in":   # the boss fight: hold the whole arena in view
+		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
+		want = mid + (global_position - mid) * 0.1 + aim * 0.09
+	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, minf(delta * 7.0, 1.0))
 
 func equip(id: String) -> void:
 	weapons.equip(id)
@@ -113,7 +118,7 @@ func apply_mods() -> void:
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return stats.move_speed * (1.0 + mods.total("move_speed")) * slow
+	return 0.0 if root_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed")) * slow * (0.55 if chill_t > 0.0 else 1.0)
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
@@ -123,7 +128,7 @@ func is_dashing() -> bool:
 
 ## Starts a dash toward dir (or facing). Returns false if on cooldown/dead.
 func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
-	if is_dashing() or health.is_dead():
+	if is_dashing() or health.is_dead() or root_t > 0.0:
 		return false
 	if dash_cooldown_left > 0.0:   # extra dash charges let a dash fire while the cooldown runs
 		if _dash_stock <= 0:
@@ -135,28 +140,10 @@ func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
 	dash_cooldown_left = dash_cooldown()
 	dash_since = 0.0
 	health.invulnerable = true
-	collision_layer = 0   # a dash phases through enemies, pillars and walls (kept inside the room)
-	collision_mask = 0
+	collision_layer = 0   # a dash passes through enemies, never through the rock of a rift (layer 4)
+	collision_mask = 8
 	Sfx.play("dash")
 	return true
-
-## After a dash ends inside a pillar block, slide out through the nearest edge so the player is never stuck in scenery.
-func _leave_scenery() -> void:
-	var rm := get_parent() as Room
-	if rm == null:
-		return
-	for o in rm.obstacles:
-		var r := o.grow(16.0)
-		if r.has_point(position):
-			var dl := position.x - r.position.x
-			var dr := r.end.x - position.x
-			var dt := position.y - r.position.y
-			var db := r.end.y - position.y
-			var m := minf(minf(dl, dr), minf(dt, db))
-			if m == dl: position.x = r.position.x
-			elif m == dr: position.x = r.end.x
-			elif m == dt: position.y = r.position.y
-			else: position.y = r.end.y
 
 ## Short burst of movement (attack lunges, recoil).
 func lunge(dir: Vector2, distance: float) -> void:
@@ -175,7 +162,8 @@ func hurt(amount: float, from: Vector2) -> bool:
 		_parried = true   # a dash that meets the blow as it lands: a perfect parry
 		parried.emit(from)
 		return false
-	if not health.take_damage(amount * (1.0 - minf(mods.total("armor"), 0.6))):
+	var rm := get_parent() as Room
+	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * (1.0 - minf(mods.total("armor"), 0.6))):
 		return false
 	_hurt_flash = 0.2
 	hurt_taken.emit(health.hit_taken)
@@ -184,7 +172,22 @@ func hurt(amount: float, from: Vector2) -> bool:
 	Fx.shake(self, 5.0, 0.22)
 	return true
 
+## An elite's grip: "chill" slows him, "root" holds him where he stands (he can still fight).
+func hinder(how: String) -> void:
+	if how == "chill":
+		chill_t = 2.2
+	else:
+		root_t = 1.1
+		velocity = Vector2.ZERO
+	Fx.ring(get_parent(), global_position, 44.0, Color(0.6, 0.85, 1.0) if how == "chill" else Color(0.9, 0.75, 0.4), 0.4)
+
+## Pulled along by a vortex, stopping at walls.
+func drag(by: Vector2) -> void:
+	move_and_collide(by)
+
 func reset_for_run() -> void:
+	chill_t = 0.0
+	root_t = 0.0
 	set_fx.clear_all()
 	health.reset()
 	dash_cooldown_left = 0.0
@@ -199,6 +202,8 @@ func _physics_process(delta: float) -> void:
 	if dash_cooldown_left <= 0.0:   # the cooldown has run out: every extra dash charge is back
 		_dash_stock = int(mods.total("dash_charges"))
 	dash_since += delta
+	chill_t = maxf(chill_t - delta, 0.0)
+	root_t = maxf(root_t - delta, 0.0)
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	if health.is_dead():
 		velocity = Vector2.ZERO
@@ -225,7 +230,6 @@ func _physics_process(delta: float) -> void:
 			health.invulnerable = false
 			collision_layer = 1
 			collision_mask = 1
-			_leave_scenery()
 	elif _lunge_left > 0.0:
 		_lunge_left -= delta
 		velocity = _lunge_vel
@@ -259,10 +263,6 @@ func _physics_process(delta: float) -> void:
 	if not _trail.is_empty() and not is_dashing():
 		_trail.pop_front()
 	move_and_slide()
-	if is_dashing():
-		var rm := get_parent() as Room
-		if rm != null:
-			position = position.clamp(rm.bounds.position + Vector2(30, 80), rm.bounds.end - Vector2(30, 30))
 	slow = 1.0
 	queue_redraw()
 

@@ -232,10 +232,14 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 			Fx.beam(par, at + Vector2(0, -20), (o.global_position - at).normalized(), at.distance_to(o.global_position), 4.0, Color(0.6, 0.85, 1.0), 0.18)
 			Fx.popup(par, o.global_position + Vector2(0, -30), str(int(round(amount * 0.6))), Color(0.6, 0.85, 1.0))
 	if _m("echo") > 0.0 and rng.randf() < _m("echo"):
+		var tid := t.get_instance_id()   # by id: the foe or the floor may be gone by then
+		var pid := par.get_instance_id()
 		get_tree().create_timer(0.12, false).timeout.connect(func() -> void:
-			if is_instance_valid(t) and t.has_method("take_hit") and t.take_hit(amount * 0.5, at):
-				Fx.slash(par, t.global_position, Vector2.RIGHT.rotated(rng.randf() * TAU), 30.0, 90.0, Color(0.9, 0.8, 1.0), 0.15)
-				Fx.popup(par, t.global_position + Vector2(10, -24), "ECHO %d" % int(round(amount * 0.5)), Color(0.85, 0.75, 1.0)))
+			var t2 := instance_from_id(tid) as Node2D
+			var par2 := instance_from_id(pid) as Node
+			if t2 != null and par2 != null and t2.has_method("take_hit") and t2.take_hit(amount * 0.5, at):
+				Fx.slash(par2, t2.global_position, Vector2.RIGHT.rotated(rng.randf() * TAU), 30.0, 90.0, Color(0.9, 0.8, 1.0), 0.15)
+				Fx.popup(par2, t2.global_position + Vector2(10, -24), "ECHO %d" % int(round(amount * 0.5)), Color(0.85, 0.75, 1.0)))
 	var died: bool = t is Enemy and (t as Enemy).health.is_dead()
 	if died:
 		_on_kill(t, at)

@@ -6,9 +6,9 @@ static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
 	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"],
-		"selected_weapon": "sword", "perm": {}, "tree": {}, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
+		"selected_weapon": "sword", "gems": {}, "items": {}, "worn": {}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
-		"story": {}, "gifts": [], "relics_found": [], "relics_shrined": [], "start_relic": ""}
+		"story": {}, "gifts": []}
 
 static func exists() -> bool:
 	return FileAccess.file_exists(path)
@@ -33,22 +33,22 @@ static func validate(raw: Variant) -> Dictionary:
 	d["unlocked"] = un
 	var sel: String = str(r.get("selected_weapon", "sword"))
 	d["selected_weapon"] = sel if un.has(sel) else "sword"
-	var perm: Dictionary = {}
-	if r.get("perm") is Dictionary:
-		for k in r["perm"] as Dictionary:
-			if ProgressionData.PERM.has(k):
-				perm[k] = clampi(int((r["perm"] as Dictionary)[k]), 0, (ProgressionData.PERM[k] as Dictionary)["max"] as int)
-	d["perm"] = perm
-	var tree: Dictionary = {}
-	if r.get("tree") is Dictionary:
-		for w in r["tree"] as Dictionary:
-			if WeaponsData.WEAPONS.has(w) and (r["tree"] as Dictionary)[w] is Array:
-				var ids: Array = []
-				for id in (r["tree"] as Dictionary)[w] as Array:
-					if id is String and TreeData.is_node(id) and (id as String).begins_with(str(w) + "_") and not ids.has(id):
-						ids.append(id)
-				tree[w] = ids
-	d["tree"] = tree
+	d["keystones"] = maxi(int(r.get("keystones", 0)), 0)
+	d["rift_best"] = clampi(int(r.get("rift_best", 0)), 0, RiftData.MAX_LEVEL)
+	if r.get("gems") is Dictionary:
+		for w in r["gems"] as Dictionary:
+			if GemData.ARMS.has(w) and (r["gems"] as Dictionary)[w] is Dictionary:
+				(d["gems"] as Dictionary)[w] = _gems((r["gems"] as Dictionary)[w] as Dictionary, w as String)
+	if r.get("items") is Dictionary:
+		for id in r["items"] as Dictionary:
+			if not RelicsData.get_def(str(id)).is_empty():
+				(d["items"] as Dictionary)[id] = clampi(int((r["items"] as Dictionary)[id]), 0, RiftData.MAX_LEVEL)
+	if r.get("worn") is Dictionary:
+		for w in r["worn"] as Dictionary:
+			if WeaponsData.WEAPONS.has(w) and (r["worn"] as Dictionary)[w] is Dictionary:
+				(d["worn"] as Dictionary)[w] = _worn((r["worn"] as Dictionary)[w] as Dictionary, w as String, d["items"] as Dictionary)
+	if int(r.get("version", 1)) < 2:
+		_from_v1(r, d)
 	var ar: Dictionary = {"owned": [], "equipped": {}}
 	if r.get("armor") is Dictionary:
 		var ra: Dictionary = r["armor"]
@@ -76,14 +76,59 @@ static func validate(raw: Variant) -> Dictionary:
 		for g in r["gifts"] as Array:
 			if g is String and StoryData.GIFTS.has(g) and not (d["gifts"] as Array).has(g):
 				(d["gifts"] as Array).append(g)
-	for key in ["relics_found", "relics_shrined"]:   # relic ids: found in runs, and paid for at the Reliquary
+	return d
+
+## Only gems that hang together from the heart count.
+static func _gems(raw: Dictionary, weapon: String) -> Dictionary:
+	var out: Dictionary = {}
+	var grew := true
+	while grew:
+		grew = false
+		for id in raw:
+			if not out.has(id) and int(raw[id]) > 0 and GemData.can_set(weapon, out, str(id)):
+				out[id] = clampi(int(raw[id]), 1, GemData.MAX_RANK)
+				grew = true
+	return out
+
+static func _worn(raw: Dictionary, weapon: String, items: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for sl in raw:
+		var id := str(raw[sl])
+		var df := RelicsData.get_def(id)
+		if items.has(id) and not out.values().has(id) and (df.weapon == "" or df.weapon == weapon) and RelicsData.slots_for(df.kind as String).has(str(sl)):
+			out[sl] = id
+	return out
+
+## Saves from before the rifts: shards spent on the old skills come back, relics found become owned items, and the one worn
+## into every run is worn by the weapon it fits.
+static func _from_v1(r: Dictionary, d: Dictionary) -> void:
+	var back := 0.0
+	const PERM := {"vitality": [40, 1.6, 5], "might": [60, 1.7, 5], "swiftness": [50, 1.6, 4], "evasion": [70, 1.7, 4]}
+	const TIER := [50, 120, 260, 520]
+	if r.get("perm") is Dictionary:
+		for k in r["perm"] as Dictionary:
+			if PERM.has(k):
+				for lv in clampi(int((r["perm"] as Dictionary)[k]), 0, PERM[k][2] as int):
+					back += roundf((PERM[k][0] as int) * pow(PERM[k][1] as float, lv))
+	if r.get("tree") is Dictionary:
+		for w in r["tree"] as Dictionary:
+			if (r["tree"] as Dictionary)[w] is Array:
+				for id in (r["tree"] as Dictionary)[w] as Array:
+					var p := str(id).split("_")
+					if p.size() == 3 and p[1].is_valid_int() and int(p[1]) >= 0 and int(p[1]) < 4:
+						back += TIER[int(p[1])]
+	d["shards"] = (d["shards"] as int) + int(back)
+	for key in ["relics_found", "relics_shrined"]:
 		if r.get(key) is Array:
 			for id in r[key] as Array:
-				if id is String and not RelicsData.get_def(id).is_empty() and not (d[key] as Array).has(id):
-					(d[key] as Array).append(id)
-	var sr: String = str(r.get("start_relic", ""))
-	d["start_relic"] = sr if (d["relics_shrined"] as Array).has(sr) else ""
-	return d
+				if not RelicsData.get_def(str(id)).is_empty() and not (d["items"] as Dictionary).has(id):
+					(d["items"] as Dictionary)[id] = 0
+	var kept := str(r.get("start_relic", ""))
+	if (d["items"] as Dictionary).has(kept):
+		var df := RelicsData.get_def(kept)
+		for w in WeaponsData.ORDER:
+			if df.weapon == "" or df.weapon == w:
+				(d["worn"] as Dictionary)[w] = {RelicsData.slots_for(df.kind as String)[0]: kept}
 
 static func load_data() -> Dictionary:
 	if not exists():
@@ -91,7 +136,12 @@ static func load_data() -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return defaults()
-	return validate(JSON.parse_string(f.get_as_text()))
+	var raw: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	var d := validate(raw)
+	if raw is Dictionary and int((raw as Dictionary).get("version", 1)) < ProgressionData.SAVE_VERSION:
+		save_data(d)   # converted once, at once: the old skills are never paid back twice
+	return d
 
 static func save_data(d: Dictionary) -> bool:
 	var f := FileAccess.open(path, FileAccess.WRITE)

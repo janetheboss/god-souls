@@ -12,15 +12,11 @@ func frames(n: int) -> void:
 func _init() -> void:
 	SaveService.path = "user://test_save2.json"
 	SaveService.reset()
-	# ---- planning / data
-	var boss_ids := {}
-	for f in 5:
-		var plan := RoomPlanner.plan(f, 42)
-		check(plan.size() == 5 and (plan[4] as Dictionary).type == "boss" and (plan[0] as Dictionary).type == "combat", "floor %d plan: 5 rooms, slot5 boss" % (f + 1))
-		boss_ids[(plan[4] as Dictionary).boss] = true
+	# ---- data
+	for f in FloorsData.FLOORS.size():
 		var fd := FloorsData.get_floor(f)
-		check((fd.enemies as Array).size() >= 3 and EnemiesData.ENEMIES.has(fd.elite) and BossesData.BOSSES.has(fd.boss) and (fd.templates as Array).size() >= 2 and (fd.props as Array).size() >= 6, "floor %d data complete" % (f + 1))
-	check(boss_ids.size() == 5, "five distinct bosses")
+		check((fd.enemies as Array).size() >= 3 and EnemiesData.ENEMIES.has(fd.elite) and BossesData.BOSSES.has(fd.boss) and RiftMap.SIZE.has(fd.layout) and (fd.props as Array).size() >= 6, "theme %d data complete" % (f + 1))
+		check(WeaponArt.world("floor_%d_0" % fd.art) != null and WeaponArt.world("floor_%d_1" % fd.art) != null and WeaponArt.world("wall_%d" % fd.art) != null and WeaponArt.world("abyss_%d" % fd.art) != null and WeaponArt.world("hazard_%d" % fd.art) != null, "theme %d has its painted ground" % (f + 1))
 	# ---- full game flow
 	var game := Game.new()
 	root.add_child(game)
@@ -42,49 +38,58 @@ func _init() -> void:
 	game.hub._process(0.016)
 	check(game.hub._readout.text.contains("last 12"), "hub practice: the readout shows the last hit")
 	game.save.shards = 100
-	(game.save.perm as Dictionary)["vitality"] = 2
+	(game.save.gems as Dictionary)["spear"] = {"c": 5}
 	game.save.selected_weapon = "spear"
 	game.start_run()
 	await frames(2)
 	var run := game.run
 	check(Engine.time_scale == 1.0, "slow motion ends when leaving the hub")
 	run.auto_pick = true
-	check(run.player.health.max_health > 100.0, "permanent upgrade applied to run (vitality)")
+	check(run.player.health.max_health > 100.0, "set gems apply to the run (heart of the web)")
 	check(run.player.weapons.weapon_id == "spear", "selected weapon equipped")
-	var rooms_done := 0
-	var boss_gate_ok := true
-	var seen_types := {}
-	for f in 5:
-		for r in 5:
-			await frames(60)
-			var room := run.room
-			seen_types[room.type] = true
-			if (run.rs.floor_i != f) or (run.rs.room_i != r): check(false, "run position f%d r%d" % [f, r])
-			if r == 4:
-				check(room.type == "boss" and room.boss != null, "f%d room5 is boss" % (f + 1))
-				# boss gate: exit stays closed while boss lives
-				run.player.global_position = Room.EXIT
-				await frames(5)
-				if run.rs.room_i != 4 or room.exit_open: boss_gate_ok = false
-				run.player.global_position = Vector2(600, 400)
-				run.player.health.god = true
-			else:
-				run.player.health.god = true
-			# let enemies act a bit, then clear
-			await frames(30)
+	var themes := {}
+	var guards := {}
+	var sealed_ok := true
+	for f in RiftData.FLOORS:
+		await frames(5)
+		var room := run.room
+		themes[room.def.theme] = true
+		guards[room.def.boss] = true
+		run.player.health.god = true
+		check(run.rs.floor_i == f and room.sealed() and room.boss == null and not room.exit_open, "floor %d begins sealed, its boss asleep" % (f + 1))
+		room.place_hero(room.arena_rect().get_center())   # even inside, nothing wakes before the bar is full
+		await frames(20)
+		sealed_ok = sealed_ok and room.boss == null
+		var guard := 0
+		while not room.full and guard < 60:   # clear pack after pack along the way
+			guard += 1
+			for pk in room.packs:
+				if not pk.spawned:
+					room.place_hero(room.map.pos_of(pk.cell))
+					break
+			await frames(3)
 			room.kill_all()
-			await frames(3)
-			if f == 4 and r == 4:
-				break
-			check(room.exit_open, "f%d r%d cleared -> exit opens after reward" % [f + 1, r + 1])
-			run.player.global_position = Room.EXIT
-			await frames(3)
-			rooms_done += 1
-	check(boss_gate_ok, "boss gate: exit locked while boss alive (all floors)")
-	check(run.over and run.rs.floor_i == 4, "final boss defeat ends run")
-	check(seen_types.has("elite") and seen_types.has("combat") and seen_types.size() >= 4, "varied room types seen: %s" % str(seen_types.keys()))
-	check(game.save.shards > 100 and (game.save.stats as Dictionary).wins == 1, "victory banks shards + stats")
-	check((game.save.perm as Dictionary).vitality == 2 and (game.save.unlocked as Array).has("sword"), "permanent progress kept after run")
+			await frames(1)
+		check(room.full and room.progress == 1.0 and not room.sealed(), "floor %d: slaying packs fills the bar and breaks the seal (%d packs of %d)" % [f + 1, room.packs.filter(func(p): return p.spawned).size(), room.packs.size()])
+		check(run.dropped <= RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS, "floor %d keeps items back for its boss" % (f + 1))
+		room.place_hero(room.arena_rect().get_center())
+		await frames(5)
+		check(room.boss != null and room.boss.def_id == room.def.boss and room.sealed(), "floor %d: its boss wakes and the arena shuts" % (f + 1))
+		await frames(20)
+		room.kill_all()
+		await frames(3)
+		check(room.exit_open and run.dropped <= RiftData.MAX_ITEMS and run.dropped >= 1, "floor %d: boss dead, portal open, %d items (5 at most)" % [f + 1, run.dropped])
+		if f < RiftData.FLOORS - 1:
+			var gate: Dictionary = room.things.filter(func(t): return (t.label as String).contains("portal"))[0]
+			room.use(gate)
+	check(sealed_ok, "no boss before the bar is full")
+	check(themes.size() == RiftData.FLOORS and guards.size() == RiftData.FLOORS, "every floor of a run is a different place with a different boss")
+	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
+	check(game.save.shards > 100 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "victory banks shards and gives a keystone")
+	check(not (game.save.items as Dictionary).is_empty() and not ((game.save.worn as Dictionary).spear as Dictionary).is_empty(), "items found are kept and worn")
+	check((game.save.gems as Dictionary).spear == {"c": 5} and (game.save.unlocked as Array).has("sword"), "permanent progress kept after the run")
+	(game.save.worn as Dictionary).clear()
+	(game.save.gems as Dictionary).clear()
 	# ---- death resets run-only state, keeps permanent
 	var before: int = game.save.shards
 	game.go_hub()
@@ -92,7 +97,7 @@ func _init() -> void:
 	game.start_run()
 	await frames(2)
 	game.run.rs.shards = 40
-	game.run.rs.equip("r_tyr", game.run.player)
+	game.run.rs.equip("r_tyr", game.run.player)   # worn for this run only: not taken as an item
 	game.run.player.health.take_damage(9999.0)
 	await create_timer(1.3).timeout
 	check(game.run.over and (game.save.stats as Dictionary).deaths == 1 and game.save.shards == before + 20, "death banks 50%% of run shards (got +%d)" % (game.save.shards - before))
@@ -113,8 +118,10 @@ func _init() -> void:
 		rc.start(SaveService.defaults(), "sword", 3)
 		await frames(2)
 		var p := rc.player
-		p.global_position = Vector2(600, 400)
-		var e := rc.room.add_enemy(id, Vector2(700, 400))
+		p.global_position = rc.room.entry
+		rc.room.packs.clear()
+		rc.room._strike_t = 999.0
+		var e := rc.room.add_enemy(id, p.global_position + Vector2(100, 0))
 		var saw_tele := false
 		var hurt_before_tele := false
 		for i in 600:
@@ -132,7 +139,7 @@ func _init() -> void:
 		game.add_child(rc)
 		rc.auto_pick = true
 		rc.start(SaveService.defaults(), "sword", 5)
-		rc.jump(bi, 4)
+		rc.jump(bi, true)
 		await frames(60)
 		var boss := rc.room.boss
 		rc.player.health.god = true
@@ -179,19 +186,19 @@ func _init() -> void:
 	game.add_child(rc2)
 	rc2.auto_pick = true
 	rc2.start(SaveService.defaults(), "sword", 9)
-	var plan := RoomPlanner.plan(0, 9)
-	rc2.rs.plan = plan
 	await frames(2)
-	rc2.room.hazards = [{"rect": Rect2(0, 0, 1200, 660), "dps": 10.0, "slow": 0.5, "color": Color.RED}]
+	rc2.room.hazards = [{"rect": rc2.room.bounds, "dps": 10.0, "slow": 0.5, "color": Color.RED}]
 	var hp0 := rc2.player.health.current
 	await frames(60)
 	check(rc2.player.health.current < hp0, "hazard deals damage")
 	# ---- UI smoke
 	game.screens.weapon_select(game.save, game.screens.close)
-	game.screens.perm_tree(game.save, game.screens.close)
-	game.screens.reward(["r_tyr", "w_sword_excalibur", "g_berserk_head"], RunState.new(), func(_i, _s): pass)
+	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
+	game.screens.gem_web(game.save, game.screens.close)
+	game.screens.gem_web(game.save, game.screens.close, "armor")
+	game.screens.loot("g_berserk_head", 12, RunState.new(), func(_s): pass, func(): pass, func(): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass)
-	game.screens.end_screen(true, {"floor": 4, "room": 4, "kills": 1}, 5, game.screens.close)
+	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": ["r_tyr"]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
 	var rsd := RunState.new()
 	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "g_berserk_head", "weapon": "w_sword_excalibur"}
@@ -199,47 +206,46 @@ func _init() -> void:
 	var icons := game.screens.find_children("*", "TextureRect", true, false).filter(func(n): return n.texture != null and n.tooltip_text != "")
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
 	var picked := []
-	game.screens.reward(["r_draupnir"], rsd, func(i, sl): picked.append(sl))
+	game.screens.loot("r_draupnir", 0, rsd, func(sl): picked.append(sl), func(): pass, func(): pass)
 	var btns := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text.begins_with("Replace"))
 	check(btns.size() == 2, "a ring with both ring slots full asks which ring to replace")
 	btns[1].pressed.emit()
 	check(picked == ["ring_2"], "choosing the second ring replaces the second ring")
 	game.screens.close()
-	# --- the Reliquary: one relic, found in a run and enshrined in the hub, is worn into every run
-	var vs := SaveService.validate({"relics_found": ["junk", "a_horus", "a_horus"], "relics_shrined": ["a_horus"], "start_relic": "w_sword_gram"})
-	check(vs.relics_found == ["a_horus"] and vs.start_relic == "", "save keeps only real relics, and only an enshrined one can be worn")
+	# --- the Reliquary: every item owned, each weapon wearing its own
 	var sv := SaveService.defaults()
-	sv.shards = 450
-	sv.relics_found = ["w_sword_excalibur", "a_horus", "g_berserk_head"]
-	check(Screens.enshrine(sv, "w_sword_excalibur") and sv.shards == 50 and sv.start_relic == "w_sword_excalibur", "enshrining a legendary costs 400 shards")
-	check(not Screens.enshrine(sv, "a_horus") and sv.start_relic == "w_sword_excalibur", "can't enshrine without the shards")
-	sv.shards = 0
-	check(Screens.enshrine(sv, "w_sword_excalibur") and sv.shards == 0, "wearing an enshrined relic again is free")
+	sv.items = {"w_sword_excalibur": 0, "a_horus": 7, "g_berserk_head": 0, "w_bow_apollo": 0}
+	Screens.wear(sv, "w_sword_excalibur")
+	Screens.wear(sv, "a_horus")
+	check(sv.worn == {"sword": {"weapon": "w_sword_excalibur", "amulet": "a_horus"}}, "owned items are worn by the chosen weapon")
+	Screens.wear(sv, "w_bow_apollo")
+	Screens.wear(sv, "r_tyr")
+	check((sv.worn.sword as Dictionary).size() == 2, "another weapon's item, or one not owned, can't be worn")
 	game.screens.reliquary(sv, game.screens.close)
 	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.icon != null)
-	check(rel.size() == 3 and rel.filter(func(b): return not b.disabled).size() == 1, "Reliquary shows found relics; only affordable or enshrined ones can be picked")
-	game.screens.close()
+	check(rel.size() == 3, "the Reliquary shows what fits the weapon (%d)" % rel.size())
 	var full := sv.duplicate(true)
-	full.relics_found = RelicsData.all().keys()
+	full.items = {}
+	for id in RelicsData.all(): full.items[id] = 0
 	game.screens.reliquary(full, game.screens.close)
 	await process_frame
 	await process_frame
 	var back := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text == "Back" and not b.is_queued_for_deletion())
-	check(back.size() == 1 and game.screens.get_viewport().get_visible_rect().encloses((back[0] as Button).get_global_rect()), "with every relic found the Reliquary scrolls and Back stays on screen")
+	check(back.size() == 1 and game.screens.get_viewport().get_visible_rect().encloses((back[0] as Button).get_global_rect()), "with everything found the Reliquary scrolls and Back stays on screen")
 	game.screens.close()
 	var rk := RunController.new()
 	game.add_child(rk)
 	rk.auto_pick = true
 	rk.start(sv, "sword", 3)
-	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur", "a new run begins wearing the enshrined relic")
-	rk.pick_relic("r_tyr")
-	check((sv.relics_found as Array).has("r_tyr"), "a relic picked in a run is recorded for the Reliquary")
+	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and is_equal_approx(rk.player.mods.total("damage"), 0.12), "a run begins wearing the items owned")
+	rk.take_item("r_tyr", 0)
+	check((sv.items as Dictionary).has("r_tyr") and (sv.worn.sword as Dictionary).values().has("r_tyr"), "an item taken in a run is owned at once")
 	rk.queue_free()
 	var rb := RunController.new()
 	game.add_child(rb)
 	rb.auto_pick = true
 	rb.start(sv, "bow", 3)
-	check(rb.rs.relics.is_empty(), "a sword relic isn't worn into a bow run")
+	check(rb.rs.relics.is_empty(), "the sword's items aren't worn into a bow run")
 	rb.queue_free()
 	await process_frame
 	check(not paused, "UI screens build and close cleanly")

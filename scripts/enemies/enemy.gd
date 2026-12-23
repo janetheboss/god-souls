@@ -3,10 +3,19 @@ extends CharacterBody2D
 ## Data-driven enemy. Behaviors: melee, ranged, charger, lobber. All attacks telegraph first.
 
 signal died(e: Enemy)
+signal stirred                 ## a sleeping foe was struck: its pack wakes
 
 var def_id: String = ""
 var def: Dictionary = {}
 var elite: bool = false
+var kind: String = ""          ## "" | "champion" | "leader"
+var asleep: bool = false        ## waits with its pack until the hero comes near
+var points: float = 0.0         ## what its death adds to the rift bar
+var hp_mult: float = 1.0
+var dmg_mult: float = 1.0
+var size_k: float = 1.0
+var titled: bool = true         ## shows its name and powers (one of a champion pack does)
+var kit: EliteKit = null        ## its elite powers
 var health: Health
 var hit_radius: float = 16.0
 var body_c: Vector2 = Vector2.ZERO   ## whole-body hit ellipse, refreshed from the drawn sprite (see WeaponController.gap)
@@ -60,12 +69,30 @@ func _ready() -> void:
 	shape.shape = c
 	add_child(shape)
 	health = Health.new()
-	health.max_health = def.get("hp", 50.0) as float
+	var hp := def.get("hp", 50.0) as float
+	if kind != "":   # an elite can be any creature, so all start from a like body
+		hp = clampf(hp, 100.0, 200.0) * (KIND_HP[kind] as float)
+		size_k = KIND_SIZE[kind]
+	health.max_health = hp * hp_mult
 	add_child(health)
 	health.died.connect(_on_died)
 	add_to_group("damageable")
 	add_to_group("enemy")
 	cd = randf_range(0.6, 1.4)
+
+const KIND_HP := {"champion": 2.6, "leader": 5.0}
+const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
+
+## Gives it elite powers (AffixData ids). Call after add_child.
+func empower(powers: Array) -> void:
+	kit = EliteKit.new()
+	kit.powers.assign(powers)
+	add_child(kit)
+	if powers.has("swift"):
+		def = def.duplicate()
+		def["speed"] = (def.get("speed", 0.0) as float) * (1.25 if self is Boss else 1.5)
+		if def.has("cd"):
+			def["cd"] = (def.cd as float) * 0.65
 
 ## True when `pos` is more than ~105 degrees off the direction this enemy is facing.
 func is_behind(pos: Vector2) -> bool:
@@ -79,6 +106,11 @@ func player_ref() -> Player:
 
 func take_hit(amount: float, _from: Vector2) -> bool:
 	if health.is_dead():
+		return false
+	if asleep:
+		stirred.emit()
+	if kit != null and not kit.struck():
+		Fx.popup(get_parent(), global_position + Vector2(0, -60), "Shielded", Color(0.7, 0.85, 1.0))
 		return false
 	_flash = 0.1
 	return health.take_damage(amount * taken_mult())
@@ -150,6 +182,13 @@ func _physics_process(delta: float) -> void:
 			status.erase(k)
 	if health.is_dead():
 		return
+	if asleep:
+		velocity = _kb
+		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
+		if velocity != Vector2.ZERO:
+			move_and_slide()
+		queue_redraw()
+		return
 	state_t -= delta
 	cd -= delta
 	var hero := player_ref()
@@ -217,12 +256,15 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 	var dist := to.length()
 	var dir := to.normalized()
 	var spd := def.speed as float
+	var rm := get_parent() as Room
+	var way := rm.steer(global_position, p.global_position) if rm != null and state == "move" else dir   # round corners, not into them
+	var clear := rm == null or rm.sees(global_position, p.global_position)
 	match def.behavior as String:
 		"melee":
 			match state:
 				"move":
-					velocity = dir * spd if dist > (def.range as float) * 0.8 else Vector2.ZERO
-					if dist <= (def.range as float) and cd <= 0.0:
+					velocity = way * spd if dist > (def.range as float) * 0.8 or not clear else Vector2.ZERO
+					if dist <= (def.range as float) and cd <= 0.0 and clear:
 						_begin_tele(dir)
 				"tele":
 					velocity = Vector2.ZERO
@@ -234,10 +276,10 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 			var pref: float = def.get("pref", 280.0) as float
 			match state:
 				"move":
-					if dist > pref + 40.0: velocity = dir * spd
+					if dist > pref + 40.0 or not clear: velocity = way * spd
 					elif dist < pref - 70.0: velocity = -dir * spd
 					else: velocity = dir.orthogonal() * spd * 0.5
-					if dist <= (def.range as float) and cd <= 0.0:
+					if dist <= (def.range as float) and cd <= 0.0 and clear:
 						_begin_tele(dir)
 						if def.behavior == "lobber":  # lobbed blast is aimed now; it lands after the telegraph
 							AoeZone.spawn(get_parent(), p.global_position, def.aoe as float, def.tele as float, _dmg(), def.color as Color).art = def.get("spell", "")
@@ -252,8 +294,8 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 		"charger":
 			match state:
 				"move":
-					velocity = dir * spd * 0.6 if dist > 150.0 else Vector2.ZERO
-					if dist <= (def.range as float) and cd <= 0.0:
+					velocity = way * spd * 0.6 if dist > 150.0 or not clear else Vector2.ZERO
+					if dist <= (def.range as float) and cd <= 0.0 and clear:
 						_begin_tele(dir)
 				"tele":
 					velocity = Vector2.ZERO
@@ -274,7 +316,7 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 						_end_attack()
 
 func _dmg() -> float:
-	return (def.damage as float) * (1.5 if elite else 1.0)
+	return (def.damage as float) * dmg_mult * (1.4 if elite else 1.0)
 
 func _begin_tele(dir: Vector2) -> void:
 	state = "tele"
@@ -301,6 +343,14 @@ func _draw() -> void:
 	Telegraph.overlay(self)
 	if _burn_t > 0.0:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
+	if kind != "" and titled:
+		var top := -(float(_sprite_info.get("top_h", 90.0)) - float(_sprite_info.get("feet", hit_radius))) - 12.0
+		var f := UiTheme.get_theme().default_font
+		var tc := Color(1.0, 0.82, 0.35) if kind == "leader" else Color(0.5, 0.75, 1.0)
+		for ln in [[display_name, 15, tc, -17.0], [AffixData.names(kit.powers) if kit != null else "", 12, Color(0.92, 0.88, 0.8), -3.0]]:
+			var wd := f.get_string_size(ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int).x
+			draw_string_outline(f, Vector2(-wd * 0.5, top + (ln[3] as float)), ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, 4, Color(0, 0, 0, 0.9))
+			draw_string(f, Vector2(-wd * 0.5, top + (ln[3] as float)), ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, ln[2] as Color)
 	if self is Boss or (health.current >= health.max_health and not elite):
 		return   # bosses use the HUD bar; full-health normals stay clean
 	var w := hit_radius * 2.4

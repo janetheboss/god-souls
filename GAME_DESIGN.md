@@ -14,9 +14,10 @@ NOTE: the Combined_Weapon_Forms_Overview board still shows a Staff row; it is ig
   and the floor's boss wakes there. Slaying it opens the portal to the next floor; after the last one the rift is closed.
 - Elites: a champion pack (3, one shared power) or a leader with minions. Powers (scripts/data/affix_data.gd) are telegraphed.
   They can be any enemy in the game, not only the floor's own.
+- Slain foes sometimes spill blood orbs that heal; elites always do.
 - Up to 5 items drop on each floor (elites, boss, rarely others). They lie on the ground: E compares and takes or salvages.
 - Items are kept. Each weapon has its own worn set, managed at the Reliquary; an item found again at a higher level improves.
-- Normal dungeon: always open. Finishing it gives a keystone. A keystone opens an enhanced rift at any level from 1 to one
+- Normal dungeon: always open. Finishing it gives a keystone (closing an enhanced rift gives its keystone back). A keystone opens an enhanced rift at any level from 1 to one
   past the highest beaten (150 at most). Higher levels: more health and damage, more powers per elite, bosses keep their
   own attacks and gain powers too, more shards, and items whose percentages grow 1% per level (counts and set powers do not).
 - Gem web (replaces the general and weapon skills; what was spent on them is given back): one web per weapon, bought and

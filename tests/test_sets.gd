@@ -221,6 +221,7 @@ func _init() -> void:
 		var rc := RunController.new()
 		root.add_child(rc)
 		rc.start(SaveService.defaults(), wid, 7)
+		rc.room.packs.clear()
 		await frames(3)
 		var sid := "wildhunt" if wid == "bow" else "demon"
 		for id in pieces(sid): rc.rs.equip(id, rc.player)
@@ -231,7 +232,7 @@ func _init() -> void:
 			sfx.press_ultimate()
 		await frames(5)
 		var before := sfx.allies.size()
-		rc.jump(0, 1)
+		rc.jump(0)
 		await process_frame
 		await frames(5)
 		var valid := sfx.allies.all(func(a) -> bool: return is_instance_valid(a))

@@ -2,7 +2,7 @@ class_name Hud
 extends CanvasLayer
 ## In-game HUD: a health orb (left) and a power orb (right: the special's charge, or ammo) in bronze frames, an action bar
 ## between them (attack, special and dash slots with cooldown sweeps; weapon, floor, room and shards), the boss bar across
-## the top and the worn relics top right. Art: art/ui/frame (tools/paint_ui.py).
+## the top (the rift's bar until the boss wakes) and the map top right. Art: art/ui/frame (tools/paint_ui.py).
 
 const ORB_K := 0.66          ## orb frame scale (the frame is 220 px, liquid and glass 172 px)
 const HP_C := Vector2(90, 634)
@@ -15,8 +15,6 @@ var rs: RunState
 var save: Dictionary = {}
 var run: RunController
 var _canvas: Control
-var _ups: Label
-var _ups_panel: PanelContainer
 var _t: float = 0.0
 var _hp_trail: float = 1.0
 var _boss_trail: float = 1.0
@@ -30,16 +28,6 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_hud)
 	add_child(_canvas)
-	_ups_panel = PanelContainer.new()
-	_ups_panel.position = Vector2(1040, 8)
-	_ups_panel.custom_minimum_size = Vector2(232, 0)
-	_ups_panel.theme = UiTheme.get_theme()
-	_ups_panel.add_theme_stylebox_override("panel", UiTheme.panel_box(28.0))
-	add_child(_ups_panel)
-	_ups = Label.new()
-	_ups.add_theme_font_size_override("font_size", 14)
-	_ups_panel.add_child(_ups)
-	_ups_panel.visible = false
 	visible = false
 
 func bind(p: Player, save_data: Dictionary, run_state: RunState = null, run_ctrl: RunController = null) -> void:
@@ -66,15 +54,6 @@ func _process(delta: float) -> void:
 	var cd: float = player.weapons._special_cd
 	if cd > _sp_full or cd <= 0.0:
 		_sp_full = maxf(cd, 0.01)
-	if rs != null:
-		var names: Array[String] = []
-		for s in RelicsData.SLOTS:
-			if rs.relics.has(s):
-				names.append(RelicsData.get_def(rs.relics[s] as String).name as String)
-		_ups.text = "Relics\n" + "\n".join(names)
-		_ups_panel.visible = not names.is_empty()
-	else:
-		_ups_panel.visible = false
 	_canvas.queue_redraw()
 
 # --- drawing -------------------------------------------------------------------------------------------------------
@@ -165,6 +144,54 @@ func _draw_set_meter() -> void:
 		line += "   TEMPEST"
 	_text(at + Vector2(310, 11), line, 14, Color(0.95, 0.9, 0.8))
 
+## The rift: its bar across the top while hunting, where to go once it is full, the map so far, and what E would do.
+const MAP := Rect2(1040, 14, 226, 104)
+func _draw_rift(rm: Room) -> void:
+	var c: Color = rm.fd.accent
+	if rm.state == "hunt":
+		var bb := _tex("boss_bar")
+		var bw := 560.0
+		var bp := Vector2((1280.0 - bw) * 0.5, 26)
+		if bb != null:
+			_canvas.draw_texture_rect(bb, Rect2(bp, Vector2(bw, 26)), false)
+		var inner := Rect2(bp + Vector2(22, 5), Vector2(bw - 44, 16))
+		var gold := Color(0.95, 0.62, 0.18) if not rm.full else Color(1.0, 0.8, 0.35).lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 5.0))
+		_rift_shown = lerpf(_rift_shown, rm.progress, 0.12)
+		_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x * _rift_shown, inner.size.y)), gold)
+		_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x * _rift_shown, inner.size.y * 0.35)), Color(1, 1, 0.85, 0.3))
+		_text(Vector2(640, 20), rm.fd.name as String, 18, UiTheme.GOLD, true)
+		_text(Vector2(640, 72), "The seal is broken: %s waits" % BossesData.get_def(rm.def.boss as String).name if rm.full else "%d%%" % int(rm.progress * 100.0), 16, Color(1.0, 0.55, 0.4) if rm.full else UiTheme.INK, true)
+	# map
+	_canvas.draw_rect(MAP, Color(0.02, 0.02, 0.03, 0.62))
+	_canvas.draw_rect(MAP, Color(0.6, 0.46, 0.25, 0.8), false, 1.5)
+	var k := minf(MAP.size.x / rm.map.w, MAP.size.y / rm.map.h)
+	var o := MAP.position + (MAP.size - Vector2(rm.map.w, rm.map.h) * k) * 0.5
+	_canvas.draw_texture_rect(rm.fog_tex, Rect2(o, Vector2(rm.map.w, rm.map.h) * k), false)
+	var dot := func(p: Vector2, r: float, col: Color) -> void: _canvas.draw_circle(o + p / RiftMap.CELL * k, r, col)
+	for e in rm.enemies:
+		if is_instance_valid(e) and e.kind != "" and not e.asleep:
+			dot.call(e.global_position, 2.5, Color(1.0, 0.8, 0.3) if e.kind == "leader" else Color(0.45, 0.7, 1.0))
+	for t in rm.things:
+		if rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
+			dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
+	var goal := rm.portal
+	if rm.full:
+		dot.call(goal, 4.0 + sin(_t * 5.0), Color(1.0, 0.3, 0.2) if rm.state != "cleared" else Color(0.6, 0.8, 1.0))
+	dot.call(player.global_position, 3.5, Color.BLACK)
+	dot.call(player.global_position, 2.5, Color.WHITE)
+	if rm.full and rm.state != "sealed_in" and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
+		var d := (goal - player.global_position).normalized()
+		var p := Vector2(640, 350) + d * Vector2(300, 220)
+		var sd := d.orthogonal()
+		_canvas.draw_colored_polygon(PackedVector2Array([p + d * 20.0, p - d * 10.0 + sd * 13.0, p - d * 3.0, p - d * 10.0 - sd * 13.0]), Color(c.r, c.g, c.b, 0.65 + 0.3 * sin(_t * 5.0)))
+	var near := rm.near_thing()
+	if not near.is_empty():
+		_canvas.draw_rect(Rect2(440, 588, 400, 38), Color(0, 0, 0, 0.72))
+		_canvas.draw_rect(Rect2(440, 588, 400, 38), UiTheme.GOLD, false, 1.5)
+		_text(Vector2(640, 613), "[E]  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
+
+var _rift_shown: float = 0.0
+
 func _draw_hud() -> void:
 	if player == null or not is_instance_valid(player):
 		return
@@ -186,7 +213,7 @@ func _draw_hud() -> void:
 	_text(Vector2(tx, y0 + 19), "%s  (%s)" % [w.form_name(), w.def.get("family", "")], 17, RelicsData.RARITY_COLOR[rar])
 	var line2: String
 	if rs != null:
-		line2 = "Floor %d/5  ·  Room %d/5      Shards %d" % [rs.floor_i + 1, rs.room_i + 1, rs.shards]
+		line2 = "%s  ·  Floor %d/%d      Shards %d" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon", rs.floor_i + 1, RiftData.FLOORS, rs.shards]
 	else:
 		line2 = "Shards %d      [E] interact" % (save.get("shards", 0) as int)
 	_text(Vector2(tx, y0 + 43), line2, 15, UiTheme.INK)
@@ -202,6 +229,8 @@ func _draw_hud() -> void:
 	_text(POW_C + Vector2(0, -68), "AMMO" if w.def.has("mag") else "POWER", 12, Color(0.7, 0.8, 1.0), true)
 	if w.frenzy > 0:   # claws: the berserker's hit streak
 		_text(POW_C + Vector2(0, -86), "FRENZY %d" % w.frenzy, 14, Color(1.0, 0.3, 0.25).lerp(Color(1.0, 0.85, 0.3), float(w.frenzy) / float(w.def.frenzy.max)), true)
+	if run != null and run.room != null and is_instance_valid(run.room):
+		_draw_rift(run.room)
 	# boss bar
 	var b := _boss()
 	if b != null:
@@ -216,3 +245,5 @@ func _draw_hud() -> void:
 		_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x * br, inner.size.y)), Color(0.62, 0.06, 0.1))
 		_canvas.draw_rect(Rect2(inner.position, Vector2(inner.size.x * br, inner.size.y * 0.35)), Color(1, 0.5, 0.45, 0.25))
 		_text(Vector2(640, 24), "%s  —  Phase %d" % [b.title, b.phase + 1], 20, UiTheme.GOLD, true)
+		if b.kit != null:
+			_text(Vector2(640, 78), AffixData.names(b.kit.powers), 15, Color(1.0, 0.75, 0.5), true)

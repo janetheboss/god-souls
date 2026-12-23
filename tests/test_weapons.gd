@@ -67,7 +67,7 @@ func _init() -> void:
 	bs.free()
 	# --- periodic floor strikes defined and sane for every floor
 	var strikes_ok := true
-	for fi in 5:
+	for fi in FloorsData.FLOORS.size():
 		var sk: Dictionary = FloorsData.get_floor(fi).get("strike", {})
 		if sk.is_empty() or (sk.delay as float) < 0.8 or (sk.radius as float) < 30.0 or (sk.interval as float) < 4.0 or (sk.dmg as float) <= 0.0:
 			strikes_ok = false
@@ -75,20 +75,30 @@ func _init() -> void:
 	# --- dash phases through collisions and restores them afterwards
 	p.dash_cooldown_left = 0.0
 	p.try_dash(Vector2.RIGHT)
-	check(p.collision_mask == 0 and p.collision_layer == 0, "dash disables collision")
+	check(p.collision_mask == 8 and p.collision_layer == 0, "a dash passes everything but rock")
 	for i in 40: await physics_frame
 	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
-	# --- wager tree: every weapon has 4 tiers x 2 nodes, tiers gate, ids validate, mods sum
-	var tree_ok := true
+	# --- gem webs: whole, all reachable, every stat known to its weapon, bought only next to a set gem
 	for w in WeaponsData.ORDER:
-		for ti in 4:
-			for si in 2:
-				if not TreeData.is_node(TreeData.node_id(w, ti, si)) or (TreeData.node(w, ti, si)[1] as Dictionary).is_empty():
-					tree_ok = false
-	check(tree_ok, "tree has 8 specific nodes per weapon")
-	check(TreeData.tier_open([], "sword", 0) and not TreeData.tier_open([], "sword", 1) and TreeData.tier_open(["sword_0_1"], "sword", 1), "tree tiers gate on the previous tier")
-	check(is_equal_approx(TreeData.mods_for(["sword_0_0", "sword_1_1"], "sword").get("damage", 0.0) as float, 0.05) and (TreeData.mods_for(["sword_0_0", "sword_1_1"], "sword").get("attack_speed", 0.0) as float) > 0.0, "tree mods sum")
-	check(SaveService.validate({"tree": {"sword": ["sword_0_0", "bogus", "spear_0_0", "sword_9_0"], "zzz": ["x"]}}).tree == {"sword": ["sword_0_0"]}, "tree save validation")
+		var web := GemData.web(w)
+		var set_all := {}
+		var grew := true
+		while grew:
+			grew = false
+			for id in web:
+				if not set_all.has(id) and GemData.can_set(w, set_all, id):
+					set_all[id] = GemData.MAX_RANK
+					grew = true
+		var known := true
+		for id in web:
+			for k in web[id].mods as Dictionary:
+				known = known and (RelicsData.EFFECT_STATS.has(k) or (RelicsData.WEAPON_STATS[w] as Array).has(k)) and RelicsData.describe({k: 1.0}) != ""
+		check(web.size() == 49 and set_all.size() == 49 and known, "%s: a web of 49 gems, all reachable, all of use" % w)
+	var gem_save := SaveService.defaults()
+	gem_save.shards = 100
+	check(not GemData.buy(gem_save, "sword", "a0_2") and not GemData.buy(gem_save, "sword", "a0_1") and GemData.buy(gem_save, "sword", "c") and GemData.buy(gem_save, "sword", "a0_1") and gem_save.shards == 55, "a gem needs a set neighbour and its price")
+	check(is_equal_approx(GemData.mods_for({"c": 2, "a0_1": 3}, "sword").damage as float, 0.08), "gem ranks add up")
+	check(SaveService.validate({"version": 2, "gems": {"sword": {"c": 9, "a0_1": 2, "a3_6": 5, "bogus": 1}, "zzz": {}}}).gems == {"sword": {"c": 5, "a0_1": 2}}, "gem save: ranks capped, loose gems dropped")
 	# --- armor: pieces validate, mods sum, save sanitizes, damage reduction applies
 	var ar_ok := true
 	for sl in ArmorData.SLOTS:
@@ -454,8 +464,8 @@ func _init() -> void:
 	SaveService.save_data(s)
 	var l := SaveService.load_data()
 	check(l.shards == 77 and (l.unlocked as Array).has("gun"), "save round-trips")
-	var v := SaveService.validate({"shards": -5, "unlocked": ["bogus", "hammer"], "selected_weapon": "bogus", "perm": {"might": 99, "x": 1}})
-	check(v.shards == 0 and (v.unlocked as Array).has("hammer") and not (v.unlocked as Array).has("bogus") and v.selected_weapon == "sword" and v.perm.might == 5 and not v.perm.has("x"), "save validation sanitizes")
+	var v := SaveService.validate({"shards": -5, "unlocked": ["bogus", "hammer"], "selected_weapon": "bogus"})
+	check(v.shards == 0 and (v.unlocked as Array).has("hammer") and not (v.unlocked as Array).has("bogus") and v.selected_weapon == "sword", "save validation sanitizes")
 	check(SaveService.validate("garbage").shards == 0 and SaveService.validate({"version": 99}).shards == 0, "invalid/newer save falls back to defaults")
 	SaveService.reset()
 	# --- death

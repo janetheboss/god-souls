@@ -51,7 +51,8 @@ func _m(stat: String) -> float:
 	return player.mods.total(stat) if player != null else 0.0
 
 func hurt(amount: float, _from: Vector2) -> bool:
-	if not health.take_damage(amount):
+	var rm := get_parent() as Room
+	if not health.take_damage(amount * (rm.threat if rm != null else 1.0)):
 		return false
 	_hurt_flash = 0.15
 	return true

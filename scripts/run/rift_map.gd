@@ -1,0 +1,308 @@
+class_name RiftMap
+extends RefCounted
+## One rift floor as plain data: a grid of cells (1 = floor, 0 = rock), generated from a seed. The start lies at one end and
+## the boss's arena (sealed by a door) at the other. Everything else reads this grid: collision, drawing, spawning, pathing.
+## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "open" (country broken by groves, rocks or gaps).
+
+const CELL := 60.0
+const ARENA := Vector2i(20, 11)          ## cells: 1200 x 660, the size every boss pattern is tuned for
+const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "open": Vector2i(104, 50)}
+
+var layout: String
+var w: int
+var h: int
+var grid := PackedByteArray()
+var start := Vector2i.ZERO
+var arena := Rect2i()                    ## the arena's floor cells
+var door := Rect2i()                     ## the passage into it, closed by the seal
+var dist := PackedInt32Array()           ## steps from the start (-1 = rock), through the door
+
+static func generate(kind: String, seed_val: int) -> RiftMap:
+	var m := RiftMap.new()
+	m.layout = kind
+	var s: Vector2i = SIZE[kind]
+	m.w = s.x
+	m.h = s.y
+	for attempt in 20:   # a layout that fails its own check is thrown away, never handed to the player
+		var rng := RandomNumberGenerator.new()
+		rng.seed = hash([seed_val, attempt])
+		m._build(rng)
+		if m.valid():
+			return m
+	push_error("RiftMap: no valid %s for seed %d" % [kind, seed_val])
+	return m
+
+func valid() -> bool:
+	return at(start) == 1 and dist[_i(door.position)] > w / 2 and dist[_i(arena.get_center())] > 0 and grid.count(1) > w * h / 6
+
+func _i(c: Vector2i) -> int:
+	return c.y * w + c.x
+
+func inside(c: Vector2i) -> bool:
+	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h
+
+func at(c: Vector2i) -> int:
+	return grid[c.y * w + c.x] if inside(c) else 0
+
+func _put(c: Vector2i, v: int = 1) -> void:
+	if c.x > 1 and c.y > 2 and c.x < w - 2 and c.y < h - 2:
+		grid[c.y * w + c.x] = v
+
+func cell_of(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / CELL), floori(p.y / CELL))
+
+func pos_of(c: Vector2i) -> Vector2:
+	return (Vector2(c) + Vector2(0.5, 0.5)) * CELL
+
+## Rock at a point, corners cut exactly as they are drawn and collide (the grid read bilinearly).
+func solid_at(p: Vector2) -> bool:
+	var q := p / CELL - Vector2(0.5, 0.5)
+	var c := Vector2i(floori(q.x), floori(q.y))
+	var f := q - Vector2(c)
+	return lerpf(lerpf(at(c), at(c + Vector2i(1, 0)), f.x), lerpf(at(c + Vector2i(0, 1)), at(c + Vector2i(1, 1)), f.x), f.y) < 0.5
+
+func world_rect(r: Rect2i) -> Rect2:
+	return Rect2(Vector2(r.position) * CELL, Vector2(r.size) * CELL)
+
+# --- building ------------------------------------------------------------------------------------------------------
+func _build(rng: RandomNumberGenerator) -> void:
+	grid = PackedByteArray()
+	grid.resize(w * h)
+	arena = Rect2i(Vector2i(w - ARENA.x - 4, rng.randi_range(6, h - ARENA.y - 5)), ARENA)
+	var last := Vector2i(arena.position.x - 8, arena.position.y + ARENA.y / 2)
+	start = Vector2i(6, rng.randi_range(8, h - 9))
+	match layout:
+		"cave": _cave(rng, last)
+		"dungeon": _dungeon(rng, last)
+		_: _open(rng, last)
+	_blob(start, 3)
+	# the arena: walled off all round but for its door
+	var ring := arena.grow(3)
+	for y in range(ring.position.y, ring.end.y):
+		for x in range(ring.position.x, ring.end.x):
+			_put(Vector2i(x, y), 1 if arena.has_point(Vector2i(x, y)) else 0)
+	door = Rect2i(Vector2i(arena.position.x - 3, last.y - 1), Vector2i(3, 3))
+	_line(last, Vector2i(arena.position.x + 1, last.y), 1)
+	_blob(last, 2)
+	dist = flow_from(start, 1 << 30)
+	for i in grid.size():   # pockets nobody can reach become rock
+		if grid[i] == 1 and dist[i] < 0:
+			grid[i] = 0
+	if rng.randf() < 0.5:
+		_mirror()
+
+func _mirror() -> void:
+	var g := grid.duplicate()
+	for y in h:
+		for x in w:
+			grid[y * w + x] = g[y * w + w - 1 - x]
+	start.x = w - 1 - start.x
+	arena.position.x = w - arena.end.x
+	door.position.x = w - door.end.x
+	dist = flow_from(start, 1 << 30)
+
+func _blob(c: Vector2i, r: int) -> void:
+	for y in range(-r, r + 1):
+		for x in range(-r, r + 1):
+			if x * x + y * y <= r * r + 1:
+				_put(c + Vector2i(x, y))
+
+func _line(a: Vector2i, b: Vector2i, r: int) -> void:
+	var n := maxi(absi(b.x - a.x), absi(b.y - a.y))
+	for i in n + 1:
+		var c := Vector2i(Vector2(a).lerp(Vector2(b), float(i) / maxi(n, 1)).round())
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				_put(c + Vector2i(x, y))
+
+## Waypoints that swing up and down on the way across, so the walk is far longer than the map is wide.
+func _route(rng: RandomNumberGenerator, last: Vector2i, step: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = [start]
+	var high := rng.randf() < 0.5
+	var x := start.x + step
+	while x < last.x - step / 2:
+		out.append(Vector2i(x + rng.randi_range(-2, 2), rng.randi_range(6, h / 3) if high else rng.randi_range(h * 2 / 3, h - 8)))
+		high = not high
+		x += step
+	out.append(last)
+	return out
+
+func _cave(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var way := _route(rng, last, 13)
+	for k in way.size() - 1:
+		var c := Vector2(way[k])
+		var goal := Vector2(way[k + 1])
+		var guard := 0
+		while c.distance_to(goal) > 1.5 and guard < 200:   # a drunken walk towards the next waypoint, wide then narrow
+			guard += 1
+			c += (goal - c).normalized().rotated(rng.randf_range(-0.9, 0.9))
+			_blob(Vector2i(c.round()), 2 if rng.randf() < 0.55 else 3)
+		_blob(way[k + 1], rng.randi_range(4, 6))           # a chamber at each turn
+		if rng.randf() < 0.75 and k > 0:                       # and a dead end worth looking into
+			var side := way[k] + Vector2i(rng.randi_range(-4, 4), (-1 if way[k].y > h / 2 else 1) * rng.randi_range(9, 14))
+			_line(way[k], side, 1)
+			_blob(side, rng.randi_range(3, 5))
+	for pass_i in 2:   # smooth: a cell follows the majority of its neighbours
+		var g := grid.duplicate()
+		for y in range(3, h - 2):
+			for x in range(2, w - 2):
+				var n := 0
+				for dy in [-1, 0, 1]:
+					for dx in [-1, 0, 1]:
+						n += g[(y + dy) * w + x + dx]
+				grid[y * w + x] = 1 if n >= 5 else 0
+
+func _dungeon(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var way := _route(rng, last, 15)
+	for k in way.size():
+		var c := way[k]
+		if k > 0 and k < way.size() - 1:
+			_hall(c, Vector2i(rng.randi_range(5, 7), rng.randi_range(4, 6)), rng)
+		elif k == 0:
+			_hall(c, Vector2i(4, 4), null)
+		if k < way.size() - 1:   # an elbow corridor, three cells wide
+			var turn := Vector2i(way[k + 1].x, c.y) if rng.randf() < 0.5 else Vector2i(c.x, way[k + 1].y)
+			_line(c, turn, 1)
+			_line(turn, way[k + 1], 1)
+		if k > 0 and k < way.size() - 1:   # side chamber on the far side of the hall
+			var side := c + Vector2i(rng.randi_range(-3, 3), (-1 if c.y > h / 2 else 1) * rng.randi_range(13, 17))
+			_line(c, side, 1)
+			_hall(side, Vector2i(rng.randi_range(3, 5), 3), rng if rng.randf() < 0.4 else null)
+
+## A rectangular hall of half size r, with pillars when an rng is given.
+func _hall(c: Vector2i, r: Vector2i, rng: RandomNumberGenerator) -> void:
+	for y in range(-r.y, r.y + 1):
+		for x in range(-r.x, r.x + 1):
+			_put(c + Vector2i(x, y))
+	if rng != null and rng.randf() < 0.7:
+		for sx in [-1, 1]:
+			for sy in [-1, 1]:
+				_put(c + Vector2i(sx * (r.x - 2), sy * (r.y - 2)), 0)
+
+func _open(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = rng.randi()
+	nz.frequency = 0.075
+	nz.fractal_octaves = 2
+	for y in range(3, h - 3):
+		for x in range(3, w - 3):
+			var edge := mini(mini(x, w - 1 - x), mini(y, h - 1 - y))
+			if nz.get_noise_2d(x, y * 1.15) < 0.26 - 0.14 * maxf(0.0, 6.0 - edge):
+				grid[y * w + x] = 1
+	# ridges across the country with one pass each, high then low: he has to go round
+	var high := rng.randf() < 0.5
+	var x0 := start.x + 14
+	while x0 < last.x - 6:
+		var gap := rng.randi_range(6, h / 4) if high else rng.randi_range(h * 3 / 4, h - 7)
+		for y in range(2, h - 2):
+			var wob := roundi(nz.get_noise_1d(y * 3.0 + x0 * 50.0) * 5.0)
+			for t in 3:
+				if absi(y - gap) > 4:
+					_put(Vector2i(x0 + wob + t, y), 0)
+				else:
+					_put(Vector2i(x0 + wob + t, y), 1)
+		high = not high
+		x0 += rng.randi_range(17, 21)
+	_blob(last, 4)
+	var g := grid.duplicate()   # drop lone specks
+	for y in range(3, h - 3):
+		for x in range(3, w - 3):
+			var n := g[(y - 1) * w + x] + g[(y + 1) * w + x] + g[y * w + x - 1] + g[y * w + x + 1]
+			if n >= 3 and g[y * w + x] == 0: grid[y * w + x] = 1
+			elif n <= 1 and g[y * w + x] == 1: grid[y * w + x] = 0
+
+# --- reading -------------------------------------------------------------------------------------------------------
+## Steps to every cell from `from`, up to `reach` (breadth first; -1 = rock or too far). blocked: cells shut for now (the seal).
+func flow_from(from: Vector2i, reach: int, blocked: Rect2i = Rect2i()) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(w * h)
+	out.fill(-1)
+	if at(from) == 0:
+		return out
+	var q := PackedInt32Array([_i(from)])
+	out[q[0]] = 0
+	var k := 0
+	while k < q.size():
+		var i := q[k]
+		k += 1
+		var d := out[i] + 1
+		if d > reach:
+			break
+		for o in [1, -1, w, -w]:   # the border is always rock, so no index leaves the grid
+			var j: int = i + o
+			if grid[j] == 1 and out[j] < 0 and not (blocked.has_area() and blocked.has_point(Vector2i(j % w, j / w))):
+				out[j] = d
+				q.append(j)
+	return out
+
+## True when nothing but floor lies between two points.
+func clear_line(a: Vector2, b: Vector2) -> bool:
+	var n := ceili(a.distance_to(b) / 20.0)
+	for i in n + 1:
+		if solid_at(a.lerp(b, float(i) / maxi(n, 1))):
+			return false
+	return true
+
+## Spread-out places for packs: floor cells at least `gap` cells apart, away from the start and outside the arena, in walking order.
+func spots(rng: RandomNumberGenerator, gap: float, limit: int) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	var away := arena.grow(4)
+	for y in h:
+		for x in w:
+			var c := Vector2i(x, y)
+			if grid[y * w + x] == 1 and dist[y * w + x] >= 13 and not away.has_point(c) and _roomy(c):
+				cells.append(c)
+	for i in range(cells.size() - 1, 0, -1):   # shuffled with our own generator
+		var j := rng.randi_range(0, i)
+		var t := cells[i]
+		cells[i] = cells[j]
+		cells[j] = t
+	var out: Array[Vector2i] = []
+	for c in cells:
+		if out.size() >= limit:
+			break
+		if out.all(func(o: Vector2i) -> bool: return Vector2(o - c).length() >= gap):
+			out.append(c)
+	out.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return dist[_i(a)] < dist[_i(b)])
+	return out
+
+func _roomy(c: Vector2i) -> bool:
+	for dy in [-1, 0, 1]:
+		for dx in [-1, 0, 1]:
+			if at(c + Vector2i(dx, dy)) == 0:
+				return false
+	return true
+
+## Convex rock outlines along every edge of the floor, cutting corners at 45 degrees exactly like the drawn walls.
+func wall_polygons() -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for y in h - 1:
+		for x in w - 1:
+			var c := [grid[y * w + x], grid[y * w + x + 1], grid[(y + 1) * w + x + 1], grid[(y + 1) * w + x]]
+			var n: int = c[0] + c[1] + c[2] + c[3]
+			if n == 4 or (n == 0 and not _near_floor(x, y)):
+				continue
+			var p := [pos_of(Vector2i(x, y)), pos_of(Vector2i(x + 1, y)), pos_of(Vector2i(x + 1, y + 1)), pos_of(Vector2i(x, y + 1))]
+			var poly := PackedVector2Array()
+			for k in 4:
+				if c[k] == 0:
+					poly.append(p[k])
+				if c[k] != c[(k + 1) % 4]:
+					poly.append(((p[k] as Vector2) + (p[(k + 1) % 4] as Vector2)) * 0.5)
+			out.append(poly)
+	return out
+
+func _near_floor(x: int, y: int) -> bool:
+	for dy in range(-1, 3):
+		for dx in range(-1, 3):
+			if at(Vector2i(x + dx, y + dy)) == 1:
+				return true
+	return false
+
+## The grid as a picture (white = floor), for the ground shader and the minimap.
+func image() -> Image:
+	var im := Image.create(w, h, false, Image.FORMAT_L8)
+	for y in h:
+		for x in w:
+			im.set_pixel(x, y, Color.WHITE if grid[y * w + x] == 1 else Color.BLACK)
+	return im

@@ -30,7 +30,7 @@ func _init() -> void:
 	game.start_run()   # as the game does: the hub (and its player) is gone, attacks find the run's player
 	await frames(3)
 	var rc: RunController = game.run
-	rc.jump(0, 4)
+	rc.jump(0, true)
 	await frames(60)
 	var b: Boss = rc.room.boss
 	var p: Player = rc.player

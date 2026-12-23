@@ -1,11 +1,10 @@
 class_name DebugMenu
 extends CanvasLayer
-## F1 developer panel: jump to floor/room, spawn enemies, grant upgrades, god mode, reset save (2-click confirm).
+## F1 developer panel: jump to a floor theme or its boss, spawn enemies, grant upgrades, god mode, reset save (2-click confirm).
 
 var game: Game
 var _panel: PanelContainer
 var _floor: SpinBox
-var _room: SpinBox
 var _enemy: OptionButton
 var _reset_armed: bool = false
 var _reset_btn: Button
@@ -19,9 +18,14 @@ func _ready() -> void:
 	_panel.add_child(v)
 	add_child(v.get_parent())
 	_label(v, "DEBUG (F1)")
-	_floor = _spin(v, "Floor", 1, 5)
-	_room = _spin(v, "Room", 1, 5)
-	_btn(v, "Jump to floor/room", func() -> void: if game.run: game.run.jump(int(_floor.value) - 1, int(_room.value) - 1))
+	_floor = _spin(v, "Theme", 1, FloorsData.FLOORS.size())
+	_btn(v, "Go to this theme", func() -> void: if game.run: game.run.jump(int(_floor.value) - 1))
+	_btn(v, "Go to its boss", func() -> void: if game.run: game.run.jump(int(_floor.value) - 1, true))
+	_btn(v, "Fill the rift bar", func() -> void: if game.run: game.run.room.fill_bar())
+	_btn(v, "+1 keystone, all levels", func() -> void:
+		game.save.keystones = (game.save.keystones as int) + 1
+		game.save.rift_best = RiftData.MAX_LEVEL
+		SaveService.save_data(game.save))
 	_enemy = OptionButton.new()
 	for id in EnemiesData.ENEMIES:
 		_enemy.add_item(id as String)

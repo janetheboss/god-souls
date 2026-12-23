@@ -61,45 +61,63 @@ func go_hub() -> void:
 	hub = Hub.new()
 	hub.save = save
 	_swap(hub)
+	hub.refresh_hero()
 	hub.interacted.connect(_on_interact)
-	hub.player.equip(save.selected_weapon as String)
-	hub.player.set_gear((save.armor as Dictionary).equipped as Dictionary)
 	hud.bind(hub.player, save)
 	hub.player.health.died.connect(func() -> void: hub.player.health.reset())
 
 func _on_interact(id: String) -> void:
 	match id:
 		"gate":
-			start_run()
+			screens.rift_gate(save, start_run, screens.close)
 		"weapons":
 			screens.weapon_select(save, func() -> void:
 				screens.close()
-				hub.player.equip(save.selected_weapon as String))
+				hub.refresh_hero())
 		"tree":
-			screens.perm_tree(save, screens.close)
+			screens.gem_web(save, func() -> void:
+				screens.close()
+				hub.refresh_hero())
 		"reliquary":
-			screens.reliquary(save, screens.close)
+			screens.reliquary(save, func() -> void:
+				screens.close()
+				hub.refresh_hero())
 		"ferryman", "keeper":
 			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
 			SaveService.save_data(save)
 			screens.dialogue("Ferryman" if id == "ferryman" else "Keeper of Wagers", lines, screens.close)
 
-func start_run() -> void:
+## level 0: the normal dungeon. 1 and up: an enhanced rift, which takes a keystone.
+func start_run(level: int = 0) -> void:
+	level = clampi(level, 0, mini((save.rift_best as int) + 1, RiftData.MAX_LEVEL))
+	if level > 0:
+		if (save.keystones as int) < 1:
+			return
+		save.keystones = (save.keystones as int) - 1
+		SaveService.save_data(save)
 	screens.close()
 	hub = null
 	run = RunController.new()
 	run.screens = screens
 	_swap(run)
-	run.start(save, save.selected_weapon as String)
 	run.finished.connect(_on_run_finished)
-	run.room_loaded.connect(func(r: Room) -> void: audio.set_mood(r.def.floor as int, r.type == "boss"))
+	run.room_loaded.connect(func(r: Room) -> void:
+		audio.set_mood(r.def.theme as int)
+		r.seal_broken.connect(func() -> void: audio.set_mood(r.def.theme as int, true)))
+	run.start(save, save.selected_weapon as String, -1, level)
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)
 
 func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	var conv := ProgressionData.VICTORY_CONVERSION if victory else ProgressionData.DEATH_CONVERSION
-	var gained := int((summary.shards as int) * conv) + (ProgressionData.VICTORY_BONUS if victory else 0)
+	var level: int = summary.level
+	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level)) if victory else 0)
+	if victory and level == 0:
+		save.keystones = (save.keystones as int) + 1
+	elif victory:   # a closed enhanced rift gives its keystone back: the climb goes on
+		save.keystones = (save.keystones as int) + 1
+		save.rift_best = maxi(save.rift_best as int, level)
 	save.shards = (save.shards as int) + gained
 	var st: Dictionary = save.stats
 	st.kills += summary.kills as int

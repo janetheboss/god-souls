@@ -1,6 +1,6 @@
 class_name Screens
 extends CanvasLayer
-## Modal screens built in code: menus, reward/event choice, weapon select, perm tree, dialogue, end screens.
+## Modal screens built in code: menus, the rift gate, loot, gem web, reliquary, weapon select, dialogue, end screens.
 ## Opening a modal pauses the tree; closing resumes it.
 
 var open: bool = false
@@ -129,110 +129,124 @@ func weapon_select(save: Dictionary, on_done: Callable) -> void:
 	_box.add_child(ws)
 	ws.setup(save, on_done)
 
-func perm_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
+## The lobby's gate: the normal dungeon, or an enhanced rift at a chosen level for one keystone.
+func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1) -> void:
+	_panel("The Rift Gate", 640.0)
+	_button("Enter the dungeon", func() -> void: on_enter.call(0))
+	_label("%d floors, each somewhere else and guarded by someone else. Closing it earns a keystone." % RiftData.FLOORS, 15)
+	var keys: int = save.keystones
+	var top := mini((save.rift_best as int) + 1, RiftData.MAX_LEVEL)
+	var lv := clampi(level if level > 0 else top, 1, top)
+	_box.add_child(UiTheme.title_label("Enhanced rift", 24))
+	_label("Keystones: %d      Highest level closed: %d of %d" % [keys, save.rift_best, RiftData.MAX_LEVEL], 17)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 6)
+	_box.add_child(row)
+	var again := func(l: int) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top))
+	for st in [["-10", -10], ["-1", -1]]:
+		row.add_child(_small(st[0] as String, lv > 1, func() -> void: again.call(lv + (st[1] as int))))
+	var big := UiTheme.title_label("Level %d" % lv, 32)
+	big.custom_minimum_size = Vector2(210, 0)
+	row.add_child(big)
+	for st in [["+1", 1], ["+10", 10]]:
+		row.add_child(_small(st[0] as String, lv < top, func() -> void: again.call(lv + (st[1] as int))))
+	_label("Enemies: %s health, %s damage.  Elites carry %d power%s, bosses %d.\nItems found here are level %d (+%d%%), shards +%d%%." % [
+		"x%.1f" % RiftData.hp_mult(lv, 0), "x%.1f" % RiftData.dmg_mult(lv, 0), RiftData.powers(lv), "" if RiftData.powers(lv) == 1 else "s", RiftData.boss_powers(lv),
+		lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0), roundi((RiftData.shard_mult(lv) - 1.0) * 100.0)], 15)
+	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv))
+	go.disabled = keys < 1
+	_label("Close it and the keystone comes back, with the next level open. Fall, and it is spent.", 14)
+	_button("Back", on_back)
+
+func _small(text: String, on: bool, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.disabled = not on
+	b.custom_minimum_size = Vector2(64, 0)
+	b.pressed.connect(cb)
+	return b
+
+## The web of gems, one per weapon, with the armour smith behind the last tab.
+func gem_web(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	if tab == "":
 		tab = save.get("selected_weapon", "sword") as String
-	_panel("Wager Tree", 900.0)
-	_label("Shards: %d" % save.shards)
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 4)
-	_box.add_child(tabs)
-	for id in ["general", "armor"] + WeaponsData.ORDER:
+	_panel("", 990.0)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 4)
+	_box.add_child(top)
+	for id in WeaponsData.ORDER + ["armor"]:
 		var tb := Button.new()
-		tb.text = "General" if id == "general" else ("Armor" if id == "armor" else (WeaponsData.get_def(id).family as String))
+		tb.text = "Armour" if id == "armor" else (WeaponsData.get_def(id).family as String).trim_prefix("Elemental ")
 		tb.disabled = id == tab
-		tb.pressed.connect(func() -> void: perm_tree(save, on_done, id))
-		tabs.add_child(tb)
-	if tab == "general":
-		_label("Permanent boosts for every weapon.", 14)
-		for id in ProgressionData.PERM:
-			var d: Dictionary = ProgressionData.PERM[id]
-			var lvl: int = (save.perm as Dictionary).get(id, 0)
-			var maxed: bool = lvl >= (d.max as int)
-			var cost := 0 if maxed else ProgressionData.perm_cost(id as String, lvl)
-			var b := _button("%s  Lv %d/%d - %s  %s" % [d.name, lvl, d.max, d.desc, "(MAX)" if maxed else "[%d shards]" % cost], func() -> void:
-				if not maxed and (save.shards as int) >= cost:
-					save.shards = (save.shards as int) - cost
-					(save.perm as Dictionary)[id] = lvl + 1
-					SaveService.save_data(save)
-					perm_tree(save, on_done, tab))
-			b.disabled = maxed or (save.shards as int) < cost
-	elif tab == "armor":
-		_label("Buy pieces, then equip one per slot. Armor applies to every weapon.", 14)
-		var ar: Dictionary = save.armor
-		for slot in ArmorData.SLOTS:
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 6)
-			_box.add_child(row)
-			var sl := Label.new()
-			sl.text = (slot as String).capitalize()
-			sl.custom_minimum_size = Vector2(70, 0)
-			row.add_child(sl)
-			for t in 4:
-				var pid := ArmorData.piece_id(slot, t)
-				var has: bool = (ar.owned as Array).has(pid)
-				var worn: bool = (ar.equipped as Dictionary).get(slot, "") == pid
-				var cost: int = ArmorData.COST[t]
-				var b := Button.new()
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				b.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
-				b.text = "%s\n%s  %s" % [ArmorData.name_of(pid), TreeData.describe(ArmorData.mods_of(pid)), "(worn)" if worn else ("Equip" if has else "[%d]" % cost)]
-				b.disabled = worn or (not has and (save.shards as int) < cost)
-				b.pressed.connect(func() -> void:
-					if not has:
-						save.shards = (save.shards as int) - cost
-						(ar.owned as Array).append(pid)
-					(ar.equipped as Dictionary)[slot] = pid
-					SaveService.save_data(save)
-					get_tree().call_group("player", "set_gear", ar.equipped)
-					perm_tree(save, on_done, tab))
-				row.add_child(b)
+		tb.pressed.connect(func() -> void: gem_web(save, on_done, id))
+		top.add_child(tb)
+	var sh := _line("", UiTheme.GOLD, 19)
+	sh.autowrap_mode = TextServer.AUTOWRAP_OFF
+	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	top.add_child(sh)
+	var count := func() -> void: sh.text = "Shards: %d" % save.shards
+	count.call()
+	if tab == "armor":
+		_armor(save, func() -> void: gem_web(save, on_done, tab))
 	else:
-		var owned: Array = (save.tree as Dictionary).get(tab, [])
-		_label("%s - each tier opens once you own one node of the tier before it." % WeaponsData.get_def(tab).name, 14)
-		for t in 4:
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 8)
-			_box.add_child(row)
-			var open_t := TreeData.tier_open(owned, tab, t)
-			var tl := Label.new()
-			tl.text = TreeData.TIER_NAMES[t]
-			tl.custom_minimum_size = Vector2(90, 0)
-			tl.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
-			row.add_child(tl)
-			for slot in 2:
-				var nd := TreeData.node(tab, t, slot)
-				var nid := TreeData.node_id(tab, t, slot)
-				var has := owned.has(nid)
-				var cost: int = TreeData.TIER_COST[t]
-				var b := Button.new()
-				b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-				b.text = "%s\n%s  %s" % [nd[0], TreeData.describe(nd[1] as Dictionary), "(owned)" if has else ("[%d]" % cost if open_t else "(locked)")]
-				b.disabled = has or not open_t or (save.shards as int) < cost
-				b.pressed.connect(func() -> void:
-					save.shards = (save.shards as int) - cost
-					var arr: Array = (save.tree as Dictionary).get(tab, [])
-					arr.append(nid)
-					(save.tree as Dictionary)[tab] = arr
-					SaveService.save_data(save)
-					perm_tree(save, on_done, tab))
-				row.add_child(b)
+		var gw := GemWeb.new()
+		_box.add_child(gw)
+		gw.setup(save, tab, count)
 	_button("Close", on_done)
+
+func _armor(save: Dictionary, again: Callable) -> void:
+	_label("Buy pieces, then equip one per slot. Armor applies to every weapon.", 14)
+	var ar: Dictionary = save.armor
+	for slot in ArmorData.SLOTS:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_box.add_child(row)
+		var sl := Label.new()
+		sl.text = (slot as String).capitalize()
+		sl.custom_minimum_size = Vector2(70, 0)
+		row.add_child(sl)
+		for t in 4:
+			var pid := ArmorData.piece_id(slot, t)
+			var has: bool = (ar.owned as Array).has(pid)
+			var worn: bool = (ar.equipped as Dictionary).get(slot, "") == pid
+			var cost: int = ArmorData.COST[t]
+			var b := Button.new()
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			b.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
+			b.text = "%s\n%s  %s" % [ArmorData.name_of(pid), GemData.describe(ArmorData.mods_of(pid)), "(worn)" if worn else ("Equip" if has else "[%d]" % cost)]
+			b.disabled = worn or (not has and (save.shards as int) < cost)
+			b.pressed.connect(func() -> void:
+				if not has:
+					save.shards = (save.shards as int) - cost
+					(ar.owned as Array).append(pid)
+				(ar.equipped as Dictionary)[slot] = pid
+				SaveService.save_data(save)
+				get_tree().call_group("player", "set_gear", ar.equipped)
+				again.call())
+			row.add_child(b)
 
 const STAT_BLUE := Color(0.5, 0.62, 1.0)
 const MUTED := Color(0.62, 0.58, 0.52)
 
-func reward(choices: Array[String], rs: RunState, on_pick: Callable) -> void:
-	_panel("Choose a Relic", 1060.0)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
-	_box.add_child(row)
-	for id in choices:
-		row.add_child(relic_card(id, rs, on_pick))
+## An item found on the ground: wear it, break it for shards, or leave it lying.
+func loot(id: String, lvl: int, rs: RunState, on_take: Callable, on_salvage: Callable, on_leave: Callable) -> void:
+	_panel("", 420.0)
+	_box.add_child(relic_card(id, rs, func(_id: String, slot: String) -> void: on_take.call(slot), lvl))
+	var worth: int = roundi((RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int) * RiftData.shard_mult(rs.level))
+	_button("Break it down (+%d shards)" % worth, func() -> void:
+		close()
+		on_salvage.call())
+	_button("Leave it", func() -> void:
+		close()
+		on_leave.call())
+	for b in _box.find_children("*", "Button", true, false):
+		(b as Button).grab_focus.call_deferred()
+		break
 
 ## An item card: icon, name in its rarity colour, type, stats, set progress, myth, what it replaces, and take buttons.
-func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
+func relic_card(id: String, rs: RunState, on_pick: Callable, lvl: int = 0) -> Control:
 	var d := RelicsData.get_def(id)
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
@@ -260,8 +274,8 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 	var kind := RelicsData.KIND_NAME[d.kind] as String
 	if d.kind == "weapon":
 		kind = (WeaponsData.get_def(d.weapon as String).family as String)
-	names.add_child(_line("%s %s" % [("Set" if d.rarity == "set" else (d.rarity as String).capitalize()), kind], MUTED, 15))
-	for part in RelicsData.describe(d.mods).split(", "):
+	names.add_child(_line("%s %s%s" % [("Set" if d.rarity == "set" else (d.rarity as String).capitalize()), kind, "  -  level %d" % lvl if lvl > 0 else ""], MUTED, 15))
+	for part in RelicsData.describe(RiftData.item_mods(id, lvl)).split(", "):
 		v.add_child(_line(part.left(1).to_upper() + part.substr(1), STAT_BLUE, 16))
 	if d.set != "":
 		var st: Dictionary = RelicsData.SETS[d.set]
@@ -271,6 +285,10 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 		for ln in _set_lines(d.set as String, have):
 			v.add_child(_line(ln[0], RelicsData.RARITY_COLOR.set if ln[1] else MUTED, 14))
 	v.add_child(_line(d.myth as String, Color(0.78, 0.6, 0.36), 14))
+	if rs.improves(id, lvl):
+		v.add_child(_line("You wear this at level %d" % int(rs.levels.get(id, 0)), Color(0.6, 0.85, 0.6), 14))
+		_take(v, "Raise it to level %d" % lvl, func() -> void: on_pick.call(id, ""))
+		return pc
 	var slots := rs.slots_for(id)
 	var full := slots.all(func(sl: String) -> bool: return rs.relics.has(sl))
 	if not full:
@@ -279,7 +297,7 @@ func relic_card(id: String, rs: RunState, on_pick: Callable) -> Control:
 	else:
 		for sl in slots:   # two rings or two arms: the player picks which one goes
 			var old := RelicsData.get_def(rs.relics[sl] as String)
-			v.add_child(_line("Replaces %s (%s)" % [old.name, RelicsData.describe(old.mods)], Color(0.95, 0.45, 0.4), 14))
+			v.add_child(_line("Replaces %s (%s)" % [old.name, RelicsData.describe(RiftData.item_mods(old.id as String, int(rs.levels.get(old.id, 0))))], Color(0.95, 0.45, 0.4), 14))
 			_take(v, "Take" if slots.size() == 1 else "Replace %s" % old.name, func() -> void: on_pick.call(id, sl))
 	return pc
 
@@ -300,7 +318,7 @@ func _line(text: String, col: Color, size: int) -> Label:
 	return l
 
 ## The worn relics around the hero (Esc during a run): hover a slot for its stats; set bonuses listed beside.
-func relic_doll(rs: RunState) -> Control:
+func relic_doll(rs: RunState, side_w: float = 450.0) -> Control:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 18)
 	var grid := GridContainer.new()
@@ -311,7 +329,7 @@ func relic_doll(rs: RunState) -> Control:
 	for sl in ["weapon", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "", "legs", ""]:
 		grid.add_child(_slot_box(rs, sl))
 	var side := VBoxContainer.new()
-	side.custom_minimum_size = Vector2(450, 0)
+	side.custom_minimum_size = Vector2(side_w, 0)
 	side.add_theme_constant_override("separation", 4)
 	hb.add_child(side)
 	side.add_child(_line("Relics %d/10" % rs.relics.size(), UiTheme.GOLD, 20))
@@ -330,7 +348,7 @@ func relic_doll(rs: RunState) -> Control:
 				side.add_child(_line("Missing: " + ", ".join(missing), Color(0.75, 0.68, 0.55), 13))
 	var tot := {}
 	for sl in rs.relics:
-		var m: Dictionary = RelicsData.get_def(rs.relics[sl] as String).mods
+		var m := RiftData.item_mods(rs.relics[sl] as String, int(rs.levels.get(rs.relics[sl], 0)))
 		for k in m: tot[k] = (tot.get(k, 0.0) as float) + (m[k] as float)
 	var sm := RelicsData.set_mods(rs.relics)
 	for k in sm: tot[k] = (tot.get(k, 0.0) as float) + (sm[k] as float)
@@ -362,7 +380,8 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	ic.texture = WeaponArt.relic_icon(id)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.tooltip_text = "%s\n%s %s\n%s\n%s" % [d.name, (d.rarity as String).capitalize(), RelicsData.SLOT_NAME[sl], RelicsData.describe(d.mods), d.myth]
+	var lvl := int(rs.levels.get(id, 0))
+	ic.tooltip_text = "%s%s\n%s %s\n%s\n%s" % [d.name, "  (level %d)" % lvl if lvl > 0 else "", (d.rarity as String).capitalize(), RelicsData.SLOT_NAME[sl], RelicsData.describe(RiftData.item_mods(id, lvl)), d.myth]
 	pc.add_child(ic)
 	return pc
 
@@ -386,9 +405,14 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
 
 func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable) -> void:
 	_panel("VICTORY" if victory else "DEFEATED")
-	_label("Reached floor %d, room %d" % [(summary.floor as int) + 1, (summary.room as int) + 1])
+	var lv: int = summary.level
+	_label(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + ("closed" if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), 20)
+	if victory:
+		_label("A keystone is yours. Take it to the Rift Gate." if lv == 0 else ("Your keystone comes back, and level %d stands open." % (lv + 1) if lv < RiftData.MAX_LEVEL else "There is nothing deeper than this."), 17)
 	_label("Enemies slain: %d" % summary.kills)
-	_label("Shards banked: +%d (permanent progress is kept)" % gained)
+	_label("Shards banked: +%d" % gained)
+	if not (summary.found as Array).is_empty():
+		_label("Items kept: " + ", ".join((summary.found as Array).map(func(i: String) -> String: return RelicsData.get_def(i).name as String)), 15)
 	_button("Return to hub", on_done)
 
 ## "(2) ...", "(4) ...", "(6) ..." for a set's tiers (pairs have only the first), each with whether `have` pieces earn it.
@@ -419,62 +443,69 @@ static func missing_pieces(rs: RunState, sid: String) -> Array[String]:
 			out.append(d.name as String)
 	return out
 
-## The hub's Reliquary: enshrine (once, for shards) a relic found in a run, and choose one to wear into every run.
+## The hub's Reliquary: everything you own that fits the chosen weapon. Each weapon wears its own ten; press an item to wear it
+## or take it off.
 func reliquary(save: Dictionary, on_done: Callable) -> void:
-	_panel("Reliquary", 900.0)
-	_label("Enshrine a relic you have found and you begin every run wearing it. One at a time; a weapon or set relic only with its weapon.  Shards: %d" % save.shards)
-	var kept: String = save.get("start_relic", "")
-	_label("Worn into every run: " + (RelicsData.get_def(kept).name as String if kept != "" else "nothing"), 18)
-	var found: Array = (save.get("relics_found", []) as Array).duplicate()
-	if found.is_empty():
-		_label("No relics found yet: clear rooms in a run to find them.")
-	found.sort_custom(func(a: String, b: String) -> bool:
-		return RelicsData.RARITY_RANK[RelicsData.get_def(a).rarity] > RelicsData.RARITY_RANK[RelicsData.get_def(b).rarity])
+	var w: String = save.selected_weapon
+	_panel("Reliquary  -  %s" % WeaponsData.get_def(w).name, 1180.0)
+	var rs := RunState.new()
+	rs.weapon_id = w
+	rs.relics = ((save.worn as Dictionary).get(w, {}) as Dictionary).duplicate()
+	rs.levels = save.items
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	_box.add_child(row)
+	var ds := ScrollContainer.new()   # a full set's text is longer than the screen
+	ds.custom_minimum_size = Vector2(590, 480)
+	ds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	ds.add_child(relic_doll(rs, 250.0))
+	row.add_child(ds)
+	var mine: Array = (save.items as Dictionary).keys().filter(func(i: String) -> bool:
+		var iw: String = RelicsData.get_def(i).weapon
+		return iw == "" or iw == w)
+	mine.sort_custom(func(a: String, b: String) -> bool:
+		var ra: int = RelicsData.RARITY_RANK[RelicsData.get_def(a).rarity]
+		var rb: int = RelicsData.RARITY_RANK[RelicsData.get_def(b).rarity]
+		return ra > rb if ra != rb else a < b)
 	var grid := GridContainer.new()
-	grid.columns = 10
+	grid.columns = 6
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	var scroll := ScrollContainer.new()   # 172 relics can be found; the screen holds about 50
-	scroll.custom_minimum_size.y = minf(ceilf(found.size() / 10.0) * 94.0, 440.0)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(470, 480)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.add_child(grid)
-	_box.add_child(scroll)
-	var shrined: Array = save.get("relics_shrined", [])
-	for id in found:
+	row.add_child(scroll)
+	if mine.is_empty():
+		grid.columns = 1
+		grid.add_child(_line("Nothing yet. What you find in the rifts is yours to keep, and lies here.", MUTED, 16))
+	for id in mine:
 		var d: Dictionary = RelicsData.get_def(id)
-		var cost: int = RelicsData.ENSHRINE_COST[d.rarity]
+		var lvl := int(save.items[id])
+		var on: bool = rs.relics.values().has(id)
 		var cell := VBoxContainer.new()
 		var b := Button.new()
 		b.icon = WeaponArt.relic_icon(id)
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(68, 68)
-		b.tooltip_text = "%s (%s)\n%s" % [d.name, d.rarity, RelicsData.describe(d.mods)]
-		var state := "Worn" if id == kept else ("Wear" if shrined.has(id) else "%d shards" % cost)
-		b.disabled = id != kept and not shrined.has(id) and (save.shards as int) < cost
+		b.tooltip_text = "%s (%s)\n%s" % [d.name, d.rarity, RelicsData.describe(RiftData.item_mods(id, lvl))]
 		b.pressed.connect(func() -> void:
-			enshrine(save, id)
+			wear(save, id)
 			reliquary(save, on_done))
 		cell.add_child(b)
-		cell.add_child(_line(state, RelicsData.RARITY_COLOR[d.rarity] if id == kept else MUTED, 13))
+		cell.add_child(_line("Worn" if on else ("Level %d" % lvl if lvl > 0 else " "), RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 13))
 		grid.add_child(cell)
-	if kept != "":
-		_button("Wear nothing", func() -> void:
-			save.start_relic = ""
-			SaveService.save_data(save)
-			reliquary(save, on_done))
 	_button("Back", on_done)
 
-## Wear `id` into every run, paying its shards the first time. Returns false when it can't be afforded.
-static func enshrine(save: Dictionary, id: String) -> bool:
-	var shrined: Array = save.get("relics_shrined", [])
-	if not shrined.has(id):
-		var cost: int = RelicsData.ENSHRINE_COST[RelicsData.get_def(id).rarity]
-		if (save.shards as int) < cost:
-			return false
-		save.shards = (save.shards as int) - cost
-		shrined.append(id)
-		save["relics_shrined"] = shrined
-	save.start_relic = id
+## Puts an owned item on for the chosen weapon, or takes it off.
+static func wear(save: Dictionary, id: String) -> void:
+	var rs := RunState.new()
+	rs.weapon_id = save.selected_weapon
+	rs.relics = ((save.worn as Dictionary).get(rs.weapon_id, {}) as Dictionary).duplicate()
+	if rs.relics.values().has(id):
+		rs.relics.erase(rs.relics.find_key(id))
+	elif (save.items as Dictionary).has(id) and rs.can_take(id):
+		rs.relics[rs.auto_slot(id)] = id
+	(save.worn as Dictionary)[rs.weapon_id] = rs.relics
 	SaveService.save_data(save)
-	return true

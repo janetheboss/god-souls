@@ -1,0 +1,39 @@
+class_name Loot
+extends Node2D
+## An item on the ground under a pillar of light in its rarity's colour. E looks at it (Room.things).
+
+var id: String
+var level: int
+var _t: float = 0.0
+var _from: Vector2
+var _fall: float = 0.0
+
+static func drop(room: Room, item: String, lvl: int, from: Vector2, to: Vector2) -> Loot:
+	var l := Loot.new()
+	l.id = item
+	l.level = lvl
+	l._from = from - to
+	l.position = to
+	room.add_child(l)
+	Sfx.play("special_bow")
+	return l
+
+func _process(delta: float) -> void:
+	_t += delta
+	_fall = minf(_fall + delta * 2.2, 1.0)
+	queue_redraw()
+
+func _draw() -> void:
+	var c: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(id).rarity]
+	var at := _from * (1.0 - _fall) + Vector2(0, -70.0 * sin(_fall * PI))
+	if _fall >= 1.0:
+		var h := 210.0 if RelicsData.get_def(id).rarity in ["legendary", "set"] else 120.0
+		for i in 4:
+			draw_colored_polygon(PackedVector2Array([Vector2(-11 + i * 2.5, 6), Vector2(11 - i * 2.5, 6), Vector2(5 - i, -h), Vector2(-5 + i, -h)]), Color(c.r, c.g, c.b, 0.10 + 0.03 * sin(_t * 3.0)))
+		draw_set_transform(Vector2(0, 8), 0.0, Vector2(1.0, 0.4))
+		draw_arc(Vector2.ZERO, 24.0 + 2.0 * sin(_t * 3.0), 0.0, TAU, 28, Color(c.r, c.g, c.b, 0.85), 2.5)
+		draw_circle(Vector2.ZERO, 22.0, Color(c.r, c.g, c.b, 0.2))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var ic := WeaponArt.relic_icon(id)
+	if ic != null:
+		draw_texture_rect(ic, Rect2(at + Vector2(-17, -26 + 2.0 * sin(_t * 2.2)), Vector2(34, 34)), false)
