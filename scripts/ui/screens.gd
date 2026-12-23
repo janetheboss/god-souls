@@ -434,7 +434,12 @@ func reliquary(save: Dictionary, on_done: Callable) -> void:
 	grid.columns = 10
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
-	_box.add_child(grid)
+	var scroll := ScrollContainer.new()   # 172 relics can be found; the screen holds about 50
+	scroll.custom_minimum_size.y = minf(ceilf(found.size() / 10.0) * 94.0, 440.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	scroll.add_child(grid)
+	_box.add_child(scroll)
 	var shrined: Array = save.get("relics_shrined", [])
 	for id in found:
 		var d: Dictionary = RelicsData.get_def(id)

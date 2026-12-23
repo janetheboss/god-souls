@@ -71,6 +71,9 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   A painted strike arrives as its blow deals damage (Player.painted_frame), shots leave from the aimed pose and are drawn
   from barrel height (Projectile.lift). Known flaws: the bow keeps an arrow on the string after a shot; the Throne
   Guard's shield warps at the end of his lunge. Summons are painted stills (art/allies/real/). Figures are brightened at install to read on dark floors (tools/lift.py).
+- Relic icons repainted to match (tools/comfy/gen_relics_real.py -> tools/compose_real_icons.py): weapon relics start from
+  the altar paintings, and boots, gauntlets and other shapes that words alone get wrong start from a picture of the right
+  object (its START table).
 - Next: 8-direction facing (the hero is side view only);
   specials and dash attacks;
   set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;

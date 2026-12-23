@@ -217,6 +217,14 @@ func _init() -> void:
 	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.icon != null)
 	check(rel.size() == 3 and rel.filter(func(b): return not b.disabled).size() == 1, "Reliquary shows found relics; only affordable or enshrined ones can be picked")
 	game.screens.close()
+	var full := sv.duplicate(true)
+	full.relics_found = RelicsData.all().keys()
+	game.screens.reliquary(full, game.screens.close)
+	await process_frame
+	await process_frame
+	var back := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text == "Back" and not b.is_queued_for_deletion())
+	check(back.size() == 1 and game.screens.get_viewport().get_visible_rect().encloses((back[0] as Button).get_global_rect()), "with every relic found the Reliquary scrolls and Back stays on screen")
+	game.screens.close()
 	var rk := RunController.new()
 	game.add_child(rk)
 	rk.auto_pick = true

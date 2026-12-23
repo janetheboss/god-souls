@@ -7,6 +7,7 @@ import os, re
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
+from lift import gamma_of, lift
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW = os.path.join(ROOT, "tools", "_gen", "real")
@@ -15,6 +16,7 @@ UI = os.path.join(ROOT, "art", "ui")
 SRC = os.path.join(ROOT, "scripts", "data", "relics_data.gd")
 RARITY = {"common": (150, 150, 160), "rare": (70, 120, 230), "epic": (150, 70, 220), "set": (50, 200, 80), "legendary": (230, 120, 30)}
 S = 144
+LONE = ("m_hermes", "g_holy_armr", "p_morrigan", "p_orion")   # painted with a scrap or a second item beside it: keep the biggest
 
 
 def cutout(im):
@@ -86,10 +88,18 @@ def relic_rows():
 def main():
     done = 0
     for rid, rar in relic_rows().items():
-        p = os.path.join(RAW, rid + ".png")
-        if not os.path.exists(p):
+        p, new = os.path.join(RAW, rid + ".png"), os.path.join(RAW + "_w", rid + ".png")   # real_w: the grim repaint, already cut out
+        if os.path.exists(new):
+            im = Image.open(new).convert("RGBA")
+            if rid in LONE:
+                lab, n = ndi.label(np.asarray(im)[..., 3] > 40)
+                big = ndi.binary_dilation(lab == 1 + np.argmax(ndi.sum(lab > 0, lab, range(1, n + 1))), iterations=2)
+                im.putalpha(Image.fromarray(np.where(big, np.asarray(im)[..., 3], 0).astype(np.uint8)))
+            item = crop_fit(lift(im, gamma_of(im, 0.32), px=1.0), 122, rotate_long=False)
+        elif os.path.exists(p):
+            item = crop_fit(cutout(Image.open(p)), 118)
+        else:
             continue
-        item = crop_fit(cutout(Image.open(p)), 118)
         if item is None:
             continue
         bg = Image.fromarray(frame(backdrop(rar), rar).clip(0, 255).astype(np.uint8), "RGB").convert("RGBA")

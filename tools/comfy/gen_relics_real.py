@@ -1,0 +1,154 @@
+"""Every relic icon repainted in the grim style. Weapons start from the altar weapons (art/ui/pick_*.png), so a bow is a bow
+and a gun has a barrel: the text-only renders (gen_relics.py) kept drawing swords. Each keeps its own metal, gem and culture.
+Run (ComfyUI on 127.0.0.1:8188): python tools/comfy/gen_relics_real.py [id ...]   -> tools/_gen/real_w/<id>.png (cut out)
+Then: python tools/compose_real_icons.py (takes real_w/ before real/)
+"""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(HERE)]
+import numpy as np
+from PIL import Image, ImageDraw, ImageEnhance
+from scipy import ndimage as ndi
+import sdxl
+from compose_real_icons import cutout
+from gen_relics import CULTURE, NOUNS, SET_LOOK, SET_NOUN, h
+from gen_picks_real import square
+from paint_relics import relics, CULTURE_METAL
+
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, "tools", "_gen", "real_w")
+NOUN = {"sword": "a longsword", "spear": "a war spear with a long shaft", "hammer": "a two handed war maul with a massive block head", "bow": "a recurve war bow with a taut bowstring",
+        "gun": "a gothic revolver pistol with a long barrel", "daggers": "a pair of crossed short daggers", "claws": "a gauntlet with three long parallel claw blades"}
+GEM = {"common": "plain and worn, no gems", "rare": "set with one small dark blue sapphire", "epic": "set with one small glowing purple amethyst", "legendary": "masterwork engraving, set with one small glowing orange ember gem", "set": ""}
+
+WORN = {"ring": "a heavy ancient finger ring", "amulet": "an ancient amulet pendant on an iron chain", "head": "a battered medieval war helmet", "torso": "a battered medieval breastplate with pauldrons",
+        "arm": "a single battered plate gauntlet", "arm_l": "a single battered plate gauntlet", "arm_r": "a single battered plate gauntlet with a long bracer",
+        "pants": "a wide medieval war belt with a big engraved buckle and hanging leather and steel tasset plates", "legs": "a pair of medieval plate sabatons with greaves"}
+NEG = "toy, cartoon, hand, person, face, body, mannequin, bright shiny gold, plastic, rubber, modern shoes, text, frame, many objects"
+
+
+# Words alone drew shields for boots and knights for gauntlets: these start from a picture of the right object.
+# id: (folder under tools/_gen, picture, noun or "" for the kind's own)
+BOOTS = "a pair of empty medieval plate armour boots with greaves"
+GLOVE = "a single empty battered plate gauntlet"
+START = {i: ("real", i, GLOVE) for i in ("m_hector", "m_hephaestus", "m_heracles", "m_jarn", "m_nuada", "m_pollux", "g_berserk_arml", "g_berserk_armr",
+                                         "g_cyber_arml", "g_demon_arml", "g_demon_armr", "g_metal_arml")}
+START.update({i: ("real", s, BOOTS) for i, s in {"l_achilles": "g_cyber_legs", "l_ajax": "g_berserk_legs", "l_hermod": "g_cyber_legs", "l_league": "l_perseus", "l_perseus": "g_hunt_legs",
+                                                 "l_vidar": "l_perseus", "g_berserk_legs": "g_berserk_legs", "g_cyber_legs": "g_cyber_legs", "g_dragon_legs": "g_berserk_legs",
+                                                 "g_hunt_legs": "g_hunt_legs", "g_storm_legs": "g_cyber_legs"}.items()})
+START.update({i: ("real_w", "g_rev_torso", "an empty battered breastplate with pauldrons, no head") for i in ("g_berserk_torso", "g_cyber_torso", "g_dragon_torso", "g_metal_torso")})
+START.update({
+    "m_arachne": ("real", "m_nuada", GLOVE), "c_castor": ("real", "m_heracles", GLOVE), "c_pollux": ("real", "m_pollux", GLOVE),
+    "g_dragon_arml": ("real", "g_berserk_armr", "a single empty clawed gauntlet of green scales"), "g_hunt_arml": ("real", "g_berserk_armr", "a single empty clawed leather gauntlet"),
+    "g_holy_arml": ("real", "g_holy_arml", "a single skeletal bone hand relic with a cuff"), "g_storm_armr": ("real", "g_storm_armr", "a leather and steel quiver full of arrows"),
+    "g_rev_pants": ("real", "g_rev_pants", "heavy iron shackles and chain"), "g_demon_pants": ("real", "g_berserk_pants", "empty black armoured leather trousers with a torn robe skirt"),
+    "g_berserk_pants": ("real", "g_berserk_pants", "empty spiked black iron leg armour"), "p_aphrodite": ("real_w", "p_hippolyta", ""),
+    "l_talaria": ("real_w", "l_theseus", "a pair of winged sandals"), "g_cyber_ring": ("real_w", "r_tyr", "a heavy finger ring, a single metal band with glowing circuit lines"),
+    "g_metal_ring": ("real_w", "r_solomon", "a heavy finger ring with a silver skull on the band"), "g_rev_head": ("real_w", "h_ariadne", "an empty heavy black iron crown with tall spikes"),
+    "h_minos": ("real_w", "h_ariadne", "an empty bronze crown with two bull horns"), "h_laurel": ("real_w", "h_ariadne", "a wreath crown of bronze laurel leaves"),
+    "a_isis": ("real_w", "_ankh", "an ankh shaped amulet pendant on a chain, looped cross of bronze"),
+    "t_boar": ("real_w", "t_osiris", "empty armour of shaggy brown boar hide with tusks on the shoulders"),
+})
+
+
+def ankh():
+    im = Image.new("RGBA", (1024, 1024)); d = ImageDraw.Draw(im)
+    for c, g in (((70, 50, 28, 255), 0), ((150, 112, 62, 255), 14)):
+        d.ellipse((372 + g, 130 + g, 652 - g, 510 - g), fill=c)
+        d.polygon([(480 + g, 480), (544 - g, 480), (580 - g, 940 - g), (444 + g, 940 - g)], fill=c)
+        d.polygon([(250 + g, 480 + g), (774 - g, 480 + g), (774 - g, 580 - g), (250 + g, 580 - g)], fill=c)
+    d.ellipse((440, 200, 584, 460), fill=(0, 0, 0, 0))
+    d.ellipse((470, 488, 554, 572), fill=(30, 50, 120, 255))
+    d.arc((482, 60, 542, 150), 0, 360, fill=(90, 90, 90, 255), width=14)
+    return im
+
+
+def start(folder, name):
+    """The start picture cut out and dulled (the old renders are bright gold and neon on black), on a square canvas."""
+    im = ankh() if name == "_ankh" else Image.open(os.path.join(ROOT, "tools", "_gen", folder, name + ".png"))
+    if folder == "real":
+        im = cutout(im)
+        solid = np.pad(np.asarray(im)[..., 3] > 90, 20)   # black steel on black came out full of holes
+        solid = ndi.binary_closing(solid, iterations=9)
+        lab, n = ndi.label(~solid)
+        small = np.flatnonzero(np.bincount(lab.ravel()) < 6000)   # the middle of a shackle stays open
+        solid = (solid | np.isin(lab, small[small > 0]))[20:-20, 20:-20]
+        im.putalpha(Image.fromarray(np.where(solid, 255, 0).astype(np.uint8)))
+        rgb = ImageEnhance.Brightness(ImageEnhance.Color(im.convert("RGB")).enhance(0.35)).enhance(0.75)
+        rgb.putalpha(im.getchannel("A")); im = rgb
+    im = im.crop(im.getbbox())
+    k = 860 / max(im.size)
+    im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+    out = Image.new("RGBA", (1024, 1024))
+    out.paste(im, ((1024 - im.width) // 2, (1024 - im.height) // 2))
+    return out
+
+
+def trident(im):
+    """The altar spear with its head swapped for three sketched steel prongs on a crossbar: the two trident relics."""
+    al = np.asarray(im)[..., 3]
+    y, x = np.nonzero(al > 40)
+    tip = np.array([x[np.argmax(x - y)], y[np.argmax(x - y)]], float)
+    but = np.array([x[np.argmin(x - y)], y[np.argmin(x - y)]], float)
+    u = (tip - but) / np.hypot(*(tip - but)); n = np.array([-u[1], u[0]]); L = np.hypot(*(tip - but))
+    yy, xx = np.mgrid[0:im.height, 0:im.width]
+    along = (xx - but[0]) * u[0] + (yy - but[1]) * u[1]
+    im = im.copy(); im.putalpha(Image.fromarray(np.where(along < 0.72 * L, al, 0).astype(np.uint8)))
+    pad = 60
+    out = Image.new("RGBA", (im.width + 2 * pad, im.height + 2 * pad)); out.paste(im, (pad, pad))
+    d = ImageDraw.Draw(out)
+    pt = lambda t, side: tuple(but + pad + u * t * L + n * side * L)
+    for shade, w in (((58, 56, 54, 255), 1.0), ((150, 148, 144, 255), 0.45)):   # dark steel, then a lit ridge
+        d.polygon([pt(0.70, -0.12 * w), pt(0.75, -0.13), pt(0.76, 0.13), pt(0.70, 0.12 * w)] if w == 1.0 else [pt(0.72, -0.1), pt(0.735, -0.1), pt(0.735, 0.1), pt(0.72, 0.1)], fill=shade)
+        for side, end in ((-0.115, 0.98), (0.0, 1.06), (0.115, 0.98)):
+            r = 0.018 * w
+            d.polygon([pt(0.72, side - r), pt(end - 0.13, side - r), pt(end - 0.10, side - 2 * r), pt(end, side), pt(end - 0.10, side + 2 * r), pt(end - 0.13, side + r), pt(0.72, side + r)], fill=shade)
+    return out
+
+
+def noun(r):
+    if r["id"] in SET_NOUN:
+        return SET_NOUN[r["id"]]
+    if not r["set"]:
+        for key, n in NOUNS:
+            if key in r["name"].lower() and r["kind"] not in ("pants", "arm"):
+                return n
+    return WORN[r["kind"]]
+
+
+def main(only):
+    os.makedirs(OUT, exist_ok=True)
+    for r in relics():
+        o = os.path.join(OUT, r["id"] + ".png")
+        if (only and r["id"] not in only) or (not only and os.path.exists(o)):
+            continue
+        cul = r["myth"].split(":")[0].split(" ")[0]
+        metal = CULTURE_METAL.get(cul, ["iron", "steel", "bronze", "silver"])
+        look = SET_LOOK.get(r["set"]) or f"made of dark tarnished {metal[h(r['id'], len(metal))]}, {CULTURE.get(cul, 'dark fantasy')}, {GEM[r['rarity']]}"
+        tail = "photorealistic dark fantasy, plain flat grey background"
+        seed = 5 + h(r["id"], 1000) + int(os.environ.get("SEED_OFFSET", "0"))
+        if r["id"] in START:
+            folder, name, n = START[r["id"]]
+            sdxl.i2i(start(folder, name), o, f"{n or noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}",
+                     seed=seed, denoise=0.66, cut=True, neg=NEG)
+            sdxl.trim(o)
+            print(r["id"], flush=True)
+            continue
+        if r["kind"] != "weapon":
+            sdxl.t2i(o, f"{noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}", seed=seed, cut=True, neg=NEG)
+            print(r["id"], flush=True)
+            continue
+        src = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{r['weapon']}.png")).convert("RGBA")
+        fork = r["id"] in ("w_spear_trident", "w_spear_trishula")
+        if fork:
+            src = trident(src)
+        src = square(src).resize((1024, 1024), Image.LANCZOS)
+        denoise = 0.5 if r["weapon"] == "claws" or fork else 0.68 if r["set"] else 0.64   # more loses claw blades and prongs
+        sdxl.i2i(src, o, f"{'a war trident with three prongs' if fork else NOUN[r['weapon']]}, {look}, ancient grim relic weapon, worn and scratched, {tail}",
+                 seed=seed, denoise=denoise, cut=True, neg="toy, cartoon, hand, person, bright shiny gold, multiple weapons, text")
+        print(r["id"], flush=True)
+    print("done", flush=True)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
