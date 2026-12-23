@@ -48,7 +48,9 @@ static func claw(parent: Node, pos: Vector2, d: Vector2, l: float, c: Color, sid
 
 static func ring(parent: Node, pos: Vector2, r: float, c: Color, dur: float = 0.35) -> void:
 	var f := _make(parent, pos, "ring", c, dur)
-	if f: f.radius = r
+	if f:
+		f.radius = r
+		_shine(parent, pos, c, r, dur)
 
 static func beam(parent: Node, pos: Vector2, d: Vector2, l: float, w: float, c: Color, dur: float = 0.15) -> void:
 	var f := _make(parent, pos, "beam", c, dur)
@@ -56,7 +58,15 @@ static func beam(parent: Node, pos: Vector2, d: Vector2, l: float, w: float, c: 
 
 static func burst(parent: Node, pos: Vector2, c: Color, n: int = 8, r: float = 40.0) -> void:
 	var f := _make(parent, pos, "burst", c, 0.35)
-	if f: f.radius = r; f.width = n
+	if f:
+		f.radius = r
+		f.width = n
+		_shine(parent, pos, c, r * 1.4, 0.3)
+
+## What bursts lights the walls around it.
+static func _shine(parent: Node, pos: Vector2, c: Color, r: float, sec: float) -> void:
+	if r >= 55.0 and parent is Room and (parent as Room).stage != null:
+		(parent as Room).stage.spark(pos, c, r * 2.2, clampf(r / 45.0, 1.2, 5.0), sec + 0.12)
 
 ## Camera shake (decays over dur). Safe to call anywhere; does nothing without a Camera2D.
 static func shake(node: Node, amt: float, dur: float = 0.22) -> void:

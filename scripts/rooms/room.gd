@@ -11,6 +11,8 @@ signal seal_broken
 var def: Dictionary = {}          ## theme, boss, level, depth, seed
 var fd: Dictionary = {}
 var map: RiftMap
+var stage: Stage                  ## the 3D world under it all
+var _tall: Array = []             ## [prop node, half its width, its height]: they turn glassy when he is behind them
 var player: Player
 var state: String = "hunt"        ## hunt | sealed_in (the boss fight) | cleared
 var type: String = "rift"
@@ -67,7 +69,9 @@ func _ready() -> void:
 	entry = map.pos_of(map.start)
 	var ar := arena_rect()
 	portal = ar.get_center()
-	add_child(RiftGround.make(map, fd))
+	y_sort_enabled = true   # who stands nearer hides who stands behind: foes, the hero, pillars
+	stage = Stage.make(map, fd)
+	add_child(stage)
 	_build_walls()
 	_plan_packs()
 	_build_hazards()
@@ -84,12 +88,13 @@ func _ready() -> void:
 	cam.position = entry
 	add_child(cam)
 	var tint := CanvasModulate.new()
-	tint.color = (fd.tint as Color) * Color(0.86, 0.86, 0.86)
+	tint.color = (fd.tint as Color) * Color(0.78, 0.78, 0.8)
 	add_child(tint)
 	_build_dust()
 	if player.get_parent() != null:
 		player.get_parent().remove_child(player)
 	add_child(player)
+	stage.shade(player, entry, 13.0, 78.0)
 	place_hero(entry)
 
 func place_hero(p: Vector2) -> void:
@@ -171,7 +176,7 @@ func _build_decor() -> void:
 				if map.at(c + Vector2i.UP) + map.at(c + Vector2i.DOWN) + map.at(c + Vector2i.LEFT) + map.at(c + Vector2i.RIGHT) == 4:   # a lone rock in a hall is a pillar
 					var foot := map.pos_of(c) + Vector2(0, 30)
 					used.append(map.pos_of(c))
-					put.call(foot, {"tex": WeaponArt.prop("column", art), "pos": foot, "h": 150.0, "flip": false, "flat": false})
+					_stand(WeaponArt.prop("column", art), foot, 150.0, false)
 				continue
 			var p := map.pos_of(c)
 			if _rng.randf() < 0.07 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
@@ -186,9 +191,10 @@ func _build_decor() -> void:
 				used.append(p)
 				var kind: String = kinds[_rng.randi() % kinds.size()]
 				var at := p + Vector2(0, 0.0 if north else 20.0)
-				put.call(p, {"tex": WeaponArt.prop(kind, art), "pos": at, "h": (PROP_H.get("%d_%s" % [art, kind], PROP_H.get(kind, 70.0)) as float) * _rng.randf_range(0.88, 1.15), "flip": _rng.randf() < 0.5, "flat": false})
+				var tall := (PROP_H.get("%d_%s" % [art, kind], PROP_H.get(kind, 70.0)) as float) * _rng.randf_range(0.88, 1.15)
+				_stand(WeaponArt.prop(kind, art), at, tall, _rng.randf() < 0.5)
 				if kind in LIT:
-					TexLayer.light(self, at, 200.0, fd.accent as Color, 0.42, 0.0)
+					stage.torch(at + Vector2(0, 6), tall * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.25))
 	for key in chunks:
 		var items: Array = chunks[key]
 		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.flat if a.flat != b.flat else (a.pos as Vector2).y < (b.pos as Vector2).y)
@@ -206,6 +212,26 @@ func _build_decor() -> void:
 	rune.modulate = Color(ac.r, ac.g, ac.b, 0.6)
 	rune.z_index = -9
 	add_child(rune)
+
+## A prop on its own feet: sorted among the living by depth, with a body in the 3D world that throws its shadow.
+func _stand(tex: Texture2D, p: Vector2, h: float, flip: bool) -> void:
+	if tex == null:
+		return
+	var n := Node2D.new()
+	n.position = p
+	n.draw.connect(func() -> void: put_tex(n, tex, Vector2.ZERO, h, flip))
+	add_child(n)
+	var half := tex.get_width() * h / tex.get_height() * 0.5
+	_tall.append([n, half, h])
+	stage.shade(null, p + Vector2(0, -6), minf(half * 0.62, 30.0), h * 0.92)
+
+## What hides him turns to glass.
+func _see_through() -> void:
+	var q := player.global_position
+	for t in _tall:
+		var d := (t[0] as Node2D).position - q
+		var hides := d.y > 4.0 and d.y < (t[2] as float) + 10.0 and absf(d.x) < (t[1] as float) + 14.0
+		(t[0] as CanvasItem).modulate.a = move_toward((t[0] as CanvasItem).modulate.a, 0.38 if hides else 1.0, 0.2)
 
 ## tex standing at p (its bottom centre), h tall, over a contact shadow.
 static func put_tex(n: CanvasItem, tex: Texture2D, p: Vector2, h: float, flip: bool, shadow: bool = true, tint: Color = Color.WHITE) -> void:
@@ -328,6 +354,7 @@ func _free(pos: Vector2) -> Vector2:
 
 func _track(e: Enemy) -> void:
 	enemies.append(e)
+	stage.shade(e, e.position, e.hit_radius * 0.8, e.hit_radius * 4.2)
 	var haste := WagerData.times(terms, "speed")
 	if haste != 1.0:
 		e.def = e.def.duplicate()
@@ -424,6 +451,10 @@ func _physics_process(delta: float) -> void:
 	_hazards(delta)
 	_strikes(delta)
 	_dust.position = player.global_position
+	stage.lamp.position = Stage.at(player.global_position + Vector2(0, 10), 105.0)
+	Outline.material().set_shader_parameter("lamp", player.global_position + Vector2(0, -30))
+	if Engine.get_physics_frames() % 3 == 0:
+		_see_through()
 	if state == "hunt" and full and arena_rect().grow(-70.0).has_point(player.global_position):
 		_boss_wakes()
 
