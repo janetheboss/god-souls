@@ -6,7 +6,7 @@ Run: python tools/comfy/gen_foe_pose.py [walk|attack] [id ...]   (SEED=n re-roll
 import io, json, math, os, sys, uuid, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 import i2v, sdxl
 from gen_foes import ENEMY, BOSS
 from gen_foe_moves import OUT, start
@@ -139,9 +139,25 @@ def draw(pts):
     return im
 
 
+def bare(img, meta):
+    """The shaman without the ground he was painted on: below y 499 (of 600) only his feet and the staff's end stay, by hand."""
+    k = img.width / 600
+    keep = Image.new("L", img.size)
+    d = ImageDraw.Draw(keep)
+    d.rectangle((0, 0, img.width, 499 * k), fill=255)
+    for poly in (((229, 499), (252, 499), (257, 516), (263, 540), (256, 549), (230, 547), (225, 530)),
+                 ((311, 490), (352, 487), (380, 508), (378, 518), (340, 514), (311, 508)), ((385, 499), (399, 499), (397, 511), (387, 511))):
+        d.polygon([(x * k, y * k) for x, y in poly], fill=255)
+    out = img.copy()
+    out.putalpha(ImageChops.multiply(img.getchannel("A"), keep))
+    return out
+
+
 def clip(fid, move, poses, out, prompt, seed, neg):
     """Fun Control: the key as the reference picture, the skeletons as the control video, every frame cut out by BiRefNet."""
     img, meta = start(fid, move)
+    if fid == "spore_shaman":   # his painting stands on a mossy patch, which would walk along with him
+        img = bare(img, meta)
     bg = Image.new("RGB", img.size, i2v.BG); bg.paste(img, (0, 0), img)
     b = io.BytesIO()
     poses[0].save(b, "WEBP", save_all=True, append_images=poses[1:], lossless=True, duration=40)

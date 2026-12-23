@@ -65,7 +65,7 @@ POSED = ("ash_thrall", "cinder_archer", "chain_warden", "cursed_sentinel", "soul
          "astral_sentinel", "gilded_lancer", "seraph_knight", "void_acolyte", "throne_guard", "shade_stalker", "fallen_champion", "gate_warden", "forge_titan", "heart_tree", "god_king")
 for _f in POSED:
     if os.path.exists(os.path.join(SRC, _f, "pwalk__s0", "meta.json")):
-        SEQ.setdefault(_f, {})["walk"] = ["pwalk__s0:8-30*12"]
+        SEQ.setdefault(_f, {})["walk"] = [f"pwalk__s{1 if _f == 'spore_shaman' else 0}:8-30*12"]   # his first take walked off with the ground
 ALLY_KEY = {"bat": 1, "crow": 1, "dread_knight": 1, "soldier": 1, "succubus": 1, "void_lord": 1, "wraith": 1, "guardian": 3}           # summon: take picked by eye
 SCREEN_H = {"gate_warden": 270, "forge_titan": 285, "heart_tree": 232, "storm_archon": 275, "god_king": 275}
 GLOW = {"gate_warden": (1.0, 0.42, 0.10), "forge_titan": (1.0, 0.50, 0.12), "heart_tree": (0.95, 0.12, 0.16), "storm_archon": (0.45, 0.70, 1.0), "god_king": (0.75, 0.25, 1.0)}
