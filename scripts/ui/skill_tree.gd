@@ -210,14 +210,15 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 			_view.draw_texture_rect(tex, q, false, pic)
 		_view.draw_rect(q, rim, false, 3.0)
 		_view.draw_line(q.position, q.position + Vector2(q.size.x, 0), rim.lightened(0.35), 1.5)
-	if kind != "rune":   # its rank on a plate at the foot
+	var foot := func() -> void:   # its rank on a plate at the foot; a rune's number
 		var f := _view.get_theme_default_font()
 		var most := GemData.most(weapon, id)
-		var t := "%d/%d" % [rank, most]
+		var t: String = "%d/%d" % [rank, most] if kind != "rune" else ["I", "II", "III"][int(id.substr(3, 1))]
 		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 8.0
 		var plate := Rect2(p.x - w * 0.5, p.y + r - 6.0, w, 15.0)
 		_view.draw_rect(plate, Color(0.03, 0.025, 0.03, 0.95))
 		_view.draw_rect(plate, rim, false, 1.0)
 		_view.draw_string(f, plate.position + Vector2(4, 12), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, GOLD if rank >= most else (Color(0.9, 0.86, 0.78) if rank > 0 else Color(0.55, 0.5, 0.46)))
+	foot.call()
 	if id == _on:
 		_view.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0).grow(8.0), Color(1.0, 0.95, 0.75, 0.95), false, 2.0)
