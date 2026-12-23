@@ -5,7 +5,7 @@ training dummy are single pictures: art/allies/real/.
 REJECT lists takes that fail by eye. A creature is installed only when every move has a take.
 Run: python tools/install_foes.py [id ...]
 """
-import glob, json, os, re, sys
+import glob, json, math, os, re, sys
 import numpy as np
 from PIL import Image, ImageOps
 from scipy import ndimage as ndi
@@ -197,6 +197,10 @@ def bent(im, how, ph, meta):
         out = np.clip((np.abs(side) - 0.24) / 0.76, 0, 1) * np.clip((up - 0.42) / 0.16, 0, 1)
         sy = yy - h * (0.20 * s * out ** 1.25 + 0.02 * np.cos(2 * np.pi * ph))
         sx = xx + np.sign(side) * w * 0.05 * (1 - np.cos(2 * np.pi * ph)) * out - w * 0.02 * np.sin(2 * np.pi * (ph + up)) * np.clip(0.45 - up, 0, 1)
+    elif how == "rear":                                        # ph -1: drawn back and up; +1: thrown forward and down
+        b = np.clip(up, 0, 1.2) ** 1.6
+        sx = xx - w * 0.17 * ph * b
+        sy = foot - (foot - yy) / (1 + (0.075 * -ph if ph < 0 else -0.06 * ph)) - h * 0.05 * max(ph, 0) * b * np.clip((xx - cx) / w * 2, 0, 1)
     elif how == "breathe":                                     # the chest fills, the weight shifts, the head follows late
         chest = np.exp(-((up - 0.62) / 0.24) ** 2)
         sx = cx + (xx - cx) / (1 + 0.032 * s * chest) - w * 0.012 * np.sin(2 * np.pi * (ph - 0.15)) * up ** 1.5
@@ -398,7 +402,14 @@ def boss(fid):
 
 # The sixteen later bosses: one set of frames (their second life is light the game adds), as .webp. CUT2: id -> {pose: "take:first-last*count"}
 # where the even cut does not fit, by eye. Those who float have no walk of their own.
-CUT2 = {}
+CUT2 = {
+    "bellows_drake": {"bash": ["bash__s0:11-16*6"]},           # later his wing swallows the head
+    "rime_colossus": {"cast_wind": ["cast__s0:1-9*8"], "cast": ["cast__s0:10-13*4"],      # later a loose rock lies at his fist
+                      "bash_wind": ["bash__s0:8-17*6"], "bash": ["bash__s0:18-20*3"]},    # later the hand comes apart
+    "headsman": {"cast_wind": ["cast__s0:4-13*8"], "cast": ["cast__s0:14-22*7"],
+                 "bash_wind": ["bash__s0:6-16*8"], "bash": ["bash__s0:17-24*7"]},
+}
+STILL, SWING, CASTS = 0.16, {"rime_colossus/bash", "antlered_hunger/cast"}, (0.2, 0.85, 1.0, 0.9, 0.65, 0.4, 0.15)
 FLOATS = ("pyre_saint", "brass_magistrate", "eclipse_oracle", "comet_serpent", "mirror_queen", "abyss_priest", "pale_huntress", "frozen_choir")
 # how the painting itself is bent where no clip was made: (idle, walk or "")
 BEND2 = {"cinder_widow": ("breathe", "crawl"), "casket_saint": ("breathe", "crawl"), "tidebound_hydra": ("coil", ""), "comet_serpent": ("coil", ""), "frozen_choir": ("breathe", ""),
@@ -429,6 +440,14 @@ def boss2(fid):
         last = n.setdefault(name, len(glob.glob(os.path.join(SRC, fid, name, "f*.png"))) - 1)
         return f"{name}:{min(int(a), last)}-{min(int(b), last)}*{c}"
     sets = {pose: cut(fid, [fitted(q) for q in parts]) for pose, parts in own.items()}
+    for pose, path in (("cast", CASTS), ("bash", CASTS)):      # a clip that hardly moved gets the body's own swing on top
+        both = sets[pose + "_wind"] + sets[pose]
+        moved = max(diff(mask(both[0][0]), mask(x[0])) for x in both)
+        print(" ", fid, pose, "moves", round(float(moved), 2), flush=True)
+        if moved < STILL or f"{fid}/{pose}" in SWING:
+            n1, n2 = len(sets[pose + "_wind"]), len(sets[pose])
+            sets[pose + "_wind"] = [(bent(im, "rear", -math.sin((k + 1) / n1 * math.pi / 2), m), m) for k, (im, m) in enumerate(sets[pose + "_wind"])]
+            sets[pose] = [(bent(im, "rear", path[min(int(k / n2 * len(path)), len(path) - 1)], m), m) for k, (im, m) in enumerate(sets[pose])]
     sets["idle"] = bent_of(fid, BEND2[fid][0], 16)
     if BEND2[fid][1]:
         sets["walk"] = bent_of(fid, BEND2[fid][1], 12)
@@ -437,7 +456,7 @@ def boss2(fid):
     os.makedirs(d, exist_ok=True)
     for f in glob.glob(os.path.join(d, "*.webp*")):
         os.remove(f)
-    g = gamma_of(out[("idle", 0)], 0.36)
+    g = gamma_of(out[("idle", 0)], 0.25 if fid == "bellows_drake" else 0.33)   # he is black iron
     for (pose, k), im in out.items():
         lift(im, g).save(os.path.join(d, f"{pose}_{k}.webp"), quality=88, method=3)
     json.dump({"frames": {p: len(v) for p, v in sets.items()}, "size": size, "anchor": anchor, "fig_h": fig[1], "floats": fid in FLOATS}, open(os.path.join(d, "frames.json"), "w"), indent=1)

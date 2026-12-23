@@ -1,0 +1,20 @@
+{
+ "frames": {
+  "cast_wind": 8,
+  "cast": 7,
+  "bash_wind": 7,
+  "bash": 6,
+  "hurt": 1,
+  "idle": 16
+ },
+ "size": [
+  612,
+  426
+ ],
+ "anchor": [
+  293,
+  414
+ ],
+ "fig_h": 380,
+ "floats": false
+}
