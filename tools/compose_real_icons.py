@@ -3,7 +3,7 @@
 The black background is found as the dark region joined to the image border, so dark steel inside the item stays solid.
 Relics with no render keep their painted icon (tools/paint_relics.py). Run: python tools/compose_real_icons.py
 """
-import os, re
+import os, re, zlib
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage as ndi
@@ -59,7 +59,7 @@ def backdrop(rarity):
     c = np.array(RARITY[rarity], float)
     y, x = np.mgrid[0:S, 0:S]
     r = np.hypot(x - S / 2, y - S / 2) / (S / 2)
-    rng = np.random.default_rng(hash(rarity) % 1000)
+    rng = np.random.default_rng(zlib.crc32(rarity.encode()))   # hash() differs from run to run
     n = ndi.gaussian_filter(rng.random((S, S)), 6)
     n = (n - n.min()) / (n.max() - n.min() + 1e-6)
     glow = np.clip(1.0 - r * 0.85, 0, 1) ** 1.6

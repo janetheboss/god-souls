@@ -168,7 +168,7 @@ def main(only):
         if fork:
             src = trident(src)
         src = square(src).resize((1024, 1024), Image.LANCZOS)
-        denoise = 0.5 if r["weapon"] == "claws" or fork else 0.68 if r["set"] else 0.64   # more loses claw blades and prongs
+        denoise = {"common": 0.5, "rare": 0.6}.get(r["rarity"], 0.63) if r["weapon"] == "claws" else 0.5 if fork else 0.68 if r["set"] else 0.64   # more loses claw blades and prongs
         sdxl.i2i(src, o, f"{'a war trident with three prongs' if fork else NOUN[r['weapon']]}, {look}, ancient grim relic weapon, worn and scratched, {tail}",
                  seed=seed, denoise=denoise, cut=True, neg="toy, cartoon, hand, person, bright shiny gold, multiple weapons, text")
         print(r["id"], flush=True)
