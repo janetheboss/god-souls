@@ -61,7 +61,7 @@ Balance
 - The first dungeon is there to be won with nothing (that is where keystones come from); rift 1 is already harder than it.
   Enemy health: x1.5 in the dungeon, x2.7 at level 1, x20 at 50, x107 at 150; their damage x0.72, x1.2, x3, x6.7. Bosses share
   17000 health before that. The first floor is met with legendaries only; the second and third climb steeply (RiftData.DEEP_HP,
-  DEEP_DMG), because a set comes together on the way.
+  DEEP_DMG, DEEP_BOSS), because a set comes together on the way.
 - Sets are measured against each other with tests/bench_sets.gd (whole set, plain items beside it, a crowd and a boss, 45 s each)
   and then on a real third floor with tests/sim_balance.gd (SET=, DEPTH=2).
 
@@ -99,9 +99,9 @@ Items
 - Sets are won in the rift, never brought (the owner's rule). Six drops in ten are set pieces until a set is whole; once one piece
   is worn, those that fall are the ones still missing. About 4 pieces after the first floor, whole during the second.
 - The owner's three: Ring of Proteus (one more piece of every set worn), Witching Hour (left arm: every 10 s, 5 s of +50% critical
-  chance and damage), Mantle of Empedocles (every 5 s another element, +100% damage of it).
+  chance and damage, past the usual limits), Mantle of Empedocles (every 5 s another element, +100% damage of it).
 - Four elements (SkillsData.ELEMENTS): fire, frost, storm, shadow. Every ability, every plain blow and all that items set off is of
-  one; burning is fire, poison and helpers are shadow. The four abilities of a weapon differ, so the mantle asks for timing. What
+  one; burning is fire, poison and helpers are shadow. A weapon's abilities are of three or four kinds, so the mantle asks for timing. What
   the nine first sets do by themselves (soundwaves, slashes, dragon fire) has none.
 
 Sets (6 pieces, bonuses at 2, 4, 6), all built one way: 2 betters the ability the set is about; 4 is less damage taken while it is

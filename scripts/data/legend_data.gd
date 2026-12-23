@@ -106,7 +106,7 @@ const ITEMS: Dictionary = {
 	"m_arachne": [{"on": "hit", "chance": 0.25, "sway": "chill"}, {"vs": "held", "more": 0.25}],
 	"m_hephaestus": [{"on": "crit", "sway": "burn"}, {"vs": "burning", "more": 0.35}],
 	"m_nuada": [{"on": "cast", "buff": {"attack_speed": 0.09}, "dur": 6.0, "max": 5}],
-	"m_witching": [{"on": "tick", "every": 10.0, "buff": {"crit": 0.5, "crit_dmg": 0.5}, "dur": 5.0, "shout": "WITCHING HOUR"}],
+	"m_witching": [{"on": "tick", "every": 10.0, "buff": {"crit": 0.5, "crit_dmg": 0.5, "past_crit": 0.25, "past_crit_dmg": 0.5}, "dur": 5.0, "shout": "WITCHING HOUR"}],
 	# --- belts
 	"p_orion": [{"while": "moving", "mods": {"damage": 0.25, "power_gain": 0.3}}],
 	"p_gilgamesh": [{"on": "orb", "buff": {"max_health": 0.06}, "dur": 25.0, "max": 6}],

@@ -41,7 +41,10 @@ func layer(key: String) -> Dictionary:
 	return _layers.get(key, {})
 
 func total(stat: String) -> float:
-	return minf((values.get(stat, 0.0) as float) + (_lent.get(stat, 0.0) as float), CAPS.get(stat, 1000.0) as float)
+	var most: float = CAPS.get(stat, 1000.0)
+	if stat == "crit" or stat == "crit_dmg":   # the Witching Hour passes them
+		most += _lent.get("past_" + stat, 0.0) as float
+	return minf((values.get(stat, 0.0) as float) + (_lent.get(stat, 0.0) as float), most)
 
 ## The base only: what is lent belongs to whoever lent it.
 func clear() -> void:

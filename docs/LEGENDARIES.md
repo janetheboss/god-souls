@@ -83,7 +83,7 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 | 48 | **Sleeves of Arachne** | 13% chance on hit to strike again | When you hit: 25% chance of chilling the foe. +25% damage to chilled or stunned foes |
 | 49 | **Gauntlets of Hephaestus** | +10% damage, 3 burn damage/s | On a critical hit: setting the foe alight. +35% damage to burning foes |
 | 50 | **Silver Hand of Nuada** | +8% attack speed, 6% chance on hit to strike again | When you use an ability: +9% attack speed for 6 s, up to 5 times |
-| 51 | **Witching Hour** | +8% attack speed, +5% crit chance | Every 10 s near foes: +50% crit chance, +50% critical damage for 5 s |
+| 51 | **Witching Hour** | +8% attack speed, +5% crit chance | Every 10 s near foes: +50% crit chance, +50% critical damage, past their usual limits for 5 s |
 
 ## Belts
 

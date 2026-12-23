@@ -29,8 +29,8 @@ func _init() -> void:
 	if a.size() > 5: theme = int(a[5])
 	if a.size() > 6: boss_id = a[6] if a[6] != "-" else ""
 	if a.size() > 7: terms = a[7].split(",")
-	rng.seed = 7
-	seed(7)
+	rng.seed = 7 + int(OS.get_environment("SEED"))   # SEED=1, 2...: other rolls, another map
+	seed(7 + int(OS.get_environment("SEED")))
 	await process_frame
 	SaveService.path = "user://sim_save.json"
 	SaveService.reset()
@@ -80,7 +80,7 @@ func _one_run() -> void:
 	var save := SaveService.defaults()
 	if geared: _gear(save)
 	skilled = OS.get_environment("NOSKILL") == ""
-	run.start(save, weapon, 1000 + maxi(theme, 0), level, terms)
+	run.start(save, weapon, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms)
 	run.rs.floor_i = int(OS.get_environment("DEPTH"))   # DEPTH=2: the third floor, as deep as sets are made for
 	if theme >= 0: run.jump(theme, false, boss_id)
 	if OS.get_environment("SET") != "":
@@ -115,6 +115,9 @@ func _one_run() -> void:
 		low = minf(low, p.health.current / p.health.max_health)
 		most = maxi(most, room.enemies.size())
 		if room.boss != null and is_instance_valid(room.boss): boss_t += dt
+		if OS.get_environment("NOSET") != "":   # one who wants nothing of sets
+			for sl in run.rs.relics.keys():
+				if RelicsData.get_def(run.rs.relics[sl]).set != "": run.rs.take_off(sl, p)
 		if room.exit_open:
 			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.fd.layout, room.def.boss, floor_t, boss_t,
 				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])

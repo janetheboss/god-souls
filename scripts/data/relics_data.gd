@@ -58,7 +58,7 @@ const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "d
 	"rage_gain": "+%d%% Rage generation", "parry_win": "+%d%% parry window", "dash_charges": "+%d dash charge",
 	"shock_dmg": "+%d%% electric damage", "meter_gain": "+%d%% energy generation", "katana_slash": "every 5th hit releases an electric slash",
 	"wave_dmg": "+%d%% soundwave damage", "area_dmg": "+%d%% area damage", "special_dmg": "+%d%% damage of E and R", "proj_speed": "+%d%% projectile speed", "free": "nothing chills you or holds you",
-	"might": "deal %d%% more damage", "guard": "take %d%% less damage"}
+	"might": "deal %d%% more damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -480,7 +480,7 @@ static func describe(mods: Dictionary) -> String:
 			var sv: float = mods[k]
 			var txt: String = SPECIAL_TEXT[k]
 			parts.append(txt % (int(round(sv * 100.0)) if txt.contains("%d%%") else int(sv)))   # "%d%%" texts are percents, the rest counts
-		elif (k as String).begins_with("mech_"):
+		elif (k as String).begins_with("mech_") or k == "past_crit_dmg":
 			continue   # a set's tier marker: TIER_TEXT tells what it does
 		elif SET_STAT_TEXT.has(k):
 			var st: String = SET_STAT_TEXT[k]

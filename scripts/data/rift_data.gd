@@ -40,8 +40,9 @@ static func item_mods(id: String, level: int) -> Dictionary:
 
 ## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run. The first is met with three
 ## legendaries; a set comes together during the second and is whole on the third, so they climb steeply.
-const DEEP_HP: Array[float] = [1.0, 2.2, 4.4]
-const DEEP_DMG: Array[float] = [1.0, 1.6, 2.6]
+const DEEP_HP: Array[float] = [0.9, 1.4, 3.0]
+const DEEP_DMG: Array[float] = [1.0, 1.2, 1.9]
+const DEEP_BOSS: Array[float] = [0.6, 0.9, 1.0]   ## and of that, a boss's share: before a set is whole it is one foe who takes longest
 
 static func hp_mult(level: int, depth: int) -> float:
 	return DEEP_HP[mini(depth, FLOORS - 1)] * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0035 * level * level)

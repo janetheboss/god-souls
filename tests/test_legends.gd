@@ -388,6 +388,12 @@ func _new_ones() -> void:
 		starts += int(now and not before)
 		before = now
 	check(starts == 3 and absf(on_t / 60.0 - 15.0) < 0.5, "Witching Hour: struck %d times in 30 s, %.1f s in all" % [starts, on_t / 60.0])
+	stage({}, "sword")
+	p.mods.set_layer("test", {"crit": 1.5, "crit_dmg": 9.0})
+	var lim := [p.mods.total("crit"), p.mods.total("crit_dmg")]
+	p.mods.set_layer("test2", LegendData.ITEMS.m_witching[0].buff)
+	check(is_equal_approx(p.mods.total("crit"), lim[0] + 0.25) and is_equal_approx(p.mods.total("crit"), 1.0) and is_equal_approx(p.mods.total("crit_dmg"), lim[1] + 0.5), "one who crits as often as the game allows still gains from it: every blow, and harder")
+	p.mods.set_layer("test2", {})
 	check(RelicsData.slots_for(RelicsData.get_def("m_witching").kind) == ["arm_l"], "it is worn on the left arm")
 	# guard and might stand outside armour and damage
 	stage({}, "sword")
