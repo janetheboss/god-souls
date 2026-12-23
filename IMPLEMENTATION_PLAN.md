@@ -82,6 +82,16 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   real keys and buttons), tests/sim_balance.gd plays a rift (weapon, level, skill, floors, geared, theme, boss).
   Run the suites with --fixed-fps 60: they then take seconds, not minutes.
 - Foe walks and strikes led by a drawn skeleton (tools/comfy/gen_foe_pose.py, Wan 2.2 Fun Control 5B) loop exactly.
+- The redesign (GAME_DESIGN.md "The redesign: loot, skills and wagers"), done:
+  rolled items (scripts/data/item_data.gd; save.items id -> {level, lines, sealed}, save version 3);
+  Power and 42 skills (skills_data.gd is the data, player/skill_runner.gd the shapes, player/skill_field.gd what stays on the
+  ground; icons tools/comfy/gen_skill_icons.py), four on keys 1-4, taught by the notable gems (a<i>_3) of the web;
+  character sheet on I (Screens.sheet, also the Reliquary); Wager Table and rift terms (wager_data.gd);
+  Remains, blood, crit and drop feedback, Slaughter (RunController.streak), camera zoom (Player.ZOOM).
+  Life steal is capped at 5% of max life a second (WeaponController.LEECH_PER_S). Curves: RiftData.hp_mult / dmg_mult,
+  refitted with tests/sim_balance.gd, whose bot now casts skills (NOSKILL=1: blows only) and can take terms (last argument).
+  Tests: tests/test_skills.gd casts all 42 at real foes; wagers in test_rift.gd; the way through the screens in test_play.gd.
+  In the lobby Tab changes the weapon (1-7 used to), since 1-4 are skills.
 - Waiting for the owner's ideas: more legendary items and sets.
 - Next: 8-direction facing (the hero is side view only);
     set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;

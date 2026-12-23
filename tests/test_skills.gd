@@ -118,6 +118,7 @@ func _init() -> void:
 		d.stun_t = 99.0
 		for i in 180:
 			p.weapons.press_primary(d.global_position - p.global_position)
+			rc.streak = 0   # Slaughter pays Power too: here only the blows count
 			await physics_frame
 		check(p.weapons.power > 22.0 and p.weapons.power < 75.0, "%s: three seconds of blows give %.0f Power" % [w, p.weapons.power])
 		rc.queue_free()

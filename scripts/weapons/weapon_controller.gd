@@ -10,6 +10,8 @@ signal special_used
 const POWER_MAX := 100.0
 const POWER_PER_S := 13.0      ## for a weapon that never misses
 const POWER_REGEN := 2.5
+const LEECH_PER_S := 0.05
+var _leech_left: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
 var skill_hit: bool = false    ## the hit being reported came from a skill (relics and sets weigh it less)
@@ -378,6 +380,13 @@ func show_heavy(dur: float = 0.35) -> void:
 	_start_anim(true, dur)
 	_paid = true
 
+## Life won by striking, LEECH_PER_S of his life a second at most: damage grows without end, so this must not.
+func _leech(amount: float) -> void:
+	var got := minf(amount, _leech_left)
+	if got > 0.0:
+		_leech_left -= got
+		player.health.heal(got)
+
 func _gain_power() -> void:
 	if _paid:
 		return
@@ -404,12 +413,12 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if not fz.is_empty() and not skill_hit:
 		frenzy = mini(frenzy + 1, fz.max as int)
 		_frenzy_t = fz.decay as float
-		player.health.heal(fz.heal as float)
+		_leech(fz.heal as float)
 		if frenzy == (fz.max as int):
 			Fx.ring(player.get_parent(), player.global_position, 30.0, Color(0.9, 0.1, 0.1), 0.2)
 	var life := _m("lifesteal")
 	if life > 0.0:
-		player.health.heal(amount * life * (SKILL_LEECH if skill_hit else 1.0))
+		_leech(amount * life * (SKILL_LEECH if skill_hit else 1.0))
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
@@ -451,6 +460,8 @@ func _process(delta: float) -> void:
 	anim = maxf(anim - delta / anim_dur, 0.0)
 	swing_t += delta
 	power = minf(power + POWER_REGEN * delta, POWER_MAX)
+	var most := player.health.max_health * LEECH_PER_S
+	_leech_left = minf(_leech_left + most * delta, most)
 	_cd = maxf(_cd - delta, 0.0)
 	if _buffer_t > 0.0:
 		_buffer_t -= delta

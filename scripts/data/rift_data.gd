@@ -40,10 +40,10 @@ static func item_mods(id: String, level: int) -> Dictionary:
 
 ## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run.
 static func hp_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.2 * depth) * (1.0 if level == 0 else 1.25 * pow(1.0205, level))
+	return (1.0 + 0.2 * depth) * (0.75 if level == 0 else 1.25 + 0.045 * level + 0.0009 * level * level)
 
 static func dmg_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.12 * depth) * (0.82 if level == 0 else pow(1.011, level))
+	return (1.0 + 0.12 * depth) * (0.6 if level == 0 else 1.0 + 0.03 * level)
 
 ## Elite powers per elite (and, in enhanced rifts, per boss).
 static func powers(level: int) -> int:

@@ -1,6 +1,6 @@
 extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
-##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id]
+##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id] [terms, comma separated]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
 ## geared: he begins with three of the weapon's rarest relics at that level, with a web as far along as the level suggests.
 
@@ -11,6 +11,9 @@ var floors := 1
 var geared := false
 var theme := -1
 var boss_id := ""
+var terms: Array = []
+var cast := 0
+var skilled := true   ## NOSKILL=1: only blows, to see what the skills are worth
 var rng := RandomNumberGenerator.new()
 var field := PackedInt32Array()
 var field_to := Vector2i(-1, -1)
@@ -23,7 +26,8 @@ func _init() -> void:
 	if a.size() > 3: floors = int(a[3])
 	if a.size() > 4: geared = a[4] == "1"
 	if a.size() > 5: theme = int(a[5])
-	if a.size() > 6: boss_id = a[6]
+	if a.size() > 6: boss_id = a[6] if a[6] != "-" else ""
+	if a.size() > 7: terms = a[7].split(",")
 	rng.seed = 7
 	seed(7)
 	await process_frame
@@ -76,7 +80,8 @@ func _one_run() -> void:
 	run.auto_pick = true
 	var save := SaveService.defaults()
 	if geared: _gear(save)
-	run.start(save, weapon, 1000 + maxi(theme, 0), level)
+	skilled = OS.get_environment("NOSKILL") == ""
+	run.start(save, weapon, 1000 + maxi(theme, 0), level, terms)
 	if theme >= 0: run.jump(theme, false, boss_id)
 	var p: Player = run.player
 	p.controls_enabled = false
@@ -175,10 +180,15 @@ func _one_run() -> void:
 			move = move.orthogonal()
 		p.facing = to_t.normalized()
 		if move != Vector2.ZERO: p.velocity = move * p.move_speed()
+		if target != null and best < 330.0 and skilled:
+			for i in SkillsData.BAR:
+				if p.skills.missing(i) == "" and p.skills.cast(i, to_t):
+					cast += 1
+					break
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
 			if p.weapons.charging:
 				if p.weapons.charge >= (p.weapons.def.special.charge as float): p.weapons.release_special()
 			else:
 				p.weapons.press_special(to_t)
-	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found, run.rs.floor_i + 1, room.progress * 100.0, low * 100.0])
+	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found, run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

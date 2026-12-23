@@ -59,6 +59,11 @@ Weight
 
 Not in this: new legendaries or sets (the owner's to invent), trading, seasons, story acts.
 
+Balance
+- Life steal gives back at most 5% of his life a second, however hard he hits.
+- The first dungeon is there to be won with nothing (that is where keystones come from); rift 1 is already harder than it.
+  Enemy health grows from 1.3x at level 1 to 28x at 150, their damage from 1.03x to 5.5x, both steadily.
+
 ## Equipment sets
 Legendary relics (orange) roll randomly, set pieces (green) drop only for the weapon carried.
 A set has 6 pieces in its own slots; (2), (4) and (6) bonuses are cumulative and come off with the pieces.

@@ -261,6 +261,7 @@ func _init() -> void:
 	rb.queue_free()
 	await process_frame
 	spare.queue_free()
+	check([0.0001, 0.3, 1.0, 1.4].all(func(k): return not Geometry2D.triangulate_polygon(Hud.sweep(Vector2(661, 679), 22.0, k)).is_empty()), "a cooldown can be drawn from its first moment to its last")
 	check(not paused, "UI screens build and close cleanly")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)

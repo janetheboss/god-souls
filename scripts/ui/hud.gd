@@ -92,6 +92,14 @@ func _orb(c: Vector2, ratio: float, trail: float, liquid: String, label: String)
 	_text(c + Vector2(0, 6), label, 15, Color(1, 0.95, 0.88), true)
 
 ## A skill slot with its key, an icon (or glyph) and a dark sweep over the part still cooling down.
+## The dark wedge of a cooldown. Never quite empty or whole: there its ends meet and it cannot be filled.
+static func sweep(c: Vector2, r: float, cool: float) -> PackedVector2Array:
+	var pts := PackedVector2Array([c])
+	for i in 25:
+		var a := -PI * 0.5 + TAU * clampf(cool, 0.005, 0.995) * i / 24.0
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	return pts
+
 func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float, ready_glow: bool) -> void:
 	var s := 52.0
 	var st := _tex("slot")
@@ -103,12 +111,7 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 	elif glyph != "":
 		_text(p + Vector2(s * 0.5, s * 0.5 + 9), glyph, 26, Color(0.85, 0.9, 1.0), true)
 	if cool > 0.0:
-		var c := p + Vector2(s, s) * 0.5
-		var pts := PackedVector2Array([c])
-		for i in 25:
-			var a := -PI * 0.5 + TAU * cool * i / 24.0
-			pts.append(c + Vector2(cos(a), sin(a)) * (s * 0.5 - 4.0))
-		_canvas.draw_colored_polygon(pts, Color(0, 0, 0, 0.62))
+		_canvas.draw_colored_polygon(sweep(p + Vector2(s, s) * 0.5, s * 0.5 - 4.0, cool), Color(0, 0, 0, 0.62))
 	elif ready_glow:
 		_canvas.draw_rect(Rect2(p + Vector2(3, 3), Vector2(s - 6, s - 6)), Color(1, 0.75, 0.35, 0.35 + 0.2 * sin(_t * 4.0)), false, 2.0)
 	_text(p + Vector2(5, s - 5), key, 11, Color(1, 0.92, 0.7))
