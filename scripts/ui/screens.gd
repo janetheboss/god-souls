@@ -443,11 +443,14 @@ static func missing_pieces(rs: RunState, sid: String) -> Array[String]:
 			out.append(d.name as String)
 	return out
 
-## The hub's Reliquary: everything you own that fits the chosen weapon. Each weapon wears its own ten; press an item to wear it
-## or take it off.
+## The hub's Reliquary: everything you own that fits the chosen weapon. Each weapon carries three of them into a run; press one
+## to choose it or put it back.
 func reliquary(save: Dictionary, on_done: Callable) -> void:
 	var w: String = save.selected_weapon
 	_panel("Reliquary  -  %s" % WeaponsData.get_def(w).name, 1180.0)
+	var chosen := ((save.worn as Dictionary).get(w, {}) as Dictionary).size()
+	var full := chosen >= RiftData.START_RELICS
+	_label("Chosen %d of %d: what this weapon begins every run with. The rest you find on the way.%s" % [chosen, RiftData.START_RELICS, "  Put one back to choose another." if full else ""], 16)
 	var rs := RunState.new()
 	rs.weapon_id = w
 	rs.relics = ((save.worn as Dictionary).get(w, {}) as Dictionary).duplicate()
@@ -456,7 +459,7 @@ func reliquary(save: Dictionary, on_done: Callable) -> void:
 	row.add_theme_constant_override("separation", 16)
 	_box.add_child(row)
 	var ds := ScrollContainer.new()   # a full set's text is longer than the screen
-	ds.custom_minimum_size = Vector2(590, 480)
+	ds.custom_minimum_size = Vector2(590, 450)
 	ds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	ds.add_child(relic_doll(rs, 250.0))
 	row.add_child(ds)
@@ -472,7 +475,7 @@ func reliquary(save: Dictionary, on_done: Callable) -> void:
 	grid.add_theme_constant_override("h_separation", 6)
 	grid.add_theme_constant_override("v_separation", 6)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(470, 480)
+	scroll.custom_minimum_size = Vector2(470, 450)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.add_child(grid)
@@ -490,22 +493,23 @@ func reliquary(save: Dictionary, on_done: Callable) -> void:
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(68, 68)
 		b.tooltip_text = "%s (%s)\n%s" % [d.name, d.rarity, RelicsData.describe(RiftData.item_mods(id, lvl))]
+		b.disabled = full and not on
 		b.pressed.connect(func() -> void:
 			wear(save, id)
 			reliquary(save, on_done))
 		cell.add_child(b)
-		cell.add_child(_line("Worn" if on else ("Level %d" % lvl if lvl > 0 else " "), RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 13))
+		cell.add_child(_line("Chosen" if on else ("Level %d" % lvl if lvl > 0 else " "), RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 13))
 		grid.add_child(cell)
 	_button("Back", on_done)
 
-## Puts an owned item on for the chosen weapon, or takes it off.
+## Chooses an owned item for the weapon (three at most), or puts it back.
 static func wear(save: Dictionary, id: String) -> void:
 	var rs := RunState.new()
 	rs.weapon_id = save.selected_weapon
 	rs.relics = ((save.worn as Dictionary).get(rs.weapon_id, {}) as Dictionary).duplicate()
 	if rs.relics.values().has(id):
 		rs.relics.erase(rs.relics.find_key(id))
-	elif (save.items as Dictionary).has(id) and rs.can_take(id):
+	elif rs.relics.size() < RiftData.START_RELICS and (save.items as Dictionary).has(id) and rs.can_take(id):
 		rs.relics[rs.auto_slot(id)] = id
 	(save.worn as Dictionary)[rs.weapon_id] = rs.relics
 	SaveService.save_data(save)

@@ -14,7 +14,7 @@ var spots: Array = [
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Gem Web (upgrade your gems)", "color": Color(0.5, 0.7, 1.0)},
 	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
-	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (your items)", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (choose 3 relics)", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat

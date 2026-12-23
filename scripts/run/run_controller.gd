@@ -146,7 +146,7 @@ func _lay(l: Loot) -> void:
 func salvage(id: String) -> void:
 	_pay(RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int)
 
-## Worn at once and owned for good. slot "" = the automatic choice (an empty slot, else the weaker of a pair).
+## Worn at once for this run, and owned for good (the Reliquary chooses what the next run begins with). slot "" = the automatic choice (an empty slot, else the weaker of a pair).
 func take_item(id: String, lvl: int, slot: String = "") -> void:
 	if not rs.equip(id, player, slot, lvl):
 		salvage(id)
@@ -156,7 +156,6 @@ func take_item(id: String, lvl: int, slot: String = "") -> void:
 		return
 	var items: Dictionary = save_ref.items
 	items[id] = maxi(int(items.get(id, 0)), lvl)
-	(save_ref.worn as Dictionary)[rs.weapon_id] = rs.relics.duplicate()
 	SaveService.save_data(save_ref)
 
 func _event() -> void:

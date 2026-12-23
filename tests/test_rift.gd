@@ -195,30 +195,34 @@ func _saves() -> void:
 	check(g.save.rift_best == 1 and g.save.keystones == 0, "falling spends the keystone and opens nothing")
 	g.queue_free()
 
-## What a hero can deal and take against the curve: a full web and the best stat items at the rift's level.
+## What a hero can deal and take against the curve, with a web as far along as the level suggests: on the first floor with only
+## his three chosen relics, and on the last with six more found on the way.
+const CHOSEN := ["w_sword_excalibur", "r_draupnir", "g_berserk_torso"]
+const FOUND := ["r_nibelung", "a_brisingamen", "h_ajax", "l_perseus", "p_oya", "m_jarn"]
+
+func _measure(lv: int, relics: Array, depth: int) -> Array:
+	var m := Modifiers.new()
+	var web := {}
+	for id in GemData.web("sword"): web[id] = GemData.MAX_RANK
+	var gm := GemData.mods_for(web, "sword")
+	for k in gm: m.add(k, (gm[k] as float) * clampf(lv / 100.0, 0.05, 1.0))
+	for id in relics: m.add_all(RiftData.item_mods(id, lv))
+	var w := WeaponsData.get_def("sword")
+	var dps := (w.damage as float) * 1.27 / (w.cooldown as float) * (1.0 + m.total("damage")) * (1.0 + m.total("attack_speed")) * (1.0 + m.total("crit"))
+	var hp := 100.0 * (1.0 + m.total("max_health"))
+	return [110.0 * RiftData.hp_mult(lv, depth) / dps, RiftData.BOSS_HP * RiftData.hp_mult(lv, depth) / dps, 12.0 * RiftData.dmg_mult(lv, depth) * (1.0 - minf(m.total("armor"), 0.6)) / hp]
+
 func _balance() -> void:
-	var best := {}
+	var a := {}
+	var b := {}
 	for lv in [1, 10, 50, 100, 150]:
-		var share := clampf(lv / 100.0, 0.05, 1.0)   # how far his web has come by then
-		var m := Modifiers.new()
-		var web := {}
-		for id in GemData.web("sword"): web[id] = GemData.MAX_RANK
-		var gm := GemData.mods_for(web, "sword")
-		for k in gm: m.add(k, (gm[k] as float) * share)
-		for id in ["g_berserk_head", "g_berserk_torso", "g_berserk_arml", "g_berserk_armr", "g_berserk_pants", "g_berserk_legs", "r_draupnir", "r_nibelung", "a_brisingamen", "w_sword_excalibur"]:
-			m.add_all(RiftData.item_mods(id, lv))
-		m.add_all(RelicsData.set_mods({"head": "g_berserk_head", "torso": "g_berserk_torso", "arm_l": "g_berserk_arml", "arm_r": "g_berserk_armr", "pants": "g_berserk_pants", "legs": "g_berserk_legs"}))
-		var w := WeaponsData.get_def("sword")
-		var dps := (w.damage as float) * 1.27 / (w.cooldown as float) * (1.0 + m.total("damage")) * (1.0 + m.total("attack_speed")) * (1.0 + m.total("crit"))
-		var hp := 100.0 * (1.0 + m.total("max_health"))
-		var foe := 110.0 * RiftData.hp_mult(lv, 1) / dps
-		var boss := RiftData.BOSS_HP * RiftData.hp_mult(lv, 2) / dps
-		var blow := 12.0 * RiftData.dmg_mult(lv, 1) * (1.0 - minf(m.total("armor"), 0.6))
-		print("  level %3d: foe %.1f s, boss %.0f s, a plain blow takes %.0f%% of his health (dps %.0f, health %.0f, armour %.0f%%)" % [lv, foe, boss, 100.0 * blow / hp, dps, hp, m.total("armor") * 100.0])
-		best[lv] = [foe, boss, blow / hp]
-	check((best[1][0] as float) < 3.0 and (best[150][0] as float) < 20.0, "a common foe never becomes a wall")
-	check((best[150][1] as float) > (best[1][1] as float) * 2.0 and (best[150][1] as float) < 900.0, "a level 150 boss is far harder and still can be slain")
-	check((best[150][2] as float) < 0.5 and (best[150][2] as float) > (best[1][2] as float), "blows hurt more at 150 but never kill at once")
+		a[lv] = _measure(lv, CHOSEN, 0)
+		b[lv] = _measure(lv, CHOSEN + FOUND, 2)
+		print("  level %3d: first floor: foe %.1f s, boss %.0f s, a blow %.0f%% of health | last floor: foe %.1f s, boss %.0f s, a blow %.0f%%" % [lv, a[lv][0], a[lv][1], a[lv][2] * 100.0, b[lv][0], b[lv][1], b[lv][2] * 100.0])
+	for t in [a, b]:
+		check((t[1][0] as float) < 3.0 and (t[150][0] as float) < 15.0, "a common foe never becomes a wall")
+		check((t[150][1] as float) > (t[1][1] as float) * 2.0 and (t[150][1] as float) < 700.0, "a level 150 boss is far harder and still can be slain")
+		check((t[150][2] as float) < 0.5 and (t[150][2] as float) > (t[1][2] as float), "blows hurt more at 150 but never kill at once")
 	var up := true
 	for lv in range(1, 150):
 		up = up and RiftData.hp_mult(lv + 1, 0) > RiftData.hp_mult(lv, 0) and RiftData.dmg_mult(lv + 1, 0) > RiftData.dmg_mult(lv, 0)

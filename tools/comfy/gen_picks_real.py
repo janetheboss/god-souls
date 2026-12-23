@@ -7,7 +7,7 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageEnhance
 import sdxl
 
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -45,7 +45,7 @@ def maul():
 
 def claws():
     """The gauntlet with three long parallel blades sketched on its knuckles (the first repaint came out with two)."""
-    im = Image.open(os.path.join(UI, "pick_claws.png")).convert("RGBA")
+    im = Image.open(os.path.join(UI, "pick_orig", "claws_worn.png")).convert("RGBA")
     k = 3
     top = Image.new("RGBA", (im.width * k, im.height * k))
     d = ImageDraw.Draw(top)
@@ -98,6 +98,20 @@ def pair():
     return can
 
 
+def altar_pair():
+    """The chosen claw (claws_one__1) twice, fanning outwards, the near one over the far one -> art/ui/pick_claws.png and, single, pick_claw.png."""
+    im = Image.open(os.path.join(OUT, "claws_one__1.png")).convert("RGBA")
+    im = im.crop(im.getbbox())
+    g = im.rotate(-20, Image.BICUBIC, expand=True)
+    g = g.crop(g.getbbox())
+    ov = int(g.width * 0.20)
+    can = Image.new("RGBA", (g.width * 2 - ov, g.height + 20))
+    can.alpha_composite(ImageEnhance.Brightness(g.transpose(Image.FLIP_LEFT_RIGHT)).enhance(0.82), (0, 0))
+    can.alpha_composite(g, (g.width - ov, 20))
+    for pic, name in ((can.crop(can.getbbox()), "claws"), (im, "claw")):
+        pic.resize((round(pic.width * 512 / pic.height), 512), Image.LANCZOS).save(os.path.join(UI, f"pick_{name}.png"))
+
+
 def claw_designs():
     """New looks for the claws: single and as a pair, three takes each -> tools/_gen/picks/claws_<design>__<n>.png"""
     what = {"one": "a savage black steel clawed gauntlet, exactly three huge broad hooked steel claw blades curving out of the knuckles, spiked vambrace, a glowing ember gem set in the back of the hand",
@@ -138,4 +152,4 @@ def install(picks):
 
 
 if __name__ == "__main__":
-    claw_designs() if sys.argv[1:] == ["claw_designs"] else install(sys.argv[2:]) if sys.argv[1:2] == ["install"] else main(sys.argv[1:])
+    claw_designs() if sys.argv[1:] == ["claw_designs"] else altar_pair() if sys.argv[1:] == ["altar_pair"] else install(sys.argv[2:]) if sys.argv[1:2] == ["install"] else main(sys.argv[1:])

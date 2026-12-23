@@ -6,6 +6,7 @@ extends RefCounted
 const FLOORS := 3                ## floors in one run
 const MAX_LEVEL := 150
 const MAX_ITEMS := 5             ## items a floor can drop, its boss included
+const START_RELICS := 3          ## relics each weapon may carry into a run (chosen at the Reliquary); the rest is found on the way
 const BOSS_ITEMS := 2            ## of those, kept back for the boss
 const SURPLUS := 1.4             ## enemies on a floor are worth this many full bars
 const ORB_CHANCE := 0.12         ## a common foe's chance to spill a healing orb (elites always do)

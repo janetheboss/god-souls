@@ -18,7 +18,7 @@ from paint_relics import relics, CULTURE_METAL
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "tools", "_gen", "real_w")
 NOUN = {"sword": "a longsword", "spear": "a war spear with a long shaft", "hammer": "a two handed war maul with a massive block head", "bow": "a recurve war bow with a taut bowstring",
-        "gun": "a gothic revolver pistol with a long barrel", "daggers": "a pair of crossed short daggers", "claws": "a gauntlet with three long parallel claw blades"}
+        "gun": "a gothic revolver pistol with a long barrel", "daggers": "a pair of crossed short daggers", "claws": "a black steel gauntlet with exactly three broad hooked serrated claw blades"}
 GEM = {"common": "plain and worn, no gems", "rare": "set with one small dark blue sapphire", "epic": "set with one small glowing purple amethyst", "legendary": "masterwork engraving, set with one small glowing orange ember gem", "set": ""}
 
 WORN = {"ring": "a heavy ancient finger ring", "amulet": "an ancient amulet pendant on an iron chain", "head": "a battered medieval war helmet", "torso": "a battered medieval breastplate with pauldrons",
@@ -163,7 +163,7 @@ def main(only):
             sdxl.t2i(o, f"{noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}", seed=seed, cut=True, neg=NEG)
             print(r["id"], flush=True)
             continue
-        src = Image.open(os.path.join(ROOT, "art", "ui", f"pick_{r['weapon']}.png")).convert("RGBA")
+        src = Image.open(os.path.join(ROOT, "art", "ui", "pick_claw.png" if r["weapon"] == "claws" else f"pick_{r['weapon']}.png")).convert("RGBA")
         fork = r["id"] in ("w_spear_trident", "w_spear_trishula")
         if fork:
             src = trident(src)
