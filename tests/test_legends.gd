@@ -270,6 +270,24 @@ func _init() -> void:
 		var mine := {}
 		for id in all: if all[id].weapon == w and all[id].set != "": mine[all[id].set] = true
 		check(mine.size() == 3, "%s has three sets %s" % [w, mine.keys()])
+	# looks: every set dresses him, every helm and pauldron can be seen on him, and his head is known in every frame
+	for sid in LegendData.SETS:
+		var on := {}
+		for id in RewardRoller.missing(sid, {}): on[RelicsData.slots_for(all[id].kind)[0]] = id
+		check(LookData.dressed(on) == sid and LookData.SETS.has(sid) and WeaponArt.worn(LookData.worn(on, "head")) != null and WeaponArt.worn(LookData.worn(on, "shoulders")) != null and WeaponArt.worn("back_" + sid) != null, "%s dresses him: helm, pauldrons, back" % sid)
+	check(LookData.dressed({"head": "g_waste_head"}) == "" and LookData.worn({"head": "h_ajax"}, "head") == "h_ajax", "one piece dresses nobody; a legendary helm is worn as it is")
+	var unseen: Array = all.keys().filter(func(id): return all[id].kind in ["head", "shoulders"] and WeaponArt.worn(id) == null)
+	check(unseen.is_empty() and all.keys().all(func(id): return WeaponArt.relic_icon(id) != null), "every helm and pauldron is seen on him, every item has its picture %s" % [unseen])
+	var lost_heads: Array = []
+	for f in ["run", "walk", "idle"]:
+		for i in 12 if f != "idle" else 8:
+			if LookData.anchor(WeaponArt.hero_sheet(f, i).get_meta("frame")).size() != 3: lost_heads.append("%s %d" % [f, i])
+	for w in WeaponsData.ORDER:
+		var idx := Player.paint_index(w)
+		for mv in idx:
+			for i in int(idx[mv].n):
+				if LookData.anchor("%s/%s_%02d" % [w, mv, i]).size() != 3: lost_heads.append("%s %s %d" % [w, mv, i])
+	check(lost_heads.is_empty(), "his head is known in every painted frame %s" % [lost_heads.slice(0, 5)])
 	# drops: a set begun is finished in one rift
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11

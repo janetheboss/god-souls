@@ -171,11 +171,18 @@ func _nearest_target(seek: float) -> Node2D:
 	return best
 
 # --- hit shapes ----------------------------------------------------------------
+## Everything that can be struck, listed once a tick and again after each death: a crowded fight asks hundreds of times. Read only.
+var _seen: Array[Node2D] = []
+var _seen_at: int = -1
 func _targets() -> Array[Node2D]:
-	var out: Array[Node2D] = []
-	for n in player.get_tree().get_nodes_in_group("damageable"):
-		out.append(n as Node2D)
-	return out
+	var now := Engine.get_physics_frames() * 2 + (0 if Engine.is_in_physics_frame() else 1)
+	var n := player.get_tree().get_node_count_in_group("damageable")
+	if now != _seen_at or n != _seen.size():
+		_seen_at = now
+		_seen = []
+		for t in player.get_tree().get_nodes_in_group("damageable"):
+			_seen.append(t as Node2D)
+	return _seen
 
 ## Targets expose body_c (offset of the body centre from their origin) and body_rx/body_ry (half extents of the
 ## sprite's body), so hits land on the whole body, not just the feet. Others fall back to a circle at the origin.
@@ -348,8 +355,9 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if stab:
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)
-	Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
-	if t is Enemy:
+	if coef > 0.25:   # a tick needs no sparks
+		Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
+	if t is Enemy and coef > 0.25:
 		Fx.spray(player.get_parent(), center_of(t), (t.global_position - from).normalized(), 7 if crit else 3)
 	if crit:
 		Sfx.play("crit")

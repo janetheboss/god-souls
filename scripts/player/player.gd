@@ -436,7 +436,6 @@ func _run_rate(speed: float) -> float:
 func _draw() -> void:
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
 		_draw_sprites()
-		_draw_weapon_aura()
 		_draw_relic_flair()
 		return
 	for i in _trail.size():
@@ -606,7 +605,7 @@ func _draw_back(tex: Texture2D, to: Transform2D, mod: Color) -> void:
 			draw_circle(Vector2(sin(i * 2.4 + _t) * 70.0, 90.0 - 230.0 * h), 6.0 * (1.0 - h) + 1.0, Color(g.r, g.g, g.b, 0.8 * (1.0 - h)))
 	var bk := WeaponArt.worn("back_" + sid)
 	if bk != null:
-		var k := 172.0 / maxf(bk.get_height(), bk.get_width())
+		var k := 196.0 / maxf(bk.get_height(), bk.get_width())
 		draw_set_transform_matrix(spine * Transform2D(0.05 * sin(_t * 1.7) - 0.12 * clampf(absf(velocity.x) / 385.0, 0.0, 1.0), Vector2(-26.0, -18.0)))
 		draw_texture_rect(bk, Rect2(-bk.get_size() * k * Vector2(0.6, 0.72), bk.get_size() * k), false, Color(2.0 + mod.r * 0.92, 2.0 + mod.g * 0.92, 2.0 + mod.b * 0.92, mod.a))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -629,7 +628,7 @@ func _draw_relic_flair() -> void:
 	for sid in RelicsData.SETS:
 		if RelicsData.set_count(relics, sid) >= 4:
 			var sc: Color = RelicsData.SETS[sid].color
-			draw_set_transform(Vector2(0, 17), _t * 0.5, Vector2(1.0, 0.4))
+			draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(0, 0.4), Vector2(0, 17)) * Transform2D(_t * 0.5, Vector2.ZERO))   # turned, then laid on the floor
 			draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(sc.r, sc.g, sc.b, 0.5), 2.0)
 			if RelicsData.set_count(relics, sid) >= 6:   # the full six: a second, wider ring turning the other way
 				draw_arc(Vector2.ZERO, 50.0, -_t, TAU - _t, 48, Color(sc.r, sc.g, sc.b, 0.4), 3.0)
@@ -658,30 +657,6 @@ const ATTACKS := {
 	"claws": {"ref": 105.0, "steps": [["light", [0, 1, 2, 3, 4, 5, 6]], ["heavy", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["burst", [0, 1]]},
 	"hammer": {"ref": 116.0, "tint": false, "steps": [["basic", [0, 1, 2, 3, 4]]], "dash": ["dash", [0, 1, 2, 3]], "special": ["quake", [0, 1, 2, 3]]},   # gold effects: no red-to-form recolour
 }
-const FORM_AURA := [Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0.4, 0.7, 1.0), Color(1.0, 0.85, 0.4), Color(0.95, 0.15, 0.15), Color(0.65, 0.4, 1.0), Color(1.0, 0.8, 0.25), Color(0.55, 0.2, 0.95)]
-
-## Glow at the weapon's business end for forms 2+, with orbiting sparks on the two legendary forms. Pure overlay: the hero art is untouched.
-func _draw_weapon_aura() -> void:
-	var f := weapons.form_index
-	if f < 2 or (health != null and health.is_dead()):
-		return
-	var col: Color = FORM_AURA[clampi(f, 0, 7)]
-	var attacking := weapons.anim > 0.0
-	var reach := (float(weapons.def.get("range", 60.0)) * 0.55 if weapons.def.get("kind", "") in ["arc", "thrust", "slam"] else 40.0) if attacking else 22.0
-	var tip := Vector2(_look_x * reach, 4.0 if attacking else 2.0)
-	var pulse := 1.0 + 0.12 * sin(_t * 7.0)
-	var base := (9.0 + 2.5 * f) * (1.5 if attacking else 0.8) * pulse
-	for i in 5:
-		var k := float(i) / 4.0
-		draw_circle(tip, base * (1.0 - k * 0.7), Color(col.r, col.g, col.b, (0.05 + 0.07 * k) * (1.4 if f >= 6 else 1.0)))
-	if f >= 6:
-		var n := 6 if f == 6 else 7
-		for j in n:   # legendary: orbiting embers (gold) / void motes (black-violet)
-			var an := _t * (2.2 if f == 6 else -1.6) + TAU * float(j) / float(n)
-			var r := base * (0.9 + 0.35 * sin(_t * 3.0 + float(j)))
-			var c2 := col if f == 6 else (Color(0.1, 0.05, 0.15, 0.9) if j % 2 == 0 else col)
-			draw_circle(tip + Vector2(cos(an), sin(an) * 0.7) * r, 1.8 if f == 6 else 2.4, Color(c2.r, c2.g, c2.b, 0.85))
-
 ## Weapon look per evolution form (0..7): [effect hue shift, steel colour, steel mix, steel gain]. The form changes the weapon (blade metal and slash effects), never the hero.
 const FORM_LOOK := [
 	[0.0, Color(1, 1, 1), 0.0, 1.0],        # base steel, red slashes
@@ -731,7 +706,7 @@ void fragment() {
 		float red2 = (1.0 - smoothstep(0.06, 0.1, min(h2, 1.0 - h2))) * smoothstep(0.34, 0.5, sat) * smoothstep(0.03, 0.08, mx);
 		c.rgb = mix(c.rgb, clamp(cloth * pow(mx, 0.65) * 1.55, 0.0, 1.0), red2 * cloth_mix);
 		float iron = (1.0 - smoothstep(0.3, 0.5, sat)) * smoothstep(0.03, 0.12, mx);
-		c.rgb = mix(c.rgb, clamp(metal * pow(mx, 0.8) * 1.3, 0.0, 1.0), iron * metal_mix);
+		c.rgb = mix(c.rgb, clamp(metal * (pow(mx, 0.7) * 1.3 + 0.03), 0.0, 1.0), iron * metal_mix);
 	}
 	if (vcol.r > 1.9) {   // a painted item he wears: as it is
 		c = texture(TEXTURE, UV) * vec4(vcol.rgb - 2.0, vcol.a);
@@ -1056,9 +1031,10 @@ func _draw_spear_rig(mod: Color) -> bool:
 
 func _form_look(tint: bool) -> void:
 	var look: Array = FORM_LOOK[clampi(weapons.form_index, 0, 7)]
-	_form_mat.set_shader_parameter("shift", float(look[0]) if tint else 0.0)
+	var own := LookData.dressed(relics) == ""   # a set has colours of its own
+	_form_mat.set_shader_parameter("shift", float(look[0]) if tint and own and not WeaponArt.REAL_HERO else 0.0)   # the painted hero has no red slashes to turn, only a red cape
 	_form_mat.set_shader_parameter("steel", Vector3((look[1] as Color).r, (look[1] as Color).g, (look[1] as Color).b))
-	_form_mat.set_shader_parameter("steel_mix", float(look[2]))
+	_form_mat.set_shader_parameter("steel_mix", float(look[2]) if own else 0.0)
 	_form_mat.set_shader_parameter("gain", float(look[3]))
 
 const BOW_RIG := "res://art/hero/bow_rig/"         # tools/rig_spear.py: draw_00..05 by charge, shoot / special 24 each

@@ -52,7 +52,7 @@ START.update({
     "g_dragon_head": ("real_w", "g_rev_head", "an empty crown of green dragon scales and dragon horns"),
     "g_holy_head": ("real_w", "g_rev_head", "an empty saint's crown of bone and aged gold with a broken halo"),
     "g_metal_head": ("real_w", "g_rev_head", "an empty crown of silver spikes, chains and small skulls"),
-    "m_hermes": ("real", "m_pollux", GLOVE),
+    "m_hermes": ("real", "m_pollux", GLOVE), "g_faces_ring": ("real_w", "r_tyr", "a heavy finger ring, a single gold metal band with a tiny laughing theatre mask on top"),
     "g_cyber_weapon": ("real_w", "_katana", "a Japanese katana sword with a long gently curved single edged blade and a round guard, glowing blue edge"),
     "a_isis": ("real_w", "_ankh", "an ankh shaped amulet pendant on a chain, looped cross of bronze"),
     "t_boar": ("real_w", "t_osiris", "empty armour of shaggy brown boar hide with tusks on the shoulders"),

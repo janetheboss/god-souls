@@ -136,10 +136,7 @@ func _deal(t: Node2D, dmg: float, from: Vector2, col: Color) -> bool:
 	return true
 
 func _foes() -> Array[Node2D]:
-	var out: Array[Node2D] = []
-	for e in get_tree().get_nodes_in_group("enemy"):
-		out.append(e as Node2D)
-	return out
+	return player.weapons._targets().filter(func(t: Node2D) -> bool: return t is Enemy)
 
 func _area(at: Vector2, r: float, dmg: float, col: Color, kb: float = 0.0) -> int:
 	var n := 0
@@ -184,6 +181,8 @@ func _on_hit(t: Node2D, _amount: float, crit: bool) -> void:
 	_chain += 1
 	if heavy:
 		_heavies += 1
+	if active().is_empty():
+		return
 	_gain_all("heavy" if heavy else "hit", player.weapons.coef)
 	if crit:
 		_gain_all("crit")

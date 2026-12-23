@@ -40,7 +40,7 @@ static func item_mods(id: String, level: int) -> Dictionary:
 
 ## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run.
 static func hp_mult(level: int, depth: int) -> float:
-	return (1.0 + 0.45 * depth) * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0045 * level * level)
+	return (1.0 + 0.45 * depth) * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.0035 * level * level)
 
 static func dmg_mult(level: int, depth: int) -> float:
 	return (1.0 + 0.15 * depth) * (0.72 if level == 0 else 1.15 + 0.037 * level)

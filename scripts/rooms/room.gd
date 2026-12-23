@@ -424,6 +424,8 @@ func _physics_process(delta: float) -> void:
 
 ## A horde, not a heap: awake foes push gently off one another.
 func _spread_out() -> void:
+	if Engine.get_physics_frames() % 2 == 1:
+		return   # every other tick is enough: the push stays on until the next look
 	var up: Array[Enemy] = []
 	for e in enemies:
 		if is_instance_valid(e) and not e.asleep and not e is Boss:

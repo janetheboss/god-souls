@@ -14,8 +14,19 @@ var dir: Vector2 = Vector2.RIGHT
 var txt: String = ""
 var ghost_info: Dictionary = {}
 
+const MOST := 130
+static var _alive: int = 0
+
+func _enter_tree() -> void:
+	_alive += 1
+
+func _exit_tree() -> void:
+	_alive -= 1
+
 static func _make(parent: Node, pos: Vector2, k: String, c: Color, d: float) -> Fx:
 	if parent == null or not is_instance_valid(parent):
+		return null
+	if _alive > MOST and k in ["burst", "spray", "ring", "text"]:   # past this nobody can tell one more from one less
 		return null
 	var f := Fx.new()
 	f.kind = k

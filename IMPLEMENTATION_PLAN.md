@@ -92,7 +92,17 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   refitted with tests/sim_balance.gd, whose bot now casts skills (NOSKILL=1: blows only) and can take terms (last argument).
   Tests: tests/test_skills.gd casts all 42 at real foes; wagers in test_rift.gd; the way through the screens in test_play.gd.
   In the lobby Tab changes the weapon (1-7 used to), since 1-4 are skills.
-- Waiting for the owner's ideas: more legendary items and sets.
+- Fast hands (GAME_DESIGN.md "Fast hands"), done:
+  controls (Mover: click to walk round rock, run up to a foe, walk to and use things; InputSetup; tests/test_controls.gd drives
+  it with real mouse events); four abilities a weapon (skills_data.gd, runes from the notable gems of arms 1-4, SkillRunner);
+  hits know their source (WeaponController.source: "" a plain blow, an ability's id, "proc") and procs set nothing else off;
+  stats lent for a while are named layers (Modifiers.set_layer), never added and subtracted;
+  every item legendary or of a set (relics_data.gd), each with powers written as data (legend_data.gd), run by LegendFx, which
+  also writes the card text; tests/test_legends.gd sets off all of them and measures the difference;
+  21 sets, three a weapon (LegendData.SETS; the owner's nine also keep SetEffects); RewardRoller: a set calls its missing pieces;
+  looks: look_data.gd (cloth, metal), art/hero/worn (tools/install_worn.py from the item paintings, tools/comfy/gen_backs.py for
+  the back pieces), pinned by art/hero/anchors.json (tools/hero_anchors.py: where his head is in all 400 frames).
+  Save version 4; the save from before is kept beside it as .v<n>.bak.
 - Next: 8-direction facing (the hero is side view only);
     set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.

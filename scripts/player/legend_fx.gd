@@ -168,6 +168,8 @@ func _cast(what: String, mult: float, at: Vector2, d: Vector2) -> void:
 	var s: Dictionary = (LegendData.PROCS[what] as Dictionary).duplicate()
 	s["mult"] = mult
 	s["id"] = "proc_" + what
+	if s.shape in ["field", "orbit"]:
+		s["coef"] = 0.1
 	player.skills.proc(s, at, d)
 
 func _lend(k: String, m: Dictionary, times: float) -> void:

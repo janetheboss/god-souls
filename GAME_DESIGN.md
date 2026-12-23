@@ -62,7 +62,7 @@ Not in this: new legendaries or sets (the owner's to invent), trading, seasons, 
 Balance
 - Life steal gives back at most 5% of his life a second, however hard he hits.
 - The first dungeon is there to be won with nothing (that is where keystones come from); rift 1 is already harder than it.
-  Enemy health: x1.5 in the dungeon, x2.7 at level 1, x22 at 50, x129 at 150; their damage x0.72, x1.2, x3, x6.7. Bosses share
+  Enemy health: x1.5 in the dungeon, x2.7 at level 1, x20 at 50, x107 at 150; their damage x0.72, x1.2, x3, x6.7. Bosses share
   17000 health before that. Fitted with the bot wearing three pieces of a set: a floor takes 1.5-4 minutes, the boss about half
   of it. Every one of the 21 sets was played on the same level 50 floor.
 

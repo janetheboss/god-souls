@@ -11,6 +11,9 @@ var elite: bool = false
 var kind: String = ""          ## "" | "champion" | "leader"
 var asleep: bool = false        ## waits with its pack until the hero comes near
 var points: float = 0.0         ## what its death adds to the rift bar
+var _plan_t: float = 0.0
+var _way: Vector2 = Vector2.ZERO
+var _clear: bool = true
 var chill_t: float = 0.0          ## seconds slowed by the hero's cold
 var stun_t: float = 0.0           ## seconds it cannot act
 var _stun_rest: float = 0.0       ## then for a while it cannot be stunned again
@@ -285,8 +288,13 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 	var dir := to.normalized()
 	var spd := def.speed as float
 	var rm := get_parent() as Room
-	var way := rm.steer(global_position, p.global_position) if rm != null and state == "move" else dir   # round corners, not into them
-	var clear := rm == null or rm.sees(global_position, p.global_position)
+	_plan_t -= _delta
+	if _plan_t <= 0.0:   # the way round corners and whether it sees him: a few times a second, not every tick
+		_plan_t = randf_range(0.06, 0.1)
+		_way = rm.steer(global_position, p.global_position) if rm != null else dir
+		_clear = rm == null or rm.sees(global_position, p.global_position)
+	var clear := _clear
+	var way := dir if clear or state != "move" else _way
 	match def.behavior as String:
 		"melee":
 			match state:

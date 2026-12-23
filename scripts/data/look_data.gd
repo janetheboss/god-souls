@@ -29,7 +29,7 @@ const SETS: Dictionary = {
 	"moon": {"cloth": Color(0.45, 0.5, 0.6), "metal": Color(0.8, 0.95, 1.3), "mix": 0.8, "glow": Color(0.7, 0.8, 1.0)},
 }
 ## Open crowns sit on his helm; everything else covers it.
-const CROWNS: Array[String] = ["h_laurel", "h_ariadne", "h_minos", "g_holy_head", "g_dragon_head", "g_demon_head", "g_metal_head", "g_rev_head", "g_storm_head", "g_star_head"]
+const CROWNS: Array[String] = ["h_laurel", "h_ariadne", "h_minos", "g_holy_head", "g_dragon_head", "g_demon_head", "g_metal_head", "g_rev_head", "g_storm_head"]
 
 static var _anchors: Dictionary = {}
 
