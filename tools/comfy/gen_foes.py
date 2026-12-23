@@ -83,7 +83,7 @@ BOSS2 = {
     "casket_saint": "(a huge ornate black iron coffin walking on six long skeletal spider legs:1.4), the coffin lid half open with a mummified crowned saint inside reaching out, candles melted on top, hanging bones and prayer chains, side view",
     "rime_colossus": "a colossal hulking golem boss built of jagged blue glacier ice and frozen black rock, icicle beard, huge ice block fists, deep blue glow in the cracks and eyes, frozen swords stuck in its back",
     "pale_huntress": "a tall undead ice huntress boss, (fully covered in thick white wolf furs, heavy frosted steel plate armour and a long dark blue cloak:1.4), a hood with an antler circlet, a pale skull mask, hovering on trailing frozen mist, holding a huge longbow made of ice",
-    "frozen_choir": "(one huge floating jagged iceberg crystal:1.4) of cloudy blue ice with many pale stone singing faces and hooded monks in long heavy robes frozen inside it, open mouths, long icicles hanging below, eerie cold light inside, hovering",
+    "frozen_choir": "one towering ghostly choir boss made of cracked pale blue ice, (three hooded skull heads side by side with open singing mouths:1.4) on one huge body, (long heavy frozen robes of blue ice covering everything down to the ground:1.3), long icicles hanging from wide sleeves, glowing cold blue light inside the chest, frost mist",
 }
 ALL = {**ENEMY, **ALLY, **BOSS, **BOSS2}
 

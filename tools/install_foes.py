@@ -412,10 +412,12 @@ CUT2 = {
                      "bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-8*6"]},      # it crouches and springs
     "pyre_saint": {"bash_wind": ["bash__s0:3-11*7"], "bash": ["bash__s0:13-21*7"]},
     "brass_magistrate": {"cast_wind": ["cast__s0:4-22*8"], "cast": ["cast__s0:21-6*6"]},  # the staff goes up, then strikes the floor
+    "tidebound_hydra": {"cast_wind": ["bash__s0:20-12*8"], "cast": ["bash__s0:11-1*7"]},  # in his own cast clip a claw comes off
+    "pale_huntress": {"cast_wind": ["cast__s0:1-3*2", "cast__s0:8-12*6"]},                # between them ice lies at her feet
     "headsman": {"cast_wind": ["cast__s0:4-13*8"], "cast": ["cast__s0:14-22*7"],
                  "bash_wind": ["bash__s0:6-16*8"], "bash": ["bash__s0:17-24*7"]},
 }
-STILL, SWING, CASTS = 0.16, {"rime_colossus/bash", "antlered_hunger/cast", "brass_magistrate/bash"}, (0.2, 0.85, 1.0, 0.9, 0.65, 0.4, 0.15)
+STILL, SWING, CASTS = 0.16, {"rime_colossus/bash", "antlered_hunger/cast", "brass_magistrate/bash", "tidebound_hydra/cast", "tidebound_hydra/bash"}, (0.2, 0.85, 1.0, 0.9, 0.65, 0.4, 0.15)
 FLOATS = ("pyre_saint", "brass_magistrate", "eclipse_oracle", "comet_serpent", "mirror_queen", "abyss_priest", "pale_huntress", "frozen_choir")
 # how the painting itself is bent where no clip was made: (idle, walk or "")
 BEND2 = {"cinder_widow": ("breathe", "crawl"), "casket_saint": ("breathe", "crawl"), "tidebound_hydra": ("coil", ""), "comet_serpent": ("coil", ""), "frozen_choir": ("breathe", ""),
