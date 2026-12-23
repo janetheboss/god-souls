@@ -1,6 +1,7 @@
 """Movement of every enemy and boss, animated by Wan 2.2 from its one key painting (tools/comfy/gen_foes.py) and cut out by
 BiRefNet, so the creature keeps its design in every frame. Clips: tools/_gen/foe_moves_704/<id>/<move>__s<seed>/ with meta.json.
 KEY names the take picked by eye.   Run: python tools/comfy/gen_foe_moves.py [id | id/move ...]   (SEED=n re-rolls)
+Walks that start mid-stride: python tools/comfy/gen_foe_moves.py stride [id ...]
 Then tools/install_foes.py cuts them into game frames.
 """
 import json, os, sys, zlib
@@ -55,6 +56,41 @@ def moves(fid):
     return {"walk": walk, "attack": att}
 
 
+# "stride": a walk that starts mid-stride (a frame of an earlier clip, picked by eye), so the creature is already moving and
+# steps through whole cycles, like gen_hero_walk.py. id: (clip, frame)
+STRIDE = {"ash_thrall": ("walk__s0", 1), "cinder_archer": ("walk__s1", 32), "gate_hound": ("walk__s0", 32), "chain_warden": ("walk__s0", 13), "soul_wraith": ("walk__s0", 0),
+          "cursed_sentinel": ("walk__s1", 26), "soul_leaper": ("walk__s1", 27), "infernal_slime": ("walk__s0", 0), "voidbeast": ("walk__s1", 32), "gate_warden": ("walk__s0", 16),
+          "forge_cultist": ("walk__s0", 10), "ash_archer": ("walk__s0", 32), "soulforge_mage": ("walk__s0", 4), "lava_hound": ("walk__s0", 21), "forge_sentinel": ("walk__s1", 12), "forge_titan": ("walk__s1", 7),
+          "thorn_crawler": ("walk__s0", 2), "spore_shaman": ("walk__s0", 12), "heart_tree": ("walk__s1", 4),
+          "astral_sentinel": ("walk__s0", 8), "storm_wisp": ("walk__s0", 0), "gilded_lancer": ("walk__s0", 32), "seraph_knight": ("walk__s0", 1), "storm_archon": ("walk__s1", 4),
+          "void_acolyte": ("walk__s0", 4), "throne_guard": ("walk__s0", 30), "shade_stalker": ("walk__s0", 31), "fallen_champion": ("walk__s0", 3), "god_king": ("walk__s1", 5)}
+STEP = "walks forward to the right at a steady even pace and never stops, step after step, left leg then right leg swinging past each other, knees bending, feet lifting, "
+RUN = "keeps running forward to the right and never stops, bound after bound, front legs then hind legs swinging under the body, paws lifting off the ground, spine flexing, "
+STRIDE_ACT = {"gate_hound": RUN, "lava_hound": RUN,
+              "thorn_crawler": "scuttles forward to the right on its many jointed legs and never stops, legs lifting and stepping one after another in a fast rippling wave, antennae whipping, ",
+              "infernal_slime": "oozes forward to the right and never stops, the whole body squashing flat and then stretching tall again and again, tentacle skirt rippling, molten drips swinging, ",
+              "soul_wraith": "glides forward to the right and never stops, floating above the ground, cloak and tattered robe streaming and billowing behind in the wind, arms swaying, ",
+              "storm_wisp": "glides forward to the right and never stops, floating above the ground, tattered shroud streaming and billowing behind in the wind, claws swaying, ",
+              "storm_archon": "flies forward to the right and never stops, great wings beating slowly up and down in full strokes, legs trailing, cape streaming, ",
+              "ash_archer": STEP + "bow and arrow held low and ready, ", "cinder_archer": STEP + "bow and burning arrow held low and ready, "}
+STRIDE_TAIL = "side view, the camera pans with it keeping it centred at the same distance, same creature, same design, same weapon in hand, realistic dark fantasy, plain flat grey background"
+STRIDE_NEG = "blurry, low quality, extra limbs, text, watermark, standing still, stopping, feet together, static pose, zoom in, camera moving closer, turning around, new weapon, dropping the weapon"
+
+
+def stride(only):
+    for f, (take, k) in STRIDE.items():
+        for seed in range(int(os.environ.get("SEED", "0")), int(os.environ.get("SEED", "0")) + 1):
+            d = os.path.join(OUT, f, f"stride__s{seed}")
+            if (only and f not in only) or os.path.exists(os.path.join(d, "meta.json")):
+                continue
+            src = os.path.join(OUT, f, take)
+            desc = {**ENEMY, **BOSS}[f].split(",")[0].strip("(")
+            n = clip(Image.open(os.path.join(src, f"f{k:03d}.png")).convert("RGBA"), d, f"{desc} {STRIDE_ACT.get(f, STEP)}{STRIDE_TAIL}",
+                     zlib.crc32(f"{f}stride".encode()) % 100000 + seed * 977, 704, 49, STRIDE_NEG)
+            json.dump(json.load(open(os.path.join(src, "meta.json"))), open(os.path.join(d, "meta.json"), "w"))
+            print(f, seed, n, flush=True)
+
+
 def start(fid, move):
     """The key on a canvas with room to swing; two invisible dots set i2v.prep's content box."""
     key = Image.open(os.path.join(KEYS, f"{fid}__{KEY.get(fid, 0)}.png")).convert("RGBA")
@@ -102,4 +138,4 @@ def main(only):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1:])
+    stride(sys.argv[2:]) if sys.argv[1:2] == ["stride"] else main(sys.argv[1:])
