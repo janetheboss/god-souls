@@ -1,6 +1,6 @@
 {
  "frames": {
-  "walk": 8,
+  "walk": 12,
   "cast_wind": 4,
   "cast": 3,
   "bash_wind": 3,
@@ -9,11 +9,11 @@
   "idle": 8
  },
  "size": [
-  492,
+  503,
   414
  ],
  "anchor": [
-  205,
+  217,
   393
  ],
  "fig_h": 380,
