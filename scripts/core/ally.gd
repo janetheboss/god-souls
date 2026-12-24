@@ -187,12 +187,21 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	if Puppets.has(kind):
-		var own: bool = Puppets.one(self).body(self, kind).get("own", false)
+	var model := "hero" if kind == "double" else kind   # a second him: his body, his arms, whatever he wears now
+	if Puppets.has(model):
+		var it := Puppets.one(self).body(self, model)
+		var own: bool = it.get("own", false)
+		var twin := kind == "double" and player != null and not it.is_empty()
 		var close: bool = def.ai in ["melee", "charger"]
 		var blow: Array = (["Blow", 0.0, 0.55, 0.9] if close else ["Call", 0.0, 0.66, 1.1]) if own else (CreatureArt.SWORD if close else CreatureArt.BOLT)
 		var clip := "Idle"
 		var at := _t
+		if twin:
+			var moves: Dictionary = Player.MOVES3[player.weapons.weapon_id]
+			player.dress_body(Puppets.one(self), it)
+			it["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.0)
+			clip = moves.idle
+			blow = moves.combo[int(_t / (def.rate as float)) % (moves.combo as Array).size()]
 		var to := velocity
 		var since := (def.rate as float) - _cd
 		if _target != null and is_instance_valid(_target) and since < 0.3:   # the blow has just landed: he follows it through
@@ -202,8 +211,8 @@ func _draw() -> void:
 		elif velocity.length() > 10.0:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _t * (velocity.length() / 150.0 if own else 1.2)
-		var tall := r * 3.9
-		if not Puppets.show_on(self, self, kind, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else Color(1, 1, 1, 0.82 if army else 1.0)).is_empty():
+		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if kind == "spider" else r * 3.9)
+		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(1.4, 1.2, 0.85, 0.8) if twin else Color(1, 1, 1, 0.82 if army else 1.0))).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % kind)   # tools/comfy/gen_foes.py, facing right

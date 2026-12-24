@@ -132,4 +132,5 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Elite rings and signs, set sigils and auras, relic spirits and raised walls in 3D (`Auras`)
 - [x] Stun, chill, burn and root marks in 3D (`Auras.marks`); a stun holds foes, elites' powers and the hero himself completely (`test_stun`)
 - [x] Bug hunt: saves written beside the old one and kept in pairs (`test_save`), the whole game on a gamepad alone (`test_pad`), the Mirror Queen's likenesses in 3D, a run left while dying
+- [x] The double (his own body, arms and dress), the spider and the glow under every boss in 3D
 - [x] All 20 helms and all 30 pauldrons on the 3D hero

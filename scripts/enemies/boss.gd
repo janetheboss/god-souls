@@ -12,6 +12,7 @@ var _pat_i: int = 0
 var _wind: float = 0.0
 var _pending: Dictionary = {}
 var _stun: float = 0.0
+var _lit: bool = false         ## Auras.boss lies under him
 var _wind_total: float = 0.9
 var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled when the wind-up starts so they can be shown
 var _wave_gap: int = 0
@@ -298,5 +299,10 @@ func _draw() -> void:
 	if gone_t > 0.0:
 		return
 	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
-	draw_circle(Vector2.ZERO, hit_radius * (1.5 + 0.15 * pulse), Color((def.color as Color).r, (def.color as Color).g, (def.color as Color).b, 0.10 + 0.06 * phase))
+	if Fx.solid(get_parent()) != null:
+		if not _lit:
+			_lit = true
+			Auras.boss(self, Spells.now)
+	else:
+		draw_circle(Vector2.ZERO, hit_radius * (1.5 + 0.15 * pulse), Color((def.color as Color).r, (def.color as Color).g, (def.color as Color).b, 0.10 + 0.06 * phase))
 	super._draw()

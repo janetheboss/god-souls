@@ -1251,6 +1251,12 @@ const MOVES3: Dictionary = {
 }
 const SHAPES3: Dictionary = {"cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
+## A hero's body (his own, or his double's) with his weapon, his colours and what he wears.
+func dress_body(pp: Puppets, b: Dictionary) -> void:
+	pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE)
+	var sid := LookData.dressed(relics)
+	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if sid != "" and RelicsData.set_count(relics, sid) >= 4 else null))
+
 func _draw_solid() -> void:
 	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
@@ -1309,10 +1315,9 @@ func _draw_solid() -> void:
 	var pp := Puppets.one(self)
 	var b := pp.body(self, "hero")
 	if material != Outline.solid(): material = Outline.solid()
-	pp.arm(b, weapons.weapon_id, tc if weapons.form_index > 0 else Color.WHITE)
+	dress_body(pp, b)
 	var sid := LookData.dressed(relics)
 	var many := RelicsData.set_count(relics, sid) if sid != "" else 0
-	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if many >= 4 else null))
 	if many >= 6:
 		_set_light(Transform2D(0.0, Vector2.ONE * 0.5, 0.0, Vector2(0, -44.0 - lift)), LookData.SETS[sid].glow)
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing

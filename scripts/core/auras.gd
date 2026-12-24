@@ -208,6 +208,44 @@ static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, a
 			(fire[0] as Node3D).position = Vector3(0, Spells.high(tall * 0.42), 0)
 		if fire[0] != null: (fire[0] as GPUParticles3D).emitting = burns)
 
+## Under a boss: a cut band, mist of his colour crawling off it, and his light on the floor; a second band and more of it all with
+## each phase he passes.
+static func boss(b: Boss, sp: Spells) -> void:
+	var c: Color = b.def.get("color", Color.WHITE)
+	var r := b.hit_radius * 1.75
+	var hub := Node3D.new()
+	var floor_ := Node3D.new()
+	floor_.scale.z = SQUASH
+	hub.add_child(floor_)
+	floor_.add_child(band(sp, r, 9.0, c, 1.0, 8, 1.7))
+	floor_.add_child(band(sp, r * 1.2, 12.0, c, 0.7, 4, 1.7))
+	var mist := breath(sp, "smoke", Color(c.r, c.g, c.b, 0.16), r * 0.95, 12, 1.6)
+	var motes := breath(sp, "fire", Color(c.r, c.g, c.b, 0.5), r * 0.8, 10, 1.0)
+	(motes.process_material as ParticleProcessMaterial).scale_min = 0.08
+	(motes.process_material as ParticleProcessMaterial).scale_max = 0.2
+	hub.add_child(mist)
+	hub.add_child(motes)
+	var light := OmniLight3D.new()
+	light.light_color = c.lerp(Color.WHITE, 0.15)
+	light.omni_range = r * 5.0 * Spells.U
+	light.position.y = 0.5
+	light.layers = 3   # for both eyes
+	hub.add_child(light)
+	sp.ride(b, hub, 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void:
+		t.visible = b.visible and b.gone_t <= 0.0 and not b.health.is_dead()
+		mist.emitting = t.visible
+		motes.emitting = t.visible and b.phase > 0
+		if not t.visible: return
+		t.position = Stage.at(b.global_position + Vector2(0, float(b._sprite_info.get("feet", b.hit_radius))), 0.0)
+		var wide := maxf(b.body_rx * 1.25 / r, 1.0)   # round all he covers, not only his feet
+		floor_.scale = Vector3(wide, 1.0, wide * SQUASH)
+		var pulse := 0.5 + 0.5 * sin(b._age * 3.0)
+		(floor_.get_child(0) as Node3D).rotation.y = b._age * 0.35
+		(floor_.get_child(1) as Node3D).rotation.y = -b._age * (0.5 + 0.3 * b.phase)
+		(floor_.get_child(1) as Node3D).visible = b.phase > 0
+		light.light_energy = 1.3 + 0.5 * pulse + 0.7 * b.phase)
+	for n in [floor_, mist, motes]: _layer(n, false)   # all of it under him
+
 # --- his sets ------------------------------------------------------------------------------------------------------
 ## Called every frame by SetEffects: builds what he should have about him now, and only when that has changed.
 static func hero(fx: SetEffects, sp: Spells) -> void:
