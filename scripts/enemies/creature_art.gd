@@ -317,6 +317,7 @@ const WAYS: Dictionary = {
 	"abyss_priest": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
 	"eclipse_oracle": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"storm_archon": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
+	"pyre_saint": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"heart_tree": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": SLAM},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
