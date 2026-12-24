@@ -229,7 +229,7 @@ def weapon(name, marks):
     at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, None, H)
     g, t = at(marks["grip"]), at(marks["tip"]); z = (t - g) / np.linalg.norm(t - g); C = P - P.mean(0); C = C - np.outer(C @ z, z); y = np.linalg.eigh(C.T @ C)[1][:, 2]      # its breadth (edges, a hammer's faces, a bow's belly) lies along the fingers
     y *= np.sign(y @ np.array(marks.get("front", [0.3, 1, 0.2]))) or 1
-    m = np.stack([np.cross(y, z), y, z]); Q = (P - g) @ m.T; k = marks["long"] / np.ptp(Q[:, 2])
+    m = np.stack([np.cross(y, z), y, z]); Q = (P - g) @ m.T; k = marks["long"] / np.ptp(Q[:, 2]); Q[:, :2] *= marks.get("wide", 1.0)
     lib = {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}
     write(name, j, b, Q * k, N @ m.T, U, F, mats, lib, [], {}, {}, {}, None, None)
 
