@@ -280,6 +280,7 @@ const THROW := ["OverhandThrow", 0.0, 0.42, 0.95]
 const SLAM := ["Slam", 0.0, 0.6, 1.1]
 const CALL := ["Call", 0.0, 0.6, 1.3]
 const THRUST := ["Thrust", 0.0, 0.52, 1.0]
+const SHOT := ["BowShot", 0.0, 0.25, 0.55]
 const BOLT := ["Spell_Simple_Enter", 0.0, 0.5, 0.53]
 const WAYS: Dictionary = {
 	"melee": {"idle": "Sword_Idle", "walk": "Walk", "blow": SWORD},
@@ -287,7 +288,9 @@ const WAYS: Dictionary = {
 	"ranged": {"idle": "Idle", "walk": "Walk", "blow": BOLT},
 	"lobber": {"idle": "Idle", "walk": "Walk", "blow": CALL},
 	"boss": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
-	"ash_thrall": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CLAW},
+	"ash_thrall": {"idle": "Sword_Idle", "walk": "Walk", "blow": SWORD},
+	"cinder_archer": {"idle": "BowIdle", "walk": "Walk", "blow": SHOT},
+	"ash_archer": {"idle": "BowIdle", "walk": "Walk", "blow": SHOT},
 	"root_stalker": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CLAW},
 	"chain_warden": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},
 	"bramble_brute": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},

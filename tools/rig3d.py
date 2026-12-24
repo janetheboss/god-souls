@@ -165,7 +165,7 @@ def rig(name, marks):
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
         P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
         turned = lambda v: [1 - v[0]] + list(v[1:])
-        marks = {sw(n): (v if n == "mirror" else [[sw(h[0]), *h[1:]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
+        marks = {sw(n): (v if n == "mirror" else [[sw(h[0]), *[turned(q) if isinstance(q, list) else q for q in h[1:]]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
     J, at = fit(name, marks, P)
     # stand it as tall in the leg as the library's man, feet on the ground
     leg = lambda q: np.mean([np.linalg.norm(q("thigh", s) - q("shin", s)) + np.linalg.norm(q("shin", s) - q("foot", s)) for s in SIDES])
@@ -209,7 +209,16 @@ def rig(name, marks):
     for s in SIDES:
         t = J[f"DEF-toe.{s}"]; skin.append(f"DEF-toe.{s}"); seg.append((t, t + (t - J[f"DEF-foot.{s}"]) * 0.35))
     hold = {}
-    for bone, a, e, r in marks.get("hold", []): hold.setdefault(skin.index("DEF-" + bone), []).append((at[a], at[e], r * np.ptp(P[:, 1])))
+    for bone, a, e, r in marks.get("hold", []):
+        if isinstance(a, str): pa, pb = at[a], at[e]
+        else:       # a line drawn on the front view: how deep it runs is read off the points it covers
+            size = hi0 - lo0; two = [np.array([lo0[0] + v[0] * size[0], hi0[1] - v[1] * size[1]]) for v in (a, e)]; d2 = two[1] - two[0]
+            t_ = (P0[:, :2] - two[0]) @ d2 / (d2 @ d2); off = np.linalg.norm(P0[:, :2] - two[0] - t_[:, None] * d2, axis=1); on = (t_ > 0.0) & (t_ < 1.0) & (off < r * size[1] * 0.7)
+            z1 = np.polyfit(t_[on], P0[on, 2], 1) if on.sum() > 8 else np.array([0.0, float(np.median(P0[:, 2]))])
+            for _ in range(4):      # what lies off the line (a leg behind the blade) is let go
+                res = abs(np.polyval(z1, t_[on]) - P0[on, 2]); good = res < max(np.percentile(res, 70), 0.012 * size[1]); z1 = np.polyfit(t_[on][good], P0[on, 2][good], 1)
+            pa, pb = [(np.array([*q_, np.polyval(z1, t0)]) - drop) * k for q_, t0 in zip(two, (0, 1))]
+        hold.setdefault(skin.index("DEF-" + bone), []).append((pa, pb, r * np.ptp(P[:, 1])))
     who, w = weights(P, F, seg, hold)
     if hang:     # what lies as far back as the cape is the cape's alone: it never clings to a boot
         q = np.vstack([[a, b_] for _, a, b_ in hang]); o = np.argsort(q[:, 1]); tall = np.ptp(P[:, 1])
@@ -217,7 +226,7 @@ def rig(name, marks):
         A_, B_ = np.array([h_[1] for h_ in hang]), np.array([h_[2] for h_ in hang]); D_ = []
         for a_, b_ in zip(A_, B_):
             t_ = np.clip((P[cloth] - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1); D_.append(np.linalg.norm(P[cloth] - a_ - t_[:, None] * (b_ - a_), axis=1))
-        D_ = np.array(D_).T; W_ = 1 / (D_ + 0.02 * tall) ** 3; k4 = np.argsort(-W_, 1)[:, :4]; v4 = np.take_along_axis(W_, k4, 1); who[cloth] = k4; w[cloth] = v4 / v4.sum(1, keepdims=True)
+        D_ = np.array(D_).T; W_ = 1 / (D_ + 0.02 * tall) ** 3; k4 = np.argsort(-W_, 1)[:, :4]; v4 = np.take_along_axis(W_, k4, 1); short = 4 - k4.shape[1]; k4 = np.pad(k4, ((0, 0), (0, short))); v4 = np.pad(v4, ((0, 0), (0, short))); who[cloth] = k4; w[cloth] = v4 / v4.sum(1, keepdims=True)
         is_c = np.zeros(len(P), bool); is_c[cloth] = True; mix = is_c[F].any(1) & ~is_c[F].all(1) & (P[F][..., 1].mean(1) < q[:, 1].max() - 0.06 * tall)   # threads from the cape to a leg
         keepf = ~mix; new, o_ = [], 0
         for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
@@ -278,7 +287,7 @@ def _hero(pic):
 def _lift(pic):
     """dark steel on dark floors: the middle of what is seen is brought up to a third"""
     a = np.asarray(pic).astype(float) / 255; l = a.mean(-1); lit = l[l > 0.03]; m = np.percentile(lit, 60) if len(lit) else 0.3
-    return Image.fromarray((np.clip(a ** np.clip(np.log(0.27) / np.log(max(m, 0.02)), 0.6, 1.0) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
+    return Image.fromarray((np.clip(a ** np.clip(np.log(0.27) / np.log(max(m, 0.02)), 0.72, 1.0) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
 
 
 GRADE = {"hero": _hero}
@@ -394,7 +403,7 @@ def rig_free(name, marks):
     from scipy.spatial.transform import Rotation as R
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H)
+    at = lambda v: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])])      # z here is in the whole box: 0 its back, 1 its front
     k = 1.8 / max(H, (hi[0] - lo[0]) * 0.75); drop = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
     # a side view is turned to look at us, so that "ahead" is ahead for all of them
     face = R.from_euler("Y", marks.get("turn", 0), degrees=True).as_matrix()

@@ -49,7 +49,7 @@ func _init() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.66, 0.8)
-	env.ambient_light_energy = 1.0
+	env.ambient_light_energy = 0.72
 	var sky := ProceduralSkyMaterial.new()   # nobody sees it, but steel and wet hide have something to mirror
 	sky.sky_top_color = Color(0.75, 0.78, 0.9)
 	sky.sky_horizon_color = Color(1.0, 0.82, 0.62)
@@ -59,11 +59,11 @@ func _init() -> void:
 	env.sky.sky_material = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.15
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.32
+	env.adjustment_contrast = 1.12
 	_cam.environment = env
 	add_child(_cam)
-	_lamp = _light(Vector3(-38, 38, 0), Color(1.0, 0.93, 0.84), 2.1)   # the upper left, where every painting has its light
+	_lamp = _light(Vector3(-38, 38, 0), Color(1.0, 0.93, 0.84), 1.9)   # the upper left, where every painting has its light
 	_light(Vector3(-12, -150, 0), Color(0.6, 0.72, 1.0), 1.1)          # and a cold edge from behind
 
 func _light(deg: Vector3, col: Color, e: float) -> DirectionalLight3D:
