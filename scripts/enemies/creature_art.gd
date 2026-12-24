@@ -269,6 +269,97 @@ static func _anim(e: Enemy, moving: bool) -> Dictionary:
 		name = "walk_%d" % (int(e._age * 11.0 * int(m.walk) / 8.0) % int(m.walk))   # one cycle in 0.73 s, however many frames
 	return {"tex": WeaponArt._load(dir + name + ".png"), "meta": m}
 
+# --- real bodies (Puppets) -----------------------------------------------------------------------------------------
+## How a body moves: idle, walk (and at what floor speed that clip steps, for a body as tall as a man), and its blows: the clip, when
+## the wind-up starts, when it lands, when it is over. Ids not named here go by what they do.
+const SWORD := ["Sword_Attack", 0.0, 0.42, 1.0]
+const CUT := ["Sword_Regular_A", 0.0, 0.24, 0.43]
+const CLEAVE := ["Sword_Regular_C", 0.0, 0.62, 1.15]
+const CLAW := ["Zombie_Scratch", 0.0, 0.62, 1.2]
+const THROW := ["OverhandThrow", 0.0, 0.42, 0.95]
+const SLAM := ["Slam", 0.0, 0.6, 1.1]
+const CALL := ["Call", 0.0, 0.6, 1.3]
+const THRUST := ["Thrust", 0.0, 0.52, 1.0]
+const BOLT := ["Spell_Simple_Enter", 0.0, 0.5, 0.53]
+const WAYS: Dictionary = {
+	"melee": {"idle": "Sword_Idle", "walk": "Walk", "blow": SWORD},
+	"charger": {"idle": "Sword_Idle", "walk": "Jog_Fwd", "blow": CLAW},
+	"ranged": {"idle": "Idle", "walk": "Walk", "blow": BOLT},
+	"lobber": {"idle": "Idle", "walk": "Walk", "blow": CALL},
+	"boss": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"ash_thrall": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CLAW},
+	"root_stalker": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CLAW},
+	"chain_warden": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},
+	"bramble_brute": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},
+	"forge_cultist": {"idle": "Sword_Idle", "walk": "Walk", "blow": CUT},
+	"throne_guard": {"idle": "Sword_Idle", "walk": "Walk", "blow": THRUST},
+	"seraph_knight": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE},
+	"gilded_lancer": {"idle": "Sword_Idle", "walk": "Jog_Fwd", "blow": THRUST},
+	"fallen_champion": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE},
+	"headsman": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE, "bash": SWORD},
+	"rime_colossus": {"idle": "Idle", "walk": "Walk_Formal", "blow": SLAM, "bash": SWORD},
+	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
+}
+const OWN: Dictionary = {"idle": "Idle", "walk": "Walk", "blow": ["Call", 0.0, 0.66, 1.1], "bash": ["Blow", 0.0, 0.55, 0.9]}   ## bodies with bones of their own
+const STEP: Dictionary = {"Walk": 0.95, "Jog_Fwd": 2.9, "Sprint": 5.2, "Walk_Formal": 0.9, "Zombie_Walk_Fwd": 0.6}   ## heights of ground a second
+
+## Draws e's 3D body, `h` px tall with its feet at `feet`. False when it has none.
+static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) -> bool:
+	if not Puppets.has(e.def_id):
+		return false
+	var pp := Puppets.one(e)
+	var b := pp.body(e, e.def_id, 2 if e is Boss else 1)
+	if b.is_empty():
+		return false
+	var boss := e as Boss
+	var way: Dictionary = WAYS.get(e.def_id, WAYS["boss" if boss != null else e.def.behavior])
+	if b.own:
+		way = OWN
+	var blow: Array = way.blow
+	if boss == null and b.own and e.def.behavior in ["melee", "charger"]: blow = OWN.bash
+	if boss != null and way.has("bash"):
+		var what := str(boss._pending.get("t", "")) if e.state == "tele" else boss.last_t
+		if BODY_MOVES.has(what) or what == "slam": blow = way.bash
+	var to := e.velocity
+	var clip: String = way.idle
+	var t := e._age
+	if e.state == "tele":            # drawn back slowly, all of it in the time the warning takes
+		var k := e.tele_k()
+		clip = blow[0]
+		t = lerpf(blow[1], (blow[2] as float) * 0.72, 1.0 - (1.0 - k) * (1.0 - k))
+		to = e.tele_dir
+	elif e._strike_t > 0.0:          # and let go at once
+		clip = blow[0]
+		t = lerpf(blow[3], (blow[2] as float) * 0.72, e._strike_t / (0.3 if boss != null else 0.24))
+		to = e.tele_dir
+	elif e.state in ["charge", "bounce", "leap"]:
+		clip = blow[0]
+		t = blow[2]
+		to = e.tele_dir
+	elif e._flash > 0.0 or (boss != null and boss._stun > 0.0):
+		clip = "Hit_Chest"
+		t = 0.12
+		to = Vector2.ZERO
+	elif e.velocity.length() > 10.0:
+		clip = way.walk
+		t = e._age * e.velocity.length() / (h * (STEP.get(clip, 1.0) as float))
+		if e.state == "dash": to = e.velocity
+	if to.length() < 5.0 and e.state != "tele":
+		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
+	var now := e._age
+	pp.pose(b, clip, t, to, clampf(now - (b.mix as float), 0.0, 0.1))
+	b.mix = now
+	var s := h / pp.tall(b)
+	var r := pp.region(b)
+	_ci.draw_set_transform(Vector2(0, feet) + off, 0.0, Vector2.ONE)
+	_ci.draw_texture_rect_region(pp.get_texture(), Rect2(-pp.feet(b) * s, r.size * s), r, col)
+	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	e.body_c = Vector2(0, feet - h * 0.5)
+	e.body_rx = maxf(h * 0.3, e.hit_radius)
+	e.body_ry = maxf(h * 0.46, e.hit_radius)
+	e._sprite_info = {"body": b, "scale": s, "h": h, "w": h * 0.6, "feet": feet, "L": _L, "top_h": h}
+	return true
+
 static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var an := {} if e is Boss else _anim(e, moving)
 	var k := 0
@@ -333,6 +424,9 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		sx *= 1.06
 		sy *= 0.94
 		off.x -= td.x * 3.0
+	if _solid(e, h, feet - bob, Vector2.ZERO, col):
+		_elite_ring(e, feet)
+		return true
 	e.body_c = Vector2(0, feet - h * 0.5)
 	e.body_rx = maxf(w * 0.42, e.hit_radius)
 	e.body_ry = maxf(h * 0.46, e.hit_radius)
@@ -347,11 +441,14 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	_ci.draw_set_transform_matrix(Transform2D(Vector2(_L * sx, 0.0), Vector2(-lean, sy), Vector2(0, feet) + off))
 	_ci.draw_texture_rect(tex, r, false, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_elite_ring(e, feet)
+	return true
+
+static func _elite_ring(e: Enemy, feet: float) -> void:
 	if e.elite:   # gold ground ring marks elites
 		_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))
 		_ci.draw_arc(Vector2.ZERO, e.hit_radius * 1.5, 0.0, TAU, 28, Color(0.35, 0.6, 1.0, 0.9) if e.kind == "champion" else Color(1.0, 0.8, 0.25, 0.9), 3.0)
 		_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	return true
 
 # --- posed boss frames (art/bosses/<id>/, e.g. tools/paint_gate_warden.py) ---------
 static var _rig_meta: Dictionary = {}
@@ -438,6 +535,9 @@ static func _boss_rig(b: Boss) -> bool:
 	if b.phase >= 1:   # its second life: it burns from within
 		var gr := fig_h * 0.62 * (1.0 + 0.05 * sin(b._age * 5.0))
 		_ci.draw_texture_rect(WeaponArt.glow(), Rect2(Vector2(-gr, feet - fig_h * 0.55 - gr) + off, Vector2(gr, gr) * 2.0), false, Color(hue.r, hue.g, hue.b, 0.34))
+	var tint := Color(3, 3, 3) if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
+	if _solid(b, fig_h * clampf(b._age / 0.3, 0.0, 1.0), feet, Vector2(0, -b.hop) + (Vector2(0, -12.0 - 7.0 * sin(b._age * 1.9)) if meta.get("floats", false) else Vector2.ZERO), tint):
+		return true
 	for im in b.images:   # likenesses: pale, a little out of step
 		_ci.draw_set_transform(b.to_local(im[0] as Vector2) + Vector2(0, feet), 0.0, Vector2(s * -_L, s))
 		_ci.draw_texture(tex, -anchor, Color(hue.r * 0.6 + 0.4, hue.g * 0.6 + 0.4, hue.b * 0.6 + 0.4, 0.5 * minf(im[1] as float, 1.0)))

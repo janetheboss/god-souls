@@ -15,6 +15,7 @@ from gen_relics import CULTURE, NOUNS, SET_LOOK, SET_NOUN, h
 from gen_picks_real import square
 from paint_relics import relics, CULTURE_METAL
 
+SIDE = 768            # they end as 128 px icons
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, "tools", "_gen", "real_w")
 NOUN = {"sword": "a longsword", "spear": "a war spear with a long shaft", "hammer": "a two handed war maul with a massive block head", "bow": "a recurve war bow with a taut bowstring",
@@ -192,7 +193,7 @@ def main(only):
         if first:
             folder, name, n = first
             n = HEADS.get(r["id"], n)
-            sdxl.i2i(start(folder, name), o, f"{n or noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}",
+            sdxl.i2i(start(folder, name).resize((SIDE, SIDE), Image.LANCZOS), o, f"{n or noun(r)}, single object, {look}, ancient grim relic, worn, scratched and tarnished, {tail}",
                      seed=seed, denoise=0.55 if name == "_katana" else 0.8 if r["id"] in HEADS else 0.62 if r["kind"] == "shoulders" else 0.7 if r["kind"] == "head" else 0.66, cut=True, neg=NEG)
             sdxl.trim(o)
             print(r["id"], flush=True)
@@ -205,7 +206,7 @@ def main(only):
         fork = r["id"] in ("w_spear_trident", "w_spear_trishula")
         if fork:
             src = trident(src)
-        src = square(src).resize((1024, 1024), Image.LANCZOS)
+        src = square(src).resize((SIDE, SIDE), Image.LANCZOS)
         denoise = 0.63 if r["weapon"] == "claws" else 0.5 if fork else 0.68 if r["set"] else 0.64   # more loses claw blades and prongs
         sdxl.i2i(src, o, f"{'a war trident with three prongs' if fork else NOUN[r['weapon']]}, {look}, ancient grim relic weapon, worn and scratched, {tail}",
                  seed=seed, denoise=denoise, cut=True, neg="toy, cartoon, hand, person, bright shiny gold, multiple weapons, text")

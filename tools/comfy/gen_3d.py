@@ -21,10 +21,10 @@ def square(im, side=1024, pad=1.1):
     return bg
 
 
-def graph(image, name, faces, seed=42, res=1024, tex=2048):
+def graph(image, name, faces, seed=42, res=512, tex=1024):
     n = lambda t, **k: {"class_type": t, "inputs": k}
     ks = lambda model, pos, neg, lat, sd, steps, cfg, sch="normal": n("KSampler", model=model, positive=pos, negative=neg, latent_image=lat, seed=sd, steps=steps, cfg=cfg, sampler_name="euler", scheduler=sch, denoise=1.0)
-    return {
+    g = {
         "img": n("LoadImage", image=image),
         "clip": n("CLIPVisionLoader", clip_name="dino_v3_vit_l.safetensors"),
         "unet": n("UNETLoader", unet_name="trellis_2_int8_convrot.safetensors", weight_dtype="default"),
@@ -36,19 +36,19 @@ def graph(image, name, faces, seed=42, res=1024, tex=2048):
         "m1b": n("RescaleCFG", model=["m1a", 0], multiplier=0.7),
         "m1": n("ModelSamplingSD3", model=["m1b", 0], shift=5.0),
         "l0": n("EmptyTrellis2LatentStructure", batch_size=1),
-        "s1": ks(["m1", 0], ["cond", 0], ["cond", 1], ["l0", 0], seed, 12, 7.5),
+        "s1": ks(["m1", 0], ["cond", 0], ["cond", 1], ["l0", 0], seed, STEPS, 7.5),
         "vox": n("VaeDecodeStructureTrellis2", samples=["s1", 0], vae=["svae", 0], resolution="32"),
         # its shape, coarse and then fine
         "m2a": n("CFGOverride", model=["unet", 0], cfg=1.0, start_percent=0.769, end_percent=1.0),
         "m2": n("RescaleCFG", model=["m2a", 0], multiplier=0.5),
         "sh": n("Trellis2ShapeStage", positive=["cond", 0], negative=["cond", 1], voxel=["vox", 0]),
-        "s2": ks(["m2", 0], ["sh", 0], ["sh", 1], ["sh", 2], seed, 12, 7.5),
+        "s2": ks(["m2", 0], ["sh", 0], ["sh", 1], ["sh", 2], seed, STEPS, 7.5),
         "up": n("Trellis2UpsampleStage", positive=["sh", 0], negative=["sh", 1], shape_latent=["s2", 0], vae=["svae", 0], target_resolution=res),
         "s3": ks(["m2", 0], ["up", 0], ["up", 1], ["up", 2], seed, 12, 7.5, "simple"),
         "mesh": n("VaeDecodeShapeTrellis", samples=["s3", 0], vae=["svae", 0]),
         # its colours
         "tx": n("Trellis2TextureStage", positive=["up", 0], negative=["up", 1], shape_latent=["s3", 0]),
-        "s4": ks(["unet", 0], ["tx", 0], ["tx", 1], ["tx", 2], seed, 12, 1.0),
+        "s4": ks(["unet", 0], ["tx", 0], ["tx", 1], ["tx", 2], seed, STEPS, 1.0),
         "col": n("VaeDecodeTextureTrellis", samples=["s4", 0], vae=["tvae", 0], shape_subdivides=["mesh", 1]),
         # a light game model with the fine one's detail in its textures
         "hi": n("RemeshMesh", mesh=["mesh", 0], resolution=512, sign_mode="solid", **{k: v for k, v in SOLID.items()}, band=1.0, project_back=0.0, fix_poles=False, smooth_iters=0, drop_small_components=0.01, precluster_max_verts=20000000),
@@ -60,9 +60,15 @@ def graph(image, name, faces, seed=42, res=1024, tex=2048):
         "ap": n("ApplyTextureToMesh", mesh=["uv", 0], base_color=["bt", 0], metallic=["bt", 1], roughness=["bt", 2], normal_map=["bn", 0]),
         "out": n("SaveGLB", mesh=["ap", 0], filename_prefix=f"m3d/{name}"),
     }
+    if res <= 512:      # the coarse shape is the shape: on a 6 GB card the fine one takes a quarter of an hour
+        for k in ("up", "s3"): del g[k]
+        g["mesh"]["inputs"]["samples"] = ["s2", 0]
+        g["tx"]["inputs"] = {"positive": ["sh", 0], "negative": ["sh", 1], "shape_latent": ["s2", 0]}
+    return g
 
 
-SOLID = {}   # the "solid" sign mode's own inputs keep their defaults
+STEPS = int(os.environ.get("STEPS", "8"))
+SOLID = {"sign_mode.fill": 20, "sign_mode.qef": False}   # the "solid" sign mode's own inputs
 
 
 def make(name, painting, faces=24000, seed=42, mirror=False):

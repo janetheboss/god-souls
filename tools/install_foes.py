@@ -407,7 +407,7 @@ CUT2 = {
     "rime_colossus": {"cast_wind": ["cast__s0:1-9*8"], "cast": ["cast__s0:10-13*4"],      # later a loose rock lies at his fist
                       "bash_wind": ["bash__s0:8-17*6"], "bash": ["bash__s0:18-20*3"]},    # later the hand comes apart
     "comet_serpent": {"cast_wind": ["cast__s0:4-22*8"], "cast": ["cast__s0:21-8*7"]},    # the neck rears up, then comes down
-    "rot_matron": {"bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-6*6"]},        # she stands up, then drops on him
+    "rot_matron": {"bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-6*6"], "walk": ["walk__s0:0-5*6", "walk__s0:4-1*4"]},        # she stands up, then drops on him
     "casket_saint": {"cast_wind": ["cast__s0:4-17*8"], "cast": ["cast__s0:16-4*6"],       # it heaves itself up and drops; later it leaves the picture
                      "bash_wind": ["bash__s0:8-22*8"], "bash": ["bash__s0:21-8*6"]},      # it crouches and springs
     "pyre_saint": {"bash_wind": ["bash__s0:3-11*7"], "bash": ["bash__s0:13-21*7"]},

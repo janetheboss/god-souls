@@ -171,11 +171,15 @@ func _on_died() -> void:
 	remove_from_group("damageable")
 	remove_from_group("enemy")
 	Sfx.play("elite_die" if elite or self is Boss else "enemy_die")
-	Remains.leave(get_parent() as Room, global_position, _sprite_info, def.get("color", Color.WHITE) as Color, hit_radius)
+	var solid := _sprite_info.has("body")
+	Remains.leave(get_parent() as Room, global_position, {} if solid else _sprite_info, def.get("color", Color.WHITE) as Color, hit_radius)
+	if solid:
+		Fallen.fall(self)
 	Fx.spray(get_parent(), global_position, Vector2.UP, 22 if elite or self is Boss else 10, 4.0)
 	Fx.burst(get_parent(), global_position, def.get("color", Color.WHITE) as Color, 10, hit_radius * 3.0)
 	Fx.ring(get_parent(), global_position, hit_radius * 2.5, def.get("color", Color.WHITE) as Color, 0.3)
-	Fx.ghost(get_parent(), global_position, _sprite_info, 0.9 if self is Boss else 0.45)
+	if not solid:
+		Fx.ghost(get_parent(), global_position, _sprite_info, 0.9 if self is Boss else 0.45)
 	if self is Boss:
 		Fx.shake(self, 14.0, 0.5)
 	elif elite:

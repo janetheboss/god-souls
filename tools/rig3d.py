@@ -1,0 +1,343 @@
+"""Gives a model (tools/_gen/m3d/<id>.glb, from tools/comfy/gen_3d.py) the skeleton of the animation library (art/models/clips.glb, CC0),
+fitted to its own body, so every clip of the library moves it. Joints are marked by eye on its front view (tools/rig_marks.json):
+{"<id>": {"neck": [x, y], ...}} in fractions of the figure's box, x to the right of the picture, y down; a third number, when given,
+is the depth (0 back, 1 front), else the middle of the body there.
+Skinning is by distance through the body (a solid made of small cubes), so a hand beside a thigh does not pull it along.
+Run: python tools/rig3d.py <id> ...   -> art/models/<id>.glb
+"""
+import io, json, os, struct, sys
+import numpy as np
+from PIL import Image
+from scipy import ndimage as ndi, sparse
+from scipy.sparse.csgraph import dijkstra
+from scipy.spatial import cKDTree
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC, OUT = os.path.join(ROOT, "tools", "_gen", "m3d"), os.path.join(ROOT, "art", "models")
+TYPES = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+COMP = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
+GRID = 190            # cubes along the body's longest side: fine enough that a hand beside the hip does not touch it
+
+
+def read(path):
+    b = open(path, "rb").read()
+    n = struct.unpack("<I", b[12:16])[0]
+    return json.loads(b[20:20 + n]), b[28 + n:]
+
+
+def acc(j, bin_, i):
+    a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]
+    k = TYPES[a["type"]]; t = np.dtype(COMP[a["componentType"]])
+    o = v.get("byteOffset", 0) + a.get("byteOffset", 0); step = v.get("byteStride", 0) or k * t.itemsize
+    raw = np.frombuffer(bin_, np.uint8, count=(a["count"] - 1) * step + k * t.itemsize, offset=o)
+    out = np.lib.stride_tricks.as_strided(raw, (a["count"], k * t.itemsize), (step, 1)).copy().view(t).reshape(a["count"], k)
+    if a.get("normalized"): out = out / np.iinfo(t).max
+    return out
+
+
+def mat(n):
+    if "matrix" in n: return np.array(n["matrix"], float).reshape(4, 4).T
+    m = np.eye(4); x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+    m[:3, :3] = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]) * np.array(n.get("scale", [1, 1, 1]))
+    m[:3, 3] = n.get("translation", [0, 0, 0])
+    return m
+
+
+def quat(r):
+    from scipy.spatial.transform import Rotation
+    return Rotation.from_matrix(r).as_quat()
+
+
+def world(j):
+    out, up = {}, {}
+    for i, n in enumerate(j["nodes"]):
+        for c in n.get("children", []): up[c] = i
+    def of(i):
+        if i not in out: out[i] = (of(up[i]) if i in up else np.eye(4)) @ mat(j["nodes"][i])
+        return out[i]
+    for i in range(len(j["nodes"])): of(i)
+    return out, up
+
+
+def turn(a, b):
+    """The smallest rotation that carries direction a onto b."""
+    a = a / np.linalg.norm(a); b = b / np.linalg.norm(b); v = np.cross(a, b); c = a @ b
+    if c < -0.9999: return -np.eye(3)
+    k = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]])
+    return np.eye(3) + k + k @ k / (1 + c)
+
+
+def load_mesh(path):
+    j, b = read(path); w, _ = world(j)
+    P, N, U, F, mats, off = [], [], [], [], [], 0
+    for i, n in enumerate(j["nodes"]):
+        if "mesh" not in n: continue
+        for pr in j["meshes"][n["mesh"]]["primitives"]:
+            p = acc(j, b, pr["attributes"]["POSITION"]).astype(float); m = w[i] if "skin" not in n else np.eye(4)
+            P.append(p @ m[:3, :3].T + m[:3, 3])
+            N.append((acc(j, b, pr["attributes"]["NORMAL"]).astype(float) if "NORMAL" in pr["attributes"] else np.zeros_like(p)) @ m[:3, :3].T)
+            U.append(acc(j, b, pr["attributes"]["TEXCOORD_0"]).astype(float) if "TEXCOORD_0" in pr["attributes"] else np.zeros((len(p), 2)))
+            f = acc(j, b, pr["indices"]).reshape(-1, 3).astype(int) + off; F.append(f); mats.append((pr.get("material"), len(f))); off += len(p)
+    return j, b, np.vstack(P), np.vstack(N), np.vstack(U), np.vstack(F), mats
+
+
+def solid(P, F):
+    """The body as cubes: points strewn over its skin, then filled."""
+    lo = P.min(0); h = (P.max(0) - lo).max() / GRID
+    a, b, c = P[F[:, 0]], P[F[:, 1]], P[F[:, 2]]
+    area = np.linalg.norm(np.cross(b - a, c - a), axis=1) / 2
+    k = np.maximum((area / (h * h) * 6).astype(int), 1)
+    t = np.repeat(np.arange(len(F)), k); r = np.random.default_rng(1).random((len(t), 2)); r[r.sum(1) > 1] = 1 - r[r.sum(1) > 1]
+    pts = np.vstack([P, a[t] + (b - a)[t] * r[:, :1] + (c - a)[t] * r[:, 1:]])
+    g = np.zeros(np.ceil((P.max(0) - lo) / h).astype(int) + 5, bool)
+    q = ((pts - lo) / h).astype(int) + 2; g[q[:, 0], q[:, 1], q[:, 2]] = True
+    return ndi.binary_fill_holes(g), lo - 2 * h, h
+
+
+def weights(P, F, bones, hold):
+    """bones: [(first, last point)]. hold: {bone: [(a, b, radius)]} parts that go with one bone and nothing else (a blade in the hand)."""
+    g, lo, h = solid(P, F)
+    idx = -np.ones(g.shape, int); cells = np.argwhere(g); idx[g] = np.arange(len(cells))
+    rows, cols, d = [], [], []
+    for s in [(x, y, z) for x in (-1, 0, 1) for y in (-1, 0, 1) for z in (-1, 0, 1) if (x, y, z) > (0, 0, 0)]:
+        n = cells + s; ok = idx[n[:, 0], n[:, 1], n[:, 2]] >= 0
+        rows.append(np.flatnonzero(ok)); cols.append(idx[n[ok, 0], n[ok, 1], n[ok, 2]]); d.append(np.full(ok.sum(), np.linalg.norm(s)))
+    net = sparse.csr_matrix((np.concatenate(d), (np.concatenate(rows), np.concatenate(cols))), shape=(len(cells),) * 2)
+    tree = cKDTree((cells + 0.5) * h + lo)
+    near = tree.query(P)[1]
+    D = np.empty((len(P), len(bones)))
+    for i, (a, b) in enumerate(bones):
+        line = a + (b - a) * np.linspace(0.04, 0.96, 24)[:, None]
+        src = np.unique(tree.query(line)[1])
+        dist = dijkstra(net, directed=False, indices=src, min_only=True)[near] * h
+        seg = b - a; t = np.clip((P - a) @ seg / max(seg @ seg, 1e-9), 0, 1)
+        D[:, i] = np.maximum(np.where(np.isfinite(dist), dist, 9.0), np.linalg.norm(P - a - t[:, None] * seg, axis=1))
+    W = 1.0 / (D / D.min(1, keepdims=True).clip(1e-4)) ** 5 * (D < D.min(1, keepdims=True) * 2.2 + h)
+    W /= W.sum(1, keepdims=True)
+    # soften over the skin: points at one place (seams) count as one
+    _, same = np.unique(np.round(P / (h * 0.05)).astype(int), axis=0, return_inverse=True); same = same.ravel(); m = same.max() + 1
+    e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = same[np.vstack([e, e[:, ::-1]])]
+    A = sparse.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(m, m)); A.data[:] = 1; A = sparse.diags(1 / np.maximum(np.asarray(A.sum(1)).ravel(), 1)) @ A
+    S = np.zeros((m, len(bones))); np.add.at(S, same, W); S /= np.bincount(same, minlength=m)[:, None]
+    for _ in range(6): S = 0.5 * S + 0.5 * (A @ S)
+    W = S[same]
+    for i, segs in hold.items():
+        for a, b, r in segs:
+            t = np.clip((P - a) @ (b - a) / max((b - a) @ (b - a), 1e-9), 0, 1)
+            on = np.linalg.norm(P - a - t[:, None] * (b - a), axis=1) < r
+            W[on] = 0; W[on, i] = 1
+    keep = np.argsort(-W, 1)[:, :4]; V = np.take_along_axis(W, keep, 1); V[V < 0.02] = 0
+    return keep, V / V.sum(1, keepdims=True)
+
+
+def depth(P, x, y, z, span):
+    """A marked point in 3D: at depth z of the body there (0 back, 1 front), its middle when none is given."""
+    r = span * 0.03
+    for _ in range(6):
+        on = (abs(P[:, 0] - x) < r) & (abs(P[:, 1] - y) < r)
+        if on.sum() > 6: break
+        r *= 1.6
+    lo, hi = np.percentile(P[on, 2], [4, 96])
+    return np.array([x, y, lo + (hi - lo) * (0.5 if z is None else z)])
+
+
+SIDES = ("L", "R")
+PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("thigh", "knee"), ("shin", "ankle"), ("foot", "toe")]
+
+
+def fit(name, marks, P):
+    """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
+    lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
+    at = {k: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k != "hold"}
+    J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
+    for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
+    for s in SIDES:
+        J[f"DEF-shoulder.{s}"] = at["neck"] * 0.78 + at["shoulder" + s] * 0.22 - np.array([0, H * 0.02, 0])
+        for b, k in (("upper_arm", "shoulder"), ("forearm", "elbow"), ("hand", "wrist"), ("thigh", "hip"), ("shin", "knee"), ("foot", "ankle"), ("toe", "toe")): J[f"DEF-{b}.{s}"] = at[k + s]
+        J["fingers" + s] = at["fingers" + s]
+    return J, at
+
+
+def rig(name, marks):
+    lib, lb = read(os.path.join(OUT, "clips.glb")); lw, up = world(lib)
+    joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
+    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
+    J, at = fit(name, marks, P)
+    # stand it as tall in the leg as the library's man, feet on the ground
+    leg = lambda q: np.mean([np.linalg.norm(q("thigh", s) - q("shin", s)) + np.linalg.norm(q("shin", s) - q("foot", s)) for s in SIDES])
+    k = leg(lambda b_, s: lw[by[f"DEF-{b_}.{s}"]][:3, 3]) / leg(lambda b_, s: J[f"DEF-{b_}.{s}"])
+    drop = np.array([J["DEF-hips"][0], P[:, 1].min(), J["DEF-hips"][2]])
+    P = (P - drop) * k; J = {a: (v - drop) * k for a, v in J.items()}; at = {a: (v - drop) * k for a, v in at.items()}
+    child = {"DEF-hips": "DEF-spine.001", "DEF-spine.001": "DEF-spine.002", "DEF-spine.002": "DEF-spine.003", "DEF-spine.003": "DEF-neck", "DEF-neck": "DEF-head"}
+    for s in SIDES:
+        child |= {f"DEF-shoulder.{s}": f"DEF-upper_arm.{s}", f"DEF-upper_arm.{s}": f"DEF-forearm.{s}", f"DEF-forearm.{s}": f"DEF-hand.{s}", f"DEF-thigh.{s}": f"DEF-shin.{s}", f"DEF-shin.{s}": f"DEF-foot.{s}", f"DEF-foot.{s}": f"DEF-toe.{s}"}
+    bind = {}
+    for i in joints:                          # parents come first in the library's list
+        n = nm[i]; r0 = lw[i][:3, :3]; r0 = r0 / np.linalg.norm(r0, axis=0)
+        par = up[i]
+        if n == "root": m = np.eye(4); m[:3, :3] = r0
+        else:
+            m = np.eye(4); pm, p0 = bind[par], lw[par]
+            carry = pm[:3, :3] @ (p0[:3, :3] / np.linalg.norm(p0[:3, :3], axis=0)).T
+            if n in child: ref, new = lw[by[child[n]]][:3, 3] - lw[i][:3, 3], J[child[n]] - J[n]
+            elif n == "DEF-head": ref, new = np.array([0, 1.0, 0]), J["top"] - J[n]
+            elif n.startswith("DEF-hand"): ref, new = lw[by["DEF-f_middle.02." + n[-1]]][:3, 3] - lw[i][:3, 3], J["fingers" + n[-1]] - J[n]
+            else: ref = new = None
+            m[:3, :3] = (turn(carry @ ref, new) @ carry if ref is not None else carry) @ r0
+            m[:3, 3] = J[n] if n in J else pm[:3, 3] + carry @ (lw[i][:3, 3] - p0[:3, 3])
+            if n == "DEF-hips" and "hips_turn" not in marks: m[:3, :3] = r0
+        bind[i] = m
+    # who carries skin, and along which line
+    skin, seg = [], []
+    ends = dict(child) | {"DEF-head": "top"} | {f"DEF-hand.{s}": "fingers" + s for s in SIDES}
+    for n, e in ends.items():
+        if n in J: skin.append(n); seg.append((J[n], J[e]))
+    for s in SIDES:
+        t = J[f"DEF-toe.{s}"]; skin.append(f"DEF-toe.{s}"); seg.append((t, t + (t - J[f"DEF-foot.{s}"]) * 0.35))
+    hold = {}
+    for bone, a, e, r in marks.get("hold", []): hold.setdefault(skin.index("DEF-" + bone), []).append((at[a], at[e], r * np.ptp(P[:, 1])))
+    who, w = weights(P, F, seg, hold)
+    slot = np.array([joints.index(by[n]) for n in skin])
+    write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, slot[who], w)
+
+
+def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims=()):
+    buf, views, accs = bytearray(), [], []
+    def put(a, t, target=None, mm=False):
+        a = np.ascontiguousarray(a)
+        while len(buf) % 4: buf.append(0)
+        views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": a.nbytes} | ({"target": target} if target else {})); buf.extend(a.tobytes())
+        accs.append({"bufferView": len(views) - 1, "componentType": {"f4": 5126, "u2": 5123, "u4": 5125, "u1": 5121}[a.dtype.str[1:]], "count": len(a), "type": t} | ({"min": a.min(0).tolist(), "max": a.max(0).tolist()} if mm else {}))
+        return len(accs) - 1
+    nodes = [{"name": "Rig", "children": []}, {"name": "Body", "mesh": 0, "skin": 0}]
+    num = {i: k + 2 for k, i in enumerate(joints)}
+    for i in joints:
+        pm = bind.get(up.get(i)); local = (np.linalg.inv(pm) if pm is not None else np.eye(4)) @ bind[i]
+        rest = mat(lib["nodes"][i]); rr = rest[:3, :3] / np.linalg.norm(rest[:3, :3], axis=0)     # the library's own rest: its clips fit
+        nodes.append({"name": nm[i], "translation": local[:3, 3].tolist(), "rotation": quat(rr).tolist(), "children": [num[c] for c in lib["nodes"][i].get("children", []) if c in num]})
+    nodes[0]["children"] = [1, num[joints[0]]]
+    for n in nodes:
+        if not n.get("children", True): del n["children"]
+    attr = {"POSITION": put(P.astype("f4"), "VEC3", 34962, True), "NORMAL": put((N / np.linalg.norm(N, axis=1, keepdims=True).clip(1e-6)).astype("f4"), "VEC3", 34962),
+            "TEXCOORD_0": put(U.astype("f4"), "VEC2", 34962), "JOINTS_0": put(who.astype("u1"), "VEC4", 34962), "WEIGHTS_0": put(w.astype("f4"), "VEC4", 34962)}
+    prims, o = [], 0
+    for m, n in mats:
+        prims.append({"attributes": attr, "indices": put(F[o:o + n].ravel().astype("u4"), "SCALAR", 34963)} | ({"material": m} if m is not None else {})); o += n
+    ibm = put(np.stack([np.linalg.inv(bind[i]).T.ravel() for i in joints]).astype("f4"), "MAT4")
+    images = []
+    for im in j.get("images", []):
+        v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        while len(buf) % 4: buf.append(0)
+        views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
+    out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views,
+           "skins": [{"joints": [num[i] for i in joints], "inverseBindMatrices": ibm, "skeleton": num[joints[0]]}]}
+    for key in ("materials", "textures", "samplers"):
+        if j.get(key): out[key] = j[key]
+    if images: out["images"] = images
+    if anims: out["animations"] = []
+    for clip, t, turns, where in anims:
+        ti = put(t.astype("f4")[:, None], "SCALAR", None, True); s_, c_ = [], []
+        for i in joints:
+            q = np.array(turns[nm[i]])
+            for m in range(1, len(q)):
+                if q[m] @ q[m - 1] < 0: q[m] *= -1
+            s_.append({"input": ti, "output": put(q.astype("f4"), "VEC4"), "interpolation": "LINEAR"}); c_.append({"sampler": len(s_) - 1, "target": {"node": num[i], "path": "rotation"}})
+        s_.append({"input": ti, "output": put(where.astype("f4"), "VEC3"), "interpolation": "LINEAR"}); c_.append({"sampler": len(s_) - 1, "target": {"node": num[joints[0]], "path": "translation"}})
+        out["animations"].append({"name": clip, "samplers": s_, "channels": c_})
+    while len(buf) % 4: buf.append(0)
+    out["buffers"] = [{"byteLength": len(buf)}]
+    s = json.dumps(out).encode(); s += b" " * (-len(s) % 4)
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, name + ".glb"), "wb") as f:
+        f.write(struct.pack("<III", 0x46546C67, 2, 28 + len(s) + len(buf)) + struct.pack("<II", len(s), 0x4E4F534A) + s + struct.pack("<II", len(buf), 0x004E4942) + buf)
+    print("ok", name, len(P), "points", len(F), "faces", (28 + len(s) + len(buf)) // 1024, "KB")
+
+
+# --- those who are not shaped like a man: chains of bones, moved by waves ------------------------------------------
+# marks: {"kind": "beast", "root": [x, y, z], "chains": {"name": [[x, y, z], ...]}} ; a chain hangs on the root, or on a bone of another
+# chain when its name says so: "ear@neck2". What a chain does goes by how its name begins:
+#   spine neck head tail: sway one after another; leg<n>: steps, <n> its place in the round (0-1 as leg25 = 0.25); wing: beats; body: breathes
+FPS = 30
+
+
+def free_clips(kind, bones, flies):
+    """{clip: [(seconds)], turns about x (nod), y (swing), z (roll) of each bone, how the root moves} as functions of time"""
+    def moves(clip, u):      # u 0-1 through the clip
+        t2 = 2 * np.pi * u; out = {}; up = 0.0; fwd = 0.0; pitch = 0.0
+        run = clip == "Walk"
+        # a blow: drawn back until 0.45, let go at 0.55, then home
+        back = np.interp(u, [0, 0.4, 0.55, 0.7, 1], [0, 1, 0, 0, 0]) if clip in ("Blow", "Call") else 0.0
+        hit = np.interp(u, [0, 0.42, 0.55, 0.72, 1], [0, 0, 1, 0.8, 0]) if clip in ("Blow", "Call") else 0.0
+        call = clip == "Call"
+        dead = np.interp(u, [0, 0.45, 1], [0, 0.8, 1]) if clip == "Death" else 0.0
+        hurt = np.sin(np.pi * u) if clip == "Hit" else 0.0
+        for n, (chain, i, m) in bones.items():
+            f = (i + 1) / m; x = y = z = 0.0
+            if chain.startswith("leg"):
+                ph = t2 + 2 * np.pi * float("0." + (chain[3:].split("_")[0] or "0"))
+                if run: x = (26 * np.sin(ph) if i == 0 else 22 * max(np.cos(ph), -0.2) * (1 if i % 2 else -1)); z = (10 if kind == "bug" else 0) * max(np.cos(ph), 0) * (1 if i == 0 else 0)
+                x += (-24 * back + 30 * hit) * (1 if i == 0 else 0) * (1 if "f" in chain.split("_")[-1] else -0.4) + 40 * dead * (1 if i == 0 else -1.2)
+                if kind == "bug": y = 22 * np.sin(ph) * (1 if i == 0 else 0) if run else 2 * np.sin(t2 + f); x = (x if not run else 0)
+            elif chain.startswith("wing"):
+                s = 1 if chain.endswith("L") else -1; beat = (34 if flies else 6) * np.sin(t2 * (2 if flies and not run else 1) - i * 0.7)
+                z = s * (beat + 40 * back - 45 * hit - 50 * dead)
+            elif chain.startswith("tail"):
+                y = (16 if run else 9) * np.sin(t2 - f * 3.0) * f; x = 5 * np.sin(t2 * 1 + f) + 14 * back * f - 10 * hit * f - 12 * dead
+            elif chain.startswith("neck") or chain.startswith("head"):
+                own = 1.3 * (sum(map(ord, chain)) % 5)          # two heads do not nod together
+                x = 4 * np.sin(t2 + own - f) + (6 * np.sin(2 * t2 + own) if run else 0) - (26 if not call else 34) * back / m * 1.6 + (34 if not call else -14) * hit / m * 1.6 + 18 * dead - 16 * hurt / m
+                y = 5 * np.sin(t2 + own * 2 - f * 2) * (1 - back)
+            elif chain.startswith("spine"):
+                x = (7 * np.sin(t2 - f * 2) if run else 2 * np.sin(t2 - f)) - 9 * back + 10 * hit; y = 5 * np.sin(t2 - f * 2) if run else 0.0
+            elif chain.startswith("body"):
+                x = 3 * np.sin(t2) - 12 * back + 18 * hit
+            elif chain.startswith("robe"):
+                x = 6 * np.sin(t2 - f * 2.5) + (10 if run else 0) * f; y = 4 * np.sin(t2 * 1 + f * 2)
+            out[n] = (x, y, z)
+        if run: up = abs(np.sin(t2)) * 0.03 if kind == "beast" else 0.0
+        if flies: up += 0.05 * np.sin(t2 * (1 if not run else 1)) + 0.02
+        fwd = -0.10 * back + 0.16 * hit; up += -0.05 * back + 0.04 * hit
+        roll = 82 * dead if kind in ("beast", "bug") else 0.0
+        up -= dead * (0.30 if kind == "beast" else 0.12)
+        return out, up, fwd, -8 * back + 10 * hit - 10 * hurt + (0 if roll else 25 * dead), roll
+    return {"Idle_Loop": (2.4, lambda u: moves("Idle", u)), "Walk_Loop": (0.8, lambda u: moves("Walk", u)), "Blow": (1.0, lambda u: moves("Blow", u)), "Call": (1.2, lambda u: moves("Call", u)),
+            "Hit_Chest": (0.35, lambda u: moves("Hit", u)), "Death01": (1.6, lambda u: moves("Death", u))}
+
+
+def rig_free(name, marks):
+    from scipy.spatial.transform import Rotation as R
+    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
+    lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
+    at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H)
+    k = 1.8 / max(H, (hi[0] - lo[0]) * 0.75); drop = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    # a side view is turned to look at us, so that "ahead" is ahead for all of them
+    face = R.from_euler("Y", marks.get("turn", 0), degrees=True).as_matrix()
+    go = lambda p: ((np.asarray(p) - drop) * k) @ face.T
+    pts = {"root": go(at(marks["root"]))}
+    names, par, pos, seg, bones = ["root"], [-1], [pts["root"]], [None], {}
+    for ch, line in marks["chains"].items():
+        ch, _, on = ch.partition("@"); q = [go(at(v)) for v in line]
+        p = names.index(on) if on else 0
+        for i in range(len(q) - 1):
+            names.append(f"{ch}{i}"); par.append(p if i == 0 else len(names) - 2); pos.append(q[i]); seg.append((q[i], q[i + 1])); bones[f"{ch}{i}"] = (ch, i, len(q) - 1)
+    P2 = go(P); N2 = N @ face.T
+    who, w = weights(P2, F, seg[1:], {})
+    who = who + 1
+    bind = {i: np.block([[np.eye(3), np.array(p)[:, None]], [np.zeros((1, 3)), np.ones((1, 1))]]) for i, p in enumerate(pos)}
+    lib = {"nodes": [{"name": n, "children": [c for c in range(len(names)) if par[c] == i], "translation": (pos[i] - (pos[par[i]] if par[i] >= 0 else 0)).tolist()} for i, n in enumerate(names)]}
+    anims = []
+    for clip, (sec, f) in free_clips(marks["kind"], bones, marks.get("flies", False)).items():
+        t = np.linspace(0, sec, round(sec * FPS) + 1); turns = {n: [] for n in names}; where = []
+        for x in t:
+            o, up, fwd, pitch, roll = f(x / sec)
+            for n in bones: turns[n].append(R.from_euler("YXZ", [o[n][1], o[n][0], o[n][2]], degrees=True).as_quat())
+            turns["root"].append(R.from_euler("XZ", [pitch, roll], degrees=True).as_quat()); where.append(pos[0] + np.array([0, up, fwd]) * 1.8)
+        anims.append((clip, t, turns, np.array(where)))
+    write(name, j, b, P2, N2, U, F, mats, lib, list(range(len(names))), dict(enumerate(names)), {i: p for i, p in enumerate(par) if p >= 0}, bind, who, w, anims)
+
+
+if __name__ == "__main__":
+    M = json.load(open(os.path.join(ROOT, "tools", "rig_marks.json")))
+    for n in sys.argv[1:] or M:
+        (rig_free if "chains" in M[n] else rig)(n, M[n])
