@@ -142,7 +142,7 @@ func end_streak() -> void:
 	if streak >= STREAK_MIN:
 		var had := rs.shards
 		_pay(streak * 0.5)
-		Fx.popup(room, player.global_position + Vector2(-40, -90), "Slaughter %d: +%d shards" % [streak, rs.shards - had], UiTheme.GOLD, true)
+		Fx.popup(room, player.global_position + Vector2(0, -120), "Slaughter %d: +%d shards" % [streak, rs.shards - had], UiTheme.GOLD, true)
 	streak = 0
 
 func _on_enemy_died(e: Enemy) -> void:

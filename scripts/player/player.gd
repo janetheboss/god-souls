@@ -243,7 +243,7 @@ func hinder(how: String) -> void:
 		_want = -1
 		skills.stop_whirl()
 		weapons.broken()
-		Fx.popup(get_parent(), global_position + Vector2(-34, -96), "STUNNED", Color(1.0, 0.85, 0.35), true)
+		Fx.popup(get_parent(), global_position + Vector2(0, -96), "STUNNED", Color(1.0, 0.85, 0.35), true)
 		Sfx.play("player_hurt")
 	elif how == "chill":
 		chill_t = 2.2

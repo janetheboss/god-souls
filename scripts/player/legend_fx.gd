@@ -177,7 +177,7 @@ func _do(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
 		_lend(k, p.buff as Dictionary, _buffs[k][0])
 	if p.has("shout"):
 		Fx.ring(player.get_parent(), me, 150.0, Color(0.78, 0.35, 1.0), 0.5)
-		Fx.popup(player.get_parent(), me + Vector2(-60, -110), p.shout as String, Color(0.86, 0.5, 1.0), true)
+		Fx.popup(player.get_parent(), me + Vector2(0, -110), p.shout as String, Color(0.86, 0.5, 1.0), true)
 	if p.has("ward"):
 		player.health.ward = maxf(player.health.ward, player.health.max_health * (p.ward as float))
 		Fx.ring(player.get_parent(), me, 60.0, Color(1.0, 0.86, 0.45), 0.35)
@@ -243,7 +243,7 @@ func _refuse_death() -> bool:
 			player.health.current = player.health.max_health * (p.save as float)
 			player.health.grace(2.0)
 			_cast("fire", 4.0, player.global_position, Vector2.RIGHT)
-			Fx.popup(player.get_parent(), player.global_position + Vector2(-50, -100), "NOT YET", Color(1.0, 0.7, 0.3), true)
+			Fx.popup(player.get_parent(), player.global_position + Vector2(0, -100), "NOT YET", Color(1.0, 0.7, 0.3), true)
 			return true
 	return false
 

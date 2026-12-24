@@ -369,7 +369,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if coef > 0.25:   # a tick needs no sparks
 		Fx.burst(player.get_parent(), t.global_position, tier_color(), 5, 22.0)
 	if t is Enemy and coef > 0.25:
-		Fx.spray(player.get_parent(), center_of(t), (t.global_position - from).normalized(), 7 if crit else 3)
+		Fx.spray(player.get_parent(), t.global_position if Fx.solid(player.get_parent()) != null else center_of(t), (t.global_position - from).normalized(), 7 if crit else 3)
 	if crit:
 		Sfx.play("crit")
 	if not quiet:   # a barrage's dozens of arrows would freeze and shake the screen on every one

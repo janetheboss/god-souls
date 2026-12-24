@@ -467,6 +467,59 @@ static func loot(l: Loot, sp: Spells, c: Color) -> void:
 		Spells._k(wind, 0.25 + 0.5 * fposmod(l._t * 0.4, 1.0)))
 	_layer(hub, false)   # all of it behind the item, and behind whoever stands before it
 
+static var _shapes: Dictionary = {}   ## item id -> [model, tint] (art/models/loot.json, tools/match_loot.py)
+static var _steel: Dictionary = {}    ## tinted skins, shared by like items
+
+## The item itself, one unit tall about its middle, or null when there is no model for it.
+static func thing(id: String) -> Node3D:
+	if _shapes.is_empty():
+		_shapes = JSON.parse_string(FileAccess.get_file_as_string("res://art/models/loot.json"))
+	var row: Array = _shapes.get(id, [])
+	if row.is_empty() or not ResourceLoader.exists("res://art/models/%s.glb" % row[0]):
+		return null
+	var hub := Node3D.new()
+	var it: Node3D = (load("res://art/models/%s.glb" % row[0]) as PackedScene).instantiate()
+	hub.add_child(it)
+	var box := AABB()
+	for m in it.find_children("*", "MeshInstance3D", true, false):
+		var mi := m as MeshInstance3D
+		box = box.merge(mi.get_aabb()) if box.has_volume() else mi.get_aabb()
+		for i in mi.mesh.get_surface_count():
+			var key := "%s %d %s" % [row[0], i, row[1]]
+			if not _steel.has(key):
+				var skin := (mi.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
+				skin.albedo_color = Color.html(row[1])
+				skin.emission_enabled = true       # it gleams a little of itself: it must be seen on the darkest floor
+				skin.emission_texture = skin.albedo_texture
+				skin.emission_energy_multiplier = 0.55
+				_steel[key] = skin
+			mi.set_surface_override_material(i, _steel[key])
+	var k := 1.0 / maxf(box.get_longest_axis_size(), 0.01)
+	it.scale = Vector3.ONE * k
+	it.position = -box.get_center() * k
+	if (row[0] as String).begins_with("w_"):   # blades lie along z: stood up, aslant
+		it.basis = Basis(Vector3(0, 0, 1), -0.45) * Basis(Vector3.RIGHT, -PI * 0.5) * Basis.from_scale(Vector3.ONE * k)
+		it.position = -(it.basis * box.get_center())
+	return hub
+
+## It is thrown out of what died, tumbling, and then hangs turning over its ring. False when it has no model.
+static func item(l: Loot, sp: Spells) -> bool:
+	var it := thing(l.id)
+	if it == null:
+		return false
+	var big := 0.98 if RelicsData.get_def(l.id).kind == "weapon" else (0.46 if RelicsData.get_def(l.id).kind in ["ring", "amulet"] else 0.62)
+	if l.great: big *= 1.25
+	var blade: bool = RelicsData.get_def(l.id).kind == "weapon"
+	sp.ride(l, it, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
+		var f := l._fall
+		t.position = Stage.at(q.global_position + l._from * (1.0 - f), 30.0 * f + 70.0 * sin(f * PI) + (3.0 * sin(l._t * 2.2) if f >= 1.0 else 0.0))
+		t.rotation = Vector3((1.0 - f) * 9.0 + 0.12, l._t * 1.5 if not blade else 0.6 * sin(l._t * 1.3), (1.0 - f) * 4.0)   # a blade only sways: edge on it would be nothing
+		t.scale = Vector3.ONE * big
+		var hero := l.get_tree().get_first_node_in_group("player") as Node2D
+		var off := hero.global_position - q.global_position if hero != null else Vector2.INF
+		_layer(t, not (absf(off.x) < 46.0 and off.y > 6.0 and off.y < 90.0)))   # he stands right before it: it is behind him
+	return true
+
 ## The way on: a ring of cut metal standing in the air, and the dark turning inside it.
 static func portal(who: Node2D, sp: Spells, bright: Color) -> void:
 	var hub := Node3D.new()

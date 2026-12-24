@@ -139,11 +139,19 @@ static func ghost(parent: Node, pos: Vector2, info: Dictionary, d: float = 0.45)
 
 ## big: a critical hit's number, which slams in and hangs a moment.
 static func popup(parent: Node, pos: Vector2, s: String, c: Color, big: bool = false) -> void:
+	var sp := solid(parent)
+	if sp:
+		sp.word(pos, s, c, big)
+		return
 	var f := _make(parent, pos, "text", c, 0.9 if big else 0.7)
 	if f: f.txt = s; f.width = 28.0 if big else 16.0
 
 ## Blood thrown along d: n drops within `wide` radians of it, falling as they fly.
 static func spray(parent: Node, pos: Vector2, d: Vector2, n: int, wide: float = 1.1) -> void:
+	var sp := solid(parent)
+	if sp:
+		sp.blood(pos + Vector2(0, 20.0), 46.0, d.normalized(), n, wide)
+		return
 	var f := _make(parent, pos, "spray", Color(0.55, 0.03, 0.03), 0.45)
 	if f: f.dir = d; f.width = n; f.arc_deg = wide; f.radius = randf() * 100.0
 

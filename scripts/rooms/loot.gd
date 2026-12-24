@@ -8,6 +8,7 @@ var item: Dictionary              ## this copy (ItemData)
 var _t: float = 0.0
 var _from: Vector2
 var _fall: float = 0.0
+var _solid: bool = false        ## the item itself is there in 3D
 
 ## great: a piece his set was calling for, or a very lucky copy: the one worth stopping for.
 static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Vector2, great: bool = false) -> Loot:
@@ -20,7 +21,9 @@ static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Ve
 	room.add_child(l)
 	var rar: String = RelicsData.get_def(relic).rarity
 	var c: Color = RelicsData.RARITY_COLOR[rar]
-	if Fx.solid(room) != null: Auras.loot(l, Spells.now, c)
+	if Fx.solid(room) != null:
+		Auras.loot(l, Spells.now, c)
+		l._solid = Auras.item(l, Spells.now)
 	if great:   # the moment he came for
 		Sfx.play("drop_great")
 		Fx.ring(room, to, 260.0, c, 0.8)
@@ -46,6 +49,6 @@ func _draw() -> void:
 		draw_arc(Vector2.ZERO, 24.0 + 2.0 * sin(_t * 3.0), 0.0, TAU, 28, Color(c.r, c.g, c.b, 0.85), 2.5)
 		draw_circle(Vector2.ZERO, 22.0, Color(c.r, c.g, c.b, 0.2))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var ic := WeaponArt.relic_icon(id)
+	var ic := WeaponArt.relic_icon(id) if not _solid else null
 	if ic != null:
 		draw_texture_rect(ic, Rect2(at + Vector2(-17, -26 + 2.0 * sin(_t * 2.2)), Vector2(34, 34)), false)

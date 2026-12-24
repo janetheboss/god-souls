@@ -1,0 +1,522 @@
+{
+"c_bow_kodanda": [
+"w_bow",
+"#ffffff"
+],
+"c_claws_sekhmet": [
+"w_claw",
+"#ffffff"
+],
+"c_daggers_apep": [
+"w_dagger",
+"#ffffff"
+],
+"c_gun_nezha": [
+"w_gun",
+"#ffffff"
+],
+"c_hammer_kozuchi": [
+"w_hammer",
+"#ffffff"
+],
+"c_spear_nuhoko": [
+"w_spear",
+"#ffffff"
+],
+"c_sword_tyrfing": [
+"w_sword",
+"#ffffff"
+],
+"g_bell_head": [
+"wr_g_bell_head",
+"#ffffff"
+],
+"g_bell_shoulders": [
+"wr_g_bell_shoulders",
+"#ffffff"
+],
+"g_bell_weapon": [
+"w_hammer",
+"#ffffff"
+],
+"g_berserk_head": [
+"wr_g_berserk_head",
+"#ffffff"
+],
+"g_brood_head": [
+"wr_g_brood_head",
+"#ffffff"
+],
+"g_brood_shoulders": [
+"wr_g_brood_shoulders",
+"#ffffff"
+],
+"g_brood_weapon": [
+"w_claw",
+"#ffffff"
+],
+"g_cyber_head": [
+"wr_g_cyber_head",
+"#ffffff"
+],
+"g_cyber_weapon": [
+"w_sword",
+"#ffffff"
+],
+"g_demon_head": [
+"wr_h_laurel",
+"#a2d7ff"
+],
+"g_demon_weapon": [
+"w_spear",
+"#ffffff"
+],
+"g_dragon_head": [
+"wr_h_tezca",
+"#c2ffe7"
+],
+"g_eye_head": [
+"wr_g_eye_head",
+"#ffffff"
+],
+"g_eye_shoulders": [
+"wr_g_eye_shoulders",
+"#ffffff"
+],
+"g_eye_weapon": [
+"w_bow",
+"#ffffff"
+],
+"g_faces_head": [
+"wr_g_faces_head",
+"#ffffff"
+],
+"g_faces_shoulders": [
+"wr_g_faces_shoulders",
+"#ffffff"
+],
+"g_faces_weapon": [
+"w_dagger",
+"#ffffff"
+],
+"g_holy_head": [
+"wr_h_tezca",
+"#e3ffdb"
+],
+"g_holy_weapon": [
+"w_spear",
+"#ffffff"
+],
+"g_hunt_head": [
+"wr_g_hunt_head",
+"#ffffff"
+],
+"g_jade_head": [
+"wr_g_jade_head",
+"#ffffff"
+],
+"g_jade_shoulders": [
+"wr_g_jade_shoulders",
+"#ffffff"
+],
+"g_jade_weapon": [
+"w_claw",
+"#ffffff"
+],
+"g_metal_head": [
+"wr_h_tezca",
+"#d1fff6"
+],
+"g_metal_weapon": [
+"w_hammer",
+"#ffffff"
+],
+"g_moon_head": [
+"wr_g_moon_head",
+"#ffffff"
+],
+"g_moon_shoulders": [
+"wr_g_moon_shoulders",
+"#ffffff"
+],
+"g_moon_weapon": [
+"w_claw",
+"#ffffff"
+],
+"g_names_head": [
+"wr_g_names_head",
+"#ffffff"
+],
+"g_names_shoulders": [
+"wr_g_names_shoulders",
+"#ffffff"
+],
+"g_names_weapon": [
+"w_dagger",
+"#ffffff"
+],
+"g_phoenix_head": [
+"wr_g_phoenix_head",
+"#ffffff"
+],
+"g_phoenix_shoulders": [
+"wr_g_phoenix_shoulders",
+"#ffffff"
+],
+"g_rev_head": [
+"wr_h_laurel",
+"#abe0ff"
+],
+"g_rev_weapon": [
+"w_hammer",
+"#ffffff"
+],
+"g_star_head": [
+"wr_g_star_head",
+"#ffffff"
+],
+"g_star_shoulders": [
+"wr_g_star_shoulders",
+"#ffffff"
+],
+"g_star_weapon": [
+"w_gun",
+"#ffffff"
+],
+"g_storm_head": [
+"wr_g_hunt_head",
+"#cdd6ff"
+],
+"g_storm_weapon": [
+"w_bow",
+"#ffffff"
+],
+"g_storms_head": [
+"wr_g_storms_head",
+"#ffffff"
+],
+"g_storms_shoulders": [
+"wr_g_storms_shoulders",
+"#ffffff"
+],
+"g_storms_weapon": [
+"w_dagger",
+"#ffffff"
+],
+"g_verdict_head": [
+"wr_g_verdict_head",
+"#ffffff"
+],
+"g_verdict_shoulders": [
+"wr_g_verdict_shoulders",
+"#ffffff"
+],
+"g_verdict_weapon": [
+"w_gun",
+"#ffffff"
+],
+"g_waste_head": [
+"wr_g_waste_head",
+"#ffffff"
+],
+"g_waste_shoulders": [
+"wr_g_waste_shoulders",
+"#ffffff"
+],
+"g_waste_weapon": [
+"w_sword",
+"#ffffff"
+],
+"h_ajax": [
+"wr_h_ajax",
+"#ffffff"
+],
+"h_ariadne": [
+"wr_h_laurel",
+"#e7efff"
+],
+"h_awe": [
+"wr_h_awe",
+"#ffffff"
+],
+"h_hades": [
+"wr_h_hades",
+"#ffffff"
+],
+"h_laurel": [
+"wr_h_laurel",
+"#ffffff"
+],
+"h_minos": [
+"wr_h_laurel",
+"#ecf2ff"
+],
+"h_tarnhelm": [
+"wr_h_tarnhelm",
+"#ffffff"
+],
+"h_tezca": [
+"wr_h_tezca",
+"#ffffff"
+],
+"s_atlas": [
+"wr_s_atlas",
+"#ffffff"
+],
+"s_empedocles": [
+"wr_s_empedocles",
+"#ffffff"
+],
+"s_garuda": [
+"wr_s_garuda",
+"#ffffff"
+],
+"s_hanuman": [
+"wr_s_hanuman",
+"#ffffff"
+],
+"s_medusa": [
+"wr_s_medusa",
+"#ffffff"
+],
+"s_surt": [
+"wr_s_surt",
+"#ffffff"
+],
+"s_talos": [
+"wr_s_talos",
+"#ffffff"
+],
+"s_valkyrie": [
+"wr_s_valkyrie",
+"#ffffff"
+],
+"s_veles": [
+"wr_s_veles",
+"#ffffff"
+],
+"w_bow_apollo": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_artemis": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_failnot": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_gandiva": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_heracles": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_odysseus": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_pinaka": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_sharanga": [
+"w_bow",
+"#ffffff"
+],
+"w_claws_cerberus": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_chimera": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_fenrir": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_garmr": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_garuda": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_nemean": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_roc": [
+"w_claw",
+"#ffffff"
+],
+"w_claws_sphinx": [
+"w_claw",
+"#ffffff"
+],
+"w_daggers_baldr": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_carnwennan": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_fragarach": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_harpe": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_hecate": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_kris": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_loki": [
+"w_dagger",
+"#ffffff"
+],
+"w_daggers_medea": [
+"w_dagger",
+"#ffffff"
+],
+"w_gun_agni": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_brahmastra": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_keraunos": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_perun": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_prometheus": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_sudarshana": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_thunderbird": [
+"w_gun",
+"#ffffff"
+],
+"w_gun_vajra": [
+"w_gun",
+"#ffffff"
+],
+"w_hammer_bhima": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_dagda": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_kanabo": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_mjolnir": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_perun": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_sharur": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_sucellus": [
+"w_hammer",
+"#ffffff"
+],
+"w_hammer_vajra": [
+"w_hammer",
+"#ffffff"
+],
+"w_spear_achilles": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_areadbhar": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_ares": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_gaebolg": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_gungnir": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_lugh": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_trident": [
+"w_spear",
+"#ffffff"
+],
+"w_spear_trishula": [
+"w_spear",
+"#ffffff"
+],
+"w_sword_caladbolg": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_durendal": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_excalibur": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_gram": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_hrunting": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_joyeuse": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_kusanagi": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_solais": [
+"w_sword",
+"#ffffff"
+]
+}

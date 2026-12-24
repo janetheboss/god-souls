@@ -97,6 +97,11 @@ func _process(delta: float) -> void:
 			_live.remove_at(i)
 		else:
 			(e[3] as Callable).call(e[0], k)
+	for s in _splats:
+		if not (s[0] as Node3D).visible: continue
+		s[1] += delta / 9.0
+		_k(s[0], minf(s[1], 1.0))
+		if s[1] >= 1.0: (s[0] as Node3D).visible = false
 	for i in range(_follow.size() - 1, -1, -1):
 		var f: Array = _follow[i]
 		if not is_instance_valid(f[0]) or not (f[0] as Node).is_inside_tree() or not is_instance_valid(f[1]):
@@ -149,6 +154,17 @@ void fragment() {
 	float n = texture(noise, vec2(UV.x * 2.0, UV.y * 0.35 + k * 1.2)).r; float n2 = texture(noise, vec2(UV.x * 6.0, UV.y * 0.7 + k * 2.0)).r; float grey = smoothstep(0.35, 0.1, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)));
 	vec3 c = mix(col.rgb, vec3(0.30, 0.38, 0.52), grey * 0.8); float d = lit(normalize(NORMAL)); float head = smoothstep(0.55, 0.95, UV.y);
 	ALBEDO = c * mix(0.15, 1.2, d * (0.4 + n)) + mix(c, vec3(1.0), 0.6) * head * d * 0.9; ALPHA = clamp(smoothstep(0.3 + 0.4 * k, 0.62 + 0.4 * k, n * 0.6 + n2 * 0.4 + head * 0.5) * smoothstep(0.0, 0.5, UV.y) * pow(1.0 - k, 0.4), 0.0, 1.0);
+}"""],
+	# spilled blood on the floor: a torn wet blot with drops thrown out of it, drying. k: how old it is, a1: a seed
+	"splat": ["blend_mix", """varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float r = length(p); if (r > 1.0) discard; float a = atan(p.y, p.x); float n = texture(noise, p * 0.45 + a1).r; float ray = texture(noise, vec2(a * 0.95 + a1, a1)).r;
+	float grown = 1.0 - pow(1.0 - min(k * 30.0, 1.0), 3.0); float d = r / max(grown, 0.05); float edge = 0.55 + (ray - 0.5) * 1.3 + (n - 0.5) * 0.6;
+	vec2 g = p * 5.0 + a1; vec2 c = floor(g); vec2 f = fract(g) - 0.5; float h = fract(sin(dot(c, vec2(12.99, 78.23))) * 43758.5); float bead = step(0.72, h) * smoothstep(0.32 * h, 0.2 * h, length(f)) * step(r, 0.92);
+	float body = smoothstep(edge + 0.05, edge - 0.05, d); float m = max(body, bead * grown); if (m < 0.02) discard;
+	float wet = pow(1.0 - k, 3.0); float rim = body * smoothstep(edge - 0.16, edge - 0.02, d); float sheen = pow(texture(noise, p * 1.6 + a1 + 0.3).r, 5.0) * wet;
+	ALBEDO = mix(col.rgb * 0.22, col.rgb * 0.75, wet) * (0.7 + 0.5 * n) * (1.0 - 0.35 * rim) + vec3(0.9, 0.45, 0.4) * sheen * 0.8; ALPHA = m * 0.92 * smoothstep(1.0, 0.75, k);
 }"""],
 	# a band cut with marks, a light running round it. UV.x round it, UV.y over it. a1: how much of the round there is, a2: how bright
 	"hoop": ["blend_mix", """void fragment() {
@@ -474,7 +490,7 @@ func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: fl
 	n.basis = Basis.from_scale(flat(r) * Vector3(1, r * U, 1)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean)
 
 func ring(p: Vector2, r: float, col: Color, dur: float) -> void:
-	if _live.size() > MOST: return
+	if _live.size() - _words > MOST: return
 	var n := _put(mesh("disc"), _mat("ring", false), p, 1.2, dur * 1.5, _k, col, false)
 	n.scale = flat(r * 1.06)
 	if r < 40.0: return
@@ -484,14 +500,14 @@ func ring(p: Vector2, r: float, col: Color, dur: float) -> void:
 		m.scale = flat(r * (0.12 + 0.9 * (1.0 - pow(1.0 - k, 2.4)))) * Vector3(1, tall * (1.0 - 0.6 * k), 1), col, false)
 
 func cracks(p: Vector2, r: float, col: Color, sec: float = 2.4) -> void:
-	if _live.size() > MOST: return
+	if _live.size() - _words > MOST: return
 	var n := _put(mesh("disc"), _mat("crack", false), p, 0.6, sec, _k, col, false)
 	n.set_instance_shader_parameter("a1", randf() * 60.0)
 	n.scale = flat(r)
 	n.rotation.y = randf() * TAU
 
 func wall(p: Vector2, r: float, h: float, col: Color, dur: float, thick: float = 1.0) -> void:
-	if _live.size() > MOST: return
+	if _live.size() - _words > MOST: return
 	var n := _put(mesh("tube"), _mat("wall"), p, h * 0.5, dur, func(m: MeshInstance3D, k: float) -> void:
 		_k(m, k)
 		var g := 0.35 + 0.65 * (1.0 - pow(1.0 - k, 2.4))
@@ -562,7 +578,7 @@ func spikes(p: Vector2, r: float, n: int, h: float, col: Color, glow: float, sec
 
 ## Stones thrown up that fall again and roll to a stop.
 func rubble(p: Vector2, n: int, r: float, size: float = 5.0, col: Color = Color(0.32, 0.28, 0.25), glow: float = 0.0) -> void:
-	if _live.size() > MOST: n = n / 3
+	if _live.size() - _words > MOST: n = n / 3
 	for i in n:
 		var a := randf() * TAU
 		var far := r * randf_range(0.35, 1.1)
@@ -582,6 +598,33 @@ func sparks(p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2 = Ve
 
 func smoke(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 1.0) -> void:
 	_emit("smoke", p, up, n, r, col, Vector2.ZERO, sec)
+
+var _splats: Array = []           ## [node, age]: the oldest makes room for the newest
+var _next_splat: int = 0
+
+## Blood thrown out of a wound: wet drops that fly along d (zero: all ways) and fall, and the blot they leave.
+func blood(p: Vector2, up: float, d: Vector2, n: int, wide: float) -> void:
+	_emit("blood", p, up, n * 2, 95.0, Color(0.42, 0.012, 0.02), d if wide < 3.0 else Vector2.ZERO, 0.55)
+	var big := clampf(15.0 + n * 2.2, 22.0, 60.0) * randf_range(0.8, 1.2)
+	var m: MeshInstance3D
+	if _splats.size() < 40:
+		m = MeshInstance3D.new()
+		m.mesh = mesh("disc")
+		m.material_override = _mat("splat", false)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		_splats.append([m, 0.0])
+	else:
+		_next_splat = (_next_splat + 1) % 40
+		m = _splats[_next_splat][0]
+		_splats[_next_splat][1] = 0.0
+	m.visible = true
+	m.position = Stage.at(p + (d * randf_range(20.0, 60.0) if wide < 3.0 else Vector2(randf_range(-8, 8), randf_range(-6, 6))), 0.35 + 0.01 * (_next_splat % 20))
+	m.rotation.y = randf() * TAU
+	m.scale = flat(big) * Vector3(1, 1, 0.75)
+	m.set_instance_shader_parameter("col", Color(0.36, 0.008, 0.015))
+	m.set_instance_shader_parameter("a1", randf() * 9.0)
+	_k(m, 0.0)
 
 func fire(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 0.7) -> void:
 	_emit("fire", p, up, n, r, col, Vector2.ZERO, sec)
@@ -607,6 +650,7 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 	pm.direction = Vector3(d.x, 0.5 if d != Vector2.ZERO else 1.0, d.y / sin(Stage.PITCH)).normalized() if d != Vector2.ZERO else Vector3.UP
 	pm.spread = 38.0 if d != Vector2.ZERO else (90.0 if kind == "spark" else 70.0)
 	match kind:
+		"blood": pm.initial_velocity_min = v * 0.5; pm.initial_velocity_max = v * 1.9; pm.spread = 34.0 if d != Vector2.ZERO else 65.0
 		"spark": pm.initial_velocity_min = v * 0.7; pm.initial_velocity_max = v * 2.4
 		"smoke": pm.initial_velocity_min = v * 0.2; pm.initial_velocity_max = v * 0.7; pm.emission_sphere_radius = r * U * 0.4; pm.scale_min = r * U * 0.5; pm.scale_max = r * U * 1.0
 		"fire": pm.initial_velocity_min = v * 0.3; pm.initial_velocity_max = v * 1.0; pm.emission_sphere_radius = r * U * 0.45; pm.scale_min = r * U * 0.35; pm.scale_max = r * U * 0.8
@@ -668,6 +712,30 @@ func _cloud(kind: String) -> GPUParticles3D:
 			fade.add_point(0.35, Color(0.95, 0.5, 0.3, 0.7))
 	quad.material = m
 	g.draw_pass_1 = quad
+	if kind == "blood":      # drops with a body, drawn out along their way
+		var drop := SphereMesh.new()
+		drop.radius = 0.022
+		drop.height = 0.085
+		drop.radial_segments = 8
+		drop.rings = 5
+		var wet := StandardMaterial3D.new()
+		wet.vertex_color_use_as_albedo = true
+		wet.roughness = 0.12
+		wet.metallic_specular = 0.8
+		drop.material = wet
+		g.draw_pass_1 = drop
+		g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
+		var hold := Gradient.new()
+		hold.set_color(0, Color.WHITE)
+		hold.set_color(1, Color.WHITE)
+		ft.gradient = hold
+		pm.angle_max = 0.0
+		pm.gravity = Vector3(0, -9.5, 0)
+		pm.damping_min = 0.0
+		pm.damping_max = 0.6
+		pm.emission_sphere_radius = 0.08
+		pm.scale_min = 0.35
+		pm.scale_max = 1.5
 	g.process_material = pm
 	return g
 
@@ -697,6 +765,82 @@ func ride(who: Node2D, thing: Node3D, up: Variant, move: Variant = null) -> Node
 	return thing
 
 # --- whole blows ---------------------------------------------------------------------------------------------------
+static var _letters: Dictionary = {}   ## a letter -> [its solid mesh, how wide it is]
+static var _face: SystemFont
+static var _inks: Dictionary = {}      ## a colour -> [face, edge]
+var _words: int = 0
+
+static func _letter(ch: String) -> Array:
+	if not _letters.has(ch):
+		if _face == null:
+			_face = SystemFont.new()
+			_face.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+			_face.font_weight = 800
+		var m := TextMesh.new()
+		m.text = ch
+		m.font = _face
+		m.font_size = 48
+		m.pixel_size = 1.0 / 48.0      # one unit is the font's own size
+		m.depth = 0.34
+		m.curve_step = 1.5
+		_letters[ch] = [m, _face.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x / 48.0]
+	return _letters[ch]
+
+static func _ink(c: Color) -> StandardMaterial3D:
+	var key := c.to_html(false)
+	if not _inks.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(c.r * 0.86, c.g * 0.8, c.b * 0.76)   # its sides fall into shade, its face stays bright
+		m.roughness = 0.3
+		m.metallic = 0.25
+		m.metallic_specular = 0.8
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = 0.22
+		var edge := StandardMaterial3D.new()     # a dark rim: it must be read on any floor
+		edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		edge.albedo_color = Color(0.03, 0.02, 0.02)
+		edge.cull_mode = BaseMaterial3D.CULL_FRONT
+		edge.grow = true
+		edge.grow_amount = 0.075
+		m.next_pass = edge
+		_inks[key] = m
+	return _inks[key]
+
+## A number (or a word) in solid letters: thrown up out of the blow, turning to face us. big: a critical one slams in and hangs.
+func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
+	if _words > (70 if big else 45):
+		return
+	var hub := MeshInstance3D.new()      # no mesh of its own: it carries the letters
+	hub.layers = OVER
+	var x := 0.0
+	for ch in s:
+		var l := _letter(ch)
+		if ch != " ":
+			var n := MeshInstance3D.new()
+			n.mesh = l[0]
+			n.material_override = _ink(c)
+			n.layers = OVER
+			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			n.position.x = x + (l[1] as float) * 0.5
+			hub.add_child(n)
+		x += l[1] as float
+	for n in hub.get_children(): (n as Node3D).position.x -= x * 0.5
+	add_child(hub)
+	_words += 1
+	hub.tree_exited.connect(func() -> void: _words -= 1)
+	var size := (33.0 if big else 21.0) * U
+	var side := randf_range(-1.0, 1.0)
+	var eye := stage.cam.global_basis
+	var step := func(m: MeshInstance3D, k: float) -> void:
+		var pop := 1.0 + 1.1 * pow(maxf(1.0 - k * 7.0, 0.0), 2.0) if big else minf(k * 9.0, 1.0) * (1.0 + 0.35 * sin(minf(k * 5.0, 1.0) * PI))
+		var gone := smoothstep(0.78, 1.0, k)
+		var at := p + Vector2(side * 26.0 * k, -(44.0 * sin(minf(k * 1.25, 1.0) * PI * 0.62) if not big else 26.0 * (1.0 - pow(1.0 - k, 3.0))))
+		m.position = Stage.at(at, 0.0) + eye.z * 25.0      # nearer than anything else: nothing hides it
+		m.basis = eye * Basis.from_euler(Vector3(-0.38 + 0.12 * k, 0.6 * side * (1.0 - k * 0.6), -0.07 * side)) * Basis.from_scale(Vector3.ONE * size * pop * (1.0 - gone))
+	step.call(hub, 0.0)
+	_live.append([hub, 0.0, 1.0 if big else 0.8, step])
+
 ## Something heavy comes down here.
 func impact(p: Vector2, r: float, col: Color, small: bool = false) -> void:
 	ring(p, r, col, 0.34)
