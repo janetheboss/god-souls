@@ -310,6 +310,8 @@ const WAYS: Dictionary = {
 	"spawnling": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
 	"voidbeast": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
 	"rime_colossus": {"idle": "Idle", "walk": "Walk_Formal", "blow": SLAM, "bash": SWORD},
+	"forge_titan": {"idle": "Idle", "walk": "Walk", "blow": SLAM, "bash": CLEAVE},
+	"heart_tree": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": SLAM},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
 const OWN: Dictionary = {"idle": "Idle", "walk": "Walk", "blow": ["Call", 0.0, 0.66, 1.1], "bash": ["Blow", 0.0, 0.55, 0.9]}   ## bodies with bones of their own

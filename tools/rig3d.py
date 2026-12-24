@@ -149,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn", "mirror", "floor")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn", "mirror", "cut")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -163,14 +163,14 @@ def rig(name, marks):
     lib, lb = read(os.path.join(OUT, "clips.glb")); lw, up = world(lib)
     joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
-    if marks.get("floor"):       # the ground he was painted on is not his
-        y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]); keepf = ~(y_[F] > marks["floor"]).any(1); new, o_ = [], 0
+    if marks.get("cut"):         # [x0, y0, x1, y1] of the front view: the ground he was painted on, a root between his feet
+        x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]); a, b_, c, d = marks["cut"]; keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); new, o_ = [], 0
         for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
         F, mats = F[keepf], new
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
         P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
         turned = lambda v: [1 - v[0]] + list(v[1:])
-        marks = {sw(n): (v if n in ("mirror", "floor") else [[sw(h[0]), *[turned(q) if isinstance(q, list) else q for q in h[1:]]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
+        marks = {sw(n): (v if n in ("mirror", "cut") else [[sw(h[0]), *[turned(q) if isinstance(q, list) else q for q in h[1:]]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
     J, at = fit(name, marks, P)
     # stand it as tall in the leg as the library's man, feet on the ground
     leg = lambda q: np.mean([np.linalg.norm(q("thigh", s) - q("shin", s)) + np.linalg.norm(q("shin", s) - q("foot", s)) for s in SIDES])
@@ -241,6 +241,7 @@ def rig(name, marks):
         for a_, b_, r_ in segs:
             t_ = np.clip((P - a_) @ (b_ - a_) / max((b_ - a_) @ (b_ - a_), 1e-9), 0, 1); on = (np.linalg.norm(P - a_ - t_[:, None] * (b_ - a_), axis=1) < r_) & (np.linalg.norm(P - J[skin[i_]], axis=1) > 0.0)
             who[on] = i_; w[on] = 0; w[on, 0] = 1
+            if "hand" not in skin[i_]: continue      # slung on his back, it may touch the coat
             far = np.linalg.norm(P[F].mean(1) - J["fingers" + skin[i_][-1]], axis=1) > 0.09 * tall
             mix = on[F].any(1) & ~on[F].all(1) & far; keepf = ~mix; new, o_ = [], 0
             for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
