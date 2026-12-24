@@ -311,6 +311,9 @@ const WAYS: Dictionary = {
 	"voidbeast": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
 	"rime_colossus": {"idle": "Idle", "walk": "Walk_Formal", "blow": SLAM, "bash": SWORD},
 	"forge_titan": {"idle": "Idle", "walk": "Walk", "blow": SLAM, "bash": CLEAVE},
+	"god_king": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
+	"brass_magistrate": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
+	"pale_huntress": {"idle": "Idle", "walk": "Walk", "blow": THROW, "bash": CLAW},
 	"heart_tree": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": SLAM},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }

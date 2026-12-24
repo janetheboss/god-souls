@@ -292,7 +292,8 @@ def _hero(pic):
 
 def _lift(pic):
     """dark steel on dark floors: the middle of what is seen is brought up to a third"""
-    a = np.asarray(pic).astype(float) / 255; l = a.mean(-1); lit = l[l > 0.03]; m = np.percentile(lit, 60) if len(lit) else 0.3
+    a = np.asarray(pic).astype(float) / 255; v = a.max(-1, keepdims=True); a = a * np.where(v > 0.5, (0.5 + (v - 0.5) * 0.3) / np.maximum(v, 0.5), 1.0)     # white fur and bone keep their folds under the lamp
+    l = a.mean(-1); lit = l[l > 0.03]; m = np.percentile(lit, 60) if len(lit) else 0.3
     return Image.fromarray((np.clip(a ** np.clip(np.log(0.22) / np.log(max(m, 0.02)), 0.84, 1.12) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
 
 
