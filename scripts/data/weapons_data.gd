@@ -30,7 +30,7 @@ const WEAPONS: Dictionary = {
 		"dash": {"mult": 1.0, "reload": true},
 		"forms": ["Godslayer", "Iron Vow", "Deadeye", "Sunforged", "Bloodletter", "Voidrepeater", "Executioner's Verdict", "Worldbreaker"]},
 	"daggers": {"name": "Soulreapers", "family": "Daggers", "lore": "Twin blades that drink the last breath of the unwary. Strike from behind and they sing.", "blurb": "An assassin's twin blades. Every fourth blow slips past the foe and into its back; thrown knives, a cloud of smoke, seven names.",
-		"kind": "arc", "damage": 8.0, "cooldown": 0.17, "range": 62.0, "arc": 95.0, "arcs": [95.0, 80.0, 360.0, 110.0], "slip": 34.0, "windup": 0.03, "combo": [0.9, 1.0, 0.9, 1.8], "color": Color(1.0, 0.5, 0.52), "unlock": 200,
+		"kind": "arc", "damage": 8.0, "cooldown": 0.17, "range": 62.0, "arc": 95.0, "arcs": [95.0, 80.0, 360.0, 110.0], "slip": 34.0, "windup": 0.03, "combo": [0.9, 1.0, 0.9, 1.8], "color": Color(0.92, 0.17, 0.2), "unlock": 200,
 		"dash": {"mult": 2.2},
 		"forms": ["Soulreapers", "Night Fangs", "Frostbites", "Sunshards", "Bloodthorns", "Voidslicers", "Reaper's Kiss", "Apex Reap"]},
 	"claws": {"name": "Wildshaper", "family": "Elemental Claws", "lore": "Tear free of the flesh and the elements answer. Each swipe leaves fire in the air.", "blurb": "A witch doctor's claws: beasts of wind, a crown of locusts, wolves at your side. Every hit builds Frenzy: faster, tougher.",

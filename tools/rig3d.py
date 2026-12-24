@@ -334,13 +334,21 @@ def _black(pic):
     return Image.fromarray((np.clip(dark * (1 - keep) + a ** 1.15 * keep * 0.92, 0, 1) * 255).astype(np.uint8))
 
 
+def _steel(pic, bright=0.6):
+    """a weapon in his hand is a few px wide: its greys stretched from soot to bright cold steel, its gold, gems and fire made to burn"""
+    a = np.asarray(pic).astype(float) / 255; l = a.mean(-1, keepdims=True); v = a.max(-1, keepdims=True); sat = (v - a.min(-1, keepdims=True)) / np.maximum(v, 0.05)
+    lo, hi = np.percentile(l[l > 0.03], (8, 94)) if (l > 0.03).any() else (0, 1); g = np.clip((l - lo) / max(hi - lo, 0.05), 0, 1) ** 1.15; k = np.clip((sat - 0.34) / 0.16, 0, 1)
+    return Image.fromarray((np.clip((0.06 + bright * g) * np.array([0.88, 0.95, 1.08]) * (1 - k) + (a / np.maximum(v, 0.05)) * np.clip(v * 1.5 + 0.12, 0, 1) * k, 0, 1) * 255).astype(np.uint8))
+
+
 def _stone(pic):
     """green hide turned to ashen stone"""
     a = np.asarray(pic).astype(float) / 255; g = np.clip((a[..., 1] - np.maximum(a[..., 0], a[..., 2])) * 25, 0, 1)[..., None]
     return _lift(Image.fromarray(((a * (1 - g) + a.mean(-1, keepdims=True) * np.array([1.12, 1.02, 0.92]) * g).clip(0, 1) * 255).astype(np.uint8)))
 
 
-GRADE = {"hero": _hero, "guardian": _stone, "grand_organist": _black}
+GRADE = {"hero": _hero, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
+         "w_hammer": lambda p: _steel(p, 0.2), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
 
 
 def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims=()):
