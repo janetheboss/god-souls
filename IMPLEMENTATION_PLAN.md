@@ -127,4 +127,7 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] A set's cloth and metal colours, its emblem on his back and its six-piece light on the 3D body
 - [x] Frame rate with an idle card (RTX 3060 laptop, 1280x720): 140 fps empty, 94 with 30 mixed foes, 84 with 30 of the heaviest
 - [x] Crowns (one ring, nine metals), the helms of Ajax and the Tarnhelm on his head
-- [ ] The other 48 helms and pauldrons as models (`wr_<id>.glb`, `Puppets.wear`)
+- [x] Item text whole and inside its frame in every menu, however long the set (`Screens._panel`, `test_menus`)
+- [x] Attack effects with volume: blades of force, standing waves, wound light, horns; boss and elite hazards (`HazardBody`)
+- [x] All 20 helms and the first 11 of 30 pauldrons on the 3D hero
+- [ ] The other 19 pauldrons as models (`wr_<id>.glb`, `Puppets.wear`)
