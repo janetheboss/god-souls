@@ -105,12 +105,46 @@ const BOSSES: Dictionary = {
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "hymn"}, {"t": "radial", "n": 14, "speed": 190.0, "dmg": 12.0}, {"t": "dissonance"}, {"t": "volley", "n": 5, "spread": 70.0, "speed": 300.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "hymn"}, {"t": "radial", "n": 18, "speed": 210.0, "dmg": 12.0}, {"t": "silence"}, {"t": "volley", "n": 7, "spread": 90.0, "speed": 320.0, "dmg": 12.0}, {"t": "dissonance"}, {"t": "zones", "count": 6, "radius": 75.0, "delay": 0.9, "dmg": 18.0, "mode": "random"}]}]},
+	# --- two for each of the four last places
+	"carrion_regent": {"name": "The Carrion Regent", "hp": 6000.0, "speed": 60.0, "radius": 38.0, "color": Color(0.72, 0.95, 0.3), "reward": 140, "tall": 275.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "censer"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 330.0, "dmg": 12.0}, {"t": "the_flock"}, {"t": "zones", "count": 3, "radius": 75.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "censer"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 350.0, "dmg": 12.0}, {"t": "quarantine"}, {"t": "radial", "n": 14, "speed": 230.0, "dmg": 12.0}, {"t": "the_flock"}, {"t": "summon", "id": "carrion_rat", "n": 3}]}]},
+	"bell_tyrant": {"name": "The Bell Tyrant", "hp": 6000.0, "speed": 45.0, "radius": 46.0, "color": Color(0.55, 0.95, 0.65), "reward": 140, "tall": 285.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "toll"}, {"t": "slam", "dmg": 24.0, "radius": 105.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "THE FIST TOLLS"}, {"t": "falling_bells"}, {"t": "radial", "n": 12, "speed": 200.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "toll"}, {"t": "slam", "dmg": 26.0, "radius": 105.0, "reach": 115.0, "n": 12, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "repeat": 2, "label": "THE FISTS TOLL"}, {"t": "twelve_strokes"}, {"t": "charge", "dmg": 24.0, "label": "THE BELL COMES DOWN"}, {"t": "falling_bells"}, {"t": "summon", "id": "toll_warden", "n": 1}]}]},
+	"thousand_eye": {"name": "The Thousandfold Eye", "hp": 6000.0, "speed": 50.0, "radius": 44.0, "color": Color(0.75, 0.45, 1.0), "reward": 145, "tall": 260.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "many_gazes"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 340.0, "dmg": 12.0}, {"t": "opening_eyes"}, {"t": "radial", "n": 12, "speed": 220.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "many_gazes"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 360.0, "dmg": 12.0}, {"t": "unblinking"}, {"t": "radial", "n": 16, "speed": 240.0, "dmg": 12.0}, {"t": "opening_eyes"}, {"t": "summon", "id": "prism_watcher", "n": 1}]}]},
+	"gravewing": {"name": "Gravewing", "hp": 6000.0, "speed": 80.0, "radius": 44.0, "color": Color(0.7, 0.55, 1.0), "reward": 145, "tall": 275.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "crystal_strafe"}, {"t": "charge", "dmg": 20.0, "label": "IT SWOOPS"}, {"t": "wing_gale"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 350.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "crystal_strafe"}, {"t": "charge", "dmg": 24.0, "label": "IT SWOOPS"}, {"t": "shatterfall"}, {"t": "radial", "n": 14, "speed": 250.0, "dmg": 12.0}, {"t": "wing_gale"}, {"t": "zones", "count": 5, "radius": 75.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}]}]},
+	"hungering_maw": {"name": "The Hungering Maw", "hp": 6000.0, "speed": 0.0, "radius": 52.0, "color": Color(1.0, 0.25, 0.3), "reward": 145, "tall": 255.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "swallow"}, {"t": "volley", "n": 5, "spread": 80.0, "speed": 280.0, "dmg": 12.0}, {"t": "rows_of_teeth"}, {"t": "zones", "count": 4, "radius": 80.0, "delay": 1.0, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "swallow"}, {"t": "volley", "n": 9, "spread": 110.0, "speed": 300.0, "dmg": 12.0}, {"t": "digestion"}, {"t": "radial", "n": 16, "speed": 220.0, "dmg": 12.0}, {"t": "rows_of_teeth"}, {"t": "summon", "id": "blood_leech", "n": 2}]}]},
+	"stitched_king": {"name": "The Stitched King", "hp": 6000.0, "speed": 65.0, "radius": 44.0, "color": Color(0.95, 0.4, 0.35), "reward": 145, "tall": 285.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "four_cleavers"}, {"t": "slam", "dmg": 24.0, "radius": 105.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "HE HEAVES"}, {"t": "sutures"}, {"t": "charge", "dmg": 22.0, "label": "THE KING RUNS"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "four_cleavers"}, {"t": "slam", "dmg": 26.0, "radius": 105.0, "reach": 115.0, "n": 12, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "repeat": 2, "label": "HE HEAVES"}, {"t": "come_apart"}, {"t": "charge", "dmg": 26.0, "label": "THE KING RUNS"}, {"t": "sutures"}, {"t": "summon", "id": "spine_spitter", "n": 2}]}]},
+	"blind_archivist": {"name": "The Blind Archivist", "hp": 6000.0, "speed": 45.0, "radius": 38.0, "color": Color(1.0, 0.72, 0.35), "reward": 150, "tall": 285.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "loose_pages"}, {"t": "volley", "n": 3, "spread": 24.0, "speed": 380.0, "dmg": 13.0}, {"t": "redaction"}, {"t": "radial", "n": 12, "speed": 220.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "loose_pages"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 400.0, "dmg": 13.0}, {"t": "the_index"}, {"t": "zones", "count": 5, "radius": 70.0, "delay": 0.8, "dmg": 19.0, "mode": "ring"}, {"t": "redaction"}, {"t": "summon", "id": "ink_wraith", "n": 1}]}]},
+	"wax_matriarch": {"name": "The Wax Matriarch", "hp": 6000.0, "speed": 50.0, "radius": 38.0, "color": Color(1.0, 0.82, 0.45), "reward": 150, "tall": 280.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "snuffed_candles"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 310.0, "dmg": 12.0}, {"t": "dripping_wax"}, {"t": "radial", "n": 12, "speed": 210.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "snuffed_candles"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 330.0, "dmg": 12.0}, {"t": "wax_daughters"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 12.0}, {"t": "dripping_wax"}, {"t": "summon", "id": "candle_monk", "n": 1}]}]},
 }
 
-## Who may guard each floor theme (FloorsData order). The first seven are the home of three each; the last three borrow.
+## Who may guard each floor theme (FloorsData order). The first seven are the home of three each; three borrow; the last four have two of their own and a guest.
 const HOME: Array = [["gate_warden", "cinder_widow", "pyre_saint"], ["forge_titan", "bellows_drake", "brass_magistrate"], ["heart_tree", "antlered_hunger", "rot_matron"],
 	["storm_archon", "eclipse_oracle", "comet_serpent"], ["god_king", "mirror_queen", "headsman"], ["abyss_priest", "tidebound_hydra", "casket_saint"], ["rime_colossus", "pale_huntress", "frozen_choir"],
-	["bellows_drake", "casket_saint", "antlered_hunger"], ["pyre_saint", "headsman", "mirror_queen"], ["rot_matron", "cinder_widow", "tidebound_hydra"]]
+	["bellows_drake", "casket_saint", "antlered_hunger"], ["pyre_saint", "headsman", "mirror_queen"], ["rot_matron", "cinder_widow", "tidebound_hydra"],
+	["carrion_regent", "bell_tyrant", "headsman"], ["thousand_eye", "gravewing", "eclipse_oracle"], ["hungering_maw", "stitched_king", "rot_matron"], ["blind_archivist", "wax_matriarch", "brass_magistrate"]]
 
 ## Those whose paintings are in the game (all of them, unless some are still being made).
 static var everyone: bool = false   ## the test bot needs no paintings

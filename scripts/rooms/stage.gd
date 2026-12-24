@@ -20,6 +20,7 @@ uniform sampler2D heights : filter_nearest, repeat_disable;
 uniform sampler2D ground_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D ground_b : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D wall : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D roof : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // what lies on top of it
 uniform sampler2D abyss : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec2 span;
 uniform vec2 plate = vec2(1200.0, 660.0);
@@ -51,7 +52,7 @@ vec3 floor_at(vec2 q) {
 }
 float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
 vec3 rock(vec2 q, vec3 w) {   // seen from three sides, blended, so no seam shows where it turns
-	return texture(wall, vec2(q.x, -up) / 430.0).rgb * w.z + texture(wall, vec2(q.y, -up) / 430.0).rgb * w.x + texture(wall, q / 560.0).rgb * w.y;
+	return texture(wall, vec2(q.x, -up) / 430.0).rgb * w.z + texture(wall, vec2(q.y, -up) / 430.0).rgb * w.x + texture(roof, q / 560.0).rgb * w.y;
 }
 void fragment() {
 	vec3 n; vec3 c;
@@ -170,7 +171,7 @@ static func heights(map: RiftMap, chasm: bool) -> Image:
 	var ns := FastNoiseLite.new()
 	ns.seed = map.w * 7 + map.start.y
 	ns.frequency = 0.055
-	var rough := map.layout != "dungeon"
+	var rough := not RiftMap.BUILT.has(map.layout)
 	var nd := ns.get_image(gw, gh, false, false, false).get_data() if rough else PackedByteArray()
 	var out := PackedFloat32Array()
 	out.resize(gw * gh)
@@ -213,6 +214,8 @@ func _ground(map: RiftMap, fd: Dictionary) -> void:
 	mt.set_shader_parameter("ground_a", WeaponArt.world("floor_%d_0" % fd.get("ground", art)))
 	mt.set_shader_parameter("ground_b", WeaponArt.world("floor_%d_%d" % [fd.get("ground", art), fd.get("second", 1)]))
 	mt.set_shader_parameter("wall", WeaponArt.world("wall_%d" % fd.get("wall", art)))
+	var over := WeaponArt.world("roof_%d" % fd.get("wall", art))
+	mt.set_shader_parameter("roof", over if over != null else WeaponArt.world("wall_%d" % fd.get("wall", art)))
 	mt.set_shader_parameter("abyss", WeaponArt.world("abyss_%d" % art))
 	mt.set_shader_parameter("span", span)
 	mt.set_shader_parameter("plate", Vector2(1200, 660) * float(fd.get("plate", 1.0)))

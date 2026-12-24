@@ -694,3 +694,70 @@ static func teeth(who: Node2D, sp: Spells, d: Vector2, long: float, c: Color, up
 			n.position = Stage.at(q.global_position + d * long * ((i + 0.5) / 18.0 - 0.5) + d.orthogonal() * (h - 0.5) * 18.0, 0.0)
 			n.rotation = Vector3((h - 0.5) * 0.5, i * 2.4, (0.5 - h) * 0.4)
 			n.scale = (Vector3(0.75, 0.95 + 0.45 * h, 0.75) if i % 3 else Vector3(0.14, 0.3 + 0.2 * h, 0.14)) * Vector3(1, maxf(k, 0.01), 1))
+
+## So many small things circling somebody, as many as `count` says (below nought: it is over). teeth: bones and blades, else lights.
+static func pips(who: Node2D, sp: Spells, most: int, c: Color, r: float, up: float, speed: float, count: Callable, teeth_: bool = false, cols: Array = [], size: float = 1.0) -> void:
+	var hub := Node3D.new()
+	for i in most:
+		var k: Color = cols[i] if i < cols.size() else c
+		hub.add_child(sp._piece(Spells.mesh("spike" if teeth_ else "ball"), Spells._stuff(k.lightened(0.25), 0.9 if not teeth_ else 0.45, 0.35, 0.2), Vector3.ZERO, Vector3(0.17, 0.3, 0.17) * size if teeth_ else Vector3.ONE * 0.062 * size))
+	var tt := [randf() * TAU, 0.0]
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var n: int = count.call()
+		if n < 0:
+			t.queue_free()
+			return
+		tt[0] += delta * speed
+		tt[1] = lerpf(tt[1], float(n), 1.0 - exp(-12.0 * delta))
+		t.position = Stage.at(q.global_position)
+		for i in most:
+			var m := t.get_child(i) as Node3D
+			m.visible = i < n
+			if not m.visible: continue
+			var a: float = tt[0] + TAU * i / maxf(tt[1], 1.0)
+			_orbit(m, a, r, up + 5.0 * sin(tt[0] * 1.7 + i * 2.1))
+			if teeth_: m.rotation = Vector3(0.0, -a, 0.35))
+
+## What a set leaves standing on the floor (SetSigns.stand): a storm, a bell, a red whirlwind, a stage. left: seconds it has.
+static func standing(who: Node2D, sp: Spells, kind: String, c: Color, left: Callable) -> void:
+	var hub := Node3D.new()
+	var turns: Array = []
+	match kind:
+		"bell":
+			var pr := PackedVector2Array([Vector2(0.0, 0.62), Vector2(0.1, 0.61), Vector2(0.17, 0.54), Vector2(0.2, 0.4), Vector2(0.24, 0.22), Vector2(0.33, 0.06), Vector2(0.38, 0.0), Vector2(0.33, 0.01)])
+			hub.add_child(sp._piece(Spells._turned(pr, 28), Spells._stuff(Color(0.72, 0.5, 0.2), 0.12, 0.32, 0.85), Vector3(0, 0.75, 0), Vector3.ONE * 1.25))
+			hub.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(Color(0.35, 0.25, 0.12), 0.0, 0.5, 0.7), Vector3(0, 0.78, 0), Vector3.ONE * 0.16))
+			hub.add_child(sp._piece(Spells.mesh("hoop"), Spells._mat("hoop"), Vector3(0, 1.62, 0), Vector3(0.12, 0.12, 0.12), Vector3(PI * 0.5, 0, 0), c))
+		"storms":
+			for i in 2:      # a heavy little cloud, dark below
+				var puff := breath(sp, "smoke", Color(0.13, 0.15, 0.23, 0.9) if i == 0 else Color(0.4, 0.46, 0.62, 0.5), 62.0 if i == 0 else 44.0, 26, 1.4)
+				puff.position.y = 1.35 + 0.16 * i
+				hub.add_child(puff)
+			hub.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(c, 1.3), Vector3(0, 1.4, 0), Vector3.ONE * 0.13))
+		"waste":
+			for i in 7:      # rings of torn ground, wider and wider, and dust and fire between them
+				var b := band(sp, 14.0 + 8.5 * i, 15.0, c.lerp(Color(1.0, 0.62, 0.3), i / 9.0), 0.62, 0, 1.5)
+				b.position.y = 0.05 + 0.25 * i
+				b.rotation.z = 0.12 if i % 2 == 0 else -0.12
+				turns.append(b)
+				hub.add_child(b)
+			for i in 3:
+				var g := breath(sp, "fire" if i == 0 else "smoke", Color(1.0, 0.4, 0.15, 0.7) if i == 0 else Color(0.5, 0.16, 0.08, 0.7), 20.0 + 16.0 * i, 18, 0.8)
+				g.position.y = 0.2 + 0.55 * i
+				hub.add_child(g)
+		"metal":
+			hub.add_child(band(sp, 235.0, 5.0, c, 1.0, 0, 1.2))
+			for i in 4:
+				var a := TAU * (i + 0.5) / 4.0
+				hub.add_child(sp._piece(Spells.mesh("block"), Spells._stuff(Color(0.07, 0.06, 0.08), 0.0, 0.4, 0.6), Vector3(cos(a) * 2.35, 0.45, sin(a) * 2.35 / sin(Stage.PITCH)), Vector3(0.34, 0.9, 0.26), Vector3(0, -a, 0)))
+	var tt := [0.0]
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		tt[0] += delta
+		var k := clampf(minf(tt[0] / 0.25, (left.call() as float) / 0.3), 0.02, 1.0)
+		t.position = Stage.at(q.global_position)
+		t.scale = Vector3.ONE * k
+		if kind == "bell": t.rotation.z = 0.16 * sin(tt[0] * 3.1)
+		elif kind == "storms": t.rotation.y = tt[0] * 0.7
+		elif kind == "waste":
+			for i in turns.size(): (turns[i] as Node3D).rotation.y = -tt[0] * (9.0 - 0.6 * i)
+		elif fmod(tt[0], 0.5) < delta: sp.flash(q.global_position, 60.0, 60.0, c, 0.12))

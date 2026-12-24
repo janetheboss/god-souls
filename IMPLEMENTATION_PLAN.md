@@ -140,3 +140,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Life over the foes' heads as a glass of blood in a trough, gold for elites, green for helpers with a band that runs out with their time (`Auras.life_bar`)
 - [x] The sword's three blows made anew, each running into the next (`SwordR`, `SwordL`, `SwordOver` in `tools/merge_clips.py`); the practice dummy in 3D
 - [x] All 20 helms and all 30 pauldrons on the 3D hero
+- [x] The Plague Quarter: streets, house fronts, four foes, the Carrion Regent and the Bell Tyrant (`tools/_gen/new3d.py` was the builder: painting, model, joints by eye)
+- [ ] The Shattered Isles, the Flesh Warrens, the Endless Library: floor plans, foes' and bosses' behaviour done; paintings and models under way
+- [x] Every six-piece set has a mechanic of its own (`SetSigns`, `test_signs`), level with what it was before (`bench_sets`)

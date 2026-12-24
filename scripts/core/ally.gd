@@ -187,7 +187,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	var model := "hero" if kind == "double" else kind   # a second him: his body, his arms, whatever he wears now
+	var model := "hero" if kind == "double" else ("spider" if kind == "loom_mother" else kind)   # a second him: his body, his arms, whatever he wears now
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
@@ -211,11 +211,11 @@ func _draw() -> void:
 		elif velocity.length() > 10.0:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _t * (velocity.length() / 150.0 if own else 1.2)
-		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if kind == "spider" else r * 3.9)
+		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if model == "spider" else r * 3.9)
 		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(1.4, 1.2, 0.85, 0.8) if twin else Color(1, 1, 1, 0.82 if army else 1.0))).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
-	var tex := WeaponArt._load("res://art/allies/real/%s.png" % kind)   # tools/comfy/gen_foes.py, facing right
+	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right
 	if tex == null:
 		tex = WeaponArt._load("res://art/allies/%s.png" % kind)
 	if tex != null:

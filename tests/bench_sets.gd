@@ -17,6 +17,7 @@ func _init() -> void:
 	var lvl := int(a[1]) if a.size() > 1 else 50
 	var worn := int(a[2]) if a.size() > 2 else 6
 	var secs := float(a[3]) if a.size() > 3 else 45.0
+	if OS.get_environment("SIGN") != "": SetSigns.trial = float(OS.get_environment("SIGN"))   # the sets' own effects so much stronger
 	await process_frame
 	SaveService.path = "user://bench_%d.json" % OS.get_process_id()
 	SaveService.reset()

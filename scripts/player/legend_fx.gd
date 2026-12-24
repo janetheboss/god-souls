@@ -53,6 +53,9 @@ func wear(now: Dictionary) -> void:
 		if p.has("mods") and not p.has("while"):
 			player.mods.set_layer("legend_" + k, p.mods as Dictionary)
 	player.skills.tunes = tunes
+	var signs := {}
+	for k in powers: if powers[k].has("sign"): signs[powers[k].sign] = maxi(int(signs.get(powers[k].sign, 0)), int(powers[k].tier))
+	player.signs.wear(signs)
 	player.skills.refresh()
 
 func clear() -> void:
@@ -75,7 +78,7 @@ func swell(el: String) -> float:
 
 ## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him].
 func clocks() -> Array:
-	var out: Array = []
+	var out: Array = player.signs.clocks()
 	if not _wheel.is_empty():
 		var every: float = _wheel.every
 		out.append([hour().to_upper(), SkillsData.EL_COL[hour()], 1.0 - fmod(_t, every) / every, true])

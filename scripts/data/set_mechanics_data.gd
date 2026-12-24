@@ -62,6 +62,7 @@ const ALLIES: Dictionary = {
 	"hound": {"name": "Guardian Hound", "ai": "charger", "hp": 90.0, "dmg": 10.0, "rate": 1.2, "speed": 280.0, "range": 38.0, "color": Color(0.55, 0.4, 0.25), "size": 15.0, "pet": true, "respawn": 15.0, "knock": 260.0},
 	"double": {"name": "a second you", "ai": "melee", "hp": 80.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 40.0, "color": Color(0.9, 0.75, 0.3), "size": 21.0},
 	"spider": {"name": "a child of the Loom Mother", "ai": "melee", "hp": 45.0, "dmg": 7.0, "rate": 0.6, "speed": 300.0, "range": 34.0, "color": Color(0.7, 0.5, 0.85), "size": 12.0, "curse": true},
+	"loom_mother": {"name": "The Loom Mother", "ai": "charger", "hp": 420.0, "dmg": 110.0, "rate": 0.9, "speed": 270.0, "range": 70.0, "color": Color(0.75, 0.45, 0.95), "size": 38.0, "curse": true, "knock": 120.0},
 	"crow": {"name": "Spirit Crow", "ai": "ranged", "hp": 30.0, "dmg": 7.0, "rate": 1.0, "speed": 320.0, "range": 320.0, "color": Color(0.5, 0.8, 1.0), "size": 10.0, "pet": true, "respawn": 15.0, "fly": true, "pierce": 2, "mark": true},
 	"fox": {"name": "Emerald Fox", "ai": "melee", "hp": 60.0, "dmg": 8.0, "rate": 0.6, "speed": 300.0, "range": 34.0, "color": Color(0.3, 1.0, 0.55), "size": 12.0, "pet": true, "respawn": 15.0, "curse": true},
 }

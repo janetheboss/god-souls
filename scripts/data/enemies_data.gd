@@ -1,6 +1,6 @@
 class_name EnemiesData
 extends RefCounted
-## Enemy archetypes (data-driven). behavior: melee | ranged | charger | lobber.
+## Enemy archetypes (data-driven). behavior: melee | ranged | charger | lobber, and those of FoeMoves.
 ## 3 normals + 1 elite per floor. Elite flag = stronger, larger, gold-outlined; no extra copy-paste logic.
 
 const ENEMIES: Dictionary = {
@@ -35,8 +35,32 @@ const ENEMIES: Dictionary = {
 	"void_acolyte": {"name": "Void Acolyte", "hp": 155.0, "speed": 70.0, "behavior": "ranged", "damage": 18.0, "range": 480.0, "pref": 320.0, "tele": 0.5, "cd": 1.5, "proj_speed": 400.0, "radius": 15.0, "color": Color(0.6, 0.2, 0.8)},
 	"throne_guard": {"name": "Throne Guard", "hp": 210.0, "speed": 85.0, "behavior": "melee", "damage": 22.0, "range": 56.0, "tele": 0.45, "cd": 1.0, "radius": 18.0, "color": Color(0.7, 0.1, 0.2)},
 	"shade_stalker": {"name": "Shade Stalker", "hp": 170.0, "speed": 120.0, "behavior": "charger", "damage": 22.0, "range": 380.0, "tele": 0.45, "cd": 1.8, "radius": 15.0, "color": Color(0.3, 0.1, 0.4)},
+	# The Plague Quarter. From here on all are measured for a first floor (RiftData.home_of)
+	"plague_doctor": {"name": "Plague Doctor", "hp": 95.0, "speed": 62.0, "behavior": "lobber", "damage": 11.0, "range": 480.0, "pref": 310.0, "tele": 0.8, "cd": 2.6, "aoe": 62.0, "pool": 3.0, "radius": 14.0, "color": Color(0.65, 0.95, 0.25)},
+	"lantern_ghoul": {"name": "Lantern Ghoul", "hp": 85.0, "speed": 118.0, "behavior": "burst", "damage": 20.0, "range": 74.0, "tele": 0.75, "cd": 0.6, "aoe": 88.0, "last": 0.8, "radius": 15.0, "color": Color(0.85, 0.95, 0.3)},
+	"carrion_rat": {"name": "Carrion Rat", "hp": 70.0, "speed": 115.0, "behavior": "charger", "damage": 9.0, "range": 260.0, "tele": 0.45, "cd": 1.6, "radius": 13.0, "color": Color(0.7, 0.65, 0.35)},
+	"toll_warden": {"name": "Tollkeeper", "hp": 380.0, "speed": 62.0, "behavior": "quake", "damage": 18.0, "range": 105.0, "tele": 0.85, "cd": 2.2, "aoe": 92.0, "radius": 21.0, "color": Color(0.75, 0.85, 0.45)},
+	# The Shattered Isles
+	"prism_watcher": {"name": "Prism Watcher", "hp": 90.0, "speed": 60.0, "behavior": "beam", "damage": 13.0, "range": 480.0, "pref": 300.0, "tele": 1.15, "cd": 2.4, "radius": 14.0, "color": Color(0.75, 0.45, 1.0)},
+	"rift_walker": {"name": "Rift Walker", "hp": 105.0, "speed": 95.0, "behavior": "blink", "damage": 13.0, "range": 420.0, "reach": 58.0, "tele": 0.5, "cd": 2.6, "radius": 14.0, "color": Color(0.6, 0.35, 1.0)},
+	"gale_gargoyle": {"name": "Gale Gargoyle", "hp": 150.0, "speed": 85.0, "behavior": "leap", "damage": 14.0, "range": 380.0, "tele": 0.5, "cd": 2.4, "aoe": 66.0, "radius": 17.0, "color": Color(0.7, 0.7, 0.9)},
+	"geode_golem": {"name": "Geode Golem", "hp": 400.0, "speed": 55.0, "behavior": "quake", "spikes": true, "damage": 17.0, "range": 110.0, "tele": 0.85, "cd": 2.4, "aoe": 78.0, "radius": 22.0, "color": Color(0.75, 0.45, 1.0)},
+	# The Flesh Warrens
+	"spine_spitter": {"name": "Spine Spitter", "hp": 90.0, "speed": 72.0, "behavior": "ranged", "shots": 5, "spread": 56.0, "damage": 9.0, "range": 400.0, "pref": 260.0, "tele": 0.65, "cd": 2.1, "proj_speed": 300.0, "radius": 14.0, "color": Color(1.0, 0.85, 0.7)},
+	"brood_bearer": {"name": "Brood Bearer", "hp": 160.0, "speed": 55.0, "behavior": "call", "brood": "spawnling", "most": 3, "damage": 11.0, "range": 460.0, "pref": 320.0, "tele": 0.9, "cd": 2.8, "aoe": 58.0, "radius": 17.0, "color": Color(1.0, 0.3, 0.35)},
+	"blood_leech": {"name": "Blood Leech", "hp": 120.0, "speed": 80.0, "behavior": "leap", "damage": 13.0, "range": 340.0, "tele": 0.55, "cd": 2.0, "aoe": 56.0, "radius": 15.0, "color": Color(0.85, 0.12, 0.2)},
+	"stitched_ogre": {"name": "Stitched Ogre", "hp": 420.0, "speed": 72.0, "behavior": "melee", "damage": 19.0, "range": 78.0, "tele": 0.65, "cd": 1.5, "radius": 23.0, "color": Color(0.8, 0.45, 0.4)},
+	# The Endless Library
+	"candle_monk": {"name": "Candle Monk", "hp": 95.0, "speed": 58.0, "behavior": "mend", "damage": 11.0, "range": 480.0, "pref": 330.0, "tele": 0.85, "cd": 2.4, "aoe": 60.0, "radius": 14.0, "color": Color(1.0, 0.75, 0.35)},
+	"ink_wraith": {"name": "Ink Wraith", "hp": 95.0, "speed": 88.0, "behavior": "blink", "pool": 2.6, "damage": 12.0, "range": 420.0, "reach": 56.0, "tele": 0.5, "cd": 2.8, "radius": 14.0, "color": Color(0.3, 0.4, 0.75)},
+	"tome_mimic": {"name": "Tome Mimic", "hp": 130.0, "speed": 92.0, "behavior": "leap", "damage": 13.0, "range": 330.0, "tele": 0.45, "cd": 2.0, "aoe": 58.0, "radius": 16.0, "color": Color(1.0, 0.6, 0.25)},
+	"iron_scribe": {"name": "Iron Scribe", "hp": 360.0, "speed": 58.0, "behavior": "ranged", "shots": 7, "spread": 80.0, "damage": 13.0, "range": 440.0, "pref": 260.0, "tele": 0.75, "cd": 1.9, "proj_speed": 320.0, "radius": 20.0, "color": Color(1.0, 0.65, 0.3)},
 	"fallen_champion": {"name": "Fallen Champion", "hp": 590.0, "speed": 65.0, "behavior": "lobber", "damage": 24.0, "range": 520.0, "pref": 300.0, "tele": 0.8, "cd": 1.8, "aoe": 95.0, "radius": 24.0, "color": Color(1.0, 0.7, 0.2)},
 }
 
 static func get_def(id: String) -> Dictionary:
 	return ENEMIES.get(id, {}) as Dictionary
+
+## Its painting is in the game.
+static func ready(id: String) -> bool:
+	return WeaponArt.enemy(id, 0) != null

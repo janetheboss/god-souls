@@ -32,7 +32,7 @@ func _exit_tree() -> void:
 
 ## floor_i: the theme; boss fights drop the pitch and lift the volume for weight.
 func set_mood(floor_i: int, boss: bool = false) -> void:
-	_music.pitch_scale = ([1.0, 0.94, 1.06, 1.12, 0.88, 0.84, 1.18, 1.03, 0.9, 0.97][clampi(floor_i, 0, 9)] as float) * (0.9 if boss else 1.0)
+	_music.pitch_scale = ([1.0, 0.94, 1.06, 1.12, 0.88, 0.84, 1.18, 1.03, 0.9, 0.97, 0.86, 1.15, 0.82, 0.93][clampi(floor_i, 0, 13)] as float) * (0.9 if boss else 1.0)
 	_music_base_db = -14.0 if boss else -17.0
 	_refresh_music()
 

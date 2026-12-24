@@ -227,7 +227,7 @@ def rig(name, marks):
     who, w = weights(P, F, seg, hold)
     if hang:     # what lies as far back as the cape is the cape's alone: it never clings to a boot
         q = np.vstack([[a, b_] for _, a, b_ in hang]); o = np.argsort(q[:, 1]); tall = np.ptp(P[:, 1])
-        back = np.interp(P[:, 1], q[o, 1], q[o, 2]); cloth = np.flatnonzero((P[:, 2] < back + 0.045 * tall) | (red_at(j, b, U) & (P[:, 2] < J["DEF-hips"][2]) & (P[:, 1] < J["DEF-neck"][1])))
+        back = np.interp(P[:, 1], q[o, 1], q[o, 2]); cloth = np.flatnonzero((P[:, 2] < back + 0.045 * tall) & (P[:, 1] < q[:, 1].max() + 0.03 * tall) | (red_at(j, b, U) & (P[:, 2] < J["DEF-hips"][2]) & (P[:, 1] < J["DEF-neck"][1])))
         A_, B_ = np.array([h_[1] for h_ in hang]), np.array([h_[2] for h_ in hang]); D_ = []
         for a_, b_ in zip(A_, B_):
             t_ = np.clip((P[cloth] - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1); D_.append(np.linalg.norm(P[cloth] - a_ - t_[:, None] * (b_ - a_), axis=1))

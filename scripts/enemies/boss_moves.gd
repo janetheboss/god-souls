@@ -1,6 +1,6 @@
 class_name BossMoves
 extends RefCounted
-## The signatures: three moves for each of the twenty-one bosses that nobody else has, made of Hazards (which warn, hurt and clean up
+## The signatures: three moves for each of the twenty-nine bosses that nobody else has, made of Hazards (which warn, hurt and clean up
 ## after themselves) and of what the boss does with its own body (Boss.leap, bounce, vanish). MOVES says whose each is and what the
 ## warning over its head reads; `amp` is true from its second phase on: more, faster, twice.
 
@@ -27,6 +27,14 @@ const MOVES: Dictionary = {
 	"avalanche": ["rime_colossus", "AVALANCHE", 0.6], "glacier_spikes": ["rime_colossus", "GLACIER SPIKES", 0.6], "deep_freeze": ["rime_colossus", "DEEP FREEZE - COME CLOSE", 0.5],
 	"ricochet_arrows": ["pale_huntress", "RICOCHET ARROWS", 0.6], "hunters_eye": ["pale_huntress", "THE HUNTRESS AIMS", 0.4], "wolf_pack": ["pale_huntress", "THE PACK RUNS", 0.6],
 	"hymn": ["frozen_choir", "THE HYMN", 0.6], "dissonance": ["frozen_choir", "DISSONANCE", 0.6], "silence": ["frozen_choir", "BETWEEN THE NOTES", 0.6],
+	"censer": ["carrion_regent", "THE CENSER SWINGS", 0.6], "the_flock": ["carrion_regent", "THE FLOCK", 0.6], "quarantine": ["carrion_regent", "QUARANTINE - STAY INSIDE", 0.6],
+	"toll": ["bell_tyrant", "THE BELL TOLLS", 0.6], "falling_bells": ["bell_tyrant", "FALLING BELLS", 0.6], "twelve_strokes": ["bell_tyrant", "TWELVE STROKES", 0.6],
+	"many_gazes": ["thousand_eye", "MANY GAZES", 0.7], "opening_eyes": ["thousand_eye", "EYES OPEN IN THE FLOOR", 0.6], "unblinking": ["thousand_eye", "IT STARES - BREAK ITS GAZE", 0.6],
+	"crystal_strafe": ["gravewing", "CRYSTAL STRAFE", 0.6], "wing_gale": ["gravewing", "THE GALE", 0.6], "shatterfall": ["gravewing", "SHATTERFALL", 0.6],
+	"swallow": ["hungering_maw", "IT SWALLOWS", 0.5], "rows_of_teeth": ["hungering_maw", "ROWS OF TEETH", 0.6], "digestion": ["hungering_maw", "DIGESTION - FIND DRY GROUND", 0.6],
+	"four_cleavers": ["stitched_king", "FOUR CLEAVERS", 0.6], "sutures": ["stitched_king", "SUTURES", 0.6], "come_apart": ["stitched_king", "HE COMES APART", 0.6],
+	"loose_pages": ["blind_archivist", "LOOSE PAGES", 0.6], "redaction": ["blind_archivist", "REDACTION", 0.6], "the_index": ["blind_archivist", "THE INDEX", 0.6],
+	"snuffed_candles": ["wax_matriarch", "THE CANDLES GO OUT", 0.6], "dripping_wax": ["wax_matriarch", "DRIPPING WAX", 0.6], "wax_daughters": ["wax_matriarch", "WAX DAUGHTERS", 0.6],
 }
 
 static func of(boss: String) -> Array:
@@ -369,6 +377,133 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 		"silence":
 			for i in 5 if amp else 3:
 				put.call(me, "beam", {"from": b, "warn": 0.9 + 0.85 * i, "dur": 0.45, "n": 8, "a0": ang + (0.0 if i % 2 == 0 else TAU / 16.0), "len": 820.0, "w": 52.0, "skip": 40.0, "dmg": 15.0})
+		# --- the Carrion Regent: smoke, wings, a circle of plague
+		"censer":   # it swings on its chain from his staff, out and back, and drops coals where it turns
+			put.call(me, "orbit", {"on": b, "warn": 0.7, "dur": 6.0, "n": 2, "rr": 34.0, "r0": 110.0, "r1": 330.0, "spin": 2.0 if randf() < 0.5 else -2.0, "dmg": 16.0})
+			for i in 10 if amp else 7:
+				b.later(0.8 + 0.5 * i, func() -> void: put.call(p.global_position if i % 3 == 0 else b.global_position + Vector2.from_angle(i * 2.4) * (120.0 + 30.0 * i), "circle", {"warn": 0.7, "dur": 2.6, "r": 50.0, "dmg": 8.0, "tick": 0.6}))
+		"the_flock":   # crows in a slanting line, a gap flown through it
+			for turn in 3 if amp else 2:
+				var side4 := 1.0 if turn % 2 == 0 else -1.0
+				var hole := randi_range(1, 7)
+				for i in 10:
+					if absi(i - hole) <= 0 or i == hole + 1: continue
+					put.call(Vector2(a.position.x + 20.0 if side4 > 0.0 else a.end.x - 20.0, a.position.y + a.size.y * (i + 0.5) / 10.0), "ball", {"warn": 0.7 + 1.25 * turn + 0.05 * i, "dur": 4.2, "v": Vector2(side4 * 330.0, 0), "r": 20.0, "dmg": 13.0, "col": Color(0.45, 0.5, 0.35)})
+		"quarantine":   # the ring of plague draws in on him: inside is clean, and then it is not
+			put.call(him, "cage", {"warn": 0.9, "dur": 4.4, "r0": 260.0, "r1": 120.0, "gap": [rnd.call(), 0.4], "turn": 0.9, "dmg": 15.0})
+			for i in 5 if amp else 4:
+				b.later(1.2 + 0.8 * i, func() -> void: put.call(p.global_position, "circle", {"warn": 0.75, "dur": 0.4, "r": 62.0, "dmg": 16.0}))
+		# --- the Bell Tyrant: sound that can be counted
+		"toll":   # three strokes, each wave with its opening a quarter further round
+			var g5: float = rnd.call()
+			for i in 5 if amp else 3:
+				put.call(me, "ring", {"from": b, "warn": 0.6 + 0.8 * i, "dur": 3.0, "v": 250.0, "r0": 55.0, "thick": 34.0, "gaps": [[g5 + PI * 0.5 * i, 0.55]], "dmg": 16.0})
+		"falling_bells":
+			for i in 5 if amp else 3:
+				b.later(0.95 * i, func() -> void:
+					var at5 := p.global_position
+					put.call(at5, "circle", {"warn": 0.95, "dur": 0.35, "r": 84.0, "dmg": 22.0, "effect": "stun"})
+					b.later(1.0, func() -> void: put.call(at5, "ring", {"warn": 0.03, "dur": 1.5, "v": 220.0, "r0": 84.0, "thick": 20.0, "gaps": [[randf() * TAU, 0.6], [randf() * TAU, 0.6]], "dmg": 11.0})))
+		"twelve_strokes":   # round the dial, hour after hour
+			for i in 12:
+				put.call(mid, "beam", {"warn": 0.9 + (0.34 if amp else 0.42) * i, "dur": 0.3, "a0": TAU * i / 12.0 - PI * 0.5, "len": 760.0, "w": 96.0, "dmg": 19.0})
+		# --- the Thousandfold Eye: being looked at
+		"many_gazes":   # rays that sweep to and fro out of step
+			for i in 5 if amp else 4:
+				put.call(me, "beam", {"from": b, "warn": 0.9, "dur": 4.6, "a0": ang + 0.7 + TAU * i / (5 if amp else 4), "spin": 0.5 if i % 2 == 0 else -0.5, "len": 700.0, "w": 24.0, "skip": 46.0, "dmg": 15.0})
+		"opening_eyes":
+			for i in 7 if amp else 5:
+				var at6: Vector2 = spot.call(110.0) if i > 0 else him
+				put.call(at6, "circle", {"warn": 0.9 + 0.1 * i, "dur": 0.4, "r": 44.0, "dmg": 14.0})
+				b.later(1.2 + 0.45 * i, func() -> void:
+					put.call(at6, "beam", {"warn": 0.6, "dur": 0.3, "a0": (p.global_position - at6).angle(), "len": 640.0, "w": 26.0, "dmg": 17.0}))
+		"unblinking":   # a slow ray that turns after him; it never stops, so neither may he
+			for i in 16 if amp else 12:
+				b.later(0.3 * i, func() -> void:
+					var d9 := (p.global_position - b.global_position).angle()
+					put.call(b.global_position, "beam", {"warn": 0.5, "dur": 0.2, "a0": d9, "len": 900.0, "w": 34.0, "skip": 40.0, "dmg": 15.0}))
+		# --- Gravewing: from above
+		"crystal_strafe":
+			for turn in 3 if amp else 2:
+				b.later(1.25 * turn, func() -> void:
+					var from4 := b.global_position
+					var d10 := (p.global_position - from4).normalized()
+					var end3 := (from4 + d10 * 720.0).clamp(a.position + Vector2(60, 80), a.end - Vector2(60, 50))
+					var n4 := maxi(int(from4.distance_to(end3) / 74.0), 1)
+					for i in n4: put.call(from4.lerp(end3, (i + 0.5) / n4), "circle", {"skin": "ice", "warn": 0.6 + 0.07 * i, "dur": 0.45, "r": 46.0, "dmg": 17.0})
+					b.later(0.55, func() -> void: b.leap(end3, 0.55, 120.0, Callable())))
+		"wing_gale":   # it beats him back with walls of wind, each open somewhere
+			var out := 1.0 if me.x < mid.x else -1.0
+			var g6 := randf_range(-a.size.y * 0.3, a.size.y * 0.3)
+			for i in 4 if amp else 3:
+				g6 = clampf(g6 + (170.0 if randf() < 0.5 else -170.0), -a.size.y * 0.34, a.size.y * 0.34)      # near enough to reach from the last
+				put.call(Vector2(a.position.x if out > 0.0 else a.end.x, mid.y), "wall", {"warn": 0.8 + 1.15 * i, "dur": a.size.x / 300.0, "v": Vector2(300.0 * out, 0), "len": a.size.y, "thick": 26.0, "gaps": [[g6 * out, 86.0]], "dmg": 14.0})
+		"shatterfall":   # great crystals that fall, stand a while, and burst
+			for i in 9 if amp else 6:
+				put.call(him + Vector2.from_angle(rnd.call()) * randf_range(60.0, 260.0) if i % 2 == 0 else spot.call(), "mine", {"warn": 0.9 + 0.18 * i, "dur": 2.2, "r": 24.0, "n": 9 if amp else 7, "shot": 240.0, "dmg": 11.0})
+		# --- the Hungering Maw: it cannot come to you
+		"swallow":
+			put.call(me, "well", {"warn": 0.6, "dur": 3.4, "pull": 165.0 if amp else 140.0, "reach": 1000.0, "r": 95.0, "dmg": 22.0, "tick": 0.7})
+			for i in 5 if amp else 3:
+				put.call(me + Vector2.from_angle(ang + (i - (2 if amp else 1)) * 0.55) * 420.0, "ball", {"warn": 0.9 + 0.35 * i, "dur": 1.9, "v": -Vector2.from_angle(ang + (i - (2 if amp else 1)) * 0.55) * 230.0, "r": 24.0, "dmg": 12.0})
+		"rows_of_teeth":   # jaws close from both sides, row by row, and leave one strip beside him
+			var meet := clampf(him.x + (200.0 if randf() < 0.5 else -200.0), a.position.x + 90.0, a.end.x - 90.0)
+			for i in 5 if amp else 4:
+				for s in [-1.0, 1.0]:
+					var x2: float = meet + s * (430.0 - (84.0 if amp else 112.0) * i)
+					if x2 > a.position.x and x2 < a.end.x:
+						put.call(Vector2(x2, mid.y), "box", {"warn": 0.8 + 0.5 * i, "dur": 0.35, "size": Vector2(78.0, a.size.y), "dmg": 18.0})
+		"digestion":
+			var dry: Array = []
+			for i in 3: dry.append([spot.call(140.0), 78.0 if not amp else 66.0])
+			put.call(mid, "doom", {"warn": 2.2 if not amp else 1.9, "dur": 0.6, "box": a, "safe": dry, "dmg": 32.0})
+			b.later(2.9 if not amp else 2.6, func() -> void:
+				for c2 in dry: put.call(c2[0], "circle", {"warn": 0.8, "dur": 0.4, "r": 84.0, "dmg": 16.0}))
+		# --- the Stitched King: too many arms
+		"four_cleavers":
+			for i in 4:
+				put.call(me, "fling", {"warn": 0.45 + (0.0 if amp else 0.22 * i), "dur": 1.9, "d": Vector2.from_angle(ang + PI * 0.5 * i + (0.4 if amp else 0.0)), "len": 430.0, "curve": 100.0 if i % 2 == 0 else -100.0, "r": 40.0, "dmg": 20.0, "tick": 0.8})
+		"sutures":   # needles land round him, then thread pulls tight between them
+			var pins: Array = []
+			for i in 6:
+				pins.append((him + Vector2.from_angle(TAU * i / 6.0 + 0.3) * randf_range(150.0, 230.0)).clamp(a.position + Vector2(30, 30), a.end - Vector2(30, 30)))
+				put.call(pins[i], "circle", {"warn": 0.7, "dur": 0.3, "r": 30.0, "dmg": 12.0})
+			for i in 9 if amp else 6:
+				put.call(mid, "line", {"warn": 1.3 + 0.28 * i, "dur": 0.7, "a": pins[i % 6], "b": pins[(i + (3 if i < 3 else 2)) % 6], "w": 24.0, "dmg": 17.0})
+		"come_apart":   # his pieces roll about the room, and are drawn back into him
+			for i in 7 if amp else 5:
+				put.call(me, "ball", {"warn": 0.5, "dur": 3.4, "v": Vector2.from_angle(ang + TAU * (i + 0.5) / (7 if amp else 5)) * 290.0, "r": 25.0, "bounce": 6, "box": a, "dmg": 14.0})
+			b.later(3.9, func() -> void:
+				for i in 8: put.call(b.global_position + Vector2.from_angle(TAU * i / 8.0) * 430.0, "ball", {"warn": 0.5, "dur": 1.2, "v": -Vector2.from_angle(TAU * i / 8.0) * 350.0, "r": 22.0, "dmg": 14.0}))
+		# --- the Blind Archivist: order
+		"loose_pages":   # a spiral, two arms of it
+			for i in 26 if amp else 18:
+				b.later(0.13 * i, func() -> void:
+					for s in 2: Projectile.spawn(rm, b.global_position, Vector2.from_angle(ang + 0.42 * i + PI * s) * 230.0, 11.0, c, true).life = 4.0)
+		"redaction":   # whole lines of the page are struck out; what is left is safe, then the other way about
+			var odd := randi() % 2
+			for turn in 3 if amp else 2:
+				for i in 6:
+					if i % 2 == (odd + turn) % 2:
+						put.call(Vector2(mid.x, a.position.y + a.size.y * (i + 0.5) / 6.0), "box", {"warn": 1.1 + 1.0 * turn, "dur": 0.35, "size": Vector2(a.size.x, a.size.y / 6.0 - 8.0), "dmg": 19.0, "col": Color(0.25, 0.3, 0.55)})
+		"the_index":   # a grid of rules drawn through where he stands, again and again
+			for i in 6 if amp else 4:
+				b.later(0.75 * i, func() -> void:
+					put.call(Vector2(a.position.x, p.global_position.y), "beam", {"warn": 0.7, "dur": 0.25, "a0": 0.0, "len": a.size.x, "w": 44.0, "dmg": 16.0})
+					put.call(Vector2(p.global_position.x, a.position.y), "beam", {"warn": 0.7, "dur": 0.25, "a0": PI * 0.5, "len": a.size.y, "w": 44.0, "dmg": 16.0}))
+		# --- the Wax Matriarch: light and what it drips
+		"snuffed_candles":   # her candles light one after another; each burns the ground in front of it
+			for i in 8 if amp else 6:
+				var at7 := mid + Vector2.from_angle(TAU * i / (8 if amp else 6)) * Vector2(460.0, 250.0)
+				put.call(at7, "cone", {"warn": 0.9 + 0.45 * i, "dur": 0.5, "a0": (mid - at7).angle(), "arc": 0.75, "len": 430.0, "dmg": 18.0})
+		"dripping_wax":   # it falls where he goes and sets: the floor he has walked is closed to him
+			for i in 16 if amp else 11:
+				b.later(0.24 * i, func() -> void: put.call(p.global_position, "circle", {"warn": 0.8, "dur": 3.6, "r": 40.0, "dmg": 9.0, "tick": 0.6, "effect": "chill"}))
+		"wax_daughters":   # likenesses of her, each throwing a ring of drops as it melts
+			for i in 4 if amp else 3:
+				var at8: Vector2 = spot.call(130.0) if i > 0 else (him + Vector2.from_angle(rnd.call()) * 100.0).clamp(a.position + Vector2(40, 40), a.end - Vector2(40, 40))
+				b.image(at8, 3.0)
+				put.call(at8, "mine", {"warn": 0.8, "dur": 2.0 + 0.35 * i, "r": 30.0, "n": 12, "shot": 190.0, "dmg": 11.0})
 
 ## Where a ray from p along d leaves the box.
 static func _edge(a: Rect2, p: Vector2, d: Vector2) -> Vector2:

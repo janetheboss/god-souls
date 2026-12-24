@@ -187,3 +187,18 @@ summons distract ordinary foes for 3 s at a time, never bosses; Tempest arrows d
   half first. The Ring of Proteus completes six-piece sets only.
 - **Frenzy** (claws): each hit in a row also takes 2.5% off the blows he suffers, a fifth at most; it fades with the frenzy.
 - **Item cards.** Pointing at an item anywhere shows its card at once, beside what is worn in that place.
+
+## Fourteen places, twenty-nine bosses, and sets that do one great thing
+
+Four places joined the ten, each with a floor plan of its own (`RiftMap`): the Plague Quarter (`city`: streets, squares, barred ways, house
+fronts for walls), the Shattered Isles (`isles`: islands and bridges over a chasm), the Flesh Warrens (`warren`: a knot of tunnels) and the
+Endless Library (`stacks`: halls of shelves). A run still visits seven. Each new place has four foes and two bosses of its own and a third
+boss as a guest; `guests` in `FloorsData` lets the new foes turn up on the old floors. What has no painting yet is never drawn into a run.
+
+The sixteen new foes bring seven new ways of fighting (`FoeMoves`): bursting, leaping, a ray that follows and then holds still, striking the
+ground all round, vanishing to stand behind you, breeding, mending. Every one warns; a stun breaks what it was doing.
+
+Each six-piece set is about one thing (`SetSigns`, one row of numbers a set in `N`, the words written from them): two pieces begin to gather
+it, four feed or guard it, six let it go. Names written on foes and read aloud, a poisoned harvest, faces that fight beside you, arrows called
+home, brands of four elements, a stage with eight beats, bells that toll louder, a red whirlwind, a blade that is sheathed. `POWER` keeps the
+sets of a weapon level (`tests/bench_sets.gd`), `tests/test_signs.gd` plays every one.

@@ -192,36 +192,78 @@ const ITEMS: Dictionary = {
 
 ## Set id -> what its 2nd, 4th and 6th piece add. The owner's nine keep their own mechanics (SetEffects) and gain these.
 ## The shape is always the same: two pieces change how he fights, four protect him for fighting so, six make it terrible.
+## "sign": what the set is about, run and worded by SetSigns.
 const SETS: Dictionary = {
 	# --- spear
-	"holy": [[{"on": "hit", "by": 2, "heal": 0.004}, {"tune": {"slot": 2, "times": {"cost": 0.5}}}], [{"on": "e", "buff": {"guard": 0.45}, "dur": 6.0}], [{"tune": {"slot": 0, "mult": 4.5}}, {"tune": {"slot": 2, "mult": 4.0}}]],
-	"dragon": [[{"tune": {"slot": 1, "times": {"cd": 0.7}, "set": {"sway": "burn"}}}], [{"on": "w", "buff": {"guard": 0.3}, "dur": 6.0}], [{"tune": {"slot": 1, "mult": 5.5}}, {"vs": "burning", "more": 1.6}]],
-	"demon": [[{"on": "cast", "chance": 0.3, "ally": ["imp", 15.0]}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"guard": 0.11}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.7}}]],
+	"holy": [[{"sign": "holy", "tier": 1}, {"on": "hit", "by": 2, "heal": 0.004}, {"tune": {"slot": 2, "times": {"cost": 0.5}}}],
+		[{"sign": "holy", "tier": 2}, {"on": "e", "buff": {"guard": 0.45}, "dur": 6.0}],
+		[{"sign": "holy", "tier": 3}, {"tune": {"slot": 0, "mult": 3.6}}, {"tune": {"slot": 2, "mult": 3.5}}]],
+	"dragon": [[{"sign": "dragon", "tier": 1}, {"tune": {"slot": 1, "times": {"cd": 0.7}, "set": {"sway": "burn"}}}],
+		[{"sign": "dragon", "tier": 2}, {"on": "w", "buff": {"guard": 0.3}, "dur": 6.0}],
+		[{"sign": "dragon", "tier": 3}, {"tune": {"slot": 1, "mult": 4.8}}, {"vs": "burning", "more": 1.2}]],
+	"demon": [[{"sign": "demon", "tier": 1}, {"on": "cast", "chance": 0.3, "ally": ["imp", 15.0]}],
+		[{"sign": "demon", "tier": 2}, {"while": "per", "per": "ally", "cap": 5, "mods": {"guard": 0.11}}],
+		[{"sign": "demon", "tier": 3}, {"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.4}}]],
 	# --- sword
-	"berserker": [[{"on": "r", "buff": {"attack_speed": 0.25}, "dur": 12.0}, {"on": "hit", "by": -1, "cool": [3, 0.25]}], [{"while": "form", "mods": {"guard": 0.35}}], [{"while": "form", "mods": {"might": 6.5}}, {"tune": {"slot": 3, "times": {"cd": 0.65}}}]],
-	"cyber": [[{"on": "w", "cast": "chain", "mult": 1.8}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}], [{"on": "w", "buff": {"guard": 0.45}, "dur": 4.0}], [{"tune": {"slot": 1, "mult": 6.0}}, {"on": "w", "buff": {"might": 1.3}, "dur": 3.0}]],
-	"waste": [[{"on": "hit", "by": 0, "sway": "burn"}, {"tune": {"slot": 0, "times": {"cost": 0.6}}}], [{"on": "q", "buff": {"guard": 0.55, "move_speed": 0.15}, "dur": 3.0}],
-		[{"on": "q", "cast": "dust", "mult": 3.0, "at": "me"}, {"tune": {"slot": 0, "mult": 13.0}}]],
+	"berserker": [[{"sign": "berserker", "tier": 1}, {"on": "r", "buff": {"attack_speed": 0.25}, "dur": 12.0}, {"on": "hit", "by": -1, "cool": [3, 0.25]}],
+		[{"sign": "berserker", "tier": 2}, {"while": "form", "mods": {"guard": 0.35}}],
+		[{"sign": "berserker", "tier": 3}, {"while": "form", "mods": {"might": 6.5}}, {"tune": {"slot": 3, "times": {"cd": 0.65}}}]],
+	"cyber": [[{"sign": "cyber", "tier": 1}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}],
+		[{"sign": "cyber", "tier": 2}, {"on": "w", "buff": {"guard": 0.45}, "dur": 4.0}],
+		[{"sign": "cyber", "tier": 3}, {"tune": {"slot": 1, "mult": 6.0}}, {"on": "w", "buff": {"might": 1.4}, "dur": 3.0}]],
+	"waste": [[{"sign": "waste", "tier": 1}, {"tune": {"slot": 0, "times": {"cost": 0.6}}}],
+		[{"sign": "waste", "tier": 2}, {"on": "q", "buff": {"guard": 0.55, "move_speed": 0.15}, "dur": 3.0}],
+		[{"sign": "waste", "tier": 3}, {"tune": {"slot": 0, "mult": 12.0}}]],
 	# --- hammer
-	"metal": [[{"on": "e", "cast": "quake", "mult": 3.0, "at": "me", "ward": 0.2}, {"tune": {"slot": 2, "times": {"cd": 0.6}}}], [{"on": "e", "buff": {"guard": 0.45}, "dur": 6.0}], [{"tune": {"slot": 2, "mult": 7.0}}, {"on": "hit", "by": 1, "cool": [2, 0.4]}]],
-	"revenant": [[{"on": "hit", "by": 0, "chance": 0.12, "icd": 2.0, "ally": ["soldier", 15.0]}], [{"while": "per", "per": "ally", "cap": 5, "mods": {"guard": 0.09}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.52}}, {"tune": {"slot": 3, "times": {"cd": 0.6}}}]],
-	"bell": [[{"on": "hit", "by": 0, "cool": [1, 0.35]}], [{"on": "w", "buff": {"guard": 0.45}, "dur": 6.0, "cast": "storm", "mult": 0.5, "at": "me"}], [{"tune": {"slot": 0, "mult": 2.3, "add": {"n": 1}}}, {"tune": {"slot": 1, "mult": 3.5}}]],
+	"metal": [[{"sign": "metal", "tier": 1}, {"on": "e", "ward": 0.2}, {"tune": {"slot": 2, "times": {"cd": 0.6}}}],
+		[{"sign": "metal", "tier": 2}, {"on": "e", "buff": {"guard": 0.45}, "dur": 6.0}],
+		[{"sign": "metal", "tier": 3}, {"tune": {"slot": 2, "mult": 6.0}}, {"on": "hit", "by": 1, "cool": [2, 0.4]}]],
+	"revenant": [[{"sign": "revenant", "tier": 1}, {"on": "hit", "by": 0, "chance": 0.12, "icd": 2.0, "ally": ["soldier", 15.0]}],
+		[{"sign": "revenant", "tier": 2}, {"while": "per", "per": "ally", "cap": 5, "mods": {"guard": 0.09}}],
+		[{"sign": "revenant", "tier": 3}, {"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.3}}, {"tune": {"slot": 3, "times": {"cd": 0.6}}}]],
+	"bell": [[{"sign": "bell", "tier": 1}, {"on": "hit", "by": 0, "cool": [1, 0.35]}],
+		[{"sign": "bell", "tier": 2}, {"on": "w", "buff": {"guard": 0.45}, "dur": 6.0}],
+		[{"sign": "bell", "tier": 3}, {"tune": {"slot": 0, "mult": 1.9, "add": {"n": 1}}}, {"tune": {"slot": 1, "mult": 3.0}}]],
 	# --- bow
-	"wildhunt": [[{"on": "q", "chance": 0.3, "recast": true}], [{"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.11}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.24}}, {"tune": {"slot": 0, "mult": 1.6}}]],
-	"tempest": [[{"on": "r", "buff": {"power_gain": 1.0}, "dur": 12.0}], [{"while": "form", "mods": {"guard": 0.5}}], [{"while": "form", "mods": {"might": 0.4}}, {"tune": {"slot": 0, "mult": 1.4}}]],
-	"eye": [[{"tune": {"slot": 2, "add": {"max": 1}, "times": {"cd": 0.6}}}], [{"on": "q", "chorus": "knife", "mult": 0.5}, {"while": "per", "per": "sentry", "cap": 3, "mods": {"guard": 0.15}}], [{"while": "per", "per": "sentry", "cap": 3, "mods": {"might": 0.42}}, {"tune": {"slot": 2, "mult": 1.6, "add": {"max": 1}}}]],
+	"wildhunt": [[{"sign": "wildhunt", "tier": 1}, {"on": "q", "chance": 0.3, "recast": true}],
+		[{"sign": "wildhunt", "tier": 2}, {"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.11}}],
+		[{"sign": "wildhunt", "tier": 3}, {"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.2}}, {"tune": {"slot": 0, "mult": 1.6}}]],
+	"tempest": [[{"sign": "tempest", "tier": 1}, {"on": "r", "buff": {"power_gain": 1.0}, "dur": 12.0}],
+		[{"sign": "tempest", "tier": 2}, {"while": "form", "mods": {"guard": 0.5}}, {"on": "w", "buff": {"guard": 0.2}, "dur": 4.0}],
+		[{"sign": "tempest", "tier": 3}, {"while": "form", "mods": {"might": 0.2}}, {"tune": {"slot": 0, "mult": 1.2}}]],
+	"eye": [[{"sign": "eye", "tier": 1}, {"tune": {"slot": 2, "add": {"max": 1}, "times": {"cd": 0.6}}}],
+		[{"sign": "eye", "tier": 2}, {"while": "per", "per": "sentry", "cap": 3, "mods": {"guard": 0.15}}],
+		[{"sign": "eye", "tier": 3}, {"while": "per", "per": "sentry", "cap": 3, "mods": {"might": 0.34}}, {"tune": {"slot": 2, "mult": 1.4, "add": {"max": 1}}}]],
 	# --- gun
-	"phoenix": [[{"on": "hit", "by": 0, "sway": "burn"}, {"save": 0.6, "cd": 60.0}], [{"on": "q", "buff": {"guard": 0.35}, "dur": 4.0}, {"while": "per", "per": "burning", "cap": 5, "mods": {"guard": 0.05}}], [{"vs": "burning", "more": 2.5}, {"on": "kill", "icd": 0.3, "cast": "fire", "mult": 1.5}]],
-	"verdict": [[{"on": "cast", "cycle": ["fire", "frost", "bolt", "void"], "mult": 1.0}], [{"on": "cast", "buff": {"guard": 0.11}, "dur": 7.0, "max": 4}], [{"on": "cast", "buff": {"might": 0.27}, "dur": 7.0, "max": 4}]],
-	"star": [[{"on": "r", "buff": {"attack_speed": 0.4, "move_speed": 0.2, "power_gain": 0.5}, "dur": 12.0}, {"tune": {"slot": 3, "times": {"cd": 0.6}}}], [{"while": "form", "mods": {"guard": 0.55}}], [{"on": "tick", "every": 1.0, "need": "form", "cast": "star", "mult": 1.8, "at": "me"}, {"while": "form", "mods": {"might": 0.85}}]],
+	"phoenix": [[{"sign": "phoenix", "tier": 1}, {"save": 0.6, "cd": 60.0}],
+		[{"sign": "phoenix", "tier": 2}, {"on": "q", "buff": {"guard": 0.35}, "dur": 4.0}, {"while": "per", "per": "burning", "cap": 5, "mods": {"guard": 0.05}}],
+		[{"sign": "phoenix", "tier": 3}, {"vs": "burning", "more": 1.0}, {"tune": {"slot": 1, "times": {"cd": 0.7}}}]],
+	"verdict": [[{"sign": "verdict", "tier": 1}, {"on": "cast", "cycle": ["fire", "frost", "bolt", "void"], "mult": 0.5}],
+		[{"sign": "verdict", "tier": 2}, {"on": "cast", "buff": {"guard": 0.11}, "dur": 7.0, "max": 4}],
+		[{"sign": "verdict", "tier": 3}, {"on": "cast", "buff": {"might": 0.18}, "dur": 7.0, "max": 4}]],
+	"star": [[{"sign": "star", "tier": 1}, {"on": "r", "buff": {"attack_speed": 0.4, "move_speed": 0.2, "power_gain": 0.5}, "dur": 12.0}, {"tune": {"slot": 3, "times": {"cd": 0.6}}}],
+		[{"sign": "star", "tier": 2}, {"while": "form", "mods": {"guard": 0.55}}],
+		[{"sign": "star", "tier": 3}, {"while": "form", "mods": {"might": 0.7}}]],
 	# --- daggers
-	"storms": [[{"mods": {"dash_charges": 1.0}}, {"on": "dash", "cast": "chain", "mult": 0.9}], [{"on": "w", "buff": {"guard": 0.45}, "dur": 4.0, "power": 12.0}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}], [{"tune": {"slot": 1, "mult": 1.6}}, {"on": "w", "buff": {"might": 0.2}, "dur": 3.0}]],
-	"faces": [[{"on": "w", "ally": ["double", 7.0]}], [{"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.11}}], [{"on": "q", "chorus": "void", "mult": 0.4}, {"while": "per", "per": "ally", "cap": 4, "mods": {"might": 0.15}}]],
-	"names": [[{"on": "hit", "by": -1, "n": 3, "sway": "doom"}], [{"on": "q", "buff": {"guard": 0.5}, "dur": 4.0}], [{"vs": "doomed", "more": 0.8}, {"tune": {"slot": 3, "mult": 1.6, "times": {"cd": 0.7}}}]],
+	"storms": [[{"sign": "storms", "tier": 1}, {"mods": {"dash_charges": 1.0}}],
+		[{"sign": "storms", "tier": 2}, {"on": "w", "buff": {"guard": 0.45}, "dur": 4.0, "power": 12.0}, {"tune": {"slot": 1, "times": {"cd": 0.6}}}],
+		[{"sign": "storms", "tier": 3}, {"tune": {"slot": 1, "mult": 1.2}}]],
+	"faces": [[{"sign": "faces", "tier": 1}],
+		[{"sign": "faces", "tier": 2}, {"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.11}}],
+		[{"sign": "faces", "tier": 3}, {"while": "per", "per": "ally", "cap": 4, "mods": {"might": 0.06}}]],
+	"names": [[{"sign": "names", "tier": 1}, {"on": "hit", "by": -1, "n": 3, "sway": "doom"}],
+		[{"sign": "names", "tier": 2}, {"on": "q", "buff": {"guard": 0.5}, "dur": 4.0}],
+		[{"sign": "names", "tier": 3}, {"vs": "doomed", "more": 0.5}, {"tune": {"slot": 3, "mult": 1.5, "times": {"cd": 0.6}}}]],
 	# --- claws
-	"jade": [[{"tune": {"slot": 0, "set": {"sway": "plague"}}}], [{"on": "w", "buff": {"guard": 0.55}, "dur": 5.0, "cast": "poison", "mult": 1.2, "at": "me", "heal": 0.04}], [{"vs": "poisoned", "more": 2.1}, {"tune": {"slot": 1, "mult": 3.0}}]],
-	"brood": [[{"on": "tick", "every": 3.5, "ally": ["spider", 12.0]}], [{"on": "tick", "every": 4.0, "cast": "web", "mult": 0.12, "at": "me", "buff": {"guard": 0.3}, "dur": 5.0}, {"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.07}}], [{"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.4}}]],
-	"moon": [[{"tune": {"slot": 3, "times": {"dur": 1.4, "cd": 0.8}}}, {"on": "r", "buff": {"move_speed": 0.2, "attack_speed": 0.2}, "dur": 12.0}], [{"while": "form", "mods": {"guard": 0.5, "lifesteal": 0.03}}], [{"while": "form", "mods": {"might": 1.9}}, {"on": "hit", "by": -1, "cool": [3, 0.2]}]],
+	"jade": [[{"sign": "jade", "tier": 1}],
+		[{"sign": "jade", "tier": 2}, {"on": "w", "buff": {"guard": 0.55}, "dur": 5.0}],
+		[{"sign": "jade", "tier": 3}, {"vs": "poisoned", "more": 1.4}, {"tune": {"slot": 1, "mult": 2.5}}]],
+	"brood": [[{"sign": "brood", "tier": 1}, {"on": "tick", "every": 3.5, "ally": ["spider", 12.0]}],
+		[{"sign": "brood", "tier": 2}, {"while": "per", "per": "ally", "cap": 4, "mods": {"guard": 0.1}}, {"on": "e", "buff": {"guard": 0.3}, "dur": 7.0}],
+		[{"sign": "brood", "tier": 3}, {"while": "per", "per": "ally", "cap": 6, "mods": {"might": 0.38}}]],
+	"moon": [[{"sign": "moon", "tier": 1}, {"tune": {"slot": 3, "times": {"dur": 1.4, "cd": 0.8}}}],
+		[{"sign": "moon", "tier": 2}, {"while": "form", "mods": {"guard": 0.5, "lifesteal": 0.03}}],
+		[{"sign": "moon", "tier": 3}, {"while": "form", "mods": {"might": 0.9}}, {"on": "hit", "by": -1, "cool": [3, 0.2]}]],
 }
 
 ## Pairs: two pieces, one bonus. Two places taken for one power, so it is worth more than two legendaries' together.
@@ -282,6 +324,8 @@ static func _ability(i: int, weapon: String) -> String:
 ## What one power does, in words. weapon: "" for items any weapon can wear.
 static func describe(p: Dictionary, weapon: String = "") -> String:
 	var out: Array[String] = []
+	if p.has("sign"):
+		return SetSigns.text(p.sign, p.tier)
 	if p.has("save"):
 		return "Death is refused once every %d s: you rise with %s of your life" % [int(p.cd), _pc(p.save)]
 	if p.has("joker"):
@@ -375,4 +419,4 @@ static func tier_text(sid: String, tier: int) -> String:
 		if RelicsData.get_def(id).set == sid:
 			w = RelicsData.get_def(id).weapon
 	var does: Array = PAIRS[sid] if PAIRS.has(sid) else (SETS[sid][tier] if SETS.has(sid) else [])
-	return ". ".join(does.map(func(p: Dictionary) -> String: return describe(p, w)))
+	return ". ".join(does.map(func(p: Dictionary) -> String: return describe(p, w)).filter(func(t: String) -> bool: return t != ""))

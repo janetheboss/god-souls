@@ -85,7 +85,38 @@ BOSS2 = {
     "pale_huntress": "a tall undead ice huntress boss, (fully covered in thick white wolf furs, heavy frosted steel plate armour and a long dark blue cloak:1.4), a hood with an antler circlet, a pale skull mask, hovering on trailing frozen mist, holding a huge longbow made of ice",
     "frozen_choir": "(three ghostly hooded skeleton monks standing pressed close together shoulder to shoulder:1.4), skull faces with open singing mouths, long heavy frosted pale blue ice robes covering everything down to the ground, icicles hanging from their wide sleeves and hems, cold blue light glowing inside the hoods, (full body from hood to hem, seen from far away:1.3)",
 }
-ALL = {**ENEMY, **ALLY, **BOSS, **BOSS2}
+# made to be modelled (gen_3d.py): seen from the front, limbs clear of the body. Four to each of the four last places, and two bosses.
+FRONT = "(full body, whole figure from head to feet visible, seen from a distance:1.3), (front view, facing the viewer, symmetrical stance, arms held away from the body:1.35), menacing"
+FRONT_NEG = "back view, side view, cropped, close-up, portrait, multiple characters, two people, base, pedestal, scenery, floor, crossed arms, thin floating particles, smoke clouds, text"
+NEW = {
+    "plague_doctor": "a gaunt plague doctor in a long stained black leather coat with a wide brimmed hat and a long bone bird beak mask, belt of glowing sickly green flasks, one flask raised in a gloved hand",
+    "lantern_ghoul": "a bloated grey ghoul in rags, swollen belly glowing yellow green from inside through cracked skin, an iron gas lantern chained around its neck, long arms with claws",
+    "carrion_rat": "a giant mangy plague rat monster standing on four legs, bald scabby dark hide, exposed ribs, long yellow teeth, glowing yellow eyes, thick tail, facing the viewer",
+    "toll_warden": "a massive hunched undead bell ringer in rusted iron armour, (a huge cracked bronze church bell worn over its head and shoulders:1.4), thick arms, holding a heavy iron bell hammer",
+    "prism_watcher": "(a single giant floating eyeball monster:1.4) armoured in jagged violet amethyst crystal shards like a crown all around it, glowing violet iris, short crystal spikes hanging below, no body, no legs",
+    "rift_walker": "a tall slender faceless void assassin wrapped in black cloth bands with glowing violet cracks across the body, two long curved crystal blades growing from its forearms",
+    "gale_gargoyle": "a muscular grey stone gargoyle demon with horns and big folded stone bat wings, cracked granite skin, clawed hands and feet, glowing pale violet eyes, standing",
+    "geode_golem": "a hulking golem of dark grey rock split open like a geode, chest and shoulders full of glowing violet amethyst crystals, enormous rock fists, small head",
+    "spine_spitter": "a hunched hairless flesh demon with raw dark red hide, a mane of long white bone quills on its back and shoulders, no eyes, wide round mouth full of needle teeth, long arms",
+    "brood_bearer": "a hunched flesh hag monster carrying a huge cluster of glowing dark red egg sacs on its back, tattered hide robe, long bony arms, hooked fingers, sunken face",
+    "blood_leech": "(a giant fat dark crimson leech worm rearing up:1.4), ringed wet segmented body, one huge round lamprey mouth full of rings of teeth facing the viewer, no arms, no legs",
+    "stitched_ogre": "a gigantic fat ogre sewn together from patches of grey and red hide with thick black stitches and iron staples, small head sunk between the shoulders, iron cleaver for a right hand, chains, leather apron",
+    "candle_monk": "a skeletal monk in a heavy brown hooded habit covered with melted wax, (a crown of many burning candles on the hood:1.3), hands held open with small flames above the palms",
+    "ink_wraith": "a spectral scholar made of dripping black ink, ragged black robe dissolving into ink below, pale paper mask face with written lines, long ink clawed fingers",
+    "tome_mimic": "(a monstrous giant old leather book standing open like a mouth:1.4), rows of sharp teeth along the pages, a long red tongue, glowing orange eye on the cover, iron corners, four short clawed legs",
+    "iron_scribe": "a tall automaton scribe of black iron and brass, a narrow helmet with a glowing orange slit, long robe of iron plates, six thin mechanical arms each ending in a sharp steel quill",
+}
+NEW_BOSS = {
+    "carrion_regent": "a towering vulture headed plague king boss, bald wrinkled vulture head with a hooked beak and a crooked iron crown, huge black feathered cloak spread like wings, rotten green velvet robe, holding a tall staff with a smoking iron censer",
+    "bell_tyrant": "a colossal undead giant boss in cracked verdigris bronze plate armour, (its whole head is a huge ancient cathedral bell with a glowing green crack:1.4), chains and small bells hanging from both arms, massive fists",
+    "thousand_eye": "(a colossal floating sphere of dark flesh covered with many glowing violet eyes boss:1.4), one gigantic eye in the middle, a broken ring of black stone and amethyst crystal spikes around it, thick tentacles hanging below, no legs",
+    "gravewing": "a skeletal wyvern dragon boss standing, huge spread tattered bone wings, amethyst crystals growing out of its spine and skull, horned dragon skull head, two clawed hind legs, long bone tail, front view",
+    "hungering_maw": "(a colossal mound of dark red living flesh boss with one enormous vertical gaping mouth full of teeth in the middle:1.4), four thick tentacle arms with bone hooks, many small eyes, rooted base of flesh folds, no legs",
+    "stitched_king": "a colossal four armed flesh giant boss sewn together from many bodies with thick black stitches, a rusted iron crown nailed into its head, leather straps, bone hooks and cleavers in its hands, torn red royal cape",
+    "blind_archivist": "a towering robed skeletal librarian boss, bandaged eyes, tall mitre made of stacked old books, long dark green and gold robe reaching the ground, six long thin arms holding open burning books, chains with keys",
+    "wax_matriarch": "a towering boss woman of melting pale yellow wax in a long heavy flowing wax gown reaching the ground, veil of dripping wax covering her face, tall crown of dozens of burning candles, long dripping wax fingers",
+}
+ALL = {**ENEMY, **ALLY, **BOSS, **BOSS2, **NEW, **NEW_BOSS}
 
 
 def main(only):
@@ -94,6 +125,10 @@ def main(only):
     for i, (k, t) in enumerate(todo):
         out = os.path.join(OUT, f"{k}__{t}.png")
         if os.path.exists(out):
+            continue
+        if k in NEW or k in NEW_BOSS:
+            sdxl.t2i(out, f"{ALL[k]}, {FRONT}", seed=zlib.crc32(k.encode()) % 100000 + t * 977, w=1024, h=1024 if k in ("carrion_rat", "gravewing", "tome_mimic", "prism_watcher", "thousand_eye") else 1152, cut=True, neg=FRONT_NEG)
+            print(f"{i + 1}/{len(todo)} {k} {t}", flush=True)
             continue
         wide = any(w in ALL[k] for w in ("side view", "coffin", "hound", "four legs", "beetle", "in flight", "wings", "lance ", "bow"))
         sdxl.t2i(out, f"{ALL[k]}, {VIEW}", seed=zlib.crc32(k.encode()) % 100000 + t * 977, w=1024 if wide else 896, h=1024 if wide else 1152, cut=True, neg=NEG)

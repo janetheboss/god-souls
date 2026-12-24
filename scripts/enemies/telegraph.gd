@@ -54,8 +54,24 @@ static func draw(e: Enemy) -> void:
 			_lane(e, dir, (e.def.speed as float) * 5.0 * 0.45 + e.hit_radius, e.hit_radius * 2.0 + 10.0, k, RED)
 		"ranged":
 			var w := 1.0 + 4.0 * k
-			e.draw_line(dir * e.hit_radius, dir * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.5 * k), w)
+			for a in e.fan():
+				e.draw_line(dir * e.hit_radius, dir.rotated(a) * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.5 * k), w)
 			e.draw_arc(dir * e.hit_radius * 1.4, 7.0 + 8.0 * (1.0 - k), 0.0, TAU, 16, Color(1, 0.8, 0.3, 0.9), 2.0)
+		"blink":
+			var rr := (e.def.reach as float) + 14.0
+			_sector(e, dir.angle(), 1.2, rr, Color(RED.r, RED.g, RED.b, 0.08 + 0.05 * k), edge)
+			_sector(e, dir.angle(), 1.2, rr * k, Color(RED.r, RED.g, RED.b, 0.28 + 0.3 * k), Color(0, 0, 0, 0))
+		"burst":
+			var r := e.def.aoe as float
+			e.draw_circle(Vector2.ZERO, r, Color(RED.r, RED.g, RED.b, 0.1 + 0.05 * k))
+			e.draw_circle(Vector2.ZERO, r * k, Color(RED.r, RED.g, RED.b, 0.22 + 0.2 * k))
+			e.draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, edge, 2.0)
+		"beam":
+			e.draw_line(dir * e.hit_radius, dir * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.4 * k), 1.0 + 3.0 * k)
+		"call", "mend":
+			for x in e.errand:
+				var at := e.to_local(x as Vector2 if x is Vector2 else ((x as Node2D).global_position if is_instance_valid(x) else e.global_position))
+				e.draw_arc(at, 14.0 + 12.0 * (1.0 - k), 0.0, TAU, 18, Color(0.8, 0.5, 1.0, 0.5 + 0.5 * k) if x is Vector2 else Color(0.5, 1.0, 0.5, 0.5 + 0.5 * k), 2.5)
 		"lobber":
 			e.draw_arc(Vector2.ZERO, e.hit_radius * 1.3 + 8.0 * (1.0 - k), 0.0, TAU, 20, Color(RED.r, RED.g, RED.b, 0.5 + 0.4 * k), 2.0)
 

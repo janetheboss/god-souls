@@ -1,6 +1,7 @@
 class_name Enemy
 extends CharacterBody2D
-## Data-driven enemy. Behaviors: melee, ranged, charger, lobber. All attacks telegraph first.
+## Data-driven enemy. Behaviors: melee, ranged (def.shots in a fan of def.spread degrees), charger, lobber (def.pool: seconds the ground
+## stays bad), and those of FoeMoves. All attacks telegraph first.
 
 signal died(e: Enemy)
 signal stirred                 ## a sleeping foe was struck: its pack wakes
@@ -52,6 +53,12 @@ var _detour_side: float = 1.0
 var _strike_t: float = 0.0     ## >0 right after an attack fires: drives the lunge pose
 var _sprite_info: Dictionary = {}   ## last drawn sprite (for the death ghost)
 var status: Dictionary = {}   ## set effects on this foe: "poison" [dps, t]; damage-taken amps ("wound", "curse", "mark") [fraction, t]
+var hop: float = 0.0            ## how high it is now (CreatureArt draws it)
+var marks: Array = []           ## the Hazards of the blow it is making (FoeMoves)
+var aim: Vector2 = Vector2.ZERO
+var leap_v: Vector2 = Vector2.ZERO
+var brood: Array = []           ## who it has bred
+var errand: Array = []          ## where it breeds, or whom it mends
 var _aggro: Node2D = null     ## an ally (summon or pet) this foe is fighting instead of the hero, for a while
 var _aggro_t: float = 0.0
 var _aggro_rest: float = 0.0
@@ -146,6 +153,7 @@ func stun(sec: float) -> void:
 	_stun_rest = stun_t + 1.8
 	_strike_t = 0.0
 	if state != "move":   # whatever it was doing is lost
+		FoeMoves.broken(self)
 		state = "move"
 		cd = maxf(cd, 0.5)
 	if kit != null: kit.broken()
@@ -194,6 +202,7 @@ func _on_died() -> void:
 	var hero := player_ref()
 	if hero != null and not uncounted:
 		hero.weapons.killed.emit(self, hero.weapons.source)
+	FoeMoves.fell(self)
 	died.emit(self)
 	queue_free()
 
@@ -338,12 +347,15 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 						_begin_tele(dir)
 						if def.behavior == "lobber":  # lobbed blast is aimed now; it lands after the telegraph
 							AoeZone.spawn(get_parent(), p.global_position, def.aoe as float, def.tele as float, _dmg(), def.color as Color).art = def.get("spell", "")
+							if def.has("pool"):
+								Hazard.cast(get_parent(), p.global_position, "circle", {"warn": (def.tele as float) + 0.35, "dur": def.pool, "r": (def.aoe as float) * 0.85, "dmg": _dmg() * 0.4, "tick": 0.7, "col": def.color}, self)
 				"tele":
 					velocity = Vector2.ZERO
 					if state_t <= 0.0:
 						if def.behavior == "ranged":
 							var d := (p.global_position - global_position).normalized()
-							Projectile.spawn(get_parent(), global_position + d * hit_radius, d * (def.proj_speed as float), _dmg(), def.color as Color, true).art = def.get("spell", "")
+							for a in fan():
+								Projectile.spawn(get_parent(), global_position + d * hit_radius, d.rotated(a) * (def.proj_speed as float), _dmg(), def.color as Color, true).art = def.get("spell", "")
 							Sfx.play("enemy_shoot")
 						_end_attack()
 		"charger":
@@ -369,6 +381,12 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 					velocity = Vector2.ZERO
 					if state_t <= 0.0:
 						_end_attack()
+		_: FoeMoves.think(self, p, to, way, clear)
+
+## The angles its shots leave at, about its aim.
+func fan() -> Array:
+	var n := int(def.get("shots", 1))
+	return range(n).map(func(i: int) -> float: return 0.0 if n == 1 else deg_to_rad(def.spread as float) * (float(i) / (n - 1) - 0.5))
 
 func _dmg() -> float:
 	return (def.damage as float) * dmg_mult * (1.4 if elite else 1.0)

@@ -13,6 +13,7 @@ var effects: RelicEffects
 var skills: SkillRunner   ## the four abilities on Q W E R
 var life_share: float = 1.0   ## what the demon's terms leave him of his life
 var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
+var signs: SetSigns       ## what his whole sets gather and let go
 var legend: LegendFx      ## what worn legendaries and set tiers do
 signal dashed
 signal orb_taken
@@ -87,6 +88,9 @@ func _ready() -> void:
 	set_fx = SetEffects.new()
 	set_fx.player = self
 	add_child(set_fx)
+	signs = SetSigns.new()
+	signs.player = self
+	add_child(signs)
 	legend = LegendFx.new()
 	legend.player = self
 	add_child(legend)
@@ -325,6 +329,7 @@ func reset_for_run() -> void:
 	_stun_rest = 0.0
 	set_fx.clear_all()
 	legend.clear()
+	signs.clear()
 	skills.clear()
 	_fling_t = 0.0
 	weapons.power = 50.0

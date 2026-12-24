@@ -179,6 +179,38 @@ for _g, _d in {
     JOBS[_g].update(_d)
 
 
+
+# four more, each with a floor plan of its own (RiftMap): the Plague Quarter, the Shattered Isles, the Flesh Warrens, the Endless Library
+for _g, _d in {
+    "floor": {"13": "wet dark cobblestones of an old plague city street, mud and straw in the joints, faint yellow green slime, puddles, worn uneven stones",
+              "14": "weathered pale violet grey flagstones of a ruined sky temple, thin amethyst crystal veins glowing faintly in the cracks, dust",
+              "15": "dark red brown leathery living flesh ground, thin veins and folds, wet sheen, muted, calm even surface",
+              "16": "old dark walnut wooden parquet floor of a gothic library, worn boards, dust, scattered ink stains, faint gold inlay lines"},
+    "abyss": {"13": "a deep dark city sewer shaft seen from above, green water far below, very dark", "14": "an endless night sky abyss seen from high above, drifting violet clouds and tiny broken islands far below, stars, very dark",
+              "15": "a deep dark throat of living flesh seen from above, faint red glow far below, very dark", "16": "a bottomless shaft of endless bookshelves seen from above, tiny candle lights far below, very dark"},
+    "wall": {"13": "(flat old city house wall texture:1.4), straight on, dark timber framed soot stained plaster and rough brick filling the whole picture, no windows, no doors",
+             "14": "(flat natural rock cliff texture:1.4), straight on, dark violet grey rock with glowing amethyst crystal clusters, filling the whole picture",
+             "15": "(flat living flesh wall texture:1.4), straight on, dark red muscle folds with ribs of bone and thin veins, wet, filling the whole picture edge to edge",
+             "r13": "(seamless flat texture of old roof slates:1.5), rows of dark grey cracked roof tiles with moss, seen straight on, evenly lit, covering the whole picture edge to edge",
+             "r16": "(seamless flat texture of old dark walnut wood planks:1.5), dusty boards, seen straight on, evenly lit, covering the whole picture edge to edge",
+             "16": "(flat bookshelf wall texture:1.5), straight on, rows of dark wooden shelves completely filled with old leather books, filling the whole picture edge to edge"},
+    "hazard": {"13": "bubbling yellow green toxic sewage slime surface", "14": "cracked violet crystal surface glowing brightly from within, purple light", "15": "pool of bubbling dark red orange stomach acid with foam", "16": "pool of thick glossy black ink with slow ripples and faint blue sheen"},
+    "prop": {"f13_column": f"a crooked black iron street lamp post with a green glowing gas lantern, {P34}", "f13_statue": f"a wooden cart piled with covered bodies under grey cloth, {P34}", "f13_brazier": f"an iron barrel with burning rubbish and yellow green flames, {P34}",
+             "f13_pot": f"a stack of old wooden crates and barrels with rats, {P34}", "f13_rune": f"a wooden gallows post with a hanging iron cage and skeleton, {P34}", "f13_banner": "a tattered yellow plague warning flag with a black skull on a leaning wooden pole, front view",
+             "f14_column": f"a broken pale violet marble temple pillar wrapped in amethyst crystals, square base, {P34}", "f14_crystal": f"a cluster of tall jagged glowing violet amethyst crystals, {P34}", "f14_statue": f"a broken stone statue of a winged guardian without a head, {P34}",
+             "f14_rune": f"a floating broken ring of black stone with glowing violet runes, on a small rock, {P34}", "f14_brazier": f"a stone bowl brazier with violet flames, {P34}", "f14_banner": "a long torn violet silk banner on a tall broken stone spear, front view",
+             "f15_column": f"a thick pillar of twisted dark red muscle and bone, {P34}", "f15_root": f"a cluster of dark red flesh tentacles rising out of the ground, {P34}", "f15_pot": f"a cluster of glowing dark red egg sacs, {P34}",
+             "f15_statue": f"a rib cage of giant bones overgrown with dark red flesh, {P34}", "f15_brazier": f"a bone bowl with burning fat and red orange flames, {P34}", "f15_rune": f"a standing slab of bone with a big closed eye and veins, {P34}",
+             "f16_column": f"a tall dark carved wooden library pillar with gold trim and books stacked at its base, {P34}", "f16_statue": f"a tall crooked pile of old leather books and scrolls, {P34}", "f16_candelabra": "a tall ornate brass floor candelabra with many burning candles dripping wax, front view",
+             "f16_rune": f"a carved wooden lectern with an open glowing book chained to it, {P34}", "f16_brazier": f"an iron basket brazier with burning books and scrolls, {P34}", "f16_pot": f"a small dark wooden writing desk with ink pots, quills and skull, {P34}"},
+    "decal": {"f13_0": "scattered wet cobblestones and mud", "f13_1": "a dead rat lying on the ground", "f13_2": "a heap of dirty straw", "f13_3": "a broken wooden wheel lying on the ground", "f13_4": "a discarded bone bird beak mask lying on the ground", "f13_5": "a puddle of yellow green slime",
+              "f14_0": "scattered small violet amethyst shards", "f14_1": "broken pale marble rubble", "f14_2": "a broken stone wing lying on the ground", "f14_3": "a few black feathers", "f14_4": "a cracked bronze star disc lying on the ground", "f14_5": "scattered violet grey stones",
+              "f15_0": "a few teeth and small bones lying on the ground", "f15_1": "a puddle of dark red slime", "f15_2": "a burst dark red egg sac", "f15_3": "a patch of dark veins and roots", "f15_4": "a gnawed human skull", "f15_5": "scattered bone hooks and rusty chain",
+              "f16_0": "scattered torn yellow book pages", "f16_1": "a spilled ink pot with a black ink stain", "f16_2": "an old leather book lying open on the ground", "f16_3": "a rolled up parchment scroll", "f16_4": "a melted candle in a brass holder", "f16_5": "a heap of ash and burnt paper"},
+}.items():
+    JOBS[_g].update(_d)
+
+
 def main(only):
     takes, frm = int(os.environ.get("TAKES", "2")), int(os.environ.get("FROM", "0"))
     todo = [(g, n, p, t) for g, d in JOBS.items() for n, p in d.items() for t in range(frm, takes)

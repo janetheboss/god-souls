@@ -2,11 +2,16 @@ class_name RiftMap
 extends RefCounted
 ## One rift floor as plain data: a grid of cells (1 = floor, 0 = rock), generated from a seed. The start lies at one end and
 ## the boss's arena (sealed by a door) at the other. Everything else reads this grid: collision, drawing, spawning, pathing.
-## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "open" (country broken by groves, rocks or gaps).
+## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "open" (country broken by groves, rocks or gaps), "city" (streets
+## between blocks, some barred, squares where they meet), "isles" (islands joined by bridges), "warren" (a knot of tunnels),
+## "stacks" (great halls full of shelves).
 
 const CELL := 60.0
 const ARENA := Vector2i(20, 11)          ## cells: 1200 x 660, the size every boss pattern is tuned for
-const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "open": Vector2i(104, 50)}
+const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "open": Vector2i(104, 50), "city": Vector2i(116, 50),
+	"isles": Vector2i(120, 54), "warren": Vector2i(112, 50), "stacks": Vector2i(122, 54)}
+const BUILT: Array[String] = ["dungeon", "city", "stacks"]   ## made by hands: walls run straight
+const LONG := 95                         ## steps to the arena at least
 
 var layout: String
 var w: int
@@ -33,7 +38,7 @@ static func generate(kind: String, seed_val: int) -> RiftMap:
 	return m
 
 func valid() -> bool:
-	return at(start) == 1 and dist[_i(door.position)] > w / 2 and dist[_i(arena.get_center())] > 0 and grid.count(1) > w * h / 6
+	return at(start) == 1 and dist[_i(door.position)] > w / 2 and dist[_i(arena.get_center())] >= LONG and grid.count(1) > w * h / 6
 
 func _i(c: Vector2i) -> int:
 	return c.y * w + c.x
@@ -74,6 +79,10 @@ func _build(rng: RandomNumberGenerator) -> void:
 	match layout:
 		"cave": _cave(rng, last)
 		"dungeon": _dungeon(rng, last)
+		"city": _city(rng, last)
+		"isles": _isles(rng, last)
+		"warren": _warren(rng, last)
+		"stacks": _stacks(rng, last)
 		_: _open(rng, last)
 	_blob(start, 3)
 	# the arena: walled off all round but for its door
@@ -210,6 +219,95 @@ func _open(rng: RandomNumberGenerator, last: Vector2i) -> void:
 			var n := g[(y - 1) * w + x] + g[(y + 1) * w + x] + g[y * w + x - 1] + g[y * w + x + 1]
 			if n >= 3 and g[y * w + x] == 0: grid[y * w + x] = 1
 			elif n <= 1 and g[y * w + x] == 1: grid[y * w + x] = 0
+
+## Places on a loose lattice of nx by ny between the start and the arena, tied into one winding way: [places, ties as [from, to]].
+## A walk that turns back only when it is stuck makes long ways and dead ends; `loops` of the other ties are opened besides.
+func _web(rng: RandomNumberGenerator, last: Vector2i, nx: int, ny: int, wob: Vector2i, loops: float) -> Array:
+	var at: Array[Vector2i] = []
+	for y in ny:
+		for x in nx:
+			at.append(Vector2i(roundi(lerpf(start.x + 2, last.x - 1, float(x) / (nx - 1))), roundi(lerpf(7, h - 8, float(y) / (ny - 1)))) + Vector2i(rng.randi_range(-wob.x, wob.x), rng.randi_range(-wob.y, wob.y)))
+	var near := func(p: Vector2i) -> int:
+		var best := 0
+		for i in at.size():
+			if (at[i] - p).length_squared() < (at[best] - p).length_squared(): best = i
+		return best
+	var first: int = near.call(start)
+	at[first] = start
+	at[near.call(last) as int] = last
+	var seen := {first: true}
+	var path: Array[int] = [first]
+	var ties: Array = []
+	while not path.is_empty():
+		var i: int = path[-1]
+		var open: Array[int] = []
+		for o: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var c := Vector2i(i % nx, i / nx) + o
+			if c.x >= 0 and c.y >= 0 and c.x < nx and c.y < ny:
+				var j := c.y * nx + c.x
+				if not seen.has(j): open.append(j)
+				elif j > i and rng.randf() < loops: ties.append([i, j])
+		if open.is_empty():
+			path.pop_back()
+			continue
+		var to: int = open[rng.randi() % open.size()]
+		seen[to] = true
+		ties.append([i, to])
+		path.append(to)
+	return [at, ties]
+
+func _city(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var net := _web(rng, last, 8, 4, Vector2i(1, 1), 0.1)
+	for t in net[1]:
+		var a: Vector2i = net[0][t[0]]
+		var b: Vector2i = net[0][t[1]]
+		var turn := Vector2i(b.x, a.y)
+		_line(a, turn, 1)
+		_line(turn, b, 1)
+	for p: Vector2i in net[0]:
+		if rng.randf() < 0.4:
+			_hall(p, Vector2i(rng.randi_range(3, 4), 3), null)      # a square
+			if rng.randf() < 0.6: _put(p, 0)                        # with something standing in the middle of it
+		elif rng.randf() < 0.5:                                     # or a yard behind the houses
+			_hall(p + Vector2i(rng.randi_range(-3, 3), rng.randi_range(-2, 2)), Vector2i(2, 2), null)
+
+func _isles(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var net := _web(rng, last, 6, 4, Vector2i(2, 1), 0.12)
+	for t in net[1]: _line(net[0][t[0]], net[0][t[1]], 1)
+	for p: Vector2i in net[0]:
+		var r := rng.randi_range(3, 5)
+		_blob(p, r)
+		_blob(p + Vector2i(rng.randi_range(-3, 3), rng.randi_range(-2, 2)), maxi(r - 1, 3))
+
+func _warren(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var net := _web(rng, last, 7, 4, Vector2i(2, 1), 0.18)
+	for t in net[1]:
+		var c := Vector2(net[0][t[0]] as Vector2i)
+		var goal := Vector2(net[0][t[1]] as Vector2i)
+		var guard := 0
+		while c.distance_to(goal) > 1.5 and guard < 80:
+			guard += 1
+			c += (goal - c).normalized().rotated(rng.randf_range(-0.8, 0.8))
+			_blob(Vector2i(c.round()), 1 if rng.randf() < 0.6 else 2)
+	for p: Vector2i in net[0]: _blob(p, rng.randi_range(2, 5))
+
+func _stacks(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var net := _web(rng, last, 4, 3, Vector2i(1, 1), 0.0)
+	for t in net[1]:
+		var a: Vector2i = net[0][t[0]]
+		var b: Vector2i = net[0][t[1]]
+		_line(a, Vector2i(b.x, a.y), 1)
+		_line(Vector2i(b.x, a.y), b, 1)
+	for p: Vector2i in net[0]:
+		if p == last: continue
+		var r := Vector2i(rng.randi_range(6, 8), 6)
+		_hall(p, r, null)
+		for y in [-4, 2]:                       # two rows of shelves, a passage through each somewhere
+			var gap := rng.randi_range(-r.x + 3, r.x - 5)
+			for x in range(-r.x + 3, r.x - 2):
+				if x < gap or x > gap + 2:
+					_put(p + Vector2i(x, y), 0)
+					_put(p + Vector2i(x, y + 1), 0)
 
 # --- reading -------------------------------------------------------------------------------------------------------
 ## Steps to every cell from `from`, up to `reach` (breadth first; -1 = rock or too far). blocked: cells shut for now (the seal).

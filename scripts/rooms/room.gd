@@ -52,7 +52,9 @@ const WAKE_CELLS := 7             ## steps at which a pack notices the hero
 const SPAWN_PX := 950.0
 const LIT: Array = ["brazier", "crystal", "candelabra"]
 const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "rune": 62.0, "banner": 122.0, "crystal": 72.0, "tree": 176.0, "pot": 62.0, "root": 90.0, "candelabra": 92.0,
-	"6_rune": 40.0, "6_statue": 84.0, "7_rune": 96.0, "7_statue": 98.0}
+	"6_rune": 40.0, "6_statue": 84.0, "7_rune": 96.0, "7_statue": 98.0,
+	"13_column": 150.0, "13_statue": 92.0, "13_pot": 84.0, "13_rune": 120.0, "13_brazier": 66.0, "14_rune": 110.0, "14_crystal": 96.0, "15_root": 104.0, "15_rune": 104.0, "15_statue": 118.0, "16_rune": 84.0, "16_pot": 76.0, "16_statue": 104.0}
+const LAMPS: Dictionary = {"13_column": Color(0.55, 1.0, 0.4), "14_rune": Color(0.75, 0.5, 1.0), "15_pot": Color(1.0, 0.3, 0.25), "16_rune": Color(1.0, 0.75, 0.4)}   ## these shine too
 const DECAL_TINT := Color(0.8, 0.78, 0.76)
 
 func setup(room_def: Dictionary, p: Player) -> void:
@@ -156,7 +158,7 @@ func _build_hazards() -> void:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
-		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12] else Vector2.ZERO)
+		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12, 13, 15, 16] else Vector2.ZERO)
 		TexLayer.light(self, r.get_center(), r.size.x * 0.75, hz.color as Color, 0.22)
 
 ## Litter all over, props along the walls, both drawn once in chunks so only what is on screen costs anything.
@@ -194,6 +196,7 @@ func _build_decor() -> void:
 				var at := p + Vector2(0, 0.0 if north else 20.0)
 				var tall := (PROP_H.get("%d_%s" % [art, kind], PROP_H.get(kind, 70.0)) as float) * _rng.randf_range(0.88, 1.15)
 				_stand(WeaponArt.prop(kind, art), at, tall, _rng.randf() < 0.5)
+				if LAMPS.has("%d_%s" % [art, kind]): stage.torch(at + Vector2(0, 6), tall * 0.9, LAMPS["%d_%s" % [art, kind]], 280.0, 2.0)
 				if kind in LIT:
 					stage.torch(at + Vector2(0, 6), tall * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.25))
 	for key in chunks:
@@ -290,7 +293,7 @@ func _build_shrine() -> void:
 # --- packs ---------------------------------------------------------------------------------------------------------
 func _plan_packs() -> void:
 	var level := def.get("level", 0) as int
-	var all := EnemiesData.ENEMIES.keys()
+	var all := EnemiesData.ENEMIES.keys().filter(func(id: String) -> bool: return EnemiesData.ready(id) and EnemiesData.get_def(id).behavior != "burst")   # a champion does not blow itself up
 	var spots := map.spots(_rng, RiftData.PACK_GAP, RiftData.PACKS)
 	var elite_at: Dictionary = {}
 	for k in RiftData.ELITE_PACKS:   # spread along the way
@@ -320,7 +323,7 @@ func _plan_packs() -> void:
 		boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level) + WagerData.plus(terms, "boss"), "boss"))
 
 func _common() -> String:
-	var pool: Array = fd.enemies
+	var pool: Array = (fd.enemies as Array) + (fd.get("guests", []) as Array).filter(EnemiesData.ready)
 	return pool[_rng.randi() % pool.size()]
 
 static func points_of(id: String, kind: String) -> float:

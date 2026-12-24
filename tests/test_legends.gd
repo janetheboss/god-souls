@@ -287,7 +287,7 @@ func _init() -> void:
 		for id in all: if all[id].set == sid: w = all[id].weapon
 		check(w != "" and all.values().filter(func(d): return d.set == sid).size() == 6, "%s: six pieces" % RelicsData.SETS[sid].name)
 		for tier in 3:
-			for pw in LegendData.SETS[sid][tier]: await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, w)
+			for pw in (LegendData.SETS[sid][tier] as Array).filter(func(q): return not q.has("sign")): await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, w)
 	for sid in LegendData.PAIRS:
 		var two: Array = RewardRoller.missing(sid, {})
 		var pw_w: String = all[two[0]].weapon

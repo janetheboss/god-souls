@@ -24,7 +24,6 @@ var _leap: Array = []          ## [from, to, seconds, how high, what happens whe
 var _bounces: int = 0
 var _bounce_v: Vector2 = Vector2.ZERO
 var _bounce_dmg: float = 20.0
-var hop: float = 0.0           ## how high he is now (CreatureArt draws it)
 var gone_t: float = 0.0        ## seconds he is not here: unseen, untouchable
 var images: Array = []         ## [where, seconds left]: likenesses of him that only shoot
 var last_t: String = ""   ## the pattern that fired last (drives the strike pose)

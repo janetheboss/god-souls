@@ -89,11 +89,11 @@ static func draw(e: Enemy) -> void:
 	if _sprite(e, moving, ph, flash):
 		return
 	match e.def.behavior as String:
-		"melee":
+		"melee", "burst", "leap", "quake", "blink":
 			_humanoid(e, c, motif, ph, k, flash)
 		"ranged":
 			_caster(e, c, motif, ph, k, flash, false)
-		"lobber":
+		"lobber", "beam", "call", "mend":
 			_caster(e, c, motif, ph, k, flash, true)
 		"charger":
 			_beast(e, c, motif, ph, k, flash)
@@ -290,6 +290,18 @@ const WAYS: Dictionary = {
 	"ranged": {"idle": "Idle", "walk": "Walk", "blow": BOLT},
 	"lobber": {"idle": "Idle", "walk": "Walk", "blow": CALL},
 	"boss": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"burst": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL},
+	"leap": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
+	"beam": {"idle": "Idle", "walk": "Walk", "blow": BOLT},
+	"quake": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},
+	"blink": {"idle": "Sword_Idle", "walk": "Walk", "blow": CUT},
+	"call": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL},
+	"mend": {"idle": "Idle", "walk": "Walk", "blow": CALL},
+	"toll_warden": {"idle": "Zombie_Idle", "walk": "Walk", "blow": OVER},
+	"spine_spitter": {"idle": "Zombie_Idle", "walk": "Walk", "blow": THROW},
+	"stitched_ogre": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SWEEP},
+	"iron_scribe": {"idle": "Idle", "walk": "Walk_Formal", "blow": BOLT},
+	"plague_doctor": {"idle": "Idle", "walk": "Walk", "blow": THROW},
 	"ash_thrall": {"idle": "Sword_Idle", "walk": "Walk", "blow": SWORD},
 	"cinder_archer": {"idle": "BowIdle", "walk": "Walk", "blow": SHOT},
 	"ash_archer": {"idle": "BowIdle", "walk": "Walk", "blow": SHOT},
@@ -318,6 +330,11 @@ const WAYS: Dictionary = {
 	"eclipse_oracle": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"storm_archon": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
 	"heart_tree": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": SLAM},
+	"carrion_regent": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
+	"bell_tyrant": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"stitched_king": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"blind_archivist": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
+	"wax_matriarch": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
 const BURNS: Dictionary = {"pyre_saint": ["head0", "robe0"]}   ## bones that are on fire
@@ -337,7 +354,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	if b.own:
 		way = OWN
 	var blow: Array = way.blow
-	if boss == null and b.own and e.def.behavior in ["melee", "charger"]: blow = OWN.bash
+	if boss == null and b.own and e.def.behavior in ["melee", "charger", "leap", "quake", "blink", "burst"]: blow = OWN.bash
 	if boss != null and way.has("bash"):
 		var what := str(boss._pending.get("t", "")) if e.state == "tele" else boss.last_t
 		if BODY_MOVES.has(what) or what == "slam": blow = way.bash
@@ -451,7 +468,8 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		sx *= 1.06
 		sy *= 0.94
 		off.x -= td.x * 3.0
-	if _solid(e, h, feet - bob, Vector2.ZERO, col):
+	if e.state == "tele" and e.def.behavior == "burst": h *= 1.0 + 0.22 * e.tele_k() + 0.05 * sin(e._age * 40.0)     # it swells
+	if _solid(e, h, feet - bob, Vector2(0, -e.hop), col):
 		_elite_ring(e, feet)
 		return true
 	e.body_c = Vector2(0, feet - h * 0.5)
@@ -483,7 +501,8 @@ const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
 
 ## The pose for what the boss is doing: winding up (by attack), striking, charging, staggered, walking or idle.
 ## Phase two and on uses the "broken" set. Returns [pose, frame].
-const BODY_MOVES: Array[String] = ["charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale"]
+const BODY_MOVES: Array[String] = ["charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale",
+	"toll", "crystal_strafe", "swallow", "four_cleavers", "falling_bells"]
 static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t
 	var k := b.tele_k()
@@ -519,6 +538,8 @@ static func _boss_rig(b: Boss) -> bool:
 		tex = WeaponArt._load(real + "%s_%d.webp" % [pz[0], pz[1]])   # the later ones: one set of frames, the second phase is light
 	if tex == null:
 		tex = WeaponArt._load(dir + "%s_%s_%d.png" % ["broken" if b.phase >= 1 else "sealed", pz[0], pz[1]])
+	if tex == null:
+		tex = WeaponArt._load(real + "idle_0.webp")      # one painting: the body in 3D has the poses
 	if tex == null:
 		return false
 	var anchor := Vector2((meta.anchor as Array)[0], (meta.anchor as Array)[1])

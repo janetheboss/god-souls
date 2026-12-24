@@ -106,6 +106,7 @@ static func vignette() -> Texture2D:
 ## original cut from the enemy sheets.
 static func enemy(id: String, k: int) -> Texture2D:
 	var r := _load("res://art/enemies/real/%s_%d.png" % [id, k])
+	if r == null: r = _load("res://art/enemies/real/%s_0.png" % id)      # one painting: the body in 3D has the poses
 	if r != null:
 		return r
 	var d := _load("res://art/enemies/detail/%s_%d.png" % [id, k])

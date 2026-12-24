@@ -1,5 +1,5 @@
 extends SceneTree
-## The twenty-one bosses: each has three moves nobody else has; every one of them warns before it hurts, can hit one who stands there,
+## The twenty-nine bosses: each has three moves nobody else has; every one of them warns before it hurts, can hit one who stands there,
 ## spares one who reads it, and is gone when its maker is. Run: godot --headless --fixed-fps 60 --path . -s tests/test_bosses.gd [-- part of 4]
 
 var fails := 0
@@ -109,9 +109,9 @@ func _init() -> void:
 	var part := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args().size() > 0 else -1
 	var ids: Array = BossesData.BOSSES.keys()
 	if part <= 0:
-		check(ids.size() == 21, "twenty-one bosses (%d)" % ids.size())
+		check(ids.size() == 29, "twenty-nine bosses (%d)" % ids.size())
 		var homes: Array = []
-		for h in BossesData.HOME.slice(0, 7): homes.append_array(h)
+		for h in BossesData.HOME.slice(0, 7) + BossesData.HOME.slice(10).map(func(r): return r.slice(0, 2)): homes.append_array(h)
 		homes.sort()
 		var all := ids.duplicate()
 		all.sort()
