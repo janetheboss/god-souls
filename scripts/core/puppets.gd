@@ -359,5 +359,11 @@ func feet(b: Dictionary) -> Vector2:
 	var p := _cam.unproject_position((b.node as Node3D).position)
 	return p - region(b).position
 
+## Where a bone of it is on the screen, in px from its feet.
+func spot(b: Dictionary, bone: String) -> Vector2:
+	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var at := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone)).origin
+	return (_cam.unproject_position(at) - _cam.unproject_position((b.node as Node3D).position)) * (b.scale as float)
+
 func tall(b: Dictionary) -> float:
 	return FILL * (b.span as int) * CELL * cos(TILT)

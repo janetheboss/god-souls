@@ -262,6 +262,13 @@ def weapon(name, marks):
     write(name, j, b, Q * k, N @ m.T, U, F, mats, lib, [], {}, {}, {}, None, None)
 
 
+def worn(name, marks):
+    """a helm, a crown, a pauldron: centred, one high, looking along +z (turn: degrees its painting looked aside)"""
+    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb")); lo, hi = P.min(0), P.max(0); a = np.radians(marks.get("turn", 0))
+    m = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
+    write(name, j, b, (P - (lo + hi) / 2) @ m.T / (hi[1] - lo[1]), N @ m.T, U, F, mats, {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}, [], {}, {}, {}, None, None)
+
+
 def red_at(j, b, U):
     """which points of the skin are painted red"""
     mt = j["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]; v = j["bufferViews"][j["images"][j["textures"][mt]["source"]]["bufferView"]]
@@ -335,7 +342,7 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE.get(name, _lift)(pic) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE.get(name, _lift)(pic) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}
@@ -461,4 +468,4 @@ def rig_free(name, marks):
 if __name__ == "__main__":
     M = json.load(open(os.path.join(ROOT, "tools", "rig_marks.json")))
     for n in sys.argv[1:] or M:
-        (rig_free if "chains" in M[n] else weapon if "grip" in M[n] else rig)(n, M[n])
+        (worn if n[:3] == "wr_" else rig_free if "chains" in M[n] else weapon if "grip" in M[n] else rig)(n, M.get(n, {}))

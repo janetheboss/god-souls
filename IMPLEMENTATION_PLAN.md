@@ -123,7 +123,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] `tools/comfy/gen_3d.py` (painting to model), `tools/rig3d.py` (skeleton, weights, cape), `tools/merge_clips.py` (70 clips), `Puppets`, `Fallen`
 - [x] `Spells`: every effect and all 28 abilities in 3D
 - [x] The Rime Colossus and the hero's body
-- [x] The hero's seven weapons, all 27 foes, 18 bosses, 12 helpers and the lobby's two as models
-- [ ] Storm Archon, Pyre Saint, Mirror Queen again with twice the faces (until then: their paintings)
+- [x] The hero's seven weapons, all 27 foes, 21 bosses, 12 helpers and the lobby's two as models
 - [x] A set's cloth and metal colours, its emblem on his back and its six-piece light on the 3D body
 - [ ] His worn helms and pauldrons as models (`wr_<id>.glb`, `Puppets.wear`)

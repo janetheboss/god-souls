@@ -317,10 +317,10 @@ const WAYS: Dictionary = {
 	"abyss_priest": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
 	"eclipse_oracle": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"storm_archon": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
-	"pyre_saint": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"heart_tree": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": SLAM},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
+const BURNS: Dictionary = {"pyre_saint": ["head0", "robe0"]}   ## bones that are on fire
 const OWN: Dictionary = {"idle": "Idle", "walk": "Walk", "blow": ["Call", 0.0, 0.66, 1.1], "bash": ["Blow", 0.0, 0.55, 0.9]}   ## bodies with bones of their own
 const STEP: Dictionary = {"Walk": 0.95, "Jog_Fwd": 2.9, "Sprint": 5.2, "Walk_Formal": 0.9, "Zombie_Walk_Fwd": 0.6}   ## heights of ground a second
 
@@ -370,6 +370,13 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	if e.material != Outline.solid(): e.material = Outline.solid()
 	b["wind"] = clampf(e.velocity.length() / 300.0, 0.0, 1.0) if clip != blow[0] else 0.7
 	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, e._age, col, 2 if boss != null else 1)
+	if BURNS.has(e.def_id) and e._age - (b.get("lit", -1.0) as float) > 0.07:
+		b["lit"] = e._age
+		var sp := Fx.solid(e.get_parent())
+		if sp != null:      # real fire, off the bones that burn
+			for bone in BURNS[e.def_id]:
+				var q := pp.spot(b, bone)
+				sp.fire(e.global_position + Vector2(q.x, feet), -q.y + (46.0 if bone == "head0" else 8.0), 6, 26.0, Color(1.0, 0.45, 0.12), 0.55)
 	e.body_c = Vector2(0, feet - h * 0.5)
 	e.body_rx = maxf(h * 0.3, e.hit_radius)
 	e.body_ry = maxf(h * 0.46, e.hit_radius)
