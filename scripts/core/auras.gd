@@ -571,6 +571,7 @@ static func thing(id: String) -> Node3D:
 			if not _steel.has(key):
 				var skin := (mi.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
 				skin.albedo_color = Color.html(row[1])
+				skin.cull_mode = BaseMaterial3D.CULL_DISABLED      # an empty cuirass shows its inside
 				skin.emission_enabled = true       # it gleams a little of itself: it must be seen on the darkest floor
 				skin.emission_texture = skin.albedo_texture
 				skin.emission_energy_multiplier = 0.55

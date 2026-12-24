@@ -302,11 +302,14 @@ def _hero(pic):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
-def _lift(pic):
+GLOOM = ("wr_g_berserk_legs", "wr_m_heracles")      # painted all but black
+
+
+def _lift(pic, low=0.84):
     """dark steel on dark floors: the middle of what is seen is brought up to a third"""
     a = np.asarray(pic).astype(float) / 255; v = a.max(-1, keepdims=True); a = a * np.where(v > 0.5, (0.5 + (v - 0.5) * 0.3) / np.maximum(v, 0.5), 1.0)     # white fur and bone keep their folds under the lamp
     l = a.mean(-1); lit = l[l > 0.03]; m = np.percentile(lit, 60) if len(lit) else 0.3
-    return Image.fromarray((np.clip(a ** np.clip(np.log(0.22) / np.log(max(m, 0.02)), 0.84, 1.12) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
+    return Image.fromarray((np.clip(a ** np.clip(np.log(0.22) / np.log(max(m, 0.02)), low, 1.12) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
 
 
 def _stone(pic):
@@ -347,7 +350,7 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE.get(name, _lift)(pic) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}
