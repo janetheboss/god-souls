@@ -16,6 +16,8 @@ var player: Player
 var rng := RandomNumberGenerator.new()
 var ghost_color := Color(0.6, 0.85, 1.0)
 var _ghost_cd: Array[float] = []
+var body: Node3D = null            ## the spirits and the disc in 3D (Auras.relics), and what they were built for
+var body_key: String = ""
 var _t: float = 0.0
 var _hits: int = 0                 # landed hits, for the every-Nth powers
 var _cool: Dictionary = {}         # key -> time it may fire again
@@ -314,9 +316,11 @@ func _process(delta: float) -> void:
 		var dmg := GHOST_DMG * (1.0 + _m("damage"))
 		Projectile.spawn(player.get_parent(), gp, d * 460.0, dmg, ghost_color, false, 0,
 			func(h: Node2D, a: float) -> void: h.take_hit(a, gp))
+	if Fx.solid(player.get_parent()) != null: Auras.relics(self, Spells.now)
 	queue_redraw()
 
 func _draw() -> void:
+	if Fx.solid(player.get_parent()) != null: return
 	if _m("sp_chakra") > 0.0:   # Sudarshana: a spinning toothed disc
 		var cp := chakra_pos()
 		draw_circle(cp, 15.0, Color(1.0, 0.8, 0.3, 0.25))

@@ -30,6 +30,8 @@ var _dashed: Dictionary = {}        ## foes passed through in the current dash (
 var _heal_used: float = 0.0         ## set healing this second (capped)
 var _heal_t: float = 0.0
 var _trail: Array[Vector2] = []     ## Cyber Samurai afterimages
+var aura: Node3D = null             ## his sigil and auras in 3D (Auras.hero), and what they were built for
+var aura_key: String = ""
 # Tempest Barrage
 var storm_left: float = 0.0
 var _storm_shot: float = 0.0
@@ -507,16 +509,19 @@ func _storm_arrow() -> void:
 						Fx.beam(player.get_parent(), g.global_position + Vector2(0, -300), Vector2.DOWN, 300.0, 4.0, col, 0.25)
 						_deal(g, _base() * 1.0, g.global_position, col))
 
+const GRENADE_COL := {"fire": Color(1.0, 0.5, 0.15), "lightning": Color(0.6, 0.85, 1.0), "void": Color(0.6, 0.25, 1.0)}
 func _grenade() -> void:
 	var kinds := ["fire", "lightning", "void"]
 	var at := player.global_position + Vector2(rng.randf_range(-200, 200), rng.randf_range(-140, 140))
 	_grenades.append([at, 0.8, kinds[rng.randi() % 3]])
+	var sp := Fx.solid(player.get_parent())
+	if sp != null:
+		Auras.grenade(sp, at, SetMechanicsData.TEMPEST.grenade_r as float, GRENADE_COL[_grenades[-1][2]], 0.8)
 
 func _blow(g: Array) -> void:
 	var tp: Dictionary = SetMechanicsData.TEMPEST
 	var at: Vector2 = g[0]
-	var cols := {"fire": Color(1.0, 0.5, 0.15), "lightning": Color(0.6, 0.85, 1.0), "void": Color(0.6, 0.25, 1.0)}
-	var col: Color = cols[g[2]]
+	var col: Color = GRENADE_COL[g[2]]
 	for f in _foes():
 		if WeaponController.gap(f, at) <= (tp.grenade_r as float):
 			if _deal(f, _base() * (tp.grenade as float) * (1.0 + _m("area_dmg")), at, col):
@@ -638,6 +643,7 @@ func _physics_process(delta: float) -> void:
 				gain("cyber", "dash_through")
 		if ult_set == "cyber":
 			_trail.append(player.global_position)
+			if _trail.size() % 2 == 0 and Fx.solid(player.get_parent()) != null: Auras.echo(Spells.now, player.global_position)
 	if not _trail.is_empty() and (not player.is_dashing() or _trail.size() > 12):
 		_trail.pop_front()
 	# Tempest
@@ -667,14 +673,16 @@ func _physics_process(delta: float) -> void:
 		if is_instance_valid(a) and a.owner_set != "skill" and tier(a.owner_set) < 1:
 			a.queue_free()
 			allies.erase(a)
+	if Fx.solid(player.get_parent()) != null: Auras.hero(self, Spells.now)
 	queue_redraw()
 
 # --- looks: each set's 6-piece aura, stronger while its ultimate runs ------------------
 func _draw() -> void:
+	if Fx.solid(player.get_parent()) != null: return   # Auras has it
 	for g in _grenades:
 		var at := to_local(g[0] as Vector2)
 		var k := 1.0 - (g[1] as float) / 0.8
-		var col: Color = {"fire": Color(1.0, 0.5, 0.15), "lightning": Color(0.6, 0.85, 1.0), "void": Color(0.6, 0.25, 1.0)}[g[2]]
+		var col: Color = GRENADE_COL[g[2]]
 		draw_circle(at, 7.0, col)
 		draw_arc(at, SetMechanicsData.TEMPEST.grenade_r as float, 0.0, TAU * k, 32, Color(col.r, col.g, col.b, 0.6), 2.0)
 	for p in _trail:   # electric afterimages

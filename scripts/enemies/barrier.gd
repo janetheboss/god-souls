@@ -26,6 +26,7 @@ static func raise(room: Room, at: Vector2, ang: float, col: Color) -> void:
 	b.add_child(c)
 	b.add_to_group("barrier")
 	room.add_child(b)
+	if Fx.solid(room) != null: Auras.teeth(b, Spells.now, Vector2.from_angle(ang), LEN, col, b._up)
 	Fx.shake(b, 4.0, 0.2)
 
 func _physics_process(delta: float) -> void:
@@ -37,8 +38,12 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 	queue_redraw()
 
+func _up() -> float:
+	return clampf(_t / 0.3, 0.0, 1.0) * clampf((LIFE - _t) / 0.25, 0.0, 1.0)
+
 func _draw() -> void:
-	var up := clampf(_t / 0.3, 0.0, 1.0) * clampf((LIFE - _t) / 0.25, 0.0, 1.0)
+	if Fx.solid(get_parent()) != null: return
+	var up := _up()
 	var d := Vector2.from_angle(_ang)
 	var n := 7
 	var order: Array = range(n)

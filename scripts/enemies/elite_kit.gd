@@ -15,6 +15,7 @@ var _shot: float = 0.0
 var _t: float = 0.0
 var thorns: float = 0.0           ## seconds what strikes it is struck back
 var anger: int = 0                ## avenger: how many of its pack have fallen
+var _bodied: bool = false         ## Auras shows it all in 3D
 var _tag: Node2D = null            ## name and powers over its head, clear of the creature's outline shader
 
 const PULL_R := 330.0
@@ -75,6 +76,9 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if _tag != null:
 		_tag.queue_redraw()
+	if not _bodied and Fx.solid(foe.get_parent()) != null:
+		_bodied = true
+		Auras.elite(self, Spells.now)
 	if foe.asleep or foe.health.is_dead():
 		return
 	shield = maxf(shield - delta, 0.0)
@@ -227,7 +231,7 @@ func _draw_tag() -> void:
 		_tag.draw_string(f, at, ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int, ln[2] as Color)
 
 func _draw() -> void:
-	if foe == null:
+	if foe == null or _bodied:
 		return
 	var r := foe.hit_radius
 	draw_set_transform(Vector2(0, r + 6.0), 0.0, Vector2(1.0, 0.34))

@@ -627,7 +627,7 @@ func _dress() -> void:
 
 ## A sigil under his feet once four pieces of a set are on, a second ring turning against it at six.
 func _draw_relic_flair() -> void:
-	if relics.is_empty() or (health != null and health.is_dead()):
+	if relics.is_empty() or (health != null and health.is_dead()) or Fx.solid(get_parent()) != null:   # Auras lays it in 3D
 		return
 	for sid in RelicsData.SETS:
 		if RelicsData.set_count(relics, sid) >= 4:

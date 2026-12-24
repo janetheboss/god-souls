@@ -150,6 +150,28 @@ void fragment() {
 	vec3 c = mix(col.rgb, vec3(0.30, 0.38, 0.52), grey * 0.8); float d = lit(normalize(NORMAL)); float head = smoothstep(0.55, 0.95, UV.y);
 	ALBEDO = c * mix(0.15, 1.2, d * (0.4 + n)) + mix(c, vec3(1.0), 0.6) * head * d * 0.9; ALPHA = clamp(smoothstep(0.3 + 0.4 * k, 0.62 + 0.4 * k, n * 0.6 + n2 * 0.4 + head * 0.5) * smoothstep(0.0, 0.5, UV.y) * pow(1.0 - k, 0.4), 0.0, 1.0);
 }"""],
+	# a band cut with marks, a light running round it. UV.x round it, UV.y over it. a1: how much of the round there is, a2: how bright
+	"hoop": ["blend_mix", """void fragment() {
+	float t = UV.x; if (t > a1) discard; float n = texture(noise, vec2(t * 5.0 - TIME * 0.25, UV.y * 0.5)).r;
+	vec3 N = normalize(NORMAL); if (!FRONT_FACING) N = -N; float top = smoothstep(0.3, 0.42, UV.y) * smoothstep(0.7, 0.58, UV.y);
+	float cut = smoothstep(0.36, 0.42, abs(fract(t * 30.0) - 0.5)) * top; float ends = a1 > 0.995 ? 1.0 : smoothstep(0.0, 0.25, t) * smoothstep(a1, a1 - 0.02, t);
+	float run = pow(fract(t / max(a1, 0.01) - TIME * 0.45), 10.0);
+	ALBEDO = mix(vec3(0.05), col.rgb * 0.22, 0.7) * (0.25 + 1.1 * pow(lit(N), 1.6)) * (0.6 + 0.8 * n) + col.rgb * a2 * (cut * (0.45 + 1.1 * n) + run * top * 1.3) + vec3(0.6) * a2 * run * cut;   // dark metal, its cuts alight ALPHA = clamp(ends * 0.95, 0.0, 1.0);
+}"""],
+	# a sphere of force round someone: glass at its heart, light at its rim. a2: how strong
+	"shell": ["blend_mix, cull_back", """varying vec3 o;
+void vertex() { o = VERTEX; }
+void fragment() {
+	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0); float n = texture(noise, vec2(atan(o.z, o.x) * 0.318, o.y * 0.6 - TIME * 0.12)).r; float rim = pow(1.0 - f, 2.2);
+	float vein = smoothstep(0.045, 0.0, abs(n - 0.5)); float d = lit(normalize(NORMAL));
+	ALBEDO = col.rgb * (0.45 + 0.9 * d) + vec3(1.0) * (rim * rim * 0.7 + vein * 0.2 + pow(d, 12.0) * 0.5); ALPHA = clamp((rim * 0.85 + 0.03 + vein * 0.14 + pow(d, 12.0) * 0.4) * a2, 0.0, 0.95);
+}"""],
+	# a dead thing's robe: lit cloth above, frayed to nothing below. UV.y 0 at the hem, 1 at the crown
+	"ghost": ["blend_mix, cull_back", """void vertex() { float n = textureLod(noise, vec2(UV.x + TIME * 0.1, UV.y - TIME * 0.35), 0.0).r - 0.5; VERTEX.xz += n * 0.7 * (1.0 - UV.y); }
+void fragment() {
+	float n = texture(noise, vec2(UV.x * 2.0, UV.y * 0.7 + TIME * 0.3)).r; float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	ALBEDO = col.rgb * mix(0.18, 1.1, lit(normalize(NORMAL)) * (0.5 + n)) + col.rgb * pow(1.0 - f, 2.0) * 0.8; ALPHA = clamp(smoothstep(0.35, 0.65, n + UV.y * 1.1 - 0.25) * 0.88, 0.0, 1.0);
+}"""],
 	# a band winding up round someone: bright where it passes before him, dark behind. UV.x up along it, UV.y across
 	"ribbon": ["blend_mix", """void fragment() {
 	float n = texture(noise, vec2(UV.x * 1.6 - k * 1.8, UV.y * 0.4 + a1)).r; float across = sin(UV.y * 3.14159); float run = smoothstep(k * 2.6 - 1.4, k * 2.6 - 0.7, UV.x) * smoothstep(k * 2.6 + 0.05, k * 2.6 - 0.25, UV.x);
@@ -292,6 +314,10 @@ static func mesh(kind: String) -> Mesh:
 			m = _turned(PackedVector2Array([Vector2(0.74, 0), Vector2(0.82, 0.22), Vector2(0.89, 0.62), Vector2(0.94, 1.0), Vector2(0.98, 0.72), Vector2(1.0, 0)]), 80)
 		"ribbon":
 			m = _ribbon()
+		"hoop":
+			m = _turned(PackedVector2Array([Vector2(0.9, 0), Vector2(0.925, 0.85), Vector2(0.95, 1.0), Vector2(0.99, 1.0), Vector2(1.015, 0.85), Vector2(1.04, 0)]), 72)
+		"hood":
+			m = _turned(PackedVector2Array([Vector2(0.42, 0), Vector2(0.4, 0.2), Vector2(0.34, 0.42), Vector2(0.42, 0.56), Vector2(0.26, 0.66), Vector2(0.3, 0.8), Vector2(0.2, 0.95), Vector2(0.0, 1.0)]), 16)
 		"tail":     # a cone lying back along -x, one long
 			var c := CylinderMesh.new()
 			c.top_radius = 1.0; c.bottom_radius = 0.15; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 12; c.rings = 1

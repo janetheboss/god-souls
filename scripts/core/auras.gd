@@ -1,0 +1,367 @@
+class_name Auras
+extends RefCounted
+## What hangs about someone for as long as it is so, with a body: the bands under an elite and all its powers show, the sigil and
+## the aura of a set, the spirits and the disc of a relic, the teeth of a raised wall. Pieces are Spells' own; whatever passes behind
+## a fighter is moved to the floor's layer, which is drawn under him, and back over him when it comes round.
+
+const SQUASH := 0.62   ## how flat a band lies under a fighter (his own shadow's shape)
+const FAR := 1100.0    ## past this nobody sees it
+
+static func _layer(n: Node, over: bool) -> void:
+	var l := Spells.OVER if over else 1
+	if n is VisualInstance3D and (n as VisualInstance3D).layers != l: (n as VisualInstance3D).layers = l
+	for c in n.get_children(): _layer(c, over)
+
+static func _set_a(m: MeshInstance3D, a1: float, a2: float = 1.0) -> MeshInstance3D:
+	m.set_instance_shader_parameter("a1", a1)
+	m.set_instance_shader_parameter("a2", a2)
+	return m
+
+## A raised, cut band r px out and tall px high; share: how much of the round it covers. studs: stones set on it.
+static func band(sp: Spells, r: float, tall: float, c: Color, share: float = 1.0, studs: int = 0, bright: float = 1.0) -> Node3D:
+	var hub := Node3D.new()
+	var u := r * Spells.U
+	hub.add_child(_set_a(sp._piece(Spells.mesh("hoop"), Spells._mat("hoop", false), Vector3.ZERO, Vector3(u, Spells.high(tall), u), Vector3.ZERO, c), share, bright))
+	for i in studs:
+		var a := TAU * share * (i + (1.0 if share < 1.0 else 0.0)) / studs
+		var s := sp._piece(Spells.mesh("spike"), Spells._stuff(c.darkened(0.35), 0.4, 0.3), Vector3(cos(a) * u, 0, sin(a) * u), Vector3(0.2, Spells.high(tall * 2.2), 0.2))
+		hub.add_child(s)
+	return hub
+
+## A steady breath of fire, smoke or sparks out of a ball r px wide.
+static func breath(sp: Spells, kind: String, c: Color, r: float, n: int, sec: float) -> GPUParticles3D:
+	var g := sp._cloud(kind)
+	var pm: ParticleProcessMaterial = g.process_material
+	var u := r * Spells.U
+	g.one_shot = false
+	g.explosiveness = 0.0
+	g.amount = n
+	g.lifetime = sec
+	pm.color = c
+	pm.direction = Vector3.UP
+	pm.spread = 40.0
+	pm.emission_sphere_radius = u
+	pm.initial_velocity_min = u * 0.4
+	pm.initial_velocity_max = u * 1.4
+	if kind != "spark":
+		pm.scale_min = u * 0.5
+		pm.scale_max = u * 1.1
+	return g
+
+## Things that circle: node i of n at a, half in front of him and half behind.
+static func _orbit(n: Node3D, a: float, r: float, up: float) -> void:
+	n.position = Vector3(cos(a) * r * Spells.U, Spells.high(up), sin(a) * r * Spells.U * SQUASH)
+	n.rotation.y = -a
+	_layer(n, sin(a) > 0.0)
+
+# --- elites --------------------------------------------------------------------------------------------------------
+static func elite(kit: EliteKit, sp: Spells) -> void:
+	var foe := kit.foe
+	var r := foe.hit_radius
+	var hub := Node3D.new()
+	var floor_ := Node3D.new()
+	floor_.scale.z = SQUASH
+	hub.add_child(floor_)
+	if foe.elite:   # gold for a leader, blue for a champion
+		floor_.add_child(band(sp, r * 1.45, 5.0, Color(0.35, 0.6, 1.0) if foe.kind == "champion" else Color(1.0, 0.75, 0.2), 1.0, 0, 1.5))
+	for i in kit.powers.size():
+		floor_.add_child(band(sp, r * 1.45 + (i + 1) * 9.0, 6.0 + 2.0 * (i % 2), kit._col(kit.powers[i]), 0.72, 1))
+	var parts := {}
+	var add := func(key: String, n: Node3D) -> void:
+		hub.add_child(n)
+		parts[key] = n
+	var has := func(ps: Array) -> bool: return ps.any(func(p: String) -> bool: return kit.powers.has(p))
+	if has.call(["molten", "erupting", "firechain"]):
+		add.call("fire", breath(sp, "fire", kit._col("erupting"), r * 1.1, 14, 0.8))
+	if has.call(["frozen", "pulsing"]):
+		var ice := Node3D.new()
+		for i in 6: ice.add_child(sp._piece(Spells.mesh("chunk"), Spells._stuff(Color(0.6, 0.8, 1.0), 0.25, 0.2), Vector3.ZERO, Vector3(0.035, 0.07, 0.035)))
+		add.call("ice", ice)
+	if has.call(["thorned"]):
+		var th := Node3D.new()
+		for i in 12: th.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.55, 0.12, 0.1), 0.35, 0.4, 0.3), Vector3.ZERO, Vector3(r * 0.016, r * 0.016, r * 0.016)))
+		add.call("thorns", th)
+	if has.call(["shielding"]):
+		add.call("shield", _set_a(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("shielding")), 0.0, 1.0))
+	if has.call(["avenger"]):
+		add.call("anger", breath(sp, "fire", Color(1.0, 0.1, 0.06, 0.6), r * 1.5, 16, 0.7))
+	if has.call(["arcane"]):
+		var wheel := Node3D.new()
+		for i in 3: wheel.add_child(_set_a(sp._piece(Spells.mesh("rod"), Spells._mat("beam"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("arcane")), 0.6, 0.0))
+		add.call("wheel", wheel)
+	if has.call(["vortex"]):
+		var pull := Node3D.new()
+		for i in 4: pull.add_child(band(sp, 100.0, 12.0 if i else 7.0, kit._col("vortex")))
+		add.call("pull", pull)
+	var storm: bool = has.call(["electrified", "thunder", "orbiter"])
+	var next := [0.0]
+	sp.ride(kit, hub, 0.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
+		var hero := foe.player_ref()
+		t.visible = not foe.health.is_dead() and foe.visible and hero != null and hero.global_position.distance_squared_to(foe.global_position) < FAR * FAR
+		for g in ["fire", "anger"]:
+			if parts.has(g): (parts[g] as GPUParticles3D).emitting = t.visible and (g == "fire" or kit.anger > 0)
+		if not t.visible: return
+		var tt := kit._t
+		var feet := foe.global_position + Vector2(0, r + 6.0)
+		t.position = Stage.at(feet, 0.0)
+		for i in floor_.get_child_count():
+			(floor_.get_child(i) as Node3D).rotation.y = -tt * (0.9 + 0.25 * i) * (1.0 if i % 2 == 0 else -1.0)
+		if parts.has("fire"): (parts.fire as Node3D).position = Vector3(0, Spells.high(r * 1.6), 0)
+		if parts.has("anger"): (parts.anger as Node3D).position = Vector3(0, Spells.high(r * 1.9), 0)
+		if parts.has("ice"):
+			for i in 6:
+				var h := fposmod(tt * 0.45 + i * 0.17, 1.0)
+				var n := parts.ice.get_child(i) as Node3D
+				_orbit(n, i * 2.4 + tt * 0.9, r * 1.5, r * 4.2 * (1.0 - h))
+				n.scale = Vector3(0.04, 0.085, 0.04) * sin(h * PI)
+				n.rotation = Vector3(tt * 2.0 + i, tt * 3.0, 0)
+		if parts.has("thorns"):
+			parts.thorns.visible = kit.thorns > 0.0
+			for i in 12 if kit.thorns > 0.0 else 0:
+				var n := parts.thorns.get_child(i) as Node3D
+				var a := TAU * i / 12.0 + tt
+				var big := r * 0.02 * clampf(kit.thorns * 4.0, 0.0, 1.0)
+				_orbit(n, a, r * 1.5, r * 2.0)
+				n.basis = Basis(Quaternion(Vector3.UP, Vector3(cos(a), 0.25, sin(a)).normalized())) * Basis.from_scale(Vector3(big * 1.3, big * 0.85, big * 1.3))
+		if parts.has("shield"):
+			var sh := parts.shield as MeshInstance3D
+			sh.visible = kit.shield > 0.0
+			var s := r * 2.3 * Spells.U * (1.0 + 0.02 * sin(tt * 9.0))
+			sh.scale = Vector3(s, s * 1.25, s)
+			sh.position = Vector3(0, Spells.high(r * 2.0), 0)
+			sh.set_instance_shader_parameter("a2", clampf(kit.shield * 5.0, 0.0, 1.0))
+		if parts.has("wheel"):
+			parts.wheel.visible = kit._wheel > 0.0
+			for i in 3 if kit._wheel > 0.0 else 0:
+				var d := Vector2.from_angle(kit._wheel_a + TAU * i / 3.0)
+				var m := parts.wheel.get_child(i) as MeshInstance3D
+				Spells.span(m, d * r, 20.0, d * 420.0, 20.0, 26.0)
+				Spells._k(m, 0.35 + 0.1 * sin(tt * 20.0 + i))
+		if parts.has("pull"):
+			parts.pull.visible = kit._pull >= 0.0
+			for i in 4 if kit._pull >= 0.0 else 0:   # one stands where it reaches, three close in
+				var k := 1.0 if i == 0 else 1.0 - fmod(kit._pull / 0.8 + i / 3.0, 1.0)
+				var n := parts.pull.get_child(i) as Node3D
+				n.position = Stage.at(Vector2(0, -r - 6.0), 0.0)
+				n.scale = Vector3(k * EliteKit.PULL_R / 100.0, 1.0, k * EliteKit.PULL_R / 100.0 / sin(Stage.PITCH))
+		if storm:
+			next[0] -= delta
+			if next[0] <= 0.0:
+				next[0] = randf_range(0.07, 0.16)
+				var x := randf_range(-1.0, 1.0) * r * 1.2
+				var h := randf() * r * 2.6
+				sp.beam(feet + Vector2(x, 0), h, feet + Vector2(-x * randf_range(0.2, 0.9), 0), h + r * randf_range(0.5, 1.6), 3.5, kit._col("electrified"), 0.13, 16.0))
+	foe.queue_redraw()   # his painted ring goes
+	_layer(floor_, false)
+	if parts.has("pull"): _layer(parts.pull, false)
+
+# --- his sets ------------------------------------------------------------------------------------------------------
+## Called every frame by SetEffects: builds what he should have about him now, and only when that has changed.
+static func hero(fx: SetEffects, sp: Spells) -> void:
+	var p := fx.player
+	var full: Array = []
+	var key := str(sp.get_instance_id())
+	if not (p.health != null and p.health.is_dead()):
+		for sid in RelicsData.SETS:
+			var n := RelicsData.set_count(p.relics, sid)
+			if n >= 4: key += "|%s%d" % [sid, 6 if n >= 6 else 4]
+		for sid in fx.active():
+			var on: bool = fx.ult_set == sid or (sid == "tempest" and fx.storm_left > 0.0)
+			if fx.tier(sid) >= 3 or on:
+				full.append([sid, on])
+				key += "|%s%s" % [sid, on]
+	if fx.aura_key == key:
+		return
+	fx.aura_key = key
+	if is_instance_valid(fx.aura): fx.aura.queue_free()
+	fx.aura = null
+	if not key.contains("|"):
+		return
+	var hub := Node3D.new()
+	fx.aura = hub
+	var moves: Array[Callable] = []
+	# the sigil: a band under his feet from four pieces, a second turning against it at six
+	var sigil := Node3D.new()
+	sigil.scale.z = SQUASH
+	hub.add_child(sigil)
+	for sid in RelicsData.SETS:
+		var n := RelicsData.set_count(p.relics, sid)
+		if n < 4: continue
+		var c: Color = RelicsData.SETS[sid].color
+		sigil.add_child(band(sp, 34.0 + 6.0 * sigil.get_child_count(), 6.0, c, 1.0, 6))
+		if n >= 6: sigil.add_child(band(sp, 52.0 + 6.0 * (sigil.get_child_count() - 1), 8.0, c, 0.78, 3))
+	for f in full: _set_aura(sp, f[0], f[1], fx, hub, moves)
+	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
+		t.position = Stage.at(q.global_position + Vector2(0, 17.0), 0.0)
+		for i in sigil.get_child_count(): (sigil.get_child(i) as Node3D).rotation.y = fx._t * (0.5 if i % 2 == 0 else -0.9)
+		for m in moves: m.call(fx._t))
+	_layer(sigil, false)
+
+## One set's own sign about him, stronger while its ultimate runs (on).
+static func _set_aura(sp: Spells, sid: String, on: bool, fx: SetEffects, hub: Node3D, moves: Array[Callable]) -> void:
+	var col: Color = RelicsData.SETS[sid].color
+	var ring := func(n: int, make: Callable) -> Array:
+		var out := []
+		for i in n:
+			var x: Node3D = make.call(i)
+			hub.add_child(x)
+			out.append(x)
+		return out
+	var shell := func(c: Color, r: float, a: float) -> MeshInstance3D:
+		var s := _set_a(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3(0, Spells.high(58.0), 0), Vector3(r, r * 1.35, r) * Spells.U, Vector3.ZERO, c), 0.0, a)
+		hub.add_child(s)
+		return s
+	match sid:
+		"holy":   # the broken halo, a sphere of grace while the saint walks
+			var halo := Node3D.new()
+			halo.add_child(band(sp, 17.0, 3.0, Color(1.0, 0.8, 0.35), 0.86, 5, 1.6))
+			hub.add_child(halo)
+			moves.append(func(t: float) -> void:
+				halo.position = Vector3(0, Spells.high(122.0 + 2.0 * sin(t * 2.0)), 0)
+				halo.rotation = Vector3(0.3, t * 0.8, 0.12))
+			if on: shell.call(Color(1.0, 0.75, 0.3), 50.0, 0.55)
+		"dragon":   # embers off his shoulders, a spectral tail behind him
+			for x in [-15.0, 15.0]:
+				var b := breath(sp, "fire", Color(1.0, 0.45, 0.12), 9.0 if not on else 14.0, 10, 0.6)
+				b.position = Vector3(x * Spells.U, Spells.high(88.0), 0)
+				hub.add_child(b)
+			if on:
+				var tail: Array = ring.call(11, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.1, 0.5, 0.22), 0.5), Vector3.ZERO, Vector3.ONE))
+				moves.append(func(t: float) -> void:
+					var back := -signf(fx.player._look_x)
+					for i in 11:
+						var n := tail[i] as Node3D
+						var big := 0.4 - 0.024 * i
+						n.position = Vector3(back * (0.14 + 0.085 * i), Spells.high(34.0 + 22.0 * sin(i * 0.42 - t * 3.0) * i / 10.0), 0.06 * sin(t * 2.0 + i * 0.5))
+						n.basis = Basis(Vector3(0, 0, 1), -back * 1.42) * Basis.from_scale(Vector3(big * 1.3, big * 0.7, big * 1.3))
+						_layer(n, false))
+		"demon":   # black horns turning round a violet pit
+			var pit := band(sp, 30.0, 9.0, Color(0.6, 0.2, 1.0), 1.0, 0)
+			pit.scale.z = SQUASH
+			hub.add_child(pit)
+			_layer.call_deferred(pit, false)
+			var horns: Array = ring.call(5, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.3, 0.1, 0.5), 0.5, 0.3), Vector3.ZERO, Vector3.ONE))
+			moves.append(func(t: float) -> void:
+				for i in 5:
+					_orbit(horns[i], t * 1.4 + TAU * i / 5.0, 40.0, 4.0 + 5.0 * sin(t * 3.0 + i))
+					(horns[i] as Node3D).scale = Vector3(0.45, 0.34 if on else 0.24, 0.45))
+		"berserker":   # rage that smokes off him
+			var b := breath(sp, "fire", Color(1.0, 0.12, 0.05, 0.45), 34.0 if on else 24.0, 20 if on else 10, 0.8)
+			b.position = Vector3(0, Spells.high(46.0), 0)
+			hub.add_child(b)
+			if on: shell.call(Color(0.85, 0.06, 0.04), 48.0, 0.55)
+		"cyber":   # bands of current that run up and down him
+			var bands: Array = ring.call(3, func(_i: int) -> Node3D:
+				var h := Node3D.new()
+				h.add_child(band(sp, 26.0, 2.5, Color(0.35, 0.8, 1.0), 0.5, 0, 1.6 if on else 0.9))
+				h.scale.z = SQUASH
+				return h)
+			moves.append(func(t: float) -> void:
+				for i in 3:
+					(bands[i] as Node3D).position.y = Spells.high(52.0 + 40.0 * sin(t * (3.0 if on else 1.6) + i * 2.1)))
+		"metal":   # a chain that circles him
+			var links: Array = ring.call(12, func(_i: int) -> Node3D:
+				var tm := TorusMesh.new()
+				tm.inner_radius = 0.028
+				tm.outer_radius = 0.055
+				tm.rings = 14
+				tm.ring_segments = 6
+				return sp._piece(tm, Spells._stuff(Color(0.55, 0.56, 0.62), 0.05, 0.3, 0.6), Vector3.ZERO, Vector3.ONE))
+			moves.append(func(t: float) -> void:
+				for i in 12:
+					var a := t * 1.8 + TAU * i / 12.0
+					_orbit(links[i], a, 42.0, 60.0 + 8.0 * sin(a * 2.0 + t))
+					(links[i] as Node3D).rotation = Vector3(PI * 0.5 * (i % 2), -a, 0)
+					(links[i] as Node3D).scale = Vector3(1.0, 1.0, 1.7))
+			if on: shell.call(Color(0.85, 0.3, 0.9), 54.0, 0.7)
+		"revenant":   # what he has buried rises round him
+			var b := breath(sp, "fire", Color(0.25, 0.9, 0.5, 0.8), 24.0 if on else 16.0, 14 if on else 7, 1.1)
+			b.position = Vector3(0, Spells.high(14.0), 0)
+			hub.add_child(b)
+			var souls: Array = ring.call(4 if on else 2, func(_i: int) -> Node3D: return spirit(sp, Color(0.45, 1.0, 0.6), 0.55))
+			moves.append(func(t: float) -> void:
+				for i in souls.size(): _orbit(souls[i], t * 1.3 + TAU * i / souls.size(), 48.0, 46.0 + 10.0 * sin(t * 2.0 + i * 2.0)))
+		"wildhunt":   # leaves and thorns run after him
+			var leaves: Array = ring.call(9 if on else 6, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("chunk"), Spells._stuff(Color(0.25, 0.6, 0.25), 0.25), Vector3.ZERO, Vector3.ONE))
+			moves.append(func(t: float) -> void:
+				for i in leaves.size():
+					_orbit(leaves[i], t * (2.4 + 0.3 * (i % 3)) + i * 2.4, 34.0 + 5.0 * (i % 3), 10.0 + 26.0 * (0.5 + 0.5 * sin(t * 1.7 + i)))
+					(leaves[i] as Node3D).rotation = Vector3(t * 3.0 + i, t * 2.0, i)
+					(leaves[i] as Node3D).scale = Vector3(0.075, 0.014, 0.036))
+		"tempest":
+			if on:   # arrows of storm standing round him, points outward
+				var rods: Array = ring.call(8, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("lance"), Spells._mat("lance"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, Color(0.45, 0.6, 1.0)))
+				moves.append(func(_t: float) -> void:
+					for i in 8:
+						var a := fx._storm_spin + TAU * i / 8.0
+						_orbit(rods[i], a, 50.0, 56.0)
+						(rods[i] as Node3D).basis = Basis(Quaternion(Vector3.UP, Vector3(cos(a), 0.0, sin(a) * SQUASH).normalized())) * Basis.from_scale(Vector3(0.05, 0.42, 0.05)))
+
+## A grenade on the floor and the band that closes as it goes off.
+static func grenade(sp: Spells, at: Vector2, r: float, c: Color, sec: float) -> void:
+	var ball := sp._put(Spells.mesh("rock"), Spells._stuff(c.darkened(0.4), 0.6), at, 9.0, sec, func(m: MeshInstance3D, k: float) -> void: m.scale = Vector3.ONE * 0.075 * (1.0 + 0.25 * sin(k * k * 60.0)))
+	var h := sp._halo(2.2, c)
+	h.layers = Spells.OVER
+	ball.add_child(h)
+	var b := sp._put(Spells.mesh("hoop"), Spells._mat("hoop", false), at, 0.0, sec, func(m: MeshInstance3D, k: float) -> void: m.set_instance_shader_parameter("a1", k), c, false)
+	b.scale = Spells.flat(r) * Vector3(1, Spells.high(8.0), 1)
+
+## What he leaves in the air where he was.
+static func echo(sp: Spells, p: Vector2) -> void:
+	var m := sp._put(Spells.mesh("ball"), Spells._mat("shell"), p + Vector2(0, 17.0), 52.0, 0.28, func(n: MeshInstance3D, k: float) -> void: n.set_instance_shader_parameter("a2", 0.7 * (1.0 - k)), Color(0.3, 0.75, 1.0))
+	m.scale = Vector3(0.2, 0.6, 0.2)
+
+# --- relics and walls ----------------------------------------------------------------------------------------------
+## A hooded dead: a robe that frays away, two eyes. Looks along +x.
+static func spirit(sp: Spells, c: Color, size: float = 1.0) -> Node3D:
+	var n := Node3D.new()
+	var s := Vector3(0.34, 0.62, 0.34) * size
+	n.add_child(sp._piece(Spells.mesh("hood"), Spells._mat("ghost"), Vector3(0, -0.3 * size, 0), s, Vector3.ZERO, c))
+	for z in [-0.045, 0.045]: n.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(Color(1.0, 1.0, 0.95), 2.0), Vector3(0.1, 0.16, z) * size, Vector3.ONE * 0.02 * size))
+	return n
+
+## Called every frame by RelicEffects.
+static func relics(fx: RelicEffects, sp: Spells) -> void:
+	var key := "%d %d %s" % [sp.get_instance_id(), fx.ghosts(), fx._m("sp_chakra") > 0.0]
+	if fx.body_key == key:
+		return
+	fx.body_key = key
+	if is_instance_valid(fx.body): fx.body.queue_free()
+	fx.body = null
+	if fx.ghosts() == 0 and fx._m("sp_chakra") <= 0.0:
+		return
+	var hub := Node3D.new()
+	fx.body = hub
+	for i in fx.ghosts(): hub.add_child(spirit(sp, fx.ghost_color))
+	var disc: Node3D = null
+	if fx._m("sp_chakra") > 0.0:
+		var pts := PackedVector2Array()
+		for k in 32: pts.append(Vector2.from_angle(k * TAU / 32.0 + (0.12 if k % 2 == 0 else 0.0)) * (0.17 if k % 2 == 0 else 0.115))
+		disc = Node3D.new()
+		disc.add_child(sp._piece(HazardBody._slab(pts, 0.03), Spells._stuff(Color(0.62, 0.42, 0.12), 0.12, 0.3, 0.3), Vector3.ZERO, Vector3.ONE))
+		hub.add_child(disc)
+	var n := fx.ghosts()
+	sp.ride(fx, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
+		t.position = Vector3.ZERO
+		for i in n:
+			var g := t.get_child(i) as Node3D
+			g.position = Stage.at(q.global_position + Vector2(fx.ghost_pos(i).x, 17.0), -fx.ghost_pos(i).y + 17.0)
+			g.rotation.y = -PI * 0.5 + 0.4 * sin(fx._t + i)
+		if disc != null:
+			disc.position = Stage.at(q.global_position + fx.chakra_pos(), 22.0)
+			disc.rotation.y -= 0.23)
+
+## Teeth of rock that come up out of the floor and go down again. up(): 0 to 1.
+static func teeth(who: Node2D, sp: Spells, d: Vector2, long: float, c: Color, up: Callable) -> void:
+	var hub := Node3D.new()
+	for i in 18:
+		hub.add_child(sp._piece(Spells.mesh("spike" if i % 3 else "rock"), Spells._stuff(Color(0.27, 0.25, 0.25).lerp(c, 0.12 + 0.06 * (i % 3)), 0.0, 0.9), Vector3.ZERO, Vector3.ONE))
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
+		t.position = Vector3.ZERO
+		var k: float = up.call()
+		for i in 18:
+			var h := fposmod(i * 0.618, 1.0)
+			var n := t.get_child(i) as Node3D
+			n.position = Stage.at(q.global_position + d * long * ((i + 0.5) / 18.0 - 0.5) + d.orthogonal() * (h - 0.5) * 18.0, 0.0)
+			n.rotation = Vector3((h - 0.5) * 0.5, i * 2.4, (0.5 - h) * 0.4)
+			n.scale = (Vector3(0.75, 0.95 + 0.45 * h, 0.75) if i % 3 else Vector3(0.14, 0.3 + 0.2 * h, 0.14)) * Vector3(1, maxf(k, 0.01), 1))

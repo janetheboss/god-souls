@@ -129,5 +129,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Crowns (one ring, nine metals), the helms of Ajax and the Tarnhelm on his head
 - [x] Item text whole and inside its frame in every menu, however long the set (`Screens._panel`, `test_menus`)
 - [x] Attack effects with volume: blades of force, standing waves, wound light, horns; boss and elite hazards (`HazardBody`)
+- [x] Elite rings and signs, set sigils and auras, relic spirits and raised walls in 3D (`Auras`)
 - [x] All 20 helms and the first 11 of 30 pauldrons on the 3D hero
 - [ ] The other 19 pauldrons as models (`wr_<id>.glb`, `Puppets.wear`)

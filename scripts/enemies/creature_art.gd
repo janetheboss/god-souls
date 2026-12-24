@@ -468,7 +468,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	return true
 
 static func _elite_ring(e: Enemy, feet: float) -> void:
-	if e.elite:   # gold ground ring marks elites
+	if e.elite and (e.kit == null or not e.kit._bodied):   # gold ground ring marks elites (Auras lays it in 3D)
 		_ci.draw_set_transform(Vector2(0, feet), 0.0, Vector2(1.0, 0.3))
 		_ci.draw_arc(Vector2.ZERO, e.hit_radius * 1.5, 0.0, TAU, 28, Color(0.35, 0.6, 1.0, 0.9) if e.kind == "champion" else Color(1.0, 0.8, 0.25, 0.9), 3.0)
 		_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
