@@ -10,6 +10,8 @@ var body_rx: float = 18.0
 var body_ry: float = 30.0
 var _flash: float = 0.0
 var _barred: bool = false
+var _solid: bool = false
+var struck: Vector2 = Vector2.ZERO   ## which way the last blow drove it (Auras.dummy rocks it)
 
 func _ready() -> void:
 	add_to_group("damageable")
@@ -25,7 +27,8 @@ func _ready() -> void:
 	health.damaged.connect(func(a: float) -> void: total_damage += a; _flash = 0.12)
 	health.died.connect(func() -> void: health.reset())
 
-func take_hit(amount: float, _from: Vector2) -> bool:
+func take_hit(amount: float, from: Vector2) -> bool:
+	struck = (global_position - from).normalized()
 	return health.take_damage(amount)
 
 func _process(delta: float) -> void:
@@ -43,13 +46,14 @@ func _draw() -> void:
 		draw_set_transform(Vector2(0, 24), 0.0, Vector2(1.0, 0.3))
 		draw_circle(Vector2.ZERO, 24.0, Color(0, 0, 0, 0.45))
 		draw_set_transform(Vector2(0, 24), 0.0, Vector2.ONE)
-		draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(3, 3, 3) if _flash > 0.0 else Color.WHITE)
+		if not _solid: draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, Color(3, 3, 3) if _flash > 0.0 else Color.WHITE)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_circle(Vector2.ZERO, 18.0, Color.WHITE if _flash > 0.0 else Color(0.55, 0.45, 0.3))
 	if Fx.solid(get_parent()) != null:
 		if not _barred:
 			_barred = true
+			_solid = Auras.dummy(self, Spells.now)
 			Auras.life_bar(self, health, Spells.now, 44.0, -100.0, false)
 		return
 	var bw := 40.0

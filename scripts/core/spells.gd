@@ -477,8 +477,8 @@ static func turn(d: Vector2) -> float:
 	return -atan2(d.y / sin(Stage.PITCH), d.x)
 
 # --- the pieces ----------------------------------------------------------------------------------------------------
-## A blade swept round p. side: which way it goes; lean: how far its plane is tipped (radians).
-func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: float, side: float = 1.0, lean: float = 0.0, up: float = 30.0) -> void:
+## A blade swept round p. side: which way it goes; lean: how far its plane is tipped (radians); mid: where along it the middle lies.
+func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: float, side: float = 1.0, lean: float = 0.0, up: float = 30.0, mid: float = 0.0) -> void:
 	var wide := deg_to_rad(minf(arc_deg * 1.15, 359.0))
 	var bits := [r > 60.0]
 	var n := _put(mesh("wake"), _mat("slash"), p, up, dur * 1.6, func(m: MeshInstance3D, k: float) -> void:
@@ -489,7 +489,7 @@ func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: fl
 			sparks(p + at * r * 0.92, up + 12.0, 7, 60.0, col.lightened(0.35), at.orthogonal() * side, 0.28), col)
 	n.set_instance_shader_parameter("a1", wide)
 	n.set_instance_shader_parameter("a2", side)
-	n.basis = Basis.from_scale(flat(r) * Vector3(1, r * U, 1)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean)
+	n.basis = Basis.from_scale(flat(r) * Vector3(1, r * U, 1)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean) * Basis(Vector3.UP, mid)
 
 func ring(p: Vector2, r: float, col: Color, dur: float) -> void:
 	if _live.size() - _words > MOST: return

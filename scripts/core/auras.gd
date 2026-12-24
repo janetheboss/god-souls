@@ -156,6 +156,31 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 	if parts.has("pull"): _layer(parts.pull, false)
 
 # --- his life over his head ----------------------------------------------------------------------------------------
+## The practice dummy: it rocks away from every blow and settles again.
+static func dummy(d: TrainingDummy, sp: Spells) -> bool:
+	const AT := "res://art/models/wr_dummy.glb"
+	if not ResourceLoader.exists(AT):
+		return false
+	var hub := Node3D.new()
+	var it: Node3D = (load(AT) as PackedScene).instantiate()
+	hub.add_child(it)
+	it.scale = Vector3.ONE * 1.3
+	it.position.y = 0.65       # it is one tall about its middle: it stands on its foot
+	var lean := [Vector2.ZERO, Vector2.ZERO]      # how far it is over, and how fast it goes
+	sp.ride(d, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		t.position = Stage.at(q.global_position + Vector2(0, 24.0), 0.0)
+		if d.struck != Vector2.ZERO:
+			lean[1] = (lean[1] as Vector2) + d.struck * 3.4
+			d.struck = Vector2.ZERO
+		var dt := minf(delta, 0.03)
+		lean[1] = (lean[1] as Vector2) + (-(lean[0] as Vector2) * 210.0 - (lean[1] as Vector2) * 7.0) * dt
+		lean[0] = (lean[0] as Vector2) + (lean[1] as Vector2) * dt
+		var o: Vector2 = lean[0]
+		t.basis = Basis.from_euler(Vector3(clampf(o.y, -0.5, 0.5) - 0.5, 0.0, clampf(-o.x, -0.5, 0.5)))   # leaning back, its target turned up to us
+		var hero := d.get_tree().get_first_node_in_group("player") as Node2D
+		_layer(t, hero == null or hero.global_position.y < q.global_position.y))
+	return true
+
 ## A trough of dark iron with a glass of blood lying in it, which runs dry from the right; what was just lost stays pale a moment.
 ## An elite's is of gold, with points at its ends.
 static func bar(e: Enemy, sp: Spells) -> void:

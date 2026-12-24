@@ -220,6 +220,17 @@ func _radius_of(t: Node2D) -> float:
 func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: float, col: Color, burn: float = 0.0, pull_stop: float = 0.0) -> void:
 	if weapon_id == "claws":   # three parallel gashes, not a blade's crescent
 		Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, anim_side)
+	elif weapon_id == "sword" and Fx.solid(player.get_parent()) != null and anim_move == "":   # its light goes the way the blade does: across, back, straight down
+		var sp := Spells.now
+		match anim_step:
+			0: sp.slash(origin, d, rng_len, arc_deg * 1.15, col, 0.19, -1.0, 0.22)
+			1: sp.slash(origin, d, rng_len, arc_deg * 1.15, col, 0.19, 1.0, -0.22)
+			_:
+				sp.slash(origin, d, rng_len * 1.05, arc_deg * 1.15, col, 0.2, -1.0, -1.2, 26.0, -0.3)
+				var at := origin + d * rng_len * 0.72      # it ends in the floor
+				sp.cracks(at, 38.0, col, 0.9)
+				sp.rubble(at, 5, 46.0, 3.5)
+				sp.smoke(at, 5.0, 4, 34.0, Color(0.42, 0.38, 0.34, 0.25), 0.5)
 	else:
 		Fx.slash(player.get_parent(), origin, d, rng_len, arc_deg, col)
 	var half := deg_to_rad(arc_deg) * 0.5
