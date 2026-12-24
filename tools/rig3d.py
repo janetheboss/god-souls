@@ -388,6 +388,8 @@ def free_clips(kind, bones, flies):
                 if run: x = (26 * np.sin(ph) if i == 0 else 22 * max(np.cos(ph), -0.2) * (1 if i % 2 else -1)); z = (10 if kind == "bug" else 0) * max(np.cos(ph), 0) * (1 if i == 0 else 0)
                 x += (-24 * back + 30 * hit) * (1 if i == 0 else 0) * (1 if "f" in chain.split("_")[-1] else -0.4) + 40 * dead * (1 if i == 0 else -1.2)
                 if kind == "bug": y = 22 * np.sin(ph) * (1 if i == 0 else 0) if run else 2 * np.sin(t2 + f); x = (x if not run else 0)
+            elif chain.startswith("arm"):       # hung at the side; drawn back, then thrown up before her
+                x = 4 * np.sin(t2 - f) + (18 * back - 80 * hit) * (0.8 if i == 0 else 0.35) + 20 * dead
             elif chain.startswith("wing"):
                 s = 1 if chain.endswith("L") else -1; beat = (34 if flies else 6) * np.sin(t2 * (2 if flies and not run else 1) - i * 0.7)
                 z = s * (beat + 40 * back - 45 * hit - 50 * dead)
