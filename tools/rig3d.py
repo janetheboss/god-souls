@@ -126,7 +126,8 @@ def weights(P, F, bones, hold):
             t = np.clip((P - a) @ (b - a) / max((b - a) @ (b - a), 1e-9), 0, 1)
             on = np.linalg.norm(P - a - t[:, None] * (b - a), axis=1) < r
             W[on] = 0; W[on, i] = 1
-    keep = np.argsort(-W, 1)[:, :4]; V = np.take_along_axis(W, keep, 1); V[V < 0.02] = 0
+    W = np.nan_to_num(W); keep = np.argsort(-W, 1)[:, :4]; V = np.take_along_axis(W, keep, 1); V[V < 0.02] = 0; V[V.sum(1) <= 0, 0] = 1; short = 4 - keep.shape[1]
+    keep, V = np.pad(keep, ((0, 0), (0, short))), np.pad(V, ((0, 0), (0, short)))      # the file wants four a point, be there four bones or not
     return keep, V / V.sum(1, keepdims=True)
 
 
@@ -148,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn", "mirror")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn", "mirror", "floor")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -162,15 +163,19 @@ def rig(name, marks):
     lib, lb = read(os.path.join(OUT, "clips.glb")); lw, up = world(lib)
     joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
+    if marks.get("floor"):       # the ground he was painted on is not his
+        y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]); keepf = ~(y_[F] > marks["floor"]).any(1); new, o_ = [], 0
+        for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
+        F, mats = F[keepf], new
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
         P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
         turned = lambda v: [1 - v[0]] + list(v[1:])
-        marks = {sw(n): (v if n == "mirror" else [[sw(h[0]), *[turned(q) if isinstance(q, list) else q for q in h[1:]]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
+        marks = {sw(n): (v if n in ("mirror", "floor") else [[sw(h[0]), *[turned(q) if isinstance(q, list) else q for q in h[1:]]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
     J, at = fit(name, marks, P)
     # stand it as tall in the leg as the library's man, feet on the ground
     leg = lambda q: np.mean([np.linalg.norm(q("thigh", s) - q("shin", s)) + np.linalg.norm(q("shin", s) - q("foot", s)) for s in SIDES])
     k = leg(lambda b_, s: lw[by[f"DEF-{b_}.{s}"]][:3, 3]) / leg(lambda b_, s: J[f"DEF-{b_}.{s}"])
-    drop = np.array([J["DEF-hips"][0], P[:, 1].min(), J["DEF-hips"][2]])
+    drop = np.array([J["DEF-hips"][0], P[np.unique(F), 1].min(), J["DEF-hips"][2]])
     P0, lo0, hi0 = P, P.min(0), P.max(0)
     P = (P - drop) * k; J = {a: (v - drop) * k for a, v in J.items()}; at = {a: (v - drop) * k for a, v in at.items()}
     child = {"DEF-hips": "DEF-spine.001", "DEF-spine.001": "DEF-spine.002", "DEF-spine.002": "DEF-spine.003", "DEF-spine.003": "DEF-neck", "DEF-neck": "DEF-head"}
@@ -385,7 +390,7 @@ def free_clips(kind, bones, flies):
             elif chain.startswith("spine"):
                 x = (7 * np.sin(t2 - f * 2) if run else 2 * np.sin(t2 - f)) - 9 * back + 10 * hit; y = 5 * np.sin(t2 - f * 2) if run else 0.0
             elif chain.startswith("body"):
-                x = 3 * np.sin(t2) - 12 * back + 18 * hit
+                x = (9 if run else 4) * np.sin(t2 - f * 1.6) - 16 * back + 24 * hit + 14 * dead - 12 * hurt; z = (8 if run else 2.5) * np.cos(t2 - f * 1.6)
             elif chain.startswith("robe"):
                 x = 6 * np.sin(t2 - f * 2.5) + (10 if run else 0) * f; y = 4 * np.sin(t2 * 1 + f * 2)
             out[n] = (x, y, z)

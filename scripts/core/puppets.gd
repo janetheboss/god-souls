@@ -59,7 +59,7 @@ func _init() -> void:
 	env.sky.sky_material = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.32
+	env.adjustment_saturation = 1.22
 	env.adjustment_contrast = 1.12
 	_cam.environment = env
 	add_child(_cam)
@@ -94,10 +94,14 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 	var key := who.get_instance_id()
 	if _live.has(key):
 		return _live[key]
+	var made := load(DIR + id + ".glb") as PackedScene
+	if made == null:              # a broken model: his painting serves
+		_known[id] = false
+		return {}
 	var c := _take(span)
 	if c.x < 0:
 		return {}
-	var n: Node3D = (load(DIR + id + ".glb") as PackedScene).instantiate()
+	var n: Node3D = made.instantiate()
 	add_child(n)
 	var box := AABB()
 	for m in n.find_children("*", "MeshInstance3D", true, false):
