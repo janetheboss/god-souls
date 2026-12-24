@@ -136,6 +136,22 @@ static func lobby(size: Vector2, wall_y: float, fd: Dictionary) -> Stage:
 	s._sky(fd)
 	return s
 
+## A carpet on the floor, lit with it and under whatever lies or stands there.
+func cloth(tex: Texture2D, r: Rect2) -> void:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = tex
+	m.roughness = 0.95
+	m.metallic_specular = 0.1
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	var q := QuadMesh.new()
+	q.size = Vector2(r.size.x * U, r.size.y * U / sin(PITCH))
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = m
+	mi.rotation.x = -PI * 0.5
+	mi.position = at(r.get_center(), 0.4)
+	add_child(mi)
+
 static func make(map: RiftMap, fd: Dictionary) -> Stage:
 	var s := Stage.new()
 	s._ground(map, fd)

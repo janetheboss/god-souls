@@ -634,6 +634,11 @@ func _draw_back(tex: Texture2D, to: Transform2D, mod: Color) -> void:
 ## Six of a set: its light about him, and rising off him.
 func _set_light(spine: Transform2D, g: Color) -> void:
 	draw_set_transform_matrix(spine)
+	if Fx.solid(get_parent()) != null:   # a soft light; its motes are Auras'
+		var z := 190.0 + 8.0 * sin(_t * 3.0)
+		draw_texture_rect(WeaponArt.glow(), Rect2(-z, -10.0 - z, z * 2.0, z * 2.0), false, Color(g.r, g.g, g.b, 0.3))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
 	for i in 4:
 		draw_circle(Vector2(0, -10), 150.0 - i * 30.0 + 8.0 * sin(_t * 3.0), Color(g.r, g.g, g.b, 0.05 + 0.015 * i))
 	for i in 9:

@@ -43,6 +43,7 @@ func _ready() -> void:
 	stage = Stage.lobby(SIZE, WALL_Y, {"tint": Color(1.0, 0.86, 0.72), "accent": FIRE, "ambient": 0.2, "sun": 0.22})
 	stage.lamp.light_energy = 1.5
 	add_child(stage)
+	stage.cloth(WeaponArt.world("runner"), Rect2(568, 240, 144, SIZE.y - 240))
 	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(235, 610), 60.0], [Vector2(1075, 600), 72.0]]:
 		stage.torch(q[0] as Vector2, q[1] as float, Color(1.0, 0.6, 0.3), 280.0, 1.15)
 	stage.torch(Vector2(1080, 350), 90.0, Color(1.0, 0.2, 0.12), 240.0, 1.2)
@@ -192,8 +193,6 @@ func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	# great hall: painted back wall and flagstones, a crimson runner to the gate, a colonnade along both walls
 	# (Stage has laid the floor and stood the wall)
-	draw_rect(Rect2(563, 240, 154, SIZE.y - 240), Color(0, 0, 0, 0.3))
-	draw_texture_rect(WeaponArt.world("runner"), Rect2(568, 240, 144, SIZE.y - 240), false, Color(0.85, 0.82, 0.8))
 	for q in [Vector2(200, 390), Vector2(1080, 398)]:   # raised daises under the stations
 		_dais(q, 250.0)
 	for q in [Vector2(400, 606), Vector2(880, 606)]:

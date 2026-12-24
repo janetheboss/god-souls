@@ -242,7 +242,12 @@ static func hero(fx: SetEffects, sp: Spells) -> void:
 		if n < 4: continue
 		var c: Color = RelicsData.SETS[sid].color
 		sigil.add_child(band(sp, 34.0 + 6.0 * sigil.get_child_count(), 6.0, c, 1.0, 6))
-		if n >= 6: sigil.add_child(band(sp, 52.0 + 6.0 * (sigil.get_child_count() - 1), 8.0, c, 0.78, 3))
+		if n >= 6:
+			sigil.add_child(band(sp, 52.0 + 6.0 * (sigil.get_child_count() - 1), 8.0, c, 0.78, 3))
+			var motes := breath(sp, "spark", c.lightened(0.2), 46.0, 9, 1.3)   # light coming off him
+			(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.5, 0)
+			motes.position = Vector3(0, Spells.high(34.0), 0)
+			hub.add_child(motes)
 	for f in full: _set_aura(sp, f[0], f[1], fx, hub, moves)
 	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
 		t.position = Stage.at(q.global_position + Vector2(0, 17.0), 0.0)
