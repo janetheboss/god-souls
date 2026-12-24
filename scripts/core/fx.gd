@@ -57,7 +57,7 @@ static func claw(parent: Node, pos: Vector2, d: Vector2, l: float, c: Color, sid
 	var sp := solid(parent)
 	if sp:   # three blades side by side
 		for i in 3:
-			sp.slash(pos - d * l * 0.42, d, l * (0.72 + 0.16 * i), 95.0, c, maxf(dur, 0.17), side, 0.32 * side, 34.0 + i * 9.0)
+			sp.slash(pos - d * l * 0.42, d, l * (0.66 + 0.17 * i), 95.0, Color(c.r, c.g, c.b, 0.12), maxf(dur, 0.15), side, 0.32 * side, 34.0 + i * 9.0)   # thin: gashes, not blades
 		return
 	var f := _make(parent, pos, "claw", c, dur)
 	if f: f.dir = d.rotated(0.9 * side); f.length = l

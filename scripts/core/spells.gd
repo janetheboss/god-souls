@@ -116,6 +116,7 @@ func _process(delta: float) -> void:
 const NOISE := "uniform sampler2D noise : repeat_enable, filter_linear_mipmap;\n"
 const HEAD := "shader_type spatial;\nrender_mode %s, unshaded, depth_draw_never, shadows_disabled;\n" + NOISE + "instance uniform vec4 col : source_color = vec4(1.0);\ninstance uniform float k = 0.0;\ninstance uniform float a1 = 0.0;\ninstance uniform float a2 = 1.0;\nfloat lit(vec3 n) { return clamp(dot(n, vec3(-0.45, 0.78, 0.43)) * 0.6 + 0.4, 0.0, 1.0); }\n"
 const CODES: Dictionary = {
+	# (col's alpha: 1 a broad blade, towards 0 a thin one)
 	# a blade's wake: a curved body, thick in the middle and sharp at its rim, streaked and torn behind the head that runs round it.
 	# a1: how wide (radians), a2: which way
 	"slash": ["blend_mix, cull_back", """varying vec2 p;
@@ -126,7 +127,7 @@ void fragment() {
 	float n = texture(noise, vec2(UV.x * 1.5, t * w * 0.10 - k * 0.12)).r; float n2 = texture(noise, vec2(UV.x * 3.7 + 0.4, t * w * 0.21 - k * 0.3)).r;
 	float streak = smoothstep(0.32, 0.72, n * 0.6 + n2 * 0.45); float tail = exp(-behind * 1.7) * pow(1.0 - k, 0.4); float edge = smoothstep(0.80, 0.97, UV.x);
 	float ends = smoothstep(0.0, 0.1, t) * smoothstep(0.0, 0.05, 1.0 - t) * smoothstep(0.0, 0.03, behind);
-	float dens = tail * (smoothstep(0.05, 0.6, UV.x) * (0.18 + 0.95 * streak) + edge * 0.7);
+	float dens = tail * (smoothstep(mix(0.72, 0.05, col.a), mix(0.9, 0.6, col.a), UV.x) * (0.18 + 0.95 * streak) + edge * 0.7);
 	vec3 N = normalize(NORMAL); float d = lit(N); float spec = pow(max(dot(reflect(-vec3(-0.45, 0.78, 0.43), N), normalize(VIEW)), 0.0), 18.0);
 	float grey = smoothstep(0.35, 0.1, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b))); vec3 c = mix(col.rgb, vec3(0.30, 0.38, 0.52), grey * 0.85);   // steel: blue in the shade, white at the rim
 	float body = pow(d, 2.2) * (0.25 + 0.9 * streak * n2 * 1.6); ALBEDO = c * mix(0.05, 1.25, body) + mix(c, col.rgb, 0.5) * edge * edge * 0.9 + vec3(1.0) * (edge * exp(-behind * 6.0) * 0.7 + spec * 0.3 * streak);
@@ -545,7 +546,7 @@ static func span(n: MeshInstance3D, a: Vector2, ha: float, b: Vector2, hb: float
 	n.transform = Transform3D(Basis(x * w * U * 0.5, y * l, x.cross(y) * w * U * 0.5), (from + to) * 0.5)
 
 ## A point driven forward: a leaf of force runs out along d with a band of air wound round it, and closes behind.
-func thrust(p: Vector2, d: Vector2, l: float, w: float, col: Color, dur: float, up: float = 30.0) -> void:
+func thrust(p: Vector2, d: Vector2, l: float, w: float, col: Color, dur: float, up: float = 12.0) -> void:
 	var from := Stage.at(p, up)
 	var y := from.direction_to(Stage.at(p + d * l, up))
 	var x := y.cross(Vector3.UP).normalized()
@@ -925,7 +926,25 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.32, 0, 0), Vector3(maxf(w * u * 1.1, 0.07), 0.62, maxf(w * u * 1.1, 0.07)), -LIE, col))
 	n.rotation.y = turn(d)
 	var last := [0.0]
+	var from := who.global_position
+	var lead := 0.0
+	var tail := n.get_child(-1) as Node3D
+	var long := tail.scale.y
+	var end := tail.position.x + long * 0.5
+	if kind in ["arrow", "bullet"]:      # it leaves the string or the barrel, not his back, and its light grows out behind it
+		if who is Projectile and (who as Projectile).lift > 0.0: lead = 0.3
+		tail.scale.y = 0.01
 	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
+		if kind in ["arrow", "bullet"] and tail.scale.y < long:
+			var gone := q.global_position.distance_to(from) * u
+			tail.scale.y = clampf(gone, 0.01, long)
+			tail.position.x = end - tail.scale.y * 0.5
+			if lead > 0.0:
+				var now := lead * (1.0 - minf(gone / 1.5, 1.0))
+				for c in t.get_children():
+					if c != tail: (c as Node3D).position.x += now - last[0]
+				tail.position.x += now
+				last[0] = now
 		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
 		elif kind == "crest":
 			last[0] += delta

@@ -13,7 +13,7 @@ const WEAPONS: Dictionary = {
 		"dash": {"mult": 1.5},
 		"forms": ["Oathbreaker", "Ironbrand", "Frostbrand", "Sunblade", "Bloodedge", "Voidcleaver", "Dawnrender", "Apex Oath"]},
 	"spear": {"name": "Fatepiercer", "family": "Spear", "lore": "It never misses what fate has already marked. Hold the charge and let destiny finish the thought.", "blurb": "A necromancer's spear: bone, the dead underfoot, and what is left of the slain.",
-		"kind": "thrust", "damage": 23.0, "cooldown": 0.38, "range": 150.0, "width": 38.0, "windup": 0.08, "combo": [1.0, 1.1, 1.5], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
+		"kind": "thrust", "damage": 23.0, "cooldown": 0.38, "range": 150.0, "width": 38.0, "windup": 0.1, "combo": [1.0, 1.1, 1.5], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
 		"finisher": {"range": 140.0, "arc": 200.0}, "feel": {"shake": 3.5, "kb": 130.0},
 		"dash": {"mult": 1.4},
 		"forms": ["Fatepiercer", "Ashpoint", "Tidespear", "Thornlance", "Stormreach", "Voidpike", "Sunlance", "Apex Fate"]},

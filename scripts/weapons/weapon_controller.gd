@@ -219,7 +219,14 @@ func _radius_of(t: Node2D) -> float:
 
 func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: float, col: Color, burn: float = 0.0, pull_stop: float = 0.0) -> void:
 	if weapon_id == "claws":   # three parallel gashes, not a blade's crescent
-		Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, anim_side)
+		if anim_move != "":
+			Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, anim_side)
+		else:   # with the hand that strikes: right, left, both
+			if anim_step != 1: Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, -1.0)
+			if anim_step != 0: Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, 1.0)
+	elif weapon_id == "daggers" and Fx.solid(player.get_parent()) != null and anim_move == "":
+		if anim_step != 1: Spells.now.slash(origin, d, rng_len, arc_deg, col, 0.13, -1.0, 0.28, 34.0)
+		if anim_step != 0: Spells.now.slash(origin, d, rng_len, arc_deg, col, 0.13, 1.0, -0.28, 34.0)
 	elif weapon_id == "sword" and Fx.solid(player.get_parent()) != null and anim_move == "":   # its light goes the way the blade does: across, back, straight down
 		var sp := Spells.now
 		match anim_step:
@@ -292,6 +299,13 @@ func _spread_for(n: int) -> float:
 	return 12.0 if n > 1 else 0.0
 
 func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, pierce: int, fan_deg: float) -> void:
+	var sp := Fx.solid(player.get_parent())
+	if sp != null and weapon_id == "gun":      # fire, sparks and smoke out of the barrel
+		var at := player.global_position + d * 46.0
+		sp.flash(at, 50.0, 15.0, Color(1.0, 0.72, 0.3), 0.07)
+		sp.sparks(at, 50.0, 6, 58.0, Color(1.0, 0.8, 0.45), d, 0.14)
+		sp.smoke(at, 52.0, 2, 13.0, Color(0.5, 0.48, 0.46, 0.35), 0.5)
+		sp.stage.spark(at, Color(1.0, 0.7, 0.35), 150.0, 1.6, 0.07)
 	for i in n:
 		var off := 0.0
 		if n > 1:
@@ -394,7 +408,7 @@ func _start_anim(dur: float) -> void:
 	anim = 1.0
 	anim_move = ""
 	anim_shape = ""
-	anim_dur = clampf(dur, 0.12, 0.4)
+	anim_dur = clampf(dur, 0.12, 0.85)
 	anim_side = -anim_side
 	swing_t = 0.0
 	_paid = false

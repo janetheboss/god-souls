@@ -1246,13 +1246,14 @@ func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector
 const MOVES3: Dictionary = {
 	"sword": {"idle": "SwordGuard", "combo": [["SwordR", 0.0, 0.1, 0.42], ["SwordL", 0.0, 0.1, 0.42], ["SwordOver", 0.0, 0.1, 0.46]],
 		"wave": ["SwordOver", 0.0, 0.1, 0.5], "rush": ["SwordR", 0.0, 0.1, 0.42]},
-	"spear": {"idle": "SpearIdle", "combo": [["SpearThrust", 0.02, 0.25, 0.5], ["SpearThrust", 0.08, 0.25, 0.5], ["SpearSweep", 0.05, 0.27, 0.58]], "corpse": ["Call", 0.2, 0.6, 1.1], "rain": ["Slam", 0.2, 0.6, 1.0], "wave": ["SpearThrust", 0.0, 0.25, 0.55]},
-	"hammer": {"idle": "HammerIdle", "combo": [["HammerOver", 0.0, 0.42, 0.8], ["HammerSide", 0.0, 0.42, 0.8], ["HammerOver", 0.0, 0.42, 0.9]], "spiral": ["HammerSide", 0.1, 0.42, 0.9], "pull": ["HammerOver", 0.1, 0.42, 0.9], "rain": ["Call", 0.2, 0.6, 1.1]},
-	"bow": {"idle": "BowIdle", "combo": [["BowShot", 0.12, 0.25, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
-	"gun": {"idle": "Pistol_Idle", "combo": [["Pistol_Shoot", 0.0, 0.04, 0.35]], "chain": ["Pistol_Shoot", 0.0, 0.04, 0.4], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
-	"daggers": {"idle": "DaggerIdle", "combo": [["StabR", 0.0, 0.1, 0.32], ["StabL", 0.0, 0.1, 0.32], ["StabX", 0.0, 0.11, 0.4]], "cone": ["StabX", 0.0, 0.11, 0.42], "strikes": ["StabX", 0.0, 0.11, 0.3], "pull": ["StabX", 0.0, 0.11, 0.42]},
-	"claws": {"idle": "ClawIdle", "combo": [["RakeR", 0.0, 0.11, 0.34], ["RakeL", 0.0, 0.11, 0.34], ["RakeX", 0.0, 0.12, 0.42]], "wave": ["RakeX", 0.0, 0.12, 0.44]},
+	"spear": {"idle": "SpearIdle", "combo": [["SpearJab", 0.0, 0.1, 0.42], ["SpearLow", 0.0, 0.1, 0.42], ["SpearWheel", 0.0, 0.1, 0.46]], "corpse": ["Call", 0.2, 0.6, 1.1], "rain": ["Slam", 0.2, 0.6, 1.0], "wave": ["SpearJab", 0.0, 0.1, 0.42]},
+	"hammer": {"idle": "HammerIdle", "combo": [["HammerFall", 0.0, 0.25, 0.85], ["HammerRound", 0.0, 0.25, 0.85], ["HammerLeap", 0.0, 0.25, 0.85]], "spiral": ["HammerSide", 0.1, 0.42, 0.9], "pull": ["HammerOver", 0.1, 0.42, 0.9], "rain": ["Call", 0.2, 0.6, 1.1]},
+	"bow": {"idle": "BowIdle", "combo": [["BowLoose", 0.0, 0.0, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
+	"gun": {"idle": "GunAim", "combo": [["GunKick", 0.0, 0.0, 0.2]], "chain": ["GunKick", 0.0, 0.02, 0.2], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
+	"daggers": {"idle": "DaggerIdle", "combo": [["DagR", 0.0, 0.03, 0.2], ["DagL", 0.0, 0.03, 0.2], ["DagBoth", 0.0, 0.035, 0.22]], "cone": ["StabX", 0.0, 0.11, 0.42], "strikes": ["StabX", 0.0, 0.11, 0.3], "pull": ["StabX", 0.0, 0.11, 0.42]},
+	"claws": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44]},
 }
+const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0}   ## px he leans into a blow (or back from a shot)
 const SHAPES3: Dictionary = {"cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
 ## A hero's body (his own, or his double's) with his weapon, his colours and what he wears.
@@ -1276,6 +1277,7 @@ func _draw_solid() -> void:
 	var to := facing if weapons.anim > 0.0 or velocity.length() < 25.0 else velocity
 	var lift := 0.0
 	var surge := Vector2.ZERO
+	var wheel := Vector2.ZERO
 	var shape := weapons.anim_shape
 	if skills != null: lift = skills.hop
 	if health.is_dead():
@@ -1307,8 +1309,13 @@ func _draw_solid() -> void:
 		if past < wind: t = lerpf(m[1], m[2], past / wind)
 		else: t = lerpf(m[2], m[3], clampf((past - wind) / maxf(weapons.anim_dur - wind, 0.05), 0.0, 1.0))
 		to = facing
-		if weapons.weapon_id == "sword":      # his weight goes into it and comes back
-			surge = facing * 11.0 * sin(PI * clampf(past / 0.26, 0.0, 1.0)) * (1.35 if clip == "SwordOver" else 1.0)
+		if weapons.anim_move == "" and SURGE.has(weapons.weapon_id):      # his weight goes into it and comes back
+			surge = facing * (SURGE[weapons.weapon_id] as float) * sin(PI * clampf(past / (wind + 0.17), 0.0, 1.0)) * (1.35 if weapons.is_heavy() and weapons.weapon_id != "gun" and weapons.weapon_id != "bow" else 1.0)
+		if clip == "HammerLeap":              # off the ground with it, and down with it
+			lift = maxf(lift, 30.0 * sin(PI * clampf(past / wind, 0.0, 1.0)))
+		elif clip == "SpearWheel":            # right round, the point passing before him as it strikes
+			var turn := -100.0 * (1.0 - past / wind) if past < wind else 360.0 * (1.0 - pow(1.0 - clampf((past - wind) / 0.27, 0.0, 1.0), 1.8))
+			wheel = facing.rotated(-deg_to_rad(turn))
 	elif velocity.length() > 30.0:
 		var sp := velocity.length()
 		clip = "Sprint" if sp > 230.0 else "Jog_Fwd" if sp > 90.0 else "Walk"
@@ -1319,6 +1326,9 @@ func _draw_solid() -> void:
 	elif _hurt_flash > 0.1:
 		clip = "Hit_Chest"
 		t = 0.12
+	elif weapons.reload_left > 0.0:
+		clip = "GunLoad"
+		t = 1.0 - weapons.reload_left / (weapons.def.reload as float)
 	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else Color.WHITE
 	var pp := Puppets.one(self)
 	var b := pp.body(self, "hero")
@@ -1328,6 +1338,9 @@ func _draw_solid() -> void:
 	var many := RelicsData.set_count(relics, sid) if sid != "" else 0
 	if many >= 6:
 		_set_light(Transform2D(0.0, Vector2.ONE * 0.5, 0.0, Vector2(0, -44.0 - lift)), LookData.SETS[sid].glow)
+	if wheel != Vector2.ZERO:
+		to = wheel
+		b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
 	if clip in ["Leap", "Dash", "Spin"]: b["wind"] = 1.25
