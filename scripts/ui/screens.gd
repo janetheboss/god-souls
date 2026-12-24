@@ -47,6 +47,10 @@ func _panel(title: String, width: float = 560.0, back: Callable = Callable()) ->
 	pc.custom_minimum_size = Vector2(width, 0)
 	pc.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	pc.grow_vertical = Control.GROW_DIRECTION_BOTH
+	pc.resized.connect(func() -> void:   # never past the screen's edge: a long text makes the whole panel a little smaller
+		var room := get_viewport().get_visible_rect().size - Vector2(12, 12)
+		pc.pivot_offset = pc.size / 2.0
+		pc.scale = Vector2.ONE * minf(1.0, minf(room.x / pc.size.x, room.y / pc.size.y)))
 	add_child(pc)
 	var m := MarginContainer.new()
 	for s in ["left", "right", "top", "bottom"]:
@@ -133,9 +137,9 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 	_button("Back", on_back)
 
 func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: RunState = null) -> void:
-	_panel("Paused", 900.0 if rs != null else 560.0, on_resume)
+	_panel("Paused", 1220.0 if rs != null else 560.0, on_resume)
 	if rs != null:
-		_box.add_child(relic_doll(rs))
+		_box.add_child(relic_doll(rs, 820.0))
 	_button("Resume", on_resume)
 	_button("Settings", on_settings)
 	_button("Abandon run / Return to hub", on_hub)
@@ -281,7 +285,7 @@ func _stakes(save: Dictionary, id: String, v: VBoxContainer, said: String, on_do
 			var b := Button.new()
 			b.text = "Stake %d shards on this line" % cost
 			b.disabled = (save.shards as int) < cost
-			b.tooltip_text = "It could become: " + ", ".join(WagerData.open_stats(id, item, i).map(func(s: String) -> String: return (RelicsData.describe({s: ItemData.value([s, 50, 0], int(item.level))}))))
+			_tip(b, "It could become: " + ", ".join(WagerData.open_stats(id, item, i).map(func(s: String) -> String: return (RelicsData.describe({s: ItemData.value([s, 50, 0], int(item.level))})))))
 			b.pressed.connect(func() -> void: settle.call(cost, func() -> String:
 				var was: String = (told[i][0] as String).get_slice("   [", 0)
 				WagerData.restake(rng, id, item, i)
@@ -378,7 +382,7 @@ func loot(id: String, item: Dictionary, rs: RunState, own: Variant, on_take: Cal
 	var leave := func() -> void:
 		close()
 		on_leave.call()
-	_panel("", 420.0 if own == null else 790.0, leave)
+	_panel("", 440.0 if own == null else 800.0, leave)
 	var again := func() -> void: loot(id, item, rs, own, on_take, on_salvage, on_leave)
 	var pick := func(copy: Variant, slot: String, mine: bool) -> void:
 		if slot != "" and rs.relics.has(slot) and rs.relics[slot] != id:
@@ -406,7 +410,7 @@ func loot(id: String, item: Dictionary, rs: RunState, own: Variant, on_take: Cal
 ## The slot is taken: what he wears there, picture and all, beside what would take its place. on_yes(slot); keeping it goes back.
 func swap(id: String, copy: Variant, rs: RunState, on_yes: Callable, on_no: Callable) -> void:
 	var slots := rs.slots_for(id)
-	_panel("Take off what you are wearing?", 380.0 * (slots.size() + 1) + 60.0, on_no)
+	_panel("Take off what you are wearing?", 385.0 * (slots.size() + 1) + 60.0, on_no)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
 	_box.add_child(row)
@@ -428,9 +432,9 @@ func _brief(id: String, copy: Variant, head: String, hue: Color, whole: bool = f
 	var d := RelicsData.get_def(id)
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
-	pc.custom_minimum_size = Vector2(350, 0)
+	pc.custom_minimum_size = Vector2(370, 0)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := UiTheme.panel_box(26.0)
+	var sb := UiTheme.panel_box(34.0)
 	if sb is StyleBoxTexture:
 		(sb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.55)
 	pc.add_theme_stylebox_override("panel", sb)
@@ -490,8 +494,8 @@ func relic_card(id: String, rs: RunState, on_pick: Callable, copy: Variant = 0, 
 	var lvl := int(item.level)
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
-	pc.custom_minimum_size = Vector2(330, 0)
-	var cb := UiTheme.panel_box(28.0)
+	pc.custom_minimum_size = Vector2(345.0 if d.set == "" else 470.0, 0)   # a set has more to say
+	var cb := UiTheme.panel_box(34.0)
 	if cb is StyleBoxTexture:
 		(cb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.55)   # an item card framed in its rarity's metal
 	pc.add_theme_stylebox_override("panel", cb)
@@ -578,7 +582,7 @@ func _line(text: String, col: Color, size: int) -> Label:
 	return l
 
 ## The worn relics around the hero (Esc during a run): hover a slot for its stats; set bonuses listed beside.
-func relic_doll(rs: RunState, side_w: float = 450.0) -> Control:
+func relic_doll(rs: RunState, side_w: float) -> Control:
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 18)
 	var grid := GridContainer.new()
@@ -650,17 +654,31 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 ## wears in that place. rs null: nothing to compare with (the wager table).
 func _hover(c: Control, id: String, copy: Variant, rs: RunState = null) -> void:
 	c.set_meta("hover", id)
+	_card_on(c, func() -> void:
+		_card.add_child(_brief(id, copy, "You are wearing this" if rs != null and rs.relics.values().has(id) else "", Color(0.6, 0.9, 0.6), true))
+		if rs != null and not rs.relics.values().has(id):
+			for sl in rs.slots_for(id):
+				if rs.relics.has(sl):
+					_card.add_child(_brief(rs.relics[sl] as String, rs.items.get(rs.relics[sl], 0), "You are wearing", Color(1.0, 0.62, 0.5), true)))
+
+## A few lines in the same kind of card, wrapped (the engine's own tooltip runs off the screen).
+func _tip(c: Control, text: String) -> void:
+	_card_on(c, func() -> void:
+		var pc := PanelContainer.new()
+		pc.custom_minimum_size = Vector2(430, 0)
+		pc.add_theme_stylebox_override("panel", UiTheme.panel_box(34.0))
+		pc.add_child(_line(text, UiTheme.INK, 16))
+		_card.add_child(pc))
+
+## While the mouse or the focus is on c, a card beside it; fill puts what it says into _card.
+func _card_on(c: Control, fill: Callable) -> void:
 	var show_it := func() -> void:
 		_unhover()
 		_card = HBoxContainer.new()
 		_card.theme = UiTheme.get_theme()
 		_card.add_theme_constant_override("separation", 6)
 		_card.z_index = 100
-		_card.add_child(_brief(id, copy, "You are wearing this" if rs != null and rs.relics.values().has(id) else "", Color(0.6, 0.9, 0.6), true))
-		if rs != null and not rs.relics.values().has(id):
-			for sl in rs.slots_for(id):
-				if rs.relics.has(sl):
-					_card.add_child(_brief(rs.relics[sl] as String, rs.items.get(rs.relics[sl], 0), "You are wearing", Color(1.0, 0.62, 0.5), true))
+		fill.call()
 		for n in _card.find_children("*", "Control", true, false) + [_card]:
 			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE   # it never comes between the mouse and the items
 		add_child(_card)
@@ -780,12 +798,12 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 	row.add_theme_constant_override("separation", 16)
 	_box.add_child(row)
 	var ds := ScrollContainer.new()   # a full set's text is longer than the screen
-	ds.custom_minimum_size = Vector2(590, 520)
+	ds.custom_minimum_size = Vector2(650, 560)
 	ds.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	ds.add_child(relic_doll(rs, 250.0))
+	ds.add_child(relic_doll(rs, 325.0))
 	row.add_child(ds)
 	var right := VBoxContainer.new()
-	right.custom_minimum_size = Vector2(530, 0)
+	right.custom_minimum_size = Vector2(505, 0)
 	right.add_theme_constant_override("separation", 6)
 	row.add_child(right)
 	right.add_child(_line("%s  -  %s" % [WeaponsData.get_def(w).name, "Rift %d" % run.rs.level if run != null and run.rs.level > 0 else ("The dungeon" if run != null else "The lobby")], UiTheme.GOLD, 22))
@@ -809,7 +827,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 	grid.add_theme_constant_override("h_separation", 5)
 	grid.add_theme_constant_override("v_separation", 4)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(530, 206)
+	scroll.custom_minimum_size = Vector2(505, 246)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	scroll.add_child(grid)
@@ -867,8 +885,8 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		ic.custom_minimum_size = Vector2(60, 60)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		var rn := SkillsData.rune_of(i, gems)
-		ic.tooltip_text = "%s%s\n%s\n%d Power, %.1f s cooldown\n%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i),
-			"Rune: %s, %s" % [s.runes[rn].name, s.runes[rn].say] if rn >= 0 else "No rune yet: learn one in the skill tree"]
+		_tip(ic, "%s%s\n%s\n%d Power, %.1f s cooldown\n%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i),
+			"Rune: %s, %s" % [s.runes[rn].name, s.runes[rn].say] if rn >= 0 else "No rune yet: learn one in the skill tree"])
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		cell.add_child(ic)
 		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if rn >= 0 else ""], UiTheme.GOLD, 15)

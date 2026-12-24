@@ -29,6 +29,20 @@ func point(c: Control, where: String) -> void:
 		else:
 			check(card == null, "%s: and off it again it goes" % where)
 
+## All of the open menu on the screen, and every text of it (and of the card over it) whole and inside its frame?
+func whole(where: String) -> void:
+	await frames(4)
+	var bad := []
+	for f in [g.screens._box.get_parent().get_parent(), g.screens._card]:
+		if f == null: continue
+		var fr: Rect2 = (f as Control).get_global_rect().grow(1.0)
+		if not root.get_visible_rect().grow(1.0).encloses(fr.grow(-1.0)): bad.append("off the screen: %s" % fr)
+		for l in (f as Control).find_children("*", "Label", true, false):
+			var p: Node = l
+			while p != f and not p is ScrollContainer: p = p.get_parent()
+			if l.is_visible_in_tree() and l.text != "" and p == f and not (fr.encloses(l.get_global_rect()) and l.get_line_count() <= l.get_visible_line_count()): bad.append(l.text.left(30))
+	check(bad.is_empty(), "%s: all its text is there, inside its frame %s" % [where, bad.slice(0, 3)])
+
 func esc() -> void:
 	for down in [true, false]:
 		var ev := InputEventKey.new()
@@ -83,6 +97,27 @@ func _init() -> void:
 	await frames(3)
 	for t in g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion()): await point(t, "pause menu")
 	await esc()
+	# the longest texts there are: whole sets worn, in the pause menu and on a find
+	var real := g.run.rs.relics
+	for sid in ["berserker", "waste", "storms"]:
+		var dressed := {}
+		for id in RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == sid) + ["c_pilgrim", "c_needle", "c_feast"]:
+			for sl in RelicsData.slots_for(RelicsData.get_def(id).kind):
+				if not dressed.has(sl):
+					dressed[sl] = id
+					break
+		g.run.rs.relics = dressed
+		g.screens.pause(g.screens.close, g.screens.close, g.screens.close, g.run.rs)
+		await whole("pause menu in the %s set" % sid)
+		var last: Control = g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion())[-1]
+		last.mouse_entered.emit()
+		await whole("and with a card open")
+		var find: String = dressed.values()[0]
+		g.screens.loot(find, ItemData.of(40), g.run.rs, ItemData.of(3), func(_a, _b): pass, g.screens.close, g.screens.close)
+		await whole("a find of that set")
+		g.screens.close()
+		await frames(2)
+	g.run.rs.relics = real
 	var n := rm.things.size()
 	rm.use(rm.things[-1])
 	await frames(1)
