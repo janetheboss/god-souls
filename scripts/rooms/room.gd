@@ -33,6 +33,7 @@ var remains: Array[Remains] = []
 var things: Array = []            ## what a click can use: {pos, label, act: Callable}
 var entry: Vector2
 var portal: Vector2
+var _floor_sign: Sprite2D      ## the great sign on the arena's floor, spent when the way opens
 var fog: Image                    ## the minimap: floor cells seen so far
 var fog_tex: ImageTexture
 var _t: float = 0.0
@@ -179,7 +180,7 @@ func _build_decor() -> void:
 					_stand(WeaponArt.prop("column", art), foot, 150.0, false)
 				continue
 			var p := map.pos_of(c)
-			if _rng.randf() < 0.07 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
+			if _rng.randf() < 0.07 and p.distance_to(portal) > 150.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
 				var tx := WeaponArt.decal(art, _rng.randi() % 6)
 				if tx != null:
 					put.call(p, {"tex": tx, "pos": p + Vector2(_rng.randf_range(-24, 24), _rng.randf_range(-24, 24)), "h": tx.get_height() * 0.25 * _rng.randf_range(0.7, 1.0), "flip": _rng.randf() < 0.5, "flat": true})
@@ -212,6 +213,7 @@ func _build_decor() -> void:
 	rune.modulate = Color(ac.r, ac.g, ac.b, 0.6)
 	rune.z_index = -9
 	add_child(rune)
+	_floor_sign = rune
 
 ## A prop on its own feet: sorted among the living by depth, with a body in the 3D world that throws its shadow.
 func _stand(tex: Texture2D, p: Vector2, h: float, flip: bool) -> void:
@@ -529,11 +531,13 @@ func _boss_down() -> void:
 func _finish() -> void:
 	state = "cleared"
 	exit_open = true
-	_portal_light = TexLayer.light(self, portal, 210.0, (fd.accent as Color).lerp(Color(0.6, 0.7, 1.0), 0.5), 0.9, 0.2)
+	create_tween().tween_property(_floor_sign, "modulate:a", 0.12, 1.0)
+	_portal_light = TexLayer.light(self, portal, 210.0, (fd.accent as Color).lerp(Color(0.6, 0.7, 1.0), 0.5), 0.9 if Fx.solid(self) == null else 0.32, 0.2)
 	var gate := Node2D.new()
 	var tex := WeaponArt.fx("rune")
 	gate.position = portal
 	gate.draw.connect(func() -> void:   # a standing ring of light
+		if Fx.solid(self) != null: return   # Auras.portal
 		var ac := (fd.accent as Color).lightened(0.3)
 		for i in 7:
 			var k := fmod(_t * 0.5 + i / 7.0, 1.0)
@@ -548,6 +552,7 @@ func _finish() -> void:
 	tm.timeout.connect(gate.queue_redraw)
 	gate.add_child(tm)
 	add_child(gate)
+	if Fx.solid(self) != null: Auras.portal(gate, Spells.now, (fd.accent as Color).lightened(0.3))
 	things.append({"pos": portal, "label": "Step through the portal", "act": func() -> void: exit_entered.emit()})
 	cleared.emit()
 

@@ -407,6 +407,103 @@ static func echo(sp: Spells, p: Vector2) -> void:
 	var m := sp._put(Spells.mesh("ball"), Spells._mat("shell"), p + Vector2(0, 17.0), 52.0, 0.28, func(n: MeshInstance3D, k: float) -> void: n.set_instance_shader_parameter("a2", 0.7 * (1.0 - k)), Color(0.3, 0.75, 1.0))
 	m.scale = Vector3(0.2, 0.6, 0.2)
 
+# --- what lies and stands in a room --------------------------------------------------------------------------------
+## The thin band under his feet, in the colour of his weapon's form.
+static func feet(p: Player, sp: Spells) -> void:
+	var hub := Node3D.new()
+	hub.add_child(band(sp, 25.0, 3.0, Color.WHITE, 1.0, 0, 0.8))
+	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
+		t.visible = not p.health.is_dead()
+		t.position = Stage.at(q.global_position + Vector2(0, 17.0), 0.0)
+		t.scale.z = SQUASH
+		(t.get_child(0).get_child(0) as MeshInstance3D).set_instance_shader_parameter("col", p.weapons.tier_color()))
+	_layer(hub, false)
+
+## Spilled life: a heavy wet drop that never quite holds its shape, beads circling it; it draws out as it flies to him.
+static func orb(o: BloodOrb, sp: Spells) -> void:
+	var hub := Node3D.new()
+	var drop := sp._piece(Spells.mesh("ball"), Spells._stuff(Color(0.5, 0.01, 0.035), 0.35, 0.08), Vector3.ZERO, Vector3.ONE)
+	hub.add_child(drop)
+	hub.add_child(sp._halo(0.145, Color(0.5, 0.02, 0.03)))
+	for i in 3: hub.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(Color(0.6, 0.02, 0.04), 0.4, 0.1), Vector3.ZERO, Vector3.ONE * 0.022))
+	sp.ride(o, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
+		var tt := o._t + float(q.get_instance_id() % 7)
+		t.position = Stage.at(q.global_position + Vector2(0, 10.0), 15.0 + 3.0 * sin(tt * 2.6))
+		var fly := clampf(o._v / 500.0, 0.0, 1.0)
+		var w := 0.088 * (1.0 + 0.1 * sin(tt * 5.0))
+		drop.scale = Vector3(w * (1.0 + 0.9 * fly), 0.088 * (1.0 - 0.1 * sin(tt * 5.0)) * (1.0 - 0.3 * fly), w * (1.0 - 0.3 * fly))
+		if fly > 0.0: drop.rotation.y = Spells.turn(o.room.player.global_position - q.global_position)
+		for i in 3:
+			var a := tt * 3.2 + TAU * i / 3.0
+			(t.get_child(2 + i) as Node3D).position = Vector3(cos(a) * 0.16, 0.05 * sin(tt * 4.0 + i * 2.0), sin(a) * 0.16))
+
+## The light an item stands in: a tapering shaft with bands winding up it, a cut ring on the floor, motes; more of all for a great one.
+static func loot(l: Loot, sp: Spells, c: Color) -> void:
+	var hub := Node3D.new()
+	var tall := Spells.high(300.0 if l.great else 165.0)
+	var ring := band(sp, 25.0, 6.0, c, 1.0, 4, 1.4)
+	ring.scale.z = SQUASH
+	hub.add_child(ring)
+	for w in ([0.17, 0.07] if not l.great else [0.24, 0.12, 0.05]):   # wide and bright at the foot
+		hub.add_child(sp._piece(Spells.mesh("tail"), Spells._mat("tail", false), Vector3(0, tall * 0.5, 0), Vector3(w, tall, w), Vector3(PI, 0, 0), c))
+	var wind := _set_a(sp._piece(Spells.mesh("ribbon"), Spells._mat("ribbon", false), Vector3(0, tall * 0.4, 0), Vector3(0.17, tall * 0.8, 0.17), Vector3.ZERO, c), 0.3)
+	hub.add_child(wind)
+	var motes := breath(sp, "spark", c.lightened(0.2), 20.0, 14 if l.great else 6, 1.3)
+	(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.7, 0)
+	hub.add_child(motes)
+	if l.great:
+		var light := OmniLight3D.new()
+		light.light_color = c
+		light.light_energy = 1.6
+		light.omni_range = 2.4
+		light.position.y = 0.6
+		hub.add_child(light)
+	sp.ride(l, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
+		t.visible = l._fall >= 1.0
+		motes.emitting = t.visible
+		t.position = Stage.at(q.global_position + Vector2(0, 8.0), 0.0)
+		(ring.get_child(0) as Node3D).rotation.y = -l._t * 0.7   # the band turns; its stones stand
+		wind.rotation.y = l._t * 1.4
+		Spells._k(wind, 0.25 + 0.5 * fposmod(l._t * 0.4, 1.0)))
+	_layer(hub, false)   # all of it behind the item, and behind whoever stands before it
+
+## The way on: a ring of cut metal standing in the air, and the dark turning inside it.
+static func portal(who: Node2D, sp: Spells, bright: Color) -> void:
+	var hub := Node3D.new()
+	var c := Color.from_hsv(bright.h, maxf(bright.s, 0.55), 0.62)   # its own light is on it already
+	var eye := sp.stage.cam.global_basis
+	var up := Basis(eye.x, eye.z, eye.y).rotated(eye.y, 0.42)   # a disc's plane stood up and turned a little aside
+	var hole := sp._piece(Spells.mesh("disc"), Spells._mat("swirl", false), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, c.darkened(0.35))
+	hub.add_child(hole)
+	Spells._k(hole, 0.5)
+	hole.basis = up * Basis.from_scale(Vector3(0.46, 1.0, 0.64))
+	var rim := sp._piece(Spells.mesh("hoop"), Spells._mat("hoop", false), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, c)
+	hub.add_child(_set_a(rim, 1.0, 1.6))
+	rim.basis = up * Basis.from_scale(Vector3(0.47, 0.13, 0.66))
+	for i in 8:
+		var a := TAU * i / 8.0
+		var s := sp._piece(Spells.mesh("spike"), Spells._stuff(c.darkened(0.45), 0.35, 0.3, 0.3), Vector3.ZERO, Vector3.ONE)
+		var out := up * Vector3(cos(a) * 0.47, 0, sin(a) * 0.66)
+		s.basis = Basis(Quaternion(Vector3.UP, out.normalized())) * Basis.from_scale(Vector3(0.3, 0.2, 0.3))
+		s.position = out
+		hub.add_child(s)
+	var floor_ := Node3D.new()
+	floor_.add_child(band(sp, 58.0, 7.0, c, 1.0, 6, 1.4))
+	hub.add_child(floor_)
+	var motes := breath(sp, "spark", c.lightened(0.3), 40.0, 12, 1.4)
+	(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.6, 0)
+	hub.add_child(motes)
+	var born := [0.0]
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		born[0] += delta
+		var g := minf(born[0] * 1.8, 1.0)
+		t.scale = Vector3.ONE * (1.0 - pow(1.0 - g, 3.0))
+		t.position = Stage.at(q.global_position, 58.0 + 3.0 * sin(born[0] * 1.7))
+		floor_.global_position = Stage.at(q.global_position + Vector2(0, 6.0), 0.0)
+		(floor_.get_child(0) as Node3D).rotation.y = born[0] * 0.5
+		floor_.scale = Vector3(1, 1, SQUASH))
+	_layer(hub, false)
+
 # --- relics and walls ----------------------------------------------------------------------------------------------
 ## A hooded dead: a robe that frays away, two eyes. Looks along +x.
 static func spirit(sp: Spells, c: Color, size: float = 1.0) -> Node3D:

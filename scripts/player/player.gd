@@ -38,6 +38,7 @@ var chill_t: float = 0.0   ## seconds slowed by ice
 var root_t: float = 0.0    ## seconds held in place
 var stun_t: float = 0.0    ## seconds he can do nothing at all
 var _stun_rest: float = 0.0   ## then for a while nothing stuns him again
+var _ringed: Spells = null    ## whose 3D has the ring under his feet
 var _marked: Spells = null    ## whose 3D shows it (each room has its own)
 const STUN := 0.8
 const STUN_REST := 4.0
@@ -345,6 +346,9 @@ func _physics_process(delta: float) -> void:
 	stun_t = maxf(stun_t - delta, 0.0)
 	_stun_rest = maxf(_stun_rest - delta, 0.0)
 	var able := controls_enabled and stun_t <= 0.0
+	if (_ringed == null or _ringed != Spells.now) and Fx.solid(get_parent()) != null:
+		_ringed = Spells.now
+		Auras.feet(self, Spells.now)
 	if (_marked == null or _marked != Spells.now) and (stun_t > 0.0 or chill_t > 0.0 or root_t > 0.0) and Fx.solid(get_parent()) != null:
 		_marked = Spells.now
 		Auras.marks(self, Spells.now, 15.0, 17.0, HERO3_H, func() -> Array: return [stun_t, chill_t, 0.0, root_t], func() -> void: _marked = null)
@@ -1260,8 +1264,9 @@ func dress_body(pp: Puppets, b: Dictionary) -> void:
 func _draw_solid() -> void:
 	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))
 	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
-	var tc := weapons.tier_color()
-	draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
+	if Fx.solid(get_parent()) == null:
+		var tc := weapons.tier_color()
+		draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var way: Dictionary = MOVES3.get(weapons.weapon_id, MOVES3.sword)
 	var clip: String = way.idle

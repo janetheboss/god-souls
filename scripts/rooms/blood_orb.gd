@@ -14,6 +14,7 @@ static func spill(rm: Room, at: Vector2) -> void:
 	o.position = at
 	o.z_index = 2
 	rm.add_child(o)
+	if Fx.solid(rm) != null: Auras.orb(o, Spells.now)
 
 func _physics_process(delta: float) -> void:
 	_t += delta
@@ -37,6 +38,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0, 12), 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, r, Color(0, 0, 0, 0.35))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if Fx.solid(room) != null: return   # Auras has the rest
 	draw_circle(Vector2.ZERO, r * 2.0, Color(0.9, 0.05, 0.1, 0.16))
 	draw_circle(Vector2.ZERO, r, Color(0.55, 0.02, 0.06))
 	draw_circle(Vector2(-r * 0.2, -r * 0.2), r * 0.62, Color(0.85, 0.08, 0.12))

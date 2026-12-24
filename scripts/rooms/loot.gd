@@ -20,6 +20,7 @@ static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Ve
 	room.add_child(l)
 	var rar: String = RelicsData.get_def(relic).rarity
 	var c: Color = RelicsData.RARITY_COLOR[rar]
+	if Fx.solid(room) != null: Auras.loot(l, Spells.now, c)
 	if great:   # the moment he came for
 		Sfx.play("drop_great")
 		Fx.ring(room, to, 260.0, c, 0.8)
@@ -37,7 +38,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(id).rarity]
 	var at := _from * (1.0 - _fall) + Vector2(0, -70.0 * sin(_fall * PI))
-	if _fall >= 1.0:
+	if _fall >= 1.0 and Fx.solid(get_parent()) == null:
 		var h := 260.0 if great else 140.0
 		for i in 4:
 			draw_colored_polygon(PackedVector2Array([Vector2(-11 + i * 2.5, 6), Vector2(11 - i * 2.5, 6), Vector2(5 - i, -h), Vector2(-5 + i, -h)]), Color(c.r, c.g, c.b, 0.10 + 0.03 * sin(_t * 3.0)))
