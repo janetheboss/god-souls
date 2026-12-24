@@ -13,7 +13,7 @@ SRC = os.path.join(ROOT, "tools", "_gen", "world")
 ART = os.path.join(ROOT, "art")
 PICK = {"prop/f15_pot": 1, "prop/f15_root": 1, "prop/f13_column": 1, "prop/f13_pot": 1, "prop/f13_rune": 1, "prop/f13_brazier": 1, "npc/dummy": 1, "prop/wager_table": 3, "wall/7": 3, "wall/9": 2, "hazard/6": 2}
 FADE = {"f13_0", "f13_5", "f14_5", "f15_1", "f0_0", "f1_4", "f6_2", "f7_5"}
-DECAL_W = {"f15_0": 110, "f15_2": 75, "f15_3": 150, "f15_4": 58, "f15_5": 150, "f13_0": 220, "f13_1": 90, "f13_2": 130, "f13_3": 130, "f13_4": 80, "f13_5": 200, "f0_0": 260, "f0_1": 105, "f0_3": 190, "f0_4": 190, "f0_5": 190, "f1_1": 110, "f1_3": 110, "f1_4": 260, "f2_0": 100, "f2_1": 230, "f2_3": 210,
+DECAL_W = {"f16_0": 95, "f16_1": 80, "f16_2": 85, "f16_3": 100, "f16_4": 60, "f16_5": 90, "f15_0": 110, "f15_2": 75, "f15_3": 150, "f15_4": 58, "f15_5": 150, "f13_0": 220, "f13_1": 90, "f13_2": 130, "f13_3": 130, "f13_4": 80, "f13_5": 200, "f0_0": 260, "f0_1": 105, "f0_3": 190, "f0_4": 190, "f0_5": 190, "f1_1": 110, "f1_3": 110, "f1_4": 260, "f2_0": 100, "f2_1": 230, "f2_3": 210,
            "f3_0": 100, "f3_2": 110, "f3_4": 210, "f3_5": 140, "f4_0": 80, "f4_1": 110, "f4_2": 95, "f4_4": 210, "f4_5": 230,
            "f6_0": 110, "f6_1": 80, "f6_2": 240, "f6_4": 90, "f6_5": 190, "f7_0": 140, "f7_2": 80, "f7_3": 190, "f7_5": 240}   # sized against the hero
 FLOOR_LUMA = {0: 62, 1: 56, 2: 58, 3: 84, 4: 52, 5: 66, 6: 60, 7: 86, 8: 60}   # mean brightness of each plate: dark enough that figures and warnings stand out
@@ -133,7 +133,7 @@ def more():
 
 def last(only):
     """The Plague Quarter (13), the Shattered Isles (14), the Flesh Warrens (15), the Endless Library (16)."""
-    for i, luma in ((13, 62), (14, 60), (15, 44), (16, 62)):
+    for i, luma in ((13, 62), (14, 60), (15, 44), (16, 52)):
         if only and str(i) not in only: continue
         for t in range(2):
             im = level(src("floor", str(i), t), luma, 0.74, 0.42 if i == 15 else 0.75)
@@ -141,8 +141,8 @@ def last(only):
         save(src("abyss", str(i)).convert("RGB"), "world", f"abyss_{i}.png")
         if i in (13, 16):      # built walls: what stands (118 px of a texture 430 px high) is one whole storey, one whole set of shelves
             im = src("wall", str(i)).convert("RGB")
-            y0, y1 = {13: (0.5, 0.955), 16: (0.02, 0.98)}[i]
-            row = im.crop((0, round(im.height * y0), im.width, round(im.height * y1))).resize((512 if i == 13 else 341, 281), Image.LANCZOS)
+            y0, y1 = {13: (0.5, 0.955), 16: (0.015, 0.515)}[i]
+            row = im.crop((0, round(im.height * y0), im.width, round(im.height * y1))).resize((512, 281), Image.LANCZOS)
             sheet = Image.new("RGB", (1024, 1024))
             for y in range(1024 - 281, -281, -281):
                 for k in range(4): sheet.paste(row if k % 2 == 0 else ImageOps.mirror(row), (k * row.width, y))

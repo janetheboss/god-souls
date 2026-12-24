@@ -82,7 +82,7 @@ const FLOORS: Array = [
 		"hazard": {"name": "Stomach acid", "dps": 7.0, "slow": 0.65, "color": Color(1.0, 0.45, 0.2)},
 		"strike": {"name": "Spurting veins", "interval": 6.0, "count": 3, "radius": 56.0, "dmg": 14.0, "delay": 1.1, "aim": 0.6},
 		"props": ["column", "root", "pot", "statue", "brazier", "rune"]},
-	{"name": "The Endless Library", "layout": "stacks", "art": 16, "tag": "Every book was once someone", "boss": "blind_archivist", "elite": "iron_scribe",
+	{"name": "The Endless Library", "layout": "stacks", "art": 16, "plate": 0.7, "tag": "Every book was once someone", "boss": "blind_archivist", "elite": "iron_scribe",
 		"enemies": ["candle_monk", "ink_wraith", "tome_mimic", "iron_scribe", "cursed_sentinel"],
 		"accent": Color(1.0, 0.72, 0.35), "tint": Color(1.0, 0.94, 0.86), "particle": Color(1.0, 0.8, 0.45), "gravity": -6.0, "wet": 0.3, "ambient": 0.28,
 		"hazard": {"name": "Spilled ink", "dps": 4.0, "slow": 0.5, "color": Color(0.3, 0.4, 0.8)},

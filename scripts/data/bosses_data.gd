@@ -130,11 +130,11 @@ const BOSSES: Dictionary = {
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "four_cleavers"}, {"t": "slam", "dmg": 24.0, "radius": 105.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "HE HEAVES"}, {"t": "sutures"}, {"t": "charge", "dmg": 22.0, "label": "THE KING RUNS"}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "four_cleavers"}, {"t": "slam", "dmg": 26.0, "radius": 105.0, "reach": 115.0, "n": 12, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "repeat": 2, "label": "HE HEAVES"}, {"t": "come_apart"}, {"t": "charge", "dmg": 26.0, "label": "THE KING RUNS"}, {"t": "sutures"}, {"t": "summon", "id": "spine_spitter", "n": 2}]}]},
-	"blind_archivist": {"name": "The Blind Archivist", "hp": 6000.0, "speed": 45.0, "radius": 38.0, "color": Color(1.0, 0.72, 0.35), "reward": 150, "tall": 285.0,
+	"blind_archivist": {"name": "The Blind Archivist", "hp": 6000.0, "speed": 45.0, "radius": 38.0, "color": Color(1.0, 0.72, 0.35), "reward": 150, "tall": 262.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "loose_pages"}, {"t": "volley", "n": 3, "spread": 24.0, "speed": 380.0, "dmg": 13.0}, {"t": "redaction"}, {"t": "radial", "n": 12, "speed": 220.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "loose_pages"}, {"t": "volley", "n": 5, "spread": 40.0, "speed": 400.0, "dmg": 13.0}, {"t": "the_index"}, {"t": "zones", "count": 5, "radius": 70.0, "delay": 0.8, "dmg": 19.0, "mode": "ring"}, {"t": "redaction"}, {"t": "summon", "id": "ink_wraith", "n": 1}]}]},
-	"wax_matriarch": {"name": "The Wax Matriarch", "hp": 6000.0, "speed": 50.0, "radius": 38.0, "color": Color(1.0, 0.82, 0.45), "reward": 150, "tall": 280.0,
+	"wax_matriarch": {"name": "The Wax Matriarch", "hp": 6000.0, "speed": 50.0, "radius": 38.0, "color": Color(1.0, 0.82, 0.45), "reward": 150, "tall": 262.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "snuffed_candles"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 310.0, "dmg": 12.0}, {"t": "dripping_wax"}, {"t": "radial", "n": 12, "speed": 210.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "snuffed_candles"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 330.0, "dmg": 12.0}, {"t": "wax_daughters"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 12.0}, {"t": "dripping_wax"}, {"t": "summon", "id": "candle_monk", "n": 1}]}]},

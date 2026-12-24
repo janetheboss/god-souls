@@ -87,7 +87,7 @@ BOSS2 = {
 }
 # made to be modelled (gen_3d.py): seen from the front, limbs clear of the body. Four to each of the four last places, and two bosses.
 FRONT = "(full body, whole figure from head to feet visible, seen from a distance:1.3), (front view, facing the viewer, symmetrical stance, arms held away from the body:1.35), menacing"
-FRONT_NEG = "back view, side view, cropped, close-up, portrait, multiple characters, two people, base, pedestal, scenery, floor, crossed arms, thin floating particles, smoke clouds, text"
+FRONT_NEG = "back view, side view, cropped, close-up, portrait, multiple characters, two people, base, pedestal, scenery, floor, crossed arms, thin floating particles, smoke clouds, text, crucifix, christian cross, necklace"
 NEW = {
     "plague_doctor": "a gaunt plague doctor in a long stained black leather coat with a wide brimmed hat and a long bone bird beak mask, belt of glowing sickly green flasks, one flask raised in a gloved hand",
     "lantern_ghoul": "a bloated grey ghoul in rags, swollen belly glowing yellow green from inside through cracked skin, an iron gas lantern chained around its neck, long arms with claws",
@@ -101,7 +101,7 @@ NEW = {
     "brood_bearer": "a hunched flesh hag monster carrying a huge cluster of glowing dark red egg sacs on its back, tattered hide robe, long bony arms, hooked fingers, sunken face",
     "blood_leech": "(a gigantic segmented parasitic worm monster standing upright like a pillar:1.4), rough dark red armoured ring segments with short black spines, the whole top is (one round gaping lamprey maw packed with rings of long bone teeth:1.5) facing the viewer, thick coiled tail as a base, eyeless, limbless, horrifying",
     "stitched_ogre": "a gigantic fat ogre sewn together from patches of grey and red hide with thick black stitches and iron staples, small head sunk between the shoulders, iron cleaver for a right hand, chains, leather apron",
-    "candle_monk": "a skeletal monk in a heavy brown hooded habit covered with melted wax, (a crown of many burning candles on the hood:1.3), hands held open with small flames above the palms",
+    "candle_monk": "(small full figure standing with bare feet on the ground, seen from far away:1.4), a gaunt undead monk in a simple long brown hooded habit with a rope belt, thick melted pale yellow candle wax running down over the hood and shoulders, (five lit candles stuck in the wax on top of the hood:1.4), empty glowing eye holes, both hands held out to the sides holding small orange flames, no necklace, no jewellery",
     "ink_wraith": "a spectral scholar made of dripping black ink, ragged black robe dissolving into ink below, pale paper mask face with written lines, long ink clawed fingers",
     "tome_mimic": "(a monstrous giant old leather book standing open like a mouth:1.4), rows of sharp teeth along the pages, a long red tongue, glowing orange eye on the cover, iron corners, four short clawed legs",
     "iron_scribe": "a tall automaton scribe of black iron and brass, a narrow helmet with a glowing orange slit, long robe of iron plates, six thin mechanical arms each ending in a sharp steel quill",
