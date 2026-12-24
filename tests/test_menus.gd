@@ -129,7 +129,7 @@ func _init() -> void:
 	rm.use(rm.things[-1])
 	await frames(1)
 	for b in g.screens.find_children("*", "Button", true, false):
-		if b.text.begins_with("Wear this instead"): b.pressed.emit()
+		if b.text.begins_with("Wear yours"): b.pressed.emit()
 	await esc()
 	check(g.screens.open, "Esc in the swap question goes back to the find")
 	await esc()

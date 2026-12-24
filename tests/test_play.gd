@@ -82,7 +82,7 @@ func _init() -> void:
 			check(await click("Leave it") and not g.screens.open and not paused and _loot(rm).size() == 1, "left lying, it stays")
 			await press_e()
 			took = l.id
-			check(g.screens.open and await click("Take"), "looked at again and taken")
+			check(g.screens.open and await click("Wear it"), "looked at again and taken")
 			check(run.rs.relics.values().has(took) and (g.save.items as Dictionary).has(took) and _loot(rm).is_empty(), "it is worn, owned and gone from the ground")
 			var s0 := run.rs.shards
 			run._drop(p.global_position)
@@ -97,9 +97,9 @@ func _init() -> void:
 			run._lay(Loot.drop(rm, "l_perseus", twin, p.global_position, p.global_position))
 			await frames(3)
 			await press_e()
-			var takes := buttons().filter(func(b): return (b.text as String) in ["Take", "Wear yours"])
+			var takes := buttons().filter(func(b): return (b.text as String) in ["Wear it", "Wear yours"])
 			check(takes.size() == 2, "a second copy is shown beside his own")
-			check(await click("Take") and g.save.items.l_perseus == twin and run.rs.items.l_perseus == twin, "the new copy replaces his")
+			check(await click("Wear it") and g.save.items.l_perseus == twin and run.rs.items.l_perseus == twin, "the new copy replaces his")
 			run._lay(Loot.drop(rm, "l_perseus", {"level": 0, "lines": [["damage", 1, 0]], "sealed": false}, p.global_position, p.global_position))
 			run.rs.take_off("legs", p)
 			await frames(3)
@@ -112,7 +112,7 @@ func _init() -> void:
 			run._lay(l2)
 			await frames(3)
 			await press_e()
-			check(await click("Wear this instead...") and await click("Take it off, wear the new one", 1) and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
+			check(await click("Take it off, wear the new one", 1) and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
 			var shrine: Array = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
 			check(shrine.size() == 1, "there is a shrine")
 			p.global_position = shrine[0].pos

@@ -72,9 +72,11 @@ static func make_plan(r: RandomNumberGenerator, level: int) -> Array:
 	var out: Array = []
 	for i in RiftData.FLOORS:
 		var t: int = themes.pop_at(r.randi() % themes.size())
-		var all := BossesData.ready_ones(t)
-		var own := all.filter(func(b: String) -> bool: return not met.has(b))
-		if own.is_empty(): own = all if not all.is_empty() else ["gate_warden"]
+		var fresh := func(b: String) -> bool: return not met.has(b)
+		var own := BossesData.ready_ones(t).filter(fresh)
+		if own.is_empty():   # all who may guard it have been met: someone from elsewhere stands in
+			for q in BossesData.HOME.size(): own += BossesData.ready_ones(q).filter(fresh)
+		if own.is_empty(): own = ["gate_warden"]
 		var b: String = own[r.randi() % own.size()]
 		met.append(b)
 		out.append({"theme": t, "boss": b, "level": level, "depth": i, "seed": r.randi()})

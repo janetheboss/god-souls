@@ -82,6 +82,14 @@ func _init() -> void:
 			room.use(gate)
 	check(sealed_ok, "no boss before the bar is full")
 	check(themes.size() == RiftData.FLOORS and guards.size() == RiftData.FLOORS, "every floor of a run is a different place with a different boss")
+	var again := 0
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 1
+	for i in 4000:   # once in 700 runs all three who may guard a place have been met before
+		var seen := {}
+		for q in RunController.make_plan(dice, 1): seen[q.boss] = true
+		again += int(seen.size() < RiftData.FLOORS)
+	check(again == 0, "in 4000 runs nobody is met twice (%d)" % again)
 	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
 	check(game.save.shards > 100 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "victory banks shards and gives a keystone")
 	check(not (game.save.items as Dictionary).is_empty() and (game.save.worn as Dictionary).is_empty(), "items found are kept; what the next run wears is chosen at the Reliquary")
@@ -205,22 +213,32 @@ func _init() -> void:
 	var icons := game.screens.find_children("*", "PanelContainer", true, false).filter(func(n): return n.has_meta("hover") and not n.is_queued_for_deletion())
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
 	var picked := []
-	game.screens.loot("r_draupnir", ItemData.of(0), rsd, null, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
+	var find := func(own: Variant) -> void: game.screens.loot("r_draupnir", ItemData.of(0), rsd, own, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
+	find.call(null)
+	var alive := func(type: String, key: String) -> Array: return game.screens._box.find_children("*", type, true, false).filter(func(n): return n.has_meta(key))
 	var press := func(txt: String) -> void:
-		for b in game.screens.find_children("*", "Button", true, false):
+		for b in game.screens._box.find_children("*", "Button", true, false):
 			if b.text.begins_with(txt) and not b.is_queued_for_deletion():
 				b.pressed.emit()
 				return
 		check(false, "there is a button \"%s\"" % txt)
-	press.call("Wear this instead")
-	var asks := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("slot") and not b.is_queued_for_deletion())
-	var shown: Array = game.screens.find_children("*", "TextureRect", true, false).filter(func(t): return t.has_meta("icon") and not t.is_queued_for_deletion()).map(func(t): return t.get_meta("icon"))
-	check(asks.size() == 2 and shown == [rsd.relics.ring_1, rsd.relics.ring_2, "r_draupnir"] and picked.is_empty(), "both ring fingers full: it asks which to take off, with their pictures and the new one's %s" % [shown])
+	var shown: Array = alive.call("TextureRect", "icon").map(func(t): return t.get_meta("icon"))
+	check(alive.call("Button", "slot").size() == 2 and shown == ["r_draupnir", rsd.relics.ring_1, rsd.relics.ring_2], "a find: the new one to the left, both rings he wears to the right, either can go %s" % [shown])
+	alive.call("Button", "slot")[1].pressed.emit()
+	check(picked == ["ring_2"], "taking off the second ring puts the new one there")
+	picked.clear()
+	find.call(ItemData.of(3))
+	press.call("Wear yours")
+	check(alive.call("Button", "slot").size() == 2 and picked.is_empty(), "his own copy, both fingers full: it asks which ring goes")
 	press.call("Keep what I am wearing")
 	check(picked.is_empty() and game.screens.open, "keeping them goes back to the find")
-	press.call("Wear this instead")
-	game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("slot") and not b.is_queued_for_deletion())[1].pressed.emit()
-	check(picked == ["ring_2"], "taking off the second ring puts the new one there")
+	for worn in [{}, {"head": "h_ajax"}, {"head": "g_berserk_head", "torso": "g_berserk_torso"}]:   # the whole set is shown, whatever he wears
+		var rse := RunState.new()
+		rse.relics = worn
+		game.screens.loot("g_berserk_head", ItemData.of(12), rse, null, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
+		check(alive.call("VBoxContainer", "piece").size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "berserker").size(), "a set piece shows all of its set, wearing %s" % [worn.keys()])
+	press.call("Wear the new one")
+	check(picked == [""], "a better copy of what he wears goes where that sits")
 	game.screens.close()
 	var spare := Player.new()
 	root.add_child(spare)
