@@ -17,6 +17,7 @@ var _way: Vector2 = Vector2.ZERO
 var _clear: bool = true
 var chill_t: float = 0.0          ## seconds slowed by the hero's cold
 var stun_t: float = 0.0           ## seconds it cannot act
+var _barred: bool = false        ## Auras shows its life
 var _marked: bool = false        ## Auras shows its stun, chill and fire in 3D
 var _stun_rest: float = 0.0       ## then for a while it cannot be stunned again
 var nudge: Vector2 = Vector2.ZERO   ## kept apart from its neighbours (Room)
@@ -407,6 +408,11 @@ func _draw() -> void:
 		draw_circle(Vector2(0, hit_radius + 4.0), hit_radius * 1.2, Color(0.6, 0.88, 1.0, 0.28))
 	if self is Boss or (health.current >= health.max_health and not elite):
 		return   # bosses use the HUD bar; full-health normals stay clean
+	if not flat:
+		if not _barred:
+			_barred = true
+			Auras.bar(self, Spells.now)
+		return
 	var w := hit_radius * 2.4
 	var by := -hit_radius * (4.2 if def.behavior == "charger" else 6.4)
 	var fr := clampf(health.current / health.max_health, 0.0, 1.0)
