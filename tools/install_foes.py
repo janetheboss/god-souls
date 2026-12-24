@@ -57,8 +57,8 @@ SEQ = {
                    "bash_wind": ["hurt__s0:8-14*7"], "bash": ["bash__s0:15-15*1", "bash__s0:18-18*1"], "hurt": ["hurt__s0:12-12*1"]},
     "storm_archon": {"walk": ["walk__s1:2-14*4", "walk__s1:14-2*4"], "cast_wind": ["pattack__s1:3-17*8"], "cast": ["pattack__s1:20-27*6"],   # he hovers
                      "bash_wind": ["pattack__s1:6-16*7"], "bash": ["pattack__s1:21-24*4"], "hurt": ["walk__s1:20-20*1"]},   # bash smears his sword
-    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["pattack__s1:3-17*8"], "cast": ["pattack__s1:20-27*6"],   # later his tabard turns white
-                 "bash_wind": ["pattack__s1:6-16*7"], "bash": ["pattack__s1:21-24*4"], "hurt": ["hurt__s0:19-19*1"]},
+    "god_king": {"walk": ["walk__s1:1-7*4", "walk__s1:7-1*4"], "cast_wind": ["cast__s0:2-28*8"], "cast": ["cast__s0:26-6*6"],   # the staff goes up, then strikes the floor
+                 "bash_wind": ["bash__s0:1-9*7"], "bash": ["bash__s0:11-19*6"], "hurt": ["hurt__s0:19-19*1"]},
 }
 # Walks led by a drawn skeleton (tools/comfy/gen_foe_pose.py): one exact cycle of 24 frames, so every other one loops cleanly
 POSED = ("ash_thrall", "cinder_archer", "chain_warden", "cursed_sentinel", "soul_leaper", "voidbeast", "forge_cultist", "ash_archer", "forge_sentinel", "soulforge_mage", "spore_shaman",
@@ -414,9 +414,12 @@ CUT2 = {
     "brass_magistrate": {"cast_wind": ["cast__s0:4-22*8"], "cast": ["cast__s0:21-6*6"]},  # the staff goes up, then strikes the floor
     "tidebound_hydra": {"cast_wind": ["bash__s0:20-12*8"], "cast": ["bash__s0:11-1*7"]},  # in his own cast clip a claw comes off
     "pale_huntress": {"cast_wind": ["cast__s0:1-3*2", "cast__s0:8-12*6"]},                # between them ice lies at her feet
+    "frozen_choir": {"cast_wind": ["cast__s1:1-12*8"], "cast": ["cast__s1:13-23*7"], "bash_wind": ["cast__s1:1-10*7"], "bash": ["cast__s1:11-22*7"], "hurt": ["cast__s1:2-2*1"]},   # one painting, swayed
     "headsman": {"cast_wind": ["cast__s0:4-13*8"], "cast": ["cast__s0:14-22*7"],
-                 "bash_wind": ["bash__s0:6-16*8"], "bash": ["bash__s0:17-24*7"]},
+                 "bash_wind": ["bash__s0:6-16*8"], "bash": ["bash__s0:17-24*7"],
+                 "walk": ["walk__s0:1-14*8", "walk__s0:13-2*7"]},
 }
+BASE2 = {"frozen_choir": "cast__s1"}   # the take whose first frame idles
 STILL, SWING, CASTS = 0.16, {"rime_colossus/bash", "antlered_hunger/cast", "brass_magistrate/bash", "tidebound_hydra/cast", "tidebound_hydra/bash"}, (0.2, 0.85, 1.0, 0.9, 0.65, 0.4, 0.15)
 FLOATS = ("pyre_saint", "brass_magistrate", "eclipse_oracle", "comet_serpent", "mirror_queen", "abyss_priest", "pale_huntress", "frozen_choir")
 # how the painting itself is bent where no clip was made: (idle, walk or "")
@@ -426,12 +429,25 @@ BEND2 = {"cinder_widow": ("breathe", "crawl"), "casket_saint": ("breathe", "craw
 
 
 def bent_of(fid, how, n):
-    d = os.path.join(SRC, fid, "cast__s0")
+    d = os.path.join(SRC, fid, BASE2.get(fid, "cast__s0"))
     meta = json.load(open(os.path.join(d, "meta.json")))
     if d not in _clips:
         _clips[d] = load(d), meta
     im = _clips[d][0][0]
     return [(bent(im, how, i / n, meta), meta) for i in range(n)]
+
+
+def steady(items):
+    """A walk filmed by a camera that creeps closer: every frame brought to the first one's height, feet on the same line."""
+    top, foot = (lambda r: (r[0], r[-1]))(np.where(mask(items[0][0]).any(1))[0])
+    out = []
+    for im, m in items:
+        ys = np.where(mask(im).any(1))[0]
+        s = (foot - top) / max(ys[-1] - ys[0], 1)
+        can = Image.new("RGBA", im.size)
+        can.paste(im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS), (round(im.width * (1 - s) / 2), round(foot - ys[-1] * s)))
+        out.append((can, m))
+    return out
 
 
 def boss2(fid):
@@ -459,6 +475,8 @@ def boss2(fid):
     sets["idle"] = bent_of(fid, BEND2[fid][0], 16)
     if BEND2[fid][1]:
         sets["walk"] = bent_of(fid, BEND2[fid][1], 12)
+    elif "walk" in sets:
+        sets["walk"] = steady(sets["walk"])
     out, size, anchor, fig = assemble(sets, 380.0)
     d = os.path.join(ROOT, "art", "bosses_real", fid)
     os.makedirs(d, exist_ok=True)

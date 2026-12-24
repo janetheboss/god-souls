@@ -224,6 +224,24 @@ const SETS: Dictionary = {
 	"moon": [[{"tune": {"slot": 3, "times": {"dur": 1.4, "cd": 0.8}}}, {"on": "r", "buff": {"move_speed": 0.2, "attack_speed": 0.2}, "dur": 12.0}], [{"while": "form", "mods": {"guard": 0.5, "lifesteal": 0.03}}], [{"while": "form", "mods": {"might": 1.9}}, {"on": "hit", "by": -1, "cool": [3, 0.2]}]],
 }
 
+## Pairs: two pieces, one bonus. Two places taken for one power, so it is worth more than two legendaries' together.
+const PAIRS: Dictionary = {
+	"road": [{"while": "moving", "mods": {"might": 0.7}}, {"while": "still", "mods": {"guard": 0.4}}],
+	"feast": [{"on": "hit", "by": -1, "buff": {"might": 0.4}, "dur": 5.0}, {"on": "cast", "buff": {"might": 0.4}, "dur": 5.0}],
+	"hands": [{"on": "hit", "by": -1, "n": 5, "cast": "quake", "mult": 2.2}, {"on": "hit", "by": -1, "buff": {"attack_speed": 0.05}, "dur": 4.0, "max": 6}],
+	"drowned": [{"while": "whole", "mods": {"might": 0.55}}, {"while": "hurt", "mods": {"guard": 0.5}}],
+	"courser": [{"on": "dash", "buff": {"might": 0.8}, "dur": 4.0}, {"mods": {"dash_charges": 1.0}}],
+	"koschei": [{"save": 0.6, "cd": 40.0}, {"while": "hurt", "mods": {"might": 1.0}}],
+	"graeae": [{"on": "crit", "icd": 0.4, "cool": [-1, 0.8]}, {"mods": {"crit_dmg": 0.8}}],
+	"bargain": [{"tune": {"slot": 1, "mult": 2.2}}, {"on": "w", "buff": {"might": 0.6}, "dur": 5.0}],
+	"bridge": [{"tune": {"slot": 0, "mult": 2.0, "add": {"n": 2}, "set": {"spread": 24.0}}}, {"on": "kill", "chance": 0.25, "icd": 0.5, "cast": "frost", "mult": 2.0}],
+	"mallet": [{"tune": {"slot": 0, "mult": 1.9, "add": {"n": 1}}}, {"on": "hit", "by": 0, "chance": 0.12, "icd": 0.6, "cast": "dread", "mult": 1.5}],
+	"exile": [{"tune": {"slot": 1, "times": {"cd": 0.5}}}, {"on": "w", "buff": {"might": 0.9}, "dur": 5.0}],
+	"lotus": [{"tune": {"slot": 0, "mult": 2.0, "set": {"sway": "burn"}}}, {"on": "cast", "cast": "blades", "mult": 0.5, "at": "me"}],
+	"serpent": [{"on": "hit", "by": 0, "sway": "poison"}, {"vs": "poisoned", "more": 0.7}, {"tune": {"slot": 0, "mult": 1.5}}],
+	"lioness": [{"on": "kill", "buff": {"might": 0.09}, "dur": 6.0, "max": 10}, {"on": "hit", "by": -1, "heal": 0.005}],
+}
+
 static func of_item(id: String) -> Array:
 	return ITEMS.get(id, []) as Array
 
@@ -240,6 +258,10 @@ static func worn(relics: Dictionary) -> Dictionary:
 			if n >= (tier + 1) * 2:
 				for i in (SETS[sid][tier] as Array).size():
 					out["%s:%d/%d" % [sid, tier, i]] = SETS[sid][tier][i]
+	for sid in PAIRS:
+		if RelicsData.set_count(relics, sid) >= 2:
+			for i in (PAIRS[sid] as Array).size():
+				out["%s:0/%d" % [sid, i]] = PAIRS[sid][i]
 	return out
 
 # --- the words -----------------------------------------------------------------------------------------------------
@@ -263,7 +285,7 @@ static func describe(p: Dictionary, weapon: String = "") -> String:
 	if p.has("save"):
 		return "Death is refused once every %d s: you rise with %s of your life" % [int(p.cd), _pc(p.save)]
 	if p.has("joker"):
-		return "Counts as one more piece of every set you wear a piece of"
+		return "Counts as one more piece of every six-piece set you wear a piece of"
 	if p.has("wheel"):
 		return "Every %s s another element is with you: %s, in turn. +%s damage of that element" % [_sec(p.every), ", ".join(SkillsData.ELEMENTS), _pc(p.wheel)]
 	if p.has("vs"):
@@ -352,4 +374,5 @@ static func tier_text(sid: String, tier: int) -> String:
 	for id in RelicsData.all():
 		if RelicsData.get_def(id).set == sid:
 			w = RelicsData.get_def(id).weapon
-	return ". ".join((SETS[sid][tier] as Array).map(func(p: Dictionary) -> String: return describe(p, w))) if SETS.has(sid) else ""
+	var does: Array = PAIRS[sid] if PAIRS.has(sid) else (SETS[sid][tier] if SETS.has(sid) else [])
+	return ". ".join(does.map(func(p: Dictionary) -> String: return describe(p, w)))

@@ -135,7 +135,8 @@ func _powers() -> void:
 			await physics_frame
 			match pw:
 				"thunder", "erupting", "toxic", "pulsing", "firechain", "orbiter": 
-					if pw == "orbiter" and i == 70: p.global_position += Vector2(105, 0)
+					if pw == "orbiter" and i >= 70:   # he stands where they pass
+						for z in get_nodes_in_group("hazard"): if z.kind == "orbit": p.global_position = z.global_position + Vector2(105, 0)
 					ok = ok or p.health.current < p.health.max_health - 2.0
 				"walling": ok = ok or not get_nodes_in_group("barrier").is_empty() and get_nodes_in_group("barrier").size() == 1
 				"illusion": ok = ok or rm.enemies.size() == foes0 + 2 and rm.enemies.slice(-2).all(func(t): return t.uncounted and t.points == 0.0)

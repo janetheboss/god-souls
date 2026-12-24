@@ -61,6 +61,20 @@ START.update({
     "s_empedocles": ("real_w", "_pauldrons", "two empty separate armour pauldrons side by side, one burning with fire and lightning, one of blue ice and violet shadow"),
 })
 
+START.update({
+    "c_pilgrim": ("real_w", "a_harmonia", "an amulet pendant, a big knot of old rope and bronze wire on an iron chain"), "c_needle": ("real_w", "r_tyr", "a heavy finger ring with a small glowing brass compass on top"),
+    "c_feast": ("real_w", "r_solomon", "a heavy gold finger ring with an open toothed mouth and a glowing red gem"), "c_famine": ("real_w", "r_solomon", "a thin gaunt bone finger ring with an empty black socket"),
+    "c_briareus": ("real", "g_berserk_arml", "a single empty bronze gauntlet covered with many small bronze hands"), "c_kottos": ("real", "g_berserk_armr", "a single empty heavy bronze gauntlet with a huge clenched fist"),
+    "c_drowned_mail": ("real_w", "g_rev_torso", "an empty breastplate overgrown with green barnacles, coral and seaweed, no head"), "c_drowned_belt": ("real_w", "p_hippolyta", "a wide belt with a big bronze gate shaped buckle, barnacles and seaweed"),
+    "c_courser_shoes": ("real", "g_cyber_legs", BOOTS + " with silver horse shoes"), "c_courser_ring": ("real_w", "r_tyr", "a heavy silver finger ring shaped like a horse head with a bridle"),
+    "c_koschei_ribs": ("real_w", "g_rev_torso", "an empty breastplate of bare black iron ribs with a green glow inside, no head"), "c_koschei_egg": ("real_w", "a_harmonia", "an amulet pendant, a green glowing egg pierced by a long needle, on a chain"),
+    "c_graeae_eye": ("real_w", "a_harmonia", "an amulet pendant, one big pale glass eye in a grey silver setting, on a chain"), "c_graeae_hand": ("real", "m_nuada", "a single empty grey silver gauntlet with a glass eye in the palm"),
+    "c_sword_hervor": ("real_w", "r_tyr", "a heavy iron finger ring with one drop of blood red ruby"), "c_spear_izanami": ("real_w", "r_tyr", "a heavy finger ring of pale jade and black iron"),
+    "c_hammer_issun": ("real_w", "r_tyr", "a heavy gold finger ring wound around with a tiny needle sword"), "c_bow_sita": ("real_w", "r_tyr", "a heavy gold finger ring with a carved lotus and green leaves"),
+    "c_gun_universe": ("real_w", "r_tyr", "a heavy bright finger ring of gold with a burning red rim"), "c_daggers_mehen": ("real_w", "r_tyr", "a heavy finger ring, a coiled green snake biting its tail"),
+    "c_claws_beer": ("real_w", "r_tyr", "a heavy finger ring with a lioness head and a dark red gem"),
+})
+
 KIND_START = {"head": ("real_w", "h_awe", "an empty war helmet, no shoulders"), "torso": ("real_w", "g_rev_torso", "an empty battered breastplate with pauldrons, no head"),
               "legs": ("real", "g_cyber_legs", BOOTS), "shoulders": ("real_w", "_pauldrons", "two empty separate armour pauldrons side by side"), "arm_l": ("real", "g_berserk_arml", GLOVE), "arm_r": ("real", "g_berserk_armr", GLOVE)}   # the later sets
 OLD_SETS = ("", "thought", "sunmoon", "twins", "holy", "dragon", "demon", "berserker", "cyber", "metal", "revenant", "wildhunt", "tempest")

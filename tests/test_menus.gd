@@ -12,6 +12,23 @@ func check(ok: bool, what: String) -> void:
 func frames(n: int) -> void:
 	for i in n: await process_frame
 
+## The real mouse onto c: is its card up, does it name the item, is it on the screen? Then off it again.
+func point(c: Control, where: String) -> void:
+	for at in [c.get_global_rect().get_center(), Vector2(2, 2)]:
+		var ev := InputEventMouseMotion.new()
+		ev.position = at
+		ev.global_position = at
+		root.push_input(ev, true)
+		await frames(3)
+		var card := g.screens._card
+		if at.x > 2.0:
+			var says := "" if card == null else " ".join(card.find_children("*", "Label", true, false).map(func(l): return l.text))
+			var id: String = c.get_meta("hover")
+			var in_view := card != null and root.get_visible_rect().grow(1.0).encloses(Rect2(card.position, card.size * card.scale))
+			check(says.contains(RelicsData.get_def(id).name) and says.length() > 60 and in_view, "%s: the mouse on %s shows its card%s" % [where, RelicsData.get_def(id).name, "" if in_view else " (off the screen)"])
+		else:
+			check(card == null, "%s: and off it again it goes" % where)
+
 func esc() -> void:
 	for down in [true, false]:
 		var ev := InputEventKey.new()
@@ -46,6 +63,14 @@ func _init() -> void:
 	check(g.screens.open, "with nothing open it opens the pause menu")
 	await esc()
 	check(not g.screens.open and not paused, "and closes it")
+	# the mouse on an item shows its card at once, in the lobby's altar and on the wager table
+	for where in ["reliquary", "table"]:
+		g._on_interact(where)
+		await frames(3)
+		var tiles := g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion() and c.is_visible_in_tree())
+		check(tiles.size() > 20, "%s: %d items to point at" % [where, tiles.size()])
+		await point(tiles[3], where)
+		await esc()
 	# what lies on the ground stays there
 	g.start_run()
 	await frames(3)
@@ -53,6 +78,11 @@ func _init() -> void:
 	rm.packs.clear()
 	g.run.player.health.god = true
 	g.run._lay(Loot.drop(rm, "r_tyr", ItemData.of(5), rm.entry, rm.entry))
+	for id in ["c_feast", "g_waste_head", "g_waste_torso"]: g.run.rs.equip(id, g.run.player)
+	await esc()   # the pause menu, in a rift
+	await frames(3)
+	for t in g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion()): await point(t, "pause menu")
+	await esc()
 	var n := rm.things.size()
 	rm.use(rm.things[-1])
 	await frames(1)

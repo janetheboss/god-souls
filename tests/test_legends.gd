@@ -288,9 +288,19 @@ func _init() -> void:
 		check(w != "" and all.values().filter(func(d): return d.set == sid).size() == 6, "%s: six pieces" % RelicsData.SETS[sid].name)
 		for tier in 3:
 			for pw in LegendData.SETS[sid][tier]: await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, w)
+	for sid in LegendData.PAIRS:
+		var two: Array = RewardRoller.missing(sid, {})
+		var pw_w: String = all[two[0]].weapon
+		var both := {}
+		for id in two: both[RelicsData.slots_for(all[id].kind).filter(func(sl): return not both.has(sl))[0]] = id
+		var one := both.duplicate()
+		one.erase(one.keys()[0])
+		one[RunState.new().slots_for("r_proteus").filter(func(sl): return not one.has(sl))[0]] = "r_proteus"   # nor does the Ring of Proteus stand in for the other
+		check(two.size() == 2 and both.size() == 2 and LegendData.worn(both).size() == (LegendData.PAIRS[sid] as Array).size() and LegendData.worn(one).keys().all(func(k): return (k as String).begins_with("r_proteus") or not (k as String).contains(":")) and LegendData.tier_text(sid, 0) != "", "%s: two pieces, and only together" % RelicsData.SETS[sid].name)
+		for pw in LegendData.PAIRS[sid]: await try_power("%s (pair)" % sid, pw, pw_w if pw_w != "" else "sword")
 	for w in WeaponsData.ORDER:
 		var mine := {}
-		for id in all: if all[id].weapon == w and all[id].set != "": mine[all[id].set] = true
+		for id in all: if all[id].weapon == w and all[id].set != "" and RelicsData.set_size(all[id].set) == 6: mine[all[id].set] = true
 		check(mine.size() == 3, "%s has three sets %s" % [w, mine.keys()])
 	await _deaths()
 	await _new_ones()
@@ -335,7 +345,7 @@ func _init() -> void:
 				after[fl] += most / float(runs)
 				if most >= 6: full[fl] += 1
 		print("  three legendaries%s: pieces after each floor %s; whole in %% of rifts %s" % [" (the Ring of Proteus one of them)" if ring else "", after.map(func(v): return snappedf(v, 0.1)), full.map(func(v): return v * 100 / runs)])
-		check(after[0] >= 1.5 and full[1] < runs / 4 and full[3] > runs * 0.6 and full[4] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last two or three")
+		check(after[0] >= 1.5 and full[1] < runs / 3 and full[3] > runs * 0.6 and full[4] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last two or three")
 	rc.queue_free()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)

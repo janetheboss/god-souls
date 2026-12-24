@@ -340,6 +340,35 @@ const LIST: Array = [
 	["c_mani", "Ring of Mani", "set", "ring", "", "sunmoon", {"armor": 0.03}, "Norse: the moon, her brother, chased by the other wolf"],
 	["c_castor", "Bracer of Castor", "set", "arm", "", "twins", {"damage": 0.04}, "Greek: the mortal twin, tamer of horses"],
 	["c_pollux", "Bracer of Pollux", "set", "arm", "", "twins", {"attack_speed": 0.04}, "Greek: the immortal twin, who shared his godhood"],
+	# --- pairs: two pieces that are only strong together (LegendData.PAIRS says what they do)
+	["c_pilgrim", "Knot of the Last Pilgrim", "set", "amulet", "", "road", {"damage": 0.05}, "Tied by one who has not yet arrived"],
+	["c_needle", "The Needle That Points Home", "set", "ring", "", "road", {"crit": 0.05}, "It has never once pointed north"],
+	["c_feast", "Feast", "set", "ring", "", "feast", {"damage": 0.06}, "Greek: Erysichthon ate until only he was left"],
+	["c_famine", "Famine", "set", "ring", "", "feast", {"skill_dmg": 0.08}, "Greek: the guest he let in"],
+	["c_briareus", "Grip of Briareus", "set", "arm_l", "", "hands", {"crit": 0.04}, "Greek: fifty of the hundred hands"],
+	["c_kottos", "Fist of Kottos", "set", "arm_r", "", "hands", {"damage": 0.08}, "Greek: the other fifty"],
+	["c_drowned_mail", "Mail of the Drowned King", "set", "torso", "", "drowned", {"armor": 0.08}, "Breton: the sea took Ys, and he wore it"],
+	["c_drowned_belt", "Belt of the Sunken Gate", "set", "pants", "", "drowned", {"max_health": 0.08}, "Breton: his daughter stole the key from it"],
+	["c_courser_shoes", "Shoes of the Eight-Legged Horse", "set", "legs", "", "courser", {"dash_dist": 0.10}, "Norse: shod for the road to Hel"],
+	["c_courser_ring", "Bridle Ring of Sleipnir", "set", "ring", "", "courser", {"crit": 0.05}, "Norse: nobody else ever held it"],
+	["c_koschei_ribs", "Ribs of Koschei", "set", "torso", "", "koschei", {"armor": 0.06}, "Slavic: his death is not in here"],
+	["c_koschei_egg", "The Needle in the Egg", "set", "amulet", "", "koschei", {"max_health": 0.08}, "Slavic: his death is in here"],
+	["c_graeae_eye", "Eye of the Grey Sisters", "set", "amulet", "", "graeae", {"crit": 0.06}, "Greek: one eye between three"],
+	["c_graeae_hand", "Hand That Passes the Eye", "set", "arm", "", "graeae", {"damage": 0.06}, "Greek: whoever holds it sees"],
+	["c_sword_tyrfing", "Tyrfing", "set", "weapon", "sword", "bargain", {"damage": 0.12}, "Norse: it must kill whenever it is drawn"],
+	["c_sword_hervor", "Ring of Hervor", "set", "ring", "sword", "bargain", {"crit": 0.05}, "Norse: she asked the dead for the sword"],
+	["c_spear_nuhoko", "Ame-no-Nuhoko", "set", "weapon", "spear", "bridge", {"damage": 0.12}, "Shinto: its dripping brine became the first island"],
+	["c_spear_izanami", "Ring of Izanami", "set", "ring", "spear", "bridge", {"crit": 0.05}, "Shinto: she who invites, and does not let go"],
+	["c_hammer_kozuchi", "Uchide no Kozuchi", "set", "weapon", "hammer", "mallet", {"damage": 0.12}, "Japanese: strike once for each wish"],
+	["c_hammer_issun", "Issun's Needle Ring", "set", "ring", "hammer", "mallet", {"crit": 0.05}, "Japanese: the sword of a boy one inch tall"],
+	["c_bow_kodanda", "Kodanda", "set", "weapon", "bow", "exile", {"damage": 0.12}, "Hindu: the bow Rama carried into the forest"],
+	["c_bow_sita", "Rama's Token", "set", "ring", "bow", "exile", {"crit": 0.05}, "Hindu: the ring that told Sita he was coming"],
+	["c_gun_nezha", "Fire Lance of Nezha", "set", "weapon", "gun", "lotus", {"damage": 0.12}, "Chinese: carried by a prince reborn from a lotus"],
+	["c_gun_universe", "The Universe Ring", "set", "ring", "gun", "lotus", {"skill_dmg": 0.08}, "Chinese: it struck down a dragon's son"],
+	["c_daggers_apep", "Fangs of Apep", "set", "weapon", "daggers", "serpent", {"damage": 0.12}, "Egyptian: every night it tries to eat the sun"],
+	["c_daggers_mehen", "Coil of Mehen", "set", "ring", "daggers", "serpent", {"crit": 0.05}, "Egyptian: the snake that guards it instead"],
+	["c_claws_sekhmet", "Claws of Sekhmet", "set", "weapon", "claws", "lioness", {"damage": 0.12}, "Egyptian: the eye of Ra, sent to punish"],
+	["c_claws_beer", "Ring of Red Beer", "set", "ring", "claws", "lioness", {"max_health": 0.08}, "Egyptian: the only thing that ever stopped her"],
 ]
 
 ## set id -> name, 2-piece and 4-piece bonuses, the spirit the full set summons and its colour.
@@ -348,6 +377,20 @@ const SETS: Dictionary = {
 	"thought": {"name": "Thought and Memory", "two": {"pair_thought": 0.6}, "four": {}, "six": {}, "spirit": "", "color": Color(0.6, 0.7, 1.0)},
 	"sunmoon": {"name": "Sun and Moon", "two": {"pair_sunmoon": 0.5}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.9, 0.55)},
 	"twins": {"name": "The Dioscuri", "two": {"pair_twins": 0.25}, "four": {}, "six": {}, "spirit": "", "color": Color(0.85, 0.85, 1.0)},
+	"road": {"name": "The Long Road", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.9, 0.75, 0.45)},
+	"feast": {"name": "Feast and Famine", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.95, 0.4, 0.25)},
+	"hands": {"name": "The Hundred Hands", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.85, 0.7, 0.5)},
+	"drowned": {"name": "The Drowned King", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.3, 0.75, 0.8)},
+	"courser": {"name": "The Wild Courser", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.7, 0.8, 1.0)},
+	"koschei": {"name": "Koschei's Bargain", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.6, 0.95, 0.6)},
+	"graeae": {"name": "The Grey Sisters", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.75, 0.75, 0.8)},
+	"bargain": {"name": "The Cursed Bargain", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.25, 0.2)},
+	"bridge": {"name": "The Floating Bridge", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.55, 0.85, 1.0)},
+	"mallet": {"name": "The Wishing Mallet", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.85, 0.4)},
+	"exile": {"name": "Fourteen Years of Exile", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.45, 0.8, 0.45)},
+	"lotus": {"name": "The Lotus Prince", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.5, 0.35)},
+	"serpent": {"name": "The Serpent and the Sun", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(0.6, 0.9, 0.3)},
+	"lioness": {"name": "The Lioness", "two": {}, "four": {}, "six": {}, "spirit": "", "color": Color(1.0, 0.6, 0.25)},
 	# the nine set-equipment sets: "mech_<set>" counts the tiers worn (1, 2, 3) and SetEffects runs that set's mechanic from it
 	"holy": {"name": "Holy Corpse: Saint of the Dead", "two": {"damage": 0.10, "mech_holy": 1.0}, "four": {"mech_holy": 1.0}, "six": {"mech_holy": 1.0},
 		"names": ["The Unburied", "Saint of the Spear", "Holy Corpse Reborn"], "spirit": "", "color": Color(1.0, 0.82, 0.35)},
@@ -501,7 +544,7 @@ static func set_mods(equipped: Dictionary) -> Dictionary:
 					out[k] = (out.get(k, 0.0) as float) + (m[k] as float)
 	return out
 
-## Worn, it is one more piece of every set of which he wears at least one.
+## Worn, it is one more piece of every great set of which he wears at least one. Not of a pair: one half would be the whole.
 const JOKER := "r_proteus"
 
 static func set_count(equipped: Dictionary, set_id: String) -> int:
@@ -509,7 +552,7 @@ static func set_count(equipped: Dictionary, set_id: String) -> int:
 	for s in equipped:
 		if get_def(equipped[s] as String).get("set", "") == set_id:
 			n += 1
-	if n > 0 and n < set_size(set_id) and equipped.values().has(JOKER):
+	if n > 0 and set_size(set_id) > 2 and n < set_size(set_id) and equipped.values().has(JOKER):
 		n += 1
 	return n
 

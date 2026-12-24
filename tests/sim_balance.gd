@@ -121,6 +121,11 @@ func _one_run() -> void:
 		if OS.get_environment("NOSET") != "":   # one who wants nothing of sets
 			for sl in run.rs.relics.keys():
 				if RelicsData.get_def(run.rs.relics[sl]).set != "": run.rs.take_off(sl, p)
+		if floor_t > 400.0 and OS.get_environment("QUIET") == "":
+			OS.set_environment("QUIET", "1")
+			var left := room.packs.filter(func(k): return not k.spawned or (k.members as Array).any(func(m) -> bool: return is_instance_valid(m)))
+			print("  STUCK at %s, stun %s, bar full %s, target %s, hazards %s, packs left %s" % [p.global_position, p.controls_enabled, room.full, field_to, get_nodes_in_group("hazard").map(func(z): return [z.kind, z.global_position, z.t]),
+				left.slice(0, 4).map(func(k): return [k.cell, room.map.dist[room.map._i(k.cell)], k.spawned, (k.members as Array).filter(func(m): return is_instance_valid(m)).map(func(m): return [m.def.get("name", ""), m.global_position, m.asleep, m.state, m.health.current])])])
 		if room.exit_open:
 			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.fd.layout, room.def.boss, floor_t, boss_t,
 				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])

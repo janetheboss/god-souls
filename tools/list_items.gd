@@ -50,9 +50,10 @@ func _init() -> void:
 		s += "\n"
 		var i := 0
 		for t in [["two", 2], ["four", 4], ["six", 6]]:
-			if not (st[t[0]] as Dictionary).is_empty():
+			if not (st[t[0]] as Dictionary).is_empty() or (i == 0 and LegendData.PAIRS.has(o[1])):
 				var says: Array = [cap((RelicsData.TIER_TEXT[o[1]] as Array)[i] if RelicsData.TIER_TEXT.has(o[1]) else RelicsData.describe(st[t[0]]))]
-				if LegendData.SETS.has(o[1]): says.append(LegendData.tier_text(o[1], i))
+				says.append(LegendData.tier_text(o[1], i))
+				says = says.filter(func(t): return t != "")
 				s += "- **%d pieces%s:** %s\n" % [t[1], " (%s)" % st.names[i] if st.has("names") else "", ". ".join(says)]
 			i += 1
 	_write("docs/SETS.md", s + pools)

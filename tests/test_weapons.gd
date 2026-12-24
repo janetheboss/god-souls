@@ -251,7 +251,7 @@ func _init() -> void:
 		for id in RelicsData.all():
 			var d: Dictionary = RelicsData.get_def(id)
 			if d.weapon == wid and d.rarity != "set": n[d.rarity] = (n.get(d.rarity, 0) as int) + 1
-			if d.weapon == wid and d.rarity == "set":
+			if d.weapon == wid and d.rarity == "set" and RelicsData.set_size(d.set) == 6:
 				if not set_pieces.has(d.set): set_pieces[d.set] = {}
 				set_pieces[d.set][d.kind] = true
 		check(n == {"legendary": 8}, "%s has 8 legendaries of its own" % wid)

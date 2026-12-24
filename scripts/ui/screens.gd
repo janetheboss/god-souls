@@ -8,6 +8,7 @@ var is_sheet: bool = false   ## the open screen is the character sheet (I closes
 var _sheet_done: Callable
 var _back: Callable          ## what Esc does here: the same as this screen's own way out ("" = nowhere to go)
 var _box: VBoxContainer
+var _card: HBoxContainer     ## the item card at the mouse
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -228,7 +229,7 @@ func wager_table(save: Dictionary, on_done: Callable, id: String = "", said: Str
 		b.icon = WeaponArt.relic_icon(it)
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(74, 74)
-		b.tooltip_text = tip(it, items[it])
+		_hover(b, it, items[it])
 		b.modulate = Color(0.55, 0.5, 0.5) if ItemData.of(items[it]).sealed else Color.WHITE
 		b.pressed.connect(func() -> void: wager_table(save, on_done, it))
 		grid.add_child(b)
@@ -423,7 +424,7 @@ func swap(id: String, copy: Variant, rs: RunState, on_yes: Callable, on_no: Call
 	keep.grab_focus.call_deferred()
 
 ## An item in short: a heading, its picture, name, stats and powers.
-func _brief(id: String, copy: Variant, head: String, hue: Color) -> PanelContainer:
+func _brief(id: String, copy: Variant, head: String, hue: Color, whole: bool = false) -> PanelContainer:
 	var d := RelicsData.get_def(id)
 	var col: Color = RelicsData.RARITY_COLOR[d.rarity]
 	var pc := PanelContainer.new()
@@ -436,7 +437,8 @@ func _brief(id: String, copy: Variant, head: String, hue: Color) -> PanelContain
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	pc.add_child(v)
-	v.add_child(_line(head, hue, 17))
+	if head != "":
+		v.add_child(_line(head, hue, 17))
 	var hb := HBoxContainer.new()
 	hb.add_theme_constant_override("separation", 10)
 	v.add_child(hb)
@@ -454,9 +456,21 @@ func _brief(id: String, copy: Variant, head: String, hue: Color) -> PanelContain
 	names.add_child(_line("%s %s, level %d" % ["Set" if d.set != "" else "Legendary", RelicsData.KIND_NAME[d.kind], ItemData.level(copy)], MUTED, 14))
 	if d.set != "":
 		names.add_child(_line(RelicsData.SETS[d.set].name as String, col, 14))
-	v.add_child(_line(RelicsData.describe(ItemData.total(id, copy)), STAT_BLUE, 15))
+	if not whole:
+		v.add_child(_line(RelicsData.describe(ItemData.total(id, copy)), STAT_BLUE, 15))
+	else:   # its own stats, then what was rolled on it
+		for part in RelicsData.describe(RiftData.item_mods(id, ItemData.level(copy))).split(", "):
+			v.add_child(_line(part.left(1).to_upper() + part.substr(1), STAT_BLUE, 15))
+		for ln in ItemData.describe(ItemData.of(copy)):
+			v.add_child(_line(("Demonic: " if ln[2] else "") + (ln[0] as String), roll_color(ln[1] as int, ln[2] as bool), 15))
 	for txt in LegendData.item_text(id):
 		v.add_child(_line(txt as String, RelicsData.RARITY_COLOR.legendary, 15))
+	if whole and d.set != "":
+		for i in RelicsData.set_size(d.set as String) / 2:
+			var says: Array = [(RelicsData.TIER_TEXT[d.set] as Array)[i] if RelicsData.TIER_TEXT.has(d.set) else RelicsData.describe(RelicsData.SETS[d.set][["two", "four", "six"][i]] as Dictionary), LegendData.tier_text(d.set as String, i)]
+			v.add_child(_line("%d pieces: %s" % [(i + 1) * 2, ". ".join(says.filter(func(t: String) -> bool: return t != ""))], RelicsData.RARITY_COLOR.set, 13))
+	if whole:
+		v.add_child(_line(d.myth as String, Color(0.78, 0.6, 0.36), 13))
 	var gap := Control.new()   # the buttons line up at the foot
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(gap)
@@ -626,20 +640,56 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	ic.texture = WeaponArt.relic_icon(id)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	ic.tooltip_text = tip(id, rs.items.get(id, 0))
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pc.add_child(ic)
+	pc.focus_mode = Control.FOCUS_ALL
+	_hover(pc, id, rs.items.get(id, 0), rs)
 	return pc
 
-## An item in a tooltip.
-static func tip(id: String, copy: Variant) -> String:
-	var d := RelicsData.get_def(id)
-	var item := ItemData.of(copy)
-	var out := "%s%s\n%s %s\n%s" % [d.name, "  (level %d)" % int(item.level) if int(item.level) > 0 else "", (d.rarity as String).capitalize(), RelicsData.KIND_NAME[d.kind], RelicsData.describe(RiftData.item_mods(id, int(item.level)))]
-	for txt in LegendData.item_text(id):
-		out += "\n* " + (txt as String)
-	for ln in ItemData.describe(item):
-		out += "\n  %s%s   luck %d%%" % ["Demonic: " if ln[2] else "", ln[0], ln[1]]
-	return out + "\n" + (d.myth as String)
+## The card of whatever item the mouse (or the pad's focus) is on, at once: its picture, stats and powers, and beside it what he
+## wears in that place. rs null: nothing to compare with (the wager table).
+func _hover(c: Control, id: String, copy: Variant, rs: RunState = null) -> void:
+	c.set_meta("hover", id)
+	var show_it := func() -> void:
+		_unhover()
+		_card = HBoxContainer.new()
+		_card.theme = UiTheme.get_theme()
+		_card.add_theme_constant_override("separation", 6)
+		_card.z_index = 100
+		_card.add_child(_brief(id, copy, "You are wearing this" if rs != null and rs.relics.values().has(id) else "", Color(0.6, 0.9, 0.6), true))
+		if rs != null and not rs.relics.values().has(id):
+			for sl in rs.slots_for(id):
+				if rs.relics.has(sl):
+					_card.add_child(_brief(rs.relics[sl] as String, rs.items.get(rs.relics[sl], 0), "You are wearing", Color(1.0, 0.62, 0.5), true))
+		for n in _card.find_children("*", "Control", true, false) + [_card]:
+			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE   # it never comes between the mouse and the items
+		add_child(_card)
+		_place.call_deferred(c)
+	c.mouse_entered.connect(show_it)
+	c.focus_entered.connect(show_it)
+	c.mouse_exited.connect(_unhover)
+	c.focus_exited.connect(_unhover)
+	c.tree_exiting.connect(_unhover)
+
+func _unhover() -> void:
+	if is_instance_valid(_card):
+		_card.queue_free()
+	_card = null
+
+## Beside the item, whichever side has room, and never off the screen.
+func _place(c: Control) -> void:
+	if not is_instance_valid(_card) or not is_instance_valid(c):
+		return
+	_card.reset_size()
+	var at := c.get_global_rect()
+	var view := get_viewport().get_visible_rect().size
+	if _card.size.y > view.y - 12.0:   # a whole set's text: a little smaller rather than cut off
+		_card.scale = Vector2.ONE * ((view.y - 12.0) / _card.size.y)
+	var sz := _card.size * _card.scale
+	var x := at.end.x + 10.0
+	if x + sz.x > view.x - 6.0:
+		x = at.position.x - sz.x - 10.0
+	_card.position = Vector2(clampf(x, 6.0, maxf(view.x - sz.x - 6.0, 6.0)), clampf(at.position.y - 20.0, 6.0, maxf(view.y - sz.y - 6.0, 6.0)))
 
 func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var leave := func() -> void:
@@ -684,15 +734,15 @@ static func _set_lines(sid: String, have: int) -> Array:
 	var i := 0
 	for tier in [["two", 2], ["four", 4], ["six", 6]]:
 		var m: Dictionary = st[tier[0]]
-		if not m.is_empty():
+		if not m.is_empty() or (i == 0 and LegendData.PAIRS.has(sid)):
 			var need: int = tier[1]
 			var says: Array[String] = []
 			if RelicsData.TIER_TEXT.has(sid):
 				says.append(((RelicsData.TIER_TEXT[sid] as Array)[i] as String).left(1).to_upper() + ((RelicsData.TIER_TEXT[sid] as Array)[i] as String).substr(1))
 			else:
 				says.append(RelicsData.describe(m))
-			if LegendData.SETS.has(sid):
-				says.append(LegendData.tier_text(sid, i))
+			says.append(LegendData.tier_text(sid, i))
+			says = says.filter(func(t: String) -> bool: return t != "")
 			var what := ". ".join(says)
 			var title := "%d/%d %s" % [need, size, ((st.names as Array)[i] as String) if st.has("names") else "bonus"]
 			var state := "ACTIVE" if have >= need else "LOCKED (%d more)" % (need - have)
@@ -779,7 +829,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		b.icon = WeaponArt.relic_icon(id)
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(66, 66)
-		b.tooltip_text = tip(id, copy)
+		_hover(b, id, copy, rs)
 		b.disabled = full and not on and not rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl))
 		b.pressed.connect(func() -> void:
 			var taken := not on and rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl))

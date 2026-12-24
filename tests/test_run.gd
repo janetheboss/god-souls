@@ -202,7 +202,7 @@ func _init() -> void:
 	var rsd := RunState.new()
 	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "g_berserk_head", "weapon": "w_sword_excalibur"}
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close, rsd)
-	var icons := game.screens.find_children("*", "TextureRect", true, false).filter(func(n): return n.texture != null and n.tooltip_text != "")
+	var icons := game.screens.find_children("*", "PanelContainer", true, false).filter(func(n): return n.has_meta("hover") and not n.is_queued_for_deletion())
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
 	var picked := []
 	game.screens.loot("r_draupnir", ItemData.of(0), rsd, null, func(sl, _o): picked.append(sl), func(): pass, func(): pass)

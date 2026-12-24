@@ -5,6 +5,7 @@
   "bash_wind": 6,
   "bash": 3,
   "hurt": 1,
+  "walk": 15,
   "idle": 16
  },
  "size": [

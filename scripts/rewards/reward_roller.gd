@@ -5,6 +5,7 @@ extends RefCounted
 
 const SET_SHARE := 0.3            ## of ordinary drops, until a set is whole; then mostly legendaries
 const SET_AFTER := 0.15
+const PAIR_SHARE := 0.22          ## of the rest: half of a pair, the half he lacks first
 const CALL := 1                   ## pieces worn before a set calls
 
 ## The set that calls: the one with most pieces worn, not yet whole. "" when none does.
@@ -36,5 +37,12 @@ static func roll(weapon_id: String, worn: Dictionary, rng: RandomNumberGenerator
 			return of != "" and not worn.values().has(id) and (whole or RelicsData.set_size(of) > 2))   # the first piece begins a great set, not a pair
 		if not pieces.is_empty():
 			return pieces[rng.randi() % pieces.size()]
+	if rng.randf() < PAIR_SHARE:
+		var halves := pool.filter(func(id: String) -> bool:
+			var of: String = RelicsData.get_def(id).set
+			return of != "" and RelicsData.set_size(of) == 2 and not worn.values().has(id))
+		var other := halves.filter(func(id: String) -> bool: return RelicsData.set_count(worn, RelicsData.get_def(id).set as String) == 1)
+		if not other.is_empty(): halves = other
+		return halves[rng.randi() % halves.size()]
 	var rest := pool.filter(func(id: String) -> bool: return RelicsData.get_def(id).set == "")
 	return rest[rng.randi() % rest.size()]

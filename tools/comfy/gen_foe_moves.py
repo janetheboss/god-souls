@@ -56,7 +56,7 @@ ACT2 = {
     "pale_huntress": ("hovers in place, furs and cloak drifting in a cold wind", None, "raises the bow to the sky, pulls the string fully back, then looses", "draws the bowstring back aiming forward, then releases the shot"),
     "frozen_choir": ("hovers, slowly bobbing and turning a little, cold light pulsing inside", None, "the light inside flares bright and dims, the whole mass shuddering", "tilts back, then lurches forward"),
 }
-KEY.update({"cinder_widow": 1, "bellows_drake": 0, "antlered_hunger": 1, "rot_matron": 0, "eclipse_oracle": 2, "comet_serpent": 2, "mirror_queen": 2, "headsman": 0, "abyss_priest": 1, "casket_saint": 2, "rime_colossus": 0, "pyre_saint": 3, "brass_magistrate": 4, "tidebound_hydra": 5, "pale_huntress": 3, "frozen_choir": 3})
+KEY.update({"cinder_widow": 1, "bellows_drake": 0, "antlered_hunger": 1, "rot_matron": 0, "eclipse_oracle": 2, "comet_serpent": 2, "mirror_queen": 2, "headsman": 0, "abyss_priest": 1, "casket_saint": 2, "rime_colossus": 0, "pyre_saint": 3, "brass_magistrate": 4, "tidebound_hydra": 5, "pale_huntress": 3, "frozen_choir": 8})
 MIRROR |= {"bellows_drake", "antlered_hunger", "comet_serpent"}
 
 
