@@ -432,6 +432,10 @@ def rig_free(name, marks):
         t = np.linspace(0, sec, round(sec * FPS) + 1); turns = {n: [] for n in names}; where = []
         for x in t:
             o, up, fwd, pitch, roll = f(x / sec)
+            nod = marks.get("nod", 1.0)      # a long neck or a heavy head strikes ahead, not at its own belly
+            for n in bones:
+                if n[:4] in ("neck", "head") and o[n][0] > 0: o[n] = (o[n][0] * nod, *o[n][1:])
+                if n[:4] == "wing" and clip != "Death01": o[n] = (*o[n][:2], o[n][2] * marks.get("beat", 1.0))
             for n in bones: turns[n].append(R.from_euler("YXZ", [o[n][1], o[n][0], o[n][2]], degrees=True).as_quat())
             turns["root"].append(R.from_euler("XZ", [pitch, roll], degrees=True).as_quat()); where.append(pos[0] + np.array([0, up, fwd]) * 1.8)
         anims.append((clip, t, turns, np.array(where)))
