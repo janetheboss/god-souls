@@ -392,6 +392,7 @@ def free_clips(kind, bones, flies):
             elif chain.startswith("spine"):
                 x = (7 * np.sin(t2 - f * 2) if run else 2 * np.sin(t2 - f)) - 9 * back + 10 * hit; y = 5 * np.sin(t2 - f * 2) if run else 0.0
             elif chain.startswith("body"):
+                t2 = 2 * np.pi * u + (0 if chain == "body" else 1.7 * ord(chain[-1]))       # a choir does not sway as one
                 x = (9 if run else 4) * np.sin(t2 - f * 1.6) - 16 * back + 24 * hit + 14 * dead - 12 * hurt; z = (8 if run else 2.5) * np.cos(t2 - f * 1.6)
             elif chain.startswith("robe"):
                 x = 6 * np.sin(t2 - f * 2.5) + (10 if run else 0) * f; y = 4 * np.sin(t2 * 1 + f * 2)
@@ -412,6 +413,7 @@ def rig_free(name, marks):
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
     at = lambda v: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])])      # z here is in the whole box: 0 its back, 1 its front
     k = 1.8 / max(H, (hi[0] - lo[0]) * 0.75); drop = np.array([(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2])
+    if "stand" in marks: drop[[0, 2]] = at([marks["stand"][0], 1, marks["stand"][1]])[[0, 2]]      # a long tail does not count: his feet are where he is
     # a side view is turned to look at us, so that "ahead" is ahead for all of them
     face = R.from_euler("Y", marks.get("turn", 0), degrees=True).as_matrix()
     go = lambda p: ((np.asarray(p) - drop) * k) @ face.T
@@ -425,6 +427,8 @@ def rig_free(name, marks):
     P2 = go(P); N2 = N @ face.T
     who, w = weights(P2, F, seg[1:], {})
     who = who + 1
+    if "stiff" in marks:         # wood does not bend: all between these two sides moves with one bone
+        x_ = (P[:, 0] - lo[0]) / (hi[0] - lo[0]); on = (x_ > marks["stiff"][0]) & (x_ < marks["stiff"][1]); who[on] = names.index(marks["stiff"][2]); w[on] = [1, 0, 0, 0]
     bind = {i: np.block([[np.eye(3), np.array(p)[:, None]], [np.zeros((1, 3)), np.ones((1, 1))]]) for i, p in enumerate(pos)}
     lib = {"nodes": [{"name": n, "children": [c for c in range(len(names)) if par[c] == i], "translation": (pos[i] - (pos[par[i]] if par[i] >= 0 else 0)).tolist()} for i, n in enumerate(names)]}
     anims = []
@@ -434,7 +438,9 @@ def rig_free(name, marks):
             o, up, fwd, pitch, roll = f(x / sec)
             nod = marks.get("nod", 1.0)      # a long neck or a heavy head strikes ahead, not at its own belly
             for n in bones:
+                if n[:4] == "body": o[n] = tuple(q * nod for q in o[n])
                 if n[:4] in ("neck", "head") and o[n][0] > 0: o[n] = (o[n][0] * nod, *o[n][1:])
+                if n[:4] == "tail": o[n] = tuple(q * marks.get("wag", 1.0) for q in o[n])
                 if n[:4] == "wing" and clip != "Death01": o[n] = (*o[n][:2], o[n][2] * marks.get("beat", 1.0))
             for n in bones: turns[n].append(R.from_euler("YXZ", [o[n][1], o[n][0], o[n][2]], degrees=True).as_quat())
             turns["root"].append(R.from_euler("XZ", [pitch, roll], degrees=True).as_quat()); where.append(pos[0] + np.array([0, up, fwd]) * 1.8)

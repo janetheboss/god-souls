@@ -164,14 +164,14 @@ const NPC_H: Dictionary = {"ferryman": 146.0, "keeper": 146.0}
 
 func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 	_shadow(p + Vector2(0, 24), 30.0)
-	if Puppets.has(id):   # he turns to whoever comes, and has something to say with his hands
+	if Puppets.has(id):   # he turns to whoever comes; his lantern, his card stay in his hand
 		if not has_node(id):
 			var n := Node.new()
 			n.name = id
 			add_child(n)
 		var to_him := player.global_position - p
 		var by := to_him.length() < 170.0
-		Puppets.show_on(self, get_node(id), id, "Idle_Talking" if by else "Idle", t, to_him if by else Vector2(signf(640.0 - p.x) * 0.5, 1.0), NPC_H[id], p + Vector2(0, 26), t, Color(1.18, 1.14, 1.08) if (not near.is_empty() and near.id == id) else Color.WHITE)
+		Puppets.show_on(self, get_node(id), id, "Idle", t, to_him if by else Vector2(signf(640.0 - p.x) * 0.5, 1.0), NPC_H[id], p + Vector2(0, 26), t, Color(1.18, 1.14, 1.08) if (not near.is_empty() and near.id == id) else Color.WHITE)
 		_npc_name(p, name)
 		return
 	var tex := WeaponArt.npc(id, 0)
