@@ -181,6 +181,15 @@ func stun(sec: float) -> void:
 		cd = maxf(cd, 0.5)
 	if kit != null: kit.broken()
 
+## The hero has gone up in smoke: whatever it was doing is lost, and it has nobody to fight (_target).
+func lose() -> void:
+	if self is Boss or asleep or health.is_dead(): return
+	if state != "move":
+		FoeMoves.broken(self)
+		state = "move"
+	cd = maxf(cd, 0.6)
+	Fx.popup(get_parent(), WeaponController.center_of(self) - Vector2(0, 40), "?", Color(0.8, 0.85, 1.0))
+
 func is_burning() -> bool:
 	return _burn_t > 0.0
 
@@ -338,6 +347,7 @@ func _target(hero: Player, delta: float) -> Node2D:
 				_aggro = n
 		if _aggro != null:
 			_aggro_t = SetMechanicsData.AGGRO.max_s as float
+	if _aggro == null and not self is Boss and hero != null and hero.skills != null and hero.skills.hidden(): return null      # it has lost him
 	return _aggro if _aggro != null else hero
 
 static func _strike(t: Node2D, dmg: float, from: Vector2) -> bool:

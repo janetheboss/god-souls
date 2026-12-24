@@ -128,7 +128,7 @@ func cast(i: int, aim: Vector2) -> bool:
 ## An ability goes off once more for nothing (an item's gift). It tells nobody, so it cannot ask for another.
 func again(slot: int) -> void:
 	var s := def(slot)
-	if s.is_empty() or s.shape in ["leap", "rush", "blink", "strikes", "cry", "hunt"]:
+	if s.is_empty() or s.shape in ["leap", "rush", "blink", "strikes", "cry", "hunt", "smoke"]:
 		cool(slot, 99.0)   # what moves or changes him is simply ready again
 		return
 	var d := player.facing
@@ -146,6 +146,7 @@ func play(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		"nova": _nova(s)
 		"cone": _cone(s, d)
 		"pull": _pull(s)
+		"smoke": _smoke(s)
 		"chain": _chain(s, d, aim)
 		"orbit": _orbit_start(s)
 		"cry": _cry_start(s)
@@ -264,8 +265,8 @@ func _volley(s: Dictionary, d: Vector2) -> void:
 		var p := Projectile.spawn(player.get_parent(), _from(s) + d.rotated(a) * 18.0, d.rotated(a) * (s.speed as float), 0.0, s.col as Color, false, s.pierce as int,
 			func(t: Node2D, _a: float) -> void: hit(t, s, player.global_position))
 		p.lift = 40.0
-		p.life = 0.9
-		p.look = "arrow" if player.weapons.weapon_id == "bow" else "orb"
+		p.life = s.get("life", 0.9)
+		p.look = s.get("look", "arrow" if player.weapons.weapon_id == "bow" else "orb")
 	if not s.has("proc"): Fx.shake(player, 4.0, 0.15)
 
 func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
@@ -318,11 +319,17 @@ func _blink(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 			if to.distance_to(best.global_position) > 90.0:
 				to = _reach(way, from.distance_to(best.global_position) - 36.0)
 	Fx.burst(player.get_parent(), from, s.col as Color, 14, 60.0)
+	if s.get("seek", false) and Fx.solid(player.get_parent()) != null: Spells.now.smoke(from, 30.0, 9, 44.0, Color(0.1, 0.06, 0.16, 0.75), 0.8)
 	player.global_position = to
 	Stage.jumped(player)
 	player.velocity = Vector2.ZERO
 	player.health.grace(0.25)
 	_boom(from if s.get("leave", false) else to, s.r as float, s.col as Color)
+	if s.has("open"):      # what he has cut from behind stands open to him, and he faces it
+		for t in player.weapons._targets():
+			if t is Enemy and WeaponController.gap(t, to) <= (s.r as float): (t as Enemy).add_status("open", 0.0, s.open as float)
+		var near := player.weapons._nearest_target(120.0)
+		if near != null: player.facing = (near.global_position - to).normalized()
 	area(from if s.get("leave", false) else to, s.r as float, s)
 
 func _nova(s: Dictionary) -> void:
@@ -371,10 +378,12 @@ func _spiral(s: Dictionary, d: Vector2) -> void:
 		f.turn = d.angle() + TAU * i / (s.n as int)
 
 ## Seven strikes from seven shadows: he is nowhere until the last, then stands beside the one it fell on.
+## From back to back: each foe in reach once before any of them twice, he himself behind it, blades down.
 func _strikes(s: Dictionary, aim: Vector2) -> void:
 	var n: int = s.n
-	var gap := 0.085
+	var gap := 0.11
 	var o := player.global_position
+	var done: Array = []
 	player.fling(Vector2.ZERO, gap * n + 0.05)
 	player.health.grace(gap * n + 0.3)
 	for i in n:
@@ -382,18 +391,61 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 			var foes := player.weapons._targets().filter(func(t: Node2D) -> bool: return t is Enemy and not (t as Enemy).asleep and t.global_position.distance_to(o) < (s.r as float))
 			var at := o + aim.limit_length(200.0)
 			if not foes.is_empty():
-				var t: Node2D = foes[rng.randi() % foes.size()]
+				var fresh := foes.filter(func(t: Node2D) -> bool: return not done.has(t))
+				if fresh.is_empty():
+					done.clear()
+					fresh = foes
+				fresh.sort_custom(func(x: Node2D, y: Node2D) -> bool: return x.global_position.distance_squared_to(player.global_position) < y.global_position.distance_squared_to(player.global_position))
+				var t := fresh[0] as Enemy
+				done.append(t)
 				at = t.global_position
-				var side := Vector2.from_angle(rng.randf() * TAU) * 44.0
+				var side := -t.face_dir.normalized() * (t.hit_radius + 30.0) if t.face_dir != Vector2.ZERO else Vector2.RIGHT * 44.0
+				if done.size() > 1 and foes.size() == 1: side = side.rotated(TAU * i / n)
+				var was := player.global_position
 				if _room() == null or not _room().solid_at(at + side):
 					player.global_position = at + side
 					Stage.jumped(player)
 					player.facing = -side.normalized()
-			player.weapons.show_move(s.move as String, 0.2, "strikes")
-			for k in 2:
-				Fx.slash(player.get_parent(), at, Vector2.from_angle(rng.randf() * TAU), 90.0, 90.0, s.col as Color, 0.25)
+				if Fx.solid(player.get_parent()) != null: Spells.now.smoke(was, 30.0, 5, 30.0, Color(0.1, 0.06, 0.16, 0.7), 0.5)
+				Fx.spray(player.get_parent(), at, player.facing, 9)
+			player.weapons.show_move(s.move as String, gap * 1.6, "strikes")
+			for k in 2: Fx.slash(player.get_parent(), player.global_position, player.facing.rotated(0.5 - k), 100.0, 110.0, s.col as Color, 0.2)
 			Fx.shake(player, 5.0, 0.1)
 			area(at, s.hit_r as float, s))
+
+# --- unseen --------------------------------------------------------------------------------------------------------
+const AMBUSH := 2.5            ## how much harder the blow he comes out of hiding with
+var _hide_t: float = 0.0       ## seconds he is still unseen
+var _shown: bool = false       ## he has struck: seen again once this blow is over
+
+func hidden() -> bool:
+	return _hide_t > 0.0
+
+## The blow that gives him away counts whole, all it strikes in that moment too.
+func reveal() -> void:
+	if _shown: return
+	_shown = true
+	_later(0.03, func() -> void:
+		_hide_t = 0.0
+		_shown = false)
+
+## A bomb of smoke at his feet: it hurts, hides him, and those round him lose him.
+func _smoke(s: Dictionary) -> void:
+	var at := _from(s)
+	var sp := Fx.solid(player.get_parent())
+	var ash := (s.col as Color).lerp(Color(0.2, 0.2, 0.24), 0.72)
+	if sp != null:
+		for i in 9:
+			_later((s.dur as float) * i / 9.0, func() -> void: sp.smoke(at, 14.0, 14 if i == 0 else 7, (s.r as float) * 1.5, Color(ash.r, ash.g, ash.b, 0.8), 1.5))
+		sp.ring(at, s.r as float, ash.lightened(0.1), 0.35)
+	else: Fx.ring(player.get_parent(), at, s.r as float, s.col as Color, 0.4)
+	Fx.shake(player, 4.0, 0.15)
+	area(at, s.r as float, s)
+	if s.has("proc"): return
+	_hide_t = s.hide as float
+	_shown = false
+	for t in player.weapons._targets():
+		if t is Enemy: (t as Enemy).lose()
 
 func _hunt(s: Dictionary) -> void:
 	_cry_start(s)

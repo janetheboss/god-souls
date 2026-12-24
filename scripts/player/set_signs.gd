@@ -588,10 +588,10 @@ static func text(sid: String, tier: int) -> String:
 		"storms3": return "Lightning runs from storm to storm (%s damage). The %dth storm closes the ring: all of them break at once (%s damage)" % [_p(sid, "line"), n.cap, _p(sid, "mult", 5.0)]
 		"faces1": return "%d of your faces always fight beside you" % n.few
 		"faces2": return "Whenever you use an ability, every face strikes too (%s damage around it)" % _p(sid, "mult")
-		"faces3": return "%d faces. For 8 s after Drawn Breath each of them repeats your every plain blow (%s damage)" % [n.many, _p(sid, "mult", 0.25)]
+		"faces3": return "%d faces. For 8 s after a Smoke Bomb each of them repeats your every plain blow (%s damage)" % [n.many, _p(sid, "mult", 0.25)]
 		"names1": return "Every plain blow writes a name on the foe, %d at most" % n.cap
-		"names2": return "Drawn Breath gathers foes from much farther and writes %d names on each" % n.write
-		"names3": return "Seven Unspoken Names reads them all: every name on every foe bursts, one after another (%s damage around it). Bursting Wound reads a foe that bears all seven" % _p(sid, "mult")
+		"names2": return "The smoke of your bomb draws foes in from far around and writes %d names on each" % n.write
+		"names3": return "Seven Unspoken Names reads them all: every name on every foe bursts, one after another (%s damage around it). Fan of Knives reads a foe that bears all seven" % _p(sid, "mult")
 		"jade1": return "Plain blows and Rending Gale sow a poisoned tooth in a foe, %d at most. Savage Leap reaps them (%s damage for each)" % [n.cap, _p(sid, "mult", 0.35)]
 		"jade2": return "Every foe reaped heals %s of your life" % _p(sid, "heal")
 		"jade3": return "The harvest deals %s damage for each tooth, and a foe that dies with teeth in it sows %d in each foe beside it" % [_p(sid, "mult"), n.seed]

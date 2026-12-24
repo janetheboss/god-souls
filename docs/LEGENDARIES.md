@@ -180,12 +180,12 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 
 | # | Name | Stats | Power |
 |---|---|---|---|
-| 108 | **Knife of Medea** | +13.2% damage | Bursting Wound: +40% area, -30% cost |
+| 108 | **Knife of Medea** | +13.2% damage | Fan of Knives: -30% cost, 4 more knives |
 | 109 | **Fang of Loki** | +11% attack speed | When you use Shadow Step: a burst of void (140% damage) |
 | 110 | **Carnwennan** | +9.6% crit chance | Shadow Step: +70% damage |
-| 111 | **Athame of Hecate** | Heal 2.4% of damage dealt | Drawn Breath: +30% area, -35% cooldown |
-| 112 | **Harpe** | Hits on foes below 25% health deal +150% damage | Bursting Wound: +50% damage |
-| 113 | **Mistletoe of Baldr** | The first hit on an unhurt foe deals +200% damage | Drawn Breath: +50% damage, it stuns |
+| 111 | **Athame of Hecate** | Heal 2.4% of damage dealt | Smoke Bomb: +30% area, -35% cooldown |
+| 112 | **Harpe** | Hits on foes below 25% health deal +150% damage | Fan of Knives: +50% damage |
+| 113 | **Mistletoe of Baldr** | The first hit on an unhurt foe deals +200% damage | Smoke Bomb: +50% damage, it stuns |
 | 114 | **Fragarach** | +12% damage, the first hit after a dash deals +150% damage and strikes all foes within 90 | Seven Unspoken Names: 4 more strikes |
 | 115 | **Kris of Mpu Gandring** | Heal 2% of damage dealt, +8% attack speed | When you use Seven Unspoken Names: healing 30% of your life. Seven Unspoken Names: -25% cooldown |
 

@@ -570,8 +570,9 @@ func _init() -> void:
 	check(Player.rig_key(["cut1", "cut2", "cut3"], false, false, 4, 0.2) == "cut2_%02d" % int(0.2 * Player.SPEAR_FRAMES) and Player.rig_key(["slam"], true, false, 0, 1.0) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "melee frames: combo step and dash pick their moves")
 	for id in Player.MELEE_RIG:   # every combo step has its own move, and every move a damage step
 		check((Player.MELEE_RIG[id].combo as Array).size() == (WeaponsData.get_def(id).combo as Array).size(), "%s: one rigged move per combo step" % id)
-	for id in Player.MELEE_RIG.keys() + ["spear"]:   # every melee weapon is a 3-hit combo
-		check((WeaponsData.get_def(id).combo as Array).size() == 3, "%s: 3-hit combo" % id)
+	for id in Player.MELEE_RIG.keys() + ["spear"]:   # every melee weapon is a 3-hit combo, but the daggers strike a fourth time, from behind
+		var blows := 4 if id == "daggers" else 3
+		check((WeaponsData.get_def(id).combo as Array).size() == blows, "%s: %d-hit combo" % [id, blows])
 	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
 		var st := WeaponSelect.stats(id)
 		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)

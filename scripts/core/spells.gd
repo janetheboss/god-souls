@@ -199,6 +199,13 @@ void fragment() {
 	ALBEDO = col.rgb * mix(0.22, 1.3, front) * (0.5 + n) + vec3(1.0) * pow(across, 5.0) * 0.5 * front;
 	ALPHA = clamp(smoothstep(0.1, 0.6, across * (0.5 + n)) * run * mix(0.5, 1.0, front) * smoothstep(0.05, 0.45, abs(face)) * smoothstep(1.0, 0.7, UV.x), 0.0, 1.0);
 }"""],
+	# a whirlwind's skin: streaks of sand racing round it and up. k: how much of it there is, a1: a seed
+	"funnel": ["blend_mix", """void fragment() {
+	float n = texture(noise, vec2(UV.x * 2.0 + TIME * 1.5 + UV.y * 0.9 + a1, UV.y * 0.8 - TIME * 0.35)).r; float n2 = texture(noise, vec2(UV.x * 4.0 + TIME * 2.6 + UV.y * 1.8, UV.y * 2.6 + a1)).r;
+	float face = abs(dot(normalize(NORMAL), normalize(VIEW))); float s = n * 0.6 + n2 * 0.5;
+	ALBEDO = col.rgb * mix(0.35, 1.7, smoothstep(0.35, 0.8, s)) * mix(1.15, 0.75, UV.y);
+	ALPHA = clamp(smoothstep(0.34, 0.62, s) * smoothstep(1.0, 0.72, UV.y) * smoothstep(0.0, 0.05, UV.y) * mix(1.0, 0.72, face) * k, 0.0, 1.0);
+}"""],
 	# broken ground: the cracks glow and cool. a1: a seed
 	"crack": ["blend_mix", """varying vec2 p;
 vec2 h2(vec2 q) { q = vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3))); return fract(sin(q) * 43758.5453); }
@@ -334,6 +341,8 @@ static func mesh(kind: String) -> Mesh:
 			m = _turned(PackedVector2Array([Vector2(0.74, 0), Vector2(0.82, 0.22), Vector2(0.89, 0.62), Vector2(0.94, 1.0), Vector2(0.98, 0.72), Vector2(1.0, 0)]), 80)
 		"ribbon":
 			m = _ribbon()
+		"funnel":   # its foot at 0, its rim at 1
+			m = _turned(PackedVector2Array([Vector2(0.17, 0), Vector2(0.2, 0.15), Vector2(0.28, 0.35), Vector2(0.42, 0.55), Vector2(0.62, 0.74), Vector2(0.86, 0.9), Vector2(1.0, 1.0)]), 40)
 		"hoop":
 			m = _turned(PackedVector2Array([Vector2(0.9, 0), Vector2(0.925, 0.85), Vector2(0.95, 1.0), Vector2(0.99, 1.0), Vector2(1.015, 0.85), Vector2(1.04, 0)]), 72)
 		"block":
@@ -912,6 +921,10 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(_piece(mesh("rod"), _stuff(Color(0.35, 0.24, 0.16), 0.0), Vector3(-0.16, 0, 0), Vector3(0.016, 0.42, 0.016), LIE))
 			n.add_child(_piece(mesh("spike"), _stuff(Color(0.8, 0.82, 0.88), 0.25, 0.3, 0.8), Vector3(0.04, 0, 0), Vector3(0.16, 0.17, 0.16), -LIE))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.022, 0.8, 0.022), -LIE, col))
+		"knife":
+			n.add_child(weapon("dagger", 0.62))
+			(n.get_child(0) as Node3D).rotation = -LIE
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.5, 0, 0), Vector3(0.03, 0.8, 0.03), -LIE, col))
 		"bullet":
 			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3(0.11, 0.06, 0.06), Vector3.ZERO, col.lightened(0.4)))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.03, 1.2, 0.03), -LIE, col))
@@ -935,11 +948,11 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 	var tail := n.get_child(-1) as Node3D
 	var long := tail.scale.y
 	var end := tail.position.x + long * 0.5
-	if kind in ["arrow", "bullet"]:      # it leaves the string or the barrel, not his back, and its light grows out behind it
+	if kind in ["arrow", "bullet", "knife"]:      # it leaves the string or the barrel, not his back, and its light grows out behind it
 		if who is Projectile and (who as Projectile).lift > 0.0: lead = 0.3
 		tail.scale.y = 0.01
 	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
-		if kind in ["arrow", "bullet"] and tail.scale.y < long:
+		if kind in ["arrow", "bullet", "knife"] and tail.scale.y < long:
 			var gone := Stage.where(q).distance_to(from) * u
 			tail.scale.y = clampf(gone, 0.01, long)
 			tail.position.x = end - tail.scale.y * 0.5

@@ -134,22 +134,22 @@ const SKILLS: Dictionary = {
 				{"name": "Three Suns", "n": 3, "mult": 4.3, "r": 160.0, "dur": 1.5, "say": "three smaller suns, one after another"},
 				{"name": "Quick Dawn", "cd": 22.0, "say": "far sooner again"}]}],
 	"daggers": [
-		{"id": "bursting_wound", "el": "fire", "name": "Bursting Wound", "shape": "cone", "cost": 18, "cd": 0.3, "mult": 1.1, "coef": 0.6, "r": 125.0, "arc": 150.0, "sway": "doom", "col": BLOOD, "move": "stab3", "text": "Cut where it will not close. Those who die of it burst.",
+		{"id": "bursting_wound", "el": "fire", "name": "Fan of Knives", "shape": "volley", "cost": 18, "cd": 0.3, "mult": 0.45, "coef": 0.25, "n": 9, "spread": 84.0, "speed": 1050.0, "pierce": 1, "life": 0.42, "look": "knife", "sway": "doom", "col": BLOOD, "move": "stab3", "text": "Nine knives out of nowhere. Those who die of the wounds burst.",
 			"runes": [
-				{"name": "The Whole Circle", "r": 160.0, "arc": 360.0, "say": "it cuts all around you"},
-				{"name": "Deep Wound", "mult": 1.75, "arc": 105.0, "say": "a narrower cut that goes much deeper"},
-				{"name": "Poisoned Wound", "el": "shadow", "sway": "plague", "mult": 1.3, "col": VENOM, "say": "it leaves a plague that spreads instead"}]},
-		{"id": "shadow_step", "el": "shadow", "name": "Shadow Step", "shape": "blink", "cost": 8, "cd": 1.8, "mult": 2.0, "heavy": true, "dist": 380.0, "r": 90.0, "seek": true, "col": SHADE, "move": "stab2", "text": "Step out of the shadow behind a foe, blades first.",
+				{"name": "The Whole Circle", "n": 18, "spread": 360.0, "say": "eighteen knives, all around you"},
+				{"name": "Three for the Heart", "n": 3, "spread": 12.0, "mult": 1.5, "pierce": 4, "life": 0.6, "say": "three heavy knives that go through everyone"},
+				{"name": "Poisoned Knives", "el": "shadow", "sway": "plague", "mult": 0.55, "col": VENOM, "say": "they leave a plague that spreads instead"}]},
+		{"id": "shadow_step", "el": "shadow", "name": "Shadow Step", "shape": "blink", "cost": 8, "cd": 1.8, "mult": 2.0, "heavy": true, "dist": 380.0, "r": 90.0, "seek": true, "open": 2.0, "col": SHADE, "move": "stab2", "text": "Step out of a foe's shadow, blades first. For 2 s it stands open: every blow on it is a backstab.",
 			"runes": [
 				{"name": "Many Shadows", "r": 150.0, "cd": 1.2, "say": "sooner again, and it cuts wider"},
 				{"name": "The Executioner's Step", "mult": 3.5, "cd": 2.4, "say": "far more damage, a little slower"},
 				{"name": "Silent Step", "cost": 0, "dist": 530.0, "say": "free, and much farther"}]},
-		{"id": "drawn_breath", "el": "frost", "name": "Drawn Breath", "shape": "pull", "cost": 20, "cd": 5.0, "mult": 1.8, "r": 300.0, "sway": "chill", "col": FROST, "move": "special", "text": "Breathe in, and they come with it. Breathe out, and they bleed.",
+		{"id": "drawn_breath", "el": "frost", "name": "Smoke Bomb", "shape": "smoke", "cost": 20, "cd": 5.0, "mult": 1.5, "r": 200.0, "dur": 3.0, "hide": 2.5, "sway": "chill", "col": Color(0.55, 0.6, 0.72), "move": "special", "text": "It breaks at your feet and you are gone. For 2.5 s nothing finds you, you run faster, and the blow you come back with strikes for 2.5 times as much.",
 			"runes": [
-				{"name": "Bleeding Breath", "sway": "doom", "mult": 2.4, "say": "it leaves Bursting Wounds"},
-				{"name": "The Long Breath", "r": 430.0, "cd": 3.6, "say": "from much farther, and sooner again"},
-				{"name": "Thunder Breath", "el": "storm", "sway": "stun", "mult": 2.3, "col": STORM, "say": "it stuns, and strikes harder"}]},
-		{"id": "seven_names", "el": "storm", "name": "Seven Unspoken Names", "shape": "strikes", "cost": 0, "cd": 32.0, "mult": 2.0, "heavy": true, "n": 7, "r": 420.0, "hit_r": 80.0, "col": SHADE, "move": "stab1", "text": "Seven strikes from seven shadows. Nothing touches you until the last.",
+				{"name": "Choking Smoke", "sway": "plague", "mult": 2.2, "col": VENOM, "say": "it carries a plague"},
+				{"name": "The Longer Night", "r": 270.0, "dur": 4.0, "hide": 4.0, "cd": 4.0, "say": "a wider cloud, you stay unseen for 4 s, and sooner again"},
+				{"name": "Flash Powder", "el": "storm", "sway": "stun", "mult": 2.1, "col": STORM, "say": "it stuns, and strikes harder"}]},
+		{"id": "seven_names", "el": "storm", "name": "Seven Unspoken Names", "shape": "strikes", "cost": 0, "cd": 32.0, "mult": 2.0, "heavy": true, "n": 7, "r": 420.0, "hit_r": 80.0, "col": SHADE, "move": "stab1", "text": "From one back to the next, seven times, before the first has fallen. Nothing touches you until the last.",
 			"runes": [
 				{"name": "Eleven Names", "n": 11, "say": "eleven names"},
 				{"name": "Louder Names", "hit_r": 135.0, "mult": 2.5, "say": "each strike is wider and harder"},

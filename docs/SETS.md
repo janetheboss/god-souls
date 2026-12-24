@@ -293,7 +293,7 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 | **Fangs of Apep** | Weapon | +12% damage |
 | **Coil of Mehen** | Ring | +5% crit chance |
 
-- **2 pieces:** When you hit with Bursting Wound: poisoning the foe. +70% damage to poisoned foes. Bursting Wound: +50% damage
+- **2 pieces:** When you hit with Fan of Knives: poisoning the foe. +70% damage to poisoned foes. Fan of Knives: +50% damage
 
 ## Dance of a Thousand Storms
 
@@ -323,7 +323,7 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 
 - **2 pieces (Another You):** +10% damage. 2 of your faces always fight beside you
 - **4 pieces (A Crowd of One):** +15% max health. Whenever you use an ability, every face strikes too (84% damage around it). Take 11% less damage for each helper at your side (4 at most)
-- **6 pieces (Which Was Real):** +10% crit chance. 4 faces. For 8 s after Drawn Breath each of them repeats your every plain blow (21% damage). Deal 6% more damage for each helper at your side (4 at most)
+- **6 pieces (Which Was Real):** +10% crit chance. 4 faces. For 8 s after a Smoke Bomb each of them repeats your every plain blow (21% damage). Deal 6% more damage for each helper at your side (4 at most)
 
 ## Seven Unspoken Names
 
@@ -337,8 +337,8 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 | **Whisper and Hush** | Weapon | +20% damage, +10% ability damage |
 
 - **2 pieces (The First Name):** +10% damage. Every plain blow writes a name on the foe, 7 at most. Every 3rd plain blow: a Bursting Wound
-- **4 pieces (The Fourth Name):** +15% max health. Drawn Breath gathers foes from much farther and writes 3 names on each. When you use Bursting Wound: take 50% less damage for 4 s
-- **6 pieces (The Seventh Name):** +10% crit chance. Seven Unspoken Names reads them all: every name on every foe bursts, one after another (225% damage around it). Bursting Wound reads a foe that bears all seven. +50% damage to mortally wounded foes. Seven Unspoken Names: +50% damage, -40% cooldown
+- **4 pieces (The Fourth Name):** +15% max health. The smoke of your bomb draws foes in from far around and writes 3 names on each. When you use Fan of Knives: take 50% less damage for 4 s
+- **6 pieces (The Seventh Name):** +10% crit chance. Seven Unspoken Names reads them all: every name on every foe bursts, one after another (225% damage around it). Fan of Knives reads a foe that bears all seven. +50% damage to mortally wounded foes. Seven Unspoken Names: +50% damage, -40% cooldown
 
 # Elemental Claws
 

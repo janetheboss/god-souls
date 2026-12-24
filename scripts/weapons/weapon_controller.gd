@@ -138,7 +138,11 @@ func press_primary(dir: Vector2) -> bool:
 		"arc":
 			if def.has("step"):   # claws: every slash drives him forward into the foe
 				player.lunge(d, def.step as float)
-			_later(def.windup, func() -> void: _arc(player.global_position, d, _reach(def.range), def.arc, _dmg() * mult * cm, _combo_color()))
+			var wide: float = (def.arcs as Array)[anim_step] if def.has("arcs") else def.arc
+			if def.has("slip") and anim_step == combo.size() - 1 and _slip(d):   # past it, and into its back
+				_later(SLIP + 0.02, func() -> void: _arc(player.global_position, player.facing, _reach(def.range), wide, _dmg() * mult * cm, _combo_color()))
+			else:
+				_later(def.windup, func() -> void: _arc(player.global_position, d, _reach(def.range), wide, _dmg() * mult * cm, _combo_color()))
 		"thrust":
 			var fin: Dictionary = def.get("finisher", {})
 			if not fin.is_empty() and anim_step == combo.size() - 1:   # last hit of the combo: a wide sweep instead of a thrust
@@ -160,6 +164,24 @@ func press_primary(dir: Vector2) -> bool:
 			var rec: float = def.get("recoil", 0.0) as float
 			if rec > 0.0:
 				player.lunge(-d, rec)
+	return true
+
+const SLIP := 0.07      ## seconds he takes to be behind his foe
+
+## The last of the dagger blows: he goes by the foe before him and turns on its back. False when there is none, or no room behind it.
+func _slip(d: Vector2) -> bool:
+	var from := player.global_position
+	var t := _nearest_target(_reach(def.range))
+	if not t is Enemy or player.root_t > 0.0 or player.skills == null: return false
+	var way := (t.global_position - from).normalized()
+	if way == Vector2.ZERO or absf(way.angle_to(d)) > 1.1: return false
+	var far := from.distance_to(t.global_position) + float(t.get("hit_radius")) + (def.slip as float)
+	var to := player.skills._reach(way, far)
+	if from.distance_to(to) < far - 14.0: return false      # a wall at its back
+	player.fling(to - from, SLIP)
+	player.facing = -way
+	var sp := Fx.solid(player.get_parent())
+	if sp != null: sp.smoke(from, 20.0, 4, 26.0, Color(0.12, 0.08, 0.16, 0.6), 0.45)
 	return true
 
 func start_reload() -> void:
@@ -225,8 +247,17 @@ func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: floa
 			if anim_step != 1: Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, -1.0)
 			if anim_step != 0: Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, 1.0)
 	elif weapon_id == "daggers" and Fx.solid(player.get_parent()) != null and anim_move == "":
-		if anim_step != 1: Spells.now.slash(origin, d, rng_len, arc_deg, col, 0.13, -1.0, 0.28, 34.0)
-		if anim_step != 0: Spells.now.slash(origin, d, rng_len, arc_deg, col, 0.13, 1.0, -0.28, 34.0)
+		var knives := Spells.now
+		match anim_step:      # a throat, a belly, all round him, a back
+			0: knives.slash(origin, d, rng_len, 120.0, col, 0.12, -1.0, 0.12, 52.0)
+			1: knives.slash(origin, d, rng_len, 90.0, col, 0.12, 1.0, -1.1, 26.0)
+			2:
+				knives.slash(origin, d, rng_len * 0.95, 340.0, col, 0.17, -1.0, 0.1, 40.0)
+				knives.slash(origin, -d, rng_len * 0.8, 300.0, Color.WHITE, 0.14, -1.0, -0.1, 26.0)
+			_:
+				knives.slash(origin, d, rng_len * 1.05, 80.0, col, 0.16, -1.0, 1.25, 40.0)
+				knives.slash(origin, d, rng_len * 1.05, 80.0, col, 0.16, 1.0, -1.25, 40.0)
+				knives.sparks(origin + d * rng_len * 0.6, 40.0, 10, 60.0, col, d, 0.3)
 	elif weapon_id == "sword" and Fx.solid(player.get_parent()) != null and anim_move == "":   # its light goes the way the blade does: across, back, straight down
 		var sp := Spells.now
 		match anim_step:
@@ -366,7 +397,11 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 		amount *= player.set_fx.hit_mult(t, last_heavy)
 	if player.legend != null:
 		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else SkillsData.PLAIN_EL.get(weapon_id, "") as String)
-	var stab := weapon_id == "daggers" and t is Enemy and (t as Enemy).is_behind(from)
+	var stab := weapon_id == "daggers" and t is Enemy and ((t as Enemy).is_behind(from) or (t as Enemy).status.has("open"))
+	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
+	if ambush:   # out of the smoke
+		amount *= player.skills.AMBUSH
+		player.skills.reveal()
 	if stab:
 		amount *= 1.4 if t is Boss else 2.0   # daggers' risk/reward: slip behind a target for double damage
 	if not t.take_hit(amount, from):
@@ -387,7 +422,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
-	Fx.popup(player.get_parent(), center_of(t), ("BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.55, 0.9) if stab else (Color(1, 0.82, 0.2) if crit else Color.WHITE), crit)
+	Fx.popup(player.get_parent(), center_of(t), ("AMBUSH " if ambush else "BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.3, 0.32) if ambush else Color(1, 0.55, 0.9) if stab else (Color(1, 0.82, 0.2) if crit else Color.WHITE), crit)
 	if stab:
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)
@@ -414,6 +449,7 @@ func _start_anim(dur: float) -> void:
 	_paid = false
 
 func _combo_color() -> Color:
+	if weapon_id == "daggers" and form_index == 0: return def.color
 	if weapon_id == "claws":   # bright steel, running red as the frenzy builds
 		return Color(0.95, 0.96, 1.0).lerp(Color(1.0, 0.2, 0.15), float(frenzy) / maxf(float(def.get("frenzy", {}).get("max", 1)), 1.0))
 	return tier_color()

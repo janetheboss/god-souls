@@ -52,7 +52,7 @@ func _init() -> void:
 			p.weapons.power = maxf(s.cost as float, 1.0)
 			p.weapons.anim = 0.0
 			var foes: Array[Enemy] = []
-			var near: bool = s.shape in ["whirl", "nova", "orbit", "cry", "cone", "spiral", "hunt"] or s.get("leave", false)
+			var near: bool = s.shape in ["whirl", "nova", "orbit", "cry", "cone", "spiral", "hunt", "smoke"] or s.get("leave", false)
 			for i in 6:
 				var e := rm.add_enemy("cursed_sentinel", (p.global_position if near else mid) + Vector2.from_angle(TAU * i / 6.0) * (70.0 if near else 46.0))
 				e.health.max_health = 1e7
@@ -214,6 +214,44 @@ func _plain_blow() -> void:
 	p.weapons.power = 0.0
 	p.skills.proc({"shape": "nova", "mult": 1.0, "r": 200.0, "col": Color.WHITE}, e.global_position)
 	check(told == [0, 1] and p.weapons.power == 0.0, "a proc sets nothing off, gives no Power, and its kill is counted")
+	# --- the assassin: the fourth blow goes by the foe into its back; a shadow step leaves it open; out of the smoke he strikes far harder
+	p.equip("daggers")
+	for q in rc.room.enemies: if is_instance_valid(q): q.queue_free()
+	rc.room.enemies.clear()
+	await frames(2)
+	var mark := rc.room.add_enemy("cursed_sentinel", rc.room.map.pos_of(rc.room.map.arena.get_center()))
+	mark.health.max_health = 1e9; mark.health.current = 1e9; mark.cd = 9999.0
+	mark.def = mark.def.duplicate(); mark.def["speed"] = 0.0
+	p.global_position = mark.global_position + Vector2(-60, 0)
+	p.dash_since = 99.0
+	mark.face_dir = Vector2.LEFT
+	p.weapons._combo_t = 0.0
+	for i in 4:
+		p.weapons._cd = 0.0
+		p.weapons.press_primary((mark.global_position - p.global_position).normalized())
+		await frames(12)
+	check(p.global_position.x > mark.global_position.x + 20.0 and p.facing.x < 0.0, "the fourth dagger blow ends behind the foe, facing its back (%.0f)" % (p.global_position.x - mark.global_position.x))
+	var cut := func() -> float:      # one plain hit from in front
+		p.mods.set_layer("x", {"crit": -9.0})
+		var had := mark.health.current
+		p.weapons._hit(mark, 1000.0, mark.global_position + mark.face_dir * 50.0)
+		p.mods.set_layer("x", {})
+		return had - mark.health.current
+	var plain: float = cut.call()
+	mark.add_status("open", 0.0, 2.0)
+	check(is_equal_approx(cut.call(), plain * 2.0), "a foe that stands open is stabbed in the back from any side")
+	mark.status.clear()
+	mark.state = "tele"; mark.state_t = 5.0
+	p.skills.play(SkillsData.of("daggers")[2].merged({"slot": 2}), Vector2.RIGHT, Vector2.ZERO)
+	await frames(3)
+	check(p.skills.hidden() and mark.state == "move" and mark._target(p, 0.0) == null, "in the smoke he is gone: the foe drops its blow and finds nobody")
+	mark.status.clear()
+	check(is_equal_approx(cut.call(), plain * SkillRunner.AMBUSH), "the blow out of hiding strikes %.1f times as hard" % SkillRunner.AMBUSH)
+	await frames(6)
+	check(not p.skills.hidden() and is_equal_approx(cut.call(), plain) and mark._target(p, 0.0) == p, "and gives him away")
+	p.equip("sword")
+	mark.queue_free()
+	await frames(2)
 	# a Bursting Wound bursts among the living
 	var a := rc.room.add_enemy("cursed_sentinel", p.global_position + Vector2(60, 0))
 	var b := rc.room.add_enemy("cursed_sentinel", p.global_position + Vector2(90, 0))

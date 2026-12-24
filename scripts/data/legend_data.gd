@@ -28,8 +28,8 @@ const PROCS: Dictionary = {
 	"stones": {"el": "fire", "shape": "rain", "n": 3, "r": 130.0, "dur": 0.8, "hit_r": 101.0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "three burning stones, each"},
 	"storm": {"el": "storm", "shape": "rain", "n": 9, "r": 170.0, "dur": 1.0, "hit_r": 60.0, "col": Color(0.6, 0.78, 1.0), "say": "nine bolts of lightning, each"},
 	"chain": {"el": "storm", "shape": "chain", "n": 5, "r": 270.0, "col": Color(0.6, 0.78, 1.0), "say": "lightning that leaps between five foes"},
-	"knives": {"el": "frost", "shape": "volley", "n": 12, "spread": 360.0, "speed": 820.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "twelve knives in every direction, each"},
-	"knife": {"el": "frost", "shape": "volley", "n": 3, "spread": 20.0, "speed": 900.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "three thrown knives, each"},
+	"knives": {"el": "frost", "shape": "volley", "look": "knife", "n": 12, "spread": 360.0, "speed": 820.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "twelve knives in every direction, each"},
+	"knife": {"el": "frost", "shape": "volley", "look": "knife", "n": 3, "spread": 20.0, "speed": 900.0, "pierce": 1, "col": Color(0.9, 0.93, 1.0), "say": "three thrown knives, each"},
 	"embers": {"el": "fire", "shape": "volley", "n": 5, "spread": 44.0, "speed": 700.0, "pierce": 0, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "five firebolts, each"},
 	"gale": {"el": "frost", "shape": "wave", "w": 90.0, "len": 480.0, "speed": 760.0, "col": Color(0.9, 0.93, 1.0), "say": "a cutting gale"},
 	"dust": {"el": "fire", "shape": "wave", "n": 3, "spread": 240.0, "w": 80.0, "len": 420.0, "speed": 420.0, "col": Color(0.85, 0.66, 0.42), "say": "three dust devils, each"},
@@ -172,7 +172,7 @@ const ITEMS: Dictionary = {
 	"w_gun_agni": [{"tune": {"slot": 3, "times": {"cd": 0.7}}}],
 	# --- daggers (monk)
 	"w_daggers_harpe": [{"tune": {"slot": 0, "mult": 1.5}}],
-	"w_daggers_medea": [{"tune": {"slot": 0, "times": {"r": 1.4, "cost": 0.7}}}],
+	"w_daggers_medea": [{"tune": {"slot": 0, "add": {"n": 4}, "times": {"cost": 0.7}}}],
 	"w_daggers_carnwennan": [{"tune": {"slot": 1, "mult": 1.7}}],
 	"w_daggers_loki": [{"on": "w", "cast": "void", "mult": 1.4, "at": "me"}],
 	"w_daggers_hecate": [{"tune": {"slot": 2, "times": {"r": 1.3, "cd": 0.65}}}],
@@ -399,8 +399,8 @@ static func _tuned(t: Dictionary, weapon: String) -> String:
 		parts.append("%s%s %s" % ["+" if v > 1.0 else "-", _pc(v - 1.0), KEYS[k][0]])
 	for k in t.get("add", {}):
 		var shape: String = SkillsData.of(weapon)[int(t.slot)].shape
-		var word: String = COUNT_OF.get(shape, "strike")
-		parts.append("%d more %s" % [t.add[k], word + ("s" if int(t.add[k]) > 1 else "") if word != "wolf" and word != "body" else {"wolf": "wolves", "body": "bodies"}[word]])
+		var word: String = "knife" if weapon == "daggers" and shape == "volley" else COUNT_OF.get(shape, "strike")
+		parts.append("%d more %s" % [t.add[k], word + ("s" if int(t.add[k]) > 1 else "") if not word in ["wolf", "body", "knife"] else {"wolf": "wolves", "body": "bodies", "knife": "knives"}[word]])
 	var sw: Variant = (t.get("set", {}) as Dictionary).get("sway")
 	if sw != null:
 		parts.append({"burn": "it burns", "poison": "it poisons", "plague": "it spreads a plague", "chill": "it chills", "stun": "it stuns", "doom": "it leaves Bursting Wounds"}[sw])

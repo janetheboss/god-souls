@@ -159,7 +159,7 @@ func apply_mods() -> void:
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed")) * slow * (0.55 if chill_t > 0.0 else 1.0)
+	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0)
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
@@ -844,7 +844,7 @@ static func spear_key(dash: bool, special: bool, step: int, pp: float) -> String
 const MELEE_RIG := {
 	"sword": {"tex": "res://art/hero/sword/held.png", "grip": Vector2(30.0, 30.0), "combo": ["cut1", "cut2", "cut3"], "dual": false},
 	"hammer": {"tex": "res://art/hero/hammer/held.png", "grip": Vector2(104.0, 54.0), "combo": ["slam", "swing", "quake"], "dual": false},
-	"daggers": {"tex": "res://art/hero/daggers/held.png", "grip": Vector2(18.0, 17.0), "combo": ["stab1", "stab2", "stab3"], "dual": true},
+	"daggers": {"tex": "res://art/hero/daggers/held.png", "grip": Vector2(18.0, 17.0), "combo": ["stab1", "stab2", "stab1", "stab3"], "dual": true},
 	"claws": {"tex": "res://art/hero/claws/held.png", "grip": Vector2(28.0, 22.0), "combo": ["rake1", "rake2", "rake3"], "dual": true},
 }
 
@@ -1274,7 +1274,7 @@ const MOVES3: Dictionary = {
 	"hammer": {"idle": "HammerIdle", "combo": [["HammerFall", 0.0, 0.25, 0.85], ["HammerRound", 0.0, 0.25, 0.85], ["HammerLeap", 0.0, 0.25, 0.85]], "spiral": ["HammerSide", 0.1, 0.42, 0.9], "pull": ["HammerOver", 0.1, 0.42, 0.9], "rain": ["Call", 0.2, 0.6, 1.1]},
 	"bow": {"idle": "BowIdle", "combo": [["BowLoose", 0.0, 0.0, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
 	"gun": {"idle": "GunAim", "combo": [["GunKick", 0.0, 0.0, 0.2]], "chain": ["GunKick", 0.0, 0.02, 0.2], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
-	"daggers": {"idle": "DaggerIdle", "combo": [["DagR", 0.0, 0.03, 0.2], ["DagL", 0.0, 0.03, 0.2], ["DagBoth", 0.0, 0.035, 0.22]], "cone": ["StabX", 0.0, 0.11, 0.42], "strikes": ["StabX", 0.0, 0.11, 0.3], "pull": ["StabX", 0.0, 0.11, 0.42]},
+	"daggers": {"idle": "DaggerIdle", "combo": [["DagThroat", 0.0, 0.03, 0.2], ["DagBelly", 0.0, 0.03, 0.2], ["DagWheel", 0.0, 0.03, 0.2], ["DagBack", 0.0, 0.07, 0.26]], "volley": ["DagFan", 0.0, 0.08, 0.36], "strikes": ["DagBack", 0.0, 0.07, 0.2], "blink": ["DagBack", 0.03, 0.08, 0.26], "smoke": ["DagSmoke", 0.0, 0.1, 0.4]},
 	"claws": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44]},
 }
 const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0}   ## px he leans into a blow (or back from a shot)
@@ -1341,6 +1341,8 @@ func _draw_solid() -> void:
 			surge = facing * (SURGE[weapons.weapon_id] as float) * sin(PI * clampf(past / (wind + 0.17), 0.0, 1.0)) * (1.35 if weapons.is_heavy() and weapons.weapon_id != "gun" and weapons.weapon_id != "bow" else 1.0)
 		if clip == "HammerLeap":              # off the ground with it, and down with it
 			lift = maxf(lift, 30.0 * sin(PI * clampf(past / wind, 0.0, 1.0)))
+		elif clip == "DagWheel":              # on his heel, once round, both blades out
+			wheel = facing.rotated(-deg_to_rad(360.0 * (1.0 - pow(1.0 - clampf(past / 0.19, 0.0, 1.0), 1.6))))
 		elif clip == "SpearWheel":            # right round, the point passing before him as it strikes
 			var turn := -100.0 * (1.0 - past / wind) if past < wind else 360.0 * (1.0 - pow(1.0 - clampf((past - wind) / 0.27, 0.0, 1.0), 1.8))
 			wheel = facing.rotated(-deg_to_rad(turn))
@@ -1367,7 +1369,7 @@ func _draw_solid() -> void:
 		else: over = [_blow[0], minf((_blow[1] as float) + (_blow[3] as float) * (_blow[4] as float), _blow[2]), smoothstep(0.0, 1.0, left)]
 	_surge = _surge.lerp(surge, 1.0 - exp(-30.0 * _dt))
 	surge = _surge
-	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else Color.WHITE
+	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else (Color(0.42, 0.4, 0.62, 0.42) if skills != null and skills.hidden() else Color.WHITE)
 	var pp := Puppets.one(self)
 	var b := pp.body(self, "hero")
 	b["melt"] = melt

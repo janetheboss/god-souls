@@ -116,7 +116,7 @@ func _one_run() -> void:
 		dash_cd = maxf(dash_cd - dt, 0.0)
 		dmg += maxf(hp_prev - p.health.current, 0.0)
 		if hp_prev - p.health.current > 1.0:      # what the last hits were, for when he falls
-			last_hits.append("%.1fs -%.0f%%%s" % [total_t, 100.0 * (hp_prev - p.health.current) / p.health.max_health, " " + (room.boss as Boss).last_t if room.boss is Boss else ""])
+			last_hits.append("%.1fs -%.0f%%%s" % [total_t, 100.0 * (hp_prev - p.health.current) / p.health.max_health, " " + (room.boss as Boss).last_t if is_instance_valid(room.boss) and room.boss is Boss else ""])
 			if last_hits.size() > 9: last_hits.pop_front()
 		hp_prev = p.health.current
 		low = minf(low, p.health.current / p.health.max_health)
