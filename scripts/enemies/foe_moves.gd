@@ -130,8 +130,8 @@ static func think(e: Enemy, p: Node2D, to: Vector2, way: Vector2, clear: bool) -
 						var at := p.global_position - ((p as Player).facing if p is Player else dir) * 62.0
 						if rm != null and (rm.solid_at(at) or not rm.map.clear_line(p.global_position, at)): at = rm._free(p.global_position + dir.orthogonal() * 50.0)
 						e.global_position = at
-						Stage.jumped(e)
 						_back(e)
+						Stage.jumped(e)      # once it is visible: the engine ignores this for hidden things
 						Fx.ring(e.get_parent(), at, 60.0, d.color as Color, 0.3)
 						e._begin_tele((p.global_position - at).normalized())
 				"tele":

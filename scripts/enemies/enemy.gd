@@ -108,11 +108,12 @@ func clock() -> float:
 
 static var crowd: int = 0      ## how many are awake (Room)
 
+var _glides: bool = false      ## awake and near him: redrawn by _process, for each frame shown; all others by the game's step
+
 func _process(_d: float) -> void:
-	if crowd > 14 and not self is Boss and (Engine.get_process_frames() + get_index()) % 2 == 0:
-		return      # in a horde each is posed every other frame; it still glides on every one
-	if Stage.smooth and _player != null and is_instance_valid(_player) and _player.global_position.distance_squared_to(global_position) < 810000.0:
-		queue_redraw()
+	_glides = Stage.smooth and not asleep and player_ref() != null and _player.global_position.distance_squared_to(global_position) < 810000.0
+	if _glides and (crowd <= 14 or self is Boss or (Engine.get_process_frames() + get_index()) % 2 == 0):
+		queue_redraw()      # in a horde each is posed every other frame; it still glides on every one
 
 const KIND_HP := {"champion": 2.6, "leader": 5.0}
 const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
@@ -256,7 +257,7 @@ func _physics_process(delta: float) -> void:
 		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
 		if velocity != Vector2.ZERO:
 			move_and_slide()
-		if not Stage.smooth: queue_redraw()      # else _process, once a frame
+		if not _glides: queue_redraw()
 		return
 	chill_t = maxf(chill_t - delta, 0.0) if not firm() else 0.0
 	_stun_rest = maxf(_stun_rest - delta, 0.0)
@@ -266,7 +267,7 @@ func _physics_process(delta: float) -> void:
 		velocity = _kb
 		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
 		move_and_slide()
-		if not Stage.smooth: queue_redraw()      # else _process, once a frame
+		if not _glides: queue_redraw()
 		return
 	state_t -= delta
 	cd -= delta * (0.6 if chill_t > 0.0 else 1.0)
@@ -312,7 +313,7 @@ func _physics_process(delta: float) -> void:
 		_stuck_t += delta
 	else:
 		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
-	if not Stage.smooth: queue_redraw()      # else _process, once a frame
+	if not _glides: queue_redraw()
 
 ## Who this foe fights: the hero, or for a few seconds a summon or pet that came close (bosses never turn away from the hero).
 func _target(hero: Player, delta: float) -> Node2D:

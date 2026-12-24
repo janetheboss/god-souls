@@ -102,7 +102,8 @@ func _init() -> void:
 	p.health.god = true
 	var bad := 0
 	var walks := 0
-	for theme in [0, 3, 4]:
+	for theme in [0, 3, 4, 0, 3, 4]:
+		if walks >= 9: break      # maps are random: now and then three of them hold too few walks round rock
 		run.jump(theme)
 		var rm := run.room
 		rm.packs.clear()
