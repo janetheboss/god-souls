@@ -214,18 +214,22 @@ def rig(name, marks):
         for a_, b_ in zip(A_, B_):
             t_ = np.clip((P[cloth] - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1); D_.append(np.linalg.norm(P[cloth] - a_ - t_[:, None] * (b_ - a_), axis=1))
         D_ = np.array(D_).T; W_ = 1 / (D_ + 0.02 * tall) ** 3; k4 = np.argsort(-W_, 1)[:, :4]; v4 = np.take_along_axis(W_, k4, 1); who[cloth] = k4; w[cloth] = v4 / v4.sum(1, keepdims=True)
+        is_c = np.zeros(len(P), bool); is_c[cloth] = True; mix = is_c[F].any(1) & ~is_c[F].all(1) & (P[F][..., 1].mean(1) < q[:, 1].max() - 0.06 * tall)   # threads from the cape to a leg
+        keepf = ~mix; new, o_ = [], 0
+        for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
+        F, mats = F[keepf], new
     slot = np.array([joints.index(by[n]) for n in skin])
     write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, slot[who], w)
 
 
 def weapon(name, marks):
-    """marks: {"grip": [x, y], "tip": [x, y], "long": metres from end to end}: turned so that it points along +z from the fist, its flat side
-    to x, and set down as a plain mesh."""
+    """marks: {"grip": [x, y], "tip": [x, y], "long": metres from end to end}: turned so that it points along +z from the fist, its flat
+    side to x, "front" (a direction in the model as it came) to the fingers, and set down as a plain mesh."""
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb")); lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
     at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, None, H)
-    g, t = at(marks["grip"]), at(marks["tip"]); z = (t - g) / np.linalg.norm(t - g); x = np.array([0, 0, 1.0]); x = x - z * (x @ z); x /= np.linalg.norm(x)
-    if marks.get("flip"): x = -x
-    m = np.stack([x, np.cross(z, x), z]); Q = (P - g) @ m.T; k = marks["long"] / np.ptp(Q[:, 2])
+    g, t = at(marks["grip"]), at(marks["tip"]); z = (t - g) / np.linalg.norm(t - g); C = P - P.mean(0); C = C - np.outer(C @ z, z); y = np.linalg.eigh(C.T @ C)[1][:, 2]      # its breadth (edges, a hammer's faces, a bow's belly) lies along the fingers
+    y *= np.sign(y @ np.array(marks.get("front", [0.3, 1, 0.2]))) or 1
+    m = np.stack([np.cross(y, z), y, z]); Q = (P - g) @ m.T; k = marks["long"] / np.ptp(Q[:, 2])
     lib = {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}
     write(name, j, b, Q * k, N @ m.T, U, F, mats, lib, [], {}, {}, {}, None, None)
 
@@ -236,6 +240,15 @@ def red_at(j, b, U):
     a = np.asarray(Image.open(io.BytesIO(bytes(b[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]))).convert("RGB")).astype(int); h, w = a.shape[:2]
     c = a[np.clip((U[:, 1] % 1 * h).astype(int), 0, h - 1), np.clip((U[:, 0] % 1 * w).astype(int), 0, w - 1)]
     return c[:, 0] - np.maximum(c[:, 1], c[:, 2]) > 45
+
+
+def _cloth(j, b, base, pic, k):
+    """the shine and relief of what is painted red: plain matt cloth, whatever the builder made of it"""
+    v = j["bufferViews"][j["images"][base]["bufferView"]]; a = np.asarray(Image.open(io.BytesIO(bytes(b[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]))).convert("RGB").resize(pic.size)).astype(int)
+    red = ndi.uniform_filter((a[..., 0] - np.maximum(a[..., 1], a[..., 2]) > 45).astype(float), 13) > 0.42
+    nt = (j["materials"][0].get("normalTexture") or {}).get("index"); is_n = nt is not None and j["textures"][nt]["source"] == k
+    q = np.asarray(pic).copy(); q[red] = (128, 128, 255) if is_n else (255, 225, 0)
+    return Image.fromarray(q)
 
 
 def _hero(pic):
@@ -279,13 +292,14 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE[name](pic) if name in GRADE and len(images) == base else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE[name](pic) if name in GRADE and len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}
     if not plain: out["skins"] = [{"joints": [num[i] for i in joints], "inverseBindMatrices": ibm, "skeleton": num[joints[0]]}]
     for key in ("materials", "textures", "samplers"):
         if j.get(key): out[key] = j[key]
+    for m_ in out.get("materials", []): m_["doubleSided"] = False      # a cloth of two layers: each shows its own side
     if images: out["images"] = images
     if anims: out["animations"] = []
     for clip, t, turns, where in anims:
