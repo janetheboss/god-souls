@@ -108,8 +108,11 @@ func _process(delta: float) -> void:
 			if is_instance_valid(f[1]): (f[1] as Node).queue_free()
 			_follow.remove_at(i)
 		else:
+			if f[4]:
+				f[4] = false
+				(f[1] as Node3D).visible = true
 			var up: float = (f[2] as Callable).call(f[0]) if f[2] is Callable else f[2]
-			(f[1] as Node3D).position = Stage.at((f[0] as Node2D).global_position, up)
+			(f[1] as Node3D).position = Stage.at(Stage.where(f[0] as Node2D), up)
 			if f[3] != null: (f[3] as Callable).call(f[1], f[0], delta)
 
 # --- making things -------------------------------------------------------------------------------------------------
@@ -763,7 +766,8 @@ func ride(who: Node2D, thing: Node3D, up: Variant, move: Variant = null) -> Node
 		(m as GeometryInstance3D).layers = OVER
 		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(thing)
-	_follow.append([who, thing, up, move])
+	thing.visible = false      # until it has been put where it belongs
+	_follow.append([who, thing, up, move, true])
 	thing.position = Stage.at(who.global_position, up.call(who) if up is Callable else up)
 	return thing
 
@@ -936,7 +940,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 		tail.scale.y = 0.01
 	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
 		if kind in ["arrow", "bullet"] and tail.scale.y < long:
-			var gone := q.global_position.distance_to(from) * u
+			var gone := Stage.where(q).distance_to(from) * u
 			tail.scale.y = clampf(gone, 0.01, long)
 			tail.position.x = end - tail.scale.y * 0.5
 			if lead > 0.0:

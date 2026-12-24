@@ -99,9 +99,38 @@ def own(a, name):
             loc[n] = w[a.name[p]].inv() * w[n] if p in a.name else w[n]
             quats[n].append(loc[n].as_quat())
         hp.append(hips[0] + a_root_inv(a, tr).apply([0, -drop, 0]))
-    t = np.linspace(0, times[-1], round(times[-1] * FPS) + 1); ease = lambda x: x * x * (3 - 2 * x)
-    k = np.clip(np.searchsorted(times, t, "right") - 1, 0, len(times) - 2); u = ease((t - times[k]) / (times[k + 1] - times[k])); tt = times[k] + u * (times[k + 1] - times[k])
-    return t, {n: Slerp(times, R.from_quat(np.array(v)))(tt) for n, v in quats.items()}, np.stack([np.interp(tt, times, np.array(hp)[:, d]) for d in range(3)], 1)
+    t = np.linspace(0, times[-1], round(times[-1] * 60) + 1)
+    return t, {n: flow(times, v, t, n) for n, v in quats.items()}, runs(times, np.array(hp), t)
+
+
+def runs(times, v, t, loop=False):
+    """one unbroken curve through the keys: it passes them at speed, turns back only where they do, and comes to rest at the end"""
+    from scipy.interpolate import CubicHermiteSpline, PchipInterpolator
+    if len(times) < 3: return np.stack([np.interp(t, times, v[:, d]) for d in range(v.shape[1])], 1)
+    d = PchipInterpolator(times, v).derivative()(times)
+    d[-1] *= 0.0 if loop else 0.3
+    if loop: d[0] *= 0.0
+    return CubicHermiteSpline(times, v, d)(np.clip(t, times[0], times[-1]))
+
+
+## a blow runs up the body: the hips are ahead, the hand is last (seconds)
+AHEAD = {"DEF-hips": 0.022, "DEF-thigh": 0.022, "DEF-spine": 0.017, "DEF-shoulder": 0.012, "DEF-upper_arm": 0.008, "DEF-forearm": 0.004}
+
+
+def flow(times, quats, t, name, loop=False):
+    q = [np.array(quats[0], float)]; at = [times[0]]
+    for k in range(1, len(quats)):      # great turns get a stop on the shortest way between, or the curve would hurry through their middle
+        b = np.array(quats[k], float); b = -b if b @ q[-1] < 0 else b; a = q[-1]
+        far = 2 * np.degrees(np.arccos(np.clip(a @ b, 0, 1))); m = int(far // 50)
+        if m: 
+            mid = Slerp([0, 1], R.from_quat(np.stack([a, b])))(np.arange(1, m + 1) / (m + 1)).as_quat()
+            for x, u in zip(mid, np.arange(1, m + 1) / (m + 1)):
+                q.append(-x if x @ q[-1] < 0 else x); at.append(times[k - 1] + (times[k] - times[k - 1]) * u)
+            b = -b if b @ q[-1] < 0 else b
+        q.append(b); at.append(times[k])
+    lead = 0.0 if loop else next((v for n, v in AHEAD.items() if name.startswith(n)), 0.0)
+    v = runs(np.array(at), np.array(q), t + lead, loop)
+    return R.from_quat(v / np.linalg.norm(v, axis=1, keepdims=True))
 
 
 def a_root_inv(a, tr): return tr["root"][0].inv()
@@ -226,9 +255,9 @@ def hero(a, name):
             loc[n] = w[a.name[p]].inv() * w[n] if p in a.name else w[n]
             quats[n].append(loc[n].as_quat())
         hp.append((low[2][i0] if low is not None else hips[0]) + inv.apply([0, -k["drop"], 0]))
-    t = np.linspace(0, times[-1], max(round(times[-1] * FPS), 2) + 1); ease = lambda x: x * x * (3 - 2 * x)
-    q = np.clip(np.searchsorted(times, t, "right") - 1, 0, len(times) - 2); u = ease((t - times[q]) / (times[q + 1] - times[q])); tt = times[q] + u * (times[q + 1] - times[q])
-    return t, {n: Slerp(times, R.from_quat(np.array(v)))(tt) for n, v in quats.items()}, np.stack([np.interp(tt, times, np.array(hp)[:, d]) for d in range(3)], 1)
+    loop = name in LOOPS
+    t = np.linspace(0, times[-1], max(round(times[-1] * (30 if loop else 120 if times[-1] < 0.7 else 60)), 2) + 1)
+    return t, {n: flow(times, v, t, n, loop) for n, v in quats.items()}, runs(times, np.array(hp), t, loop)
 
 
 SIDE2 = ("L", "R")

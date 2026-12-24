@@ -115,12 +115,25 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 		anim.root_node = anim.get_path_to(n)
 	var own := anim.has_animation("Blow")   # not shaped like a man: it brings its own few clips
 	if not anim.has_animation("Walk"):
-		anim.add_animation_library("", _library())
+		anim.add_animation_library("", _library() if id == "hero" else _plain())
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_live[key] = {"who": who, "node": n, "anim": anim, "cell": c, "span": span, "seen": 0, "yaw": 0.0, "clip": "", "was": "", "mix": 0.0, "k": k, "own": own}
 	if not who.tree_exited.is_connected(_drop.bind(key)):   # let go while out of sight, and made again
 		who.tree_exited.connect(_drop.bind(key))
 	return _live[key]
+
+## The same without the fingers: more than half of all bones, and on a foe a few px high nobody sees them move.
+static var _bare: AnimationLibrary
+static func _plain() -> AnimationLibrary:
+	if _bare == null:
+		_bare = AnimationLibrary.new()
+		for n in _library().get_animation_list():
+			var a: Animation = _library().get_animation(n).duplicate()
+			for i in range(a.get_track_count() - 1, -1, -1):
+				var path := str(a.track_get_path(i))
+				if path.contains("DEF-f_") or path.contains("DEF-thumb"): a.remove_track(i)
+			_bare.add_animation(n, a)
+	return _bare
 
 static var _lib: AnimationLibrary
 static func _library() -> AnimationLibrary:
@@ -291,20 +304,140 @@ func _drop(key: int) -> void:
 	if is_instance_valid(b.node):
 		(b.node as Node).queue_free()
 
-## Poses the body: clip at time t (seconds, looped or held as the clip is), turned to face `to` on the floor.
+const MELT := 0.17          ## seconds one movement takes to melt into the next (b["melt"] for once)
+
+## The bones of it that matter for that: all but fingers and cloth.
+func _rig(b: Dictionary) -> void:
+	var found := (b.node as Node).find_children("*", "Skeleton3D", true, false)
+	var ids := PackedInt32Array()
+	var back: Array = []        # [bone, its share of a push]
+	var arms := {}              # bone -> its name: what a blow's end is played on while he already runs
+	if not found.is_empty():
+		var sk: Skeleton3D = found[0]
+		b["sk"] = sk
+		for i in sk.get_bone_count():
+			var name := sk.get_bone_name(i)
+			if name.begins_with("cape") or name.contains("f_") or name.contains("thumb"): continue
+			ids.append(i)
+			var share: float = {"DEF-spine.001": 0.4, "DEF-spine.003": 0.4, "DEF-head": 0.3, "spine0": 0.4, "spine1": 0.3, "body0": 0.5, "body1": 0.3, "head0": 0.3}.get(name, 0.0)
+			if share > 0.0:
+				var line := PackedInt32Array()      # all it hangs from, the root first
+				var up := sk.get_bone_parent(i)
+				while up >= 0:
+					line.insert(0, up)
+					up = sk.get_bone_parent(up)
+				back.append([i, share, line])
+			for part in ["spine.002", "spine.003", "neck", "head", "shoulder", "arm", "hand"]:
+				if name.begins_with("DEF-") and name.contains(part): arms[i] = name
+	b["ids"] = ids
+	b["back"] = back
+	b["arms"] = arms
+	b["off"] = []               # what is left of the pose before: turns, and where the hips were
+	b["off_p"] = Vector3.ZERO
+	b["off_t"] = 1.0
+	b["off_d"] = 0.01
+	b["at"] = 0.0
+	b["push"] = Vector3.ZERO    # how far it is bent by blows and its own haste, and how fast that goes
+	b["push_v"] = Vector3.ZERO
+	b["slow_v"] = Vector2.ZERO
+	b["hips"] = maxi((found[0] as Skeleton3D).find_bone("DEF-hips"), 0) if not found.is_empty() else -1
+
+static var _tracks: Dictionary = {}      ## a clip's id -> bone's name -> its turning track
+func _turn_at(a: Animation, bone: String, t: float) -> Variant:
+	var clip := a.get_instance_id()
+	if not _tracks.has(clip):
+		var m := {}
+		for i in a.get_track_count():
+			if a.track_get_type(i) == Animation.TYPE_ROTATION_3D: m[str(a.track_get_path(i)).get_slice(":", 1)] = i
+		_tracks[clip] = m
+	var k: int = (_tracks[clip] as Dictionary).get(bone, -1)
+	return a.rotation_track_interpolate(k, t) if k >= 0 else null
+
+## Struck: who's body bends the way d points and swings back. power 1: a plain blow.
+static func struck(who: Node, d: Vector2, power: float) -> void:
+	if not is_instance_valid(_one) or not _one._live.has(who.get_instance_id()): return
+	var b: Dictionary = _one._live[who.get_instance_id()]
+	if not b.has("push_v"): return
+	b.push_v = ((b.push_v as Vector3) + _over(d) * 7.5 * power).limit_length(10.0)
+
+## The axis that tips what stands upright towards d on the floor.
+static func _over(d: Vector2) -> Vector3:
+	return Vector3.UP.cross(Vector3(d.x, 0, d.y / sin(TILT)).normalized()) if d.length() > 0.01 else Vector3.ZERO
+
+## Poses the body: clip at time t (seconds, looped or held as the clip is), turned to face `to` on the floor. b may say: "melt", how long the
+## change takes; "turn", how fast it faces about; "go", its speed over the floor (it leans into it); "over": [clip, time, how much] for the arms.
 func pose(b: Dictionary, clip: String, t: float, to: Vector2, dt: float) -> void:
+	if not b.has("ids"): _rig(b)
 	var n: Node3D = b.node
 	var want := atan2(to.x, to.y / sin(TILT)) if to != Vector2.ZERO else b.yaw as float
-	b.yaw = lerp_angle(b.yaw as float, want, 1.0 - exp(-14.0 * dt))
+	b.yaw = lerp_angle(b.yaw as float, want, 1.0 - exp(-(b.get("turn", 14.0) as float) * dt))
 	n.rotation = Vector3(0, b.yaw as float, 0)
 	n.position = _spot(b.cell as Vector2i, b.span as int) - Vector3.UP * FILL * (b.span as int) * 0.5
 	var a: AnimationPlayer = b.anim
+	var an := a.get_animation(clip)
+	var loops := an.loop_mode != Animation.LOOP_NONE
+	var at := fposmod(t, an.length) if loops else clampf(t, 0.0, an.length - 0.001)
+	var sk: Skeleton3D = b.get("sk")
+	var ids: PackedInt32Array = b.ids
+	var hips: int = b.hips
+	var was: Array = []
+	var was_p := Vector3.ZERO
+	if sk != null and b.clip != "" and (b.clip != clip or not loops and at < (b.at as float) - 0.04):   # another movement, or the same one begun again
+		for i in ids: was.append(sk.get_bone_pose_rotation(i))
+		was_p = sk.get_bone_pose_position(hips)
 	if b.clip != clip:
-		a.play(clip, 0.12 if b.clip != "" else 0.0)   # one pose melts into the next
+		a.play(clip)
 		b.clip = clip
-	var len := a.get_animation(clip).length
-	a.advance(dt)                                      # carries the blend
-	a.seek(fposmod(t, len) if a.get_animation(clip).loop_mode != Animation.LOOP_NONE else clampf(t, 0.0, len - 0.001), true)
+	a.seek(at, true)
+	b.at = at
+	if sk == null: return
+	var over: Array = b.get("over", [])
+	if not over.is_empty():      # the arms are still ending the blow
+		var o := a.get_animation(over[0])
+		for i in b.arms:
+			var q: Variant = _turn_at(o, b.arms[i], over[1])
+			if q != null: sk.set_bone_pose_rotation(i, sk.get_bone_pose_rotation(i).normalized().slerp((q as Quaternion).normalized(), over[2]))
+		b["over"] = []
+	if not was.is_empty():       # what was shown a moment ago, as a turn on top of what comes now: it fades, and nothing ever jumps
+		var off: Array = []
+		for k in ids.size(): off.append(((was[k] as Quaternion).normalized() * sk.get_bone_pose_rotation(ids[k]).normalized().inverse()).normalized())
+		b.off = off
+		b.off_p = was_p - sk.get_bone_pose_position(hips)
+		b.off_t = 0.0
+		b.off_d = b.get("melt", MELT)
+		b.erase("melt")
+	if (b.off_t as float) < (b.off_d as float):
+		b.off_t += dt
+		var k := 1.0 - smoothstep(0.0, 1.0, (b.off_t as float) / (b.off_d as float))
+		if not was.is_empty(): k = maxf(k, 0.9)
+		for j in ids.size(): sk.set_bone_pose_rotation(ids[j], (Quaternion.IDENTITY.slerp(b.off[j], k) * sk.get_bone_pose_rotation(ids[j])).normalized())
+		sk.set_bone_pose_position(hips, sk.get_bone_pose_position(hips) + (b.off_p as Vector3) * k)
+	_bend(b, sk, dt)
+
+## Weight: it leans into its own haste and out of it when it stops, and swings back from blows.
+func _bend(b: Dictionary, sk: Skeleton3D, dt: float) -> void:
+	var go: Vector2 = b.get("go", Vector2.ZERO)
+	b.slow_v = (b.slow_v as Vector2).lerp(go, 1.0 - exp(-7.0 * dt))
+	var haste := (go - (b.slow_v as Vector2)) / 900.0
+	var p: Vector3 = b.push
+	var v: Vector3 = b.push_v
+	if p.length_squared() + v.length_squared() > 0.00001:
+		var steps := maxi(ceili(dt / 0.01), 1)
+		for i in steps:
+			v += (p * -230.0 - v * 17.0) * dt / steps
+			p += v * dt / steps
+		p = p.limit_length(0.75)
+		b.push = p
+		b.push_v = v
+	var tip := p + _over(haste) * minf(haste.length(), 0.4)
+	var angle := tip.length()
+	if angle < 0.004: return
+	var axis := (Basis(Vector3.UP, -(b.yaw as float)) * (tip / angle)).normalized()
+	for r in b.back:
+		var g := Quaternion.IDENTITY            # asking the skeleton for this would make it work itself out anew each time
+		for up in r[2]: g = g * sk.get_bone_pose_rotation(up)
+		g = g.normalized()
+		sk.set_bone_pose_rotation(r[0], (g.inverse() * Quaternion(axis, angle * (r[1] as float)) * g * sk.get_bone_pose_rotation(r[0])).normalized())
 
 ## All of it in one: who's body, posed and drawn on ci, h px tall with its feet at `feet`. {} when it has none.
 static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: float, to: Vector2, h: float, feet_at: Vector2, now: float, col: Color = Color.WHITE, span: int = 1) -> Dictionary:

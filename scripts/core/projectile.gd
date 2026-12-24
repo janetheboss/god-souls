@@ -18,6 +18,7 @@ var wave: float = 0.0   ## a skill's travelling wall this wide, drawn as a cresc
 var _hit_ids: Dictionary = {}
 var look: String = ""     ## in 3D: arrow, bullet, spear, crest or orb ("" = by itself)
 var _solid: bool = false
+var was: Vector2 = Vector2.ZERO
 
 static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, is_hostile: bool = false, prc: int = 0, cb: Callable = Callable()) -> Projectile:
 	var p := Projectile.new()
@@ -30,9 +31,11 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 	p.on_hit = cb
 	p.z_index = 15
 	parent.add_child(p)
+	Stage.actor(p)
 	return p
 
 func _physics_process(delta: float) -> void:
+	was = global_position
 	if not _solid and Fx.solid(get_parent()):
 		_solid = true
 		var kind := look if look != "" else ("crest" if wave > 0.0 else "orb")

@@ -4,6 +4,7 @@ extends CharacterBody2D
 ## stays bad), and those of FoeMoves. All attacks telegraph first.
 
 signal died(e: Enemy)
+const STRIKE := 0.4            ## seconds a blow takes to end after it has fallen
 signal stirred                 ## a sleeping foe was struck: its pack wakes
 
 var def_id: String = ""
@@ -53,6 +54,9 @@ var _detour_side: float = 1.0
 var _strike_t: float = 0.0     ## >0 right after an attack fires: drives the lunge pose
 var _sprite_info: Dictionary = {}   ## last drawn sprite (for the death ghost)
 var status: Dictionary = {}   ## set effects on this foe: "poison" [dps, t]; damage-taken amps ("wound", "curse", "mark") [fraction, t]
+var was: Vector2 = Vector2.ZERO  ## where it was a step ago (Stage.where)
+var struck_by: Vector2 = Vector2.ZERO   ## which way the last blow drove it, as long as it was hard (0-1)
+var _go: Vector2 = Vector2.ZERO  ## its own speed: it gathers it and loses it, never at once
 var hop: float = 0.0            ## how high it is now (CreatureArt draws it)
 var marks: Array = []           ## the Hazards of the blow it is making (FoeMoves)
 var aim: Vector2 = Vector2.ZERO
@@ -96,6 +100,19 @@ func _ready() -> void:
 	add_to_group("damageable")
 	add_to_group("enemy")
 	cd = randf_range(0.6, 1.4)
+	Stage.actor(self)
+
+## The moment of its life that is on the screen.
+func clock() -> float:
+	return maxf(_age + Stage.late(), 0.0)
+
+static var crowd: int = 0      ## how many are awake (Room)
+
+func _process(_d: float) -> void:
+	if crowd > 14 and not self is Boss and (Engine.get_process_frames() + get_index()) % 2 == 0:
+		return      # in a horde each is posed every other frame; it still glides on every one
+	if Stage.smooth and _player != null and is_instance_valid(_player) and _player.global_position.distance_squared_to(global_position) < 810000.0:
+		queue_redraw()
 
 const KIND_HP := {"champion": 2.6, "leader": 5.0}
 const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
@@ -121,7 +138,7 @@ func player_ref() -> Player:
 		_player = get_tree().get_first_node_in_group("player") as Player
 	return _player
 
-func take_hit(amount: float, _from: Vector2) -> bool:
+func take_hit(amount: float, from: Vector2) -> bool:
 	if health.is_dead():
 		return false
 	if asleep:
@@ -129,7 +146,10 @@ func take_hit(amount: float, _from: Vector2) -> bool:
 	if kit != null and not kit.struck():
 		Fx.popup(get_parent(), global_position + Vector2(0, -60), "Shielded", Color(0.7, 0.85, 1.0))
 		return false
-	_flash = 0.1
+	_flash = 0.07
+	var hard := clampf(amount / maxf(health.max_health, 1.0) * 5.0, 0.35, 1.0)
+	struck_by = (global_position - from).normalized() * hard
+	Puppets.struck(self, struck_by, (0.5 + hard) * (0.35 if self is Boss or firm() else 1.0))
 	return health.take_damage(amount * taken_mult())
 
 ## 1 + every damage-taken amp on this foe (Sacred Wound, a Succubus' curse, a Crow's mark).
@@ -207,6 +227,7 @@ func _on_died() -> void:
 	queue_free()
 
 func _physics_process(delta: float) -> void:
+	was = global_position
 	if health.is_dead():
 		return
 	_flash = maxf(_flash - delta, 0.0)
@@ -235,16 +256,17 @@ func _physics_process(delta: float) -> void:
 		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
 		if velocity != Vector2.ZERO:
 			move_and_slide()
-		queue_redraw()
+		if not Stage.smooth: queue_redraw()      # else _process, once a frame
 		return
 	chill_t = maxf(chill_t - delta, 0.0) if not firm() else 0.0
 	_stun_rest = maxf(_stun_rest - delta, 0.0)
 	if stun_t > 0.0:
 		stun_t -= delta
+		_go = Vector2.ZERO
 		velocity = _kb
 		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
 		move_and_slide()
-		queue_redraw()
+		if not Stage.smooth: queue_redraw()      # else _process, once a frame
 		return
 	state_t -= delta
 	cd -= delta * (0.6 if chill_t > 0.0 else 1.0)
@@ -274,6 +296,12 @@ func _physics_process(delta: float) -> void:
 		_detour_t = 0.8
 		_detour_side = -_detour_side if randf() < 0.5 else _detour_side
 		_stuck_t = 0.0
+	if state == "move":      # it gathers speed, leans into turns, and does not run while its blow is still falling
+		if _strike_t > STRIKE * 0.62 and not self is Boss: velocity *= 0.25
+		_go = _go.lerp(velocity, 1.0 - exp(-(7.0 if self is Boss else 10.0) * delta))
+		velocity = _go
+	else:
+		_go = velocity.limit_length(def.speed as float)      # out of a dash or charge it carries no more than a walk, or it skids through walls
 	if chill_t > 0.0:
 		velocity *= 0.75 if self is Boss else 0.5
 	var wanted := velocity.length()
@@ -284,7 +312,7 @@ func _physics_process(delta: float) -> void:
 		_stuck_t += delta
 	else:
 		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
-	queue_redraw()
+	if not Stage.smooth: queue_redraw()      # else _process, once a frame
 
 ## Who this foe fights: the hero, or for a few seconds a summon or pet that came close (bosses never turn away from the hero).
 func _target(hero: Player, delta: float) -> Node2D:
@@ -399,11 +427,11 @@ func _begin_tele(dir: Vector2) -> void:
 
 ## Wind-up progress 0..1 (Boss overrides: its wind-up timer lives in _wind).
 func tele_k() -> float:
-	return 1.0 - clampf(state_t / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
+	return 1.0 - clampf((state_t - Stage.late()) / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
 
 func _end_attack() -> void:
 	if def.get("behavior", "") != "charger":
-		_strike_t = 0.24
+		_strike_t = STRIKE
 	state = "move"
 	cd = def.cd as float
 

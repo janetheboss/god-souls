@@ -30,6 +30,7 @@ var _owned: bool = false
 var _left: int = 0
 var _seed: float = 0.0
 var _from: Vector2 = Vector2.ZERO
+var was: Vector2 = Vector2.ZERO
 var _bodied: bool = false       ## Spells gives it a body: what is drawn here is only its mark on the floor
 
 static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Enemy = null) -> Hazard:
@@ -44,6 +45,8 @@ static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Ene
 	z.z_index = 1
 	parent.add_child(z)
 	z.add_to_group("hazard")
+	if k in ["ball", "fling"] or d.has("from") or d.get("mark", false): Stage.actor(z)
+	else: z.was = at
 	z._owned = maker != null
 	return z
 
@@ -187,6 +190,7 @@ func soon(p: Vector2, ahead: float = 0.55) -> bool:
 	return false
 
 func _physics_process(delta: float) -> void:
+	was = global_position
 	if _owned and (not is_instance_valid(by) or by.health.is_dead()) or kind == "line" and not _ends():   # it goes with its maker, or with what it hangs from
 		queue_free()
 		return

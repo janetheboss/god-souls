@@ -30,6 +30,7 @@ var last_t: String = ""   ## the pattern that fired last (drives the strike pose
 
 ## Bosses are fast and relentless: attacks come at 0.6x the data cadence, wind-ups are short, and between attacks they dash around the arena.
 const CADENCE_K := 0.6
+const STRIKE_B := 0.5
 const SPEED_K := 1.7
 const DASH_SPEED := 640.0
 const DASH_TIME := 0.26
@@ -75,7 +76,7 @@ func _cadence_of(ph: Dictionary) -> float:
 	return (ph.cadence as float) * CADENCE_K
 
 func tele_k() -> float:
-	return 1.0 - clampf(_wind / maxf(_wind_total, 0.01), 0.0, 1.0)
+	return 1.0 - clampf((_wind - Stage.late()) / maxf(_wind_total, 0.01), 0.0, 1.0)
 
 func _init_def() -> Dictionary:
 	return BossesData.get_def(def_id)
@@ -179,7 +180,7 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 			if state_t <= 0.0:
 				hop = 0.0
 				state = "move"
-				_strike_t = 0.3
+				_strike_t = STRIKE_B
 				var landed: Callable = _leap[4]
 				_leap = []
 				if landed.is_valid(): landed.call()
@@ -220,7 +221,7 @@ func _cast(p: Node2D) -> void:
 	var pat := _pending
 	var par := get_parent()
 	cd = _cadence_of(ph)
-	_strike_t = 0.3
+	_strike_t = STRIKE_B
 	state = "move"
 	last_t = pat.t as String
 	match pat.t as String:

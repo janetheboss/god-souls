@@ -103,6 +103,7 @@ func _ready() -> void:
 func place_hero(p: Vector2) -> void:
 	player.mover.clear()
 	player.global_position = p
+	Stage.jumped(player)
 	player.velocity = Vector2.ZERO
 	_tick = 0.0
 	_look_around()
@@ -450,6 +451,11 @@ func steer(from: Vector2, to: Vector2) -> Vector2:
 	return go.normalized() if go != Vector2.ZERO else straight
 
 # --- loop ----------------------------------------------------------------------------------------------------------
+func _process(_d: float) -> void:
+	var here := Stage.where(player)
+	_dust.position = here
+	stage.lamp.position = Stage.at(here + Vector2(0, 10), 105.0)
+
 func _physics_process(delta: float) -> void:
 	_t += delta
 	_tick -= delta
@@ -459,8 +465,6 @@ func _physics_process(delta: float) -> void:
 	_spread_out()
 	_hazards(delta)
 	_strikes(delta)
-	_dust.position = player.global_position
-	stage.lamp.position = Stage.at(player.global_position + Vector2(0, 10), 105.0)
 	Outline.light(player.global_position + Vector2(0, -30))
 	if Engine.get_physics_frames() % 3 == 0:
 		_see_through()
@@ -476,6 +480,7 @@ func _spread_out() -> void:
 		if is_instance_valid(e) and not e.asleep and not e is Boss:
 			e.nudge = Vector2.ZERO
 			up.append(e)
+	Enemy.crowd = up.size()
 	for i in up.size():
 		for j in range(i + 1, up.size()):
 			var d := up[i].global_position - up[j].global_position

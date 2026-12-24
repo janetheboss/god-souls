@@ -143,5 +143,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] The Plague Quarter: streets, house fronts, four foes, the Carrion Regent and the Bell Tyrant (`tools/_gen/new3d.py` was the builder: painting, model, joints by eye)
 - [x] The Shattered Isles: islands and bridges over the night sky, four foes, the Thousandfold Eye and Gravewing
 - [x] The Flesh Warrens: a knot of living tunnels, four foes, the Hungering Maw and the Flayed King
-- [ ] The Endless Library: floor plan, foes' and bosses' behaviour done; paintings and models under way
+- [x] The Endless Library: halls of shelves, four foes, the Blind Archivist and the Wax Matriarch
 - [x] Every six-piece set has a mechanic of its own (`SetSigns`, `test_signs`), level with what it was before (`bench_sets`)
+- [x] Fluid combat: bodies glide between game steps on fast screens (`Stage.actor/where`), one movement melts into the next (`Puppets.pose`), blows bite and follow through, foes gather speed, recoil and are thrown by the last blow (`Fallen`); in a horde of more than 14 each foe is posed every other frame

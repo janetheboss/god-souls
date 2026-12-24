@@ -31,7 +31,7 @@ static func rise(z: Hazard, sp: Spells) -> void:
 			sp.ride(z, thing, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 				var r := z.f("r", 20.0)
 				var v: Vector2 = z.h.v
-				t.position = Stage.at(q.global_position, r * 0.8)
+				t.position = Stage.at(Stage.where(q), r * 0.8)
 				t.scale = Vector3.ONE * r / r0
 				t.basis = Basis(Vector3(v.y, 0, -v.x).normalized(), v.length() / maxf(r, 1.0) * delta) * t.basis.orthonormalized() * Basis.from_scale(t.scale) if v.length() > 1.0 else t.basis
 				dust[0] -= delta

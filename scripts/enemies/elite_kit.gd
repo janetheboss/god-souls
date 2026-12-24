@@ -145,6 +145,7 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 				if rm == null or not rm.solid_at(at):
 					Fx.burst(foe.get_parent(), foe.global_position, _col(p), 12, 50.0)
 					foe.global_position = at
+					Stage.jumped(foe)
 					foe.cd = maxf(foe.cd, 0.6)   # never strikes the moment it lands
 					Fx.ring(foe.get_parent(), at, 60.0, _col(p), 0.4)
 		"shielding":

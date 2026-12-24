@@ -200,7 +200,9 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 			b.later(2.6 if not amp else 3.2, func() -> void:
 				var at := p.global_position
 				put.call(at, "circle", {"skin": "storm", "warn": 0.7, "dur": 0.4, "r": 150.0, "dmg": 28.0, "effect": "stun"})
-				b.later(0.3, func() -> void: b.global_position = at.clamp(a.position + Vector2(60, 90), a.end - Vector2(60, 40))))
+				b.later(0.3, func() -> void: 
+					b.global_position = at.clamp(a.position + Vector2(60, 90), a.end - Vector2(60, 40))
+					Stage.jumped(b)))
 		"storm_front":
 			var way := randf() < 0.5
 			var skip_y := randi() % 5

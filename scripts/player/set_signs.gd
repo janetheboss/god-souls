@@ -294,6 +294,7 @@ func _on_hit(t: Node2D, _amount: float, _crit: bool) -> void:
 					_rest = 0.5
 					for a in helpers():
 						(a as Node2D).global_position = e.global_position + Vector2.from_angle(rng.randf() * TAU) * 40.0
+						Stage.jumped(a)
 						blast(sid, e.global_position, 80.0, num(sid, "mult") * (1.0 + (N[sid].each as float) * have))
 
 func _on_kill(t: Node2D, _src: String) -> void:
@@ -329,6 +330,7 @@ func _on_cast(slot: int) -> void:
 						var to := player.global_position
 						for a in helpers():
 							(a as Node2D).global_position = to + Vector2.from_angle(rng.randf() * TAU) * 60.0
+							Stage.jumped(a)
 							blast(sid, (a as Node2D).global_position, num(sid, "r"), num(sid, "mult")))
 			"metal":
 				if slot == 2: stand(sid, me, (N[sid].beats as int) * 0.5 + 0.3, 1)

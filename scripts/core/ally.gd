@@ -17,6 +17,8 @@ var rate_bonus: float = 0.0
 var army: bool = false          ## called by an ultimate: does not count against the summon cap
 var boss_bonus: float = 0.0     ## extra damage against bosses (Demon Sovereign 4)
 var _cd: float = 0.5
+var was: Vector2 = Vector2.ZERO
+var _stride: float = 0.0
 var _t: float = 0.0
 var _target: Node2D = null
 var _dash_t: float = 0.0
@@ -36,6 +38,7 @@ static func spawn(parent: Node, at: Vector2, kind_id: String, hero: Player, set_
 
 func _ready() -> void:
 	add_to_group("ally")
+	Stage.actor(self)
 	z_index = 3
 	collision_layer = 0
 	collision_mask = 0
@@ -79,7 +82,12 @@ func _nearest_foe() -> Node2D:
 			best = n
 	return best
 
+func _process(delta: float) -> void:
+	_stride += delta * velocity.length() / 150.0
+	if Stage.smooth: queue_redraw()
+
 func _physics_process(delta: float) -> void:
+	was = global_position
 	_t += delta
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	if life > 0.0:
@@ -103,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	var rm := get_parent() as Room
 	if rm != null:
 		position = position.clamp(rm.bounds.position + Vector2(20, 60), rm.bounds.end - Vector2(20, 20))
-	queue_redraw()
+	if not Stage.smooth: queue_redraw()
 
 func _fight(_delta: float, spd: float) -> void:
 	var to := _target.global_position - global_position
@@ -210,7 +218,7 @@ func _draw() -> void:
 			to = _target.global_position - global_position
 		elif velocity.length() > 10.0:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
-			at = _t * (velocity.length() / 150.0 if own else 1.2)
+			at = _stride
 		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if model == "spider" else r * 3.9)
 		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(1.4, 1.2, 0.85, 0.8) if twin else Color(1, 1, 1, 0.82 if army else 1.0))).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)

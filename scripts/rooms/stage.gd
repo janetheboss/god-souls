@@ -100,6 +100,29 @@ var _sparks: Array[OmniLight3D] = []  ## short lights of blasts and spells
 var _spark_t: PackedFloat32Array = []
 var _t: float = 0.0
 
+## The fight goes in sixty steps a second; a fast screen shows what lies between them. The engine draws those marked by actor() between
+## their last two places; whatever follows them in 3D asks where() they are seen, and bodies ask late() for the moment that is shown.
+static var smooth: bool = false
+static func frac() -> float:
+	return Engine.get_physics_interpolation_fraction() if smooth else 1.0
+
+## Seconds what is seen lies behind the last step (never above nought).
+static func late() -> float:
+	return (frac() - 1.0) / Engine.physics_ticks_per_second
+
+static func actor(n: Node2D) -> void:
+	n.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
+	n.set("was", n.global_position)
+
+static func where(n: Node2D) -> Vector2:
+	var w: Variant = n.get("was") if smooth else null
+	return n.global_position if w == null else (w as Vector2).lerp(n.global_position, Engine.get_physics_interpolation_fraction())
+
+## It is somewhere else at once: nothing is drawn between.
+static func jumped(n: Node2D) -> void:
+	n.set("was", n.global_position)
+	n.reset_physics_interpolation()
+
 static func at(p: Vector2, up: float = 0.0) -> Vector3:
 	return Vector3(p.x * U, up * U / cos(PITCH), p.y * U / sin(PITCH))
 
@@ -344,7 +367,7 @@ func _process(delta: float) -> void:
 	for i in range(_shades.size() - 1, -1, -1):
 		var s: Array = _shades[i]
 		if is_instance_valid(s[0]) and (s[0] as Node).is_inside_tree():
-			(s[1] as Node3D).position = at((s[0] as Node2D).global_position + Vector2(0, 14), s[2] as float)
+			(s[1] as Node3D).position = at(where(s[0] as Node2D) + Vector2(0, 14), s[2] as float)
 		else:
 			(s[1] as Node).queue_free()
 			_shades.remove_at(i)

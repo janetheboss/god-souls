@@ -319,6 +319,7 @@ func _blink(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 				to = _reach(way, from.distance_to(best.global_position) - 36.0)
 	Fx.burst(player.get_parent(), from, s.col as Color, 14, 60.0)
 	player.global_position = to
+	Stage.jumped(player)
 	player.velocity = Vector2.ZERO
 	player.health.grace(0.25)
 	_boom(from if s.get("leave", false) else to, s.r as float, s.col as Color)
@@ -386,6 +387,7 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 				var side := Vector2.from_angle(rng.randf() * TAU) * 44.0
 				if _room() == null or not _room().solid_at(at + side):
 					player.global_position = at + side
+					Stage.jumped(player)
 					player.facing = -side.normalized()
 			player.weapons.show_move(s.move as String, 0.2, "strikes")
 			for k in 2:

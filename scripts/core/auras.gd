@@ -102,7 +102,7 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 			if parts.has(g): (parts[g] as GPUParticles3D).emitting = t.visible and (g == "fire" or kit.anger > 0)
 		if not t.visible: return
 		var tt := kit._t
-		var feet := foe.global_position + Vector2(0, r + 6.0)
+		var feet := Stage.where(foe) + Vector2(0, r + 6.0)
 		t.position = Stage.at(feet, 0.0)
 		for i in floor_.get_child_count():
 			(floor_.get_child(i) as Node3D).rotation.y = -tt * (0.9 + 0.25 * i) * (1.0 if i % 2 == 0 else -1.0)
@@ -168,7 +168,7 @@ static func dummy(d: TrainingDummy, sp: Spells) -> bool:
 	it.position.y = 0.65       # it is one tall about its middle: it stands on its foot
 	var lean := [Vector2.ZERO, Vector2.ZERO]      # how far it is over, and how fast it goes
 	sp.ride(d, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
-		t.position = Stage.at(q.global_position + Vector2(0, 24.0), 0.0)
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 24.0), 0.0)
 		if d.struck != Vector2.ZERO:
 			lean[1] = (lean[1] as Vector2) + d.struck * 3.4
 			d.struck = Vector2.ZERO
@@ -198,7 +198,7 @@ static func helper(a: Ally, sp: Spells) -> void:
 	var hub := Node3D.new()
 	hub.add_child(band(sp, r * 1.15 + 4.0, 3.0, a.def.color as Color, 1.0, 0, 1.3))
 	sp.ride(a, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
-		t.position = Stage.at(q.global_position + Vector2(0, 4.0), 0.0)
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 4.0), 0.0)
 		t.scale.z = SQUASH
 		(t.get_child(0).get_child(0) as MeshInstance3D).set_instance_shader_parameter("a1", clampf(a.life / maxf(a.def.get("dur", 15.0) as float, 0.1), 0.0, 1.0)))
 	_layer(hub, false)
@@ -227,7 +227,7 @@ static func life_bar(who: Node2D, health: Health, sp: Spells, wide: float, up: f
 	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 		t.visible = who.visible and not health.is_dead() and (whole or health.current < health.max_health)
 		if not t.visible: return
-		t.position = Stage.at(q.global_position + Vector2(0, up), 0.0) + eye.z * 20.0   # before every body, behind the numbers
+		t.position = Stage.at(Stage.where(q) + Vector2(0, up), 0.0) + eye.z * 20.0   # before every body, behind the numbers
 		var k := clampf(health.current / health.max_health, 0.0, 1.0)
 		last[0] = maxf(k, move_toward(last[0], k, delta * 0.55))
 		for p in [[life, 0.0, k, 0.042], [pale, k, last[0], 0.034]]:
@@ -262,7 +262,7 @@ static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, a
 			gone.call()
 			return
 		tt[0] += delta
-		t.position = Stage.at(q.global_position + Vector2(0, feet), 0.0)
+		t.position = Stage.at(Stage.where(q) + Vector2(0, feet), 0.0)
 		for i in 3: grown[i] = move_toward(grown[i], 1.0 if (s[[0, 1, 3][i]] as float) > 0.0 else 0.0, delta * 7.0)
 		stars.visible = grown[0] > 0.0
 		for i in 5 if stars.visible else 0:
@@ -318,7 +318,7 @@ static func boss(b: Boss, sp: Spells) -> void:
 		mist.emitting = t.visible
 		motes.emitting = t.visible and b.phase > 0
 		if not t.visible: return
-		t.position = Stage.at(b.global_position + Vector2(0, float(b._sprite_info.get("feet", b.hit_radius))), 0.0)
+		t.position = Stage.at(Stage.where(b) + Vector2(0, float(b._sprite_info.get("feet", b.hit_radius))), 0.0)
 		var wide := maxf(b.body_rx * 1.25 / r, 1.0)   # round all he covers, not only his feet
 		floor_.scale = Vector3(wide, 1.0, wide * SQUASH)
 		var pulse := 0.5 + 0.5 * sin(b._age * 3.0)
@@ -370,7 +370,7 @@ static func hero(fx: SetEffects, sp: Spells) -> void:
 			hub.add_child(motes)
 	for f in full: _set_aura(sp, f[0], f[1], fx, hub, moves)
 	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
-		t.position = Stage.at(q.global_position + Vector2(0, 17.0), 0.0)
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 17.0), 0.0)
 		for i in sigil.get_child_count(): (sigil.get_child(i) as Node3D).rotation.y = fx._t * (0.5 if i % 2 == 0 else -0.9)
 		for m in moves: m.call(fx._t))
 	_layer(sigil, false)
@@ -496,7 +496,7 @@ static func feet(p: Player, sp: Spells) -> void:
 	hub.add_child(band(sp, 25.0, 3.0, Color.WHITE, 1.0, 0, 0.8))
 	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
 		t.visible = not p.health.is_dead()
-		t.position = Stage.at(q.global_position + Vector2(0, 17.0), 0.0)
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 17.0), 0.0)
 		t.scale.z = SQUASH
 		(t.get_child(0).get_child(0) as MeshInstance3D).set_instance_shader_parameter("col", p.weapons.tier_color()))
 	_layer(hub, false)
@@ -510,7 +510,7 @@ static func orb(o: BloodOrb, sp: Spells) -> void:
 	for i in 3: hub.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(Color(0.6, 0.02, 0.04), 0.4, 0.1), Vector3.ZERO, Vector3.ONE * 0.022))
 	sp.ride(o, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
 		var tt := o._t + float(q.get_instance_id() % 7)
-		t.position = Stage.at(q.global_position + Vector2(0, 10.0), 15.0 + 3.0 * sin(tt * 2.6))
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 10.0), 15.0 + 3.0 * sin(tt * 2.6))
 		var fly := clampf(o._v / 500.0, 0.0, 1.0)
 		var w := 0.088 * (1.0 + 0.1 * sin(tt * 5.0))
 		drop.scale = Vector3(w * (1.0 + 0.9 * fly), 0.088 * (1.0 - 0.1 * sin(tt * 5.0)) * (1.0 - 0.3 * fly), w * (1.0 - 0.3 * fly))
@@ -543,7 +543,7 @@ static func loot(l: Loot, sp: Spells, c: Color) -> void:
 	sp.ride(l, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
 		t.visible = l._fall >= 1.0
 		motes.emitting = t.visible
-		t.position = Stage.at(q.global_position + Vector2(0, 8.0), 0.0)
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 8.0), 0.0)
 		(ring.get_child(0) as Node3D).rotation.y = -l._t * 0.7   # the band turns; its stones stand
 		wind.rotation.y = l._t * 1.4
 		Spells._k(wind, 0.25 + 0.5 * fposmod(l._t * 0.4, 1.0)))
@@ -595,7 +595,7 @@ static func item(l: Loot, sp: Spells) -> bool:
 	var blade: bool = RelicsData.get_def(l.id).kind == "weapon"
 	sp.ride(l, it, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
 		var f := l._fall
-		t.position = Stage.at(q.global_position + l._from * (1.0 - f), 30.0 * f + 70.0 * sin(f * PI) + (3.0 * sin(l._t * 2.2) if f >= 1.0 else 0.0))
+		t.position = Stage.at(Stage.where(q) + l._from * (1.0 - f), 30.0 * f + 70.0 * sin(f * PI) + (3.0 * sin(l._t * 2.2) if f >= 1.0 else 0.0))
 		t.rotation = Vector3((1.0 - f) * 9.0 + 0.12, l._t * 1.5 if not blade else 0.6 * sin(l._t * 1.3), (1.0 - f) * 4.0)   # a blade only sways: edge on it would be nothing
 		t.scale = Vector3.ONE * big
 		var hero := l.get_tree().get_first_node_in_group("player") as Node2D
@@ -634,8 +634,8 @@ static func portal(who: Node2D, sp: Spells, bright: Color) -> void:
 		born[0] += delta
 		var g := minf(born[0] * 1.8, 1.0)
 		t.scale = Vector3.ONE * (1.0 - pow(1.0 - g, 3.0))
-		t.position = Stage.at(q.global_position, 58.0 + 3.0 * sin(born[0] * 1.7))
-		floor_.global_position = Stage.at(q.global_position + Vector2(0, 6.0), 0.0)
+		t.position = Stage.at(Stage.where(q), 58.0 + 3.0 * sin(born[0] * 1.7))
+		floor_.global_position = Stage.at(Stage.where(q) + Vector2(0, 6.0), 0.0)
 		(floor_.get_child(0) as Node3D).rotation.y = born[0] * 0.5
 		floor_.scale = Vector3(1, 1, SQUASH))
 	_layer(hub, false)
@@ -674,10 +674,10 @@ static func relics(fx: RelicEffects, sp: Spells) -> void:
 		t.position = Vector3.ZERO
 		for i in n:
 			var g := t.get_child(i) as Node3D
-			g.position = Stage.at(q.global_position + Vector2(fx.ghost_pos(i).x, 17.0), -fx.ghost_pos(i).y + 17.0)
+			g.position = Stage.at(Stage.where(q) + Vector2(fx.ghost_pos(i).x, 17.0), -fx.ghost_pos(i).y + 17.0)
 			g.rotation.y = -PI * 0.5 + 0.4 * sin(fx._t + i)
 		if disc != null:
-			disc.position = Stage.at(q.global_position + fx.chakra_pos(), 22.0)
+			disc.position = Stage.at(Stage.where(q) + fx.chakra_pos(), 22.0)
 			disc.rotation.y -= 0.23)
 
 ## Teeth of rock that come up out of the floor and go down again. up(): 0 to 1.
@@ -691,7 +691,7 @@ static func teeth(who: Node2D, sp: Spells, d: Vector2, long: float, c: Color, up
 		for i in 18:
 			var h := fposmod(i * 0.618, 1.0)
 			var n := t.get_child(i) as Node3D
-			n.position = Stage.at(q.global_position + d * long * ((i + 0.5) / 18.0 - 0.5) + d.orthogonal() * (h - 0.5) * 18.0, 0.0)
+			n.position = Stage.at(Stage.where(q) + d * long * ((i + 0.5) / 18.0 - 0.5) + d.orthogonal() * (h - 0.5) * 18.0, 0.0)
 			n.rotation = Vector3((h - 0.5) * 0.5, i * 2.4, (0.5 - h) * 0.4)
 			n.scale = (Vector3(0.75, 0.95 + 0.45 * h, 0.75) if i % 3 else Vector3(0.14, 0.3 + 0.2 * h, 0.14)) * Vector3(1, maxf(k, 0.01), 1))
 
@@ -709,7 +709,7 @@ static func pips(who: Node2D, sp: Spells, most: int, c: Color, r: float, up: flo
 			return
 		tt[0] += delta * speed
 		tt[1] = lerpf(tt[1], float(n), 1.0 - exp(-12.0 * delta))
-		t.position = Stage.at(q.global_position)
+		t.position = Stage.at(Stage.where(q))
 		for i in most:
 			var m := t.get_child(i) as Node3D
 			m.visible = i < n
@@ -754,7 +754,7 @@ static func standing(who: Node2D, sp: Spells, kind: String, c: Color, left: Call
 	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 		tt[0] += delta
 		var k := clampf(minf(tt[0] / 0.25, (left.call() as float) / 0.3), 0.02, 1.0)
-		t.position = Stage.at(q.global_position)
+		t.position = Stage.at(Stage.where(q))
 		t.scale = Vector3.ONE * k
 		if kind == "bell": t.rotation.z = 0.16 * sin(tt[0] * 3.1)
 		elif kind == "storms": t.rotation.y = tt[0] * 0.7

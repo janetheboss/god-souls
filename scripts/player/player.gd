@@ -95,6 +95,9 @@ func _ready() -> void:
 	legend.player = self
 	add_child(legend)
 	_build_atmosphere()
+	weapons.hit_landed.connect(func(_t2: Node2D, _a: float, crit: bool) -> void:
+		if weapons.source == "" and _bite <= 0.0 and _held < 0.01 and weapons.def.kind != "projectile": _bite = (0.07 if weapons.is_heavy() else 0.04) * (1.25 if crit else 1.0))
+	Stage.actor(self)
 
 const VIGNETTE_SHADER := "shader_type canvas_item;\nvoid fragment() { float d = distance(UV, vec2(0.5)); COLOR = vec4(0.0, 0.0, 0.0, smoothstep(0.38, 0.85, d) * 0.55); }"
 
@@ -136,14 +139,15 @@ func _lead_camera(delta: float) -> void:
 	if cam == null or rm == null:
 		return
 	var aim := (get_global_mouse_position() - global_position).limit_length(260.0)
-	var want := global_position + aim * 0.14
+	var here := Stage.where(self)
+	var want := here + aim * 0.14
 	var near := ZOOM
 	if rm.state == "sealed_in":   # the boss fight: hold the whole arena in view
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
-		want = mid + (global_position - mid) * 0.1 + aim * 0.09
+		want = mid + (here - mid) * 0.1 + aim * 0.09
 		near = 1.0
-	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, minf(delta * 2.5, 1.0))
-	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, minf(delta * 7.0, 1.0))
+	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, 1.0 - exp(-2.5 * delta))
+	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, 1.0 - exp(-7.0 * delta))
 
 func equip(id: String) -> void:
 	weapons.equip(id)
@@ -224,6 +228,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 		return false
 	_hurt_flash = 0.2
 	hurt_taken.emit(health.hit_taken)
+	Puppets.struck(self, global_position - from, 0.8)
 	velocity += (global_position - from).normalized() * 200.0
 	Sfx.play("player_hurt")
 	Fx.shake(self, 5.0, 0.22)
@@ -342,6 +347,7 @@ func reset_for_run() -> void:
 	velocity = Vector2.ZERO
 
 func _physics_process(delta: float) -> void:
+	was = global_position
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	if dash_cooldown_left <= 0.0:   # the cooldown has run out: every extra dash charge is back
 		_dash_stock = int(mods.total("dash_charges"))
@@ -440,12 +446,25 @@ func _physics_process(delta: float) -> void:
 		_trail.pop_front()
 	move_and_slide()
 	slow = 1.0
-	queue_redraw()
+	if not Stage.smooth: queue_redraw()
 
+var was: Vector2 = Vector2.ZERO     ## where he was a step ago (Stage.where)
 var _t: float = 0.0
+var _dt: float = 0.0                ## since the last frame
+var _stride: float = 0.0            ## how far along a step he is, 0-1: it never jumps, however his speed changes
+var _bite: float = 0.0              ## seconds his blade is still held by what it struck
+var _held: float = 0.0              ## and how far that has put his body behind the blow; it catches up
+var _surge: Vector2 = Vector2.ZERO  ## his weight in a blow, now
+var _blow: Array = []               ## [clip, time, its end, how fast it plays, since he left it]: a blow his arms finish while he already runs
 
 func _process(delta: float) -> void:
 	_t += delta
+	_dt = delta
+	if _bite > 0.0:
+		_held += minf(delta, _bite) * 0.85
+		_bite -= delta
+	else: _held *= exp(-11.0 * delta)
+	queue_redraw()
 	if health != null and health.is_dead():
 		_death_t += delta
 	else:
@@ -1285,6 +1304,8 @@ func _draw_solid() -> void:
 	var wheel := Vector2.ZERO
 	var shape := weapons.anim_shape
 	if skills != null: lift = skills.hop
+	var melt := 0.15
+	var over: Array = []
 	if health.is_dead():
 		clip = "Death01"
 		t = _death_t * 1.5
@@ -1309,11 +1330,13 @@ func _draw_solid() -> void:
 		else:
 			m = way.combo[weapons.anim_step % (way.combo as Array).size()]
 		var wind: float = weapons.def.get("windup", 0.0) if weapons.anim_move == "" else 0.05
-		var past := weapons.swing_t
+		var past := maxf(weapons.swing_t - _held, minf(weapons.swing_t, wind))
 		clip = m[0]
 		if past < wind: t = lerpf(m[1], m[2], past / wind)
 		else: t = lerpf(m[2], m[3], clampf((past - wind) / maxf(weapons.anim_dur - wind, 0.05), 0.0, 1.0))
 		to = facing
+		melt = clampf(wind * 0.8, 0.045, 0.1)      # into a blow at once
+		_blow = [clip, t, m[3], ((m[3] as float) - (m[2] as float)) / maxf(weapons.anim_dur - wind, 0.05), 0.0]
 		if weapons.anim_move == "" and SURGE.has(weapons.weapon_id):      # his weight goes into it and comes back
 			surge = facing * (SURGE[weapons.weapon_id] as float) * sin(PI * clampf(past / (wind + 0.17), 0.0, 1.0)) * (1.35 if weapons.is_heavy() and weapons.weapon_id != "gun" and weapons.weapon_id != "bow" else 1.0)
 		if clip == "HammerLeap":              # off the ground with it, and down with it
@@ -1324,19 +1347,33 @@ func _draw_solid() -> void:
 	elif velocity.length() > 30.0:
 		var sp := velocity.length()
 		clip = "Sprint" if sp > 230.0 else "Jog_Fwd" if sp > 90.0 else "Walk"
-		t = _t * sp / (HERO3_H * ({"Sprint": 5.0, "Jog_Fwd": 2.9, "Walk": 0.95}[clip] as float))
+		var long: float = {"Sprint": 0.6667, "Jog_Fwd": 0.9333, "Walk": 1.3333}[clip]
+		_stride = fposmod(_stride + _dt * sp / (HERO3_H * ({"Sprint": 5.0, "Jog_Fwd": 2.9, "Walk": 0.95}[clip] as float)) / long, 1.0)
+		t = _stride * long
 	elif stun_t > 0.0:
 		clip = "Zombie_Idle"
 		t = _t * 1.3
-	elif _hurt_flash > 0.1:
-		clip = "Hit_Chest"
-		t = 0.12
 	elif weapons.reload_left > 0.0:
 		clip = "GunLoad"
 		t = 1.0 - weapons.reload_left / (weapons.def.reload as float)
+	if weapons.anim <= 0.0 and not _blow.is_empty():
+		_blow[4] += _dt
+		if (_blow[4] as float) < 0.12 and clip == way.idle:      # the next one may begin here: no falling back between
+			clip = _blow[0]
+			t = _blow[2]
+			to = facing
+		var left := 1.0 - (_blow[4] as float) / 0.3
+		if left <= 0.0 or clip in ["Dash", "Leap", "Spin", "Death01"]: _blow = []
+		else: over = [_blow[0], minf((_blow[1] as float) + (_blow[3] as float) * (_blow[4] as float), _blow[2]), smoothstep(0.0, 1.0, left)]
+	_surge = _surge.lerp(surge, 1.0 - exp(-30.0 * _dt))
+	surge = _surge
 	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else Color.WHITE
 	var pp := Puppets.one(self)
 	var b := pp.body(self, "hero")
+	b["melt"] = melt
+	b["over"] = over
+	b["turn"] = 22.0
+	b["go"] = velocity if not is_dashing() else Vector2.ZERO
 	if material != Outline.solid(): material = Outline.solid()
 	dress_body(pp, b)
 	var sid := LookData.dressed(relics)

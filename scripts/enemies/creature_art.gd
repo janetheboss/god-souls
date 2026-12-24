@@ -264,7 +264,7 @@ static func _anim(e: Enemy, moving: bool) -> Dictionary:
 	if e.state == "tele":
 		name = "attack_%d" % mini(int(e.tele_k() * hit), hit - 1)
 	elif e.state == "charge" or e._strike_t > 0.0:
-		name = "attack_%d" % (hit if e.state == "charge" else clampi(hit + int((1.0 - e._strike_t / 0.24) * (last - hit + 1)), hit, last))
+		name = "attack_%d" % (hit if e.state == "charge" else clampi(hit + int((1.0 - e._strike_t / Enemy.STRIKE) * (last - hit + 1)), hit, last))
 	elif moving:
 		name = "walk_%d" % (int(e._age * 11.0 * int(m.walk) / 8.0) % int(m.walk))   # one cycle in 0.73 s, however many frames
 	return {"tex": WeaponArt._load(dir + name + ".png"), "meta": m}
@@ -359,39 +359,68 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	if boss != null and way.has("bash"):
 		var what := str(boss._pending.get("t", "")) if e.state == "tele" else boss.last_t
 		if BODY_MOVES.has(what) or what == "slam": blow = way.bash
+	var now := e.clock()
+	var past := now - (b.get("then", now) as float)      # since it was last drawn
+	b["then"] = now
+	var man: bool = not b.own
+	var speed := e.velocity.length()
 	var to := e.velocity
 	var clip: String = way.idle
-	var t := e._age
+	var t := now + (e.get_instance_id() % 97) * 0.07      # no two breathe as one
+	var over: Array = []
+	var melt := 0.2
+	# its legs: how far along a step it is never jumps, however its speed changes
+	var gait: String = way.walk
+	if man and gait == "Walk" and speed > h * 1.5: gait = "Jog_Fwd"
+	if man and speed > h * 3.4: gait = "Sprint"
+	b["stride"] = (b.get("stride", 0.0) as float) + past * minf(speed / (h * (STEP.get(gait, 1.0) as float)), 2.6)
 	if e.state == "tele":            # drawn back slowly, all of it in the time the warning takes
 		var k := e.tele_k()
 		clip = blow[0]
 		t = lerpf(blow[1], (blow[2] as float) * 0.72, 1.0 - (1.0 - k) * (1.0 - k))
 		to = e.tele_dir
+		melt = 0.13
 	elif e._strike_t > 0.0:          # and let go at once
+		var left := clampf((e._strike_t - Stage.late()) / (Boss.STRIKE_B if boss != null else Enemy.STRIKE), 0.0, 1.0)
 		clip = blow[0]
-		t = lerpf(blow[3], (blow[2] as float) * 0.72, e._strike_t / (0.3 if boss != null else 0.24))
+		t = lerpf(blow[3], (blow[2] as float) * 0.72, left)
 		to = e.tele_dir
-	elif e.state in ["charge", "bounce", "leap"]:
+		melt = 0.05
+		if man and left < 0.62 and speed > 25.0 and e.state != "dash":      # its legs go on already, its arms finish
+			over = [clip, t, smoothstep(0.0, 0.62, left)]
+			clip = gait
+			t = b.stride
+			to = e.velocity
+			melt = 0.16
+	elif e.state in ["charge", "bounce"]:      # it runs at him, arms thrown out before it
+		clip = gait
+		t = b.stride
+		to = e.tele_dir
+		if man: over = [blow[0], blow[2], 0.85]
+	elif e.state == "leap":
 		clip = blow[0]
-		t = blow[2]
+		t = lerpf(blow[2], (blow[1] as float) + (blow[2] as float) * 0.5, clampf(e.state_t / 0.5, 0.0, 1.0))
 		to = e.tele_dir
 	elif e.stun_t > 0.0 and e._flash <= 0.0:   # out on its feet: slumped and swaying, or stock still
 		clip = "Zombie_Idle" if not b.own else way.idle
 		t = e._age * 1.3 if not b.own else 0.0
 		to = Vector2.ZERO
-	elif e._flash > 0.0 or (boss != null and boss._stun > 0.0):
-		clip = "Hit_Chest"
-		t = 0.12
+	elif boss != null and boss._stun > 0.0:      # its first life is spent: it reels
+		clip = "Hit_Knockback" if man else "Hit_Chest"
+		t = (1.0 - clampf(boss._stun, 0.0, 1.0)) * (0.8 if man else 0.34)
 		to = Vector2.ZERO
-	elif e.velocity.length() > 10.0:
-		clip = way.walk
-		t = e._age * e.velocity.length() / (h * (STEP.get(clip, 1.0) as float))
-		if e.state == "dash": to = e.velocity
+	elif speed > 10.0:
+		clip = gait
+		t = b.stride
 	if to.length() < 5.0 and e.state != "tele":
 		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
 	if e.material != Outline.solid(): e.material = Outline.solid()
+	b["over"] = over
+	b["melt"] = melt
+	b["turn"] = 9.0 if boss != null else 12.0
+	b["go"] = e.velocity if e.state in ["move", "charge", "dash"] else Vector2.ZERO
 	b["wind"] = clampf(e.velocity.length() / 300.0, 0.0, 1.0) if clip != blow[0] else 0.7
-	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, e._age, col, 2 if boss != null else 1)
+	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, now, col, 2 if boss != null else 1)
 	if BURNS.has(e.def_id) and e._age - (b.get("lit", -1.0) as float) > 0.07:
 		b["lit"] = e._age
 		var sp := Fx.solid(e.get_parent())
@@ -455,7 +484,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		sy = 0.94
 		lean = 0.04 * side
 	elif e._strike_t > 0.0:
-		var s := e._strike_t / 0.24
+		var s := e._strike_t / Enemy.STRIKE
 		sx = 1.0 + 0.16 * s
 		sy = 1.0 - 0.09 * s
 		lean = 0.2 * s * side
@@ -518,7 +547,7 @@ static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	if b.state in ["charge", "bounce", "leap"]:
 		return at.call("bash", fmod(b._age * 5.0, 1.0) if b.state != "leap" else 0.4)
 	if b._strike_t > 0.0 and t != "charge":
-		return at.call("slam_hit" if t == "slam" and counts.has("slam_hit") else ("bash" if body or t == "slam" else "cast"), 1.0 - b._strike_t / 0.3)
+		return at.call("slam_hit" if t == "slam" and counts.has("slam_hit") else ("bash" if body or t == "slam" else "cast"), 1.0 - b._strike_t / Boss.STRIKE_B)
 	var idle := maxi(int(counts.get("idle", 1)), 1)
 	if b.velocity.length() > 10.0 and counts.has("walk"):
 		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0) * int(counts.walk) / 8.0) % int(counts.walk)]
@@ -573,7 +602,7 @@ static func _boss_rig(b: Boss) -> bool:
 		sx -= 0.05
 		sy += 0.08
 	elif b._strike_t > 0.0:
-		var u := b._strike_t / 0.3
+		var u := b._strike_t / Boss.STRIKE_B
 		sx += 0.09 * u
 		sy -= 0.07 * u
 		lean += 0.1 * u * side

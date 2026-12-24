@@ -13,6 +13,11 @@ var scene: Node
 
 func _ready() -> void:
 	InputSetup.ensure()
+	if DisplayServer.get_name() != "headless":      # what moves is drawn between the steps of the game (Stage.actor)
+		get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		get_tree().physics_interpolation = true
+		Engine.physics_jitter_fix = 0.0
+		Stage.smooth = true
 	save = SaveService.load_data()
 	var fx := PixelFx.new()
 	fx.add_to_group("pixel_fx")

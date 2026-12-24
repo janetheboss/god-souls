@@ -113,6 +113,7 @@ func set_weapon(id: String) -> void:
 	_streak = 0.0
 
 func _process(delta: float) -> void:
+	stage.lamp.position = Stage.at(Stage.where(player) + Vector2(0, 10), 105.0)
 	var got := dummy.total_damage - _dmg_seen
 	_dmg_seen = dummy.total_damage
 	if got > 0.0:
@@ -129,7 +130,6 @@ func _process(delta: float) -> void:
 		w.def.get("name", ""), move, _last_hit, _streak]
 
 func _physics_process(_d: float) -> void:
-	stage.lamp.position = Stage.at(player.global_position + Vector2(0, 10), 105.0)
 	Outline.light(player.global_position + Vector2(0, -30))
 	near = {}
 	for s in spots:
