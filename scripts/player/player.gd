@@ -227,6 +227,8 @@ func hurt(amount: float, from: Vector2) -> bool:
 ## What a blow leaves on him: "chill" slows him, "root" holds him where he stands (he can still fight), "stun" takes everything from him:
 ## no step, no blow, no spell, no dash, until it passes.
 func hinder(how: String) -> void:
+	if health.is_dead():
+		return
 	if mods.total("free") > 0.0:
 		return
 	if how == "stun":
@@ -294,6 +296,8 @@ func _steer(delta: float) -> Vector2:
 	if input != Vector2.ZERO:
 		mover.clear()
 		return input
+	if InputSetup.pad:   # its attack button points at nothing on the floor
+		return mover.step(self, delta)
 	var at := cursor()
 	var par := get_parent()
 	for b in ["walk", "attack"]:
@@ -351,19 +355,22 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()   # keep drawing so the death animation plays
 		return
 	potion_cd = maxf(potion_cd - delta, 0.0)
-	if _hush and not Input.is_action_pressed("walk") and not Input.is_action_pressed("attack"):
+	if _hush and not ["walk", "attack", "dash", "ultimate"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
 		_hush = false
 	var aim := cursor() - global_position
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if stick != Vector2.ZERO:
 		aim = stick * 120.0   # right stick overrides the mouse while pushed
+	elif InputSetup.pad:      # no pointer: he aims where he goes
+		var go := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		aim = (go.normalized() if go != Vector2.ZERO else facing) * 120.0
 	var input := Vector2.ZERO
 	if able:
 		if not _hush:
 			input = _steer(delta)
 		if aim.length() > 4.0 and not is_dashing():
 			facing = aim.normalized()
-	if able and Input.is_action_just_pressed("dash") and not is_dashing():
+	if able and not _hush and Input.is_action_just_pressed("dash") and not is_dashing():
 		if try_dash(aim if stick == Vector2.ZERO and Input.get_vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
 			mover.clear()
 			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
@@ -398,7 +405,7 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
 	if able and not is_dashing():
 		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty():
-			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO else null
+			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not InputSetup.pad else null
 			if foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length():
 				weapons.press_primary(aim)
 		if Input.is_action_just_pressed("potion"):
@@ -416,7 +423,7 @@ func _physics_process(delta: float) -> void:
 				mover.clear()
 			elif _want_t <= 0.0:
 				_want = -1
-		if Input.is_action_just_pressed("ultimate"):
+		if Input.is_action_just_pressed("ultimate") and not _hush:
 			set_fx.press_ultimate()
 		if Input.is_action_just_pressed("summon"):
 			set_fx.press_summon()

@@ -118,7 +118,8 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 		anim.add_animation_library("", _library())
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_live[key] = {"who": who, "node": n, "anim": anim, "cell": c, "span": span, "seen": 0, "yaw": 0.0, "clip": "", "was": "", "mix": 0.0, "k": k, "own": own}
-	who.tree_exited.connect(_drop.bind(key))
+	if not who.tree_exited.is_connected(_drop.bind(key)):   # let go while out of sight, and made again
+		who.tree_exited.connect(_drop.bind(key))
 	return _live[key]
 
 static var _lib: AnimationLibrary

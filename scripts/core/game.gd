@@ -40,6 +40,8 @@ func _swap(n: Node) -> void:
 		move_child(n, 0)
 
 func show_menu() -> void:
+	hub = null
+	run = null
 	_swap(null)
 	hud.visible = false
 	screens.main_menu(SaveService.exists(), go_hub, _new_game, _settings_from_menu, func() -> void: get_tree().quit())
@@ -148,4 +150,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		screens.pause(screens.close, func() -> void:
 			screens.settings(save, func() -> void:
 				SaveService.save_data(save)
-				screens.close()), go_hub, run.rs if run != null else null)
+				screens.close()), go_hub if run != null else show_menu, run.rs if run != null else null)

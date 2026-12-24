@@ -6,6 +6,7 @@ extends CanvasLayer
 var open: bool = false
 var is_sheet: bool = false   ## the open screen is the character sheet (I closes it again)
 var _sheet_done: Callable
+var _title: String = ""
 var _back: Callable          ## what Esc does here: the same as this screen's own way out ("" = nowhere to go)
 var _box: VBoxContainer
 var _card: HBoxContainer     ## the item card at the mouse
@@ -14,11 +15,31 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 
+func _input(e: InputEvent) -> void:
+	InputSetup.heard(e)
+	if open and InputSetup.pad and get_viewport().gui_get_focus_owner() == null:
+		_focus()
+
+## A gamepad has no pointer: something must have the focus. `at`: which button, counted from the first.
+func _focus(at: int = 0) -> void:
+	if not open or get_viewport().gui_get_focus_owner() != null:
+		return
+	var bs := _buttons()
+	if not bs.is_empty():
+		(bs[clampi(at, 0, bs.size() - 1)] as Button).grab_focus()
+
+func _buttons() -> Array:
+	var out: Array = []
+	for c in get_children():
+		if not c.is_queued_for_deletion():   # not those of the screen that is just going
+			out.append_array(c.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and not b.disabled and b.focus_mode != Control.FOCUS_NONE))
+	return out
+
 func _unhandled_input(e: InputEvent) -> void:
 	if is_sheet and e.is_action_pressed("inventory"):
 		get_viewport().set_input_as_handled()   # or Game would open it again at once
 		_sheet_done.call()
-	elif open and e.is_action_pressed("pause") and _back.is_valid():
+	elif open and (e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel")) and _back.is_valid():
 		get_viewport().set_input_as_handled()
 		_back.call()
 
@@ -31,6 +52,11 @@ func close() -> void:
 	get_tree().paused = false
 
 func _panel(title: String, width: float = 560.0, back: Callable = Callable()) -> VBoxContainer:
+	if InputSetup.pad:   # the same screen made anew after a press: he stays on the button he was on
+		var held := _buttons().find(get_viewport().gui_get_focus_owner()) if open and title == _title else 0
+		get_viewport().gui_release_focus()
+		_focus.call_deferred(maxi(held, 0))
+	_title = title
 	for c in get_children():
 		c.queue_free()
 	open = true
@@ -142,7 +168,7 @@ func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: Run
 		_box.add_child(relic_doll(rs, 820.0))
 	_button("Resume", on_resume)
 	_button("Settings", on_settings)
-	_button("Abandon run / Return to hub", on_hub)
+	_button("Abandon run / Return to hub" if rs != null else "Leave to the title screen", on_hub)
 
 func weapon_select(save: Dictionary, on_done: Callable) -> void:
 	_panel("Weapon Altar", 860.0, on_done)

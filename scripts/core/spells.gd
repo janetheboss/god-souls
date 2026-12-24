@@ -894,7 +894,8 @@ func shaft(p: Vector2, col: Color, sec: float = 0.16, bone: bool = false) -> voi
 	var n := _put(mesh("rod"), _stuff(Color(0.3, 0.21, 0.15) if not bone else Color(0.9, 0.86, 0.75), 0.0), p, 420.0, sec + 0.7, func(m: MeshInstance3D, k: float) -> void:
 		var q := minf(k * (sec + 0.7) / sec, 1.0)
 		m.position = Stage.at(p + from * (1.0 - q), 420.0 * (1.0 - q) + 12.0)
-		m.transparency = smoothstep(0.75, 1.0, k))
+		m.transparency = smoothstep(0.75, 1.0, k)
+		if q >= 1.0 and m.get_child_count() > 0: (m.get_child(0) as Node3D).visible = false)   # it has landed: no more light behind it
 	var way := (Stage.at(p, 0.0) - Stage.at(p + from, 420.0)).normalized()
 	var x := way.cross(Vector3(0, 0, 1)).normalized()
 	n.basis = Basis(x * 0.01, -way * 0.36, x.cross(-way) * 0.01)
@@ -904,5 +905,3 @@ func shaft(p: Vector2, col: Color, sec: float = 0.16, bone: bool = false) -> voi
 	var fl := _piece(mesh("spike"), _stuff(Color(0.75, 0.2, 0.18), 0.0), Vector3(0, 0.3, 0), Vector3(9.0, 0.4, 9.0))
 	fl.layers = OVER
 	n.add_child(fl)
-	get_tree().create_timer(sec).timeout.connect(func() -> void:
-		if is_instance_valid(t): t.queue_free())

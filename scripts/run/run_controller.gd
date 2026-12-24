@@ -257,8 +257,7 @@ func _advance() -> void:
 func _on_player_died() -> void:
 	if over:
 		return
-	await get_tree().create_timer(1.0).timeout
-	finish(false)
+	get_tree().create_timer(1.0).timeout.connect(finish.bind(false))   # forgotten with the run, if he leaves it first
 
 func finish(victory: bool) -> void:
 	if over:

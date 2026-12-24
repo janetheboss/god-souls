@@ -11,7 +11,7 @@ static func defaults() -> Dictionary:
 		"story": {}, "gifts": []}
 
 static func exists() -> bool:
-	return FileAccess.file_exists(path)
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
 
 ## Merge untrusted data over defaults, dropping invalid values.
 static func validate(raw: Variant) -> Dictionary:
@@ -138,13 +138,15 @@ static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 				(d["worn"] as Dictionary)[w] = {RelicsData.slots_for(df.kind as String)[0]: kept}
 
 static func load_data() -> Dictionary:
-	if not exists():
+	var raw: Variant = null
+	for from in [path, path + ".bak"]:   # a file cut short by a crash or a power cut: the one before it serves
+		if raw is Dictionary or not FileAccess.file_exists(from):
+			continue
+		var js := JSON.new()
+		if js.parse(FileAccess.get_file_as_string(from)) == OK:
+			raw = js.data
+	if not raw is Dictionary:
 		return defaults()
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return defaults()
-	var raw: Variant = JSON.parse_string(f.get_as_text())
-	f.close()
 	var d := validate(raw)
 	if raw is Dictionary and int((raw as Dictionary).get("version", 1)) < ProgressionData.SAVE_VERSION:
 		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path) + ".v%d.bak" % int((raw as Dictionary).get("version", 1)))   # what he had, untouched
@@ -152,13 +154,22 @@ static func load_data() -> Dictionary:
 	return d
 
 static func save_data(d: Dictionary) -> bool:
-	var f := FileAccess.open(path, FileAccess.WRITE)
+	# written beside the old one and only then put in its place: there is a whole save on the disk at every moment
+	var fresh := path + ".new"
+	var f := FileAccess.open(fresh, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_string(JSON.stringify(d))
-	return true
+	var ok := f.store_string(JSON.stringify(d))
+	f.close()
+	if not ok:
+		return false
+	var real := ProjectSettings.globalize_path(path)
+	if FileAccess.file_exists(path):
+		if FileAccess.file_exists(path + ".bak"): DirAccess.remove_absolute(real + ".bak")
+		DirAccess.rename_absolute(real, real + ".bak")
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(fresh), real) == OK
 
 static func reset() -> Dictionary:
-	if exists():
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	for end in ["", ".bak", ".new"]:
+		if FileAccess.file_exists(path + end): DirAccess.remove_absolute(ProjectSettings.globalize_path(path + end))
 	return defaults()

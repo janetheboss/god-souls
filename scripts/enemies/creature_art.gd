@@ -564,6 +564,12 @@ static func _boss_rig(b: Boss) -> bool:
 		_ci.draw_texture_rect(WeaponArt.glow(), Rect2(Vector2(-gr, feet - fig_h * 0.55 - gr) + off, Vector2(gr, gr) * 2.0), false, Color(hue.r, hue.g, hue.b, 0.34))
 	var tint := Color(3, 3, 3) if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
 	if _solid(b, fig_h * clampf(b._age / 0.3, 0.0, 1.0), feet, Vector2(0, -b.hop) + (Vector2(0, -12.0 - 7.0 * sin(b._age * 1.9)) if meta.get("floats", false) else Vector2.ZERO), tint):
+		var pp := Puppets.one(b)
+		var it := pp.body(b, b.def_id, 2)
+		for im in b.images:   # likenesses: pale, of the same body
+			var r := pp.region(it)
+			var k: float = it.scale
+			_ci.draw_texture_rect_region(pp.get_texture(), Rect2(b.to_local(im[0] as Vector2) + Vector2(0, feet) - pp.feet(it) * k, r.size * k), r, Color(hue.r * 0.6 + 0.4, hue.g * 0.6 + 0.4, hue.b * 0.6 + 0.4, 0.6 * minf(im[1] as float, 1.0)))
 		return true
 	for im in b.images:   # likenesses: pale, a little out of step
 		_ci.draw_set_transform(b.to_local(im[0] as Vector2) + Vector2(0, feet), 0.0, Vector2(s * -_L, s))
