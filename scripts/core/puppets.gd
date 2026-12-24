@@ -125,6 +125,44 @@ static func _library() -> AnimationLibrary:
 		s.free()
 	return _lib
 
+## Weapon id -> what each fist holds (art/models/w_*.glb: grip at the origin, its point along +z) as [model, bone, turn (degrees), px it is
+## moved along the fingers]. A fist's own axes: y the fingers, z the thumb's side.
+const HOLDS: Dictionary = {
+	"sword": [["w_sword", "R", Vector3.ZERO]], "hammer": [["w_hammer", "R", Vector3.ZERO]], "spear": [["w_spear", "R", Vector3.ZERO]], "bow": [["w_bow", "L", Vector3.ZERO]], "gun": [["w_gun", "R", Vector3(-90, 0, 0)]],
+	"daggers": [["w_dagger", "R", Vector3.ZERO], ["w_dagger", "L", Vector3.ZERO]], "claws": [["w_claw", "R", Vector3(-90, 0, 0)], ["w_claw", "L", Vector3(-90, 0, 0)]]}
+
+## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none.
+func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE) -> void:
+	var key := weapon + glow.to_html()
+	if b.is_empty() or b.get("armed", "") == key:
+		return
+	b["armed"] = key
+	for n in b.get("held", []): (n as Node).queue_free()
+	var held: Array = []
+	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)
+	if sk.is_empty():
+		return
+	for h in HOLDS.get(weapon, []):
+		if not ResourceLoader.exists(DIR + h[0] + ".glb"):
+			continue
+		var at := BoneAttachment3D.new()
+		at.bone_name = "DEF-hand." + (h[1] as String)
+		sk[0].add_child(at)
+		var w: Node3D = (load(DIR + h[0] + ".glb") as PackedScene).instantiate()
+		w.position = Vector3(0, 0.085, 0)
+		w.rotation_degrees = h[2]
+		at.add_child(w)
+		if glow != Color.WHITE:
+			for m in w.find_children("*", "MeshInstance3D", true, false):
+				var mt := StandardMaterial3D.new()      # a thin skin of light over the steel
+				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.22)
+				(m as MeshInstance3D).material_overlay = mt
+		held.append(at)
+	b["held"] = held
+
 ## The body goes over to another node (from the foe to what is left of it).
 func pass_on(from: Node, to: Node) -> Dictionary:
 	var key := from.get_instance_id()
@@ -170,7 +208,9 @@ static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: floa
 	var b := pp.body(who, id, span)
 	if b.is_empty():
 		return {}
-	pp.pose(b, clip, t, to, clampf(now - (b.mix as float), 0.0, 0.1))
+	var dt := clampf(now - (b.mix as float), 0.0, 0.1)
+	pp.pose(b, clip, t, to, dt)
+	pp.sway(b, b.get("wind", 0.0) as float, dt)
 	b.mix = now
 	var s := h / pp.tall(b)
 	var r := pp.region(b)
@@ -179,6 +219,43 @@ static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: floa
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	b.scale = s
 	return b
+
+## The cloth that hangs from him: it stands off his back with his speed, trails behind his turns and never quite rests.
+## wind: 0 standing .. 1 at a run.
+func sway(b: Dictionary, wind: float, dt: float) -> void:
+	if b.is_empty():
+		return
+	if not b.has("cape"):
+		var found: Array = []
+		var sks := (b.node as Node).find_children("*", "Skeleton3D", true, false)
+		if not sks.is_empty():
+			b["bones"] = sks[0]
+			for c in 5:
+				var line: Array = []
+				while (sks[0] as Skeleton3D).find_bone("cape%d_%d" % [c, line.size()]) >= 0: line.append((sks[0] as Skeleton3D).find_bone("cape%d_%d" % [c, line.size()]))
+				if not line.is_empty(): found.append(line)
+		b["cape"] = found
+		b["blow"] = 0.0
+		b["swing"] = 0.0
+		b["yaw0"] = b.yaw
+		b["ct"] = 0.0
+	if (b.cape as Array).is_empty():
+		return
+	b.ct += dt
+	b.blow = lerpf(b.blow as float, wind, 1.0 - exp(-5.0 * dt))
+	b.swing = lerpf(b.swing as float, clampf(angle_difference(b.yaw0 as float, b.yaw as float) / maxf(dt, 0.004) * 0.09, -1.0, 1.0), 1.0 - exp(-7.0 * dt))
+	b.yaw0 = b.yaw
+	var sk: Skeleton3D = b.bones
+	var t: float = b.ct
+	for c in (b.cape as Array).size():
+		var side := c - ((b.cape as Array).size() - 1) * 0.5
+		var above := sk.get_bone_global_pose(sk.get_bone_parent(b.cape[c][0])).basis.orthonormalized()
+		for q in (b.cape[c] as Array).size():
+			var f := (q + 1.0) / (b.cape[c] as Array).size()
+			var ripple := sin(t * (2.0 + 9.0 * (b.blow as float)) - q * 1.3 + c * 0.8) * (0.03 + 0.17 * (b.blow as float)) * f
+			var want := Basis.from_euler(Vector3(0.12 + 1.05 * (b.blow as float) * (0.55 + 0.45 * f) + absf(b.swing) * 0.5 * f + ripple, 0.0, -(b.swing as float) * 0.75 * f + side * (0.05 + 0.12 * absf(b.swing))))
+			sk.set_bone_pose_rotation(b.cape[c][q], (above.inverse() * want).get_rotation_quaternion())
+			above = want
 
 ## What of the sheet shows it, where its feet are in there and how many pixels tall it stands.
 func region(b: Dictionary) -> Rect2:

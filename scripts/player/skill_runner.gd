@@ -115,7 +115,7 @@ func cast(i: int, aim: Vector2) -> bool:
 	if i == 3 and player.set_fx.tempest_storm(d):   # Tempest: the storm is his own barrage
 		pass
 	else:
-		player.weapons.show_move(s.move as String, (s.dur as float) if s.shape == "whirl" else 0.32)
+		player.weapons.show_move(s.move as String, (s.dur as float) if s.shape == "whirl" else 0.4, s.shape as String)
 		play(s, d, aim)
 	Sfx.play("special_" + player.weapons.weapon_id)
 	cast_done.emit(i)
@@ -383,7 +383,7 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 				if _room() == null or not _room().solid_at(at + side):
 					player.global_position = at + side
 					player.facing = -side.normalized()
-			player.weapons.show_move(s.move as String, 0.2)
+			player.weapons.show_move(s.move as String, 0.2, "strikes")
 			for k in 2:
 				Fx.slash(player.get_parent(), at, Vector2.from_angle(rng.randf() * TAU), 90.0, 90.0, s.col as Color, 0.25)
 			Fx.shake(player, 5.0, 0.1)
@@ -504,7 +504,7 @@ func _physics_process(delta: float) -> void:
 		_tick -= delta
 		if _tick <= 0.0:
 			_tick = _whirl.tick as float
-			player.weapons.show_move(_whirl.move as String, 0.3)
+			player.weapons.show_move(_whirl.move as String, 0.3, "whirl")
 			Fx.slash(player.get_parent(), player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 360.0, _whirl.col as Color, 0.2)
 			area(player.global_position, _whirl.r as float, _whirl)
 		if _whirl_t <= 0.0:

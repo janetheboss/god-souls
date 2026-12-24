@@ -6,6 +6,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 
 # Sword
 
+## The Cursed Bargain
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Tyrfing** | Weapon | +12% damage |
+| **Ring of Hervor** | Ring | +5% crit chance |
+
+- **2 pieces:** Crimson Rush: +120% damage. When you use Crimson Rush: deal 60% more damage for 5 s
+
 ## Berserker Armour
 
 | Piece | Slot | Stats |
@@ -52,6 +61,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 - **6 pieces (Nothing Left Standing):** +10% crit chance. When you use Reaping Circle: three dust devils, each (300% damage). Reaping Circle: +1200% damage
 
 # Spear
+
+## The Floating Bridge
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Ame-no-Nuhoko** | Weapon | +12% damage |
+| **Ring of Izanami** | Ring | +5% crit chance |
+
+- **2 pieces:** Skewering Line: +100% damage, 2 more strikes. When a foe dies: 25% chance of a burst of frost (200% damage) (every 0.5 s at most)
 
 ## Holy Corpse: Saint of the Dead
 
@@ -100,6 +118,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 
 # Hammer
 
+## The Wishing Mallet
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Uchide no Kozuchi** | Weapon | +12% damage |
+| **Issun's Needle Ring** | Ring | +5% crit chance |
+
+- **2 pieces:** Circling Bells: +90% damage, 1 more hammer. When you hit with Circling Bells: 12% chance of a stunning shock (150% damage) (every 0.6 s at most)
+
 ## Symphony of Destruction: The Metalhead
 
 | Piece | Slot | Stats |
@@ -146,6 +173,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 - **6 pieces (The Last Hour):** +10% crit chance. Circling Bells: +130% damage, 1 more hammer. Falling Star: +250% damage
 
 # Bow
+
+## Fourteen Years of Exile
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Kodanda** | Weapon | +12% damage |
+| **Rama's Token** | Ring | +5% crit chance |
+
+- **2 pieces:** Vault and Loose: -50% cooldown. When you use Vault and Loose: deal 90% more damage for 5 s
 
 ## Pact of the Wild Hunt
 
@@ -194,6 +230,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 
 # Gun
 
+## The Lotus Prince
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Fire Lance of Nezha** | Weapon | +12% damage |
+| **The Universe Ring** | Ring | +8% ability damage |
+
+- **2 pieces:** Dead Man's Ricochet: +100% damage, it burns. When you use an ability: four circling blades for 6 s, every pass (50% damage)
+
 ## The Phoenix Ledger
 
 | Piece | Slot | Stats |
@@ -241,6 +286,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 
 # Daggers
 
+## The Serpent and the Sun
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Fangs of Apep** | Weapon | +12% damage |
+| **Coil of Mehen** | Ring | +5% crit chance |
+
+- **2 pieces:** When you hit with Bursting Wound: poisoning the foe. +70% damage to poisoned foes. Bursting Wound: +50% damage
+
 ## Dance of a Thousand Storms
 
 | Piece | Slot | Stats |
@@ -287,6 +341,15 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 - **6 pieces (The Seventh Name):** +10% crit chance. +80% damage to mortally wounded foes. Seven Unspoken Names: +60% damage, -30% cooldown
 
 # Elemental Claws
+
+## The Lioness
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Claws of Sekhmet** | Weapon | +12% damage |
+| **Ring of Red Beer** | Ring | +8% max health |
+
+- **2 pieces:** When a foe dies: deal 9% more damage for 6 s, up to 10 times. When you hit with a plain blow: healing 0.5% of your life
 
 ## Harvest of Jade Teeth
 
@@ -361,6 +424,69 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 | **Bracer of Pollux** | Bracers | +4% attack speed |
 
 - **2 pieces:** 25% chance a hit strikes twice
+
+## The Long Road
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Knot of the Last Pilgrim** | Amulet | +5% damage |
+| **The Needle That Points Home** | Ring | +5% crit chance |
+
+- **2 pieces:** While you move: deal 70% more damage. While you stand still: take 40% less damage
+
+## Feast and Famine
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Feast** | Ring | +6% damage |
+| **Famine** | Ring | +8% ability damage |
+
+- **2 pieces:** When you hit with a plain blow: deal 40% more damage for 5 s. When you use an ability: deal 40% more damage for 5 s
+
+## The Hundred Hands
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Grip of Briareus** | Left Arm | +4% crit chance |
+| **Fist of Kottos** | Right Arm | +8% damage |
+
+- **2 pieces:** Every 5th plain blow: an earthquake that stuns (220% damage). When you hit with a plain blow: +5% attack speed for 4 s, up to 6 times
+
+## The Drowned King
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Mail of the Drowned King** | Armor | -8% damage taken |
+| **Belt of the Sunken Gate** | Girdle | +8% max health |
+
+- **2 pieces:** Above 85% life: deal 55% more damage. Below 40% life: take 50% less damage
+
+## The Wild Courser
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Shoes of the Eight-Legged Horse** | Boots | +10% dash distance |
+| **Bridle Ring of Sleipnir** | Ring | +5% crit chance |
+
+- **2 pieces:** When you dash: deal 80% more damage for 4 s. +1 dash charge
+
+## Koschei's Bargain
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Ribs of Koschei** | Armor | -6% damage taken |
+| **The Needle in the Egg** | Amulet | +8% max health |
+
+- **2 pieces:** Death is refused once every 40 s: you rise with 60% of your life. Below 40% life: deal 100% more damage
+
+## The Grey Sisters
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Eye of the Grey Sisters** | Amulet | +6% crit chance |
+| **Hand That Passes the Eye** | Bracers | +6% damage |
+
+- **2 pieces:** On a critical hit: 0.8 s off all cooldowns (every 0.4 s at most). +80% critical damage
 
 ## The 3 random stats, by slot
 

@@ -40,10 +40,11 @@ var anim_side: float = 1.0
 var anim_special: bool:
 	get: return anim_move == "special"
 var anim_move: String = ""      ## an ability is being cast: the painted move he does
+var anim_shape: String = ""     ## and the ability's shape (SkillsData), for the 3D body
 var anim_step: int = 0          ## combo step (0-based) of the current basic swing
 var anim_dash: bool = false     ## the current basic swing started inside the dash window
 var _cd: float = 0.0
-var swing_t: float = 0.0        ## seconds since the current swing started
+var swing_t: float = 9.0        ## seconds since the current swing started
 var _buffer_t: float = 0.0      ## a tap during the cooldown, kept briefly so tapped combos chain like held ones
 var _buffer_dir: Vector2 = Vector2.ZERO
 const BUFFER := 0.15
@@ -300,11 +301,12 @@ func hit_with(t: Node2D, dmg: float, from: Vector2, src: String, co: float = 1.0
 	return ok
 
 ## The body language of an ability: one of the weapon's painted moves.
-func show_move(move: String, dur: float = 0.32) -> void:
+func show_move(move: String, dur: float = 0.32, shape: String = "") -> void:
 	var was := _paid
 	anim_dash = false
 	_start_anim(dur)
 	anim_move = move
+	anim_shape = shape
 	_paid = was
 
 ## Life won by striking, LEECH_PER_S of his life a second at most: damage grows without end, so this must not.
@@ -371,6 +373,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 func _start_anim(dur: float) -> void:
 	anim = 1.0
 	anim_move = ""
+	anim_shape = ""
 	anim_dur = clampf(dur, 0.12, 0.4)
 	anim_side = -anim_side
 	swing_t = 0.0

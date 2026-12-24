@@ -174,3 +174,15 @@ Summons hit and last in measure with the hero, at every level.
 Caps: armor is capped at 60%, a set's guard multiplies after it (60% at most); set healing at most 8% of max health a second; meters 0-100
 and frozen while their own transformation runs; summons capped per tier (ultimates' armies go past it, 12 at most in all);
 summons distract ordinary foes for 3 s at a time, never bosses; Tempest arrows do a fifth past 8 hits on one boss.
+
+## Real 3D bodies and magic
+
+- **Bodies.** A character's painting becomes a textured model (TRELLIS.2, MIT, local), gets the skeleton of the Universal Animation Library (CC0) fitted
+  to it, and is posed every frame from one library of 70 clips. `Puppets` renders all of them into one sheet from the floor's own angle; the flat
+  fight draws the cell where it drew the painting, so collisions, sorting and warnings are unchanged. Without a model, the painting is drawn.
+- **The hero** has his own moves for each weapon, both fists hold real weapons, and his cape has bones of its own that speed and turns swing.
+- **Magic** (`Spells`) stands in the Stage's 3D world: blade trails, shocks, cracks that cool, rubble, ice, bolts, falling suns. Fx sends every slash,
+  ring, burst and beam there; the 28 abilities add their own shapes.
+- **Pairs.** Fourteen two-piece combos (seven for anyone, a weapon and a ring for each weapon). A fifth of ordinary drops is half of one, the missing
+  half first. The Ring of Proteus completes six-piece sets only.
+- **Item cards.** Pointing at an item anywhere shows its card at once, beside what is worn in that place.

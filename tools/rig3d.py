@@ -148,7 +148,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k != "hold"}
+    at = {k: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -167,6 +167,7 @@ def rig(name, marks):
     leg = lambda q: np.mean([np.linalg.norm(q("thigh", s) - q("shin", s)) + np.linalg.norm(q("shin", s) - q("foot", s)) for s in SIDES])
     k = leg(lambda b_, s: lw[by[f"DEF-{b_}.{s}"]][:3, 3]) / leg(lambda b_, s: J[f"DEF-{b_}.{s}"])
     drop = np.array([J["DEF-hips"][0], P[:, 1].min(), J["DEF-hips"][2]])
+    P0, lo0, hi0 = P, P.min(0), P.max(0)
     P = (P - drop) * k; J = {a: (v - drop) * k for a, v in J.items()}; at = {a: (v - drop) * k for a, v in at.items()}
     child = {"DEF-hips": "DEF-spine.001", "DEF-spine.001": "DEF-spine.002", "DEF-spine.002": "DEF-spine.003", "DEF-spine.003": "DEF-neck", "DEF-neck": "DEF-head"}
     for s in SIDES:
@@ -187,8 +188,17 @@ def rig(name, marks):
             m[:3, 3] = J[n] if n in J else pm[:3, 3] + carry @ (lw[i][:3, 3] - p0[:3, 3])
             if n == "DEF-hips" and "hips_turn" not in marks: m[:3, :3] = r0
         bind[i] = m
+    # what hangs from him (a cape): chains of bones the library knows nothing of; the game swings them (Puppets.sway)
+    lib = json.loads(json.dumps(lib)); joints = list(joints); hang = []
+    for c, line in enumerate(marks.get("cape", [])):
+        pts = [(depth(P0, lo0[0] + v[0] * (hi0[0] - lo0[0]), hi0[1] - v[1] * (hi0[1] - lo0[1]), v[2] if len(v) > 2 else 0.0, hi0[1] - lo0[1]) - drop) * k for v in line]
+        par = by["DEF-spine.003"]
+        for q in range(len(pts) - 1):
+            i = len(lib["nodes"]); n = f"cape{c}_{q}"; m = np.eye(4); m[:3, 3] = pts[q]; local = np.linalg.inv(bind[par]) @ m
+            lib["nodes"].append({"name": n, "rotation": quat(local[:3, :3]).tolist(), "translation": local[:3, 3].tolist()}); lib["nodes"][par].setdefault("children", []).append(i)
+            joints.append(i); nm[i] = n; by[n] = i; up[i] = par; bind[i] = m; par = i; hang.append((n, pts[q], pts[q + 1]))
     # who carries skin, and along which line
-    skin, seg = [], []
+    skin, seg = [h_[0] for h_ in hang], [(h_[1], h_[2]) for h_ in hang]
     ends = dict(child) | {"DEF-head": "top"} | {f"DEF-hand.{s}": "fingers" + s for s in SIDES}
     for n, e in ends.items():
         if n in J: skin.append(n); seg.append((J[n], J[e]))
@@ -197,8 +207,49 @@ def rig(name, marks):
     hold = {}
     for bone, a, e, r in marks.get("hold", []): hold.setdefault(skin.index("DEF-" + bone), []).append((at[a], at[e], r * np.ptp(P[:, 1])))
     who, w = weights(P, F, seg, hold)
+    if hang:     # what lies as far back as the cape is the cape's alone: it never clings to a boot
+        q = np.vstack([[a, b_] for _, a, b_ in hang]); o = np.argsort(q[:, 1]); tall = np.ptp(P[:, 1])
+        back = np.interp(P[:, 1], q[o, 1], q[o, 2]); cloth = np.flatnonzero((P[:, 2] < back + 0.045 * tall) | (red_at(j, b, U) & (P[:, 2] < J["DEF-hips"][2]) & (P[:, 1] < J["DEF-neck"][1])))
+        A_, B_ = np.array([h_[1] for h_ in hang]), np.array([h_[2] for h_ in hang]); D_ = []
+        for a_, b_ in zip(A_, B_):
+            t_ = np.clip((P[cloth] - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1); D_.append(np.linalg.norm(P[cloth] - a_ - t_[:, None] * (b_ - a_), axis=1))
+        D_ = np.array(D_).T; W_ = 1 / (D_ + 0.02 * tall) ** 3; k4 = np.argsort(-W_, 1)[:, :4]; v4 = np.take_along_axis(W_, k4, 1); who[cloth] = k4; w[cloth] = v4 / v4.sum(1, keepdims=True)
     slot = np.array([joints.index(by[n]) for n in skin])
     write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, slot[who], w)
+
+
+def weapon(name, marks):
+    """marks: {"grip": [x, y], "tip": [x, y], "long": metres from end to end}: turned so that it points along +z from the fist, its flat side
+    to x, and set down as a plain mesh."""
+    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb")); lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
+    at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, None, H)
+    g, t = at(marks["grip"]), at(marks["tip"]); z = (t - g) / np.linalg.norm(t - g); x = np.array([0, 0, 1.0]); x = x - z * (x @ z); x /= np.linalg.norm(x)
+    if marks.get("flip"): x = -x
+    m = np.stack([x, np.cross(z, x), z]); Q = (P - g) @ m.T; k = marks["long"] / np.ptp(Q[:, 2])
+    lib = {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}
+    write(name, j, b, Q * k, N @ m.T, U, F, mats, lib, [], {}, {}, {}, None, None)
+
+
+def red_at(j, b, U):
+    """which points of the skin are painted red"""
+    mt = j["materials"][0]["pbrMetallicRoughness"]["baseColorTexture"]["index"]; v = j["bufferViews"][j["images"][j["textures"][mt]["source"]]["bufferView"]]
+    a = np.asarray(Image.open(io.BytesIO(bytes(b[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]))).convert("RGB")).astype(int); h, w = a.shape[:2]
+    c = a[np.clip((U[:, 1] % 1 * h).astype(int), 0, h - 1), np.clip((U[:, 0] % 1 * w).astype(int), 0, w - 1)]
+    return c[:, 0] - np.maximum(c[:, 1], c[:, 2]) > 45
+
+
+def _hero(pic):
+    """his cape a deep old crimson, his plate a little lighter: he must read on every floor"""
+    a = np.asarray(pic).astype(float) / 255
+    r0 = (a[..., 0] - np.maximum(a[..., 1], a[..., 2]) > 0.18).astype(float); near = ndi.uniform_filter(r0, 13)     # dark specks inside the cloth take the cloth's colour
+    mend = ndi.uniform_filter(a * r0[..., None], (13, 13, 0)) / np.maximum(near, 1e-3)[..., None]; hole = (near > 0.42) & (r0 < 0.5); a[hole] = mend[hole]
+    red = np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2])) * 4 - 0.5, 0, 1)[..., None]
+    steel = a.mean(-1, keepdims=True) * np.array([0.98, 1.0, 1.06]) * 1.75 + 0.03; plate = a * 0.35 * 1.6 + steel * 0.65
+    out = plate * (1 - red) + (a * np.array([0.62, 0.42, 0.5]) + np.array([0.02, 0, 0.01])) * red
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+
+
+GRADE = {"hero": _hero}
 
 
 def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims=()):
@@ -209,29 +260,30 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": a.nbytes} | ({"target": target} if target else {})); buf.extend(a.tobytes())
         accs.append({"bufferView": len(views) - 1, "componentType": {"f4": 5126, "u2": 5123, "u4": 5125, "u1": 5121}[a.dtype.str[1:]], "count": len(a), "type": t} | ({"min": a.min(0).tolist(), "max": a.max(0).tolist()} if mm else {}))
         return len(accs) - 1
-    nodes = [{"name": "Rig", "children": []}, {"name": "Body", "mesh": 0, "skin": 0}]
+    nodes = [{"name": "Rig", "children": []}, {"name": "Body", "mesh": 0} | ({} if who is None else {"skin": 0})]
     num = {i: k + 2 for k, i in enumerate(joints)}
     for i in joints:
         pm = bind.get(up.get(i)); local = (np.linalg.inv(pm) if pm is not None else np.eye(4)) @ bind[i]
         rest = mat(lib["nodes"][i]); rr = rest[:3, :3] / np.linalg.norm(rest[:3, :3], axis=0)     # the library's own rest: its clips fit
         nodes.append({"name": nm[i], "translation": local[:3, 3].tolist(), "rotation": quat(rr).tolist(), "children": [num[c] for c in lib["nodes"][i].get("children", []) if c in num]})
-    nodes[0]["children"] = [1, num[joints[0]]]
+    nodes[0]["children"] = [1] + ([num[joints[0]]] if joints else [])
     for n in nodes:
         if not n.get("children", True): del n["children"]
+    plain = who is None
     attr = {"POSITION": put(P.astype("f4"), "VEC3", 34962, True), "NORMAL": put((N / np.linalg.norm(N, axis=1, keepdims=True).clip(1e-6)).astype("f4"), "VEC3", 34962),
-            "TEXCOORD_0": put(U.astype("f4"), "VEC2", 34962), "JOINTS_0": put(who.astype("u1"), "VEC4", 34962), "WEIGHTS_0": put(w.astype("f4"), "VEC4", 34962)}
+            "TEXCOORD_0": put(U.astype("f4"), "VEC2", 34962)} | ({} if plain else {"JOINTS_0": put(who.astype("u1"), "VEC4", 34962), "WEIGHTS_0": put(w.astype("f4"), "VEC4", 34962)})
     prims, o = [], 0
     for m, n in mats:
         prims.append({"attributes": attr, "indices": put(F[o:o + n].ravel().astype("u4"), "SCALAR", 34963)} | ({"material": m} if m is not None else {})); o += n
-    ibm = put(np.stack([np.linalg.inv(bind[i]).T.ravel() for i in joints]).astype("f4"), "MAT4")
-    images = []
+    ibm = None if plain else put(np.stack([np.linalg.inv(bind[i]).T.ravel() for i in joints]).astype("f4"), "MAT4")
+    images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE[name](pic) if name in GRADE and len(images) == base else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
-    out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views,
-           "skins": [{"joints": [num[i] for i in joints], "inverseBindMatrices": ibm, "skeleton": num[joints[0]]}]}
+    out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}
+    if not plain: out["skins"] = [{"joints": [num[i] for i in joints], "inverseBindMatrices": ibm, "skeleton": num[joints[0]]}]
     for key in ("materials", "textures", "samplers"):
         if j.get(key): out[key] = j[key]
     if images: out["images"] = images
@@ -340,4 +392,4 @@ def rig_free(name, marks):
 if __name__ == "__main__":
     M = json.load(open(os.path.join(ROOT, "tools", "rig_marks.json")))
     for n in sys.argv[1:] or M:
-        (rig_free if "chains" in M[n] else rig)(n, M[n])
+        (rig_free if "chains" in M[n] else weapon if "grip" in M[n] else rig)(n, M[n])

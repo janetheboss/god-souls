@@ -1194,7 +1194,89 @@ func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## Sprite rendering: hero gif frames for idle/walk/run/dash/hurt/death, weapon-board frames while attacking.
+## What his body does: standing, the plain combo (clip, where it starts, where it lands, where it is over), and what an ability's
+## shape asks of it. The blow lands when the damage does.
+const MOVES3: Dictionary = {
+	"sword": {"idle": "Sword_Idle", "combo": [["Sword_Regular_A", 0.02, 0.25, 0.43], ["Sword_Regular_B", 0.02, 0.27, 0.5], ["Sword_Regular_C", 0.3, 0.62, 1.0]],
+		"wave": ["Sword_Regular_C", 0.3, 0.62, 1.1], "rush": ["Sword_Regular_B", 0.05, 0.27, 0.53]},
+	"spear": {"idle": "SpearIdle", "combo": [["SpearThrust", 0.02, 0.25, 0.5], ["SpearThrust", 0.08, 0.25, 0.5], ["SpearSweep", 0.05, 0.27, 0.58]], "corpse": ["Call", 0.2, 0.6, 1.1], "rain": ["Slam", 0.2, 0.6, 1.0], "wave": ["SpearThrust", 0.0, 0.25, 0.55]},
+	"hammer": {"idle": "HammerIdle", "combo": [["HammerOver", 0.0, 0.42, 0.8], ["HammerSide", 0.0, 0.42, 0.8], ["HammerOver", 0.0, 0.42, 0.9]], "spiral": ["HammerSide", 0.1, 0.42, 0.9], "pull": ["HammerOver", 0.1, 0.42, 0.9], "rain": ["Call", 0.2, 0.6, 1.1]},
+	"bow": {"idle": "BowIdle", "combo": [["BowShot", 0.12, 0.25, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
+	"gun": {"idle": "Pistol_Idle", "combo": [["Pistol_Shoot", 0.0, 0.04, 0.35]], "chain": ["Pistol_Shoot", 0.0, 0.04, 0.4], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
+	"daggers": {"idle": "DaggerIdle", "combo": [["StabR", 0.0, 0.1, 0.32], ["StabL", 0.0, 0.1, 0.32], ["StabX", 0.0, 0.11, 0.4]], "cone": ["StabX", 0.0, 0.11, 0.42], "strikes": ["StabX", 0.0, 0.11, 0.3], "pull": ["StabX", 0.0, 0.11, 0.42]},
+	"claws": {"idle": "ClawIdle", "combo": [["RakeR", 0.0, 0.11, 0.34], ["RakeL", 0.0, 0.11, 0.34], ["RakeX", 0.0, 0.12, 0.42]], "wave": ["RakeX", 0.0, 0.12, 0.44]},
+}
+const SHAPES3: Dictionary = {"cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
+
+func _draw_solid() -> void:
+	draw_set_transform(Vector2(0, 17), 0.0, Vector2(1.0, 0.35))
+	draw_circle(Vector2.ZERO, 22.0, Color(0, 0, 0, 0.45))
+	var tc := weapons.tier_color()
+	draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var way: Dictionary = MOVES3.get(weapons.weapon_id, MOVES3.sword)
+	var clip: String = way.idle
+	if weapons.swing_t > 3.5 and weapons.weapon_id in ["sword", "daggers", "claws"]:
+		clip = "Idle"      # the fight is over: he straightens up
+	var t := _t
+	var to := facing if weapons.anim > 0.0 or velocity.length() < 25.0 else velocity
+	var lift := 0.0
+	var shape := weapons.anim_shape
+	if skills != null: lift = skills.hop
+	if health.is_dead():
+		clip = "Death01"
+		t = _death_t * 1.5
+		to = Vector2.ZERO
+	elif skills != null and skills._leap_t > 0.0:        # up, over, and down with everything
+		clip = "Leap"
+		t = 0.36 * (1.0 - skills._leap_t / maxf(skills._leap_d, 0.01))
+	elif shape == "leap" and weapons.anim > 0.0:
+		clip = "HammerOver"
+		t = lerpf(0.42, 0.85, 1.0 - weapons.anim)
+	elif shape == "whirl" and skills.whirling():
+		clip = "Spin"
+		to = Vector2.from_angle(_t * 17.0)
+	elif is_dashing() or (flying() and shape in ["rush", "blink", ""]):
+		clip = "Dash"
+		t = 0.1
+		to = _dash_dir if is_dashing() else facing
+	elif weapons.anim > 0.0:
+		var m: Array
+		if weapons.anim_move != "":
+			m = way.get(shape, SHAPES3.get(shape, way.combo[-1]))
+		else:
+			m = way.combo[weapons.anim_step % (way.combo as Array).size()]
+		var wind: float = weapons.def.get("windup", 0.0) if weapons.anim_move == "" else 0.05
+		var past := weapons.swing_t
+		clip = m[0]
+		if past < wind: t = lerpf(m[1], m[2], past / wind)
+		else: t = lerpf(m[2], m[3], clampf((past - wind) / maxf(weapons.anim_dur - wind, 0.05), 0.0, 1.0))
+		to = facing
+	elif velocity.length() > 30.0:
+		var sp := velocity.length()
+		clip = "Sprint" if sp > 230.0 else "Jog_Fwd" if sp > 90.0 else "Walk"
+		t = _t * sp / (HERO3_H * ({"Sprint": 5.0, "Jog_Fwd": 2.9, "Walk": 0.95}[clip] as float))
+	elif _hurt_flash > 0.1:
+		clip = "Hit_Chest"
+		t = 0.12
+	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else Color.WHITE
+	var pp := Puppets.one(self)
+	var b := pp.body(self, "hero")
+	if material != Outline.solid(): material = Outline.solid()
+	pp.arm(b, weapons.weapon_id, tc if weapons.form_index > 0 else Color.WHITE)
+	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
+	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
+	if clip in ["Leap", "Dash", "Spin"]: b["wind"] = 1.25
+	Puppets.show_on(self, self, "hero", clip, t, to, HERO3_H, Vector2(0, 17.0 - lift), _t, mod)
+	if weapons.def.has("mag") and weapons.reload_left > 0.0:
+		draw_arc(Vector2(0, -HERO3_H - 6.0), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)
+
+const HERO3_H := 102.0
+
 func _draw_sprites() -> void:
+	if Puppets.has("hero") and Puppets.has(Puppets.HOLDS[weapons.weapon_id][0][0] as String):   # never bare-handed: the painting serves until his weapon has a body
+		_draw_solid()
+		return
 	var dead := health != null and health.is_dead()
 	_form_mat.set_shader_parameter("shift", 0.0)
 	_form_mat.set_shader_parameter("steel_mix", 0.0)

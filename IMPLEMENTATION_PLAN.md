@@ -115,3 +115,13 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - Next: 8-direction facing (the hero is side view only);
     set transformations change only auras and the relic tint, not the hero's body art; minions have no sounds of their own;
   hand-play balance of relic stats, set mechanics and boss fights.
+
+## 3D bodies and magic (24 December 2026)
+
+- [x] Item cards under the mouse (altar, pause menu, wager table), 14 two-piece combos with pictures
+- [x] All 21 bosses painted and moving
+- [x] `tools/comfy/gen_3d.py` (painting to model), `tools/rig3d.py` (skeleton, weights, cape), `tools/merge_clips.py` (70 clips), `Puppets`, `Fallen`
+- [x] `Spells`: every effect and all 28 abilities in 3D
+- [x] The Rime Colossus and the hero's body
+- [ ] The hero's seven weapons as models; then every foe, boss, helper and the lobby's two
+- [ ] His worn helms, pauldrons and set looks on the 3D body

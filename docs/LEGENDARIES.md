@@ -16,7 +16,7 @@ The Reliquary (the altar) gives legendaries only, three a run; sets are won in t
 | 6 | **Ring of Polycrates** | 10% chance on hit to strike again | Every 12th hit: +60% crit chance for 2 s (every 5 s at most) |
 | 7 | **Draupnir** | +10% damage, 6% chance on hit to strike again | Every 10 s near foes: +90% damage for 4 s |
 | 8 | **Ring of the Nibelung** | +8% crit chance, +5% damage | When you hit: 30% chance of 0.5 s off all cooldowns (every 0.4 s at most) |
-| 9 | **Ring of Proteus** | +6% damage, +6% max health | Counts as one more piece of every set you wear a piece of |
+| 9 | **Ring of Proteus** | +6% damage, +6% max health | Counts as one more piece of every six-piece set you wear a piece of |
 
 ## Amulets
 
