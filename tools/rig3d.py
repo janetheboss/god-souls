@@ -297,7 +297,13 @@ def _lift(pic):
     return Image.fromarray((np.clip(a ** np.clip(np.log(0.22) / np.log(max(m, 0.02)), 0.84, 1.12) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
 
 
-GRADE = {"hero": _hero}
+def _stone(pic):
+    """green hide turned to ashen stone"""
+    a = np.asarray(pic).astype(float) / 255; g = np.clip((a[..., 1] - np.maximum(a[..., 0], a[..., 2])) * 25, 0, 1)[..., None]
+    return _lift(Image.fromarray(((a * (1 - g) + a.mean(-1, keepdims=True) * np.array([1.12, 1.02, 0.92]) * g).clip(0, 1) * 255).astype(np.uint8)))
+
+
+GRADE = {"hero": _hero, "guardian": _stone}
 
 
 def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims=()):
