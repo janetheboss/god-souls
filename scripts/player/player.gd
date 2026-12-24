@@ -1264,6 +1264,8 @@ func _draw_solid() -> void:
 	var b := pp.body(self, "hero")
 	if material != Outline.solid(): material = Outline.solid()
 	pp.arm(b, weapons.weapon_id, tc if weapons.form_index > 0 else Color.WHITE)
+	var sid := LookData.dressed(relics)
+	pp.dye(b, RelicsData.SETS[sid].color as Color if sid != "" else Color.BLACK)
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
 	if clip in ["Leap", "Dash", "Spin"]: b["wind"] = 1.25

@@ -84,7 +84,8 @@ static func beam(parent: Node, pos: Vector2, d: Vector2, l: float, w: float, c: 
 		elif w >= 24.0 and w < 60.0:      # a thrust
 			sp.thrust(pos, d, l, w, c, maxf(dur, 0.24))
 		else:
-			sp.beam(pos, 36.0, pos + d * l, 36.0, w * (1.25 if w < 24.0 else 0.32), c, maxf(dur, 0.2), 22.0 if w < 9.0 else 0.0)
+			var up := 4.0 if w < 9.0 else 36.0        # lightning is told its height already, in where it starts
+			sp.beam(pos, up, pos + d * l, up, w * (1.25 if w < 24.0 else 0.32), c, maxf(dur, 0.2), 22.0 if w < 9.0 else 0.0)
 		return
 	var f := _make(parent, pos, "beam", c, dur)
 	if f: f.dir = d; f.length = l; f.width = w

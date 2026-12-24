@@ -1,7 +1,7 @@
 """Gives a model (tools/_gen/m3d/<id>.glb, from tools/comfy/gen_3d.py) the skeleton of the animation library (art/models/clips.glb, CC0),
 fitted to its own body, so every clip of the library moves it. Joints are marked by eye on its front view (tools/rig_marks.json):
 {"<id>": {"neck": [x, y], ...}} in fractions of the figure's box, x to the right of the picture, y down; a third number, when given,
-is the depth (0 back, 1 front), else the middle of the body there.
+is the depth (0 back, 1 front) of the body there, else its middle; a fourth number makes it the depth in the whole box.
 Skinning is by distance through the body (a solid made of small cubes), so a hand beside a thigh does not pull it along.
 Run: python tools/rig3d.py <id> ...   -> art/models/<id>.glb
 """
@@ -148,7 +148,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn", "mirror")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -162,6 +162,10 @@ def rig(name, marks):
     lib, lb = read(os.path.join(OUT, "clips.glb")); lw, up = world(lib)
     joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
+    if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
+        P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
+        turned = lambda v: [1 - v[0]] + list(v[1:])
+        marks = {sw(n): (v if n == "mirror" else [[sw(h[0]), *h[1:]] for h in v] if n == "hold" else [[turned(q) for q in c] for c in v] if n == "cape" else turned(v)) for n, v in marks.items()}
     J, at = fit(name, marks, P)
     # stand it as tall in the leg as the library's man, feet on the ground
     leg = lambda q: np.mean([np.linalg.norm(q("thigh", s) - q("shin", s)) + np.linalg.norm(q("shin", s) - q("foot", s)) for s in SIDES])
@@ -218,6 +222,15 @@ def rig(name, marks):
         keepf = ~mix; new, o_ = [], 0
         for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
         F, mats = F[keepf], new
+    tall = np.ptp(P[:, 1])
+    for i_, segs in hold.items():      # a blade is the fist's alone: no thread runs from it to a leg or a cloak
+        for a_, b_, r_ in segs:
+            t_ = np.clip((P - a_) @ (b_ - a_) / max((b_ - a_) @ (b_ - a_), 1e-9), 0, 1); on = (np.linalg.norm(P - a_ - t_[:, None] * (b_ - a_), axis=1) < r_) & (np.linalg.norm(P - J[skin[i_]], axis=1) > 0.0)
+            who[on] = i_; w[on] = 0; w[on, 0] = 1
+            far = np.linalg.norm(P[F].mean(1) - J["fingers" + skin[i_][-1]], axis=1) > 0.09 * tall
+            mix = on[F].any(1) & ~on[F].all(1) & far; keepf = ~mix; new, o_ = [], 0
+            for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
+            F, mats = F[keepf], new
     slot = np.array([joints.index(by[n]) for n in skin])
     write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, slot[who], w)
 
@@ -226,8 +239,8 @@ def weapon(name, marks):
     """marks: {"grip": [x, y], "tip": [x, y], "long": metres from end to end}: turned so that it points along +z from the fist, its flat
     side to x, "front" (a direction in the model as it came) to the fingers, and set down as a plain mesh."""
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb")); lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, None, H)
-    g, t = at(marks["grip"]), at(marks["tip"]); z = (t - g) / np.linalg.norm(t - g); C = P - P.mean(0); C = C - np.outer(C @ z, z); y = np.linalg.eigh(C.T @ C)[1][:, 2]      # its breadth (edges, a hammer's faces, a bow's belly) lies along the fingers
+    at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H)
+    g = at(marks["grip"]); t = at(marks["tip"]) if "tip" in marks else g + np.array([marks["dir"][0] * (hi[0] - lo[0]), marks["dir"][1] * H, 0.0]); z = (t - g) / np.linalg.norm(t - g); C = P - P.mean(0); C = C - np.outer(C @ z, z); y = np.linalg.eigh(C.T @ C)[1][:, 2]      # its breadth (edges, a hammer's faces, a bow's belly) lies along the fingers
     y *= np.sign(y @ np.array(marks.get("front", [0.3, 1, 0.2]))) or 1
     m = np.stack([np.cross(y, z), y, z]); Q = (P - g) @ m.T; k = marks["long"] / np.ptp(Q[:, 2]); Q[:, :2] *= marks.get("wide", 1.0)
     lib = {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}
@@ -262,6 +275,12 @@ def _hero(pic):
     return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
+def _lift(pic):
+    """dark steel on dark floors: the middle of what is seen is brought up to a third"""
+    a = np.asarray(pic).astype(float) / 255; l = a.mean(-1); lit = l[l > 0.03]; m = np.percentile(lit, 60) if len(lit) else 0.3
+    return Image.fromarray((np.clip(a ** np.clip(np.log(0.27) / np.log(max(m, 0.02)), 0.6, 1.0) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
+
+
 GRADE = {"hero": _hero}
 
 
@@ -292,7 +311,7 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE[name](pic) if name in GRADE and len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = GRADE.get(name, _lift)(pic) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}

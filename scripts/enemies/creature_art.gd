@@ -347,6 +347,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	if to.length() < 5.0 and e.state != "tele":
 		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
 	if e.material != Outline.solid(): e.material = Outline.solid()
+	b["wind"] = clampf(e.velocity.length() / 300.0, 0.0, 1.0) if clip != blow[0] else 0.7
 	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, e._age, col, 2 if boss != null else 1)
 	e.body_c = Vector2(0, feet - h * 0.5)
 	e.body_rx = maxf(h * 0.3, e.hit_radius)

@@ -163,6 +163,22 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE) -> void:
 		held.append(at)
 	b["held"] = held
 
+## His armour takes on the light of the set he wears (Color.BLACK: none).
+func dye(b: Dictionary, col: Color) -> void:
+	if b.is_empty() or b.get("dyed", Color.BLACK) == col:
+		return
+	b["dyed"] = col
+	for m in (b.node as Node).find_children("Body", "MeshInstance3D", true, false):
+		if (m as Node).get_parent() is Skeleton3D:
+			var mt: StandardMaterial3D = null
+			if col != Color.BLACK:
+				mt = StandardMaterial3D.new()
+				mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mt.albedo_color = Color(col.r, col.g, col.b, 0.045)
+			(m as MeshInstance3D).material_overlay = mt
+
 ## The body goes over to another node (from the foe to what is left of it).
 func pass_on(from: Node, to: Node) -> Dictionary:
 	var key := from.get_instance_id()
