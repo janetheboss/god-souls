@@ -87,7 +87,7 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 				b.later(0.3 * i, func() -> void: put.call(p.global_position, "circle", {"warn": 0.65, "dur": 2.4, "r": 48.0, "dmg": 11.0}))
 		# --- the Forge Titan: weight
 		"anvil":
-			put.call(him, "circle", {"skin": "", "mark": true, "warn": 1.2, "lock": 0.5, "dur": 0.4, "r": 120.0, "dmg": 28.0})
+			put.call(him, "circle", {"skin": "", "mark": true, "warn": 1.2, "lock": 0.5, "dur": 0.4, "r": 120.0, "dmg": 28.0, "effect": "stun"})
 			b.later(1.25, func() -> void:
 				var g0: float = rnd.call()
 				for i in 2 if amp else 1:
@@ -191,7 +191,7 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 				b.later(0.35 + 0.5 * i, func() -> void: put.call(p.global_position, "circle", {"skin": "storm", "warn": 0.62, "dur": 0.35, "r": 72.0, "dmg": 18.0}))
 			b.later(2.6 if not amp else 3.2, func() -> void:
 				var at := p.global_position
-				put.call(at, "circle", {"skin": "storm", "warn": 0.7, "dur": 0.4, "r": 150.0, "dmg": 28.0})
+				put.call(at, "circle", {"skin": "storm", "warn": 0.7, "dur": 0.4, "r": 150.0, "dmg": 28.0, "effect": "stun"})
 				b.later(0.3, func() -> void: b.global_position = at.clamp(a.position + Vector2(60, 90), a.end - Vector2(60, 40))))
 		"storm_front":
 			var way := randf() < 0.5

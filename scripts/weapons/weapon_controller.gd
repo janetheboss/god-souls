@@ -95,7 +95,13 @@ func arm_length() -> float:
 	return _reach(def.get("range", 400.0) as float) * 0.85
 
 func can_act() -> bool:
-	return player != null and not player.health.is_dead() and not def.is_empty()
+	return player != null and not player.health.is_dead() and player.stun_t <= 0.0 and not def.is_empty()
+
+## Stunned in the middle of it: the blow, and what was to follow it, is lost.
+func broken() -> void:
+	_queue.clear()
+	_buffer_t = 0.0
+	anim = 0.0
 
 # --- input entry points --------------------------------------------------------
 func press_primary(dir: Vector2) -> bool:

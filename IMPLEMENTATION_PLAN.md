@@ -130,5 +130,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Item text whole and inside its frame in every menu, however long the set (`Screens._panel`, `test_menus`)
 - [x] Attack effects with volume: blades of force, standing waves, wound light, horns; boss and elite hazards (`HazardBody`)
 - [x] Elite rings and signs, set sigils and auras, relic spirits and raised walls in 3D (`Auras`)
+- [x] Stun, chill, burn and root marks in 3D (`Auras.marks`); a stun holds foes, elites' powers and the hero himself completely (`test_stun`)
 - [x] All 20 helms and the first 21 of 30 pauldrons on the 3D hero
 - [ ] The other 9 pauldrons as models (`wr_<id>.glb`, `Puppets.wear`)

@@ -36,6 +36,11 @@ var dash_since: float = 99.0
 var controls_enabled: bool = true
 var chill_t: float = 0.0   ## seconds slowed by ice
 var root_t: float = 0.0    ## seconds held in place
+var stun_t: float = 0.0    ## seconds he can do nothing at all
+var _stun_rest: float = 0.0   ## then for a while nothing stuns him again
+var _marked: Spells = null    ## whose 3D shows it (each room has its own)
+const STUN := 0.8
+const STUN_REST := 4.0
 var slow: float = 1.0  ## set each frame by hazards; reset after use
 const PLANT_SPEED := 0.07   ## share of move speed kept until a swing has landed (under the 30 px/s walk threshold, so the ready stance shows)
 var _dash_left: float = 0.0
@@ -145,7 +150,7 @@ func apply_mods() -> void:
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return 0.0 if root_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed")) * slow * (0.55 if chill_t > 0.0 else 1.0)
+	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed")) * slow * (0.55 if chill_t > 0.0 else 1.0)
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
@@ -155,7 +160,7 @@ func is_dashing() -> bool:
 
 ## Starts a dash toward dir (or facing). Returns false if on cooldown/dead.
 func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
-	if is_dashing() or health.is_dead() or root_t > 0.0 or flying():
+	if is_dashing() or health.is_dead() or root_t > 0.0 or stun_t > 0.0 or flying():
 		return false
 	if dash_cooldown_left > 0.0:   # extra dash charges let a dash fire while the cooldown runs
 		if _dash_stock <= 0:
@@ -219,17 +224,31 @@ func hurt(amount: float, from: Vector2) -> bool:
 	Fx.shake(self, 5.0, 0.22)
 	return true
 
-## An elite's grip: "chill" slows him, "root" holds him where he stands (he can still fight).
+## What a blow leaves on him: "chill" slows him, "root" holds him where he stands (he can still fight), "stun" takes everything from him:
+## no step, no blow, no spell, no dash, until it passes.
 func hinder(how: String) -> void:
 	if mods.total("free") > 0.0:
 		return
-	if how == "chill":
+	if how == "stun":
+		if _stun_rest > 0.0 or flying():
+			return
+		stun_t = STUN
+		_stun_rest = STUN + STUN_REST
+		mover.clear()
+		velocity = Vector2.ZERO
+		_lunge_left = 0.0
+		_want = -1
+		skills.stop_whirl()
+		weapons.broken()
+		Fx.popup(get_parent(), global_position + Vector2(-34, -96), "STUNNED", Color(1.0, 0.85, 0.35), true)
+		Sfx.play("player_hurt")
+	elif how == "chill":
 		chill_t = 2.2
 	else:
 		mover.clear()
 		root_t = 1.1
 		velocity = Vector2.ZERO
-	Fx.ring(get_parent(), global_position, 44.0, Color(0.6, 0.85, 1.0) if how == "chill" else Color(0.9, 0.75, 0.4), 0.4)
+	Fx.ring(get_parent(), global_position, 44.0, Color(0.6, 0.85, 1.0) if how == "chill" else (Color(1.0, 0.8, 0.3) if how == "stun" else Color(0.9, 0.75, 0.4)), 0.4)
 
 ## Pulled along by a vortex, stopping at walls.
 func drag(by: Vector2) -> void:
@@ -297,6 +316,8 @@ func reset_for_run() -> void:
 	potion_cd = 0.0
 	chill_t = 0.0
 	root_t = 0.0
+	stun_t = 0.0
+	_stun_rest = 0.0
 	set_fx.clear_all()
 	legend.clear()
 	skills.clear()
@@ -317,6 +338,12 @@ func _physics_process(delta: float) -> void:
 	dash_since += delta
 	chill_t = maxf(chill_t - delta, 0.0)
 	root_t = maxf(root_t - delta, 0.0)
+	stun_t = maxf(stun_t - delta, 0.0)
+	_stun_rest = maxf(_stun_rest - delta, 0.0)
+	var able := controls_enabled and stun_t <= 0.0
+	if (_marked == null or _marked != Spells.now) and (stun_t > 0.0 or chill_t > 0.0 or root_t > 0.0) and Fx.solid(get_parent()) != null:
+		_marked = Spells.now
+		Auras.marks(self, Spells.now, 15.0, 17.0, HERO3_H, func() -> Array: return [stun_t, chill_t, 0.0, root_t], func() -> void: _marked = null)
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
 	if health.is_dead():
 		mover.clear()
@@ -331,12 +358,12 @@ func _physics_process(delta: float) -> void:
 	if stick != Vector2.ZERO:
 		aim = stick * 120.0   # right stick overrides the mouse while pushed
 	var input := Vector2.ZERO
-	if controls_enabled:
+	if able:
 		if not _hush:
 			input = _steer(delta)
 		if aim.length() > 4.0 and not is_dashing():
 			facing = aim.normalized()
-	if controls_enabled and Input.is_action_just_pressed("dash") and not is_dashing():
+	if able and Input.is_action_just_pressed("dash") and not is_dashing():
 		if try_dash(aim if stick == Vector2.ZERO and Input.get_vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
 			mover.clear()
 			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
@@ -369,7 +396,7 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.move_toward(input * move_speed(), stats.acceleration * delta)
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
-	if controls_enabled and not is_dashing():
+	if able and not is_dashing():
 		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty():
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO else null
 			if foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length():
@@ -1260,6 +1287,9 @@ func _draw_solid() -> void:
 		var sp := velocity.length()
 		clip = "Sprint" if sp > 230.0 else "Jog_Fwd" if sp > 90.0 else "Walk"
 		t = _t * sp / (HERO3_H * ({"Sprint": 5.0, "Jog_Fwd": 2.9, "Walk": 0.95}[clip] as float))
+	elif stun_t > 0.0:
+		clip = "Zombie_Idle"
+		t = _t * 1.3
 	elif _hurt_flash > 0.1:
 		clip = "Hit_Chest"
 		t = 0.12

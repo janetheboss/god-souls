@@ -49,6 +49,12 @@ func mourn() -> void:
 	foe.def["speed"] = (foe.def.get("speed", 0.0) as float) * 1.12
 	Fx.ring(foe.get_parent(), foe.global_position, 90.0, _col("avenger"), 0.4)
 
+## Stunned: what it was about to do, or was doing itself, is lost.
+func broken() -> void:
+	_pull = -1.0
+	_wheel = 0.0
+	_soon.clear()
+
 func _drink(_amount: float) -> void:
 	if is_instance_valid(foe) and not foe.asleep and not foe.health.is_dead() and foe.global_position.distance_to(foe.player_ref().global_position) < 520.0:
 		foe.health.heal(foe.health.max_health * (0.015 if foe is Boss else 0.08))
@@ -79,7 +85,7 @@ func _physics_process(delta: float) -> void:
 	if not _bodied and Fx.solid(foe.get_parent()) != null:
 		_bodied = true
 		Auras.elite(self, Spells.now)
-	if foe.asleep or foe.health.is_dead():
+	if foe.asleep or foe.health.is_dead() or foe.stun_t > 0.0:   # stunned: none of its powers either
 		return
 	shield = maxf(shield - delta, 0.0)
 	thorns = maxf(thorns - delta, 0.0)
@@ -157,7 +163,7 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 		"thunder":
 			for i in 5:
 				_later(0.55 * i, func() -> void:
-					_zone(hero.global_position + hero.velocity * 0.25 + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 46.0), 58.0, 0.75, K.thunder, p, {"skin": "storm"}))
+					_zone(hero.global_position + hero.velocity * 0.25 + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 46.0), 58.0, 0.75, K.thunder, p, {"skin": "storm", "effect": "stun"}))
 		"orbiter":
 			_more("orbit", hero.global_position + Vector2.from_angle(randf() * TAU) * 60.0, {"skin": "storm", "warn": 0.9, "dur": 6.5, "n": 3, "rr": 14.0, "r0": 105.0, "sway": 26.0, "spin": 2.1, "a0": randf() * TAU}, p)
 		"erupting":

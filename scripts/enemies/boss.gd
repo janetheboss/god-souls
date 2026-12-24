@@ -226,7 +226,9 @@ func _cast(p: Node2D) -> void:
 	match pat.t as String:
 		"slam":
 			var at := slam_point(pat)
-			AoeZone.spawn(par, at, pat.radius as float, 0.05, pat.dmg as float, def.color as Color).art = pat.get("art", "")
+			var blow := AoeZone.spawn(par, at, pat.radius as float, 0.05, pat.dmg as float, def.color as Color)
+			blow.art = pat.get("art", "")
+			blow.effect = "stun"
 			var off2 := randf() * TAU
 			for i in (pat.n as int):
 				var d2 := Vector2.RIGHT.rotated(off2 + TAU * i / (pat.n as int))

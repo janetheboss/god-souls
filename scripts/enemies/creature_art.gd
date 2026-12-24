@@ -357,6 +357,10 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 		clip = blow[0]
 		t = blow[2]
 		to = e.tele_dir
+	elif e.stun_t > 0.0 and e._flash <= 0.0:   # out on its feet: slumped and swaying, or stock still
+		clip = "Zombie_Idle" if not b.own else way.idle
+		t = e._age * 1.3 if not b.own else 0.0
+		to = Vector2.ZERO
 	elif e._flash > 0.0 or (boss != null and boss._stun > 0.0):
 		clip = "Hit_Chest"
 		t = 0.12

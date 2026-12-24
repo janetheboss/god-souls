@@ -316,6 +316,10 @@ static func mesh(kind: String) -> Mesh:
 			m = _ribbon()
 		"hoop":
 			m = _turned(PackedVector2Array([Vector2(0.9, 0), Vector2(0.925, 0.85), Vector2(0.95, 1.0), Vector2(0.99, 1.0), Vector2(1.015, 0.85), Vector2(1.04, 0)]), 72)
+		"star":
+			var pts := PackedVector2Array()
+			for i in 10: pts.append(Vector2.from_angle(i * TAU / 10.0) * (0.062 if i % 2 == 0 else 0.027))
+			m = HazardBody._slab(pts, 0.022)
 		"hood":
 			m = _turned(PackedVector2Array([Vector2(0.42, 0), Vector2(0.4, 0.2), Vector2(0.34, 0.42), Vector2(0.42, 0.56), Vector2(0.26, 0.66), Vector2(0.3, 0.8), Vector2(0.2, 0.95), Vector2(0.0, 1.0)]), 16)
 		"tail":     # a cone lying back along -x, one long

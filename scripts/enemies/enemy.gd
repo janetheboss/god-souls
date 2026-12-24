@@ -17,6 +17,7 @@ var _way: Vector2 = Vector2.ZERO
 var _clear: bool = true
 var chill_t: float = 0.0          ## seconds slowed by the hero's cold
 var stun_t: float = 0.0           ## seconds it cannot act
+var _marked: bool = false        ## Auras shows its stun, chill and fire in 3D
 var _stun_rest: float = 0.0       ## then for a while it cannot be stunned again
 var nudge: Vector2 = Vector2.ZERO   ## kept apart from its neighbours (Room)
 var hp_mult: float = 1.0
@@ -141,10 +142,12 @@ func stun(sec: float) -> void:
 	if firm() or self is Boss or _stun_rest > 0.0 or health.is_dead():
 		return
 	stun_t = sec * (0.6 if elite else 1.0)
-	_stun_rest = stun_t + 1.6
-	if state == "tele" or state == "charge":
+	_stun_rest = stun_t + 1.8
+	_strike_t = 0.0
+	if state != "move":   # whatever it was doing is lost
 		state = "move"
 		cd = maxf(cd, 0.5)
+	if kit != null: kit.broken()
 
 func is_burning() -> bool:
 	return _burn_t > 0.0
@@ -213,6 +216,10 @@ func _physics_process(delta: float) -> void:
 			status.erase(k)
 	if health.is_dead():
 		return
+	if not _marked and (stun_t > 0.0 or chill_t > 0.0 or _burn_t > 0.0) and Fx.solid(get_parent()) != null:
+		_marked = true
+		var top := float(_sprite_info.get("top_h", 90.0))
+		Auras.marks(self, Spells.now, hit_radius, float(_sprite_info.get("feet", hit_radius)), top, func() -> Array: return [stun_t, chill_t, _burn_t, 0.0], func() -> void: _marked = false)
 	if asleep:
 		velocity = _kb
 		_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
@@ -388,14 +395,15 @@ func _draw() -> void:
 	Telegraph.draw(self)
 	CreatureArt.draw(self)
 	Telegraph.overlay(self)
-	if _burn_t > 0.0:
+	var flat := Fx.solid(get_parent()) == null   # else Auras.marks
+	if _burn_t > 0.0 and flat:
 		draw_circle(Vector2(0, -hit_radius * 0.5), 5.0, Color(1, 0.5, 0.1))
 	var crown := -(float(_sprite_info.get("top_h", 90.0)) - float(_sprite_info.get("feet", hit_radius))) - 4.0
-	if stun_t > 0.0:   # stars round its head
+	if stun_t > 0.0 and flat:   # stars round its head
 		for i in 4:
 			var a := _age * 7.0 + TAU * i / 4.0
 			draw_circle(Vector2(cos(a) * 15.0, crown + sin(a) * 5.0), 3.0, Color(1.0, 0.9, 0.45))
-	if chill_t > 0.0:
+	if chill_t > 0.0 and flat:
 		draw_circle(Vector2(0, hit_radius + 4.0), hit_radius * 1.2, Color(0.6, 0.88, 1.0, 0.28))
 	if self is Boss or (health.current >= health.max_health and not elite):
 		return   # bosses use the HUD bar; full-health normals stay clean

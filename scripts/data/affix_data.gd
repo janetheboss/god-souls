@@ -16,7 +16,7 @@ const POWERS: Dictionary = {
 	"mortar": {"name": "Mortar", "color": Color(1.0, 0.6, 0.25), "every": 4.0, "text": "lobs fire at those who keep away"},
 	"blighted": {"name": "Blighted", "color": Color(0.6, 0.9, 0.2), "every": 6.0, "text": "poisons the ground under you"},
 	"arcane": {"name": "Arcane", "color": Color(0.9, 0.45, 1.0), "every": 8.0, "text": "a turning wheel of bolts"},
-	"thunder": {"name": "Thunderstorm", "color": Color(0.62, 0.8, 1.0), "every": 6.0, "text": "lightning falls on you, again and again"},
+	"thunder": {"name": "Thunderstorm", "color": Color(0.62, 0.8, 1.0), "every": 6.0, "text": "lightning falls on you, again and again, and stuns"},
 	"orbiter": {"name": "Orbiting", "color": Color(0.5, 0.72, 1.0), "every": 8.0, "text": "electric orbs circle where you stood"},
 	"erupting": {"name": "Erupting", "color": Color(1.0, 0.4, 0.08), "every": 6.5, "text": "plumes of lava run along the ground"},
 	"firechain": {"name": "Fire Chains", "color": Color(1.0, 0.5, 0.12), "every": 5.0, "text": "burning chains between it and its pack"},

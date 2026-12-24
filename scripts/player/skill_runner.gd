@@ -6,7 +6,7 @@ extends Node2D
 
 signal cast_done(slot: int)
 
-const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 1.6, "stun": 0.9, "chill": 2.5}   ## seconds of blows (a second, or at death), or seconds
+const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 1.6, "stun": 1.3, "chill": 2.5}   ## seconds of blows (a second, or at death), or seconds
 const DOOM_R := 125.0
 const SUMMON_MOST := 8
 
@@ -70,6 +70,10 @@ func clear() -> void:
 	_leap_t = 0.0
 	_end_cry()
 
+## Stunned: his turning stops.
+func stop_whirl() -> void:
+	_whirl = {}
+
 func _end_cry() -> void:
 	if not _cry.is_empty():
 		_cry = {}
@@ -103,7 +107,7 @@ func missing(i: int) -> String:
 	return ""
 
 func cast(i: int, aim: Vector2) -> bool:
-	if player.health.is_dead() or player.is_dashing() or player.flying() or missing(i) != "":
+	if player.health.is_dead() or player.stun_t > 0.0 or player.is_dashing() or player.flying() or missing(i) != "":
 		return false
 	var s := def(i)
 	if player.root_t > 0.0 and s.shape in ["leap", "rush", "blink", "strikes"]:

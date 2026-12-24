@@ -155,6 +155,59 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 	_layer(floor_, false)
 	if parts.has("pull"): _layer(parts.pull, false)
 
+# --- what holds or burns someone -----------------------------------------------------------------------------------
+static var _fires: int = 0
+
+## Stars round a stunned head, ice grown up round chilled feet, bone round held ones, fire on what burns. at(): [stun, chill, burn, root]
+## seconds left. It goes, and says so with gone(), when none is left.
+static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, at: Callable, gone: Callable) -> void:
+	var hub := Node3D.new()
+	var stars := Node3D.new()
+	var ice := Node3D.new()
+	var bone := Node3D.new()
+	for n in [stars, ice, bone]: hub.add_child(n)
+	for i in 5: stars.add_child(sp._piece(Spells.mesh("star"), Spells._stuff(Color(1.0, 0.74, 0.22), 0.7, 0.3, 0.2), Vector3.ZERO, Vector3.ONE))
+	for i in 9:
+		ice.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.5, 0.75, 1.0), 0.22, 0.15), Vector3.ZERO, Vector3.ONE))
+		bone.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.62, 0.57, 0.47), 0.0, 0.5), Vector3.ZERO, Vector3.ONE))
+	var fire: Array = [null]
+	var grown := [0.0, 0.0, 0.0]
+	var tt := [randf() * 9.0]
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var s: Array = at.call()
+		if (s.max() as float) <= 0.0 and (grown.max() as float) <= 0.02:
+			t.queue_free()
+			gone.call()
+			return
+		tt[0] += delta
+		t.position = Stage.at(q.global_position + Vector2(0, feet), 0.0)
+		for i in 3: grown[i] = move_toward(grown[i], 1.0 if (s[[0, 1, 3][i]] as float) > 0.0 else 0.0, delta * 7.0)
+		stars.visible = grown[0] > 0.0
+		for i in 5 if stars.visible else 0:
+			var n := stars.get_child(i) as Node3D
+			_orbit(n, tt[0] * 4.2 + TAU * i / 5.0, clampf(tall * 0.22, 16.0, 40.0), tall + 8.0 + 3.0 * sin(tt[0] * 5.0 + i * 2.0))
+			n.rotation = Vector3(0.9, tt[0] * 6.0 + i, 0.0)
+			n.scale = Vector3.ONE * grown[0] * clampf(tall / 100.0, 0.8, 1.7)
+		for k in 2:
+			var grove: Node3D = [ice, bone][k]
+			var g: float = grown[k + 1]
+			grove.visible = g > 0.0
+			for i in 9 if grove.visible else 0:
+				var n := grove.get_child(i) as Node3D
+				var h := fposmod(i * 0.618, 1.0)
+				var a := TAU * i / 9.0 + h
+				_orbit(n, a, r * (1.05 + 0.3 * h), 0.0)
+				n.basis = Basis(Vector3(sin(a), 0, -cos(a)), (0.25 + 0.35 * h) * (1.0 if k == 0 else -0.7)) * Basis(Vector3.UP, i * 2.4) * Basis.from_scale(Vector3(r * 0.02, Spells.high(r * (0.55 + 0.9 * h) * (1.0 if k == 0 else 2.2)) * g, r * 0.02))
+		var burns := (s[2] as float) > 0.0
+		if burns and fire[0] == null and _fires < 24:   # past this many the crowd is ablaze anyway
+			_fires += 1
+			fire[0] = breath(sp, "fire", Color(1.0, 0.42, 0.1, 0.75), maxf(r * 1.5, tall * 0.26), 18, 0.7)
+			_layer(fire[0], true)
+			t.add_child(fire[0])
+			(fire[0] as Node3D).tree_exited.connect(func() -> void: _fires -= 1)
+			(fire[0] as Node3D).position = Vector3(0, Spells.high(tall * 0.42), 0)
+		if fire[0] != null: (fire[0] as GPUParticles3D).emitting = burns)
+
 # --- his sets ------------------------------------------------------------------------------------------------------
 ## Called every frame by SetEffects: builds what he should have about him now, and only when that has changed.
 static func hero(fx: SetEffects, sp: Spells) -> void:
