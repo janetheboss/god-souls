@@ -354,6 +354,8 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     if not plain: out["skins"] = [{"joints": [num[i] for i in joints], "inverseBindMatrices": ibm, "skeleton": num[joints[0]]}]
     for key in ("materials", "textures", "samplers"):
         if j.get(key): out[key] = j[key]
+    if name[:3] == "wr_":        # twenty px high: engraving would only glitter
+        for m_ in out.get("materials", []): m_.pop("normalTexture", None); m_["pbrMetallicRoughness"].pop("metallicRoughnessTexture", None); m_["pbrMetallicRoughness"] |= {"metallicFactor": 0.75, "roughnessFactor": 0.45}
     for m_ in out.get("materials", []): m_["doubleSided"] = False      # a cloth of two layers: each shows its own side
     if images: out["images"] = images
     if anims: out["animations"] = []
