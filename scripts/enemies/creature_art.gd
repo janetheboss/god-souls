@@ -280,6 +280,8 @@ const THROW := ["OverhandThrow", 0.0, 0.42, 0.95]
 const SLAM := ["Slam", 0.0, 0.6, 1.1]
 const CALL := ["Call", 0.0, 0.6, 1.3]
 const THRUST := ["Thrust", 0.0, 0.52, 1.0]
+const OVER := ["HammerOver", 0.0, 0.42, 0.85]
+const SWEEP := ["HammerSide", 0.0, 0.42, 0.85]
 const SHOT := ["BowShot", 0.0, 0.25, 0.55]
 const BOLT := ["Spell_Simple_Enter", 0.0, 0.5, 0.53]
 const WAYS: Dictionary = {
@@ -299,7 +301,11 @@ const WAYS: Dictionary = {
 	"seraph_knight": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE},
 	"gilded_lancer": {"idle": "Sword_Idle", "walk": "Jog_Fwd", "blow": THRUST},
 	"fallen_champion": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE},
-	"headsman": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE, "bash": SWORD},
+	"headsman": {"idle": "Idle", "walk": "Walk", "blow": SWEEP, "bash": OVER},
+	"gate_warden": {"idle": "Idle", "walk": "Walk", "blow": SWEEP, "bash": OVER},
+	"forge_sentinel": {"idle": "Idle", "walk": "Walk", "blow": THROW},
+	"spawnling": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
+	"voidbeast": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
 	"rime_colossus": {"idle": "Idle", "walk": "Walk_Formal", "blow": SLAM, "bash": SWORD},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
