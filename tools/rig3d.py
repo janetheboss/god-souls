@@ -196,7 +196,7 @@ def rig(name, marks):
     lib = json.loads(json.dumps(lib)); joints = list(joints); hang = []
     for c, line in enumerate(marks.get("cape", [])):
         pts = [(depth(P0, lo0[0] + v[0] * (hi0[0] - lo0[0]), hi0[1] - v[1] * (hi0[1] - lo0[1]), v[2] if len(v) > 2 else 0.0, hi0[1] - lo0[1]) - drop) * k for v in line]
-        par = by["DEF-spine.003"]
+        par = by["DEF-hips"] if pts[0][1] < J["DEF-hips"][1] * 0.6 + J["DEF-neck"][1] * 0.4 else by["DEF-spine.003"]     # a coat's skirt hangs from the belt, a cloak from the shoulders
         for q in range(len(pts) - 1):
             i = len(lib["nodes"]); n = f"cape{c}_{q}"; m = np.eye(4); m[:3, 3] = pts[q]; local = np.linalg.inv(bind[par]) @ m
             lib["nodes"].append({"name": n, "rotation": quat(local[:3, :3]).tolist(), "translation": local[:3, 3].tolist()}); lib["nodes"][par].setdefault("children", []).append(i)
@@ -287,7 +287,7 @@ def _hero(pic):
 def _lift(pic):
     """dark steel on dark floors: the middle of what is seen is brought up to a third"""
     a = np.asarray(pic).astype(float) / 255; l = a.mean(-1); lit = l[l > 0.03]; m = np.percentile(lit, 60) if len(lit) else 0.3
-    return Image.fromarray((np.clip(a ** np.clip(np.log(0.27) / np.log(max(m, 0.02)), 0.72, 1.0) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
+    return Image.fromarray((np.clip(a ** np.clip(np.log(0.22) / np.log(max(m, 0.02)), 0.84, 1.12) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
 
 
 GRADE = {"hero": _hero}
