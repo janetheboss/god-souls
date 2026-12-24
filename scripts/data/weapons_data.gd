@@ -33,9 +33,9 @@ const WEAPONS: Dictionary = {
 		"kind": "arc", "damage": 9.0, "cooldown": 0.17, "range": 62.0, "arc": 95.0, "windup": 0.03, "combo": [1.0, 1.1, 1.8], "color": Color(0.7, 1.0, 0.8), "unlock": 200,
 		"dash": {"mult": 2.2},
 		"forms": ["Soulreapers", "Night Fangs", "Frostbites", "Sunshards", "Bloodthorns", "Voidslicers", "Reaper's Kiss", "Apex Reap"]},
-	"claws": {"name": "Wildshaper", "family": "Elemental Claws", "lore": "Tear free of the flesh and the elements answer. Each swipe leaves fire in the air.", "blurb": "A witch doctor's claws: beasts of wind, a crown of locusts, wolves at your side. Every hit builds Frenzy.",
+	"claws": {"name": "Wildshaper", "family": "Elemental Claws", "lore": "Tear free of the flesh and the elements answer. Each swipe leaves fire in the air.", "blurb": "A witch doctor's claws: beasts of wind, a crown of locusts, wolves at your side. Every hit builds Frenzy: faster, tougher.",
 		"kind": "arc", "damage": 12.0, "cooldown": 0.15, "range": 80.0, "arc": 140.0, "windup": 0.03, "combo": [1.0, 1.1, 1.8], "color": Color(0.92, 0.94, 1.0), "unlock": 250,
-		"step": 16.0, "frenzy": {"max": 8, "speed": 0.06, "heal": 0.4, "decay": 1.6}, "feel": {"shake": 2.5, "kb": 70.0},
+		"step": 16.0, "frenzy": {"max": 8, "speed": 0.06, "heal": 0.4, "guard": 0.025, "decay": 1.6}, "feel": {"shake": 2.5, "kb": 70.0},
 		"dash": {"mult": 1.5},
 		"forms": ["Wildshaper", "Beastfang", "Stormclaw", "Infernclaw", "Bloodwing", "Shadowclaw", "Dragonfang", "Apex Talon"]},
 }

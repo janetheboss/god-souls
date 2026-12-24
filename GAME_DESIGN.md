@@ -185,4 +185,5 @@ summons distract ordinary foes for 3 s at a time, never bosses; Tempest arrows d
   ring, burst and beam there; the 28 abilities add their own shapes.
 - **Pairs.** Fourteen two-piece combos (seven for anyone, a weapon and a ring for each weapon). A fifth of ordinary drops is half of one, the missing
   half first. The Ring of Proteus completes six-piece sets only.
+- **Frenzy** (claws): each hit in a row also takes 2.5% off the blows he suffers, a fifth at most; it fades with the frenzy.
 - **Item cards.** Pointing at an item anywhere shows its card at once, beside what is worn in that place.

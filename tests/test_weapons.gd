@@ -207,6 +207,15 @@ func _init() -> void:
 	for i in 4:
 		p.weapons._hit(fz_dummy, 1.0, p.global_position)
 	check(p.weapons.frenzy == 4 and p.weapons._basic_cd() < fz_cd0, "claws: hits build frenzy, slashes quicken")
+	var fz_took: Array[float] = []
+	for n in [0, 8]:      # the same blow, calm and in full frenzy
+		p.weapons.frenzy = n
+		p.health.reset()
+		p.hurt(10.0, Vector2.ZERO)
+		fz_took.append(p.health.hit_taken)
+	p.health.reset()
+	p.weapons.frenzy = 4
+	check(fz_took[0] > 0.0 and absf(fz_took[1] / fz_took[0] - 0.8) < 0.01, "claws: full frenzy takes a fifth off a blow (%s)" % [fz_took])
 	for i in 120: await physics_frame
 	check(p.weapons.frenzy == 0, "claws: frenzy fades after a pause")
 	fz_dummy.queue_free()

@@ -210,7 +210,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 		parried.emit(from)
 		return false
 	var rm := get_parent() as Room
-	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * (1.0 - minf(mods.total("armor"), 0.6)) * (1.0 - mods.total("guard"))):
+	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * (1.0 - minf(mods.total("armor"), 0.6)) * (1.0 - mods.total("guard")) * (1.0 - (weapons.toughness() if weapons != null else 0.0))):
 		return false
 	_hurt_flash = 0.2
 	hurt_taken.emit(health.hit_taken)

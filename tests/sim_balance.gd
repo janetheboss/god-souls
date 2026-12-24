@@ -100,6 +100,7 @@ func _one_run() -> void:
 	var low := 1.0
 	var most := 0
 	var hp_prev := p.health.current
+	var last_hits: Array[String] = []
 	var boss_t := 0.0
 	var ms := 0.0
 	var fl := 0
@@ -114,6 +115,9 @@ func _one_run() -> void:
 		floor_t += dt
 		dash_cd = maxf(dash_cd - dt, 0.0)
 		dmg += maxf(hp_prev - p.health.current, 0.0)
+		if hp_prev - p.health.current > 1.0:      # what the last hits were, for when he falls
+			last_hits.append("%.1fs -%.0f%%%s" % [total_t, 100.0 * (hp_prev - p.health.current) / p.health.max_health, " " + (room.boss as Boss).last_t if room.boss is Boss else ""])
+			if last_hits.size() > 9: last_hits.pop_front()
 		hp_prev = p.health.current
 		low = minf(low, p.health.current / p.health.max_health)
 		most = maxi(most, room.enemies.size())
@@ -226,4 +230,5 @@ func _one_run() -> void:
 					break
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
+	if p.health.is_dead(): print("  fell to: ", ", ".join(last_hits))
 	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found, run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

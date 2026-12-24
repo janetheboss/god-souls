@@ -310,6 +310,9 @@ func show_move(move: String, dur: float = 0.32, shape: String = "") -> void:
 	_paid = was
 
 ## Life won by striking, LEECH_PER_S of his life a second at most: damage grows without end, so this must not.
+## Claws: in a frenzy he feels less of it.
+func toughness() -> float: return frenzy * float((def.get("frenzy", {}) as Dictionary).get("guard", 0.0))
+
 func _leech(amount: float) -> void:
 	var got := minf(amount, _leech_left)
 	if got > 0.0:
