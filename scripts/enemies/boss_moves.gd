@@ -441,9 +441,9 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 		"shatterfall":   # great crystals that fall, stand a while, and burst
 			for i in 9 if amp else 6:
 				put.call(him + Vector2.from_angle(rnd.call()) * randf_range(60.0, 260.0) if i % 2 == 0 else spot.call(), "mine", {"warn": 0.9 + 0.18 * i, "dur": 2.2, "r": 24.0, "n": 9 if amp else 7, "shot": 240.0, "dmg": 11.0})
-		# --- the Hungering Maw: it cannot come to you
+		# --- the Hungering Maw: slow, so the floor brings you to it
 		"swallow":
-			put.call(me, "well", {"warn": 0.6, "dur": 3.4, "pull": 165.0 if amp else 140.0, "reach": 1000.0, "r": 95.0, "dmg": 22.0, "tick": 0.7})
+			put.call(me + to * 85.0, "well", {"warn": 0.6, "dur": 3.4, "pull": 165.0 if amp else 140.0, "reach": 1000.0, "r": 58.0, "dmg": 22.0, "tick": 0.7})
 			for i in 5 if amp else 3:
 				put.call(me + Vector2.from_angle(ang + (i - (2 if amp else 1)) * 0.55) * 420.0, "ball", {"warn": 0.9 + 0.35 * i, "dur": 1.9, "v": -Vector2.from_angle(ang + (i - (2 if amp else 1)) * 0.55) * 230.0, "r": 24.0, "dmg": 12.0})
 		"rows_of_teeth":   # jaws close from both sides, row by row, and leave one strip beside him
@@ -459,7 +459,7 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 			put.call(mid, "doom", {"warn": 2.2 if not amp else 1.9, "dur": 0.6, "box": a, "safe": dry, "dmg": 32.0})
 			b.later(2.9 if not amp else 2.6, func() -> void:
 				for c2 in dry: put.call(c2[0], "circle", {"warn": 0.8, "dur": 0.4, "r": 84.0, "dmg": 16.0}))
-		# --- the Stitched King: too many arms
+		# --- the Flayed King: blades and thread
 		"four_cleavers":
 			for i in 4:
 				put.call(me, "fling", {"warn": 0.45 + (0.0 if amp else 0.22 * i), "dur": 1.9, "d": Vector2.from_angle(ang + PI * 0.5 * i + (0.4 if amp else 0.0)), "len": 430.0, "curve": 100.0 if i % 2 == 0 else -100.0, "r": 40.0, "dmg": 20.0, "tick": 0.8})

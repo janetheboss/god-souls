@@ -78,7 +78,7 @@ const FLOORS: Array = [
 		"props": ["column", "crystal", "statue", "rune", "brazier", "banner"]},
 	{"name": "The Flesh Warrens", "layout": "warren", "art": 15, "tag": "Something swallowed this place", "boss": "hungering_maw", "elite": "stitched_ogre",
 		"enemies": ["spine_spitter", "brood_bearer", "blood_leech", "stitched_ogre", "spawnling"],
-		"accent": Color(1.0, 0.35, 0.3), "tint": Color(1.0, 0.9, 0.88), "particle": Color(1.0, 0.45, 0.35), "gravity": -7.0, "wet": 1.0, "ambient": 0.3,
+		"accent": Color(1.0, 0.35, 0.3), "tint": Color(1.0, 0.94, 0.92), "particle": Color(1.0, 0.45, 0.35), "gravity": -7.0, "wet": 1.0, "ambient": 0.3,
 		"hazard": {"name": "Stomach acid", "dps": 7.0, "slow": 0.65, "color": Color(1.0, 0.45, 0.2)},
 		"strike": {"name": "Spurting veins", "interval": 6.0, "count": 3, "radius": 56.0, "dmg": 14.0, "delay": 1.1, "aim": 0.6},
 		"props": ["column", "root", "pot", "statue", "brazier", "rune"]},

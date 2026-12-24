@@ -122,11 +122,11 @@ const BOSSES: Dictionary = {
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "crystal_strafe"}, {"t": "charge", "dmg": 20.0, "label": "IT SWOOPS"}, {"t": "wing_gale"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 350.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "crystal_strafe"}, {"t": "charge", "dmg": 24.0, "label": "IT SWOOPS"}, {"t": "shatterfall"}, {"t": "radial", "n": 14, "speed": 250.0, "dmg": 12.0}, {"t": "wing_gale"}, {"t": "zones", "count": 5, "radius": 75.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}]}]},
-	"hungering_maw": {"name": "The Hungering Maw", "hp": 6000.0, "speed": 0.0, "radius": 52.0, "color": Color(1.0, 0.25, 0.3), "reward": 145, "tall": 255.0,
+	"hungering_maw": {"name": "The Hungering Maw", "hp": 6000.0, "speed": 38.0, "radius": 52.0, "color": Color(1.0, 0.25, 0.3), "reward": 145, "tall": 232.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "swallow"}, {"t": "volley", "n": 5, "spread": 80.0, "speed": 280.0, "dmg": 12.0}, {"t": "rows_of_teeth"}, {"t": "zones", "count": 4, "radius": 80.0, "delay": 1.0, "dmg": 17.0, "mode": "player"}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "swallow"}, {"t": "volley", "n": 9, "spread": 110.0, "speed": 300.0, "dmg": 12.0}, {"t": "digestion"}, {"t": "radial", "n": 16, "speed": 220.0, "dmg": 12.0}, {"t": "rows_of_teeth"}, {"t": "summon", "id": "blood_leech", "n": 2}]}]},
-	"stitched_king": {"name": "The Stitched King", "hp": 6000.0, "speed": 65.0, "radius": 44.0, "color": Color(0.95, 0.4, 0.35), "reward": 145, "tall": 285.0,
+	"stitched_king": {"name": "The Flayed King", "hp": 6000.0, "speed": 65.0, "radius": 44.0, "color": Color(0.95, 0.4, 0.35), "reward": 145, "tall": 262.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "four_cleavers"}, {"t": "slam", "dmg": 24.0, "radius": 105.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "HE HEAVES"}, {"t": "sutures"}, {"t": "charge", "dmg": 22.0, "label": "THE KING RUNS"}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "four_cleavers"}, {"t": "slam", "dmg": 26.0, "radius": 105.0, "reach": 115.0, "n": 12, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "repeat": 2, "label": "HE HEAVES"}, {"t": "come_apart"}, {"t": "charge", "dmg": 26.0, "label": "THE KING RUNS"}, {"t": "sutures"}, {"t": "summon", "id": "spine_spitter", "n": 2}]}]},
