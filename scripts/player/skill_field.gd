@@ -21,7 +21,64 @@ static func lay(parent: Node, r: SkillRunner, skill: Dictionary, at: Vector2) ->
 	parent.add_child(f)
 	return f
 
+var _in3d: bool = false
+
+## Its 3D self, once it lies where it will lie.
+func _solid() -> void:
+	var sp := Fx.solid(get_parent())
+	if sp == null:
+		return
+	_in3d = true
+	var c: Color = s.col
+	match s.shape as String:
+		"field":
+			var how := "hole" if s.has("pull") else ("ice" if s.get("sway", "") == "chill" else ("rot" if s.get("sway", "") in ["poison", "plague"] else "fire"))
+			sp.patch(self, s.r as float, c, how, s.dur as float)
+		"rain":
+			for m in _marks:
+				if (s.hit_r as float) > 100.0:   # a stone or a sun
+					var sec := minf(m[1] as float, 0.75)
+					var at := global_position + (m[0] as Vector2)
+					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
+						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec))
+		"spiral":
+			var n := Node3D.new()
+			var iron := Spells._stuff(Color(0.42, 0.42, 0.47), 0.0, 0.35, 0.8)
+			var wood := Spells._stuff(Color(0.3, 0.19, 0.12), 0.0)
+			n.add_child(sp._piece(Spells.mesh("rod"), wood, Vector3.ZERO, Vector3(0.028, 0.62, 0.028)))
+			var box := BoxMesh.new()
+			box.size = Vector3(0.44, 0.22, 0.22)
+			n.add_child(sp._piece(box, iron, Vector3(0, 0.3, 0), Vector3.ONE))
+			n.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball"), Vector3(0, 0.3, 0), Vector3(0.36, 0.26, 0.26), Vector3.ZERO, c))
+			var last := [0.0]
+			sp.ride(self, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+				var at := (q as SkillField)._bell()
+				t.position = Stage.at(at, 34.0)
+				t.rotation = Vector3(0, t.rotation.y - delta * 20.0, PI * 0.5)
+				last[0] -= delta
+				if last[0] <= 0.0:
+					last[0] = 0.045
+					sp.sparks(at, 34.0, 4, 46.0, c, Vector2.ZERO, 0.35)
+					if randf() < 0.35: sp.ring(at, 44.0, c, 0.25))
+		"sentry":
+			var n := Node3D.new()
+			var iron := Spells._stuff(Color(0.2, 0.2, 0.25), 0.0, 0.4, 0.7)
+			for i in 3:
+				var a := TAU * i / 3.0
+				n.add_child(sp._piece(Spells.mesh("spike"), iron, Vector3(cos(a) * 0.2, 0.0, sin(a) * 0.2), Vector3(0.14, 0.52, 0.14), Vector3(-sin(a) * 0.38, 0, cos(a) * 0.38)))
+			var head := Node3D.new()
+			head.position.y = 0.52
+			head.add_child(sp._piece(Spells.mesh("rock"), iron, Vector3.ZERO, Vector3.ONE * 0.16))
+			head.add_child(sp._piece(Spells.mesh("rod"), iron, Vector3(0.24, 0, 0), Vector3(0.045, 0.34, 0.045), Vector3(0, 0, PI * 0.5)))
+			head.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball"), Vector3(0.12, 0.05, 0), Vector3.ONE * 0.12, Vector3.ZERO, c))
+			n.add_child(head)
+			sp.ride(self, n, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
+				var f := q as SkillField
+				t.scale = Vector3.ONE * clampf(f._t / 0.2, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.35 - f._t) / 0.3, 0.01, 1.0)
+				(t.get_child(3) as Node3D).rotation.y = lerp_angle((t.get_child(3) as Node3D).rotation.y, Spells.turn(f._aim), 0.2))
+
 func _ready() -> void:
+	_solid.call_deferred()
 	if s.shape == "rain":
 		var n: int = s.n
 		for i in n:
@@ -58,13 +115,25 @@ func _physics_process(delta: float) -> void:
 					m[2] = true
 					var at := global_position + (m[0] as Vector2)
 					var big: bool = (s.hit_r as float) > 100.0
-					if s.get("below", false):   # out of the floor
+					var sp := Fx.solid(get_parent())
+					if sp and big:
+						sp.impact(at, (s.hit_r as float) * 1.15, s.col as Color)
+						sp.fire(at, 12.0, 30, (s.hit_r as float) * 0.9, s.col as Color, 0.8)
+					elif sp and s.get("below", false):   # the dead thrust their spears up through the floor
+						sp.spikes(at, (s.hit_r as float) * 0.6, 5, 78.0, Color(0.6, 0.55, 0.45).lerp(s.col as Color, 0.1), 0.0, 0.9)
+						sp.cracks(at, s.hit_r as float, s.col as Color, 1.4)
+						sp.smoke(at, 6.0, 4, 40.0, Color(0.2, 0.3, 0.26, 0.4), 0.8)
+					elif sp and s.get("id", "") == "arrow_storm":
+						for k in 3: sp.shaft(at + Vector2(runner.rng.randf_range(-1, 1), runner.rng.randf_range(-0.7, 0.7)) * (s.hit_r as float) * 0.8, s.col as Color)
+						sp.sparks(at, 6.0, 5, 40.0, s.col as Color)
+					elif s.get("below", false):   # out of the floor
 						for k in 3:
 							Fx.beam(get_parent(), at + Vector2((k - 1) * 16.0, 8.0), Vector2((k - 1) * 0.25, -1).normalized(), 70.0, 7.0, s.col as Color, 0.22)
 					else:
 						Fx.beam(get_parent(), at + Vector2(0, -260), Vector2.DOWN, 260.0, 14.0 if (s.hit_r as float) > 100.0 else 7.0, s.col as Color, 0.16)
-					Fx.ring(get_parent(), at, s.hit_r as float, s.col as Color, 0.25)
-					Fx.burst(get_parent(), at, s.col as Color, 16 if big else 5, (s.hit_r as float) * 0.8)
+					if not (sp and (big or s.get("id", "") == "arrow_storm")):
+						Fx.ring(get_parent(), at, s.hit_r as float, s.col as Color, 0.25)
+						Fx.burst(get_parent(), at, s.col as Color, 16 if big else 5, (s.hit_r as float) * 0.8)
 					Fx.shake(self, 12.0 if big else 2.0, 0.3 if big else 0.08)
 					runner.area(at, s.hit_r as float, s, 260.0 if big else 0.0)
 					if s.has("leaves"):
@@ -105,6 +174,8 @@ func _nearest() -> Node2D:
 	return best
 
 func _draw() -> void:
+	if _in3d and s.shape != "rain":
+		return
 	var c: Color = s.col
 	var left := clampf(((s.dur as float) + 0.35 - _t) / 0.35, 0.0, 1.0) * clampf(_t / 0.15, 0.0, 1.0)
 	match s.shape as String:
@@ -131,7 +202,7 @@ func _draw() -> void:
 					var q := clampf(_t / (m[1] as float), 0.0, 1.0)
 					draw_set_transform(m[0] as Vector2, 0.0, Vector2(1.0, 0.72))
 					draw_arc(Vector2.ZERO, s.hit_r as float, 0.0, TAU, 28, Color(c.r, c.g, c.b, 0.15 + 0.3 * q), 1.5)
-					if (s.hit_r as float) > 100.0 and q > 0.45:   # a great stone or a sun on its way down
+					if not _in3d and (s.hit_r as float) > 100.0 and q > 0.45:   # a great stone or a sun on its way down
 						var fall := (1.0 - q) / 0.55
 						var c0 := (m[0] as Vector2) + Vector2(150.0, -620.0) * fall
 						draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

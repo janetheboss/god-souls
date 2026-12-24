@@ -50,8 +50,8 @@ func _ready() -> void:
 	env.ambient_light_color = Color(0.8, 0.8, 0.95)
 	env.ambient_light_energy = 0.38
 	env.glow_enabled = true
-	env.glow_intensity = 0.9
-	env.glow_bloom = 0.12
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.06
 	env.glow_hdr_threshold = 0.85
 	_eye.environment = env
 	_vp.add_child(_eye)
@@ -123,7 +123,8 @@ void fragment() {
 	float body = smoothstep(0.30 + 0.25 * k, 0.92, r) * (1.0 - smoothstep(0.965, 1.0, r));
 	float edge = smoothstep(0.86, 0.95, r) * (1.0 - smoothstep(0.965, 1.0, r));
 	float out_ = pow(1.0 - k, 0.8) * smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.08, 1.0 - t);
-	ALBEDO = col.rgb * (0.55 + 1.6 * n * n2 * 2.0) + vec3(1.0) * edge * 1.1; ALPHA = clamp(tail * out_ * (body * (0.25 + 1.1 * n) + edge), 0.0, 1.0);
+	float grey = 1.0 - (max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)));   // steel is a glint, not a lamp
+	float soft_ = mix(1.0, 0.5, smoothstep(0.7, 0.95, grey)); ALBEDO = (col.rgb * (0.45 + 2.4 * n * n2) + vec3(1.0) * edge * 0.75) * soft_; ALPHA = clamp(tail * out_ * (body * (0.1 + 0.9 * n * n) + edge * 0.85), 0.0, 1.0);
 }"""],
 	# a shock running over the floor
 	"ring": ["blend_add", """varying vec2 p;
@@ -164,6 +165,17 @@ void vertex() { o = VERTEX; float n = textureLod(noise, VERTEX.xy * 0.5 + TIME *
 void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0); float n = texture(noise, o.xy * 0.7 + vec2(TIME * 0.7, -TIME)).r;
 	ALBEDO = mix(col.rgb * 1.2, vec3(1.5, 1.4, 1.3), pow(f, 3.0) * (0.5 + n)); ALPHA = clamp((0.12 + f * 0.75) * (0.35 + n) * (1.0 - k), 0.0, 1.0);
+}"""],
+	# what a flying thing leaves behind it: bright at the head (UV.y 0), gone at the end
+	"tail": ["blend_add", """void fragment() {
+	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.3); float n = texture(noise, vec2(UV.x * 0.7, UV.y * 0.9 - TIME * 2.2)).r; float l = 1.0 - UV.y;
+	ALBEDO = mix(col.rgb, vec3(1.0), pow(l, 8.0) * 0.6); ALPHA = clamp(f * pow(l, 2.0) * (0.15 + 0.7 * n), 0.0, 1.0);
+}"""],
+	# a wall of light or wind that travels: a crescent standing up, its crest torn. UV.x along it, UV.y up
+	"crest": ["blend_add", """void fragment() {
+	float n = texture(noise, vec2(UV.x * 1.4 + a1, UV.y * 0.7 + TIME * 1.6)).r; float n2 = texture(noise, vec2(UV.x * 4.0, UV.y * 1.5 + TIME * 2.6)).r; float up = 1.0 - UV.y;
+	float side = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x); float top = smoothstep(0.95 * side, 0.25 * side, up + (n - 0.5) * 0.7);
+	float foot = exp(-up * 7.0); ALBEDO = col.rgb * (0.6 + 1.6 * n2) + vec3(1.0) * (foot * 0.8 + pow(n2, 3.0) * 0.6); ALPHA = clamp(side * top * (0.25 + 0.9 * n * n2 + foot * 0.6), 0.0, 1.0) * (1.0 - k);
 }"""],
 	# a disc turning into itself. a1: which way
 	"swirl": ["blend_mix", """varying vec2 p;
@@ -240,6 +252,12 @@ static func mesh(kind: String) -> Mesh:
 			m = _rough(18 if kind == "rock" else 7, 0.42)
 		"spike":
 			m = _spike()
+		"crest":
+			m = _crest()
+		"tail":     # a cone lying back along -x, one long
+			var c := CylinderMesh.new()
+			c.top_radius = 1.0; c.bottom_radius = 0.15; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 12; c.rings = 1
+			m = c
 	_meshes[kind] = m
 	return m
 
@@ -278,6 +296,20 @@ static func _spike() -> ArrayMesh:
 			else:
 				for p in [mid[0], mid[1], tip]: st.add_vertex(p)
 	st.generate_normals()
+	return st.commit()
+
+## An arc of wall bowed toward +x, two wide and one high.
+static func _crest() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var pt := func(i: int, j: int) -> void:
+		var u := i / 24.0
+		var a := lerpf(-1.25, 1.25, u)
+		st.set_uv(Vector2(u, 1.0 - j))
+		st.set_normal(Vector3(cos(a), 0, sin(a)))
+		st.add_vertex(Vector3(cos(a) * 0.8 - 0.55 - j * 0.12, j, sin(a) / sin(1.25)))
+	for i in 24:
+		for q in [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0]]: pt.call(q[0], q[1])
 	return st.commit()
 
 static func _stuff(col: Color, glow: float, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:
@@ -371,6 +403,20 @@ func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, du
 	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 	n.transform = Transform3D(Basis(x * w * U * 0.5, y * l, x.cross(y) * w * U * 0.5), (from + to) * 0.5)
 
+## A point driven forward: its light runs out along d and closes behind it.
+func thrust(p: Vector2, d: Vector2, l: float, w: float, col: Color, dur: float, up: float = 40.0) -> void:
+	var y := Stage.at(p, up).direction_to(Stage.at(p + d * l, up))
+	var x := y.cross(Vector3.UP).normalized()
+	var all := Stage.at(p, up).distance_to(Stage.at(p + d * l, up))
+	_put(mesh("tail"), _mat("tail"), p, up, dur, func(m: MeshInstance3D, k: float) -> void:
+		var head := all * (1.0 - pow(1.0 - minf(k * 2.2, 1.0), 2.0))
+		var back := all * smoothstep(0.25, 1.0, k)
+		var long := maxf(head - back, 0.01)
+		var thin := w * U * 0.32 * (1.0 - k * 0.7)
+		m.basis = Basis(x * thin, y * long, x.cross(y) * thin)
+		m.position = Stage.at(p, up) + y * (head + back) * 0.5, col)
+	sparks(p + d * l * 0.9, up, 6, 46.0, col, d, 0.25)
+
 ## A glowing ball that swells and goes out.
 func flash(p: Vector2, up: float, r: float, col: Color, dur: float) -> void:
 	_put(mesh("ball"), _mat("ball"), p, up, dur, func(m: MeshInstance3D, k: float) -> void:
@@ -385,7 +431,7 @@ func spikes(p: Vector2, r: float, n: int, h: float, col: Color, glow: float, sec
 		var late := randf() * 0.12
 		var m := _put(mesh("spike"), _stuff(col, glow, 0.35), p + off, 0.0, sec, func(q: MeshInstance3D, k: float) -> void:
 			var g := clampf((k - late) * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.65, 1.0, k))
-			q.scale = Vector3(tall * 0.5, maxf(tall * g, 0.001), tall * 0.5))
+			q.scale = Vector3(tall * 0.3, maxf(tall * g, 0.001), tall * 0.3))
 		m.rotation = Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))
 
 ## Stones thrown up that fall again and roll to a stop.
@@ -467,10 +513,12 @@ func _cloud(kind: String) -> GPUParticles3D:
 	ft.gradient = fade
 	pm.color_ramp = ft
 	if kind == "spark":
-		quad.size = Vector2(0.035, 0.22)
+		quad.size = Vector2(0.022, 0.12)
 		g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-		m.albedo_color = Color(2.2, 2.2, 2.2)
+		m.albedo_color = Color(1.25, 1.25, 1.25)
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = 0.1
 		pm.gravity = Vector3(0, -7.0, 0)
 		pm.damping_min = 1.0
 		pm.damping_max = 3.0
@@ -553,3 +601,152 @@ func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(
 	g.set_instance_shader_parameter("col", col)
 	g.set_instance_shader_parameter("a1", 1.0)
 	n.add_child(g)
+
+# --- things that fly, turn and stand -------------------------------------------------------------------------------
+func _piece(m: Mesh, mat: Material, at: Vector3, sc: Vector3, rot: Vector3 = Vector3.ZERO, col: Color = Color.WHITE) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.material_override = mat
+	n.position = at
+	n.rotation = rot
+	n.scale = sc
+	if mat is ShaderMaterial:
+		n.set_instance_shader_parameter("col", col)
+		n.set_instance_shader_parameter("a1", randf())
+	return n
+
+const LIE := Vector3(0, 0, PI * 0.5)   ## a tube's own up, laid back along -x
+
+## What a shot looks like, by what it is: "arrow", "bullet", "spear" (bone, as wide as w), "crest" (a travelling wall), "orb".
+func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Variant) -> void:
+	var n := Node3D.new()
+	var u := U
+	match kind:
+		"arrow":
+			n.add_child(_piece(mesh("rod"), _stuff(Color(0.35, 0.24, 0.16), 0.0), Vector3(-0.16, 0, 0), Vector3(0.016, 0.42, 0.016), LIE))
+			n.add_child(_piece(mesh("spike"), _stuff(Color(0.8, 0.82, 0.88), 0.25, 0.3, 0.8), Vector3(0.04, 0, 0), Vector3(0.16, 0.17, 0.16), -LIE))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.022, 0.8, 0.022), -LIE, col))
+		"bullet":
+			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3(0.11, 0.06, 0.06), Vector3.ZERO, col.lightened(0.4)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.03, 1.2, 0.03), -LIE, col))
+		"spear":
+			var bone := Color(0.62, 0.57, 0.46).lerp(col, 0.12)
+			n.add_child(_piece(mesh("spike"), _stuff(bone, 0.0, 0.5), Vector3(-0.3, 0, 0), Vector3(w * u * 1.2, 1.25, w * u * 1.2), -LIE))
+			for i in 4:
+				n.add_child(_piece(mesh("spike"), _stuff(bone, 0.0, 0.5), Vector3(-0.35 - 0.16 * i, 0, 0), Vector3(0.16, 0.34, 0.16), Vector3(TAU * i / 4.0, 0, PI * 0.5 + 0.5)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-1.1, 0, 0), Vector3(w * u * 0.24, 1.7, w * u * 0.24), -LIE, Color(0.55, 0.95, 0.8) if col.s < 0.2 else col))
+		"crest":
+			for i in 3:
+				n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.22 * i, 0, 0), Vector3(w * u * 0.55, high(74.0 - 16.0 * i), w * u * 0.5 / sin(Stage.PITCH) * (1.0 - 0.12 * i)), Vector3.ZERO, col))
+		_:
+			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * maxf(w * u * 1.5, 0.09), Vector3.ZERO, col))
+			n.add_child(_piece(mesh("ball"), _stuff(col.lightened(0.7), 1.4), Vector3.ZERO, Vector3.ONE * maxf(w * u * 0.55, 0.035)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.32, 0, 0), Vector3(maxf(w * u * 1.1, 0.07), 0.62, maxf(w * u * 1.1, 0.07)), -LIE, col))
+	n.rotation.y = turn(d)
+	var last := [0.0]
+	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
+		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
+		elif kind == "crest":
+			last[0] += delta
+			if last[0] > 0.05:   # it tears the floor as it goes
+				last[0] = 0.0
+				var side := d.orthogonal() * randf_range(-0.45, 0.45) * w
+				rubble(q.global_position + side, 1, 34.0, 4.0)
+				sparks(q.global_position + side, 6.0, 4, 50.0, col, d, 0.3))
+
+## Blades (or whatever `make` gives) that circle someone, r px out.
+func circle(who: Node2D, n: int, r: float, col: Color, speed: float, alive: Callable) -> void:
+	var hub := Node3D.new()
+	for i in n:
+		var a := TAU * i / n
+		var arm := Node3D.new()
+		arm.position = Vector3(cos(a) * r * U, 0, sin(a) * r * U / sin(Stage.PITCH))
+		arm.rotation.y = -a - PI * 0.5
+		arm.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.85, 0.87, 0.92), 0.6), 0.12, 0.25, 0.85), Vector3(-0.22, 0, 0), Vector3(0.3, 0.62, 0.12), -LIE))
+		arm.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.1, 1.0, 0.05), -LIE, col))
+		hub.add_child(arm)
+	ride(who, hub, 34.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
+		t.rotation.y -= speed * delta
+		if not alive.call(): t.queue_free())
+
+## A swarm round someone: dark bodies with a glimmer of col.
+func swarm(who: Node2D, n: int, r: float, col: Color, alive: Callable) -> void:
+	var hub := Node3D.new()
+	for i in n:
+		hub.add_child(_piece(mesh("chunk"), _stuff(col.darkened(0.55), 0.35), Vector3.ZERO, Vector3(0.075, 0.03, 0.03)))
+	var t0 := [randf() * 9.0]
+	ride(who, hub, 30.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
+		t0[0] += delta
+		var tt: float = t0[0]
+		for i in t.get_child_count():
+			var h := fposmod(i * 0.618, 1.0)
+			var a := tt * (2.6 + 3.4 * h) * (1.0 if i % 2 == 0 else -1.0) + i * 2.4
+			var rr := r * U * (0.35 + 0.65 * absf(sin(tt * (0.7 + h) + i)))
+			var c := t.get_child(i) as Node3D
+			c.position = Vector3(cos(a) * rr, 0.12 + 0.35 * h + 0.1 * sin(tt * 9.0 + i), sin(a) * rr * 1.2)
+			c.rotation.y = -a + (PI * 0.5 if i % 2 == 0 else -PI * 0.5)
+		if randf() < delta * 14.0: sparks(who.global_position, 34.0, 3, r * 0.8, col, Vector2.ZERO, 0.35)
+		if not alive.call(): t.queue_free())
+
+## A hole in the world, or a burning, freezing or rotting patch of floor. who: the field; left(): seconds it still has.
+func patch(who: Node2D, r: float, col: Color, how: String, sec: float) -> void:
+	if how == "hole":
+		var d := _put(mesh("disc"), _mat("swirl", false), who.global_position, 3.0, sec, _k, col, false)
+		d.scale = flat(r * 1.15)
+		var b := _put(mesh("ball"), _stuff(Color(0.01, 0.0, 0.02), 0.0), who.global_position, 46.0, sec, func(m: MeshInstance3D, k: float) -> void:
+			m.scale = Vector3.ONE * r * U * 0.2 * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.92, 1.0, k)) * (1.0 + 0.06 * sin(k * 90.0)))
+		b.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * 1.45, Vector3.ZERO, col))
+		(b.get_child(0) as MeshInstance3D).layers = OVER
+	else:
+		cracks(who.global_position, r, col, sec + 0.6)
+	var last := [0.0]
+	ride(who, Node3D.new(), 0.0, func(_t: Node3D, q: Node2D, delta: float) -> void:
+		last[0] -= delta
+		if last[0] > 0.0: return
+		last[0] = 0.09
+		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * Vector2(0.9, 0.7)
+		_stir(q, at, r, col, how))
+
+func _stir(q: Node2D, at: Vector2, r: float, col: Color, how: String) -> void:
+	match how:
+		"hole":
+			var c := q.global_position
+			var from := c + Vector2.from_angle(randf() * TAU) * r
+			_put(mesh("chunk"), _stuff(Color(0.3, 0.27, 0.3), 0.0), from, 4.0, 0.5, func(m: MeshInstance3D, k: float) -> void:
+				m.position = Stage.at(from.lerp(c, k * k), 4.0 + 42.0 * k)
+				m.scale = Vector3.ONE * 0.05 * (1.0 - k))
+			stage.spark(c, col, r * 2.0, 2.2, 0.2)
+		"ice":
+			spikes(at, 8.0, 1, 34.0, col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.6)
+		"rot":
+			smoke(at, 8.0, 4, r * 0.4, Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, 0.35), 1.0)
+		_:
+			fire(at, 6.0, 5, r * 0.34, col, 0.6)
+			if randf() < 0.3: stage.spark(at, col, r * 2.0, 2.0, 0.25)
+
+## A shaft of light on someone, and the air shaken off him.
+func pillar(p: Vector2, r: float, col: Color, sec: float = 0.7) -> void:
+	beam(p, 0.0, p, 420.0, r * 0.9, col, sec)
+	beam(p, 0.0, p, 420.0, r * 0.35, Color.WHITE.lerp(col, 0.3), sec * 0.7)
+	wall(p, r * 1.6, 70.0, col.lerp(Color(0.5, 0.45, 0.4), 0.5), sec)
+	sparks(p, 20.0, 26, r * 2.4, col, Vector2.ZERO, 0.6)
+	stage.spark(p, col, r * 6.0, 6.0, sec)
+
+## Arrows (or shafts of any kind) out of the sky, one a call, landing at p after sec and staying a moment.
+func shaft(p: Vector2, col: Color, sec: float = 0.16, bone: bool = false) -> void:
+	var from := Vector2(-90, -40)
+	var n := _put(mesh("rod"), _stuff(Color(0.3, 0.21, 0.15) if not bone else Color(0.9, 0.86, 0.75), 0.0), p, 420.0, sec + 0.7, func(m: MeshInstance3D, k: float) -> void:
+		var q := minf(k * (sec + 0.7) / sec, 1.0)
+		m.position = Stage.at(p + from * (1.0 - q), 420.0 * (1.0 - q) + 12.0)
+		m.transparency = smoothstep(0.75, 1.0, k))
+	var way := (Stage.at(p, 0.0) - Stage.at(p + from, 420.0)).normalized()
+	var x := way.cross(Vector3(0, 0, 1)).normalized()
+	n.basis = Basis(x * 0.01, -way * 0.36, x.cross(-way) * 0.01)
+	var t := _piece(mesh("tail"), _mat("tail"), Vector3(0, 1.9, 0), Vector3(2.0, 3.2, 2.0), Vector3(PI, 0, 0), col)
+	t.layers = OVER
+	n.add_child(t)
+	var fl := _piece(mesh("spike"), _stuff(Color(0.75, 0.2, 0.18), 0.0), Vector3(0, 0.3, 0), Vector3(9.0, 0.4, 9.0))
+	fl.layers = OVER
+	n.add_child(fl)
+	get_tree().create_timer(sec).timeout.connect(func() -> void:
+		if is_instance_valid(t): t.queue_free())

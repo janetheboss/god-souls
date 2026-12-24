@@ -248,6 +248,7 @@ func _wave(s: Dictionary, d: Vector2) -> void:
 			func(t: Node2D, _a: float) -> void: hit(t, s, o))
 		p.radius = (s.w as float) * 0.5
 		p.wave = s.w as float
+		p.look = "spear" if s.get("id", "") == "skewering_line" else "crest"
 		p.life = (s.len as float) / (s.speed as float)
 	if not s.has("proc"): Fx.shake(player, 5.0, 0.18)
 
@@ -260,6 +261,7 @@ func _volley(s: Dictionary, d: Vector2) -> void:
 			func(t: Node2D, _a: float) -> void: hit(t, s, player.global_position))
 		p.lift = 40.0
 		p.life = 0.9
+		p.look = "arrow" if player.weapons.weapon_id == "bow" else "orb"
 	if not s.has("proc"): Fx.shake(player, 4.0, 0.15)
 
 func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
@@ -280,7 +282,13 @@ func _rush(s: Dictionary, d: Vector2) -> void:
 	player.fling(to - from, 0.16)
 	_later(0.12, func() -> void:
 		var l := from.distance_to(to) + 40.0
-		Fx.beam(player.get_parent(), from, d, l, s.w as float, s.col as Color, 0.3)
+		var sp := Fx.solid(player.get_parent())
+		if sp:   # the blade's path through them: two long cuts, and the floor torn open under it
+			for i in 5: sp.cracks(from + d * l * (i + 0.5) / 5.0, (s.w as float) * 0.62, s.col as Color, 1.3)
+			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, 1.0, 1.1, 40.0)
+			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, -1.0, -1.1, 40.0)
+			sp.sparks(from + d * l * 0.6, 26.0, 26, l * 0.5, s.col as Color, d)
+		else: Fx.beam(player.get_parent(), from, d, l, s.w as float, s.col as Color, 0.3)
 		for t in player.weapons._targets():
 			var rel := WeaponController.center_of(t) - from
 			var r := player.weapons._radius_of(t)
@@ -422,6 +430,12 @@ func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		look = c
 
 func _orbit_start(s: Dictionary) -> void:
+	var sp := Fx.solid(player.get_parent())
+	if sp and not _orbits.has(s.id):
+		var id: String = s.id
+		var on := func() -> bool: return _orbits.has(id)
+		if s.get("swarm", false): sp.swarm(player, (s.n as int) * 2, s.r as float, s.col as Color, on)
+		else: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on)
 	_orbits[s.id] = [s, s.dur as float, 0.0]
 
 func _cry_start(s: Dictionary) -> void:
@@ -431,6 +445,10 @@ func _cry_start(s: Dictionary) -> void:
 	player.apply_mods()
 	player.health.heal(player.health.max_health * (s.get("heal", 0.0) as float))
 	var r := maxf(s.get("r", 0.0) as float, 90.0)
+	var sp := Fx.solid(player.get_parent())
+	if sp:
+		sp.pillar(player.global_position, 46.0, s.col as Color, 0.8)
+		sp.cracks(player.global_position, r * 0.7, s.col as Color, 2.2)
 	for i in 3:
 		_later(0.09 * i, func() -> void: Fx.ring(player.get_parent(), player.global_position, r * (0.5 + 0.25 * i), s.col as Color, 0.4))
 	for t in player.weapons._targets():
@@ -452,6 +470,11 @@ func sentries() -> int:
 ## A blow that lands with weight: ring, rubble, shake.
 func _boom(at: Vector2, r: float, col: Color, small: bool = false) -> void:
 	var par := player.get_parent()
+	var sp := Fx.solid(par)
+	if sp:
+		sp.impact(at, r, col, small)
+		if not small: Fx.shake(player, 9.0, 0.26)
+		return
 	Fx.ring(par, at, r, col, 0.32)
 	Fx.ring(par, at, r * 0.6, col.lightened(0.4), 0.2)
 	Fx.burst(par, at, col, 14, r * 0.8)
@@ -502,7 +525,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	for k in _orbits:
+	for k in _orbits if Fx.solid(player.get_parent()) == null else {}:
 		var _orbit: Dictionary = _orbits[k][0]
 		var _orbit_t: float = _orbits[k][1]
 		var c: Color = _orbit.col

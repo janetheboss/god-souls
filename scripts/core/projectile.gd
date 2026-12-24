@@ -16,6 +16,8 @@ var lift: float = 0.0   ## drawn this high at first (the barrel, the bowstring),
 const LIFT_TIME := 0.25
 var wave: float = 0.0   ## a skill's travelling wall this wide, drawn as a crescent
 var _hit_ids: Dictionary = {}
+var look: String = ""     ## in 3D: arrow, bullet, spear, crest or orb ("" = by itself)
+var _solid: bool = false
 
 static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, is_hostile: bool = false, prc: int = 0, cb: Callable = Callable()) -> Projectile:
 	var p := Projectile.new()
@@ -31,6 +33,10 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 	return p
 
 func _physics_process(delta: float) -> void:
+	if not _solid and Fx.solid(get_parent()):
+		_solid = true
+		var kind := look if look != "" else ("crest" if wave > 0.0 else "orb")
+		Spells.now.shot(self, kind, vel.normalized(), color, wave if wave > 0.0 else radius, func(p: Node2D) -> float: return (p as Projectile).lift + (6.0 if kind == "crest" else 24.0) - (24.0 if (p as Projectile).lift > 0.0 else 0.0) + (24.0 * (1.0 - minf((p as Projectile).lift / 24.0, 1.0)) if (p as Projectile).lift > 0.0 else 0.0))
 	position += vel * delta
 	lift = move_toward(lift, 0.0, 48.0 / LIFT_TIME * delta)
 	life -= delta
@@ -66,6 +72,8 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if _solid:
+		return
 	if wave > 0.0:
 		var tx := WeaponArt.fx("slash_w_1")
 		var z := wave * 1.5

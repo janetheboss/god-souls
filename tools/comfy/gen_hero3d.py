@@ -7,9 +7,9 @@ from PIL import Image, ImageDraw, ImageFilter
 import sdxl
 ROOT = os.path.dirname(os.path.dirname(HERE)); G = os.path.join(ROOT, "tools", "_gen")
 LOOK = ("full body front view of a dark knight standing straight with both arms held out low away from his sides, empty open hands in plate gauntlets, legs apart, "
-        "battered black steel full plate armour with layered pauldrons, closed black steel great helm with two short horns and a narrow visor slit, dark red tattered cape hanging behind him down to the ankles, "
+        "battered black steel full plate armour with layered pauldrons, fully closed black iron great helm covering the whole face, narrow eye slit with a faint red glow, breathing holes, two thick curved bull horns, dark red tattered cape hanging behind him down to the ankles, "
         "dark red cloth waist sash and leather belt, symmetrical, whole figure from horns to boots, plain flat grey background")
-NEG = "weapon, sword, shield, crossed arms, hands on hips, side view, cropped, text, extra arms, bright gold, robe covering the legs, glowing"
+NEG = "superhero, bat, pointed ears, cowl, exposed chin, exposed mouth, face, skin, chest emblem, logo, weapon, sword, shield, crossed arms, hands on hips, side view, cropped, text, extra arms, bright gold, robe covering the legs, glowing"
 
 
 def start():
@@ -31,6 +31,9 @@ def start():
 
 if __name__ == "__main__":
     os.makedirs(os.path.join(G, "hero3d"), exist_ok=True); s = start(); s.save(os.path.join(G, "hero3d", "_start.png"))
+    base = os.path.join(G, "hero3d", "0.png")
+    if os.path.exists(base):      # the chosen one, gone over again
+        f = Image.open(base); f = f.resize((round(f.width * 1080 / f.height), 1080), Image.LANCZOS); s = Image.new("RGB", (896, 1152), (150, 150, 150)); s.paste(f, ((896 - f.width) // 2, 36), f)
     for n in range(int(sys.argv[1]), int(sys.argv[2])):
         o = os.path.join(G, "hero3d", f"{n}.png")
-        sdxl.i2i(s, o, LOOK, seed=4100 + n * 37, denoise=(0.62, 0.7, 0.76)[n % 3], cut=True, neg=NEG); sdxl.trim(o); print(n, flush=True)
+        sdxl.i2i(s, o, LOOK, seed=4100 + n * 37, denoise=(0.62, 0.7, 0.76)[n % 3] if n < 10 else (0.42, 0.5, 0.56)[n % 3], cut=True, neg=NEG); sdxl.trim(o); print(n, flush=True)

@@ -253,6 +253,7 @@ func _sky(fd: Dictionary) -> void:
 	add_child(sun)
 	lamp = _omni(Color(1.0, 0.8, 0.58), 540.0, 2.7)
 	lamp.shadow_enabled = true
+	lamp.shadow_caster_mask = 0xFFFFF & ~8   # he carries it: it does not throw his own shadow under him
 	for i in 10:
 		var l := _omni(Color.WHITE, 200.0, 0.0)
 		l.visible = false
@@ -313,6 +314,8 @@ func shade(who: Node2D, p: Vector2, r: float, h: float, lift: float = 0.0) -> vo
 	m.mesh = c
 	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	m.position = at(p, h * 0.5 + lift)
+	if who is Player:
+		m.layers = 8
 	add_child(m)
 	if who != null:
 		_shades.append([who, m, h * 0.5 + lift])

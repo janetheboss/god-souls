@@ -81,8 +81,10 @@ static func beam(parent: Node, pos: Vector2, d: Vector2, l: float, w: float, c: 
 			sp.sparks(pos + d * l, 6.0, 8, 60.0, c)
 		elif d.y < -0.9 and l < 150.0:    # straight up: out of the floor
 			sp.spikes(pos, 16.0, 2, l, c.lerp(Color(0.8, 0.78, 0.7), 0.4), 0.12, 0.7)
+		elif w >= 24.0 and w < 60.0:      # a thrust
+			sp.thrust(pos, d, l, w, c, maxf(dur, 0.24))
 		else:
-			sp.beam(pos, 36.0, pos + d * l, 36.0, w * 1.25, c, maxf(dur, 0.2), 22.0 if w < 9.0 else 0.0)
+			sp.beam(pos, 36.0, pos + d * l, 36.0, w * (1.25 if w < 24.0 else 0.32), c, maxf(dur, 0.2), 22.0 if w < 9.0 else 0.0)
 		return
 	var f := _make(parent, pos, "beam", c, dur)
 	if f: f.dir = d; f.length = l; f.width = w
