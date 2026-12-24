@@ -12,6 +12,7 @@ var linger: float = 0.0   ## seconds the ground stays harmful after the blast
 var _again: float = 0.0
 var _t: float = 0.0
 var _fired: bool = false
+var _bodied: bool = false
 
 static func spawn(parent: Node, pos: Vector2, r: float, d: float, dmg: float, c: Color) -> AoeZone:
 	var z := AoeZone.new()
@@ -28,6 +29,11 @@ func _process(delta: float) -> void:
 	_t += delta
 	if not _fired and _t >= delay:
 		_fired = true
+		var sp := Fx.solid(get_parent())
+		if sp != null:
+			_bodied = true
+			HazardBody.strike(sp, global_position, radius, color, {"chill": "ice", "root": "thorn"}.get(effect, ""))
+			if linger > 0.5: sp.patch(self, radius * 0.95, color, {"chill": "ice", "root": "rot"}.get(effect, "fire"), linger)
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl and pl.global_position.distance_to(global_position) <= radius:
 			if pl.hurt(damage, global_position) and effect != "":
@@ -49,6 +55,9 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
+	if _bodied:   # only the edge of what still burns
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color.r, color.g, color.b, 0.7 * clampf((delay + 0.15 + linger - _t) / 0.3, 0.0, 1.0)), 2.0)
+		return
 	if art != "" and _draw_art():
 		return
 	var sz := radius * 2.0 * 70.0 / 54.0 / 1.0

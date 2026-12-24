@@ -30,6 +30,7 @@ var _owned: bool = false
 var _left: int = 0
 var _seed: float = 0.0
 var _from: Vector2 = Vector2.ZERO
+var _bodied: bool = false       ## Spells gives it a body: what is drawn here is only its mark on the floor
 
 static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Enemy = null) -> Hazard:
 	var z := Hazard.new()
@@ -227,6 +228,10 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 	if t >= warn() and not has_meta("went"):   # the moment it falls
 		set_meta("went", true)
+		var sp := Fx.solid(get_parent())
+		if sp != null and not kind in ["still", "light"]:
+			_bodied = true
+			HazardBody.rise(self, sp)
 		if kind in ["circle", "box", "cone", "doom"] or kind == "beam" and f("spin") == 0.0:
 			Sfx.play("aoe_blast")
 			Fx.shake(self, 5.0 if kind != "circle" else 3.0, 0.2)
@@ -304,6 +309,9 @@ func _bolt(a: Vector2, b: Vector2, c: Color, w: float, parts: int = 0) -> void:
 func _ray(a: Vector2, b: Vector2, w: float, c: Color, on: bool, k: float) -> void:
 	var d := (b - a).normalized()
 	var o := d.orthogonal()
+	if on and _bodied:
+		draw_line(a, b, Color(c.r, c.g, c.b, 0.22), w)
+		return
 	if not on:   # a lane that fills
 		var n := o * w * 0.5
 		draw_colored_polygon(PackedVector2Array([a - n, a + n, b + n, b - n]), Color(c.r, c.g, c.b, 0.05 + 0.11 * k))
@@ -397,10 +405,13 @@ func _draw() -> void:
 			_front(c, on, k, l)
 		"orbit":
 			for p in _orbs(t):
-				if on: _orb(o + (p as Vector2), f("rr", 16.0), c)
+				if on and _bodied: _shade(o + (p as Vector2), f("rr", 16.0))
+				elif on: _orb(o + (p as Vector2), f("rr", 16.0), c)
 				else: draw_arc(o + (p as Vector2), f("rr", 16.0) * (2.0 - k), 0.0, TAU, 20, Color(c.r, c.g, c.b, k), 2.0)
 		"ball":
-			if on:
+			if on and _bodied:
+				_shade(Vector2.ZERO, f("r", 20.0))
+			elif on:
 				if h.get("skin", "") in ["stone", "ice"]:
 					_boulder(c)
 				else:
@@ -415,6 +426,9 @@ func _draw() -> void:
 					for i in 4:
 						var d2 := Vector2.from_angle(t * 2.0 + PI * 0.5 * i)
 						draw_line(d2 * f("r", 80.0) * 0.8, d2 * f("r", 80.0) * 1.2, Color(1, 0.9, 0.5), 3.0)
+			elif _bodied:
+				draw_circle(Vector2.ZERO, f("r", 80.0), Color(c.r, c.g, c.b, 0.2 * (1.0 - u)))
+				draw_arc(Vector2.ZERO, f("r", 80.0), 0.0, TAU, 40, Color(c.r, c.g, c.b, 0.8 * clampf((1.0 - u) * 4.0, 0.0, 1.0)), 2.0)
 			elif l < 0.45 or f("dur", 0.25) <= 0.5:
 				_strike(f("r", 80.0), c, clampf(l / 0.45, 0.0, 1.0))
 			else:
@@ -453,6 +467,7 @@ func _draw() -> void:
 			for i in 5:
 				var kk := fposmod(1.0 - t * 0.7 - i / 5.0, 1.0)
 				draw_arc(Vector2.ZERO, f("reach", 300.0) * 0.6 * kk + 20.0, t * 3.0 + i, t * 3.0 + i + 4.6, 40, Color(c.r, c.g, c.b, (1.0 - kk) * (0.8 if on else 0.4 * k)), 3.0)
+			if on and _bodied: return
 			_glow(Vector2.ZERO, f("r", 46.0) * 2.4, c, 0.6 * k)
 			draw_circle(Vector2.ZERO, f("r", 46.0) * k, Color(0.02, 0.0, 0.04, 0.95))
 		"cone":
@@ -460,15 +475,18 @@ func _draw() -> void:
 			for i in 15:
 				pts.append(Vector2.from_angle(f("a0") - f("arc", 1.0) * 0.5 + f("arc", 1.0) * i / 14.0) * f("len", 300.0))
 			draw_colored_polygon(pts, Color(c.r, c.g, c.b, 0.1 + 0.18 * k if not on else 0.3 * (1.0 - u)))
-			if on:
+			if on and not _bodied:
 				for i in 34:
 					var hh := fposmod(i * 0.618 + l * 2.6, 1.0)
 					var aa := f("a0") + (fposmod(i * 0.382, 1.0) - 0.5) * f("arc", 1.0)
 					_glow(Vector2.from_angle(aa) * f("len", 300.0) * hh, 26.0 + 50.0 * hh, c.lerp(Color(1, 0.95, 0.7), 1.0 - hh), 0.5 * (1.0 - u * 0.6))
-			else:
+			elif not on:
 				pts.append(Vector2.ZERO)
 				draw_polyline(pts, Color(c.r, c.g, c.b, 0.85), 2.5)
 		"mine":
+			if on and _bodied:
+				_shade(Vector2.ZERO, f("r", 20.0))
+				return
 			var pulse := 1.0 + 0.14 * sin(t * (4.0 + 10.0 * u))
 			_glow(Vector2.ZERO, f("r", 20.0) * 3.0, c, 0.4 + 0.3 * u)
 			draw_circle(Vector2(0, -6), f("r", 20.0) * pulse, c.darkened(0.6))
@@ -476,6 +494,12 @@ func _draw() -> void:
 			draw_circle(Vector2(-4, -12), f("r", 20.0) * 0.25, Color(1, 1, 1, 0.7))
 		"fling":
 			_blade(c, on)
+
+## The dark under a thing that is not on the floor.
+func _shade(at: Vector2, r: float) -> void:
+	draw_set_transform(at, 0.0, Vector2(1.0, 0.6))
+	draw_circle(Vector2.ZERO, r, Color(0, 0, 0, 0.35))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## A band of light with openings.
 func _hoop(r: float, thick: float, gaps: Array, c: Color, a: float) -> void:
@@ -489,6 +513,9 @@ func _hoop_at(o: Vector2, r: float, thick: float, gaps: Array, c: Color, a: floa
 			continue
 		var p := o + Vector2.from_angle(a0) * r
 		var q := o + Vector2.from_angle(a0 + TAU / n * 1.05) * r
+		if _bodied:   # its foot on the floor
+			draw_line(p, q, Color(c.r, c.g, c.b, 0.4 * a), thick * 0.8)
+			continue
 		draw_line(p, q, Color(c.r, c.g, c.b, 0.35 * a), thick * 1.7)
 		draw_line(p, q, Color(c.r, c.g, c.b, 0.9 * a), thick * 0.8)
 		draw_line(p, q, Color(1, 1, 1, 0.8 * a), thick * 0.25)
@@ -521,6 +548,7 @@ func _front(c: Color, on: bool, k: float, l: float) -> void:
 			continue
 		var hgt := f("thick", 34.0) * (1.5 if not h.get("skin", "") in ["thorn", "bone"] else 2.1) * (1.0 + 0.35 * sin(t * 7.0 + i * 0.9))
 		draw_line(p, p - d * f("thick", 34.0) * 1.4, Color(c.r, c.g, c.b, 0.14), half * 2.0 / n + 2.0)
+		if _bodied: continue
 		match h.get("skin", ""):
 			"thorn", "bone":
 				var bc := Color(0.3, 0.36, 0.14) if h.skin == "thorn" else Color(0.86, 0.8, 0.68)
@@ -592,6 +620,9 @@ func _blade(c: Color, on: bool) -> void:
 	var r := f("r", 34.0)
 	if not on:
 		draw_line(Vector2.ZERO, (h.d as Vector2) * f("len", 480.0), Color(c.r, c.g, c.b, 0.35), r)
+		return
+	if _bodied:
+		_shade(Vector2.ZERO, r)
 		return
 	_glow(Vector2.ZERO, r * 2.0, c, 0.5)
 	draw_set_transform(Vector2(0, -14), t * 17.0, Vector2.ONE)

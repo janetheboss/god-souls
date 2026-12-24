@@ -186,12 +186,12 @@ void fragment() {
 	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6); float n = texture(noise, vec2(UV.x, UV.y * 1.5 - k * 2.5)).r;
 	ALBEDO = mix(col.rgb * (0.7 + 0.9 * n), vec3(1.5), smoothstep(0.72, 0.99, f) * (0.35 + n) * (abs(a1 - 0.6) < 0.1 ? 0.0 : 1.0)); ALPHA = clamp((abs(a1 - 0.6) < 0.1 ? f * f * 0.55 : f) * (0.35 + 1.0 * n) * pow(1.0 - k, 0.9), 0.0, 1.0);
 }"""],
-	# burning or shining matter: a ball whose rim is light and whose heart boils
+	# burning or shining matter: a ball whose heart boils. a2 0: only the glow round something solid
 	"ball": ["blend_add", """varying vec3 o;
 void vertex() { o = VERTEX; float n = textureLod(noise, VERTEX.xy * 0.5 + TIME * 0.6, 0.0).r; VERTEX += NORMAL * (n - 0.4) * 0.35 * a1; }
 void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0); float n = texture(noise, o.xy * 0.7 + vec2(TIME * 0.7, -TIME)).r;
-	ALBEDO = mix(col.rgb * (0.4 + 1.3 * n), vec3(1.5, 1.4, 1.3), pow(f, 5.0) * (0.2 + n)); ALPHA = clamp(pow(f, 1.8) * (0.25 + 1.2 * n) * (1.0 - k), 0.0, 1.0);
+	ALBEDO = mix(col.rgb * (0.4 + 1.3 * n), vec3(1.5, 1.4, 1.3), pow(f, 5.0) * (0.2 + n) * a2); ALPHA = clamp(mix(pow(f * (1.0 - f) * 4.0, 2.2) * 0.38, pow(f, 1.8), a2) * (0.25 + 1.2 * n) * (1.0 - k), 0.0, 1.0);
 }"""],
 	# what a flying thing leaves behind it: bright at the head (UV.y 0), gone at the end
 	"tail": ["blend_add", """void fragment() {
@@ -480,15 +480,21 @@ func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, du
 	var to := Stage.at(b, hb)
 	var l := from.distance_to(to)
 	if l < 0.02: return
-	var y := (to - from) / l
-	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
 	for halo in ([1.0, 3.4] if jag > 0.0 else [1.0]):   # lightning: the hot thread, and the air burning round it
-		var th: float = w * U * 0.5 * halo
 		var n := _put(mesh("rod"), _mat("beam"), a, ha, dur, func(m: MeshInstance3D, k: float) -> void:
 			_k(m, floorf(k * 6.0) / 6.0 if jag > 0.0 else k), col)
 		n.set_instance_shader_parameter("a1", 0.0 if jag <= 0.0 else (1.0 if halo == 1.0 else 0.6))
 		n.set_instance_shader_parameter("a2", jag / maxf(w * halo, 1.0) * 2.0)
-		n.transform = Transform3D(Basis(x * th, y * l, x.cross(y) * th), (from + to) * 0.5)
+		span(n, a, ha, b, hb, w * halo)
+
+## Lays a tube (one long, along its y) from a to b, w px thick.
+static func span(n: MeshInstance3D, a: Vector2, ha: float, b: Vector2, hb: float, w: float) -> void:
+	var from := Stage.at(a, ha)
+	var to := Stage.at(b, hb)
+	var l := maxf(from.distance_to(to), 0.01)
+	var y := (to - from) / l
+	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	n.transform = Transform3D(Basis(x * w * U * 0.5, y * l, x.cross(y) * w * U * 0.5), (from + to) * 0.5)
 
 ## A point driven forward: a leaf of force runs out along d with a band of air wound round it, and closes behind.
 func thrust(p: Vector2, d: Vector2, l: float, w: float, col: Color, dur: float, up: float = 30.0) -> void:
@@ -560,7 +566,7 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 			g = q
 			break
 	if g == null:
-		if pool.size() >= 14:
+		if pool.size() >= 22:
 			return
 		g = _cloud(kind)
 		add_child(g)
@@ -695,6 +701,12 @@ func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(
 	g.set_instance_shader_parameter("a1", 1.0)
 	n.add_child(g)
 
+## The glow round a solid thing u (3D units) in size.
+func _halo(u: float, col: Color) -> MeshInstance3D:
+	var n := _piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * u, Vector3.ZERO, col)
+	n.set_instance_shader_parameter("a2", 0.0)
+	return n
+
 # --- things that fly, turn and stand -------------------------------------------------------------------------------
 func _piece(m: Mesh, mat: Material, at: Vector3, sc: Vector3, rot: Vector3 = Vector3.ZERO, col: Color = Color.WHITE) -> MeshInstance3D:
 	var n := MeshInstance3D.new()
@@ -800,7 +812,7 @@ func patch(who: Node2D, r: float, col: Color, how: String, sec: float) -> void:
 		d.scale = flat(r * 1.15)
 		var b := _put(mesh("ball"), _stuff(Color(0.01, 0.0, 0.02), 0.0), who.global_position, 46.0, sec, func(m: MeshInstance3D, k: float) -> void:
 			m.scale = Vector3.ONE * r * U * 0.2 * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.92, 1.0, k)) * (1.0 + 0.06 * sin(k * 90.0)))
-		b.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * 1.45, Vector3.ZERO, col))
+		b.add_child(_halo(1.7, col))
 		(b.get_child(0) as MeshInstance3D).layers = OVER
 	else:
 		cracks(who.global_position, r, col, sec + 0.6)
