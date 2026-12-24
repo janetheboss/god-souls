@@ -37,26 +37,67 @@ static func _make(parent: Node, pos: Vector2, k: String, c: Color, d: float) -> 
 	parent.add_child(f)
 	return f
 
+static var _hand: float = 1.0       ## the next slash goes the other way
+
+## The 3D magic, when the room has it (Spells) and there is somebody to see it.
+static func solid(parent: Node) -> Spells:
+	return Spells.now if Spells.ready() and parent != null and is_instance_valid(parent) and Spells.now.stage.get_parent() == parent else null
+
 static func slash(parent: Node, pos: Vector2, d: Vector2, r: float, arc: float, c: Color, dur: float = 0.18) -> void:
+	var sp := solid(parent)
+	if sp:
+		_hand = -_hand
+		sp.slash(pos, d, r, arc, c, maxf(dur, 0.16), _hand, randf_range(-0.3, 0.3) if arc < 300.0 else randf_range(-0.08, 0.08))
+		return
 	var f := _make(parent, pos, "slash", c, dur)
 	if f: f.dir = d; f.radius = r; f.arc_deg = arc
 
 ## Three parallel claw gashes across pos, raked along d (side flips the diagonal).
 static func claw(parent: Node, pos: Vector2, d: Vector2, l: float, c: Color, side: float = 1.0, dur: float = 0.2) -> void:
+	var sp := solid(parent)
+	if sp:   # three blades side by side
+		for i in 3:
+			sp.slash(pos - d * l * 0.42, d, l * (0.72 + 0.16 * i), 95.0, c, maxf(dur, 0.17), side, 0.32 * side, 34.0 + i * 9.0)
+		return
 	var f := _make(parent, pos, "claw", c, dur)
 	if f: f.dir = d.rotated(0.9 * side); f.length = l
 
 static func ring(parent: Node, pos: Vector2, r: float, c: Color, dur: float = 0.35) -> void:
+	var sp := solid(parent)
+	if sp:
+		sp.ring(pos, r, c, dur)
+		_shine(parent, pos, c, r, dur)
+		return
 	var f := _make(parent, pos, "ring", c, dur)
 	if f:
 		f.radius = r
 		_shine(parent, pos, c, r, dur)
 
 static func beam(parent: Node, pos: Vector2, d: Vector2, l: float, w: float, c: Color, dur: float = 0.15) -> void:
+	var sp := solid(parent)
+	if sp:
+		if d.y > 0.95 and l > 150.0:      # straight down the screen: it comes from the sky
+			sp.bolt(pos + d * l + Vector2(randf_range(-70, 70), 0), 460.0, pos + d * l, 0.0, w * 1.5, c, maxf(dur, 0.24))
+			sp.sparks(pos + d * l, 6.0, 8, 60.0, c)
+		elif d.y < -0.9 and l < 150.0:    # straight up: out of the floor
+			sp.spikes(pos, 16.0, 2, l, c.lerp(Color(0.8, 0.78, 0.7), 0.4), 0.12, 0.7)
+		else:
+			sp.beam(pos, 36.0, pos + d * l, 36.0, w * 1.25, c, maxf(dur, 0.2), 22.0 if w < 9.0 else 0.0)
+		return
 	var f := _make(parent, pos, "beam", c, dur)
 	if f: f.dir = d; f.length = l; f.width = w
 
 static func burst(parent: Node, pos: Vector2, c: Color, n: int = 8, r: float = 40.0) -> void:
+	var sp := solid(parent)
+	if sp:
+		var dull := c.s < 0.35 and c.v < 0.7       # the colour of dust: it is dust
+		if dull:
+			sp.smoke(pos, 6.0, n, r, Color(c.r, c.g, c.b, 0.4), 0.6)
+			if r > 60.0: sp.rubble(pos, n, r)
+		else:
+			sp.sparks(pos, 26.0, n + 3, r * 1.3, c)
+		_shine(parent, pos, c, r * 1.4, 0.3)
+		return
 	var f := _make(parent, pos, "burst", c, 0.35)
 	if f:
 		f.radius = r

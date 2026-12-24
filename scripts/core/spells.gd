@@ -1,0 +1,555 @@
+class_name Spells
+extends Node3D
+## Magic with a body: blades that sweep round him, shock waves, rubble that flies and falls, cracks that glow and cool, bolts,
+## falling rocks. All of it stands in the Stage's own 3D world, lit by it and lighting it. What lies on the floor is drawn with the
+## floor; the rest (render layer 2) is seen by a second eye in the same place and laid over the fighters.
+## Fx calls this for every slash, ring, burst and beam of the game; without a stage (tests, no screen) Fx draws as it did.
+
+const U := Stage.U
+const OVER := 2                   ## the render layer of what is seen over the fighters
+const MOST := 90                  ## pieces alive; past it the small ones are left out
+
+static var now: Spells            ## the one of the room he is in
+
+var stage: Stage
+var _eye: Camera3D
+var _vp: SubViewport
+var _live: Array = []             ## [node, age, life, step(node, k)]
+var _follow: Array = []           ## [2D node, 3D node, px above the floor, turn(node3d, node2d, delta)]
+var _pools: Dictionary = {}
+static var _mats: Dictionary = {}
+static var _meshes: Dictionary = {}
+
+static func open(s: Stage) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var n := Spells.new()
+	n.stage = s
+	s.add_child(n)
+	now = n
+
+static func ready() -> bool:
+	return is_instance_valid(now) and now.is_inside_tree()
+
+func _ready() -> void:
+	stage.cam.cull_mask &= ~OVER
+	_vp = SubViewport.new()
+	_vp.transparent_bg = true
+	_vp.world_3d = get_viewport().find_world_3d()
+	_vp.msaa_3d = Viewport.MSAA_2X
+	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(_vp)
+	_eye = Camera3D.new()
+	_eye.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_eye.near = 0.1
+	_eye.far = 120.0
+	_eye.cull_mask = OVER
+	var env := Environment.new()
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.8, 0.8, 0.95)
+	env.ambient_light_energy = 0.38
+	env.glow_enabled = true
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.12
+	env.glow_hdr_threshold = 0.85
+	_eye.environment = env
+	_vp.add_child(_eye)
+	var key := DirectionalLight3D.new()   # stones and ice in the air have a side in the light and one in the dark
+	key.rotation = Vector3(deg_to_rad(-40.0), deg_to_rad(-48.0), 0)
+	key.light_color = Color(1.0, 0.93, 0.84)
+	key.light_energy = 1.7
+	key.light_cull_mask = OVER
+	key.layers = OVER                     # an eye sees by the lights of its own layer only
+	add_child(key)
+	var cl := CanvasLayer.new()
+	cl.layer = 1
+	add_child(cl)
+	var tr := TextureRect.new()
+	tr.texture = _vp.get_texture()
+	tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	var cm := CanvasItemMaterial.new()
+	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
+	tr.material = cm
+	cl.add_child(tr)
+
+func _exit_tree() -> void:
+	if now == self:
+		now = null
+
+func _process(delta: float) -> void:
+	var sz := Vector2i(get_viewport().get_visible_rect().size)
+	var px := DisplayServer.window_get_size()
+	sz = Vector2i(Vector2(sz) * clampf(float(px.y) / maxf(sz.y, 1.0), 1.0, 1.5))
+	if _vp.size != sz:
+		_vp.size = sz
+	_eye.global_transform = stage.cam.global_transform
+	_eye.size = stage.cam.size
+	for i in range(_live.size() - 1, -1, -1):
+		var e: Array = _live[i]
+		e[1] += delta
+		var k: float = (e[1] as float) / (e[2] as float)
+		if k >= 1.0 or not is_instance_valid(e[0]):
+			if is_instance_valid(e[0]): (e[0] as Node).queue_free()
+			_live.remove_at(i)
+		else:
+			(e[3] as Callable).call(e[0], k)
+	for i in range(_follow.size() - 1, -1, -1):
+		var f: Array = _follow[i]
+		if not is_instance_valid(f[0]) or not (f[0] as Node).is_inside_tree() or not is_instance_valid(f[1]):
+			if is_instance_valid(f[1]): (f[1] as Node).queue_free()
+			_follow.remove_at(i)
+		else:
+			var up: float = (f[2] as Callable).call(f[0]) if f[2] is Callable else f[2]
+			(f[1] as Node3D).position = Stage.at((f[0] as Node2D).global_position, up)
+			if f[3] != null: (f[3] as Callable).call(f[1], f[0], delta)
+
+# --- making things -------------------------------------------------------------------------------------------------
+const NOISE := "uniform sampler2D noise : repeat_enable, filter_linear_mipmap;\n"
+const HEAD := "shader_type spatial;\nrender_mode %s, unshaded, cull_disabled, depth_draw_never, shadows_disabled;\n" + NOISE + "instance uniform vec4 col : source_color = vec4(1.0);\ninstance uniform float k = 0.0;\ninstance uniform float a1 = 0.0;\ninstance uniform float a2 = 1.0;\n"
+const CODES: Dictionary = {
+	# a blade's path: a sector of a ring, its bright head running round, its wake torn by noise. a1: how wide (radians), a2: which way
+	"slash": ["blend_add", """varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float r = length(p); float a = atan(p.y, p.x) * a2; float w = max(a1, 0.1);
+	float t = (a + w * 0.5) / w; if (t < 0.0 || t > 1.0 || r > 1.0) discard;
+	float h = (1.0 - pow(1.0 - k, 2.6)) * 1.35; float behind = h - t; if (behind < 0.0) discard;
+	float tail = exp(-behind * 3.2) * smoothstep(0.0, 0.03, behind);
+	float n = texture(noise, vec2(r * 0.9, t * 0.22 - k * 0.15)).r; float n2 = texture(noise, vec2(r * 2.6, t * 0.5)).r;
+	float body = smoothstep(0.30 + 0.25 * k, 0.92, r) * (1.0 - smoothstep(0.965, 1.0, r));
+	float edge = smoothstep(0.86, 0.95, r) * (1.0 - smoothstep(0.965, 1.0, r));
+	float out_ = pow(1.0 - k, 0.8) * smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.08, 1.0 - t);
+	ALBEDO = col.rgb * (0.55 + 1.6 * n * n2 * 2.0) + vec3(1.0) * edge * 1.1; ALPHA = clamp(tail * out_ * (body * (0.25 + 1.1 * n) + edge), 0.0, 1.0);
+}"""],
+	# a shock running over the floor
+	"ring": ["blend_add", """varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float r = length(p); if (r > 1.0) discard; float R = (1.0 - pow(1.0 - k, 2.4)) * 0.94; float a = atan(p.y, p.x);
+	float n = texture(noise, vec2(a * 0.48, r * 0.6 - k * 0.4)).r;
+	float band = exp(-pow((r - R) / (0.035 + 0.05 * k), 2.0)); float in_ = smoothstep(R - 0.5, R, r) * step(r, R);
+	ALBEDO = col.rgb * (0.7 + n) + vec3(1.0) * band * band * 0.7; ALPHA = clamp((band * (0.55 + 0.9 * n) + in_ * 0.34 * n) * pow(1.0 - k, 1.1), 0.0, 1.0);
+}"""],
+	# broken ground: the cracks glow and cool. a1: a seed
+	"crack": ["blend_mix", """varying vec2 p;
+vec2 h2(vec2 q) { q = vec2(dot(q, vec2(127.1, 311.7)), dot(q, vec2(269.5, 183.3))); return fract(sin(q) * 43758.5453); }
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float r = length(p); if (r > 1.0) discard; vec2 q = p * 3.4 + a1; q += (texture(noise, p * 0.4 + a1).rg - 0.5) * 1.1;
+	vec2 g = floor(q); vec2 f = fract(q); float d1 = 8.0; float d2 = 8.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(float(x), float(y)); float d = length(o + h2(g + o) - f); if (d < d1) { d2 = d1; d1 = d; } else if (d < d2) { d2 = d; } }
+	float e = d2 - d1; float reach = 1.0 - smoothstep(0.35, 1.0, r + (texture(noise, p * 0.7).r - 0.5) * 0.5);
+	float open = smoothstep(0.0, 0.05, k); float line = (1.0 - smoothstep(0.02, 0.10, e)) * reach; float core = (1.0 - smoothstep(0.0, 0.045, e)) * reach;
+	float hot = pow(1.0 - k, 2.2); float burnt = (1.0 - smoothstep(0.0, 0.75, r)) * 0.45;
+	ALBEDO = mix(vec3(0.015), col.rgb * 2.6 + vec3(0.5) * hot, core * hot); ALPHA = clamp((line * 0.9 + burnt) * open * (1.0 - smoothstep(0.7, 1.0, k)), 0.0, 1.0);
+}"""],
+	# dust or light standing up from where a shock passes: an open tube
+	"wall": ["blend_mix", """void fragment() {
+	float n = texture(noise, vec2(UV.x * 3.0, UV.y * 0.5 + k * 0.5 + a1)).r; float n2 = texture(noise, vec2(UV.x * 7.0 + 0.3, UV.y + k)).r;
+	ALBEDO = col.rgb * (0.6 + 0.6 * n2); ALPHA = clamp(smoothstep(0.35, 0.75, n * 0.7 + n2 * 0.4 + UV.y * 0.35) * smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.8, UV.y) * (1.0 - k) * a2, 0.0, 1.0);
+}"""],
+	# a bolt or a ray along its tube. a1: 1 lightning, 0 a steady beam
+	"beam": ["blend_add", """void vertex() { if (a1 > 0.5) { float n = textureLod(noise, vec2(UV.y * 0.8 + k * 3.0, 0.3), 0.0).r - 0.5; float m = textureLod(noise, vec2(UV.y * 2.3 - k * 2.0, 0.7), 0.0).r - 0.5; float e = smoothstep(0.0, 0.12, UV.y) * smoothstep(1.0, 0.88, UV.y); VERTEX.xz += vec2(n + m * 0.5, m - n * 0.4) * a2 * e; } }
+void fragment() {
+	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6); float n = texture(noise, vec2(UV.x, UV.y * 1.5 - k * 2.5)).r;
+	ALBEDO = mix(col.rgb * 1.3, vec3(1.6), smoothstep(0.5, 0.95, f)); ALPHA = clamp(f * (0.55 + 0.8 * n) * pow(1.0 - k, 0.9), 0.0, 1.0);
+}"""],
+	# burning or shining matter: a ball whose rim is light and whose heart boils
+	"ball": ["blend_add", """varying vec3 o;
+void vertex() { o = VERTEX; float n = textureLod(noise, VERTEX.xy * 0.5 + TIME * 0.6, 0.0).r; VERTEX += NORMAL * (n - 0.4) * 0.35 * a1; }
+void fragment() {
+	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0); float n = texture(noise, o.xy * 0.7 + vec2(TIME * 0.7, -TIME)).r;
+	ALBEDO = mix(col.rgb * 1.2, vec3(1.5, 1.4, 1.3), pow(f, 3.0) * (0.5 + n)); ALPHA = clamp((0.12 + f * 0.75) * (0.35 + n) * (1.0 - k), 0.0, 1.0);
+}"""],
+	# a disc turning into itself. a1: which way
+	"swirl": ["blend_mix", """varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+void fragment() {
+	float r = length(p); if (r > 1.0) discard; float a = atan(p.y, p.x) + (1.0 - r) * 5.0 + TIME * 3.5;
+	float n = texture(noise, vec2(a * 0.318, r * 0.7 + TIME * 0.25)).r; float n2 = texture(noise, vec2(a * 0.6366, r * 1.6 + TIME * 0.5)).r;
+	float arm = smoothstep(0.4, 0.8, n * 0.6 + n2 * 0.5); float hole = 1.0 - smoothstep(0.12, 0.34, r); float edge = smoothstep(1.0, 0.7, r);
+	float gate = smoothstep(0.0, 0.12, k) * smoothstep(1.0, 0.88, k);
+	ALBEDO = mix(col.rgb * (0.5 + 2.2 * arm * n2) + vec3(1.0) * pow(arm, 4.0) * 0.4, vec3(0.0), hole); ALPHA = clamp((arm * 0.85 + 0.25) * edge + hole, 0.0, 1.0) * gate;
+}"""],
+}
+
+static func _mat(kind: String, over: bool = true) -> ShaderMaterial:
+	if not _mats.has(kind):
+		var sh := Shader.new()
+		sh.code = HEAD % CODES[kind][0] + (CODES[kind][1] as String)
+		var m := ShaderMaterial.new()
+		m.shader = sh
+		m.set_shader_parameter("noise", noise())
+		m.render_priority = 0 if over else 1
+		_mats[kind] = m
+	return _mats[kind]
+
+static var _noise: ImageTexture
+static func noise() -> ImageTexture:
+	if _noise == null:
+		var f := FastNoiseLite.new()
+		f.frequency = 0.022
+		f.fractal_octaves = 4
+		var im := f.get_seamless_image(256, 256, false, false, 0.2)
+		im.convert(Image.FORMAT_RGB8)
+		im.generate_mipmaps()
+		_noise = ImageTexture.create_from_image(im)
+	return _noise
+
+static var _soft: GradientTexture2D
+static func soft() -> GradientTexture2D:
+	if _soft == null:
+		_soft = GradientTexture2D.new()
+		_soft.fill = GradientTexture2D.FILL_RADIAL
+		_soft.fill_from = Vector2(0.5, 0.5)
+		_soft.fill_to = Vector2(0.5, 0.0)
+		_soft.width = 64
+		_soft.height = 64
+		var g := Gradient.new()
+		g.set_color(0, Color.WHITE)
+		g.set_color(1, Color(1, 1, 1, 0))
+		_soft.gradient = g
+	return _soft
+
+static func mesh(kind: String) -> Mesh:
+	if _meshes.has(kind):
+		return _meshes[kind]
+	var m: Mesh
+	match kind:
+		"disc":
+			var p := PlaneMesh.new()
+			p.size = Vector2(2, 2)
+			m = p
+		"tube":
+			var c := CylinderMesh.new()
+			c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 32; c.rings = 1
+			m = c
+		"rod":      # a tube along its length with enough rings to bend
+			var c := CylinderMesh.new()
+			c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 10; c.rings = 28
+			m = c
+		"ball":
+			var s := SphereMesh.new()
+			s.radius = 1.0; s.height = 2.0; s.radial_segments = 24; s.rings = 14
+			m = s
+		"rock", "chunk":
+			m = _rough(18 if kind == "rock" else 7, 0.42)
+		"spike":
+			m = _spike()
+	_meshes[kind] = m
+	return m
+
+## A broken stone: a ball with its points pushed about and its faces flat.
+static func _rough(seg: int, by: float) -> ArrayMesh:
+	var s := SphereMesh.new()
+	s.radius = 1.0; s.height = 2.0; s.radial_segments = seg; s.rings = maxi(seg / 2, 3)
+	var a := s.get_mesh_arrays()
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var f := FastNoiseLite.new()
+	f.frequency = 0.9
+	f.seed = seg
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	for i in (a[Mesh.ARRAY_INDEX] as PackedInt32Array):
+		var p := v[i]
+		st.add_vertex(p * (1.0 + by * f.get_noise_3dv(p.snappedf(0.001) * 1.3)))
+	st.generate_normals()
+	return st.commit()
+
+## Ice, bone or stone out of the floor: a crooked four-sided point, one tall, standing on its base.
+static func _spike() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var tip := Vector3(0.12, 1.0, 0.05)
+	for lv in 2:
+		for i in 5:
+			var a := TAU * i / 5.0
+			var b := TAU * (i + 1) / 5.0
+			var lo := [Vector3(cos(a), -0.1, sin(a)) * Vector3(0.2, 1, 0.2), Vector3(cos(b), -0.1, sin(b)) * Vector3(0.2, 1, 0.2)]
+			var mid := [Vector3(cos(a) * 0.15 + 0.03, 0.5, sin(a) * 0.15), Vector3(cos(b) * 0.15 + 0.03, 0.5, sin(b) * 0.15)]
+			if lv == 0:
+				for p in [lo[0], mid[1], mid[0], lo[0], lo[1], mid[1]]: st.add_vertex(p)
+			else:
+				for p in [mid[0], mid[1], tip]: st.add_vertex(p)
+	st.generate_normals()
+	return st.commit()
+
+static func _stuff(col: Color, glow: float, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:
+	var key := "s%s%.1f%.1f%.1f" % [col.to_html(), glow, rough, metal]
+	if not _mats.has(key):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.roughness = rough
+		m.metallic = metal
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if glow > 0.0:
+			m.emission_enabled = true
+			m.emission = col
+			m.emission_energy_multiplier = glow
+		_mats[key] = m
+	return _mats[key]
+
+## One piece: a mesh with a shader (kind) or a plain material, at p `up` px high, living `life` s; step(node, k 0-1) moves it.
+func _put(m: Mesh, mat: Material, p: Vector2, up: float, life: float, step: Callable, col: Color = Color.WHITE, over: bool = true) -> MeshInstance3D:
+	var n := MeshInstance3D.new()
+	n.mesh = m
+	n.material_override = mat
+	n.layers = OVER if over else 1
+	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.position = Stage.at(p, up)
+	if mat is ShaderMaterial:
+		n.set_instance_shader_parameter("col", col)
+	add_child(n)
+	step.call(n, 0.0)
+	_live.append([n, 0.0, maxf(life, 0.02), step])
+	return n
+
+static func _k(n: MeshInstance3D, k: float) -> void:
+	n.set_instance_shader_parameter("k", k)
+
+## px along the floor -> the 3D size that covers them (deep: up the screen).
+static func flat(r: float) -> Vector3:
+	return Vector3(r * U, 1.0, r * U / sin(Stage.PITCH))
+
+static func high(px: float) -> float:
+	return px * U / cos(Stage.PITCH)
+
+static func turn(d: Vector2) -> float:
+	return -atan2(d.y / sin(Stage.PITCH), d.x)
+
+# --- the pieces ----------------------------------------------------------------------------------------------------
+## A blade swept round p. side: which way it goes; lean: how far its plane is tipped (radians).
+func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: float, side: float = 1.0, lean: float = 0.0, up: float = 42.0) -> void:
+	var n := _put(mesh("disc"), _mat("slash"), p, up, dur * 1.6, _k, col)
+	n.set_instance_shader_parameter("a1", deg_to_rad(minf(arc_deg * 1.15, 359.0)))
+	n.set_instance_shader_parameter("a2", side)
+	n.basis = Basis.from_scale(flat(r)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean)
+
+func ring(p: Vector2, r: float, col: Color, dur: float) -> void:
+	if _live.size() > MOST: return
+	var n := _put(mesh("disc"), _mat("ring", false), p, 1.2, dur * 1.5, _k, col, false)
+	n.scale = flat(r * 1.06)
+
+func cracks(p: Vector2, r: float, col: Color, sec: float = 2.4) -> void:
+	if _live.size() > MOST: return
+	var n := _put(mesh("disc"), _mat("crack", false), p, 0.6, sec, _k, col, false)
+	n.set_instance_shader_parameter("a1", randf() * 60.0)
+	n.scale = flat(r)
+	n.rotation.y = randf() * TAU
+
+func wall(p: Vector2, r: float, h: float, col: Color, dur: float, thick: float = 1.0) -> void:
+	if _live.size() > MOST: return
+	var n := _put(mesh("tube"), _mat("wall"), p, h * 0.5, dur, func(m: MeshInstance3D, k: float) -> void:
+		_k(m, k)
+		var g := 0.35 + 0.65 * (1.0 - pow(1.0 - k, 2.4))
+		m.scale = Vector3(r * U * g, high(h) * (0.6 + 0.6 * k), r * U / sin(Stage.PITCH) * g), col)
+	n.set_instance_shader_parameter("a1", randf())
+	n.set_instance_shader_parameter("a2", thick)
+
+## From a to b (px, with heights): a ray, or lightning when jag > 0 (px it strays).
+func bolt(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, dur: float) -> void:
+	beam(a, ha, b, hb, w, col, dur, 46.0)
+	for i in 2:
+		beam(a + Vector2(randf_range(-30, 30), 0), ha, b + Vector2(randf_range(-16, 16), randf_range(-8, 8)), hb, w * 0.4, col, dur * 0.8, 80.0)
+
+func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, dur: float, jag: float = 0.0) -> void:
+	var from := Stage.at(a, ha)
+	var to := Stage.at(b, hb)
+	var l := from.distance_to(to)
+	if l < 0.02: return
+	var n := _put(mesh("rod"), _mat("beam"), a, ha, dur, func(m: MeshInstance3D, k: float) -> void:
+		_k(m, floorf(k * 6.0) / 6.0 if jag > 0.0 else k), col)
+	n.set_instance_shader_parameter("a1", 1.0 if jag > 0.0 else 0.0)
+	n.set_instance_shader_parameter("a2", jag / maxf(w, 1.0) * 2.0)
+	var y := (to - from) / l
+	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
+	n.transform = Transform3D(Basis(x * w * U * 0.5, y * l, x.cross(y) * w * U * 0.5), (from + to) * 0.5)
+
+## A glowing ball that swells and goes out.
+func flash(p: Vector2, up: float, r: float, col: Color, dur: float) -> void:
+	_put(mesh("ball"), _mat("ball"), p, up, dur, func(m: MeshInstance3D, k: float) -> void:
+		_k(m, k)
+		m.scale = Vector3.ONE * r * U * (0.45 + 0.75 * (1.0 - pow(1.0 - k, 3.0))), col).set_instance_shader_parameter("a1", 1.0)
+
+## Points thrust up out of the floor and sinking again, n of them within r.
+func spikes(p: Vector2, r: float, n: int, h: float, col: Color, glow: float, sec: float = 0.8) -> void:
+	for i in n:
+		var off := Vector2.from_angle(TAU * i / n + randf() * 0.8) * r * sqrt(randf_range(0.05, 1.0)) * Vector2(1, 0.8)
+		var tall := high(h * randf_range(0.6, 1.15))
+		var late := randf() * 0.12
+		var m := _put(mesh("spike"), _stuff(col, glow, 0.35), p + off, 0.0, sec, func(q: MeshInstance3D, k: float) -> void:
+			var g := clampf((k - late) * 9.0, 0.0, 1.0) * (1.0 - smoothstep(0.65, 1.0, k))
+			q.scale = Vector3(tall * 0.5, maxf(tall * g, 0.001), tall * 0.5))
+		m.rotation = Vector3(randf_range(-0.35, 0.35), randf() * TAU, randf_range(-0.35, 0.35))
+
+## Stones thrown up that fall again and roll to a stop.
+func rubble(p: Vector2, n: int, r: float, size: float = 5.0, col: Color = Color(0.32, 0.28, 0.25), glow: float = 0.0) -> void:
+	if _live.size() > MOST: n = n / 3
+	for i in n:
+		var a := randf() * TAU
+		var far := r * randf_range(0.35, 1.1)
+		var peak := randf_range(35.0, 110.0) * clampf(r / 90.0, 0.6, 1.6)
+		var s := size * randf_range(0.4, 1.2) * U
+		var spin := Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9))
+		_put(mesh("chunk"), _stuff(col, glow), p, 0.0, randf_range(0.8, 1.25), func(m: MeshInstance3D, k: float) -> void:
+			var u := minf(k / 0.62, 1.0)
+			var up := 4.0 * peak * u * (1.0 - u) if k < 0.62 else 7.0 * absf(sin((k - 0.62) * 16.0)) * (1.0 - k)
+			m.position = Stage.at(p + Vector2.from_angle(a) * far * (1.0 - pow(1.0 - minf(k * 1.25, 1.0), 1.6)) * Vector2(1, 0.8), up + 2.0)
+			m.rotation = spin * minf(k, 0.75)
+			m.scale = Vector3.ONE * s * (1.0 - smoothstep(0.85, 1.0, k)))
+
+## Bright bits flying out of a hit. d: which way most of them go (zero: all ways).
+func sparks(p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2 = Vector2.ZERO, sec: float = 0.45) -> void:
+	_emit("spark", p, up, n, r, col, d, sec)
+
+func smoke(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 1.0) -> void:
+	_emit("smoke", p, up, n, r, col, Vector2.ZERO, sec)
+
+func fire(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 0.7) -> void:
+	_emit("fire", p, up, n, r, col, Vector2.ZERO, sec)
+
+## A cloud of particles from a pool, so a crowded fight makes no new ones.
+func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2, sec: float) -> void:
+	if not _pools.has(kind): _pools[kind] = []
+	var pool: Array = _pools[kind]
+	var g: GPUParticles3D = null
+	for q in pool:
+		if (q.get_meta("till") as int) < Time.get_ticks_msec():
+			g = q
+			break
+	if g == null:
+		if pool.size() >= 14:
+			return
+		g = _cloud(kind)
+		add_child(g)
+		pool.append(g)
+	var pm: ParticleProcessMaterial = g.process_material
+	var v := r * U / maxf(sec, 0.1)
+	pm.color = col
+	pm.direction = Vector3(d.x, 0.5 if d != Vector2.ZERO else 1.0, d.y / sin(Stage.PITCH)).normalized() if d != Vector2.ZERO else Vector3.UP
+	pm.spread = 38.0 if d != Vector2.ZERO else (90.0 if kind == "spark" else 70.0)
+	match kind:
+		"spark": pm.initial_velocity_min = v * 0.7; pm.initial_velocity_max = v * 2.4
+		"smoke": pm.initial_velocity_min = v * 0.2; pm.initial_velocity_max = v * 0.7; pm.emission_sphere_radius = r * U * 0.4; pm.scale_min = r * U * 0.5; pm.scale_max = r * U * 1.0
+		"fire": pm.initial_velocity_min = v * 0.3; pm.initial_velocity_max = v * 1.0; pm.emission_sphere_radius = r * U * 0.45; pm.scale_min = r * U * 0.35; pm.scale_max = r * U * 0.8
+	g.position = Stage.at(p, up)
+	g.amount_ratio = clampf(n / float(g.amount), 0.05, 1.0)
+	g.lifetime = sec
+	g.set_meta("till", Time.get_ticks_msec() + int(sec * 1100.0) + 60)
+	g.restart()
+
+func _cloud(kind: String) -> GPUParticles3D:
+	var g := GPUParticles3D.new()
+	g.amount = 32
+	g.one_shot = true
+	g.explosiveness = 0.95 if kind != "fire" else 0.7
+	g.layers = OVER
+	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.visibility_aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 9, 12))
+	g.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = soft()
+	var quad := QuadMesh.new()
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 1))
+	fade.set_color(1, Color(1, 1, 1, 0))
+	var ft := GradientTexture1D.new()
+	ft.gradient = fade
+	pm.color_ramp = ft
+	if kind == "spark":
+		quad.size = Vector2(0.035, 0.22)
+		g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Z_BILLBOARD_Y_TO_VELOCITY
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.albedo_color = Color(2.2, 2.2, 2.2)
+		pm.gravity = Vector3(0, -7.0, 0)
+		pm.damping_min = 1.0
+		pm.damping_max = 3.0
+		pm.scale_min = 0.5
+		pm.scale_max = 1.3
+	else:
+		quad.size = Vector2(1, 1)
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.billboard_keep_scale = true
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.angle_max = 360.0
+		pm.gravity = Vector3(0, 0.9 if kind == "smoke" else 2.6, 0)
+		pm.damping_min = 0.6
+		pm.damping_max = 1.4
+		m.albedo_texture = _puff()
+		if kind == "fire":
+			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+			m.albedo_color = Color(1.5, 1.5, 1.5)
+	quad.material = m
+	g.draw_pass_1 = quad
+	g.process_material = pm
+	return g
+
+static var _puffs: ImageTexture
+## A soft torn cloud.
+static func _puff() -> ImageTexture:
+	if _puffs == null:
+		var im := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+		var nz := noise().get_image()
+		for y in 64:
+			for x in 64:
+				var d := Vector2(x - 31.5, y - 31.5).length() / 32.0
+				var v := nz.get_pixel(x * 2, y * 2).r
+				im.set_pixel(x, y, Color(0.6 + 0.5 * v, 0.6 + 0.5 * v, 0.6 + 0.5 * v, clampf((1.0 - d) * 1.5 * smoothstep(0.25, 0.7, v + (1.0 - d) * 0.35), 0.0, 1.0)))
+		im.generate_mipmaps()
+		_puffs = ImageTexture.create_from_image(im)
+	return _puffs
+
+## A 3D thing that goes where a 2D one goes. up: px above the floor, a number or func(node2d). move: func(node3d, node2d, delta).
+func ride(who: Node2D, thing: Node3D, up: Variant, move: Variant = null) -> Node3D:
+	for m in thing.find_children("*", "GeometryInstance3D", true, false) + ([thing] if thing is GeometryInstance3D else []):
+		(m as GeometryInstance3D).layers = OVER
+		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(thing)
+	_follow.append([who, thing, up, move])
+	thing.position = Stage.at(who.global_position, up.call(who) if up is Callable else up)
+	return thing
+
+# --- whole blows ---------------------------------------------------------------------------------------------------
+## Something heavy comes down here.
+func impact(p: Vector2, r: float, col: Color, small: bool = false) -> void:
+	ring(p, r, col, 0.34)
+	flash(p, 14.0, r * 0.3, col, 0.16)
+	sparks(p, 12.0, 12 if small else 26, r * 1.2, col.lightened(0.3))
+	if small:
+		return
+	cracks(p, r * 1.05, col)
+	wall(p, r, 34.0 + r * 0.18, Color(0.42, 0.37, 0.33).lerp(col, 0.2), 0.6)
+	rubble(p, 10 + int(r / 14.0), r)
+	smoke(p, 8.0, 10, r * 0.7, Color(0.3, 0.27, 0.25, 0.5), 1.0)
+	stage.spark(p, col, r * 3.2, clampf(r / 28.0, 2.0, 7.0), 0.45)
+
+## A burning stone (or a sun, or a great arrow) falls on p in `sec` seconds.
+func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(170, -60), high_up: float = 620.0) -> void:
+	var trail := [0.0]
+	var n := _put(mesh("rock"), _stuff(Color(0.12, 0.07, 0.05), 0.0), p, high_up, sec, func(m: MeshInstance3D, k: float) -> void:
+		var q := k * k * 0.55 + k * 0.45
+		m.position = Stage.at(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.3)
+		m.rotation += Vector3(0.11, 0.07, 0.05)
+		if k - (trail[0] as float) > 0.055:
+			trail[0] = k
+			fire(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.45, 9, r * 0.75, col, 0.45)
+			smoke(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.7, 5, r * 0.7, Color(0.16, 0.13, 0.12, 0.5), 0.9))
+	n.scale = Vector3.ONE * r * U * 0.42
+	var g := MeshInstance3D.new()
+	g.mesh = mesh("ball")
+	g.material_override = _mat("ball")
+	g.layers = OVER
+	g.scale = Vector3.ONE * 1.35
+	g.set_instance_shader_parameter("col", col)
+	g.set_instance_shader_parameter("a1", 1.0)
+	n.add_child(g)

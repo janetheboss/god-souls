@@ -259,6 +259,7 @@ func _sky(fd: Dictionary) -> void:
 		_sparks.append(l)
 		_spark_t.append(0.0)
 	RenderingServer.frame_pre_draw.connect(_follow)
+	Spells.open(self)
 
 func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
@@ -268,6 +269,7 @@ func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 	l.light_energy = power
 	l.light_specular = 0.7
 	l.shadow_blur = 1.5
+	l.layers = 3   # both eyes
 	add_child(l)
 	return l
 
