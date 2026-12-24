@@ -596,18 +596,22 @@ func _draw_back(tex: Texture2D, to: Transform2D, mod: Color) -> void:
 	var turn := deg_to_rad(a[2] as float)
 	var spine := to * Transform2D(turn, Vector2(a[0], a[1])) * Transform2D(0.0, Vector2(-16.0, 52.0))
 	if n >= 6:
-		var g: Color = LookData.SETS[sid].glow
-		draw_set_transform_matrix(spine)
-		for i in 4:
-			draw_circle(Vector2(0, -10), 150.0 - i * 30.0 + 8.0 * sin(_t * 3.0), Color(g.r, g.g, g.b, 0.05 + 0.015 * i))
-		for i in 9:   # its light rising off him
-			var h := fposmod(_t * (0.5 + 0.07 * i) + i * 0.37, 1.0)
-			draw_circle(Vector2(sin(i * 2.4 + _t) * 70.0, 90.0 - 230.0 * h), 6.0 * (1.0 - h) + 1.0, Color(g.r, g.g, g.b, 0.8 * (1.0 - h)))
+		_set_light(spine, LookData.SETS[sid].glow)
 	var bk := WeaponArt.worn("back_" + sid)
 	if bk != null:
 		var k := 196.0 / maxf(bk.get_height(), bk.get_width())
 		draw_set_transform_matrix(spine * Transform2D(0.05 * sin(_t * 1.7) - 0.12 * clampf(absf(velocity.x) / 385.0, 0.0, 1.0), Vector2(-26.0, -18.0)))
 		draw_texture_rect(bk, Rect2(-bk.get_size() * k * Vector2(0.6, 0.72), bk.get_size() * k), false, Color(2.0 + mod.r * 0.92, 2.0 + mod.g * 0.92, 2.0 + mod.b * 0.92, mod.a))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+## Six of a set: its light about him, and rising off him.
+func _set_light(spine: Transform2D, g: Color) -> void:
+	draw_set_transform_matrix(spine)
+	for i in 4:
+		draw_circle(Vector2(0, -10), 150.0 - i * 30.0 + 8.0 * sin(_t * 3.0), Color(g.r, g.g, g.b, 0.05 + 0.015 * i))
+	for i in 9:
+		var h := fposmod(_t * (0.5 + 0.07 * i) + i * 0.37, 1.0)
+		draw_circle(Vector2(sin(i * 2.4 + _t) * 70.0, 90.0 - 230.0 * h), 6.0 * (1.0 - h) + 1.0, Color(g.r, g.g, g.b, 0.8 * (1.0 - h)))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## His cloth and steel in the colours of the set that dresses him.
@@ -1265,7 +1269,10 @@ func _draw_solid() -> void:
 	if material != Outline.solid(): material = Outline.solid()
 	pp.arm(b, weapons.weapon_id, tc if weapons.form_index > 0 else Color.WHITE)
 	var sid := LookData.dressed(relics)
-	pp.dye(b, RelicsData.SETS[sid].color as Color if sid != "" else Color.BLACK)
+	var many := RelicsData.set_count(relics, sid) if sid != "" else 0
+	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if many >= 4 else null))
+	if many >= 6:
+		_set_light(Transform2D(0.0, Vector2.ONE * 0.5, 0.0, Vector2(0, -44.0 - lift)), LookData.SETS[sid].glow)
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
 	if clip in ["Leap", "Dash", "Spin"]: b["wind"] = 1.25

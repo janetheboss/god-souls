@@ -167,21 +167,95 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE) -> void:
 		held.append(at)
 	b["held"] = held
 
-## His armour takes on the light of the set he wears (Color.BLACK: none).
-func dye(b: Dictionary, col: Color) -> void:
-	if b.is_empty() or b.get("dyed", Color.BLACK) == col:
+## His cloth and steel in the colours of the set that dresses him (a LookData.SETS row, {} for his own); bare: his own head makes way for a helm.
+func dye(b: Dictionary, look: Dictionary, bare: bool = false) -> void:
+	var key := str(look.hash()) + str(bare)
+	if b.is_empty() or b.get("dyed", "") == key:
 		return
-	b["dyed"] = col
+	b["dyed"] = key
 	for m in (b.node as Node).find_children("Body", "MeshInstance3D", true, false):
-		if (m as Node).get_parent() is Skeleton3D:
-			var mt: StandardMaterial3D = null
-			if col != Color.BLACK:
-				mt = StandardMaterial3D.new()
-				mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-				mt.albedo_color = Color(col.r, col.g, col.b, 0.045)
-			(m as MeshInstance3D).material_overlay = mt
+		if not (m as Node).get_parent() is Skeleton3D:
+			continue
+		var mi := m as MeshInstance3D
+		if look.is_empty() and not bare:
+			mi.set_surface_override_material(0, null)
+			continue
+		var own := mi.mesh.surface_get_material(0) as BaseMaterial3D
+		var mt := ShaderMaterial.new()
+		mt.shader = _dress_shader()
+		mt.set_shader_parameter("skin", own.albedo_texture)
+		mt.set_shader_parameter("orm", own.metallic_texture)
+		mt.set_shader_parameter("bumps", own.normal_texture)
+		mt.set_shader_parameter("bare", bare)
+		if not look.is_empty():
+			var c: Color = look.cloth
+			var s: Color = look.metal
+			mt.set_shader_parameter("cloth", Vector3(c.r, c.g, c.b))
+			mt.set_shader_parameter("metal", Vector3(s.r, s.g, s.b))
+			mt.set_shader_parameter("metal_mix", look.mix)
+			mt.set_shader_parameter("cloth_mix", 1.0)
+		mi.set_surface_override_material(0, mt)
+
+static var _dress: Shader
+static func _dress_shader() -> Shader:
+	if _dress == null:
+		_dress = Shader.new()
+		_dress.code = """shader_type spatial;
+uniform sampler2D skin; uniform sampler2D orm; uniform sampler2D bumps : hint_normal;
+uniform vec3 cloth = vec3(1.0); uniform vec3 metal = vec3(1.0); uniform float cloth_mix = 0.0; uniform float metal_mix = 0.0; uniform bool bare = false;
+void fragment() {
+	if (bare && UV2.x > 0.5) discard;
+	vec3 c = texture(skin, UV).rgb;
+	float mx = max(c.r, max(c.g, c.b));
+	float red = smoothstep(0.07, 0.17, c.r - max(c.g, c.b)) * cloth_mix;
+	vec3 iron = mix(vec3(dot(metal, vec3(0.333))), metal, 0.65) * dot(c, vec3(0.333)) * 1.1;
+	c = mix(mix(c, iron, metal_mix), min(cloth * (pow(mx, 0.8) * 1.5), vec3(0.9)), red);
+	ALBEDO = pow(c, vec3(2.2));
+	vec3 o = texture(orm, UV).rgb;
+	ROUGHNESS = o.g; METALLIC = o.b * (1.0 - red);
+	NORMAL_MAP = texture(bumps, UV).rgb;
+}"""
+	return _dress
+
+## What he wears over it: a helm or crown, both shoulders (art/models/wr_<id>.glb: centred, one high, looking along +z), and on his back
+## the emblem of his set. "" for none. True when a closed helm hides his head.
+func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
+	var shut := has("wr_" + head) and not LookData.CROWNS.has(head)
+	var key := head + pads + (back.resource_path if back != null else "")
+	if b.is_empty() or b.get("worn", "") == key:
+		return shut
+	b["worn"] = key
+	for n in b.get("wearing", []): (n as Node).queue_free()
+	var on: Array = []
+	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var hang := func(bone: String, what: Node3D, at: Vector3, size: Vector3) -> void:      # upright and looking ahead when he stands straight
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = bone
+		sk.add_child(ba)
+		var rest := sk.get_bone_global_rest(sk.find_bone(bone))
+		what.transform = rest.affine_inverse() * Transform3D(Basis.from_scale(size), rest.origin + at)
+		ba.add_child(what)
+		on.append(ba)
+	if has("wr_" + head):
+		var crown := LookData.CROWNS.has(head)
+		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.24, 0.01) if crown else Vector3(0, 0.12, 0.02), Vector3.ONE * (0.24 if crown else 0.4))
+	if has("wr_" + pads):
+		for side in ["R", "L"]:
+			hang.call("DEF-upper_arm." + side, (load(DIR + "wr_" + pads + ".glb") as PackedScene).instantiate(), Vector3(-0.03 if side == "R" else 0.03, 0.0, 0), Vector3(1 if side == "R" else -1, 1, 1) * 0.3)
+	if back != null:
+		var q := QuadMesh.new()
+		q.size = Vector2(back.get_size()) / maxf(back.get_width(), back.get_height()) * 0.95
+		var mt := StandardMaterial3D.new()
+		mt.albedo_texture = back
+		mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		mt.cull_mode = BaseMaterial3D.CULL_DISABLED
+		mt.roughness = 0.7
+		q.material = mt
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		hang.call("DEF-spine.003", mi, Vector3(0, 0.12, -0.26), Vector3.ONE)
+	b["wearing"] = on
+	return shut
 
 ## The body goes over to another node (from the foe to what is left of it).
 func pass_on(from: Node, to: Node) -> Dictionary:

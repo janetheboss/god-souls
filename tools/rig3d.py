@@ -326,6 +326,8 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     plain = who is None
     attr = {"POSITION": put(P.astype("f4"), "VEC3", 34962, True), "NORMAL": put((N / np.linalg.norm(N, axis=1, keepdims=True).clip(1e-6)).astype("f4"), "VEC3", 34962),
             "TEXCOORD_0": put(U.astype("f4"), "VEC2", 34962)} | ({} if plain else {"JOINTS_0": put(who.astype("u1"), "VEC4", 34962), "WEIGHTS_0": put(w.astype("f4"), "VEC4", 34962)})
+    if name == "hero":      # how much of each point is his head: a closed helm takes its place
+        attr["TEXCOORD_1"] = put(np.c_[(w * (who == joints.index(next(i for i in joints if nm[i] == "DEF-head")))).sum(1), np.zeros(len(P))].astype("f4"), "VEC2", 34962)
     prims, o = [], 0
     for m, n in mats:
         prims.append({"attributes": attr, "indices": put(F[o:o + n].ravel().astype("u4"), "SCALAR", 34963)} | ({"material": m} if m is not None else {})); o += n
