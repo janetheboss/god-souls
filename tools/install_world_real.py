@@ -133,7 +133,7 @@ def more():
 
 def last(only):
     """The Plague Quarter (13), the Shattered Isles (14), the Flesh Warrens (15), the Endless Library (16)."""
-    for i, luma in ((13, 62), (14, 74), (15, 56), (16, 62)):
+    for i, luma in ((13, 62), (14, 60), (15, 56), (16, 62)):
         if only and str(i) not in only: continue
         for t in range(2):
             im = level(src("floor", str(i), t), luma, 0.74)

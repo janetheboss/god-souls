@@ -110,15 +110,15 @@ const BOSSES: Dictionary = {
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "censer"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 330.0, "dmg": 12.0}, {"t": "the_flock"}, {"t": "zones", "count": 3, "radius": 75.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "censer"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 350.0, "dmg": 12.0}, {"t": "quarantine"}, {"t": "radial", "n": 14, "speed": 230.0, "dmg": 12.0}, {"t": "the_flock"}, {"t": "summon", "id": "carrion_rat", "n": 3}]}]},
-	"bell_tyrant": {"name": "The Bell Tyrant", "hp": 6000.0, "speed": 45.0, "radius": 46.0, "color": Color(0.55, 0.95, 0.65), "reward": 140, "tall": 285.0,
+	"bell_tyrant": {"name": "The Bell Tyrant", "hp": 6000.0, "speed": 45.0, "radius": 46.0, "color": Color(0.55, 0.95, 0.65), "reward": 140, "tall": 262.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "toll"}, {"t": "slam", "dmg": 24.0, "radius": 105.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "THE FIST TOLLS"}, {"t": "falling_bells"}, {"t": "radial", "n": 12, "speed": 200.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "toll"}, {"t": "slam", "dmg": 26.0, "radius": 105.0, "reach": 115.0, "n": 12, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "repeat": 2, "label": "THE FISTS TOLL"}, {"t": "twelve_strokes"}, {"t": "charge", "dmg": 24.0, "label": "THE BELL COMES DOWN"}, {"t": "falling_bells"}, {"t": "summon", "id": "toll_warden", "n": 1}]}]},
-	"thousand_eye": {"name": "The Thousandfold Eye", "hp": 6000.0, "speed": 50.0, "radius": 44.0, "color": Color(0.75, 0.45, 1.0), "reward": 145, "tall": 260.0,
+	"thousand_eye": {"name": "The Thousandfold Eye", "hp": 6000.0, "speed": 50.0, "radius": 44.0, "color": Color(0.75, 0.45, 1.0), "reward": 145, "tall": 205.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "many_gazes"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 340.0, "dmg": 12.0}, {"t": "opening_eyes"}, {"t": "radial", "n": 12, "speed": 220.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "many_gazes"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 360.0, "dmg": 12.0}, {"t": "unblinking"}, {"t": "radial", "n": 16, "speed": 240.0, "dmg": 12.0}, {"t": "opening_eyes"}, {"t": "summon", "id": "prism_watcher", "n": 1}]}]},
-	"gravewing": {"name": "Gravewing", "hp": 6000.0, "speed": 80.0, "radius": 44.0, "color": Color(0.7, 0.55, 1.0), "reward": 145, "tall": 275.0,
+	"gravewing": {"name": "Gravewing", "hp": 6000.0, "speed": 80.0, "radius": 44.0, "color": Color(0.7, 0.55, 1.0), "reward": 145, "tall": 262.0,
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "crystal_strafe"}, {"t": "charge", "dmg": 20.0, "label": "IT SWOOPS"}, {"t": "wing_gale"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 350.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "crystal_strafe"}, {"t": "charge", "dmg": 24.0, "label": "IT SWOOPS"}, {"t": "shatterfall"}, {"t": "radial", "n": 14, "speed": 250.0, "dmg": 12.0}, {"t": "wing_gale"}, {"t": "zones", "count": 5, "radius": 75.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}]}]},

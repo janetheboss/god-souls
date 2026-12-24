@@ -96,7 +96,7 @@ NEW = {
     "prism_watcher": "(a single giant floating eyeball monster:1.4) armoured in jagged violet amethyst crystal shards like a crown all around it, glowing violet iris, short crystal spikes hanging below, no body, no legs",
     "rift_walker": "a tall slender faceless void assassin wrapped in black cloth bands with glowing violet cracks across the body, two long curved crystal blades growing from its forearms",
     "gale_gargoyle": "a muscular grey stone gargoyle demon with horns and big folded stone bat wings, cracked granite skin, clawed hands and feet, glowing pale violet eyes, standing",
-    "geode_golem": "a hulking golem of dark grey rock split open like a geode, chest and shoulders full of glowing violet amethyst crystals, enormous rock fists, small head",
+    "geode_golem": "(a massive headless golem built of rough grey boulders and slabs of stone:1.5), a big glowing violet amethyst crystal geode in the middle of the chest, clusters of tall purple crystal spikes growing out of both shoulders and the back, huge block shaped stone fists, stone block legs, no face, no head, no skin, no muscles",
     "spine_spitter": "a hunched hairless flesh demon with raw dark red hide, a mane of long white bone quills on its back and shoulders, no eyes, wide round mouth full of needle teeth, long arms",
     "brood_bearer": "a hunched flesh hag monster carrying a huge cluster of glowing dark red egg sacs on its back, tattered hide robe, long bony arms, hooked fingers, sunken face",
     "blood_leech": "(a giant fat dark crimson leech worm rearing up:1.4), ringed wet segmented body, one huge round lamprey mouth full of rings of teeth facing the viewer, no arms, no legs",

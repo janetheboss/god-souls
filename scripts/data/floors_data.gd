@@ -70,7 +70,7 @@ const FLOORS: Array = [
 		"hazard": {"name": "Open sewer", "dps": 6.0, "slow": 0.65, "color": Color(0.65, 0.9, 0.2)},
 		"strike": {"name": "Bursting drains", "interval": 6.5, "count": 3, "radius": 56.0, "dmg": 13.0, "delay": 1.1, "aim": 0.6},
 		"props": ["column", "statue", "brazier", "pot", "rune", "banner"]},
-	{"name": "The Shattered Isles", "chasm": true, "layout": "isles", "art": 14, "tag": "What is left of a broken sky", "boss": "thousand_eye", "elite": "geode_golem",
+	{"name": "The Shattered Isles", "chasm": true, "layout": "isles", "art": 14, "plate": 0.48, "tag": "What is left of a broken sky", "boss": "thousand_eye", "elite": "geode_golem",
 		"enemies": ["prism_watcher", "rift_walker", "gale_gargoyle", "geode_golem", "storm_wisp"],
 		"accent": Color(0.75, 0.5, 1.0), "tint": Color(0.94, 0.9, 1.0), "particle": Color(0.8, 0.65, 1.0), "gravity": -9.0, "ambient": 0.3,
 		"hazard": {"name": "Raw crystal", "dps": 8.0, "slow": 0.9, "color": Color(0.7, 0.4, 1.0)},
