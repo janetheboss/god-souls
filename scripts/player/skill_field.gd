@@ -42,14 +42,8 @@ func _solid() -> void:
 					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
 						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec))
 		"spiral":
-			var n := Node3D.new()
-			var iron := Spells._stuff(Color(0.42, 0.42, 0.47), 0.0, 0.35, 0.8)
-			var wood := Spells._stuff(Color(0.3, 0.19, 0.12), 0.0)
-			n.add_child(sp._piece(Spells.mesh("rod"), wood, Vector3.ZERO, Vector3(0.028, 0.62, 0.028)))
-			var box := BoxMesh.new()
-			box.size = Vector3(0.44, 0.22, 0.22)
-			n.add_child(sp._piece(box, iron, Vector3(0, 0.3, 0), Vector3.ONE))
-			n.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball"), Vector3(0, 0.3, 0), Vector3(0.36, 0.26, 0.26), Vector3.ZERO, c))
+			var n := sp.weapon("hammer", 0.95)
+			n.add_child(sp._piece(Spells.mesh("tail"), Spells._mat("tail"), Vector3(0, 0.3, -0.3), Vector3(0.13, 0.8, 0.13), Vector3(PI * 0.5, 0, 0), c))   # what its head leaves in the air
 			var last := [0.0]
 			sp.ride(self, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 				var at := (q as SkillField)._bell()

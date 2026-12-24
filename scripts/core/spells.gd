@@ -57,8 +57,8 @@ func _ready() -> void:
 	_vp.add_child(_eye)
 	var key := DirectionalLight3D.new()   # stones and ice in the air have a side in the light and one in the dark
 	key.rotation = Vector3(deg_to_rad(-40.0), deg_to_rad(-48.0), 0)
-	key.light_color = Color(1.0, 0.93, 0.84)
-	key.light_energy = 1.7
+	key.light_color = Color(1.0, 0.96, 0.9)
+	key.light_energy = 1.25
 	key.light_cull_mask = OVER
 	key.layers = OVER                     # an eye sees by the lights of its own layer only
 	add_child(key)
@@ -109,31 +109,53 @@ func _process(delta: float) -> void:
 
 # --- making things -------------------------------------------------------------------------------------------------
 const NOISE := "uniform sampler2D noise : repeat_enable, filter_linear_mipmap;\n"
-const HEAD := "shader_type spatial;\nrender_mode %s, unshaded, cull_disabled, depth_draw_never, shadows_disabled;\n" + NOISE + "instance uniform vec4 col : source_color = vec4(1.0);\ninstance uniform float k = 0.0;\ninstance uniform float a1 = 0.0;\ninstance uniform float a2 = 1.0;\n"
+const HEAD := "shader_type spatial;\nrender_mode %s, unshaded, depth_draw_never, shadows_disabled;\n" + NOISE + "instance uniform vec4 col : source_color = vec4(1.0);\ninstance uniform float k = 0.0;\ninstance uniform float a1 = 0.0;\ninstance uniform float a2 = 1.0;\nfloat lit(vec3 n) { return clamp(dot(n, vec3(-0.45, 0.78, 0.43)) * 0.6 + 0.4, 0.0, 1.0); }\n"
 const CODES: Dictionary = {
-	# a blade's path: a sector of a ring, its bright head running round, its wake torn by noise. a1: how wide (radians), a2: which way
-	"slash": ["blend_add", """varying vec2 p;
+	# a blade's wake: a curved body, thick in the middle and sharp at its rim, streaked and torn behind the head that runs round it.
+	# a1: how wide (radians), a2: which way
+	"slash": ["blend_mix, cull_back", """varying vec2 p;
 void vertex() { p = VERTEX.xz; }
 void fragment() {
-	float r = length(p); float a = atan(p.y, p.x) * a2; float w = max(a1, 0.1);
-	float t = (a + w * 0.5) / w; if (t < 0.0 || t > 1.0 || r > 1.0) discard;
+	float a = atan(p.y, p.x) * a2; float w = max(a1, 0.1); float t = (a + w * 0.5) / w; if (t < 0.0 || t > 1.0) discard;
 	float h = (1.0 - pow(1.0 - k, 2.6)) * 1.35; float behind = h - t; if (behind < 0.0) discard;
-	float tail = exp(-behind * 3.2) * smoothstep(0.0, 0.03, behind);
-	float n = texture(noise, vec2(r * 0.9, t * 0.22 - k * 0.15)).r; float n2 = texture(noise, vec2(r * 2.6, t * 0.5)).r;
-	float body = smoothstep(0.30 + 0.25 * k, 0.92, r) * (1.0 - smoothstep(0.965, 1.0, r));
-	float edge = smoothstep(0.86, 0.95, r) * (1.0 - smoothstep(0.965, 1.0, r));
-	float out_ = pow(1.0 - k, 0.8) * smoothstep(0.0, 0.08, t) * smoothstep(0.0, 0.08, 1.0 - t);
-	float grey = 1.0 - (max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)));   // steel is a glint, not a lamp
-	float soft_ = mix(1.0, 0.5, smoothstep(0.7, 0.95, grey)); ALBEDO = (col.rgb * (0.45 + 2.4 * n * n2) + vec3(1.0) * edge * 0.75) * soft_; ALPHA = clamp(tail * out_ * (body * (0.1 + 0.9 * n * n) + edge * 0.85), 0.0, 1.0);
+	float n = texture(noise, vec2(UV.x * 1.5, t * w * 0.10 - k * 0.12)).r; float n2 = texture(noise, vec2(UV.x * 3.7 + 0.4, t * w * 0.21 - k * 0.3)).r;
+	float streak = smoothstep(0.32, 0.72, n * 0.6 + n2 * 0.45); float tail = exp(-behind * 1.7) * pow(1.0 - k, 0.4); float edge = smoothstep(0.80, 0.97, UV.x);
+	float ends = smoothstep(0.0, 0.1, t) * smoothstep(0.0, 0.05, 1.0 - t) * smoothstep(0.0, 0.03, behind);
+	float dens = tail * (smoothstep(0.05, 0.6, UV.x) * (0.18 + 0.95 * streak) + edge * 0.7);
+	vec3 N = normalize(NORMAL); float d = lit(N); float spec = pow(max(dot(reflect(-vec3(-0.45, 0.78, 0.43), N), normalize(VIEW)), 0.0), 18.0);
+	float grey = smoothstep(0.35, 0.1, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b))); vec3 c = mix(col.rgb, vec3(0.30, 0.38, 0.52), grey * 0.85);   // steel: blue in the shade, white at the rim
+	float body = pow(d, 2.2) * (0.25 + 0.9 * streak * n2 * 1.6); ALBEDO = c * mix(0.05, 1.25, body) + mix(c, col.rgb, 0.5) * edge * edge * 0.9 + vec3(1.0) * (edge * exp(-behind * 6.0) * 0.7 + spec * 0.3 * streak);
+	ALPHA = clamp(smoothstep(0.12, 0.44, dens) * ends * 0.92, 0.0, 1.0);
 }"""],
-	# a shock running over the floor
+	# a shock running over the floor: its light
 	"ring": ["blend_add", """varying vec2 p;
 void vertex() { p = VERTEX.xz; }
 void fragment() {
 	float r = length(p); if (r > 1.0) discard; float R = (1.0 - pow(1.0 - k, 2.4)) * 0.94; float a = atan(p.y, p.x);
 	float n = texture(noise, vec2(a * 0.48, r * 0.6 - k * 0.4)).r;
-	float band = exp(-pow((r - R) / (0.035 + 0.05 * k), 2.0)); float in_ = smoothstep(R - 0.5, R, r) * step(r, R);
-	ALBEDO = col.rgb * (0.7 + n) + vec3(1.0) * band * band * 0.7; ALPHA = clamp((band * (0.55 + 0.9 * n) + in_ * 0.34 * n) * pow(1.0 - k, 1.1), 0.0, 1.0);
+	float band = exp(-pow((r - R) / (0.03 + 0.04 * k), 2.0)); float in_ = smoothstep(R - 0.5, R, r) * step(r, R);
+	ALBEDO = col.rgb * (0.5 + n); ALPHA = clamp((band * (0.35 + 0.6 * n) + in_ * 0.3 * n * n) * pow(1.0 - k, 1.1), 0.0, 1.0);
+}"""],
+	# and its body: a wave with a steep front, breaking up as it runs. UV.x round it, UV.y from its back over the crest to its front
+	"swell": ["blend_mix", """void vertex() { float n = textureLod(noise, vec2(UV.x * 3.0, k * 0.4), 0.0).r; VERTEX.y *= 0.35 + 1.5 * n; VERTEX.xz *= 0.96 + 0.09 * n; }
+void fragment() {
+	float n = texture(noise, vec2(UV.x * 3.0, UV.y * 0.35 - k * 0.5)).r; float n2 = texture(noise, vec2(UV.x * 9.0, UV.y * 0.6 - k)).r;
+	vec3 N = normalize(NORMAL); if (!FRONT_FACING) N = -N; float crest = smoothstep(0.35, 0.62, UV.y) * smoothstep(0.95, 0.7, UV.y);
+	ALBEDO = col.rgb * mix(0.12, 1.1, lit(N) * (0.4 + 0.8 * n)) + (col.rgb * 0.9 + vec3(0.35)) * crest * n2 * (1.0 - k);
+	ALPHA = clamp(smoothstep(0.25 + 0.6 * k, 0.55 + 0.6 * k, n * 0.7 + n2 * 0.35 + crest * 0.3) * smoothstep(0.0, 0.3, UV.y) * smoothstep(0.0, 0.2, k) * pow(1.0 - k, 0.6), 0.0, 1.0);
+}"""],
+	# a point of force driven forward: lit like a thing, streaked along its length, open at the back. UV.y 1 is the point
+	"lance": ["blend_mix, cull_back", """void fragment() {
+	float n = texture(noise, vec2(UV.x * 2.0, UV.y * 0.35 + k * 1.2)).r; float n2 = texture(noise, vec2(UV.x * 6.0, UV.y * 0.7 + k * 2.0)).r; float grey = smoothstep(0.35, 0.1, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)));
+	vec3 c = mix(col.rgb, vec3(0.30, 0.38, 0.52), grey * 0.8); float d = lit(normalize(NORMAL)); float head = smoothstep(0.55, 0.95, UV.y);
+	ALBEDO = c * mix(0.15, 1.2, d * (0.4 + n)) + mix(c, vec3(1.0), 0.6) * head * d * 0.9; ALPHA = clamp(smoothstep(0.3 + 0.4 * k, 0.62 + 0.4 * k, n * 0.6 + n2 * 0.4 + head * 0.5) * smoothstep(0.0, 0.5, UV.y) * pow(1.0 - k, 0.4), 0.0, 1.0);
+}"""],
+	# a band winding up round someone: bright where it passes before him, dark behind. UV.x up along it, UV.y across
+	"ribbon": ["blend_mix", """void fragment() {
+	float n = texture(noise, vec2(UV.x * 1.6 - k * 1.8, UV.y * 0.4 + a1)).r; float across = sin(UV.y * 3.14159); float run = smoothstep(k * 2.6 - 1.4, k * 2.6 - 0.7, UV.x) * smoothstep(k * 2.6 + 0.05, k * 2.6 - 0.25, UV.x);
+	float face = dot(normalize(NORMAL) * (FRONT_FACING ? 1.0 : -1.0), normalize(VIEW)) * (FRONT_FACING ? 1.0 : -1.0); float front = smoothstep(-0.3, 0.4, face);
+	ALBEDO = col.rgb * mix(0.22, 1.3, front) * (0.5 + n) + vec3(1.0) * pow(across, 5.0) * 0.5 * front;
+	ALPHA = clamp(smoothstep(0.1, 0.6, across * (0.5 + n)) * run * mix(0.5, 1.0, front) * smoothstep(0.05, 0.45, abs(face)) * smoothstep(1.0, 0.7, UV.x), 0.0, 1.0);
 }"""],
 	# broken ground: the cracks glow and cool. a1: a seed
 	"crack": ["blend_mix", """varying vec2 p;
@@ -148,23 +170,28 @@ void fragment() {
 	float hot = pow(1.0 - k, 2.2); float burnt = (1.0 - smoothstep(0.0, 0.75, r)) * 0.45;
 	ALBEDO = mix(vec3(0.015), col.rgb * 2.6 + vec3(0.5) * hot, core * hot); ALPHA = clamp((line * 0.9 + burnt) * open * (1.0 - smoothstep(0.7, 1.0, k)), 0.0, 1.0);
 }"""],
-	# dust or light standing up from where a shock passes: an open tube
-	"wall": ["blend_mix", """void fragment() {
-	float n = texture(noise, vec2(UV.x * 3.0, UV.y * 0.5 + k * 0.5 + a1)).r; float n2 = texture(noise, vec2(UV.x * 7.0 + 0.3, UV.y + k)).r;
-	ALBEDO = col.rgb * (0.6 + 0.6 * n2); ALPHA = clamp(smoothstep(0.35, 0.75, n * 0.7 + n2 * 0.4 + UV.y * 0.35) * smoothstep(0.0, 0.25, UV.y) * smoothstep(1.0, 0.8, UV.y) * (1.0 - k) * a2, 0.0, 1.0);
+	# dust or light thrown up where a shock passes: a skirt that flares, folds and tears. a1: a seed, a2: how dense
+	"wall": ["blend_mix", """void vertex() {
+	float up = 1.0 - UV.y; float n = textureLod(noise, vec2(UV.x * 2.0 + a1, up * 0.3 - k * 0.5), 0.0).r;
+	VERTEX.xz *= 0.82 + up * (0.18 + 0.30 * k) + (n - 0.45) * 0.55 * (0.35 + up); VERTEX.y += (n - 0.5) * 0.5 * up;
+}
+void fragment() {
+	float up = 1.0 - UV.y; float n = texture(noise, vec2(UV.x * 4.0 + a1, UV.y * 0.6 + k * 0.7)).r; float n2 = texture(noise, vec2(UV.x * 11.0 + 0.3, UV.y * 1.4 + k * 1.3)).r;
+	vec3 N = normalize(cross(dFdx(VERTEX), dFdy(VERTEX))); float m = n * 0.65 + n2 * 0.45;
+	ALBEDO = col.rgb * mix(0.35, 1.45, lit(N)) * (0.55 + 0.7 * n2); ALPHA = clamp(smoothstep(0.42 + 0.25 * up + 0.3 * k, 0.66 + 0.25 * up + 0.3 * k, m) * smoothstep(0.0, 0.12, up) * smoothstep(1.0, 0.55, up) * pow(1.0 - k, 0.7) * a2 * 0.7, 0.0, 0.8);
 }"""],
 	# a bolt or a ray along its tube. a1: 1 lightning, 0 a steady beam
 	"beam": ["blend_add", """void vertex() { if (a1 > 0.5) { float n = textureLod(noise, vec2(UV.y * 0.8 + k * 3.0, 0.3), 0.0).r - 0.5; float m = textureLod(noise, vec2(UV.y * 2.3 - k * 2.0, 0.7), 0.0).r - 0.5; float e = smoothstep(0.0, 0.12, UV.y) * smoothstep(1.0, 0.88, UV.y); VERTEX.xz += vec2(n + m * 0.5, m - n * 0.4) * a2 * e; } }
 void fragment() {
 	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6); float n = texture(noise, vec2(UV.x, UV.y * 1.5 - k * 2.5)).r;
-	ALBEDO = mix(col.rgb * 1.3, vec3(1.6), smoothstep(0.5, 0.95, f)); ALPHA = clamp(f * (0.55 + 0.8 * n) * pow(1.0 - k, 0.9), 0.0, 1.0);
+	ALBEDO = mix(col.rgb * (0.7 + 0.9 * n), vec3(1.5), smoothstep(0.72, 0.99, f) * (0.35 + n) * (abs(a1 - 0.6) < 0.1 ? 0.0 : 1.0)); ALPHA = clamp((abs(a1 - 0.6) < 0.1 ? f * f * 0.55 : f) * (0.35 + 1.0 * n) * pow(1.0 - k, 0.9), 0.0, 1.0);
 }"""],
 	# burning or shining matter: a ball whose rim is light and whose heart boils
 	"ball": ["blend_add", """varying vec3 o;
 void vertex() { o = VERTEX; float n = textureLod(noise, VERTEX.xy * 0.5 + TIME * 0.6, 0.0).r; VERTEX += NORMAL * (n - 0.4) * 0.35 * a1; }
 void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0); float n = texture(noise, o.xy * 0.7 + vec2(TIME * 0.7, -TIME)).r;
-	ALBEDO = mix(col.rgb * 1.2, vec3(1.5, 1.4, 1.3), pow(f, 3.0) * (0.5 + n)); ALPHA = clamp((0.12 + f * 0.75) * (0.35 + n) * (1.0 - k), 0.0, 1.0);
+	ALBEDO = mix(col.rgb * (0.4 + 1.3 * n), vec3(1.5, 1.4, 1.3), pow(f, 5.0) * (0.2 + n)); ALPHA = clamp(pow(f, 1.8) * (0.25 + 1.2 * n) * (1.0 - k), 0.0, 1.0);
 }"""],
 	# what a flying thing leaves behind it: bright at the head (UV.y 0), gone at the end
 	"tail": ["blend_add", """void fragment() {
@@ -175,7 +202,7 @@ void fragment() {
 	"crest": ["blend_add", """void fragment() {
 	float n = texture(noise, vec2(UV.x * 1.4 + a1, UV.y * 0.7 + TIME * 1.6)).r; float n2 = texture(noise, vec2(UV.x * 4.0, UV.y * 1.5 + TIME * 2.6)).r; float up = 1.0 - UV.y;
 	float side = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x); float top = smoothstep(0.95 * side, 0.25 * side, up + (n - 0.5) * 0.7);
-	float foot = exp(-up * 7.0); ALBEDO = col.rgb * (0.6 + 1.6 * n2) + vec3(1.0) * (foot * 0.8 + pow(n2, 3.0) * 0.6); ALPHA = clamp(side * top * (0.25 + 0.9 * n * n2 + foot * 0.6), 0.0, 1.0) * (1.0 - k);
+	float foot = exp(-up * 7.0); ALBEDO = col.rgb * (0.35 + 1.5 * n2) + vec3(1.0) * (foot * 0.35 + pow(n2, 3.0) * 0.5); ALPHA = clamp(side * top * (0.25 + 0.9 * n * n2 + foot * 0.6), 0.0, 1.0) * (1.0 - k);
 }"""],
 	# a disc turning into itself. a1: which way
 	"swirl": ["blend_mix", """varying vec2 p;
@@ -192,7 +219,7 @@ void fragment() {
 static func _mat(kind: String, over: bool = true) -> ShaderMaterial:
 	if not _mats.has(kind):
 		var sh := Shader.new()
-		sh.code = HEAD % CODES[kind][0] + (CODES[kind][1] as String)
+		sh.code = HEAD % ((CODES[kind][0] as String) + ("" if "cull" in CODES[kind][0] else ", cull_disabled")) + (CODES[kind][1] as String)
 		var m := ShaderMaterial.new()
 		m.shader = sh
 		m.set_shader_parameter("noise", noise())
@@ -238,7 +265,7 @@ static func mesh(kind: String) -> Mesh:
 			m = p
 		"tube":
 			var c := CylinderMesh.new()
-			c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 32; c.rings = 1
+			c.top_radius = 1.0; c.bottom_radius = 1.0; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 72; c.rings = 4
 			m = c
 		"rod":      # a tube along its length with enough rings to bend
 			var c := CylinderMesh.new()
@@ -246,7 +273,7 @@ static func mesh(kind: String) -> Mesh:
 			m = c
 		"ball":
 			var s := SphereMesh.new()
-			s.radius = 1.0; s.height = 2.0; s.radial_segments = 24; s.rings = 14
+			s.radius = 1.0; s.height = 2.0; s.radial_segments = 44; s.rings = 24
 			m = s
 		"rock", "chunk":
 			m = _rough(18 if kind == "rock" else 7, 0.42)
@@ -254,6 +281,17 @@ static func mesh(kind: String) -> Mesh:
 			m = _spike()
 		"crest":
 			m = _crest()
+		"wake":     # a cupped blade of force: over its top from the inside to the rim, and back under
+			var pr := PackedVector2Array()
+			for j in 7: pr.append(Vector2(0.38 + 0.62 * j / 6.0, 0.62 * pow(j / 6.0, 2.0)))
+			for j in range(5, -1, -1): pr.append(pr[j] - Vector2(0, 0.2 * pow(sin(PI * j / 6.0), 0.8)))
+			m = _turned(pr, 80, true)
+		"lance":    # a long leaf of force, its point at UV.y 1
+			m = _turned(PackedVector2Array([Vector2(0.02, -0.5), Vector2(0.28, -0.25), Vector2(0.62, 0.05), Vector2(0.95, 0.24), Vector2(1.0, 0.31), Vector2(0.62, 0.41), Vector2(0.0, 0.5)]), 20)
+		"swell":
+			m = _turned(PackedVector2Array([Vector2(0.74, 0), Vector2(0.82, 0.22), Vector2(0.89, 0.62), Vector2(0.94, 1.0), Vector2(0.98, 0.72), Vector2(1.0, 0)]), 80)
+		"ribbon":
+			m = _ribbon()
 		"tail":     # a cone lying back along -x, one long
 			var c := CylinderMesh.new()
 			c.top_radius = 1.0; c.bottom_radius = 0.15; c.height = 1.0; c.cap_top = false; c.cap_bottom = false; c.radial_segments = 12; c.rings = 1
@@ -283,18 +321,20 @@ static func _rough(seg: int, by: float) -> ArrayMesh:
 static func _spike() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var tip := Vector3(0.12, 1.0, 0.05)
-	for lv in 2:
-		for i in 5:
-			var a := TAU * i / 5.0
-			var b := TAU * (i + 1) / 5.0
-			var lo := [Vector3(cos(a), -0.1, sin(a)) * Vector3(0.2, 1, 0.2), Vector3(cos(b), -0.1, sin(b)) * Vector3(0.2, 1, 0.2)]
-			var mid := [Vector3(cos(a) * 0.15 + 0.03, 0.5, sin(a) * 0.15), Vector3(cos(b) * 0.15 + 0.03, 0.5, sin(b) * 0.15)]
-			if lv == 0:
-				for p in [lo[0], mid[1], mid[0], lo[0], lo[1], mid[1]]: st.add_vertex(p)
-			else:
-				for p in [mid[0], mid[1], tip]: st.add_vertex(p)
+	var f := FastNoiseLite.new()
+	f.frequency = 0.55
+	for i in 11:      # a horn: ridged, bent toward its point, dark where it leaves the floor
+		var u := i / 10.0
+		var bend := 0.3 * u * u
+		for j in 10:
+			var a := TAU * j / 9.0
+			var w := 0.2 * pow(1.0 - u, 0.75) * (1.0 + 0.3 * f.get_noise_3d(cos(a) * 2.0, u * 9.0, sin(a) * 2.0) + 0.07 * sin(u * 42.0 + sin(a)))
+			st.set_color(Color.WHITE * lerpf(0.22, 1.15, pow(u, 0.7)) * (0.86 + 0.3 * f.get_noise_3d(cos(a) * 4.0, u * 22.0, sin(a) * 4.0)))
+			st.add_vertex(Vector3(cos(a) * w + bend, -0.1 + 1.1 * u, sin(a) * w))
+	for i in 10:
+		for j in 9:
+			var q := i * 10 + j
+			for v in [q, q + 1, q + 10, q + 1, q + 11, q + 10]: st.add_index(v)
 	st.generate_normals()
 	return st.commit()
 
@@ -312,6 +352,38 @@ static func _crest() -> ArrayMesh:
 		for q in [[i, 0], [i, 1], [i + 1, 1], [i, 0], [i + 1, 1], [i + 1, 0]]: pt.call(q[0], q[1])
 	return st.commit()
 
+## A profile (how far out, how high) turned round the upright. fold: UV.x is how far out along it, else UV is (round, along).
+static func _turned(pr: PackedVector2Array, seg: int, fold: bool = false) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in seg + 1:
+		var a := TAU * i / seg
+		for j in pr.size():
+			var u := j / (pr.size() - 1.0)
+			st.set_uv(Vector2(1.0 - absf(u * 2.0 - 1.0), i / float(seg)) if fold else Vector2(i / float(seg), u))
+			st.add_vertex(Vector3(cos(a) * pr[j].x, pr[j].y, sin(a) * pr[j].x))
+	for i in seg:
+		for j in pr.size() - 1:
+			var q := i * pr.size() + j
+			for v in [q, q + 1, q + pr.size(), q + 1, q + pr.size() + 1, q + pr.size()]: st.add_index(v)
+	st.generate_normals()
+	return st.commit()
+
+## Three bands winding up a tube, one wide and one high.
+static func _ribbon() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for b in 3:
+		for i in 48:
+			for q in [[0, 0], [0, 1], [1, 1], [0, 0], [1, 1], [1, 0]]:
+				var u: float = (i + q[0]) / 48.0
+				var a := TAU * (b / 3.0 + u * 1.1)
+				var out := 0.75 + 0.5 * u
+				st.set_uv(Vector2(u, q[1]))
+				st.set_normal(Vector3(cos(a), 0, sin(a)))
+				st.add_vertex(Vector3(cos(a) * out, u - 0.5 + (q[1] - 0.5) * 0.10 * (1.0 - 0.6 * u), sin(a) * out))
+	return st.commit()
+
 static func _stuff(col: Color, glow: float, rough: float = 0.8, metal: float = 0.0) -> StandardMaterial3D:
 	var key := "s%s%.1f%.1f%.1f" % [col.to_html(), glow, rough, metal]
 	if not _mats.has(key):
@@ -320,6 +392,7 @@ static func _stuff(col: Color, glow: float, rough: float = 0.8, metal: float = 0
 		m.roughness = rough
 		m.metallic = metal
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.vertex_color_use_as_albedo = true   # white where a shape has none
 		if glow > 0.0:
 			m.emission_enabled = true
 			m.emission = col
@@ -357,16 +430,28 @@ static func turn(d: Vector2) -> float:
 
 # --- the pieces ----------------------------------------------------------------------------------------------------
 ## A blade swept round p. side: which way it goes; lean: how far its plane is tipped (radians).
-func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: float, side: float = 1.0, lean: float = 0.0, up: float = 42.0) -> void:
-	var n := _put(mesh("disc"), _mat("slash"), p, up, dur * 1.6, _k, col)
-	n.set_instance_shader_parameter("a1", deg_to_rad(minf(arc_deg * 1.15, 359.0)))
+func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: float, side: float = 1.0, lean: float = 0.0, up: float = 30.0) -> void:
+	var wide := deg_to_rad(minf(arc_deg * 1.15, 359.0))
+	var bits := [r > 60.0]
+	var n := _put(mesh("wake"), _mat("slash"), p, up, dur * 1.6, func(m: MeshInstance3D, k: float) -> void:
+		_k(m, k)
+		if bits[0] and k > 0.1:   # its rim throws sparks ahead of it
+			bits[0] = false
+			var at := d.rotated(side * wide * 0.12)
+			sparks(p + at * r * 0.92, up + 12.0, 7, 60.0, col.lightened(0.35), at.orthogonal() * side, 0.28), col)
+	n.set_instance_shader_parameter("a1", wide)
 	n.set_instance_shader_parameter("a2", side)
-	n.basis = Basis.from_scale(flat(r)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean)
+	n.basis = Basis.from_scale(flat(r) * Vector3(1, r * U, 1)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean)
 
 func ring(p: Vector2, r: float, col: Color, dur: float) -> void:
 	if _live.size() > MOST: return
 	var n := _put(mesh("disc"), _mat("ring", false), p, 1.2, dur * 1.5, _k, col, false)
 	n.scale = flat(r * 1.06)
+	if r < 40.0: return
+	var tall := high(clampf(r * 0.24, 12.0, 46.0))
+	_put(mesh("swell"), _mat("swell", false), p, 0.0, dur * 1.5, func(m: MeshInstance3D, k: float) -> void:
+		_k(m, k)
+		m.scale = flat(r * (0.12 + 0.9 * (1.0 - pow(1.0 - k, 2.4)))) * Vector3(1, tall * (1.0 - 0.6 * k), 1), col, false)
 
 func cracks(p: Vector2, r: float, col: Color, sec: float = 2.4) -> void:
 	if _live.size() > MOST: return
@@ -395,27 +480,32 @@ func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, du
 	var to := Stage.at(b, hb)
 	var l := from.distance_to(to)
 	if l < 0.02: return
-	var n := _put(mesh("rod"), _mat("beam"), a, ha, dur, func(m: MeshInstance3D, k: float) -> void:
-		_k(m, floorf(k * 6.0) / 6.0 if jag > 0.0 else k), col)
-	n.set_instance_shader_parameter("a1", 1.0 if jag > 0.0 else 0.0)
-	n.set_instance_shader_parameter("a2", jag / maxf(w, 1.0) * 2.0)
 	var y := (to - from) / l
 	var x := y.cross(Vector3(0, 0, 1) if absf(y.z) < 0.9 else Vector3.RIGHT).normalized()
-	n.transform = Transform3D(Basis(x * w * U * 0.5, y * l, x.cross(y) * w * U * 0.5), (from + to) * 0.5)
+	for halo in ([1.0, 3.4] if jag > 0.0 else [1.0]):   # lightning: the hot thread, and the air burning round it
+		var th: float = w * U * 0.5 * halo
+		var n := _put(mesh("rod"), _mat("beam"), a, ha, dur, func(m: MeshInstance3D, k: float) -> void:
+			_k(m, floorf(k * 6.0) / 6.0 if jag > 0.0 else k), col)
+		n.set_instance_shader_parameter("a1", 0.0 if jag <= 0.0 else (1.0 if halo == 1.0 else 0.6))
+		n.set_instance_shader_parameter("a2", jag / maxf(w * halo, 1.0) * 2.0)
+		n.transform = Transform3D(Basis(x * th, y * l, x.cross(y) * th), (from + to) * 0.5)
 
-## A point driven forward: its light runs out along d and closes behind it.
-func thrust(p: Vector2, d: Vector2, l: float, w: float, col: Color, dur: float, up: float = 40.0) -> void:
-	var y := Stage.at(p, up).direction_to(Stage.at(p + d * l, up))
+## A point driven forward: a leaf of force runs out along d with a band of air wound round it, and closes behind.
+func thrust(p: Vector2, d: Vector2, l: float, w: float, col: Color, dur: float, up: float = 30.0) -> void:
+	var from := Stage.at(p, up)
+	var y := from.direction_to(Stage.at(p + d * l, up))
 	var x := y.cross(Vector3.UP).normalized()
-	var all := Stage.at(p, up).distance_to(Stage.at(p + d * l, up))
-	_put(mesh("tail"), _mat("tail"), p, up, dur, func(m: MeshInstance3D, k: float) -> void:
-		var head := all * (1.0 - pow(1.0 - minf(k * 2.2, 1.0), 2.0))
-		var back := all * smoothstep(0.25, 1.0, k)
-		var long := maxf(head - back, 0.01)
-		var thin := w * U * 0.32 * (1.0 - k * 0.7)
-		m.basis = Basis(x * thin, y * long, x.cross(y) * thin)
-		m.position = Stage.at(p, up) + y * (head + back) * 0.5, col)
-	sparks(p + d * l * 0.9, up, 6, 46.0, col, d, 0.25)
+	var all := from.distance_to(Stage.at(p + d * l, up))
+	for kind in ["lance", "ribbon"]:
+		_put(mesh(kind), _mat(kind), p, up, dur * 1.3, func(m: MeshInstance3D, k: float) -> void:
+			_k(m, k)
+			var head := all * (1.0 - pow(1.0 - minf(k * 2.4, 1.0), 2.0))
+			var back := all * 0.75 * smoothstep(0.2, 1.0, k)
+			var long := maxf(head - back, 0.01)
+			var thin := w * U * (0.26 if kind == "lance" else 0.42) * (1.0 - k * 0.4)
+			m.basis = Basis(x * thin, y * long, x.cross(y) * thin) * Basis(Vector3.UP, k * 9.0)
+			m.position = from + y * (head + back) * 0.5, col)
+	sparks(p + d * l * 0.9, up, 9, 60.0, col, d, 0.28)
 
 ## A glowing ball that swells and goes out.
 func flash(p: Vector2, up: float, r: float, col: Color, dur: float) -> void:
@@ -536,7 +626,10 @@ func _cloud(kind: String) -> GPUParticles3D:
 		m.albedo_texture = _puff()
 		if kind == "fire":
 			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			m.albedo_color = Color(1.5, 1.5, 1.5)
+			m.albedo_color = Color(1.05, 1.05, 1.05)
+			fade.set_color(0, Color(1.0, 0.95, 0.85, 0.85))      # white hot, then its colour, then a dark ember
+			fade.set_color(1, Color(0.22, 0.05, 0.03, 0.0))
+			fade.add_point(0.35, Color(0.95, 0.5, 0.3, 0.7))
 	quad.material = m
 	g.draw_pass_1 = quad
 	g.process_material = pm
@@ -578,7 +671,7 @@ func impact(p: Vector2, r: float, col: Color, small: bool = false) -> void:
 	cracks(p, r * 1.05, col)
 	wall(p, r, 34.0 + r * 0.18, Color(0.42, 0.37, 0.33).lerp(col, 0.2), 0.6)
 	rubble(p, 10 + int(r / 14.0), r)
-	smoke(p, 8.0, 10, r * 0.7, Color(0.3, 0.27, 0.25, 0.5), 1.0)
+	smoke(p, 8.0, 10, r * 0.9, Color(0.42, 0.38, 0.34, 0.22), 0.9)
 	stage.spark(p, col, r * 3.2, clampf(r / 28.0, 2.0, 7.0), 0.45)
 
 ## A burning stone (or a sun, or a great arrow) falls on p in `sec` seconds.
@@ -630,11 +723,11 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3(0.11, 0.06, 0.06), Vector3.ZERO, col.lightened(0.4)))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.03, 1.2, 0.03), -LIE, col))
 		"spear":
-			var bone := Color(0.62, 0.57, 0.46).lerp(col, 0.12)
-			n.add_child(_piece(mesh("spike"), _stuff(bone, 0.0, 0.5), Vector3(-0.3, 0, 0), Vector3(w * u * 1.2, 1.25, w * u * 1.2), -LIE))
-			for i in 4:
-				n.add_child(_piece(mesh("spike"), _stuff(bone, 0.0, 0.5), Vector3(-0.35 - 0.16 * i, 0, 0), Vector3(0.16, 0.34, 0.16), Vector3(TAU * i / 4.0, 0, PI * 0.5 + 0.5)))
-			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-1.1, 0, 0), Vector3(w * u * 0.24, 1.7, w * u * 0.24), -LIE, Color(0.55, 0.95, 0.8) if col.s < 0.2 else col))
+			n.add_child(weapon("spear", 1.5))
+			(n.get_child(0) as Node3D).rotation = -LIE
+			n.add_child(_piece(mesh("lance"), _mat("lance"), Vector3(-0.05, 0, 0), Vector3(w * u * 0.5, 1.9, w * u * 0.5), -LIE, Color(0.35, 0.95, 0.7) if col.s < 0.2 else col))
+			n.add_child(_piece(mesh("ribbon"), _mat("ribbon"), Vector3(-0.3, 0, 0), Vector3(w * u * 0.45, 1.7, w * u * 0.45), LIE, Color(0.35, 0.95, 0.7) if col.s < 0.2 else col))
+			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("k", 0.42)
 		"crest":
 			for i in 3:
 				n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.22 * i, 0, 0), Vector3(w * u * 0.55, high(74.0 - 16.0 * i), w * u * 0.5 / sin(Stage.PITCH) * (1.0 - 0.12 * i)), Vector3.ZERO, col))
@@ -653,6 +746,18 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 				var side := d.orthogonal() * randf_range(-0.45, 0.45) * w
 				rubble(q.global_position + side, 1, 34.0, 4.0)
 				sparks(q.global_position + side, 6.0, 4, 50.0, col, d, 0.3))
+
+## One of his own weapons (art/models/w_*.glb: grip at the origin, point along +z), laid along +y about its middle, `long` from end to end.
+func weapon(id: String, long: float) -> Node3D:
+	var hub := Node3D.new()
+	var w: Node3D = (load("res://art/models/w_%s.glb" % id) as PackedScene).instantiate()
+	hub.add_child(w)
+	var box := AABB()
+	for m in w.find_children("*", "MeshInstance3D", true, false): box = box.merge((m as MeshInstance3D).get_aabb())
+	var k := long / maxf(box.size.z, 0.01)
+	w.basis = Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * k)
+	w.position = -(w.basis * box.get_center())
+	return hub
 
 ## Blades (or whatever `make` gives) that circle someone, r px out.
 func circle(who: Node2D, n: int, r: float, col: Color, speed: float, alive: Callable) -> void:
@@ -724,13 +829,22 @@ func _stir(q: Node2D, at: Vector2, r: float, col: Color, how: String) -> void:
 			fire(at, 6.0, 5, r * 0.34, col, 0.6)
 			if randf() < 0.3: stage.spark(at, col, r * 2.0, 2.0, 0.25)
 
-## A shaft of light on someone, and the air shaken off him.
+## Bands of light winding up round someone, a thin shaft in their midst, and the air and stones shaken off him.
 func pillar(p: Vector2, r: float, col: Color, sec: float = 0.7) -> void:
-	beam(p, 0.0, p, 420.0, r * 0.9, col, sec)
-	beam(p, 0.0, p, 420.0, r * 0.35, Color.WHITE.lerp(col, 0.3), sec * 0.7)
-	wall(p, r * 1.6, 70.0, col.lerp(Color(0.5, 0.45, 0.4), 0.5), sec)
+	beam(p, 0.0, p, 420.0, r * 0.4, col, sec * 0.8)
+	for i in 2:
+		var wide := r * (1.15 - 0.45 * i)
+		var n := _put(mesh("ribbon"), _mat("ribbon"), p, 0.0, sec * 1.3, func(m: MeshInstance3D, k: float) -> void:
+			_k(m, k)
+			var tall := high(300.0 - 60.0 * i)
+			m.rotation.y = (k * 5.0 + i * 1.3) * (1.0 - 2.0 * i)
+			m.position = Stage.at(p, 0.0) + Vector3(0, tall * 0.5, 0)
+			m.scale = Vector3(wide * U, tall, wide * U), col)
+		n.set_instance_shader_parameter("a1", i * 0.37)
+	wall(p, r * 1.4, 60.0, col.lerp(Color(0.5, 0.45, 0.4), 0.6), sec, 0.3)
+	rubble(p, 8, r * 1.8, 4.0)
 	sparks(p, 20.0, 26, r * 2.4, col, Vector2.ZERO, 0.6)
-	stage.spark(p, col, r * 6.0, 6.0, sec)
+	stage.spark(p, col, r * 6.0, 4.0, sec)
 
 ## Arrows (or shafts of any kind) out of the sky, one a call, landing at p after sec and staying a moment.
 func shaft(p: Vector2, col: Color, sec: float = 0.16, bone: bool = false) -> void:

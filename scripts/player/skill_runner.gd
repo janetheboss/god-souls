@@ -285,8 +285,8 @@ func _rush(s: Dictionary, d: Vector2) -> void:
 		var sp := Fx.solid(player.get_parent())
 		if sp:   # the blade's path through them: two long cuts, and the floor torn open under it
 			for i in 5: sp.cracks(from + d * l * (i + 0.5) / 5.0, (s.w as float) * 0.62, s.col as Color, 1.3)
-			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, 1.0, 1.1, 40.0)
-			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, -1.0, -1.1, 40.0)
+			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, 1.0, 0.55, 30.0)
+			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, -1.0, -0.55, 30.0)
 			sp.sparks(from + d * l * 0.6, 26.0, 26, l * 0.5, s.col as Color, d)
 		else: Fx.beam(player.get_parent(), from, d, l, s.w as float, s.col as Color, 0.3)
 		for t in player.weapons._targets():
