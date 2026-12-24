@@ -236,9 +236,20 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 		what.transform = rest.affine_inverse() * Transform3D(Basis.from_scale(size), rest.origin + at)
 		ba.add_child(what)
 		on.append(ba)
-	if has("wr_" + head):
-		var crown := LookData.CROWNS.has(head)
-		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.23, 0.0) if crown else Vector3(0, 0.12, 0.02), Vector3.ONE * (0.29 if crown else 0.4))
+	if LookData.CROWNS.has(head):      # crowns are a few px high: one ring, each in its own metal
+		if has("wr_h_laurel"):
+			var ring: Node3D = (load(DIR + "wr_h_laurel.glb") as PackedScene).instantiate()
+			var sid := RelicsData.get_def(head).set as String
+			if sid != "":
+				var m: Color = LookData.SETS[sid].metal
+				for mi in ring.find_children("*", "MeshInstance3D", true, false):
+					var mt := ((mi as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
+					mt.albedo_texture = null
+					mt.albedo_color = Color(m.r, m.g, m.b) * 0.5
+					(mi as MeshInstance3D).set_surface_override_material(0, mt)
+			hang.call("DEF-head", ring, Vector3(0, 0.23, 0.0), Vector3.ONE * 0.29)
+	elif has("wr_" + head):
+		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.12, 0.02), Vector3.ONE * 0.4)
 	if has("wr_" + pads):
 		for side in ["R", "L"]:
 			hang.call("DEF-upper_arm." + side, (load(DIR + "wr_" + pads + ".glb") as PackedScene).instantiate(), Vector3(-0.03 if side == "R" else 0.03, 0.0, 0), Vector3(1 if side == "R" else -1, 1, 1) * 0.3)
