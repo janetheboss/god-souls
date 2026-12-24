@@ -456,7 +456,7 @@ func _physics_process(delta: float) -> void:
 	_strikes(delta)
 	_dust.position = player.global_position
 	stage.lamp.position = Stage.at(player.global_position + Vector2(0, 10), 105.0)
-	Outline.material().set_shader_parameter("lamp", player.global_position + Vector2(0, -30))
+	Outline.light(player.global_position + Vector2(0, -30))
 	if Engine.get_physics_frames() % 3 == 0:
 		_see_through()
 	if state == "hunt" and full and arena_rect().grow(-70.0).has_point(player.global_position):

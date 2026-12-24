@@ -346,18 +346,12 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 		if e.state == "dash": to = e.velocity
 	if to.length() < 5.0 and e.state != "tele":
 		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
-	var now := e._age
-	pp.pose(b, clip, t, to, clampf(now - (b.mix as float), 0.0, 0.1))
-	b.mix = now
-	var s := h / pp.tall(b)
-	var r := pp.region(b)
-	_ci.draw_set_transform(Vector2(0, feet) + off, 0.0, Vector2.ONE)
-	_ci.draw_texture_rect_region(pp.get_texture(), Rect2(-pp.feet(b) * s, r.size * s), r, col)
-	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if e.material != Outline.solid(): e.material = Outline.solid()
+	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, e._age, col, 2 if boss != null else 1)
 	e.body_c = Vector2(0, feet - h * 0.5)
 	e.body_rx = maxf(h * 0.3, e.hit_radius)
 	e.body_ry = maxf(h * 0.46, e.hit_radius)
-	e._sprite_info = {"body": b, "scale": s, "h": h, "w": h * 0.6, "feet": feet, "L": _L, "top_h": h}
+	e._sprite_info = {"body": b, "scale": b.scale, "h": h, "w": h * 0.6, "feet": feet, "L": _L, "top_h": h}
 	return true
 
 static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:

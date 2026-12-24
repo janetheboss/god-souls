@@ -16,7 +16,7 @@ static func fall(e: Enemy) -> void:
 		return
 	n._s = e._sprite_info.scale
 	n.position = e.position + Vector2(0, e._sprite_info.feet)
-	n.material = Outline.material()
+	n.material = Outline.solid()
 	e.get_parent().add_child(n)
 
 func _process(delta: float) -> void:

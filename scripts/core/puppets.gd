@@ -49,7 +49,7 @@ func _init() -> void:
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.62, 0.66, 0.8)
-	env.ambient_light_energy = 1.35
+	env.ambient_light_energy = 1.0
 	var sky := ProceduralSkyMaterial.new()   # nobody sees it, but steel and wet hide have something to mirror
 	sky.sky_top_color = Color(0.75, 0.78, 0.9)
 	sky.sky_horizon_color = Color(1.0, 0.82, 0.62)
@@ -59,12 +59,12 @@ func _init() -> void:
 	env.sky.sky_material = sky
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.25
+	env.adjustment_saturation = 1.15
 	env.adjustment_contrast = 1.06
 	_cam.environment = env
 	add_child(_cam)
-	_lamp = _light(Vector3(-38, 38, 0), Color(1.0, 0.93, 0.84), 3.1)   # the upper left, where every painting has its light
-	_light(Vector3(-12, -150, 0), Color(0.6, 0.72, 1.0), 1.6)          # and a cold edge from behind
+	_lamp = _light(Vector3(-38, 38, 0), Color(1.0, 0.93, 0.84), 2.1)   # the upper left, where every painting has its light
+	_light(Vector3(-12, -150, 0), Color(0.6, 0.72, 1.0), 1.1)          # and a cold edge from behind
 
 func _light(deg: Vector3, col: Color, e: float) -> DirectionalLight3D:
 	var l := DirectionalLight3D.new()
@@ -161,6 +161,24 @@ func pose(b: Dictionary, clip: String, t: float, to: Vector2, dt: float) -> void
 	var len := a.get_animation(clip).length
 	a.advance(dt)                                      # carries the blend
 	a.seek(fposmod(t, len) if a.get_animation(clip).loop_mode != Animation.LOOP_NONE else clampf(t, 0.0, len - 0.001), true)
+
+## All of it in one: who's body, posed and drawn on ci, h px tall with its feet at `feet`. {} when it has none.
+static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: float, to: Vector2, h: float, feet_at: Vector2, now: float, col: Color = Color.WHITE, span: int = 1) -> Dictionary:
+	if not has(id):
+		return {}
+	var pp := one(who)
+	var b := pp.body(who, id, span)
+	if b.is_empty():
+		return {}
+	pp.pose(b, clip, t, to, clampf(now - (b.mix as float), 0.0, 0.1))
+	b.mix = now
+	var s := h / pp.tall(b)
+	var r := pp.region(b)
+	ci.draw_set_transform(feet_at, 0.0, Vector2.ONE)
+	ci.draw_texture_rect_region(pp.get_texture(), Rect2(-pp.feet(b) * s, r.size * s), r, col)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	b.scale = s
+	return b
 
 ## What of the sheet shows it, where its feet are in there and how many pixels tall it stands.
 func region(b: Dictionary) -> Rect2:

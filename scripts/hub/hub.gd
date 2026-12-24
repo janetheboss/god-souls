@@ -129,7 +129,7 @@ func _process(delta: float) -> void:
 
 func _physics_process(_d: float) -> void:
 	stage.lamp.position = Stage.at(player.global_position + Vector2(0, 10), 105.0)
-	Outline.material().set_shader_parameter("lamp", player.global_position + Vector2(0, -30))
+	Outline.light(player.global_position + Vector2(0, -30))
 	near = {}
 	for s in spots:
 		if player.global_position.distance_to((s as Dictionary).pos as Vector2) < 110.0:
@@ -163,8 +163,18 @@ func _dais(p: Vector2, w: float) -> void:
 const NPC_H: Dictionary = {"ferryman": 146.0, "keeper": 146.0}
 
 func _npc(p: Vector2, id: String, name: String, t: float) -> void:
-	var tex := WeaponArt.npc(id, 0)
 	_shadow(p + Vector2(0, 24), 30.0)
+	if Puppets.has(id):   # he turns to whoever comes, and has something to say with his hands
+		if not has_node(id):
+			var n := Node.new()
+			n.name = id
+			add_child(n)
+		var to_him := player.global_position - p
+		var by := to_him.length() < 170.0
+		Puppets.show_on(self, get_node(id), id, "Idle_Talking" if by else "Idle", t, to_him if by else Vector2(signf(640.0 - p.x) * 0.5, 1.0), NPC_H[id], p + Vector2(0, 26), t, Color(1.18, 1.14, 1.08) if (not near.is_empty() and near.id == id) else Color.WHITE)
+		_npc_name(p, name)
+		return
+	var tex := WeaponArt.npc(id, 0)
 	var h := (NPC_H[id] as float) + sin(t * 2.0 + p.x) * 1.5
 	var w := tex.get_width() * h / tex.get_height()
 	var face := signf(player.global_position.x - p.x)
@@ -172,6 +182,9 @@ func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 	var lit := Color(1.18, 1.14, 1.08) if (not near.is_empty() and near.id == id) else Color.WHITE
 	draw_texture_rect(tex, Rect2(-w * 0.5, -h, w, h), false, lit)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_npc_name(p, name)
+
+func _npc_name(p: Vector2, name: String) -> void:
 	draw_string_outline(ThemeDB.fallback_font, p + Vector2(-100, 52), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 15, 5, Color(0, 0, 0, 0.85))
 	draw_string(ThemeDB.fallback_font, p + Vector2(-100, 52), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 15, UiTheme.GOLD)
 

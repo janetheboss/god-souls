@@ -6,6 +6,7 @@ const CODE := """
 shader_type canvas_item;
 uniform float width = 2.0;
 uniform vec4 line_color : source_color = vec4(0.02, 0.01, 0.01, 0.6);
+uniform float rim_k = 0.55;           // how hard the edge catches it
 uniform vec2 lamp = vec2(-9999.0);   // where the hero stands with his light
 varying vec2 at;
 varying vec4 tint;   // in fragment() COLOR already holds the picture: multiplying by it there would darken it twice
@@ -31,13 +32,14 @@ void fragment() {
 			float fold = lum(back) - lum(fwd);                          // a slope that faces the lamp
 			float rim = clamp(c.a - texture(TEXTURE, UV + px * 2.4).a, 0.0, 1.0);
 			float near = lamp.x < -9000.0 ? 0.6 : 1.0 - smoothstep(90.0, 620.0, far);
-			vec3 lit = c.rgb * mix(0.7, 1.12, near) + c.rgb * fold * 1.6 * near + vec3(1.0, 0.72, 0.42) * rim * 0.55 * near;
+			vec3 lit = c.rgb * mix(0.7, 1.12, near) + c.rgb * fold * 1.6 * near + vec3(1.0, 0.72, 0.42) * rim * rim_k * near;
 			COLOR = vec4(max(lit, vec3(0.0)), c.a) * tint;
 		}
 	}
 }
 """
 static var _mat: ShaderMaterial
+static var _solid: ShaderMaterial
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
@@ -46,3 +48,15 @@ static func material() -> ShaderMaterial:
 		_mat = ShaderMaterial.new()
 		_mat.shader = sh
 	return _mat
+
+## For 3D bodies: they are lit already, so the edge only glimmers.
+static func solid() -> ShaderMaterial:
+	if _solid == null:
+		_solid = material().duplicate()
+		_solid.set_shader_parameter("rim_k", 0.12)
+	return _solid
+
+## Where the hero's light is now.
+static func light(at: Vector2) -> void:
+	material().set_shader_parameter("lamp", at)
+	solid().set_shader_parameter("lamp", at)
