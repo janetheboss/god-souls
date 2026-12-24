@@ -264,9 +264,14 @@ def weapon(name, marks):
 
 def worn(name, marks):
     """a helm, a crown, a pauldron: centred, one high, looking along +z (turn: degrees its painting looked aside)"""
-    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb")); lo, hi = P.min(0), P.max(0); a = np.radians(marks.get("turn", 0))
+    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
+    if "below" in marks:         # a crown painted from above came out as two: the ring is the upper one
+        keepf = ((P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]) < marks["below"])[F].all(1); new, o_ = [], 0
+        for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
+        F, mats = F[keepf], new; used, inv = np.unique(F, return_inverse=True); P, N, U, F = P[used], N[used], U[used], inv.reshape(F.shape)
+    lo, hi = P.min(0), P.max(0); a = np.radians(marks.get("turn", 0))
     m = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
-    write(name, j, b, (P - (lo + hi) / 2) @ m.T / (hi[1] - lo[1]), N @ m.T, U, F, mats, {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}, [], {}, {}, {}, None, None)
+    write(name, j, b, (P - (lo + hi) / 2) @ m.T / max(hi[1] - lo[1], (hi[0] - lo[0]) * 0.95), N @ m.T, U, F, mats, {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}, [], {}, {}, {}, None, None)
 
 
 def red_at(j, b, U):

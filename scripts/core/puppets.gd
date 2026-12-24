@@ -238,7 +238,7 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 		on.append(ba)
 	if has("wr_" + head):
 		var crown := LookData.CROWNS.has(head)
-		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.24, 0.01) if crown else Vector3(0, 0.12, 0.02), Vector3.ONE * (0.24 if crown else 0.4))
+		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.23, 0.0) if crown else Vector3(0, 0.12, 0.02), Vector3.ONE * (0.29 if crown else 0.4))
 	if has("wr_" + pads):
 		for side in ["R", "L"]:
 			hang.call("DEF-upper_arm." + side, (load(DIR + "wr_" + pads + ".glb") as PackedScene).instantiate(), Vector3(-0.03 if side == "R" else 0.03, 0.0, 0), Vector3(1 if side == "R" else -1, 1, 1) * 0.3)
