@@ -9,6 +9,7 @@ var body_c: Vector2 = Vector2(0, -10)
 var body_rx: float = 18.0
 var body_ry: float = 30.0
 var _flash: float = 0.0
+var _barred: bool = false
 
 func _ready() -> void:
 	add_to_group("damageable")
@@ -46,6 +47,11 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
 		draw_circle(Vector2.ZERO, 18.0, Color.WHITE if _flash > 0.0 else Color(0.55, 0.45, 0.3))
+	if Fx.solid(get_parent()) != null:
+		if not _barred:
+			_barred = true
+			Auras.life_bar(self, health, Spells.now, 44.0, -100.0, false)
+		return
 	var bw := 40.0
 	draw_rect(Rect2(-bw / 2, -100, bw, 5), Color(0.2, 0, 0))
 	draw_rect(Rect2(-bw / 2, -100, bw * health.current / health.max_health, 5), Color(0.8, 0.1, 0.1))

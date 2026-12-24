@@ -159,9 +159,29 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 ## A trough of dark iron with a glass of blood lying in it, which runs dry from the right; what was just lost stays pale a moment.
 ## An elite's is of gold, with points at its ends.
 static func bar(e: Enemy, sp: Spells) -> void:
-	var u := Spells.U
-	var w := e.hit_radius * 2.4 * u
-	var rim := Spells._stuff(Color(0.72, 0.48, 0.14) if e.elite else Color(0.3, 0.28, 0.31), 0.06 if e.elite else 0.0, 0.35, 0.3)
+	var up := -e.hit_radius * (4.2 if e.def.behavior == "charger" else 6.4)
+	up = minf(up, -(float(e._sprite_info.get("top_h", 0.0)) - float(e._sprite_info.get("feet", e.hit_radius))))   # clear of its head
+	life_bar(e, e.health, sp, e.hit_radius * 2.4, up - 2.0, e.elite)
+
+## Over a helper: green, so he is never taken for a foe; and under his feet a band that runs out with the time he has left.
+static func helper(a: Ally, sp: Spells) -> void:
+	var r: float = a.def.size as float
+	var tall := Player.HERO3_H * 0.96 if a.kind == "double" else r * (3.6 if a.kind == "spider" else 3.9)
+	life_bar(a, a.health, sp, maxf(r * 2.0, 26.0), -(tall + (r * 1.2 if a.def.get("fly", false) else 0.0)) - 4.0, false, Color(0.05, 0.42, 0.09))
+	if a.life <= 0.0:
+		return
+	var hub := Node3D.new()
+	hub.add_child(band(sp, r * 1.15 + 4.0, 3.0, a.def.color as Color, 1.0, 0, 1.3))
+	sp.ride(a, hub, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
+		t.position = Stage.at(q.global_position + Vector2(0, 4.0), 0.0)
+		t.scale.z = SQUASH
+		(t.get_child(0).get_child(0) as MeshInstance3D).set_instance_shader_parameter("a1", clampf(a.life / maxf(a.def.get("dur", 15.0) as float, 0.1), 0.0, 1.0)))
+	_layer(hub, false)
+
+## wide: px; up: px from who's own place; whole: shown even when nothing is missing (and of gold).
+static func life_bar(who: Node2D, health: Health, sp: Spells, wide: float, up: float, whole: bool, blood: Color = Color(0.55, 0.01, 0.02)) -> void:
+	var w := wide * Spells.U
+	var rim := Spells._stuff(Color(0.72, 0.48, 0.14) if whole else Color(0.3, 0.28, 0.31), 0.06 if whole else 0.0, 0.35, 0.3)
 	var box := func(size: Vector3, at: Vector3, m: Material) -> MeshInstance3D:
 		return sp._piece(Spells.mesh("block"), m, at, size)
 	var hub := Node3D.new()
@@ -170,22 +190,20 @@ static func bar(e: Enemy, sp: Spells) -> void:
 	hub.add_child(box.call(Vector3(w + 0.05, 0.018, 0.06), Vector3(0, -0.05, 0), rim))
 	for s in [-1.0, 1.0]:
 		hub.add_child(box.call(Vector3(0.036, 0.13, 0.13), Vector3(s * (w * 0.5 + 0.022), 0, 0.02), rim))
-		if e.elite: hub.add_child(sp._piece(Spells.mesh("spike"), rim, Vector3(s * (w * 0.5 + 0.03), 0, 0), Vector3(0.22, 0.13, 0.22), Vector3(0, 0, -s * PI * 0.5)))
+		if whole: hub.add_child(sp._piece(Spells.mesh("spike"), rim, Vector3(s * (w * 0.5 + 0.03), 0, 0), Vector3(0.22, 0.13, 0.22), Vector3(0, 0, -s * PI * 0.5)))
 	var pale := sp._piece(Spells.mesh("rod"), Spells._stuff(Color(0.7, 0.44, 0.33), 0.2), Vector3.ZERO, Vector3.ONE, Spells.LIE)
-	var life := sp._piece(Spells.mesh("rod"), Spells._stuff(Color(0.55, 0.01, 0.02), 0.14, 0.08), Vector3.ZERO, Vector3.ONE, Spells.LIE)
+	var life := sp._piece(Spells.mesh("rod"), Spells._stuff(blood, 0.14, 0.08), Vector3.ZERO, Vector3.ONE, Spells.LIE)
 	for n in [pale, life]:
 		n.position.z = 0.035      # the glass bulges out of its trough
 		hub.add_child(n)
 	var last := [1.0]
-	var up := -e.hit_radius * (4.2 if e.def.behavior == "charger" else 6.4)
-	up = minf(up, -(float(e._sprite_info.get("top_h", 0.0)) - float(e._sprite_info.get("feet", e.hit_radius))))   # clear of its head
 	var eye := sp.stage.cam.global_basis
 	hub.basis = eye * Basis.from_euler(Vector3(0.34, 0.0, 0.0))    # tipped a little, so its upper edge is seen
-	sp.ride(e, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
-		t.visible = e.visible and not e.health.is_dead() and (e.elite or e.health.current < e.health.max_health)
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		t.visible = who.visible and not health.is_dead() and (whole or health.current < health.max_health)
 		if not t.visible: return
-		t.position = Stage.at(q.global_position + Vector2(0, up - 2.0), 0.0) + eye.z * 20.0   # before every body, behind the numbers
-		var k := clampf(e.health.current / e.health.max_health, 0.0, 1.0)
+		t.position = Stage.at(q.global_position + Vector2(0, up), 0.0) + eye.z * 20.0   # before every body, behind the numbers
+		var k := clampf(health.current / health.max_health, 0.0, 1.0)
 		last[0] = maxf(k, move_toward(last[0], k, delta * 0.55))
 		for p in [[life, 0.0, k, 0.042], [pale, k, last[0], 0.034]]:
 			var n := p[0] as Node3D

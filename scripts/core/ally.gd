@@ -239,7 +239,13 @@ func _draw() -> void:
 	_draw_bars(body, r, c)
 
 ## The time left (a summon's ring) and health above it once hurt.
+var _barred: bool = false   ## Auras shows both
 func _draw_bars(body: Vector2, r: float, c: Color) -> void:
+	if Fx.solid(get_parent()) != null:
+		if not _barred:
+			_barred = true
+			Auras.helper(self, Spells.now)
+		return
 	if life > 0.0:
 		var k := clampf(life / maxf(def.get("dur", 15.0) as float, 0.1), 0.0, 1.0)
 		draw_arc(body, r + 6.0, -PI / 2, -PI / 2 + TAU * k, 24, Color(1, 1, 1, 0.35), 1.5)

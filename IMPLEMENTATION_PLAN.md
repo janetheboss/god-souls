@@ -136,5 +136,5 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Healing orbs, the light on loot, the ring under his feet and the portal in 3D
 - [x] Damage numbers in solid letters, blood that flies and stains, dropped weapons, helms and pauldrons as objects (`art/models/loot.json`, `tools/match_loot.py`)
 - [ ] Rings, amulets, armour, gloves, belts and boots on the ground as objects (18 models, matched)
-- [x] Life over the foes' heads as a glass of blood in a trough, gold for elites (`Auras.bar`)
+- [x] Life over the foes' heads as a glass of blood in a trough, gold for elites, green for helpers with a band that runs out with their time (`Auras.life_bar`)
 - [x] All 20 helms and all 30 pauldrons on the 3D hero
