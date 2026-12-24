@@ -1,6 +1,6 @@
 class_name WeaponSelect
 extends VBoxContainer
-## Weapon Altar: left/right arrows (or A/D, arrow keys) cycle the eight weapons. Shows the weapon art and a short description; all are unlocked.
+## Weapon Altar: left/right arrows (or A/D, arrow keys) cycle the eight weapons. Shows the weapon in its own painted scene and a short description; all are unlocked.
 
 var save: Dictionary = {}
 var on_done: Callable
@@ -16,7 +16,7 @@ func setup(save_data: Dictionary, done: Callable) -> void:
 	save = save_data
 	on_done = done
 	idx = maxi(WeaponsData.ORDER.find(save.selected_weapon as String), 0)
-	custom_minimum_size = Vector2(820, 0)
+	custom_minimum_size = Vector2(960, 0)
 	add_theme_constant_override("separation", 8)
 	_name = UiTheme.title_label("", 34)
 	add_child(_name)
@@ -29,7 +29,7 @@ func setup(save_data: Dictionary, done: Callable) -> void:
 	add_child(row)
 	row.add_child(_arrow("◀", -1))
 	_view = Control.new()
-	_view.custom_minimum_size = Vector2(660, 300)
+	_view.custom_minimum_size = Vector2(792, 360)
 	_view.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_view.draw.connect(_draw_view)
 	row.add_child(_view)
@@ -120,29 +120,24 @@ static func _raw_stats(id: String) -> Array[float]:
 func _draw_view() -> void:
 	var S := _view.size
 	var col: Color = WeaponsData.get_def(_id()).color
-	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.03, 0.02, 0.04, 0.92))
-	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.4, 0.3, 0.2), false, 2.0)
-	# the weapon itself, large, on a soft aura in its colour above a dais
-	var c := Vector2(S.x * 0.36, S.y * 0.5)
-	_view.draw_texture_rect(WeaponArt.glow(), Rect2(c - Vector2(210, 210), Vector2(420, 420)), false, Color(col.r, col.g, col.b, 0.5))
-	_view.draw_set_transform(c + Vector2(0, S.y * 0.4), 0.0, Vector2(1.0, 0.22))
-	_view.draw_circle(Vector2.ZERO, 110.0, Color(0, 0, 0, 0.55))
-	_view.draw_arc(Vector2.ZERO, 110.0, 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.6), 3.0)
-	_view.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var pk := WeaponArt.pick(_id())
-	if pk != null:
-		_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # painted art: smooth scaling, no jagged edges
-		var box := Vector2(S.x * 0.62 - 20.0, S.y - 40.0)
-		var sz := pk.get_size() * minf(box.x / pk.get_width(), box.y / pk.get_height())
-		_view.draw_texture_rect(pk, Rect2(c - sz * 0.5, sz), false)
-	# right: stat bars
+	var font := UiTheme.get_theme().default_font
+	_view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	var tex := WeaponArt.scene(_id())   # the weapon in its own painted place, filling the frame
+	if tex != null:
+		var part := S / maxf(S.x / tex.get_width(), S.y / tex.get_height())
+		_view.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, S), Rect2((tex.get_size() - part) * 0.5, part))
+	var x0 := S.x * 0.6   # night falls to the right, where the numbers stand
+	var clear := Color(0, 0, 0, 0)
+	var dark := Color(0.02, 0.015, 0.02, 0.86)
+	_view.draw_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(S.x * 0.76, 0), Vector2(S.x * 0.76, S.y), Vector2(x0, S.y)]), PackedColorArray([clear, dark, dark, clear]))
+	_view.draw_rect(Rect2(S.x * 0.76, 0, S.x * 0.24, S.y), dark)
+	_view.draw_rect(Rect2(Vector2.ZERO, S), Color(0.55, 0.4, 0.2), false, 2.0)
 	var st := stats(_id())
-	var x0 := S.x * 0.68
-	var bw := S.x * 0.28
-	var font := ThemeDB.fallback_font
+	x0 = S.x * 0.76
+	var bw := S.x * 0.21
 	for i in 3:
-		var y := S.y * 0.3 + i * 52.0
-		_view.draw_string(font, Vector2(x0, y), ["Damage", "Speed", "Reach"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color(0.85, 0.75, 0.6))
+		var y := S.y * 0.32 + i * 56.0
+		_view.draw_string(font, Vector2(x0, y), ["Damage", "Speed", "Reach"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.8, 0.62))
 		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.12, 0.09, 0.12))
 		_view.draw_rect(Rect2(x0, y + 8.0, bw * st[i], 10.0), col)
-		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.4, 0.3, 0.2), false, 1.0)
+		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.55, 0.4, 0.2), false, 1.0)

@@ -440,17 +440,18 @@ func _bend(b: Dictionary, sk: Skeleton3D, dt: float) -> void:
 		sk.set_bone_pose_rotation(r[0], (g.inverse() * Quaternion(axis, angle * (r[1] as float)) * g * sk.get_bone_pose_rotation(r[0])).normalized())
 
 ## All of it in one: who's body, posed and drawn on ci, h px tall with its feet at `feet`. {} when it has none.
-static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: float, to: Vector2, h: float, feet_at: Vector2, now: float, col: Color = Color.WHITE, span: int = 1) -> Dictionary:
+static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: float, to: Vector2, h: float, feet_at: Vector2, now: float, col: Color = Color.WHITE, span: int = 1, hold: bool = false) -> Dictionary:
 	if not has(id):
 		return {}
 	var pp := one(who)
 	var b := pp.body(who, id, span)
 	if b.is_empty():
 		return {}
-	var dt := clampf(now - (b.mix as float), 0.0, 0.1)
-	pp.pose(b, clip, t, to, dt)
-	pp.sway(b, b.get("wind", 0.0) as float, dt)
-	b.mix = now
+	if not hold or b.clip == "":      # hold: drawn as it last stood
+		var dt := clampf(now - (b.mix as float), 0.0, 0.1)
+		pp.pose(b, clip, t, to, dt)
+		pp.sway(b, b.get("wind", 0.0) as float, dt)
+		b.mix = now
 	var s := h / pp.tall(b)
 	var r := pp.region(b)
 	ci.draw_set_transform(feet_at, 0.0, Vector2.ONE)

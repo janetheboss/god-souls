@@ -146,3 +146,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] The Endless Library: halls of shelves, four foes, the Blind Archivist and the Wax Matriarch
 - [x] Every six-piece set has a mechanic of its own (`SetSigns`, `test_signs`), level with what it was before (`bench_sets`)
 - [x] Fluid combat: bodies glide between game steps on fast screens (`Stage.actor/where`), one movement melts into the next (`Puppets.pose`), blows bite and follow through, foes gather speed, recoil and are thrown by the last blow (`Fallen`); in a horde of more than 14 each foe is posed every other frame
+- [x] A find: the new one to the left, what he wears (or the empty slot) to the right, all of its set below, piece by piece (`Screens.loot`, `_versus`, `_set_strip`)
+- [x] Spinning hammers, hazards and wind-up warnings are drawn at the moment on the screen (`Stage.seen`, `Hazard._s`, `Enemy.shown_dir`)
+- [x] The weapon altar shows each weapon in a painted scene of its own (`tools/comfy/gen_altar_scenes.py`)

@@ -420,7 +420,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	b["turn"] = 9.0 if boss != null else 12.0
 	b["go"] = e.velocity if e.state in ["move", "charge", "dash"] else Vector2.ZERO
 	b["wind"] = clampf(e.velocity.length() / 300.0, 0.0, 1.0) if clip != blow[0] else 0.7
-	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, now, col, 2 if boss != null else 1)
+	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, now, col, 2 if boss != null else 1, e._holds)
 	if BURNS.has(e.def_id) and e._age - (b.get("lit", -1.0) as float) > 0.07:
 		b["lit"] = e._age
 		var sp := Fx.solid(e.get_parent())

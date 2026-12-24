@@ -31,6 +31,7 @@ var _left: int = 0
 var _seed: float = 0.0
 var _from: Vector2 = Vector2.ZERO
 var was: Vector2 = Vector2.ZERO
+var _s: float = 0.0             ## t at the moment on the screen: all that is drawn goes by it
 var _bodied: bool = false       ## Spells gives it a body: what is drawn here is only its mark on the floor
 
 static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Enemy = null) -> Hazard:
@@ -82,6 +83,13 @@ func mid() -> Vector2:
 	if on != null and is_instance_valid(on):
 		return (on as Node2D).global_position
 	return global_position
+
+## Where a thing or a spot is on the screen.
+static func _look(x: Variant) -> Vector2:
+	return Stage.where(x as Node2D) if x is Node2D and is_instance_valid(x) else (x as Vector2 if x is Vector2 else Vector2.ZERO)
+
+func _process(_d: float) -> void:
+	if Stage.smooth: queue_redraw()
 
 ## Would it hurt someone at p, `s` seconds into its life? m: how much wider than he is to measure.
 func hits(p: Vector2, s: float, m: float = 10.0) -> bool:
@@ -243,7 +251,7 @@ func _physics_process(delta: float) -> void:
 				(get_parent() as Room).stage.spark(global_position, col(), 420.0, 4.0, 0.45)
 	if t >= warn() + f("dur", 0.25):
 		queue_free()
-	queue_redraw()
+	if not Stage.smooth: queue_redraw()
 
 ## Where the thing thrown out and back is at that moment.
 func _flown(at: float) -> Vector2:
@@ -289,14 +297,14 @@ func _glow(at: Vector2, r: float, c: Color, a: float) -> void:
 ## A ball of whatever it is made of: hot heart, coloured body, light around.
 func _orb(at: Vector2, r: float, c: Color) -> void:
 	_glow(at, r * 2.8, c, 0.55)
-	var tex := WeaponArt.fx("orb_%d" % (int(t * 12.0) % 4))
+	var tex := WeaponArt.fx("orb_%d" % (int(_s * 12.0) % 4))
 	if tex != null:
 		var z := r * 5.2
 		draw_texture_rect(tex, Rect2(at - Vector2(z, z) * 0.5, Vector2(z, z)), false, c.lightened(0.15))
 	draw_circle(at, r * 0.55, Color(1, 1, 1, 0.75))
 	if h.get("skin", "") == "storm":
 		for i in 3:
-			_bolt(at, at + Vector2.from_angle(t * 9.0 + i * 2.1) * r * 2.1, c, 2.0, 4)
+			_bolt(at, at + Vector2.from_angle(_s * 9.0 + i * 2.1) * r * 2.1, c, 2.0, 4)
 
 ## A crooked line of lightning, new every moment.
 func _bolt(a: Vector2, b: Vector2, c: Color, w: float, parts: int = 0) -> void:
@@ -324,7 +332,7 @@ func _ray(a: Vector2, b: Vector2, w: float, c: Color, on: bool, k: float) -> voi
 			draw_line(a + n * s, b + n * s, Color(c.r, c.g, c.b, 0.25 + 0.6 * k), 1.5)
 		return
 	if w > 60.0:   # a broad lane: rank on rank of blows falling along it
-		var gone := 1.0 - clampf((t - warn()) / maxf(f("dur", 0.25), 0.01), 0.0, 1.0)
+		var gone := 1.0 - clampf((_s - warn()) / maxf(f("dur", 0.25), 0.01), 0.0, 1.0)
 		draw_line(a, b, Color(c.r, c.g, c.b, 0.3 * gone), w)
 		for i in int(a.distance_to(b) / 34.0):
 			var at := a + d * (i * 34.0 + 12.0)
@@ -338,12 +346,12 @@ func _ray(a: Vector2, b: Vector2, w: float, c: Color, on: bool, k: float) -> voi
 		_bolt(a, b, c, maxf(w * 0.1, 1.5))
 		return
 	for i in 4:
-		var ww := w * (1.5 - i * 0.36) * (1.0 + 0.08 * sin(t * 40.0 + i))
+		var ww := w * (1.5 - i * 0.36) * (1.0 + 0.08 * sin(_s * 40.0 + i))
 		draw_line(a, b, Color(c.r, c.g, c.b, 0.2).lerp(Color(1, 1, 1, 0.95), i / 3.0) if i > 0 else Color(c.r, c.g, c.b, 0.25), ww)
 	var len := a.distance_to(b)
 	for i in int(len / 46.0):   # sparks and tongues along it
-		var u := fposmod(i * 0.618 + t * 1.3, 1.0)
-		var at := a + d * len * u + o * sin(t * 13.0 + i * 2.0) * w * 0.55
+		var u := fposmod(i * 0.618 + _s * 1.3, 1.0)
+		var at := a + d * len * u + o * sin(_s * 13.0 + i * 2.0) * w * 0.55
 		_glow(at, w * 0.7, c, 0.4)
 
 func _patch(r: float, c: Color, k: float) -> void:   # ground about to be struck
@@ -372,20 +380,21 @@ func _strike(r: float, c: Color, u: float) -> void:
 			var tall2 := r * 2.6 * sin(clampf(u * 1.25, 0.0, 1.0) * PI)
 			for i in 12:
 				var v := i / 11.0
-				var w := r * (0.95 - 0.7 * v) * (1.0 + 0.15 * sin(t * 30.0 + i))
-				var at2 := Vector2(sin(t * 17.0 + i * 1.3) * r * 0.12 * v, -tall2 * v)
+				var w := r * (0.95 - 0.7 * v) * (1.0 + 0.15 * sin(_s * 30.0 + i))
+				var at2 := Vector2(sin(_s * 17.0 + i * 1.3) * r * 0.12 * v, -tall2 * v)
 				_glow(at2, w * 1.25, c.lerp(Color(1.0, 0.95, 0.7), 0.6 * (1.0 - v)), 0.5)
 			draw_arc(Vector2.ZERO, r * (0.7 + 0.4 * u), 0.0, TAU, 40, Color(c.r, c.g, c.b, 1.0 - u), 4.0)
 
 func _draw() -> void:
+	_s = Stage.seen(t)
 	var c := col()
 	var w := warn()
-	var k := clampf((t - maxf(w - 1.15, 0.0)) / minf(w, 1.15), 0.0, 1.0) if w > 0.01 else 1.0   # what is far off is only hinted at
-	if kind == "doom": k = clampf(t / maxf(w, 0.01), 0.0, 1.0)   # this one he must run from at once
-	var on := t >= w
-	var l := maxf(t - w, 0.0)
+	var k := clampf((_s - maxf(w - 1.15, 0.0)) / minf(w, 1.15), 0.0, 1.0) if w > 0.01 else 1.0   # what is far off is only hinted at
+	if kind == "doom": k = clampf(_s / maxf(w, 0.01), 0.0, 1.0)   # this one he must run from at once
+	var on := _s >= w
+	var l := maxf(_s - w, 0.0)
 	var u := clampf(l / maxf(f("dur", 0.25), 0.01), 0.0, 1.0)
-	var o := mid() - global_position
+	var o := _look(h.get("on", self)) - _look(self)
 	match kind:
 		"beam":
 			for i in int(f("n", 1.0)):
@@ -408,7 +417,7 @@ func _draw() -> void:
 		"wall":
 			_front(c, on, k, l)
 		"orbit":
-			for p in _orbs(t):
+			for p in _orbs(_s):
 				if on and _bodied: _shade(o + (p as Vector2), f("rr", 16.0))
 				elif on: _orb(o + (p as Vector2), f("rr", 16.0), c)
 				else: draw_arc(o + (p as Vector2), f("rr", 16.0) * (2.0 - k), 0.0, TAU, 20, Color(c.r, c.g, c.b, k), 2.0)
@@ -428,7 +437,7 @@ func _draw() -> void:
 				_patch(f("r", 80.0), c, k)
 				if h.get("mark", false):
 					for i in 4:
-						var d2 := Vector2.from_angle(t * 2.0 + PI * 0.5 * i)
+						var d2 := Vector2.from_angle(_s * 2.0 + PI * 0.5 * i)
 						draw_line(d2 * f("r", 80.0) * 0.8, d2 * f("r", 80.0) * 1.2, Color(1, 0.9, 0.5), 3.0)
 			elif _bodied:
 				draw_circle(Vector2.ZERO, f("r", 80.0), Color(c.r, c.g, c.b, 0.2 * (1.0 - u)))
@@ -443,34 +452,34 @@ func _draw() -> void:
 				var fade := clampf((f("dur") - l) / 0.5, 0.0, 1.0) * clampf(l / 0.2, 0.0, 1.0)
 				draw_texture_rect(WeaponArt.world("hazard_1"), b, true, Color(1.5, 1.25, 1.1, 0.92 * fade))
 				for i in 14:
-					var q := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + t * 0.05, 1.0) * b.size.y)
-					_glow(q, 60.0 + 20.0 * sin(t * 3.0 + i), c, 0.3 * fade)
+					var q := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + _s * 0.05, 1.0) * b.size.y)
+					_glow(q, 60.0 + 20.0 * sin(_s * 3.0 + i), c, 0.3 * fade)
 				draw_rect(b, Color(c.r, c.g, c.b, fade), false, 4.0)
 				return
 			draw_rect(b, Color(c.r, c.g, c.b, (0.05 + 0.2 * k) if not on else 0.7 * (1.0 - u)))
 			draw_rect(b, Color(c.r, c.g, c.b, 0.9 if not on else 1.0 - u), false, 3.0)
 			if not on:
 				for i in 5:
-					var y := b.position.y + b.size.y * fposmod(i / 5.0 + t * 0.35, 1.0)
+					var y := b.position.y + b.size.y * fposmod(i / 5.0 + _s * 0.35, 1.0)
 					draw_line(Vector2(b.position.x, y), Vector2(b.end.x, y), Color(c.r, c.g, c.b, 0.25), 2.0)
 		"doom":
 			_doom(c, on, k, u)
 		"light":
-			var at := _drift([global_position, h.r, h.v], t) - global_position
+			var at := _drift([global_position, h.r, h.v], _s) - global_position
 			_dark(at, f("r", 120.0), 0.72 * k, c)
 		"line":
 			if _ends():
-				_ray(_spot(h.a) - global_position, _spot(h.b) - global_position, f("w", 14.0), c, on, k)
+				_ray(_look(h.a) - _look(self), _look(h.b) - _look(self), f("w", 14.0), c, on, k)
 		"still":
 			if hero != null:
-				var p2 := hero.global_position - global_position
+				var p2 := _look(hero) - _look(self)
 				var cc := Color(1, 0.25, 0.2) if on else Color(1, 0.85, 0.3)
 				for i in 3:
 					draw_arc(p2, 34.0 + i * 12.0 + 40.0 * (1.0 - k), 0.0, TAU, 40, Color(cc.r, cc.g, cc.b, 0.9 - i * 0.25), 3.0)
 		"well":
 			for i in 5:
-				var kk := fposmod(1.0 - t * 0.7 - i / 5.0, 1.0)
-				draw_arc(Vector2.ZERO, f("reach", 300.0) * 0.6 * kk + 20.0, t * 3.0 + i, t * 3.0 + i + 4.6, 40, Color(c.r, c.g, c.b, (1.0 - kk) * (0.8 if on else 0.4 * k)), 3.0)
+				var kk := fposmod(1.0 - _s * 0.7 - i / 5.0, 1.0)
+				draw_arc(Vector2.ZERO, f("reach", 300.0) * 0.6 * kk + 20.0, _s * 3.0 + i, _s * 3.0 + i + 4.6, 40, Color(c.r, c.g, c.b, (1.0 - kk) * (0.8 if on else 0.4 * k)), 3.0)
 			if on and _bodied: return
 			_glow(Vector2.ZERO, f("r", 46.0) * 2.4, c, 0.6 * k)
 			draw_circle(Vector2.ZERO, f("r", 46.0) * k, Color(0.02, 0.0, 0.04, 0.95))
@@ -491,7 +500,7 @@ func _draw() -> void:
 			if on and _bodied:
 				_shade(Vector2.ZERO, f("r", 20.0))
 				return
-			var pulse := 1.0 + 0.14 * sin(t * (4.0 + 10.0 * u))
+			var pulse := 1.0 + 0.14 * sin(_s * (4.0 + 10.0 * u))
 			_glow(Vector2.ZERO, f("r", 20.0) * 3.0, c, 0.4 + 0.3 * u)
 			draw_circle(Vector2(0, -6), f("r", 20.0) * pulse, c.darkened(0.6))
 			draw_circle(Vector2(0, -6), f("r", 20.0) * 0.68 * pulse, c.darkened(0.15))
@@ -550,7 +559,7 @@ func _front(c: Color, on: bool, k: float, l: float) -> void:
 		if not on:
 			draw_line(p, p + d * 60.0 * k, Color(c.r, c.g, c.b, 0.35 * k), half * 2.0 / n)
 			continue
-		var hgt := f("thick", 34.0) * (1.5 if not h.get("skin", "") in ["thorn", "bone"] else 2.1) * (1.0 + 0.35 * sin(t * 7.0 + i * 0.9))
+		var hgt := f("thick", 34.0) * (1.5 if not h.get("skin", "") in ["thorn", "bone"] else 2.1) * (1.0 + 0.35 * sin(_s * 7.0 + i * 0.9))
 		draw_line(p, p - d * f("thick", 34.0) * 1.4, Color(c.r, c.g, c.b, 0.14), half * 2.0 / n + 2.0)
 		if _bodied: continue
 		match h.get("skin", ""):
@@ -578,10 +587,10 @@ func _boulder(c: Color) -> void:
 
 func _pool(r: float, c: Color, a: float) -> void:   # ground that stays bad
 	for i in 5:
-		var w := r * (1.0 - i * 0.17) * (1.0 + 0.03 * sin(t * 3.0 + i))
-		draw_circle(Vector2(sin(t + i) * 3.0, cos(t * 0.8 + i) * 2.0), w, Color(c.r, c.g, c.b, 0.13 * a))
+		var w := r * (1.0 - i * 0.17) * (1.0 + 0.03 * sin(_s * 3.0 + i))
+		draw_circle(Vector2(sin(_s + i) * 3.0, cos(_s * 0.8 + i) * 2.0), w, Color(c.r, c.g, c.b, 0.13 * a))
 	for i in 7:   # bubbles and licks of flame
-		var u := fposmod(t * 0.7 + i * 0.37, 1.0)
+		var u := fposmod(_s * 0.7 + i * 0.37, 1.0)
 		var p := Vector2.from_angle(i * 2.4 + _seed) * r * (0.2 + 0.65 * fposmod(i * 0.618, 1.0))
 		_glow(p + Vector2(0, -26.0 * u), r * 0.26 * (1.0 - u), c, 0.8 * a * (1.0 - u))
 	draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(c.r, c.g, c.b, 0.8 * a), 2.0)
@@ -592,16 +601,16 @@ func _doom(c: Color, on: bool, k: float, u: float) -> void:
 	if h.has("near"):
 		if by == null or not is_instance_valid(by):
 			return
-		_dark(by.global_position - global_position, f("near"), 0.0, c)
+		_dark(_look(by) - _look(self), f("near"), 0.0, c)
 		draw_rect(b, Color(c.r, c.g, c.b, 0.2 * k if not on else 0.75 * (1.0 - u)))
-		draw_arc(by.global_position - global_position, f("near"), 0.0, TAU, 64, Color(0.5, 1.0, 0.6, 0.9), 4.0)
+		draw_arc(_look(by) - _look(self), f("near"), 0.0, TAU, 64, Color(0.5, 1.0, 0.6, 0.9), 4.0)
 		return
 	draw_rect(b, Color(c.r, c.g, c.b, 0.24 * k if not on else 0.8 * (1.0 - u)))
 	for i in 26 if not on else 60:
-		var p := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + t * 0.12, 1.0) * b.size.y)
+		var p := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + _s * 0.12, 1.0) * b.size.y)
 		_glow(p, 26.0 + 50.0 * k + (80.0 if on else 0.0), c, 0.3 * k * (1.0 - u))
 	for s in h.safe as Array:
-		var at := _drift(s as Array, t) - global_position
+		var at := _drift(s as Array, _s) - global_position
 		draw_circle(at, s[1] as float, Color(0.05, 0.12, 0.08, 0.55))
 		draw_arc(at, s[1] as float, 0.0, TAU, 48, Color(0.5, 1.0, 0.6, 0.95), 4.0)
 		draw_arc(at, (s[1] as float) - 9.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - k), 48, Color(1, 1, 1, 0.7), 3.0)
@@ -629,7 +638,7 @@ func _blade(c: Color, on: bool) -> void:
 		_shade(Vector2.ZERO, r)
 		return
 	_glow(Vector2.ZERO, r * 2.0, c, 0.5)
-	draw_set_transform(Vector2(0, -14), t * 17.0, Vector2.ONE)
+	draw_set_transform(Vector2(0, -14), _s * 17.0, Vector2.ONE)
 	if h.get("skin", "") == "key":
 		draw_line(Vector2(-r, 0), Vector2(r, 0), Color(0.5, 0.44, 0.38), 9.0)
 		draw_arc(Vector2(-r, 0), 13.0, 0.0, TAU, 20, Color(0.62, 0.54, 0.44), 7.0)

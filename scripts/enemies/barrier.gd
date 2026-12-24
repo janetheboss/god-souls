@@ -39,7 +39,8 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 
 func _up() -> float:
-	return clampf(_t / 0.3, 0.0, 1.0) * clampf((LIFE - _t) / 0.25, 0.0, 1.0)
+	var s := Stage.seen(_t)
+	return clampf(s / 0.3, 0.0, 1.0) * clampf((LIFE - s) / 0.25, 0.0, 1.0)
 
 func _draw() -> void:
 	if Fx.solid(get_parent()) != null: return

@@ -19,10 +19,10 @@ static func rise(z: Hazard, sp: Spells) -> void:
 			for i in z._orbs(z.t).size(): hub.add_child(orb(sp, z.f("rr", 16.0), c))
 			sp.ride(z, hub, 0.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
 				t.position = Vector3.ZERO
-				var ps := z._orbs(z.t)
+				var ps := z._orbs(Stage.seen(z.t))
 				for i in mini(ps.size(), t.get_child_count()):
 					var o := t.get_child(i) as Node3D
-					o.position = Stage.at(z.mid() + (ps[i] as Vector2), 22.0)
+					o.position = Stage.at(Hazard._look(z.h.get("on", z)) + (ps[i] as Vector2), 22.0)
 					o.rotation += Vector3(1.7, 2.3, 0.6) * delta)
 		"ball":
 			var r0 := z.f("r", 20.0)
@@ -53,9 +53,9 @@ static func rise(z: Hazard, sp: Spells) -> void:
 				var p := sp._piece(Spells.mesh("spike"), iron, n * r * 0.6, Vector3.ONE)
 				p.basis = Basis(Quaternion(Vector3.UP, n)) * Basis.from_scale(Vector3(r * 0.9, r * 1.1, r * 0.9))
 				m.add_child(p)
-			sp.ride(z, m, 14.0, func(t: Node3D, _q: Node2D, _d: float) -> void:
-				t.rotation.y += 0.02
-				(t.get_child(0) as Node3D).scale = Vector3.ONE * r * (1.6 + 0.5 * sin(z.t * (4.0 + 10.0 * clampf((z.t - z.warn()) / z.f("dur", 3.0), 0.0, 1.0)))))
+			sp.ride(z, m, 14.0, func(t: Node3D, _q: Node2D, d: float) -> void:
+				t.rotation.y += 1.2 * d
+				(t.get_child(0) as Node3D).scale = Vector3.ONE * r * (1.6 + 0.5 * sin(Stage.seen(z.t) * (4.0 + 10.0 * clampf((Stage.seen(z.t) - z.warn()) / z.f("dur", 3.0), 0.0, 1.0)))))
 		"circle":
 			strike(sp, z.global_position, z.f("r", 80.0), c, skin)
 			if z.f("dur", 0.25) > 0.5:
@@ -172,7 +172,7 @@ static func _row(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 			hub.add_child(sp._piece(Spells.mesh("crest"), Spells._mat("crest"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, c))
 	sp.ride(z, hub, 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void:
 		t.position = Vector3.ZERO
-		var l := z.t - z.warn()
+		var l := maxf(Stage.seen(z.t) - z.warn(), 0.0)
 		var u := clampf(l / maxf(z.f("dur", 0.25), 0.01), 0.0, 1.0)
 		var up := clampf(l / 0.12, 0.05, 1.0) * clampf((1.0 - u) * 8.0, 0.05, 1.0)
 		var thick := z.f("thick", 26.0 if z.kind != "cage" else 20.0)
@@ -188,7 +188,7 @@ static func _row(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 				var x := long * ((i + 0.5) / n - 0.5)
 				half = long / n * 0.5
 				open = (z.h.get("gaps", []) as Array).any(func(g: Array) -> bool: return absf(x - (g[0] as float)) < (g[1] as float))
-				at = z.global_position + (z.h.v as Vector2) * l + d.orthogonal() * x
+				at = Stage.where(z) + (z.h.v as Vector2) * l + d.orthogonal() * x
 			else:
 				var r := z.f("r0", 20.0) + z.f("v", 200.0) * l if z.kind == "ring" else lerpf(z.f("r0", 200.0), z.f("r1", 90.0), u)
 				var a := TAU * (i + 0.5) / n
@@ -196,7 +196,7 @@ static func _row(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 				d = Vector2.from_angle(a)
 				half = PI * r / n
 				open = Hazard._in_gap(a, gaps, 0.0)
-				at = z.mid() + d * r
+				at = Hazard._look(z.h.get("on", z)) + d * r
 			s.visible = not open
 			if open: continue
 			var wob := fposmod(i * 0.618, 1.0)
@@ -207,15 +207,15 @@ static func _row(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 				s.basis = Basis.from_euler(Vector3(d.y * 0.3 * (wob - 0.2), wob * TAU, -d.x * 0.3 * (wob - 0.2)) if skin != "iron" else Vector3.ZERO) * Basis.from_scale(Vector3(fat, tall, fat))
 				if skin == "iron": s.position.y += tall * 0.5
 			else:
-				s.basis = Basis(Vector3.UP, Spells.turn(d)) * Basis.from_scale(Vector3(thick * Spells.U * 1.3, Spells.high(thick * (1.7 + 0.5 * sin(z.t * 7.0 + i * 0.9))) * up, half * 1.5 * Spells.U / sin(Stage.PITCH))))
+				s.basis = Basis(Vector3.UP, Spells.turn(d)) * Basis.from_scale(Vector3(thick * Spells.U * 1.3, Spells.high(thick * (1.7 + 0.5 * sin(Stage.seen(z.t) * 7.0 + i * 0.9))) * up, half * 1.5 * Spells.U / sin(Stage.PITCH))))
 
 static func _rays(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 	var w := z.f("w", 30.0 if z.kind == "beam" else 14.0)
 	var n := int(z.f("n", 1.0)) if z.kind == "beam" else 1
 	var ends := func(i: int) -> Array:
-		if z.kind == "line": return [z._spot(z.h.a), z._spot(z.h.b)]
-		var d := Vector2.from_angle(z.f("a0") + z.f("spin") * maxf(z.t - z.warn(), 0.0) + TAU * i / n)
-		return [z.global_position + d * z.f("skip"), z.global_position + d * z.f("len", 900.0)]
+		if z.kind == "line": return [Hazard._look(z.h.a), Hazard._look(z.h.b)]
+		var d := Vector2.from_angle(z.f("a0") + z.f("spin") * maxf(Stage.seen(z.t) - z.warn(), 0.0) + TAU * i / n)
+		return [Stage.where(z) + d * z.f("skip"), Stage.where(z) + d * z.f("len", 900.0)]
 	if w > 60.0:   # a broad lane: blow on blow falling along it
 		for i in n:
 			var e: Array = ends.call(i)
@@ -240,9 +240,9 @@ static func _rays(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 			var b := e[1] as Vector2
 			for q in 3:
 				var m := t.get_child(i * 3 + q) as MeshInstance3D
-				Spells.span(m, a, 24.0, b, 24.0, w * ([0.5, 1.25, 0.75][q] as float) * (1.0 + 0.07 * sin(z.t * 40.0 + i)))
-				if q == 2: m.basis = m.basis * Basis(Vector3.UP, z.t * 6.0)
-				Spells._k(m, 0.45 if q == 2 else (fposmod(floorf(z.t * 18.0) * 0.137, 0.4) if skin == "storm" else fposmod(z.t * 0.8, 1.0) * 0.25))
+				Spells.span(m, a, 24.0, b, 24.0, w * ([0.5, 1.25, 0.75][q] as float) * (1.0 + 0.07 * sin(Stage.seen(z.t) * 40.0 + i)))
+				if q == 2: m.basis = m.basis * Basis(Vector3.UP, Stage.seen(z.t) * 6.0)
+				Spells._k(m, 0.45 if q == 2 else (fposmod(floorf(Stage.seen(z.t) * 18.0) * 0.137, 0.4) if skin == "storm" else fposmod(Stage.seen(z.t) * 0.8, 1.0) * 0.25))
 			if spit[0] <= 0.0:
 				var at := a.lerp(b, randf())
 				sp.sparks(at, 24.0, 5, 60.0, c, Vector2.ZERO, 0.35)

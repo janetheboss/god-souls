@@ -10,6 +10,7 @@ var _cd: Dictionary = {}
 var _spark: float = 0.0
 var _pull: float = -1.0            ## vortex wind-up
 var _wheel: float = 0.0            ## arcane: seconds of the wheel left
+const WHEEL := 1.9                 ## radians a second its rays turn
 var _wheel_a: float = 0.0
 var _shot: float = 0.0
 var _t: float = 0.0
@@ -108,7 +109,7 @@ func _physics_process(delta: float) -> void:
 				Sfx.play("special_hammer")
 	if _wheel > 0.0:
 		_wheel -= delta
-		_wheel_a += delta * 1.9
+		_wheel_a += delta * WHEEL
 		_shot -= delta
 		if _shot <= 0.0:
 			_shot = 0.16

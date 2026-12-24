@@ -291,8 +291,8 @@ func _cast(p: Node2D) -> void:
 	Sfx.play("boss_attack")
 
 ## Where a slam lands: `reach` ahead along the aim, kept inside the room when he stands against a wall.
-func slam_point(pat: Dictionary) -> Vector2:
-	var at := global_position + tele_dir * float(pat.get("reach", 120.0))
+func slam_point(pat: Dictionary, dir: Vector2 = tele_dir) -> Vector2:
+	var at := global_position + dir * float(pat.get("reach", 120.0))
 	return at.clamp(arena.position + Vector2(30, 30), arena.end - Vector2(30, 30))
 
 func _draw() -> void:

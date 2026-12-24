@@ -108,12 +108,14 @@ func clock() -> float:
 
 static var crowd: int = 0      ## how many are awake (Room)
 
+var _holds: bool = false       ## this frame it is only drawn again, not posed
 var _glides: bool = false      ## awake and near him: redrawn by _process, for each frame shown; all others by the game's step
 
 func _process(_d: float) -> void:
 	_glides = Stage.smooth and not asleep and player_ref() != null and _player.global_position.distance_squared_to(global_position) < 810000.0
-	if _glides and (crowd <= 14 or self is Boss or (Engine.get_process_frames() + get_index()) % 2 == 0):
-		queue_redraw()      # in a horde each is posed every other frame; it still glides on every one
+	_holds = _glides and crowd > 14 and not self is Boss and (Engine.get_process_frames() + get_index()) % 2 == 1
+	if _glides and (not _holds or state == "tele"):
+		queue_redraw()      # in a horde each is posed every other frame; it still glides, and its warning still fills, on every one
 
 const KIND_HP := {"champion": 2.6, "leader": 5.0}
 const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
@@ -229,6 +231,7 @@ func _on_died() -> void:
 
 func _physics_process(delta: float) -> void:
 	was = global_position
+	_aim_was = tele_dir
 	if health.is_dead():
 		return
 	_flash = maxf(_flash - delta, 0.0)
@@ -425,6 +428,13 @@ func _begin_tele(dir: Vector2) -> void:
 	state_t = def.tele as float
 	tele_dir = dir
 	Sfx.play("enemy_telegraph")
+
+var _aim_was: Vector2 = Vector2.RIGHT
+
+## Where its blow points on the screen: an aim that follows him turns evenly, a new one is there at once.
+func shown_dir() -> Vector2:
+	var turn := _aim_was.angle_to(tele_dir)
+	return tele_dir if absf(turn) > 0.4 else _aim_was.rotated(turn * Stage.frac())
 
 ## Wind-up progress 0..1 (Boss overrides: its wind-up timer lives in _wind).
 func tele_k() -> float:

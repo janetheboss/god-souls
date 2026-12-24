@@ -43,7 +43,7 @@ static func draw(e: Enemy) -> void:
 		_draw_boss(e as Boss, k)
 		return
 	var beh := e.def.get("behavior", "") as String
-	var dir := e.tele_dir
+	var dir := e.shown_dir()
 	var edge := Color(RED.r, RED.g, RED.b, 0.55 + 0.4 * k)
 	match beh:
 		"melee":
@@ -70,7 +70,7 @@ static func draw(e: Enemy) -> void:
 			e.draw_line(dir * e.hit_radius, dir * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.4 * k), 1.0 + 3.0 * k)
 		"call", "mend":
 			for x in e.errand:
-				var at := e.to_local(x as Vector2 if x is Vector2 else ((x as Node2D).global_position if is_instance_valid(x) else e.global_position))
+				var at := e.to_local(x as Vector2 if x is Vector2 else (Stage.where(x as Node2D) if is_instance_valid(x) else e.global_position))
 				e.draw_arc(at, 14.0 + 12.0 * (1.0 - k), 0.0, TAU, 18, Color(0.8, 0.5, 1.0, 0.5 + 0.5 * k) if x is Vector2 else Color(0.5, 1.0, 0.5, 0.5 + 0.5 * k), 2.5)
 		"lobber":
 			e.draw_arc(Vector2.ZERO, e.hit_radius * 1.3 + 8.0 * (1.0 - k), 0.0, TAU, 20, Color(RED.r, RED.g, RED.b, 0.5 + 0.4 * k), 2.0)
@@ -81,10 +81,10 @@ static func _draw_boss(b: Boss, k: float) -> void:
 		return
 	var t := pat.t as String
 	var col := Color(RED.r, RED.g, RED.b)
-	var dir := b.tele_dir
+	var dir := b.shown_dir()
 	match t:
 		"slam":   # the landing circle fills in as the key comes down
-			var lp := b.to_local(b.slam_point(pat))
+			var lp := b.to_local(b.slam_point(pat, dir))
 			var r := pat.radius as float
 			b.draw_circle(lp, r, Color(col.r, col.g, col.b, 0.08 + 0.12 * k))
 			b.draw_circle(lp, r * k, Color(col.r, col.g, col.b, 0.18 + 0.15 * k))
@@ -104,7 +104,7 @@ static func _draw_boss(b: Boss, k: float) -> void:
 		"zones":
 			var p := b.player_ref()
 			if p != null and (pat.mode as String) != "random":
-				var lp := b.to_local(p.global_position)
+				var lp := b.to_local(Stage.where(p))
 				var r := (pat.radius as float) * (1.0 + 0.5 * (1.0 - k))
 				b.draw_arc(lp, r, 0.0, TAU, 32, Color(1, 0.85, 0.3, 0.4 + 0.5 * k), 2.0)
 				b.draw_line(lp + Vector2(-r - 8.0, 0), lp + Vector2(r + 8.0, 0), Color(1, 0.85, 0.3, 0.5), 1.5)

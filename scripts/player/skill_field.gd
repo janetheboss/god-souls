@@ -45,7 +45,7 @@ func _solid() -> void:
 			var n := sp.weapon("hammer", 0.95)
 			var last := [0.0]
 			sp.ride(self, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
-				var at := (q as SkillField)._bell()
+				var at := (q as SkillField)._bell(Stage.seen(_t))
 				t.position = Stage.at(at, 34.0)
 				t.rotation = Vector3(0, t.rotation.y - delta * 20.0, PI * 0.5)
 				last[0] -= delta
@@ -79,6 +79,9 @@ func _ready() -> void:
 			_marks.append([off, 0.15 + (s.dur as float) * (i + 1.0) / n if n > 1 else s.dur as float, false])
 	elif s.shape == "sentry":
 		Fx.ring(get_parent(), global_position, 60.0, s.col as Color, 0.3)
+
+func _process(_d: float) -> void:
+	if Stage.smooth: queue_redraw()
 
 func _physics_process(delta: float) -> void:
 	_t += delta
@@ -148,12 +151,12 @@ func _physics_process(delta: float) -> void:
 					Sfx.play("attack_gun")
 	if _t > (s.dur as float) + 0.35:
 		queue_free()
-	queue_redraw()
+	if not Stage.smooth: queue_redraw()
 
 ## Where the ringing hammer is now: winding outward.
-func _bell() -> Vector2:
-	var k := clampf(_t / (s.dur as float), 0.0, 1.0)
-	return global_position + Vector2.from_angle(turn + _t * 8.5) * (34.0 + (s.r as float) * k)
+func _bell(at: float = _t) -> Vector2:
+	var k := clampf(at / (s.dur as float), 0.0, 1.0)
+	return global_position + Vector2.from_angle(turn + at * 8.5) * (34.0 + (s.r as float) * k)
 
 func _nearest() -> Node2D:
 	var best: Node2D = null
@@ -192,7 +195,7 @@ func _draw() -> void:
 		"rain":
 			for m in _marks:
 				if not m[2]:
-					var q := clampf(_t / (m[1] as float), 0.0, 1.0)
+					var q := clampf(Stage.seen(_t) / (m[1] as float), 0.0, 1.0)
 					draw_set_transform(m[0] as Vector2, 0.0, Vector2(1.0, 0.72))
 					draw_arc(Vector2.ZERO, s.hit_r as float, 0.0, TAU, 28, Color(c.r, c.g, c.b, 0.15 + 0.3 * q), 1.5)
 					if not _in3d and (s.hit_r as float) > 100.0 and q > 0.45:   # a great stone or a sun on its way down

@@ -101,7 +101,7 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		for g in ["fire", "anger"]:
 			if parts.has(g): (parts[g] as GPUParticles3D).emitting = t.visible and (g == "fire" or kit.anger > 0)
 		if not t.visible: return
-		var tt := kit._t
+		var tt := Stage.seen(kit._t)
 		var feet := Stage.where(foe) + Vector2(0, r + 6.0)
 		t.position = Stage.at(feet, 0.0)
 		for i in floor_.get_child_count():
@@ -133,14 +133,14 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		if parts.has("wheel"):
 			parts.wheel.visible = kit._wheel > 0.0
 			for i in 3 if kit._wheel > 0.0 else 0:
-				var d := Vector2.from_angle(kit._wheel_a + TAU * i / 3.0)
+				var d := Vector2.from_angle(kit._wheel_a + EliteKit.WHEEL * Stage.late() + TAU * i / 3.0)
 				var m := parts.wheel.get_child(i) as MeshInstance3D
 				Spells.span(m, d * r, 20.0, d * 420.0, 20.0, 26.0)
 				Spells._k(m, 0.35 + 0.1 * sin(tt * 20.0 + i))
 		if parts.has("pull"):
 			parts.pull.visible = kit._pull >= 0.0
 			for i in 4 if kit._pull >= 0.0 else 0:   # one stands where it reaches, three close in
-				var k := 1.0 if i == 0 else 1.0 - fmod(kit._pull / 0.8 + i / 3.0, 1.0)
+				var k := 1.0 if i == 0 else 1.0 - fmod(Stage.seen(kit._pull) / 0.8 + i / 3.0, 1.0)
 				var n := parts.pull.get_child(i) as Node3D
 				n.position = Stage.at(Vector2(0, -r - 6.0), 0.0)
 				n.scale = Vector3(k * EliteKit.PULL_R / 100.0, 1.0, k * EliteKit.PULL_R / 100.0 / sin(Stage.PITCH))
@@ -371,8 +371,8 @@ static func hero(fx: SetEffects, sp: Spells) -> void:
 	for f in full: _set_aura(sp, f[0], f[1], fx, hub, moves)
 	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
 		t.position = Stage.at(Stage.where(q) + Vector2(0, 17.0), 0.0)
-		for i in sigil.get_child_count(): (sigil.get_child(i) as Node3D).rotation.y = fx._t * (0.5 if i % 2 == 0 else -0.9)
-		for m in moves: m.call(fx._t))
+		for i in sigil.get_child_count(): (sigil.get_child(i) as Node3D).rotation.y = Stage.seen(fx._t) * (0.5 if i % 2 == 0 else -0.9)
+		for m in moves: m.call(Stage.seen(fx._t)))
 	_layer(sigil, false)
 
 ## One set's own sign about him, stronger while its ultimate runs (on).

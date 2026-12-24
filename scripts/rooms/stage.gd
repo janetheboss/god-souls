@@ -118,6 +118,10 @@ static func where(n: Node2D) -> Vector2:
 	var w: Variant = n.get("was") if smooth else null
 	return n.global_position if w == null else (w as Vector2).lerp(n.global_position, Engine.get_physics_interpolation_fraction())
 
+## A clock that ticks with the game's step, at the moment that is on the screen.
+static func seen(clock: float) -> float:
+	return maxf(clock + late(), 0.0)
+
 ## It is somewhere else at once: nothing is drawn between.
 static func jumped(n: Node2D) -> void:
 	n.set("was", n.global_position)

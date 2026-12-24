@@ -56,6 +56,10 @@ const REAL_HERO := true
 static func hero_sheet(set_name: String, i: int) -> Texture2D:
 	return _load("res://art/hero/%s/%s_%02d.png" % ["sheet_real" if REAL_HERO else "sheet", set_name, i])
 
+## The weapon altar's painting of it (tools/comfy/gen_altar_scenes.py).
+static func scene(weapon_id: String) -> Texture2D:
+	return _load("res://art/ui/altar_%s.jpg" % weapon_id)
+
 ## Large cleaned weapon image for the picker (tools/bake_icons.py).
 static func pick(weapon_id: String) -> Texture2D:
 	return _load("res://art/ui/pick_%s.png" % weapon_id)
