@@ -321,12 +321,33 @@ static func boss(b: Boss, sp: Spells) -> void:
 		t.position = Stage.at(Stage.where(b) + Vector2(0, float(b._sprite_info.get("feet", b.hit_radius))), 0.0)
 		var wide := maxf(b.body_rx * 1.25 / r, 1.0)   # round all he covers, not only his feet
 		floor_.scale = Vector3(wide, 1.0, wide * SQUASH)
-		var pulse := 0.5 + 0.5 * sin(b._age * 3.0)
-		(floor_.get_child(0) as Node3D).rotation.y = b._age * 0.35
-		(floor_.get_child(1) as Node3D).rotation.y = -b._age * (0.5 + 0.3 * b.phase)
+		var age := Stage.seen(b._age)
+		var pulse := 0.5 + 0.5 * sin(age * 3.0)
+		(floor_.get_child(0) as Node3D).rotation.y = age * 0.35
+		(floor_.get_child(1) as Node3D).rotation.y = -age * (0.5 + 0.3 * b.phase)
 		(floor_.get_child(1) as Node3D).visible = b.phase > 0
 		light.light_energy = 1.3 + 0.5 * pulse + 0.7 * b.phase)
 	for n in [floor_, mist, motes]: _layer(n, false)   # all of it under him
+	if b.def_id == "lantern_jaw":   # what he fishes with
+		var lamp := Node3D.new()
+		lamp.add_child(sp._halo(0.3, Color(0.2, 0.75, 0.72, 0.55)))
+		lamp.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball"), Vector3.ZERO, Vector3.ONE * 0.12, Vector3.ZERO, Color(0.45, 1.0, 0.92)))
+		var shine := OmniLight3D.new()
+		shine.light_color = Color(0.4, 1.0, 0.95)
+		shine.omni_range = 4.5
+		shine.layers = 3
+		lamp.add_child(shine)
+		sp.ride(b, lamp, 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void:
+			t.visible = b.visible and b.gone_t <= 0.0 and not b.health.is_dead() and b._sprite_info.has("body")
+			if not t.visible: return
+			var q: Vector2 = Puppets.one(b).spot(b._sprite_info.body, "glow0")
+			t.position = Stage.at(Stage.where(b) + Vector2(q.x, float(b._sprite_info.feet) + 2.0), -q.y)
+			shine.light_energy = 2.2 + 0.7 * sin(Stage.seen(b._age) * 3.1))
+	if b.def_id == "sirocco":   # he stands in his own storm
+		sp.ride(b, HazardBody.funnel(sp, c), 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void:
+			t.visible = b.visible and b.gone_t <= 0.0 and not b.health.is_dead()
+			t.position = Stage.at(Stage.where(b) + Vector2(0, float(b._sprite_info.get("feet", b.hit_radius))), 0.0)
+			HazardBody.gyre(t, Stage.seen(b._age), 92.0, 78.0, 0.5))
 
 # --- his sets ------------------------------------------------------------------------------------------------------
 ## Called every frame by SetEffects: builds what he should have about him now, and only when that has changed.

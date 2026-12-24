@@ -336,6 +336,15 @@ const WAYS: Dictionary = {
 	"stitched_king": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE, "bash": SWORD},
 	"blind_archivist": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"wax_matriarch": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
+	"sun_king": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
+	"ossuary_giant": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM, "bash": SWEEP},
+	"sirocco": {"idle": "Idle", "walk": "Idle", "blow": CALL, "bash": CLEAVE},
+	"red_cardinal": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
+	"thorn_abbess": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": SWEEP},
+	"grand_organist": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
+	"lantern_jaw": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL, "bash": CLAW},
+	"geode_queen": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
+	"moth_empress": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
 const BURNS: Dictionary = {"pyre_saint": ["head0", "robe0"]}   ## bones that are on fire
@@ -421,6 +430,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	b["go"] = e.velocity if e.state in ["move", "charge", "dash"] else Vector2.ZERO
 	b["wind"] = clampf(e.velocity.length() / 300.0, 0.0, 1.0) if clip != blow[0] else 0.7
 	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, now, col, 2 if boss != null else 1, e._holds)
+	if e.def_id == "grand_organist": pp.pipes(b, now, 1.0 if boss.state == "tele" or boss._strike_t > 0.0 or not e.get_tree().get_nodes_in_group("hazard").is_empty() else 0.0)
 	if BURNS.has(e.def_id) and e._age - (b.get("lit", -1.0) as float) > 0.07:
 		b["lit"] = e._age
 		var sp := Fx.solid(e.get_parent())
@@ -532,7 +542,7 @@ const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
 ## The pose for what the boss is doing: winding up (by attack), striking, charging, staggered, walking or idle.
 ## Phase two and on uses the "broken" set. Returns [pose, frame].
 const BODY_MOVES: Array[String] = ["charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale",
-	"toll", "crystal_strafe", "swallow", "four_cleavers", "falling_bells"]
+	"toll", "crystal_strafe", "swallow", "four_cleavers", "falling_bells", "skull_bowling", "the_lash", "snapping_jaws"]
 static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t
 	var k := b.tele_k()

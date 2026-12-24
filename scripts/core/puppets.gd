@@ -451,6 +451,7 @@ static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: floa
 		var dt := clampf(now - (b.mix as float), 0.0, 0.1)
 		pp.pose(b, clip, t, to, dt)
 		pp.sway(b, b.get("wind", 0.0) as float, dt)
+		pp.flap(b, now)
 		b.mix = now
 	var s := h / pp.tall(b)
 	var r := pp.region(b)
@@ -459,6 +460,85 @@ static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: floa
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	b.scale = s
 	return b
+
+## The Grand Organist's instrument: brass pipes standing on his back, the tallest in the middle. play: how loud (0-1); each sounds in its turn.
+func pipes(b: Dictionary, now: float, play: float) -> void:
+	if not b.has("pipes"):
+		b["pipes"] = []
+		var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = "DEF-spine.003"
+		sk.add_child(ba)
+		var rest := sk.get_bone_global_rest(sk.find_bone("DEF-spine.003"))
+		var hub := Node3D.new()
+		hub.transform = rest.affine_inverse() * Transform3D(Basis.IDENTITY, rest.origin + Vector3(0, -0.24, -0.2))
+		ba.add_child(hub)
+		var add := func(m: Mesh, mat: Material, at: Vector3) -> void:
+			var n := MeshInstance3D.new()
+			n.mesh = m
+			n.material_override = mat
+			n.position = at
+			hub.add_child(n)
+		for i in 9:
+			var s := (i - 4) / 4.0
+			var tall := 1.35 - 0.62 * pow(absf(s), 1.25)
+			var w := 0.062 - 0.012 * absf(s)
+			var brass := StandardMaterial3D.new()
+			brass.albedo_color = Color(0.37, 0.265, 0.12).darkened(0.22 * (i % 2))
+			brass.metallic = 0.68
+			brass.roughness = 0.33
+			var rim := brass.duplicate() as StandardMaterial3D
+			rim.albedo_color = Color(0.6, 0.45, 0.21)
+			var fire := StandardMaterial3D.new()      # what burns in its throat
+			fire.albedo_color = Color(0.03, 0.02, 0.02)
+			fire.emission_enabled = true
+			fire.emission = Color(1.0, 0.3, 0.08)
+			fire.emission_energy_multiplier = 0.0
+			var at := Vector3(s * 0.56, 0.0, -0.1 * (1.0 - s * s))
+			var body_ := CylinderMesh.new()
+			body_.top_radius = w; body_.bottom_radius = w; body_.height = tall; body_.radial_segments = 16
+			add.call(body_, brass, at + Vector3(0, 0.22 + tall * 0.5, 0))
+			var foot := CylinderMesh.new()
+			foot.top_radius = w; foot.bottom_radius = 0.012; foot.height = 0.22; foot.radial_segments = 16
+			add.call(foot, brass, at + Vector3(0, 0.11, 0))
+			for y in [0.24, 0.22 + tall - 0.015, 0.22 + tall * 0.55]:
+				var band := CylinderMesh.new()
+				band.top_radius = w * 1.16; band.bottom_radius = w * 1.16; band.height = 0.03; band.radial_segments = 16
+				add.call(band, rim, at + Vector3(0, y, 0))
+			var mouth := BoxMesh.new()
+			mouth.size = Vector3(w * 1.1, 0.075, w * 0.5)
+			for z in [-1.0, 1.0]: add.call(mouth, fire, at + Vector3(0, 0.36, z * w * 0.82))      # seen from behind as well
+			b.pipes.append(fire)
+		for i in 2:      # and his eyes, deep in the hood
+			var eye := BoneAttachment3D.new()
+			eye.bone_name = "glow%d" % i
+			sk.add_child(eye)
+			var ember := StandardMaterial3D.new()
+			ember.albedo_color = Color(1.0, 0.2, 0.08)
+			ember.emission_enabled = true
+			ember.emission = Color(1.0, 0.22, 0.06)
+			ember.emission_energy_multiplier = 3.0
+			var ball := SphereMesh.new()
+			ball.radius = 0.026
+			ball.height = 0.034
+			var n := MeshInstance3D.new()
+			n.mesh = ball
+			n.material_override = ember
+			eye.add_child(n)
+	for i in b.pipes.size():
+		(b.pipes[i] as StandardMaterial3D).emission_energy_multiplier = play * 3.0 * pow(maxf(sin(now * 7.5 + i * 2.2), 0.0), 3.0)
+
+## Wings that are bones of the model (rig3d: "wing"): they open and shut about his back, the lower pair a little after the upper.
+func flap(b: Dictionary, now: float) -> void:
+	if not b.has("wings"):
+		b["wings"] = []
+		var sks := (b.node as Node).find_children("*", "Skeleton3D", true, false)
+		for i in 4 if not sks.is_empty() else 0:
+			var n := (sks[0] as Skeleton3D).find_bone("wing%d" % i)
+			if n >= 0: b.wings.append([sks[0], n, (sks[0] as Skeleton3D).get_bone_rest(n).basis.get_rotation_quaternion(), signf((sks[0] as Skeleton3D).get_bone_global_rest(n).origin.x), i / 2 * 0.7])
+	for w in b.wings:
+		var beat := sin(now * 4.6 - (w[4] as float))
+		(w[0] as Skeleton3D).set_bone_pose_rotation(w[1], (w[2] as Quaternion) * Quaternion(Vector3.UP, (w[3] as float) * (0.28 + 0.42 * beat)))
 
 ## The cloth that hangs from him: it stands off his back with his speed, trails behind his turns and never quite rests.
 ## wind: 0 standing .. 1 at a run.

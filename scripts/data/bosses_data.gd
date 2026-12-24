@@ -138,12 +138,49 @@ const BOSSES: Dictionary = {
 		"phases": [
 			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "snuffed_candles"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 310.0, "dmg": 12.0}, {"t": "dripping_wax"}, {"t": "radial", "n": 12, "speed": 210.0, "dmg": 12.0}]},
 			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "snuffed_candles"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 330.0, "dmg": 12.0}, {"t": "wax_daughters"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 12.0}, {"t": "dripping_wax"}, {"t": "summon", "id": "candle_monk", "n": 1}]}]},
+	# --- three each for the Bone Dunes, the Crimson Cathedral and the Glimmering Deep
+	"sun_king": {"name": "The Buried Sun-King", "hp": 6000.0, "speed": 50.0, "radius": 38.0, "color": Color(1.0, 0.78, 0.3), "reward": 145, "tall": 262.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "the_scarabs"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 320.0, "dmg": 12.0}, {"t": "sarcophagi"}, {"t": "radial", "n": 12, "speed": 215.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "the_scarabs"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 340.0, "dmg": 12.0}, {"t": "the_hourglass"}, {"t": "zones", "count": 5, "radius": 72.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}, {"t": "sarcophagi"}, {"t": "summon", "id": "ash_thrall", "n": 2}]}]},
+	"ossuary_giant": {"name": "The Ossuary Giant", "hp": 6000.0, "speed": 45.0, "radius": 46.0, "color": Color(0.95, 0.82, 0.55), "reward": 145, "tall": 238.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "skull_bowling"}, {"t": "slam", "dmg": 24.0, "radius": 105.0, "reach": 115.0, "n": 8, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "label": "THE SKULLS COME DOWN"}, {"t": "spine_rows"}, {"t": "radial", "n": 12, "speed": 205.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "skull_bowling"}, {"t": "slam", "dmg": 26.0, "radius": 105.0, "reach": 115.0, "n": 12, "speed": 220.0, "ring_dmg": 11.0, "wind": 0.7, "repeat": 2, "label": "THE SKULLS COME DOWN"}, {"t": "rib_cage"}, {"t": "charge", "dmg": 24.0, "label": "A LANDSLIDE OF BONES"}, {"t": "spine_rows"}, {"t": "summon", "id": "carrion_rat", "n": 3}]}]},
+	"sirocco": {"name": "The Sirocco", "hp": 6000.0, "speed": 80.0, "radius": 40.0, "color": Color(1.0, 0.62, 0.3), "reward": 145, "tall": 262.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "twisters"}, {"t": "volley", "n": 5, "spread": 50.0, "speed": 350.0, "dmg": 12.0}, {"t": "sand_to_glass"}, {"t": "charge", "dmg": 20.0, "label": "THE WIND TURNS"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "twisters"}, {"t": "volley", "n": 7, "spread": 70.0, "speed": 370.0, "dmg": 12.0}, {"t": "mirages"}, {"t": "radial", "n": 16, "speed": 240.0, "dmg": 12.0}, {"t": "sand_to_glass"}, {"t": "summon", "id": "geode_golem", "n": 1}]}]},
+	"red_cardinal": {"name": "The Red Cardinal", "hp": 6000.0, "speed": 55.0, "radius": 38.0, "color": Color(1.0, 0.16, 0.2), "reward": 145, "tall": 262.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "communion"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 330.0, "dmg": 12.0}, {"t": "stained_glass"}, {"t": "zones", "count": 3, "radius": 76.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "communion"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 350.0, "dmg": 12.0}, {"t": "hundred_bats"}, {"t": "radial", "n": 16, "speed": 235.0, "dmg": 12.0}, {"t": "stained_glass"}, {"t": "summon", "id": "forge_cultist", "n": 2}]}]},
+	"thorn_abbess": {"name": "The Abbess of Thorns", "hp": 6000.0, "speed": 60.0, "radius": 38.0, "color": Color(0.9, 0.25, 0.42), "reward": 145, "tall": 262.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "the_lash"}, {"t": "volley", "n": 5, "spread": 60.0, "speed": 320.0, "dmg": 12.0}, {"t": "rosary"}, {"t": "zones", "count": 3, "radius": 76.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "the_lash"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 340.0, "dmg": 12.0}, {"t": "iron_maiden"}, {"t": "zones", "count": 5, "radius": 74.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}, {"t": "rosary"}, {"t": "summon", "id": "candle_monk", "n": 1}]}]},
+	"grand_organist": {"name": "The Grand Organist", "hp": 6000.0, "speed": 48.0, "radius": 40.0, "color": Color(1.0, 0.42, 0.24), "reward": 145, "tall": 270.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "organ_pipes"}, {"t": "volley", "n": 5, "spread": 55.0, "speed": 330.0, "dmg": 12.0}, {"t": "crescendo"}, {"t": "radial", "n": 12, "speed": 215.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "organ_pipes"}, {"t": "volley", "n": 7, "spread": 75.0, "speed": 350.0, "dmg": 12.0}, {"t": "fugue"}, {"t": "zones", "count": 5, "radius": 74.0, "delay": 0.9, "dmg": 19.0, "mode": "player"}, {"t": "crescendo"}, {"t": "summon", "id": "spawnling", "n": 3}]}]},
+	"lantern_jaw": {"name": "Old Lanternjaw", "hp": 6000.0, "speed": 65.0, "radius": 50.0, "color": Color(0.35, 0.95, 0.9), "reward": 145, "tall": 240.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "snapping_jaws"}, {"t": "volley", "n": 5, "spread": 70.0, "speed": 300.0, "dmg": 12.0}, {"t": "the_shoal"}, {"t": "charge", "dmg": 22.0, "label": "IT LUNGES"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "snapping_jaws"}, {"t": "volley", "n": 9, "spread": 110.0, "speed": 310.0, "dmg": 12.0}, {"t": "the_lure"}, {"t": "charge", "dmg": 26.0, "label": "IT LUNGES"}, {"t": "the_shoal"}, {"t": "summon", "id": "spine_spitter", "n": 2}]}]},
+	"geode_queen": {"name": "The Geode Queen", "hp": 6000.0, "speed": 45.0, "radius": 42.0, "color": Color(0.4, 0.85, 1.0), "reward": 145, "tall": 268.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "refraction"}, {"t": "volley", "n": 5, "spread": 55.0, "speed": 330.0, "dmg": 12.0}, {"t": "crystal_bloom"}, {"t": "radial", "n": 12, "speed": 215.0, "dmg": 12.0}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "refraction"}, {"t": "volley", "n": 7, "spread": 75.0, "speed": 350.0, "dmg": 12.0}, {"t": "resonance"}, {"t": "zones", "count": 5, "radius": 74.0, "delay": 0.9, "dmg": 19.0, "mode": "ring"}, {"t": "crystal_bloom"}, {"t": "summon", "id": "geode_golem", "n": 1}]}]},
+	"moth_empress": {"name": "The Moth Empress", "hp": 6000.0, "speed": 70.0, "radius": 38.0, "color": Color(0.62, 1.0, 0.9), "reward": 145, "tall": 262.0,
+		"phases": [
+			{"below": 1.0, "cadence": 2.00, "patterns": [{"t": "wing_dust"}, {"t": "radial", "n": 12, "speed": 210.0, "dmg": 12.0}, {"t": "to_the_flame"}, {"t": "zones", "count": 3, "radius": 76.0, "delay": 0.9, "dmg": 17.0, "mode": "player"}]},
+			{"below": 0.55, "cadence": 1.50, "patterns": [{"t": "wing_dust"}, {"t": "radial", "n": 16, "speed": 230.0, "dmg": 12.0}, {"t": "chrysalis"}, {"t": "volley", "n": 7, "spread": 80.0, "speed": 340.0, "dmg": 12.0}, {"t": "to_the_flame"}, {"t": "summon", "id": "spore_shaman", "n": 1}]}]},
 }
 
-## Who may guard each floor theme (FloorsData order). The first seven are the home of three each; three borrow; the last four have two of their own and a guest.
+## Who may guard each floor theme (FloorsData order). The first ten are the home of three each; the last four have two of their own and a guest.
 const HOME: Array = [["gate_warden", "cinder_widow", "pyre_saint"], ["forge_titan", "bellows_drake", "brass_magistrate"], ["heart_tree", "antlered_hunger", "rot_matron"],
 	["storm_archon", "eclipse_oracle", "comet_serpent"], ["god_king", "mirror_queen", "headsman"], ["abyss_priest", "tidebound_hydra", "casket_saint"], ["rime_colossus", "pale_huntress", "frozen_choir"],
-	["bellows_drake", "casket_saint", "antlered_hunger"], ["pyre_saint", "headsman", "mirror_queen"], ["rot_matron", "cinder_widow", "tidebound_hydra"],
+	["sun_king", "ossuary_giant", "sirocco"], ["red_cardinal", "thorn_abbess", "grand_organist"], ["lantern_jaw", "geode_queen", "moth_empress"],
 	["carrion_regent", "bell_tyrant", "headsman"], ["thousand_eye", "gravewing", "eclipse_oracle"], ["hungering_maw", "stitched_king", "rot_matron"], ["blind_archivist", "wax_matriarch", "brass_magistrate"]]
 
 ## Those whose paintings are in the game (all of them, unless some are still being made).

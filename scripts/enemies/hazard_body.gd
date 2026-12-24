@@ -24,6 +24,8 @@ static func rise(z: Hazard, sp: Spells) -> void:
 					var o := t.get_child(i) as Node3D
 					o.position = Stage.at(Hazard._look(z.h.get("on", z)) + (ps[i] as Vector2), 22.0)
 					o.rotation += Vector3(1.7, 2.3, 0.6) * delta)
+		"ball" when skin == "wind":
+			_whirl(z, sp, c)
 		"ball":
 			var r0 := z.f("r", 20.0)
 			var thing := orb(sp, r0, c) if not skin in ["stone", "ice"] else _boulder(sp, r0, c, skin)
@@ -208,6 +210,34 @@ static func _row(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 				if skin == "iron": s.position.y += tall * 0.5
 			else:
 				s.basis = Basis(Vector3.UP, Spells.turn(d)) * Basis.from_scale(Vector3(thick * Spells.U * 1.3, Spells.high(thick * (1.7 + 0.5 * sin(Stage.seen(z.t) * 7.0 + i * 0.9))) * up, half * 1.5 * Spells.U / sin(Stage.PITCH))))
+
+## A whirlwind: funnels of racing sand one inside the other. gyre() sets it going, r px wide at the rim and h px tall.
+static func funnel(sp: Spells, c: Color) -> Node3D:
+	var n := Node3D.new()
+	for i in 3:
+		n.add_child(sp._piece(Spells.mesh("funnel"), Spells._mat("funnel"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, c.lerp(Color(0.7, 0.55, 0.38), 0.7).darkened(0.12 * i)))
+		(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("a1", 0.37 * i)
+	return n
+
+static func gyre(n: Node3D, s: float, r: float, h: float, k: float = 0.95) -> void:
+	for i in 3:
+		var m := n.get_child(i) as MeshInstance3D
+		var w := r * (1.0 - 0.22 * i) * Spells.U
+		m.basis = Basis.from_euler(Vector3(sin(s * 2.1 + i) * 0.13, -s * 3.0, cos(s * 1.7 + i) * 0.13)) * Basis.from_scale(Vector3(w, Spells.high(h * (1.0 - 0.13 * i)), w))
+		Spells._k(m, k)
+
+static func _whirl(z: Hazard, sp: Spells, c: Color) -> void:
+	var dust := [0.0]
+	sp.ride(z, funnel(sp, c), 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var s := Stage.seen(z.t)
+		var r := z.f("r", 38.0)
+		var up := clampf((s - z.warn()) / 0.35, 0.02, 1.0) * clampf((z.warn() + z.f("dur", 5.0) - s) / 0.35, 0.02, 1.0)
+		gyre(t, s, r * 1.9 * up, 170.0 * up)
+		dust[0] -= delta
+		if dust[0] <= 0.0:
+			dust[0] = 0.07
+			sp.smoke(q.global_position, 6.0, 2, r * 1.7, Color(0.62, 0.48, 0.33, 0.5), 0.8)
+			sp.rubble(q.global_position, 1, r * 1.8, 2.5, Color(0.6, 0.48, 0.34)))
 
 static func _rays(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 	var w := z.f("w", 30.0 if z.kind == "beam" else 14.0)

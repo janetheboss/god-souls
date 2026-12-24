@@ -149,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "hips_turn", "mirror", "cut")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -206,6 +206,15 @@ def rig(name, marks):
             i = len(lib["nodes"]); n = f"cape{c}_{q}"; m = np.eye(4); m[:3, 3] = pts[q]; local = np.linalg.inv(bind[par]) @ m
             lib["nodes"].append({"name": n, "rotation": quat(local[:3, :3]).tolist(), "translation": local[:3, 3].tolist()}); lib["nodes"][par].setdefault("children", []).append(i)
             joints.append(i); nm[i] = n; by[n] = i; up[i] = par; bind[i] = m; par = i; hang.append((n, pts[q], pts[q + 1]))
+    whole = lambda v: (np.array([lo0[0] + v[0] * (hi0[0] - lo0[0]), hi0[1] - v[1] * (hi0[1] - lo0[1]), lo0[2] + v[2] * (hi0[2] - lo0[2])]) - drop) * k
+    for c, (a_, e_) in enumerate(marks.get("wing", [])):      # a wing is one stiff bone from his back to its tip; the game beats them (Puppets.flap)
+        i = len(lib["nodes"]); par = by["DEF-spine.003"]; n = f"wing{c}"; m = np.eye(4); m[:3, 3] = whole(a_); local = np.linalg.inv(bind[par]) @ m
+        lib["nodes"].append({"name": n, "rotation": quat(local[:3, :3]).tolist(), "translation": local[:3, 3].tolist()}); lib["nodes"][par].setdefault("children", []).append(i)
+        joints.append(i); nm[i] = n; by[n] = i; up[i] = par; bind[i] = m; hang.append((n, whole(a_), whole(e_)))
+    for c, (on, v) in enumerate(marks.get("glow", [])):      # a bone that carries nothing: where the game hangs a light
+        i = len(lib["nodes"]); par = by["DEF-" + on]; m = np.eye(4); m[:3, 3] = (np.array([lo0[0] + v[0] * (hi0[0] - lo0[0]), hi0[1] - v[1] * (hi0[1] - lo0[1]), lo0[2] + v[2] * (hi0[2] - lo0[2])]) - drop) * k
+        local = np.linalg.inv(bind[par]) @ m; lib["nodes"].append({"name": f"glow{c}", "rotation": quat(local[:3, :3]).tolist(), "translation": local[:3, 3].tolist()}); lib["nodes"][par].setdefault("children", []).append(i)
+        joints.append(i); nm[i] = f"glow{c}"; by[f"glow{c}"] = i; up[i] = par; bind[i] = m
     # who carries skin, and along which line
     skin, seg = [h_[0] for h_ in hang], [(h_[1], h_[2]) for h_ in hang]
     ends = dict(child) | {"DEF-head": "top"} | {f"DEF-hand.{s}": "fingers" + s for s in SIDES}
@@ -318,13 +327,20 @@ def _lift(pic, low=0.84):
     return Image.fromarray((np.clip(a ** np.clip(np.log(0.22) / np.log(max(m, 0.02)), low, 1.12) * np.array([0.97, 0.98, 1.04]), 0, 1) * 255).astype(np.uint8))
 
 
+def _black(pic):
+    """black cloth, modelled from a pale copy of the painting (black on black comes out torn): greys go dark again, bone, gold and red stay"""
+    a = np.asarray(pic).astype(float) / 255; v = a.max(-1, keepdims=True); sat = v - a.min(-1, keepdims=True)
+    keep = np.clip(np.maximum((v - 0.64) / 0.12, (sat - 0.065) / 0.05), 0, 1); dark = np.array([0.95, 0.94, 1.12]) * (0.035 + 0.2 * np.clip((v - 0.34) / 0.3, 0, 1) ** 1.3)
+    return Image.fromarray((np.clip(dark * (1 - keep) + a ** 1.15 * keep * 0.92, 0, 1) * 255).astype(np.uint8))
+
+
 def _stone(pic):
     """green hide turned to ashen stone"""
     a = np.asarray(pic).astype(float) / 255; g = np.clip((a[..., 1] - np.maximum(a[..., 0], a[..., 2])) * 25, 0, 1)[..., None]
     return _lift(Image.fromarray(((a * (1 - g) + a.mean(-1, keepdims=True) * np.array([1.12, 1.02, 0.92]) * g).clip(0, 1) * 255).astype(np.uint8)))
 
 
-GRADE = {"hero": _hero, "guardian": _stone}
+GRADE = {"hero": _hero, "guardian": _stone, "grand_organist": _black}
 
 
 def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims=()):
