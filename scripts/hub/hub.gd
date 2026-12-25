@@ -151,7 +151,9 @@ func _furnish() -> void:
 		stage.add_child(Dressing._sheet((q[0] as Vector2) + Vector2(0, h * 0.08), Vector2(w, h), 0.6, Dressing.mat("flat", Dressing.FLAT, {"a": dais, "bright": 1.1})))
 	for y in [250.0, 415.0, 580.0, 735.0]:
 		for x in [42.0, 1238.0]: Dressing.card(stage, WeaponArt.prop("column_ornate"), Vector2(x, y), 190.0, x > 640.0)
-	for x in [500.0, 780.0]: Dressing.card(stage, WeaponArt.prop("brazier"), Vector2(x, 245), 105.0)
+	for x in [500.0, 780.0]:
+		Dressing.card(stage, WeaponArt.prop("brazier_cold", 4), Vector2(x, 245), 78.0)
+		if DisplayServer.get_name() != "headless": Dressing.flame(stage, Vector2(x, 245), 78.0, FIRE)
 	for q in [["gate", Vector2(640, 250), 236.0], ["altar", Vector2(200, 402), 165.0], ["tree", Vector2(1080, 402), 290.0], ["wager_table", Vector2(890, 370), 104.0], ["reliquary", Vector2(390, 370), 100.0], ["chest", Vector2(945, 526), 52.0]]:
 		Dressing.card(stage, WeaponArt.prop(q[0] as String), q[1] as Vector2, q[2] as float)
 

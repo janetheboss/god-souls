@@ -28,6 +28,7 @@ static var _kept: Dictionary = {}  ## id -> its model, held while it may be met 
 static func expect(ids: Array) -> void:
 	for id: String in _kept.keys():
 		if not id in ids:
+			if _kept[id] == null and ResourceLoader.load_threaded_get_status(DIR + id + ".glb") == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue      # let go next time: to wait for it here once brought the engine down
 			_model(id)
 			_kept.erase(id)
 	for id: String in ids:

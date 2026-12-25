@@ -180,7 +180,7 @@ func _build_decor() -> void:
 	_floor_sign = rune
 
 ## A prop on its own feet: sorted among the living by depth, with a body in the 3D world that throws its shadow.
-func stand(tex: Texture2D, p: Vector2, h: float, flip: bool) -> void:
+func stand(tex: Texture2D, p: Vector2, h: float, flip: bool, shades: bool = true) -> void:
 	if tex == null:
 		return
 	var n := Node2D.new()
@@ -189,7 +189,7 @@ func stand(tex: Texture2D, p: Vector2, h: float, flip: bool) -> void:
 	add_child(n)
 	var half := tex.get_width() * h / tex.get_height() * 0.5
 	_tall.append([n, half, h])
-	stage.shade(null, p + Vector2(0, -6), minf(half * 0.62, 30.0), h * 0.92)
+	if shades: stage.shade(null, p + Vector2(0, -6), minf(half * 0.62, 30.0), h * 0.92)
 
 ## What hides him turns to glass.
 func _see_through() -> void:

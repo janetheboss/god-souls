@@ -170,3 +170,4 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] The Wager Table (user, 2026-12-25): items on a shelf by place, each stat with its range, its roll as a bar and its own button, all at once, or the Last Bet; an item is found in a run with the lines he left on it there (`ItemData.meet`), and a find never spoils a better copy
 - [x] The Reliquary: three places to the left, every legendary in order to the right (`Screens._reliquary`, `_shelf`)
 - [x] The mouse pointer: the system's own in another dress, so no effect lies over it; red on a foe (`Pointer`, `tools/pointer.py`)
+- [x] All fourteen maps and the lobby built from real scanned stone, wood, sand, snow and models instead of generated paintings (`tools/scans.py`, `tools/scan_props.gd`, `Terrain._stones`, docs/MAPS_PLAN.md, docs/CREDITS_SCANS.md)

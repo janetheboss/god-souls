@@ -43,18 +43,22 @@ uniform float wet = 0.5;
 uniform float much = 0.5;      // how much of the second there is
 uniform float glow = 0.4;
 uniform float bright = 1.0;
+uniform float relief = 1.5;
+uniform float loose = 0.0;     // 1: earth, sand, snow: it may be laid twice over itself, so that no repeat shows (slabs would be cut through)
 uniform vec4 seep : source_color = vec4(0.0);     // what glows up through the joints here and there; a: how much
 varying vec2 q;
 void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
 void fragment() {
 	vec2 m = vec2(q.x, q.y * deep) / span;
 	float open = texture(near, m).r; float foot = texture(edge, m).r;
-	vec3 ca = texture(a, q / tile).rgb; vec3 cb = texture(b, q / tile_b + 0.37).rgb;
+	float turn = smoothstep(0.46, 0.54, noise(q / 410.0 + 71.0)); float ta = turn * loose;
+	vec2 ua = q / tile; vec2 ub = q / tile_b + 0.37; vec2 off = vec2(0.47, 0.29);
+	vec3 ca = mix(texture(a, ua).rgb, texture(a, ua + off).rgb, ta); vec3 cb = mix(texture(b, ub).rgb, texture(b, ub + off).rgb, turn);
 	float patchy = noise(q / 330.0) * 0.6 + noise(q / 120.0 + 7.0) * 0.28 + noise(q / 36.0) * 0.12;
 	float want = patchy + (1.0 - smoothstep(0.45, 0.95, foot)) * 0.42 - (1.0 - much);
 	float w = smoothstep(-0.07, 0.07, want + (sqrt(lum(cb)) - sqrt(lum(ca))) * 0.5);
 	vec3 c = mix(ca, cb, w);
-	vec3 n = mix(texture(an, q / tile).rgb, texture(bn, q / tile_b + 0.37).rgb, w) * 2.0 - 1.0;
+	vec3 n = mix(mix(texture(an, ua).rgb, texture(an, ua + off).rgb, ta), mix(texture(bn, ub).rgb, texture(bn, ub + off).rgb, turn), w) * 2.0 - 1.0; n.xy *= relief;
 	float wide = noise(q / 610.0 + 3.0); float mid = noise(q / 170.0 + 11.0);     // no two places the same: worn here, sooty there
 	c *= mix(0.72, 1.22, wide * 0.65 + mid * 0.35);
 	c *= mix(0.42, 1.0, smoothstep(0.42, 0.98, foot)) * mix(0.8, 1.0, smoothstep(0.3, 0.8, open));
@@ -110,23 +114,34 @@ void fragment() {
 	vec2 u = q / tile; vec2 v = vec2(q.x, -wp.y) / tile; vec2 s = vec2(q.y, -wp.y) / tile; float turn = smoothstep(0.35, 0.65, abs(wn.x) / (abs(wn.x) + abs(wn.z) + 0.001));
 	vec3 c = mix(texture(a, u).rgb, mix(texture(a, v).rgb, texture(a, s).rgb, turn), steep * crag); vec3 n = mix(texture(an, u).rgb, mix(texture(an, v).rgb, texture(an, s).rgb, turn), steep * crag) * 2.0 - 1.0;
 	float lit = smoothstep(0.02, 0.42, open);
-	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(0.1, 0.42, lit) * mix(1.0, 3.2, max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
+	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(0.1, 0.6, lit) * mix(1.0, 3.2, max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
 	ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.25;
 	EMISSION = mist.rgb * (1.0 - lit) * mix(0.3, 1.0, noise(q / 340.0 + vec2(TIME * 0.02, 0.0)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn + mix(vec3(n.x, 0.0, -n.y), vec3(n.x, n.y, 0.0), steep) * 0.8), 0.0)).xyz);
 }
 """
 
-## What lies under the islands: a painted sky far below, which slides slower than the floor.
+## What lies under the islands: nothing but weather, layer under layer, the lower the slower as he walks; now and then it lightens in there.
 const ABYSS := """shader_type spatial;
 render_mode unshaded, cull_disabled;
-uniform sampler2D a : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform vec4 deep : source_color;
+uniform vec4 cloud : source_color;
+uniform float storm = 0.0;
 varying vec2 q;
 void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
+float layer(vec2 p, vec2 go) { vec2 w = texture(noise, p * 0.7 + go * 0.5).rg - 0.5; return texture(noise, p + w * 0.22 + go).r * 0.62 + texture(noise, p * 2.7 - go * 1.4).r * 0.26 + texture(noise, p * 6.1 + go).r * 0.12; }
 void fragment() {
-	vec2 eye = CAMERA_POSITION_WORLD.xz * 100.0; vec2 uv = (q - eye) / vec2(1900.0, 1900.0) + vec2(0.5, 0.95) + eye / 26000.0;
-	uv = abs(mod(uv + 1.0, 2.0) - 1.0);
-	ALBEDO = texture(a, uv).rgb * 0.62;
+	vec2 eye = CAMERA_POSITION_WORLD.xz * 100.0; vec3 c = deep.rgb;
+	for (int i = 0; i < 3; i++) {
+		float f = float(i); float n = layer((q - eye * (0.72 - f * 0.22)) / (3400.0 - f * 700.0) + f * 0.31, vec2(TIME * (0.0016 + f * 0.0012), TIME * 0.0007));
+		float n2 = layer((q - eye * (0.72 - f * 0.22) + vec2(-46.0, -70.0)) / (3400.0 - f * 700.0) + f * 0.31, vec2(TIME * (0.0016 + f * 0.0012), TIME * 0.0007));
+		float body = smoothstep(0.42 + f * 0.06, 0.72 + f * 0.05, n);
+		c = mix(c, cloud.rgb * (0.35 + f * 0.3) * (1.0 + clamp((n - n2) * 5.0, -0.5, 0.9)), body * (0.6 + f * 0.12));
+	}
+	float far = texture(noise, q / 5200.0 + floor(TIME * 0.4) * 0.37).r; float beat = max(sin(TIME * 17.0), 0.0) * smoothstep(0.93, 1.0, fract(TIME * 0.4) + 0.0) + smoothstep(0.985, 1.0, fract(TIME * 0.4 + 0.5));
+	c += cloud.rgb * storm * beat * smoothstep(0.55, 0.75, far) * 2.2;
+	ALBEDO = c;
 }
 """
 static var _shaders: Dictionary = {}
@@ -149,21 +164,13 @@ static func hall(size: Vector2, d: Dictionary) -> Node3D:
 	var white := Image.create(4, 4, false, Image.FORMAT_L8)
 	white.fill(Color.WHITE)
 	var all := ImageTexture.create_from_image(white)
-	return t._sheet(size, 0.0, _mat("ground", GROUND, {"a": WeaponArt.world("ground_4_a"), "an": _bump("ground_4_a", 5.0), "b": WeaponArt.world("ground_4_b"), "bn": _bump("ground_4_b", 5.0), "near": all, "edge": all,
-		"span": size, "deep": sin(Stage.PITCH), "tile": 640.0, "tile_b": 420.0, "wet": 0.8, "much": 0.36, "glow": 0.3, "bright": d.get("floor_bright", 1.5)}), 0.0)
+	return t._sheet(size, 0.0, _mat("ground", GROUND, {"a": WeaponArt.world("ground_hub_a"), "an": _bump("ground_hub_a", 5.0), "b": WeaponArt.world("ground_hub_b"), "bn": _bump("ground_hub_b", 5.0), "near": all, "edge": all,
+		"span": size, "deep": sin(Stage.PITCH), "tile": 640.0, "tile_b": 520.0, "wet": 0.6, "much": 0.34, "glow": 0.3, "bright": d.get("floor_bright", 1.5)}), 0.0)
 
-## The paintings a place is made of, as [name, how deep its relief is].
+## The pictures a place is made of, as [name, how deep its relief is]: the two grounds, the face of its walls or cliffs, and the top of them.
 static func pictures(d: Dictionary) -> Array:
 	var art := d.art as int
-	var sky: bool = d.get("chasm", false)
-	var wall := "wall_%d" % d.get("wall", art)
-	var out := [["ground_%d_a" % art, 5.0], ["ground_%d_b" % art, 5.0], ["seal_%d" % art, 0.0]]
-	if sky: out.append_array([[wall, 6.0], ["abyss_%d" % art, 0.0]])
-	else:
-		var face := "face_%d" % art
-		out.append([face if WeaponArt.has_world(face) else wall, 6.0])
-		out.append(["roof_%d" % art if WeaponArt.has_world("roof_%d" % art) else wall, 6.0])      # never what the floor is made of: solid must look solid
-	return out
+	return [["ground_%d_a" % art, 5.0], ["ground_%d_b" % art, 5.0], ["face_%d" % art, 6.0], ["roof_%d" % art, 6.0]]
 
 static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null) -> Node3D:
 	WeaponArt.fetch(pictures(floor_def), true)
@@ -288,13 +295,13 @@ func _make() -> Node3D:
 	var mist: Color = (fd.accent as Color).lerp(Color(0.35, 0.4, 0.6), 0.55) * (fd.get("mist", 0.05) as float)
 	var mats := {}
 	_ground = _mat("ground", GROUND, {"a": _pic("ground_%d_a" % art), "an": _bump("ground_%d_a" % art, 5.0), "b": _pic("ground_%d_b" % art), "bn": _bump("ground_%d_b" % art, 5.0),
-		"near": near, "edge": ImageTexture.create_from_image(sharp), "span": span, "deep": sin(Stage.PITCH), "tile": fd.get("tile", 620.0), "tile_b": fd.get("tile_b", 330.0),
-		"wet": fd.get("wet", 0.5), "much": fd.get("much", 0.4), "glow": fd.get("floor_glow", 0.35), "bright": fd.get("floor_bright", 0.95), "seep": Color(fd.accent, fd.get("seep", 0.0))})
+		"near": near, "edge": ImageTexture.create_from_image(sharp), "span": span, "deep": sin(Stage.PITCH), "tile": fd.get("tile", 620.0), "tile_b": fd.get("tile_b", 540.0),
+		"wet": fd.get("wet", 0.5), "much": fd.get("much", 0.4), "glow": fd.get("floor_glow", 0.35), "bright": fd.get("floor_bright", 0.95), "seep": Color(fd.accent, fd.get("seep", 0.0)), "loose": fd.get("loose", 0.0)})
 	var pics := pictures(fd)
-	var face: String = pics[3][0]
-	mats["wall"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "glow": fd.get("wall_glow", 1.1 if Dressing.GLOWS.has(art) else 0.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "mist": mist * 2.0 if chasm else Color.BLACK})
+	var face: String = pics[2][0]
+	mats["wall"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "glow": fd.get("wall_glow", 0.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "mist": mist * 2.0 if chasm else Color.BLACK})
 	if not chasm:
-		var over: String = pics[4][0]
+		var over: String = pics[3][0]
 		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "mist": mist})
 	mats["floor"] = _ground
 	for key in _bits:
@@ -303,11 +310,190 @@ func _make() -> Node3D:
 		mi.material_override = mats[key[0]]
 		mi.layers = LAYER
 		root.add_child(mi)
+	if DisplayServer.get_name() != "headless": _stones(root, face)
 	if chasm:
-		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"a": WeaponArt.world("abyss_%d" % art)}), 2400.0))
+		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"noise": Spells.noise(), "deep": (fd.accent as Color).lerp(Color(0.05, 0.07, 0.14), 0.88) * 0.5, "cloud": (fd.accent as Color).lerp(Color(0.32, 0.36, 0.48), 0.72) * 0.55, "storm": fd.get("storm", 0.4)}), 2400.0))
 	else:
 		root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
 	return root
+
+# --- what stands on the lines: masonry where men built, boulders where nobody did ----------------------------------
+## Stones by the hundred, each kind one mesh: [mesh, its places]. The rock of the place is laid over all of them.
+func _stones(root: Node3D, face: String) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 31 + map.start.x * 7 + map.start.y
+	var heap := {}
+	var put := func(kind: String, p: Vector2, up: float, size: Vector3, turn: float, tip: float = 0.0) -> void:
+		var key := [kind, Vector2i((p / (CELL * PIECE)).floor())]
+		if not heap.has(key): heap[key] = []
+		(heap[key] as Array).append(Transform3D(Basis.from_euler(Vector3(tip, turn, tip * 0.6)) * Basis.from_scale(size * Stage.U), Stage.at(p, up)))
+	for line in _lines:
+		var at: PackedVector2Array = line.at
+		var nn: PackedVector2Array = line.n
+		if built: _masonry(line, at, nn, rng, put)
+		else: _boulders(line, at, nn, rng, put)
+	if not built and not chasm: _strew(rng, put)
+	var m := StandardMaterial3D.new()      # laid on from all sides, as large as on the walls
+	m.albedo_texture = _pic(face)
+	m.albedo_color = Color.WHITE * (fd.get("wall_bright", 1.3) as float) * 0.95
+	m.normal_enabled = true
+	m.normal_texture = _bump(face, 6.0)
+	m.normal_scale = 1.2
+	m.roughness = 0.88
+	m.vertex_color_use_as_albedo = true
+	m.metallic_specular = 0.25
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3.ONE * (100.0 / (fd.get("cliff", 430.0) as float))
+	var far := m.duplicate() as StandardMaterial3D      # up on the rock, where little light comes
+	var above := pictures(fd)[3][0] as String
+	far.albedo_texture = _pic(above)
+	far.normal_texture = _bump(above, 6.0)
+	far.albedo_color = Color.WHITE * (fd.get("top_bright", 1.2) as float) * 0.75
+	var wood := m.duplicate() as StandardMaterial3D
+	wood.albedo_texture = _pic("wood")
+	wood.normal_texture = _bump("wood", 5.0)
+	wood.uv1_scale = Vector3.ONE * 0.55
+	wood.albedo_color = Color.WHITE * 1.2
+	var pane := StandardMaterial3D.new()      # a window with somebody's light behind it
+	pane.albedo_color = Color(0.1, 0.09, 0.05)
+	pane.emission_enabled = true
+	pane.emission = (fd.accent as Color).lerp(Color(1.0, 0.72, 0.35), 0.5)
+	pane.emission_energy_multiplier = 0.9
+	var laid := {"b": m, "r": m, "t": far, "w": wood, "g": pane}
+	for key in heap:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = _stone(key[0])
+		mm.instance_count = (heap[key] as Array).size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i, heap[key][i])
+			var shade := rng.randf_range(0.62, 1.12)      # no two cut from the same bed
+			mm.set_instance_color(i, Color(shade, shade * rng.randf_range(0.95, 1.0), shade * rng.randf_range(0.88, 1.02)))
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.material_override = laid[key[0][0]]
+		mi.layers = LAYER
+		root.add_child(mi)
+
+const BOULDERS := 11              ## art/models/stones, from scanned rocks (tools/scan_rocks.gd)
+static var _shapes: Dictionary = {}
+## "b<n>": a hewn block with worn edges, one unit each way about its middle ("w<n>" of wood, "g<n>" a lit window); "r<n>" and "t<n>": a boulder, one wide, on its foot.
+static func _stone(kind: String) -> Mesh:
+	if _shapes.has(kind): return _shapes[kind]
+	var m: Mesh
+	if kind[0] in ["r", "t"]: m = load("res://art/models/stones/%s.res" % kind.substr(1)) as Mesh
+	else:
+		var w := FastNoiseLite.new()
+		w.seed = int(kind.substr(1))
+		w.frequency = 0.9
+		var b := BoxMesh.new()
+		b.subdivide_width = 4
+		b.subdivide_height = 3
+		b.subdivide_depth = 3
+		var st := SurfaceTool.new()
+		st.create_from(b, 0)
+		var a := st.commit_to_arrays()
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		for i in v.size():      # a corner is worn round, a face is not quite flat
+			var p := v[i]
+			var far := maxf(p.length() - 0.56, 0.0)
+			v[i] = p * (1.0 - far * 0.42) + Vector3(w.get_noise_3dv(p * 3.0), w.get_noise_3dv(p * 3.0 + Vector3(9, 0, 0)), w.get_noise_3dv(p * 3.0 + Vector3(0, 9, 0))) * 0.07
+		a[Mesh.ARRAY_VERTEX] = v
+		a[Mesh.ARRAY_TANGENT] = null
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		st.clear()
+		st.create_from(am, 0)
+		st.index()
+		st.generate_normals()
+		m = st.commit()
+	_shapes[kind] = m
+	return m
+
+## A built wall: a course of stones along its crown, some fallen out; buttresses at even steps; what fell lies at its foot.
+func _masonry(line: Dictionary, at: PackedVector2Array, nn: PackedVector2Array, rng: RandomNumberGenerator, put: Callable) -> void:
+	var n := at.size()
+	var next := 0.0
+	var gone := 0.0
+	var rib := rng.randf_range(60.0, 140.0)
+	var course := "w" if fd.get("wood", false) else "b"
+	var timber: bool = fd.get("timber", false)
+	var bay := 0
+	for i in n:
+		var d := at[(i + 1) % n] - at[i]
+		var turn := -atan2(d.y / sin(Stage.PITCH), d.x)
+		var h: float = 0.0 if chasm else line.h[i]
+		var far := d.length()
+		while next < far:
+			var p := at[i] + d * (next / maxf(far, 0.01))
+			var long := rng.randf_range(20.0, 40.0)
+			gone = maxf(gone - 1.0, 0.0)
+			if gone == 0.0 and rng.randf() < 0.07: gone = rng.randi_range(1, 3)
+			var up := rng.randf_range(9.0, 15.0) * (1.0 if h > 40.0 else 0.6)
+			if gone == 0.0: put.call("%s%d" % [course, rng.randi() % 4], p + nn[i] * (5.0 if not chasm else -6.0), h + up * 0.35, Vector3(long * 1.04, up * 1.55, rng.randf_range(17.0, 23.0) if not chasm else 15.0), turn + rng.randf_range(-0.05, 0.05), rng.randf_range(-0.03, 0.03))
+			elif rng.randf() < 0.6 and not chasm and course == "b": _fallen(at[i] - nn[i] * rng.randf_range(12.0, 24.0), rng, put)
+			next += long
+		next -= far
+		rib -= far
+		if rib < 0.0 and h > 70.0 and absf(d.x * d.y) < 1.0:
+			rib = 236.0 if not timber else 74.0
+			var foot := at[i] + nn[i] * 1.0
+			if timber:      # a house front: posts and beams, and now and then a window
+				bay += 1
+				put.call("w1", foot, h * 0.5, Vector3(11.0, h * 1.62, 9.0), turn)
+				for y in [0.06, 0.5, 0.95]: put.call("w2", foot + d.normalized() * 37.0, h * (y as float), Vector3(80.0, 13.0, 8.0), turn)
+				put.call("w3", foot + d.normalized() * 37.0, h * 0.27, Vector3(7.0, h * 0.86, 7.0), turn, 0.0 if bay % 2 == 0 else 0.0)
+				if bay % 3 == 1:
+					put.call("g1", foot + d.normalized() * 37.0, h * 0.73, Vector3(34.0, h * 0.42, 8.0), turn)
+					for x in [20.0, 37.0, 54.0]: put.call("w2", foot + d.normalized() * (x as float), h * 0.73, Vector3(4.0, h * 0.44, 11.0), turn)
+				continue
+			if course == "w": continue
+			put.call("b1", foot, h * 0.46, Vector3(34.0, h * 1.62, 17.0), turn)
+			put.call("b2", foot, 9.0, Vector3(42.0, 30.0, 24.0), turn)
+			put.call("b3", foot + nn[i] * 3.0, h * 0.98, Vector3(44.0, 21.0, 27.0), turn)
+
+func _fallen(p: Vector2, rng: RandomNumberGenerator, put: Callable) -> void:
+	if map.solid_at(p): return
+	var s := rng.randf_range(7.0, 17.0)
+	put.call("b%d" % (rng.randi() % 4), p, s * 0.3, Vector3(s * 1.5, s, s * 1.1), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
+
+## Living rock: boulders sunk in its face and lying on its crown, never higher than it; stones at its foot.
+func _boulders(line: Dictionary, at: PackedVector2Array, nn: PackedVector2Array, rng: RandomNumberGenerator, put: Callable) -> void:
+	var n := at.size()
+	var next := rng.randf_range(0.0, 60.0)
+	for i in n:
+		next -= at[(i + 1) % n].distance_to(at[i])
+		if next > 0.0: continue
+		var h: float = 14.0 if chasm else line.h[i]
+		var big := rng.randf_range(0.7, 1.25) * clampf(h * 0.62 + 16.0, 24.0, 86.0)
+		next = big * rng.randf_range(0.35, 0.95)
+		if chasm:
+			put.call("r%d" % (rng.randi() % BOULDERS), at[i] - nn[i] * -rng.randf_range(4.0, 14.0), rng.randf_range(-16.0, -5.0), Vector3.ONE * big * 0.9, rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
+			continue
+		var up := h * rng.randf_range(0.0, 0.8) if h > 40.0 else 0.0
+		put.call("r%d" % (rng.randi() % BOULDERS), at[i] + nn[i] * (big * 0.5 - 22.0 + up * 0.14), up - big * 0.12, Vector3(big, big * rng.randf_range(0.9, 1.3), big) * 1.15, rng.randf() * TAU, rng.randf_range(-0.25, 0.25))
+		if h > 60.0 and rng.randf() < 0.6: put.call("r%d" % (rng.randi() % BOULDERS), at[i] + nn[i] * rng.randf_range(14.0, 44.0), h - big * 0.22, Vector3.ONE * big * 0.8, rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
+		for q in rng.randi_range(0, 3):
+			var p := at[i] - nn[i] * rng.randf_range(8.0, 34.0) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-10, 10))
+			var s := rng.randf_range(7.0, 20.0)
+			if not map.solid_at(p): put.call("r%d" % (rng.randi() % BOULDERS), p, -s * 0.1, Vector3.ONE * s, rng.randf() * TAU)
+
+## Boulders on the crown of the rock, as far in as light reaches, where they hide no floor behind them.
+func _strew(rng: RandomNumberGenerator, put: Callable) -> void:
+	for y in range(1, map.h - 1):
+		for x in range(1, map.w - 1):
+			var c := Vector2i(x, y)
+			if map.at(c) == 1 or rng.randf() > 0.4: continue
+			var near := false
+			for q in [Vector2i(3, 0), Vector2i(-3, 0), Vector2i(0, 3), Vector2i(0, -3), Vector2i(2, 2), Vector2i(-2, 2), Vector2i(2, -2), Vector2i(-2, -2)]: near = near or map.at(c + q) == 1
+			if not near: continue
+			var p := map.pos_of(c) + Vector2(rng.randf_range(-16, 16), rng.randf_range(-16, 16))
+			var h := _tall(p)
+			var big := rng.randf_range(34.0, 104.0)
+			if h < 40.0 or _rise(p) < h + big * 0.5: continue
+			put.call("t%d" % (rng.randi() % BOULDERS), p, h - big * 0.2, Vector3(big, big * rng.randf_range(0.8, 1.2), big), rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
 
 func _pic(what: String) -> Texture2D:
 	return WeaponArt.world(what)
@@ -392,8 +578,8 @@ func _wall(line: Dictionary) -> void:
 		var d := at[(i + 1) % n] - at[i]
 		long[i + 1] = long[i] + Vector2(d.x, d.y / sin(Stage.PITCH)).length()
 	var full := WALL / cos(Stage.PITCH)
-	var tex := _pic("face_%d" % fd.art)
-	var wide := full * tex.get_width() / tex.get_height() if tex != null and not chasm else fd.get("cliff", 430.0) as float
+	var tex := _pic("face_%d" % fd.art) if fd.get("whole_wall", false) else null
+	var wide := full * tex.get_width() / tex.get_height() if tex != null else fd.get("cliff", 430.0) as float
 	wide = long[n] / maxf(roundf(long[n] / wide), 1.0)      # it meets itself without a seam
 	var P := func(i: int, r: int) -> Vector3:
 		var s := _step(line, i, r)
@@ -422,7 +608,7 @@ func _wall(line: Dictionary) -> void:
 				b.v.append(here)
 				b.n.append(out)
 				b.t.append_array([-along.x, -along.y, -along.z, 1.0])
-				b.uv.append(Vector2(-long[i] / wide, (-s.y / cos(Stage.PITCH)) / wide if tex == null or chasm else 1.0 - s.y / (WALL * 1.02)))
+				b.uv.append(Vector2(-long[i] / wide, (-s.y / cos(Stage.PITCH)) / wide if tex == null else 1.0 - s.y / (WALL * 1.02)))
 				b.uv2.append(Vector2(long[i], maxf(-s.y, 0.0)))
 				var lift := s.y / WALL
 				b.c.append(Color(lerpf(0.42, 1.0, smoothstep(0.0, 0.3, lift)) if not chasm else 1.0, 0, 0))

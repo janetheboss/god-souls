@@ -27,3 +27,13 @@ Order: Ashen Threshold end to end, then the Forge (built) and the Isles (chasm),
   (`Dressing._card`), bowls with a living flame (`tools/cold_bowls.py` takes the painted one off). Models were tried on four and dropped:
   piles of skulls came out as torn shells and all four looked worse than their paintings.
 - A floor's creatures are loaded beside the game too (`Puppets.expect`): a portal takes about 0.7 s, it was 1.6.
+
+# Built a second time, from real stone (user, 2026-12-25: "the maps look too much like ai make them not so ai make all of them more diablo 3 like")
+
+- Nothing seen on a map is a generated painting any more (the pools of the hazards excepted): grounds, walls and tops are photographed materials (docs/CREDITS_SCANS.md) drawn through one hand
+  (`tools/scans.py`: strokes instead of grain, even light, few colours, their own relief maps).
+- Walls: courses of hewn stones along the crown, some fallen out and lying at the foot, buttresses, timber fronts with lit windows in the city, cases of books in the library; boulders from
+  scans along living rock (`Terrain._stones`, `tools/scan_rocks.gd`).
+- Props and litter: scanned models, carved stone, cloth, bark and crystal, photographed at the figures' angle (`tools/scan_props.gd`). Torches in irons on the walls, a living flame in every bowl.
+- The arena is paved in rings, block by block (`Dressing.ROUND`), where a medallion was; worn rugs in the halls (`RUG`); weather instead of a painted landscape under the sky maps (`Terrain.ABYSS`).
+- 1920x1080, 14 foes awake: 91-103 frames a second on the RTX 3060 laptop card.

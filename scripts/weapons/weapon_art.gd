@@ -76,13 +76,14 @@ static func world(name: String) -> Texture2D:
 	var t := _load("res://art/world/%s.png" % name)
 	return t if t != null else _load("res://art/world/%s.jpg" % name)
 
-## The relief of a world painting, read from its light and dark, as a normal map. Nobody sees it without a screen.
+## The relief of a world picture as a normal map: its own (<name>_n.jpg, the scans have one), else read from its light and dark. Nobody sees it without a screen.
 static func bump(name: String, deep: float) -> Texture2D:
 	var key := "%s~%.1f" % [name, deep]
 	if not _cache.has(key):
 		var im := _take(key)
 		if im == null and DisplayServer.get_name() != "headless":
-			var t := world(name)
+			im = _own_relief(name)
+			var t := world(name) if im == null else null
 			if t != null: im = _relief(t.get_image(), deep)
 		_cache[key] = ImageTexture.create_from_image(im) if im != null else null
 	return _cache[key] as Texture2D
@@ -92,6 +93,10 @@ static func bump_of(tex: Texture2D, deep: float) -> Texture2D:
 	var key := "%d~%.1f" % [tex.get_instance_id(), deep]
 	if not _cache.has(key): _cache[key] = ImageTexture.create_from_image(_relief(tex.get_image(), deep))
 	return _cache[key] as Texture2D
+
+static func _own_relief(name: String) -> Image:
+	var path := "res://art/world/%s_n.jpg" % name
+	return _open(path) if FileAccess.file_exists(path) else null
 
 static func _relief(from: Image, deep: float) -> Image:
 	var im := from.duplicate() as Image
@@ -132,7 +137,10 @@ static func fetch(jobs: Array, now: bool) -> void:
 	if todo.is_empty(): return
 	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
 		var im := _open(todo[i][0])
-		var cut: Image = _relief(im, todo[i][2]) if im != null and todo[i][2] > 0.0 else null
+		var cut: Image = null
+		if im != null and todo[i][2] > 0.0:
+			cut = _own_relief(todo[i][1])
+			if cut == null: cut = _relief(im, todo[i][2])
 		_lock.lock()
 		_made[todo[i][0]] = im
 		if cut != null: _made["%s~%.1f" % [todo[i][1], todo[i][2]]] = cut

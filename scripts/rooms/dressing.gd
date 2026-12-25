@@ -8,7 +8,7 @@ extends RefCounted
 const LIGHTS: Array = ["brazier", "candelabra"]
 const SMALL: Array = ["pot", "crystal", "root", "rune"]
 const HANGS: Array = ["banner"]
-const GLOWS: Dictionary = {0: 420.0, 1: 330.0, 6: 520.0, 11: 360.0, 12: 330.0, 13: 640.0, 16: 420.0}   ## wall fronts painted with fire, windows or crystals: a light every so many px
+const GLOWS: Dictionary = {0: 460.0, 1: 330.0, 4: 460.0, 6: 520.0, 11: 380.0, 12: 330.0, 13: 420.0, 16: 420.0}   ## a light on the walls every so many px: a torch in its iron, crystals (12), the houses' windows (13)
 
 const FLAT := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_draw_never;\n" + """
 uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -52,8 +52,8 @@ const SHAFT := "shader_type spatial;\nrender_mode unshaded, cull_disabled, depth
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec4 col : source_color;
 void fragment() {
-	float side = smoothstep(0.0, 0.35, UV.x) * smoothstep(1.0, 0.65, UV.x); float n = texture(noise, vec2(UV.x * 1.6 + TIME * 0.01, 0.2)).r; float d = texture(noise, UV * vec2(1.0, 1.6) + vec2(0.0, -TIME * 0.02)).r;
-	ALBEDO = col.rgb; ALPHA = side * smoothstep(0.35, 0.7, n) * (0.55 + 0.6 * d) * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.75, UV.y) * col.a;
+	float side = smoothstep(0.0, 0.35, UV.x) * smoothstep(1.0, 0.65, UV.x); float n = texture(noise, vec2(UV.x * 0.45 + TIME * 0.004, 0.2)).r; float d = texture(noise, UV * vec2(1.0, 1.6) + vec2(0.0, -TIME * 0.02)).r;
+	ALBEDO = col.rgb; ALPHA = side * smoothstep(0.2, 0.75, n) * (0.55 + 0.6 * d) * smoothstep(0.0, 0.3, UV.y) * smoothstep(1.0, 0.75, UV.y) * col.a;
 }
 """
 ## A pool of something bad: it fills its ellipse to the bank, which is where it begins to hurt (Room.burns).
@@ -149,37 +149,59 @@ func _stand(kind: String, p: Vector2, scale: float, back: bool) -> void:
 	if kind == "": return
 	_used.append(p)
 	var h := _size(kind) * scale
-	if back and DisplayServer.get_name() != "headless":
-		var bowl := WeaponArt.prop(kind + "_cold", art) if kind == "brazier" else null
-		if bowl != null:
-			h *= 0.72                   # the painting is that much shorter without its flame
-			_flame(p, h)
-		_card(bowl if bowl != null else WeaponArt.prop(kind, art), p, h)
-	else:
-		room.stand(WeaponArt.prop(kind, art), p, h, rng.randf() < 0.5)
+	if kind == "brazier":      # a bowl, and over it a living flame
+		h *= 0.72
+		if DisplayServer.get_name() != "headless": _flame(p, h)
+	var tex := WeaponArt.prop("brazier_cold" if kind == "brazier" else kind, art)
 	var lamp: Variant = Room.LAMPS.get("%d_%s" % [art, kind])
+	var shines: bool = lamp != null or kind in Room.LIT
+	if back and DisplayServer.get_name() != "headless": _card(tex, p, h, not shines)
+	else: room.stand(tex, p, h, rng.randf() < 0.5, not shines)
 	if lamp != null: stage.torch(p + Vector2(0, 6), h * 0.9, lamp, 280.0, 2.0)
-	elif kind in Room.LIT: stage.torch(p + Vector2(0, 8), h * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.25), 330.0, 2.0 if kind != "crystal" else 1.2)
+	elif kind in Room.LIT: stage.torch(p + Vector2(0, 8), h * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.5), 330.0, 2.0 if kind != "crystal" else 1.2)
+
+## An iron arm on the wall with a torch in it.
+static var _iron: StandardMaterial3D
+func _sconce(p: Vector2) -> void:
+	if _iron == null:
+		_iron = StandardMaterial3D.new()
+		_iron.albedo_color = Color(0.13, 0.11, 0.1)
+		_iron.metallic = 0.5
+		_iron.roughness = 0.5
+	for q in [[Vector3(4, 26, 4), 50.0, 5.0], [Vector3(5, 5, 12), 46.0, 1.0], [Vector3(11, 9, 11), 62.0, 6.0]]:
+		var b := BoxMesh.new()
+		b.size = (q[0] as Vector3) * Stage.U
+		var mi := MeshInstance3D.new()
+		mi.mesh = b
+		mi.material_override = _iron
+		mi.position = Stage.at(p + Vector2(0, q[2]), q[1])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage.add_child(mi)
+	_fire(stage, p + Vector2(0, 7), 80.0, Vector2(30, 42), fd.accent)
 
 func _flame(p: Vector2, h: float) -> void:
 	flame(stage, p, h, fd.accent, 0.62 if art == 13 else 1.2)      # out of a barrel only its tip shows
 
 static func flame(on: Stage, p: Vector2, h: float, accent: Color, tall: float = 1.2) -> void:
+	_fire(on, p + Vector2(0, 3), h * (0.7 + tall * 0.5) if tall > 1.0 else h * 1.18, Vector2(h * minf(tall, 0.9), h * tall), accent)
+
+## A flame of that size, its middle `up` px over p.
+static func _fire(on: Stage, p: Vector2, up: float, size: Vector2, accent: Color) -> void:
 	var q := QuadMesh.new()
-	q.size = Vector2(h * minf(tall, 0.9), h * tall) * Stage.U
+	q.size = size * Stage.U
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = mat("flame", FLAME, {"noise": Spells.noise(), "col": accent.lerp(Color(1.0, 0.5, 0.15), 0.25), "seed": randf() * 7.0})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.basis = Basis.from_euler(Vector3(-Stage.PITCH * 0.6, 0, 0))
-	mi.position = Stage.at(p + Vector2(0, 3), h * (0.7 + tall * 0.5) if tall > 1.0 else h * 1.18)
+	mi.position = Stage.at(p, up)
 	on.add_child(mi)
 
-func _card(tex: Texture2D, p: Vector2, h: float) -> void:
-	card(stage, tex, p, h, rng.randf() < 0.5)
+func _card(tex: Texture2D, p: Vector2, h: float, shades: bool = true) -> void:
+	card(stage, tex, p, h, rng.randf() < 0.5, shades)
 
 ## A painting cut out and stood upright at p, h px tall.
-static func card(on: Stage, tex: Texture2D, p: Vector2, h: float, turned: bool = false) -> void:
+static func card(on: Stage, tex: Texture2D, p: Vector2, h: float, turned: bool = false, shades: bool = true) -> void:
 	if tex == null or DisplayServer.get_name() == "headless": return
 	var q := QuadMesh.new()
 	q.size = Vector2(tex.get_width() * h / tex.get_height() * Stage.U, Spells.high(h))
@@ -187,6 +209,7 @@ static func card(on: Stage, tex: Texture2D, p: Vector2, h: float, turned: bool =
 	mi.mesh = q
 	mi.material_override = mat("card", CARD, {"a": tex, "an": WeaponArt.bump_of(tex, 4.0)})
 	mi.position = Stage.at(p, h * 0.5)
+	if not shades: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF      # what carries a light would cut it in two
 	if turned: mi.rotation.y = PI        # seen from its back it is its own mirror image
 	on.add_child(mi)
 
@@ -213,7 +236,13 @@ func _run(a: Vector2, long: float, neat: bool) -> void:
 	if fd.get("chasm", false): return       # there is no wall: only an edge
 	var glow: float = GLOWS.get(art, 0.0)
 	if glow > 0.0:
-		for i in maxi(roundi(long / glow), 1): stage.torch(a + Vector2(long * (i + 0.5) / maxi(roundi(long / glow), 1), 16.0), 52.0, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.45), 0.35), 190.0, 1.2).light_specular = 0.1
+		var many := maxi(roundi(long / glow), 1)
+		for i in many:
+			var p := a + Vector2(long * (i + 0.5) / many, 12.0)
+			if art == 12: _stand("crystal", p + Vector2(0, 6), rng.randf_range(0.6, 0.9), true)
+			else:
+				stage.torch(p + Vector2(0, 6), 66.0, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.45), 0.6), 250.0, 1.7).light_specular = 0.1
+				if art != 13 and DisplayServer.get_name() != "headless": _sconce(p)
 	if neat:      # by the same measure to either side of the middle
 		var n := maxi(int(long / 175.0), 1)
 		if n % 2 == 0: n -= 1
@@ -303,23 +332,82 @@ static func _sheet(p: Vector2, size: Vector2, up: float, m: Material) -> MeshIns
 	mi.position = Stage.at(p, up)
 	return mi
 
-## The great floor piece: in the arena, and smaller where a hall is wide enough.
+## The round paving of the arena: rings of the place's own stone, laid block by block, many cracked or gone, sunk into the floor around it.
+const ROUND := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_draw_never;\n" + """
+uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D an : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform float bright = 1.0;
+uniform float size = 300.0;
+uniform float worn = 0.2;
+uniform float tile = 430.0;
+uniform vec4 inlay : source_color;
+varying vec2 q;
+void vertex() { q = VERTEX.xz * 100.0; }
+float hash(vec2 p) { vec3 v = fract(vec3(p.xyx) * 0.1031); v += dot(v, v.yzx + 33.33); return fract((v.x + v.y) * v.z); }
+void fragment() {
+	float r = length(q); float ang = atan(q.y, q.x) / 6.2831853 + 0.5; float w = size / 6.0;
+	float ring = floor(r / w); float f = fract(r / w);
+	float many = max(floor(6.2831853 * (ring + 0.5) * w / (w * 1.7)), 1.0); if (ring < 1.0) many = 1.0;
+	float u = ang * many + 0.5 * mod(ring, 2.0) + hash(vec2(ring, 3.0)); float id = mod(floor(u), many); float fu = fract(u);
+	float arc = 6.2831853 * r / many;
+	vec2 in_ = vec2(min(fu, 1.0 - fu) * arc, min(f, 1.0 - f) * w); if (ring < 1.0) in_ = vec2(99.0, (1.0 - f) * w);
+	float d = min(in_.x, in_.y) + (texture(noise, q / 90.0).r - 0.5) * 5.0;
+	float h = hash(vec2(id + 1.0, ring + 7.0)); float h2 = hash(vec2(id + 5.0, ring * 3.0 + 1.0));
+	float t = -(floor(u) + 0.5 - 0.5 * mod(ring, 2.0) - hash(vec2(ring, 3.0))) / many * 6.2831853; mat2 rot = mat2(vec2(cos(t), sin(t)), vec2(-sin(t), cos(t)));
+	vec2 uv = (rot * q) / tile + vec2(h, h2) * 3.0;
+	vec3 c = texture(a, uv).rgb * mix(0.72, 1.18, h2); vec3 n = texture(an, uv).rgb * 2.0 - 1.0; n.xy = (n.xy * 1.3) * rot + (vec2(h, h2) - 0.5) * 0.12;
+	float stone = smoothstep(1.0, 4.5, d); c *= mix(0.3, 1.0, stone); c *= mix(0.85, 1.12, smoothstep(9.0, 4.0, d) * stone);
+	float band = smoothstep(2.6, 1.4, abs(r - w * 4.0)) + smoothstep(2.6, 1.4, abs(r - w * 1.0));      // two thin rings of metal let into the stone
+	band *= smoothstep(0.42, 0.55, texture(noise, q / 300.0 + 0.3).r + 0.12);
+	float dirt = texture(noise, q / 520.0).r * 0.6 + texture(noise, q / 170.0).r * 0.4;
+	float there = smoothstep(worn - 0.03, worn + 0.03, h + (1.0 - r / size) * 0.25 + 0.08) * smoothstep(size, size - 5.0, r + (texture(noise, q / 120.0).r - 0.5) * 16.0);
+	c *= mix(0.6, 1.1, dirt);
+	ALBEDO = mix(c * bright, inlay.rgb * 0.5, band); METALLIC = band * 0.8; ROUGHNESS = mix(0.8, 0.42, band); SPECULAR = 0.35;
+	ALPHA = there * mix(1.0, 0.25, smoothstep(0.62, 0.78, dirt));
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(n.x, 1.0, -n.y)), 0.0)).xyz);
+}
+"""
+## A rug, its colours gone and its edges eaten.
+const RUG := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_disabled, depth_draw_never;\n" + """
+uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform vec2 half_;
+uniform vec4 col : source_color;
+uniform vec4 gold : source_color;
+uniform float bright = 1.0;
+varying vec2 q;
+void vertex() { q = VERTEX.xz * 100.0; }
+void fragment() {
+	vec2 e = half_ - abs(q); float d = min(e.x, e.y); float n = texture(noise, q / 230.0).r; float fine = texture(noise, q / 41.0).r;
+	float eaten = d + (n - 0.62) * 34.0; if (eaten < 0.0 || n * 0.7 + fine * 0.3 > 0.77) discard;
+	vec3 c = col.rgb; float band = step(9.0, d) * step(d, 15.0) + step(34.0, d) * step(d, 37.0);
+	vec2 cell = vec2(46.0, 46.0); vec2 g = abs(fract(q / cell + 0.5) - 0.5) * 2.0; float loz = g.x + g.y;
+	float inner = step(37.0, d); float mark = inner * (smoothstep(0.1, 0.05, abs(loz - 0.74)) + step(loz, 0.24)) + step(18.0, d) * step(d, 31.0) * step(abs(fract((q.x + q.y) / 26.0) - 0.5), 0.17);
+	c = mix(c, col.rgb * 0.42, inner * step(0.98, loz)); c = mix(c, gold.rgb, clamp(band + mark, 0.0, 1.0) * 0.72);
+	float weave = 0.86 + 0.14 * sin(q.x * 2.6) * sin(q.y * 2.6); c *= weave * mix(0.5, 1.15, texture(noise, q / 420.0 + 0.4).r) * mix(0.55, 1.0, smoothstep(0.0, 9.0, eaten));
+	ALBEDO = c * bright; ROUGHNESS = 1.0;
+	float fold = texture(noise, q / 150.0 + 0.2).r - texture(noise, (q + vec2(5.0, 0.0)) / 150.0 + 0.2).r; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(fold * 5.0, 1.0, fold * 3.0)), 0.0)).xyz);
+}
+"""
 func _seals() -> void:
-	var tex := WeaponArt.world("seal_%d" % art)
-	if tex == null: return
-	var great := mat("flat", FLAT, {"a": tex, "bright": 1.1, "strong": 0.95, "glow": 0.4})
-	stage.add_child(_sheet(room.portal, Vector2(600, 600 * sin(Stage.PITCH)), 0.3, great))
-	stage.floor_of(great, 1.1)
-	var done := 0
-	for c in map.spots(rng, 24.0, 12):
-		if done >= 3: break
-		var wide := true
-		for dy in range(-3, 4):
-			for dx in range(-3, 4):
-				if map.at(c + Vector2i(dx, dy)) == 0: wide = false
-		if not wide or map.pos_of(c).distance_to(room.shrine_at) < 420.0: continue
-		done += 1
-		stage.add_child(_sheet(map.pos_of(c), Vector2(330, 330 * sin(Stage.PITCH)), 0.3, mat("flat", FLAT, {"a": tex, "bright": 1.0, "strong": 0.85, "glow": 0.3})))
+	if fd.has("rug"):
+		var done := 0
+		for c in map.spots(rng, 24.0, 14):
+			if done >= 4: break
+			var wide := true
+			for dy in range(-2, 3): for dx in range(-3, 4): if map.at(c + Vector2i(dx, dy)) == 0: wide = false
+			var p := map.pos_of(c)
+			if not wide or p.distance_to(room.shrine_at) < 420.0 or p.distance_to(room.portal) < 460.0: continue
+			done += 1
+			var size := Vector2(330, 200) if rng.randf() < 0.6 else Vector2(210, 280)
+			var rug := mat("rug", RUG, {"noise": Spells.noise(), "half_": size * 0.5, "col": fd.rug, "gold": Color(0.55, 0.4, 0.18), "bright": 0.95})
+			stage.add_child(_sheet(p, Vector2(size.x, size.y * sin(Stage.PITCH)), 0.32, rug))
+			stage.floor_of(rug, 0.95)
+	var stone: String = "face_%d" % art if not fd.get("whole_wall", false) else "roof_%d" % art
+	var great := mat("round", ROUND, {"a": WeaponArt.world(stone), "an": WeaponArt.bump(stone, 6.0), "noise": Spells.noise(), "bright": fd.get("floor_bright", 0.95) * 1.15, "size": 300.0,
+		"worn": fd.get("worn", 0.18 if RiftMap.BUILT.has(map.layout) else 0.42), "tile": fd.get("cliff", 430.0), "inlay": (fd.accent as Color).lerp(Color(0.8, 0.6, 0.35), 0.7)})
+	stage.add_child(_sheet(room.portal, Vector2(620, 620 * sin(Stage.PITCH)), 0.3, great))
+	stage.floor_of(great, fd.get("floor_bright", 0.95) * 1.15)
 
 # --- the air -------------------------------------------------------------------------------------------------------
 func _air() -> void:
@@ -329,7 +417,7 @@ func _air() -> void:
 	soft.resize(map.w * 2, map.h * 2, Image.INTERPOLATE_CUBIC)
 	var ac: Color = fd.accent
 	stage.add_child(_sheet(span * 0.5, span, 9.0, mat("mist", MIST, {"noise": Spells.noise(), "near": ImageTexture.create_from_image(soft), "span": span, "deep": sin(Stage.PITCH),
-		"col": ac.lerp(Color(0.5, 0.55, 0.7), 0.6) * 0.55, "much": fd.get("fog", 0.3)})))
+		"col": ac.lerp(Color(0.5, 0.55, 0.7), 0.6) * 0.55, "much": fd.get("fog", 0.17)})))
 	var cool: Color = fd.get("sky", ac.lerp(Color(0.6, 0.72, 1.0), 0.7))
 	for c in map.spots(rng, 13.0, 9):       # here and there light falls in
 		var p := map.pos_of(c)
