@@ -745,7 +745,7 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var leave := func() -> void:
 		close()
 		on_leave.call()
-	_panel("A Quiet Shrine", 560.0, leave)
+	_panel("The Wager Shrine", 560.0, leave)
 	for o in options:
 		var oid: String = (o as Dictionary).id
 		_button((o as Dictionary).label as String, func() -> void:

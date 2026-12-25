@@ -171,7 +171,15 @@ func _draw_rift(rm: Room) -> void:
 		if is_instance_valid(e) and e.kind != "" and not e.asleep:
 			dot.call(e.global_position, 2.5, Color(1.0, 0.8, 0.3) if e.kind == "leader" else Color(0.45, 0.7, 1.0))
 	for t in rm.things:
-		if rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
+		if t.has("sign"):   # the wager shrine is on the map from the start: a gold star that beats
+			var m: Vector2 = o + (t.pos as Vector2) / RiftMap.CELL * k
+			var big := 5.5 + 1.2 * sin(_t * 4.0)
+			for q in 2:
+				_canvas.draw_set_transform(m, PI * 0.25 * q, Vector2.ONE)
+				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -big), Vector2(big * 0.24, 0), Vector2(0, big), Vector2(-big * 0.24, 0)]), Auras.HOLY)
+				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-big, 0), Vector2(0, -big * 0.24), Vector2(big, 0), Vector2(0, big * 0.24)]), Auras.HOLY)
+			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		elif rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
 			dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
 	var goal := rm.portal
 	if rm.full:

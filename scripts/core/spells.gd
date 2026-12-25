@@ -242,6 +242,11 @@ void fragment() {
 	float f = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0); float n = texture(noise, o.xy * 0.7 + vec2(TIME * 0.7, -TIME)).r;
 	ALBEDO = mix(col.rgb * (0.4 + 1.3 * n), vec3(1.5, 1.4, 1.3), pow(f, 5.0) * (0.2 + n) * a2); ALPHA = clamp(mix(pow(f * (1.0 - f) * 4.0, 2.2) * 0.38, pow(f, 1.8), a2) * (0.25 + 1.2 * n) * (1.0 - k), 0.0, 1.0);
 }"""],
+	# a standing shaft of light: soft at its sides and its foot, thinning as it rises. a2: how strong
+	"shaft": ["blend_add", """void fragment() {
+	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 2.2); float n = texture(noise, vec2(UV.x * 2.0, UV.y * 1.3 + TIME * 0.12)).r; float up = 1.0 - UV.y;
+	ALBEDO = col.rgb * (0.6 + 0.8 * n); ALPHA = clamp(f * smoothstep(0.0, 0.07, up) * pow(1.0 - up, 1.2) * (0.35 + 0.9 * n) * a2, 0.0, 1.0);
+}"""],
 	# what a flying thing leaves behind it: bright at the head (UV.y 0), gone at the end
 	"tail": ["blend_add", """void fragment() {
 	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.3); float n = texture(noise, vec2(UV.x * 0.7, UV.y * 0.9 - TIME * 2.2)).r; float l = 1.0 - UV.y;

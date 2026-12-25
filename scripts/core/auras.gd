@@ -624,6 +624,93 @@ static func item(l: Loot, sp: Spells) -> bool:
 		_layer(t, not (absf(off.x) < 46.0 and off.y > 6.0 and off.y < 90.0)))   # he stands right before it: it is behind him
 	return true
 
+const GIFTS: Array = [Color(1.0, 0.12, 0.1), Color(0.25, 1.0, 0.35), Color(0.3, 0.6, 1.0)]   ## life, a piece of a set, shards
+const HOLY := Color(1.0, 0.84, 0.45)
+
+## The wager shrine: a demon's hand as tall as two men out of the floor, a flame over its claws, the three gifts going round it, and a
+## shaft of light from there to the top of the screen and beyond. The same on every floor, so it is known at once. lit: false = spent.
+static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
+	var hub := Node3D.new()
+	const AT := "res://art/models/wr_shrine.glb"
+	var tall := Spells.high(HAND)
+	if ResourceLoader.exists(AT):
+		var it: Node3D = (load(AT) as PackedScene).instantiate()
+		it.scale = Vector3.ONE * tall
+		it.position.y = tall * 0.5
+		it.rotation.x = -0.2        # leaning back a little: its face is turned up to us
+		hub.add_child(it)
+	var live := Node3D.new()        # all that goes out when it is spent
+	hub.add_child(live)
+	var flame := Vector3(0, Spells.high(HAND + 22.0), -0.3)
+	for r in [0.30, 0.17]:
+		var b := sp._piece(Spells.mesh("ball"), Spells._mat("ball", false), flame, Vector3(r, r * 1.35, r), Vector3.ZERO, HOLY)
+		b.set_instance_shader_parameter("a1", 1.0)
+		b.set_instance_shader_parameter("a2", 1.0)
+		live.add_child(b)
+	var shaft := Node3D.new()       # always behind the fighters: it must never hide a fight
+	live.add_child(shaft)
+	var far := Spells.high(1500.0)
+	for w: Array in [[0.85, 0.35], [0.4, 0.5], [0.13, 1.0]]:    # wide and faint, narrow and bright
+		shaft.add_child(_set_a(sp._piece(Spells.mesh("rod"), Spells._mat("shaft", false), flame + Vector3(0, far * 0.5 - 0.6, 0), Vector3(w[0], far, w[0]), Vector3.ZERO, HOLY), 0.0, w[1]))
+	var rings: Array[Node3D] = []
+	for i in 2:
+		var ring := band(sp, 78.0 + 30.0 * i, 8.0 - 3.0 * i, HOLY, 1.0, 6 - 6 * i, 1.6)
+		ring.scale.z = SQUASH
+		live.add_child(ring)
+		rings.append(ring)
+	var gifts: Array[Node3D] = []
+	for i in 3:
+		var g := Node3D.new()
+		var c: Color = GIFTS[i]
+		var core: Node3D = thing("g_star_head") if i == 1 else null
+		if core == null:
+			core = sp._piece(Spells.mesh("ball" if i == 0 else "spike"), Spells._stuff(c.darkened(0.25), 1.1, 0.2, 0.2), Vector3.ZERO if i == 0 else Vector3(0, -0.17, 0), Vector3(0.13, 0.17, 0.13) if i == 0 else Vector3(0.62, 0.42, 0.62))
+		else:
+			core.scale = Vector3.ONE * 0.42
+		g.add_child(core)
+		g.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball", false), Vector3.ZERO, Vector3.ONE * 0.31, Vector3.ZERO, c.darkened(0.3)))
+		(g.get_child(1) as MeshInstance3D).set_instance_shader_parameter("a2", 0.0)
+		var wind := _set_a(sp._piece(Spells.mesh("ribbon"), Spells._mat("ribbon", false), Vector3(0, Spells.high(330.0), 0), Vector3(0.42, Spells.high(420.0), 0.42), Vector3(0, TAU * i / 3.0, 0), c), 0.33 * i)
+		shaft.add_child(wind)
+		live.add_child(g)
+		gifts.append(g)
+		g.set_meta("wind", wind)
+	var motes := breath(sp, "spark", HOLY, 60.0, 26, 1.8)
+	(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.9, 0)
+	live.add_child(motes)
+	var light := OmniLight3D.new()
+	light.light_color = HOLY
+	light.omni_range = 6.5
+	light.position = Vector3(0, Spells.high(HAND + 10.0), 0.5)
+	live.add_child(light)
+	var clock := [0.0, 1.0]
+	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		clock[0] += delta
+		var tt: float = clock[0]
+		clock[1] = move_toward(clock[1], 1.0 if lit.call() else 0.0, delta * 1.5)
+		var on: float = clock[1]
+		live.visible = on > 0.01
+		motes.emitting = on > 0.5
+		live.scale = Vector3(on, 1.0, on) if on < 1.0 else Vector3.ONE
+		light.light_energy = on * (3.4 + 0.4 * sin(tt * 7.0) + 0.25 * sin(tt * 17.0))
+		t.position = Stage.at(Stage.where(q), 0.0)
+		for i in 2: (rings[i].get_child(0) as Node3D).rotation.y = tt * (0.35 - 0.6 * i)
+		for i in 3:
+			var a := tt * 0.9 + TAU * i / 3.0
+			gifts[i].position = Vector3(cos(a) * 0.98, Spells.high(HAND * 0.62 + 8.0 * sin(tt * 2.0 + i * 2.1)), sin(a) * 0.98 * SQUASH)
+			(gifts[i].get_child(0) as Node3D).rotation.y = tt * 1.6
+			var wind := gifts[i].get_meta("wind") as MeshInstance3D
+			wind.rotation.y = tt * 0.8 + TAU * i / 3.0
+			Spells._k(wind, 0.2 + 0.6 * fposmod(tt * 0.22 + i / 3.0, 1.0))
+		var hero := q.get_tree().get_first_node_in_group("player") as Node2D
+		_layer(t, hero == null or hero.global_position.y < q.global_position.y)
+		_layer(shaft, false))
+	light.layers = 3
+	for m in hub.find_children("*", "MeshInstance3D", true, false):   # it throws its shadow like any stone
+		if not live.is_ancestor_of(m): (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+const HAND := 165.0     ## px on screen the hand of the wager shrine is tall
+
 ## The way on: a ring of cut metal standing in the air, and the dark turning inside it.
 static func portal(who: Node2D, sp: Spells, bright: Color) -> void:
 	var hub := Node3D.new()

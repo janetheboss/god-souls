@@ -78,9 +78,9 @@ func _ready() -> void:
 	_build_walls()
 	_plan_packs()
 	_build_hazards()
+	_build_shrine()
 	_build_decor()
 	_build_seal()
-	_build_shrine()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
 	fog_tex = ImageTexture.create_from_image(fog)
 	var cam := Camera2D.new()
@@ -183,14 +183,14 @@ func _build_decor() -> void:
 					_stand(WeaponArt.prop("column", art), foot, 150.0, false)
 				continue
 			var p := map.pos_of(c)
-			if _rng.randf() < 0.07 and p.distance_to(portal) > 150.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
+			if _rng.randf() < 0.07 and p.distance_to(portal) > 150.0 and p.distance_to(shrine_at + Vector2(0, -60)) > 190.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
 				var tx := WeaponArt.decal(art, _rng.randi() % 6)
 				if tx != null:
 					put.call(p, {"tex": tx, "pos": p + Vector2(_rng.randf_range(-24, 24), _rng.randf_range(-24, 24)), "h": tx.get_height() * 0.25 * _rng.randf_range(0.7, 1.0), "flip": _rng.randf() < 0.5, "flat": true})
 			var north := map.at(c + Vector2i(0, -1)) == 0
 			var side := map.at(c + Vector2i(-1, 0)) == 0 or map.at(c + Vector2i(1, 0)) == 0
 			if (north and _rng.randf() < 0.2 or side and not north and _rng.randf() < 0.07) and not map.door.grow(1).has_point(c):
-				if used.any(func(o: Vector2) -> bool: return o.distance_to(p) < 130.0):
+				if p.distance_to(shrine_at) < 170.0 or used.any(func(o: Vector2) -> bool: return o.distance_to(p) < 130.0):
 					continue
 				used.append(p)
 				var kind: String = kinds[_rng.randi() % kinds.size()]
@@ -269,25 +269,34 @@ func _build_dust() -> void:
 	_dust.z_index = 25
 	add_child(_dust)
 
-## A quiet shrine somewhere on the way (RunController answers it).
+## The wager shrine, once a floor, somewhere on the way (RunController answers it). It looks like nothing else and the same everywhere.
 var shrine_used: Callable = Callable()
+var shrine_at := Vector2.INF
 func _build_shrine() -> void:
-	var at := map.spots(_rng, 20.0, 3)
+	var at := map.spots(_rng, 20.0, 3).map(map.pos_of)
+	var dry := at.filter(func(p: Vector2) -> bool: return not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(110.0).has_point(p)))
 	if at.is_empty():
 		return
-	var p := map.pos_of(at[at.size() / 2])
-	var tex := WeaponArt.prop("brazier", fd.art as int)
+	var p: Vector2 = dry[dry.size() / 2] if not dry.is_empty() else at[at.size() / 2]
+	shrine_at = p
 	var n := Node2D.new()
-	n.draw.connect(func() -> void: put_tex(n, tex, Vector2.ZERO, 96.0, false))
 	n.position = p
 	add_child(n)
-	var light := TexLayer.light(self, p, 230.0, fd.accent as Color, 0.55)
-	var shrine := {"pos": p, "label": "Pray at the quiet shrine"}
+	var lit := [true]
+	var solid := Fx.solid(self) != null
+	var light := TexLayer.light(self, p, 260.0, Auras.HOLY, 0.12 if solid else 0.55)
+	if solid:
+		Auras.shrine(n, Spells.now, func() -> bool: return lit[0])
+	else:
+		n.draw.connect(func() -> void: put_tex(n, WeaponArt.prop("brazier", fd.art as int), Vector2.ZERO, 96.0, false))
+	var shrine := {"pos": p, "label": "The wager shrine: life, a set piece or shards", "sign": true}
 	shrine["act"] = func() -> void:   # answered it goes dark; left alone it waits
-		light.base_alpha = 0.12
+		lit[0] = false
+		light.visible = false
 		if shrine_used.is_valid():
 			shrine_used.call(func() -> void:
-				light.base_alpha = 0.55
+				lit[0] = true
+				light.visible = true
 				things.append(shrine))
 	things.append(shrine)
 
