@@ -12,9 +12,9 @@ GROUP = {"arm_l": "arm", "arm_r": "arm"}; FAMILY = {"daggers": "dagger", "claws"
 
 
 def look(i):
-    a = np.asarray(Image.open(os.path.join(ROOT, "art", "icons", "relics", i + ".png")).convert("RGB").crop((12, 12, 132, 132)).resize((24, 24), Image.BOX), float) / 255
-    lit = a.max(-1) > 0.22
-    return a, lit
+    im = Image.open(os.path.join(ROOT, "tools", "_gen", "icons", "item", i + "_cut.png")).convert("RGBA"); im = im.crop(im.getchannel("A").point(lambda v: 255 if v > 90 else 0).getbbox())
+    sq = Image.new("RGBA", (max(im.size),) * 2); sq.paste(im, ((sq.width - im.width) // 2, (sq.height - im.height) // 2)); a = np.asarray(sq.resize((24, 24), Image.BOX), float) / 255
+    return a[..., :3] * a[..., 3:], a[..., 3] > 0.4
 
 
 def tint(i, j):

@@ -1,6 +1,7 @@
 extends SceneTree
 ## godot --headless --path . --script res://tests/test_weapons.gd
 
+const ALIKE := 6.0       ## of 255, the mean difference two pictures need
 var fails := 0
 func check(ok: bool, name: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + name)
@@ -595,5 +596,31 @@ func _init() -> void:
 	forged.story = {"ferryman": 999, "nobody": 3}
 	var clean := SaveService.validate(forged)
 	check((clean.gifts as Array) == ["obol"] and int(clean.story.ferryman) == StoryData.CONVOS.ferryman.size() and not (clean.story as Dictionary).has("nobody"), "story: save validation drops forged gifts and clamps progress")
+	# --- pictures: of the things that lie side by side in a menu, no two look alike
+	var rows: Dictionary = {}
+	for id in RelicsData.all(): rows.get_or_add(RelicsData.get_def(id).kind, []).append("relics/" + (id as String))
+	for w in WeaponsData.ORDER:
+		for id in GemData.web(w): if GemData.web(w)[id].icon != "weapon": rows.get_or_add(GemData.web(w)[id].kind, {})[GemData.web(w)[id].icon] = true
+	for sl in ArmorData.SLOTS: rows[sl] = range(4).map(func(t: int) -> String: return "armor/" + ArmorData.piece_id(sl, t))
+	var twins: Array = []
+	for k in rows:
+		var small: Dictionary = {}
+		for n in (rows[k].keys() if rows[k] is Dictionary else rows[k]):
+			var tex := WeaponArt._load("res://art/icons/%s.png" % n)
+			if tex == null:
+				twins.append("no picture of %s" % n)
+				continue
+			var im := tex.get_image()
+			im.clear_mipmaps()
+			im.convert(Image.FORMAT_RGB8)
+			im.resize(6, 6, Image.INTERPOLATE_TRILINEAR)
+			var d := im.get_data()
+			for o in small:
+				var off := 0
+				for i in d.size(): off += absi(d[i] - (small[o] as PackedByteArray)[i])
+				if off < d.size() * ALIKE: twins.append("%s = %s" % [n, o])
+			small[n] = d
+	check(twins.is_empty(), "every picture is its own %s" % [twins.slice(0, 12)])
+	for w in WeaponsData.ORDER: check(WeaponArt.skill_icon("blow_" + (w as String)) != null, "%s: its blow has a picture" % w)
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

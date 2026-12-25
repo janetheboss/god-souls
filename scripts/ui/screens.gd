@@ -330,9 +330,8 @@ func _stakes(save: Dictionary, id: String, v: VBoxContainer, said: String, on_do
 	v.add_child(head)
 	var ic := TextureRect.new()
 	ic.texture = WeaponArt.relic_icon(id)
-	ic.custom_minimum_size = Vector2(90, 90)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	head.add_child(ic)
+	head.add_child(socket(ic, 104.0, RelicsData.RARITY_COLOR[d.rarity] as Color))
 	var nm := VBoxContainer.new()
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(nm)
@@ -428,7 +427,9 @@ func _armor(save: Dictionary, again: Callable) -> void:
 			b.add_theme_font_override("font", UiTheme.get_theme().default_font)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
-			b.text = "%s\n%s  %s" % [ArmorData.name_of(pid), GemData.describe(ArmorData.mods_of(pid)), "(worn)" if worn else ("Equip" if has else "[%d]" % cost)]
+			b.text = "%s\n%s\n%s" % [ArmorData.name_of(pid), GemData.describe(ArmorData.mods_of(pid)).replace(", ", "\n"), "(worn)" if worn else ("Equip" if has else "[%d]" % cost)]
+			b.icon = WeaponArt._load("res://art/icons/armor/%s.png" % pid)
+			b.add_theme_constant_override("icon_max_width", 58)
 			b.disabled = worn or (not has and (save.shards as int) < cost)
 			b.pressed.connect(func() -> void:
 				if not has:
@@ -551,11 +552,10 @@ func _set_strip(id: String, rs: RunState) -> void:
 		row.add_child(cell)
 		var ic := TextureRect.new()
 		ic.texture = WeaponArt.relic_icon(pid)
-		ic.custom_minimum_size = Vector2(0, 54)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		ic.modulate = Color.WHITE if worn.has(pid) or pid == id else Color(0.42, 0.42, 0.46)
-		cell.add_child(ic)
+		cell.add_child(socket(ic, 72.0, green))
 		var state: Array = ["Worn", green] if worn.has(pid) else (["This one", UiTheme.GOLD] if pid == id else ["Missing", MUTED])
 		for ln in [[d.name, 13], [state[0], 13]]:
 			var l := _line(ln[0] as String, state[1] as Color, ln[1] as int)
@@ -597,10 +597,9 @@ func _brief(id: String, copy: Variant, head: String, hue: Color, whole: bool = f
 	var ic := TextureRect.new()
 	ic.texture = WeaponArt.relic_icon(id)
 	ic.set_meta("icon", id)
-	ic.custom_minimum_size = Vector2(96, 96)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	hb.add_child(ic)
+	hb.add_child(socket(ic, 112.0, col))
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hb.add_child(names)
@@ -690,7 +689,7 @@ func relic_doll(rs: RunState, side_w: float) -> Control:
 		side.add_child(_line(RelicsData.describe(tot), STAT_BLUE, 14))   # one wrapped line: two sets' text already fills the screen
 	return hb
 
-const SHAPES: Dictionary = {"shoulders": "s_atlas", "head": "h_ajax", "amulet": "a_khepri", "arm_l": "m_heracles", "arm_r": "m_heracles", "torso": "t_achilles", "ring_1": "r_tyr", "ring_2": "r_tyr", "pants": "p_gilgamesh", "legs": "l_perseus", "weapon": "w_sword_gram"}
+const SHAPES: Dictionary = {"shoulders": "s_atlas", "head": "h_ajax", "amulet": "a_khepri", "arm_l": "m_heracles", "arm_r": "m_heracles", "torso": "t_beowulf", "ring_1": "r_tyr", "ring_2": "r_tyr", "pants": "p_orion", "legs": "l_vidar", "weapon": "w_sword_durendal"}
 func _slot_box(rs: RunState, sl: String) -> Control:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(92, 92)
@@ -706,7 +705,7 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 		ghost.texture = WeaponArt.relic_icon(SHAPES[sl])
 		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ghost.modulate = Color(0.62, 0.56, 0.52, 0.5)
+		ghost.modulate = Color(0.5, 0.46, 0.44, 0.5)
 		pc.add_child(ghost)
 		var l := _line(RelicsData.SLOT_NAME[sl] as String, Color(0.62, 0.55, 0.46), 12)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -724,6 +723,17 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	pc.add_child(ic)
 	pc.focus_mode = Control.FOCUS_ALL
 	_hover(pc, id, rs.items.get(id, 0), rs)
+	return pc
+
+## A picture in a carved socket of that hue.
+static func socket(ic: Control, side: float, hue: Color) -> PanelContainer:
+	var pc := PanelContainer.new()
+	pc.custom_minimum_size = Vector2(side, side)
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	pc.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pc.add_theme_stylebox_override("panel", UiTheme.slot_box(side * 0.14, hue.lerp(Color.WHITE, 0.4)))
+	pc.add_child(ic)
 	return pc
 
 ## A button that is an item in its socket. on: he wears it.
@@ -987,13 +997,12 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		var ic := TextureRect.new()
 		ic.set_meta("skill", s.id)
 		ic.texture = WeaponArt.skill_icon(s.id as String)
-		ic.custom_minimum_size = Vector2(60, 60)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		var rn := SkillsData.rune_of(i, gems)
 		_tip(ic, "%s%s\n%s\n%d Power, %.1f s cooldown\n%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i),
 			"Rune: %s, %s" % [s.runes[rn].name, s.runes[rn].say] if rn >= 0 else "No rune yet: learn one in the skill tree"])
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
-		cell.add_child(ic)
+		cell.add_child(socket(ic, 72.0, s.col as Color))
 		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if rn >= 0 else ""], UiTheme.GOLD, 15)
 		tl.custom_minimum_size = Vector2(44, 0)
 		cell.add_child(tl)

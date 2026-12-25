@@ -2,7 +2,7 @@ class_name SkillTree
 extends HBoxContainer
 ## One weapon's skill tree (GemData): the trunk across the top, six branches hanging from it. Every node is a button, so mouse, keys
 ## and gamepad all walk it; pressing one learns it, raises its rank, or puts a learned rune in use. The panel beside it says what
-## the node gives now, what the next rank gives, and its price. The pictures are painted (tools/comfy/gen_tree_icons.py) and still.
+## the node gives now, what the next rank gives, and its price. The pictures are painted (tools/icons_from_paint.py) and still.
 
 const VIEW := Vector2(760, 548)
 const SIZE: Dictionary = {"heart": 58.0, "small": 42.0, "skill": 62.0, "rune": 38.0, "notable": 62.0, "great": 58.0}
@@ -54,7 +54,7 @@ func _at(id: String) -> Vector2:
 
 func icon_of(id: String) -> Texture2D:
 	var n: String = GemData.web(weapon)[id].icon
-	return WeaponArt.pick(weapon) if n == "weapon" else WeaponArt._load("res://art/icons/%s.png" % n)
+	return WeaponArt.blow_icon(weapon) if n == "weapon" else WeaponArt._load("res://art/icons/%s.png" % n)
 
 func _press(id: String) -> void:
 	var kind: String = GemData.web(weapon)[id].kind
@@ -85,10 +85,9 @@ func _look(id: String) -> void:
 	_side.add_child(head)
 	var ic := TextureRect.new()
 	ic.texture = icon_of(id)
-	ic.custom_minimum_size = Vector2(76, 76)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	head.add_child(ic)
+	head.add_child(Screens.socket(ic, 88.0, g.color as Color))
 	var names := VBoxContainer.new()
 	names.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(names)
@@ -180,7 +179,7 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 	var rank := int(mine.get(id, 0))
 	var open := GemData.can_set(weapon, mine, id)
 	var used := kind != "rune" or _in_use(id)
-	var light := 1.0 if rank > 0 and used else (0.86 if rank > 0 or kind == "skill" else (0.74 if open else 0.52))
+	var light := 1.0 if rank > 0 or kind in ["skill", "heart", "notable"] else (0.9 if open else 0.7)
 	var rim := GOLD if rank > 0 and used else (Color(0.62, 0.49, 0.29) if open or rank > 0 else Color(0.4, 0.33, 0.25))
 	var tex := icon_of(id)
 	var pic := Color(light, light, light)
@@ -195,11 +194,7 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 		_view.draw_circle(p + Vector2(2, 3), r + 4.0, Color(0, 0, 0, 0.6))
 		_view.draw_colored_polygon(pts, Color(0.05, 0.04, 0.045))
 		if tex != null:
-			if kind == "heart":
-				var z := tex.get_size() * (r * 1.5 / maxf(tex.get_width(), tex.get_height()))
-				_view.draw_texture_rect(tex, Rect2(p - z * 0.5, z), false, pic)
-			else:
-				_view.draw_polygon(pts, PackedColorArray([pic]), uv, tex)
+			_view.draw_polygon(pts, PackedColorArray([pic]), uv, tex)
 		pts.append(pts[0])
 		_view.draw_polyline(pts, Color(0, 0, 0, 0.9), 6.0, true)
 		_view.draw_polyline(pts, rim, 3.0, true)
@@ -209,7 +204,7 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 		if tex != null:
 			_view.draw_texture_rect(tex, q, false, pic)
 		var edge := UiTheme._art("rim")
-		if edge != null: _view.draw_texture_rect(edge, q.grow(r * 0.26), false, rim.lightened(0.35) if rank > 0 or kind == "skill" else Color(0.72, 0.68, 0.66))
+		if edge != null: _view.draw_texture_rect(edge, q.grow(r * 0.32), false, rim.lightened(0.35) if rank > 0 or kind == "skill" else Color(0.72, 0.68, 0.66))
 	var foot := func() -> void:   # its rank on a plate at the foot; a rune's number
 		var f := _view.get_theme_default_font()
 		var most := GemData.most(weapon, id)

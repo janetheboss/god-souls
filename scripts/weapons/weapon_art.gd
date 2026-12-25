@@ -208,13 +208,22 @@ static func glow() -> Texture2D:
 		_cache["glow"] = t
 	return _cache["glow"] as Texture2D
 
-## Relic icon (tools/paint_relics.py).
+## Relic icon.
 static func relic_icon(id: String) -> Texture2D:
 	return _load("res://art/icons/relics/%s.png" % id)
 
-## Skill icon (tools/comfy/gen_skill_icons.py).
+## Skill icon (tools/icons_from_paint.py, as all the icons).
 static func skill_icon(id: String) -> Texture2D:
 	return _load("res://art/icons/skills/%s.png" % id)
+
+## A plain blow with that weapon.
+static func blow_icon(weapon_id: String) -> Texture2D:
+	var t := skill_icon("blow_" + weapon_id)
+	return t if t != null else icon(weapon_id, 0)
+
+## A passive, a great power, the potion, the dash or a rune.
+static func tree_icon(name: String) -> Texture2D:
+	return _load("res://art/icons/tree/%s.png" % name)
 
 ## A helm or pauldron as he wears it (tools/install_worn.py).
 static func worn(id: String) -> Texture2D:

@@ -162,3 +162,7 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   - HUD: life in a gargoyle's claws, Power between an angel's wings, orbs of moving liquid (`Hud.ORB`), a carved bar, a horned skull over the boss bar, a framed map
   - menus: carved gold frames (`FrameBox`), enamel plaques (`PlaqueBox`), sockets with the shape of what belongs there, gems, molten titles in Cinzel (OFL, art/fonts), painted scenes and portraits (`tools/comfy/gen_ui.py` -> `tools/ui_from_paint.py`)
   - the lobby's marble floor, its furniture standing lit in the hall (`Hub._furnish`); blood stones for warnings, golden signs for news, round glowing dust
+- [x] Every icon anew (user, 2026-12-25: "redo the item and skill icons as well"): 283 items, 12 pieces of the armour shop (which had none), 28 abilities and 25 pictures of what items set off, 7 plain blows, 84 runes, 47 passives and great powers.
+  - what each shows is written in `tools/comfy/icon_words.py`; `tools/comfy/gen_icons.py` paints it (from a rough sketch where words alone draw the wrong thing: pauldrons, spears, hammers, bows, gloves, belts); `tools/icons_from_paint.py` cuts, lights and installs it
+  - an item lies on smoke in the colour of its worth, an ability is one act in one burning colour; every picture in a menu sits in a carved socket (`Screens.socket`); the bar shows the potion, the dash and the blow as pictures too
+  - `test_weapons` holds every two pictures of a kind apart (1,106 pairs of the old item icons were all but the same)

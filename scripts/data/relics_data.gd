@@ -4,7 +4,7 @@ extends RefCounted
 ## replaces the old. Rings and arms each have two slots sharing one pool. Every pool has 8 relics (2 per rarity); each
 ## weapon has its own pool of 8 (its epics and legendaries change how it fights) and one 4-piece set, whose pieces
 ## only drop while that weapon is carried. Stats are additive fractions like the Wager Tree's; the effect stats
-## (thunder, echo, nova, ghost) are read by RelicEffects. Icons: tools/paint_relics.py -> art/icons/relics/<id>.png.
+## (thunder, echo, nova, ghost) are read by RelicEffects. Icons: tools/comfy/gen_icons.py, tools/icons_from_paint.py -> art/icons/relics/<id>.png.
 
 const SLOTS: Array[String] = ["head", "amulet", "shoulders", "torso", "arm_l", "arm_r", "ring_1", "ring_2", "pants", "legs", "weapon"]
 const SLOT_KIND: Dictionary = {"head": "head", "shoulders": "shoulders", "amulet": "amulet", "torso": "torso", "arm_l": "arm", "arm_r": "arm",

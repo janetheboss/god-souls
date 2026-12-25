@@ -152,17 +152,6 @@ static func sweep(c: Vector2, r: float, cool: float) -> PackedVector2Array:
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 	return pts
 
-## The weapon as it lies in its painting on the altar: the picture of a plain blow.
-static var _blows: Dictionary = {}
-static func _blow(id: String) -> Texture2D:
-	if not _blows.has(id):
-		var all := WeaponArt.scene(id)
-		var a := AtlasTexture.new()
-		a.atlas = all
-		if all != null: a.region = Rect2(all.get_width() * 0.09, all.get_height() * 0.04, all.get_height() * 0.92, all.get_height() * 0.92)
-		_blows[id] = a if all != null else WeaponArt.icon(id, 0)
-	return _blows[id]
-
 const SOCKET := 62.0
 func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float, ready_glow: bool) -> void:
 	var s := SOCKET
@@ -178,10 +167,10 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 	elif ready_glow:
 		_canvas.draw_rect(whole.grow(-8.0), Color(1, 0.75, 0.35, 0.35 + 0.2 * sin(_t * 4.0)), false, 2.0)
 	var rim := _tex("rim")
-	if rim != null: _canvas.draw_texture_rect(rim, whole, false)
+	if rim != null: _canvas.draw_texture_rect(rim, whole.grow(4.0), false)
 	var f := UiTheme.display()
 	var w := maxf(f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0, 18.0)       # its key on a little plate over the lower rim
-	var plate := Rect2(p.x + s * 0.5 - w * 0.5, p.y + s - 11.0, w, 14.0)
+	var plate := Rect2(p.x + s * 0.5 - w * 0.5, p.y + s - 8.0, w, 14.0)
 	_canvas.draw_rect(plate, Color(0.06, 0.04, 0.035))
 	_canvas.draw_rect(plate, Color(0.62, 0.47, 0.24), false, 1.0)
 	_canvas.draw_string(f, plate.position + Vector2((w - f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) * 0.5, 11.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.9, 0.66))
@@ -282,9 +271,9 @@ func _draw_hud() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var w := player.weapons
-	var icon := _blow(w.weapon_id)
-	var step := SOCKET + 5.0
-	var x0 := 640.0 - 7 * step * 0.5 + 2.5
+	var icon := WeaponArt.blow_icon(w.weapon_id)
+	var step := SOCKET + 8.0
+	var x0 := 640.0 - 7 * step * 0.5 + 4.0
 	var y0 := BAR_POS.y + 12.0
 	var sk := player.skills
 	for i in SkillsData.BAR:   # the four abilities: dark while cooling, blue-grey while Power is short
@@ -305,9 +294,9 @@ func _draw_hud() -> void:
 			_canvas.draw_rect(Rect2(at + Vector2(8, 8), Vector2(46, 46)), Color(0.05, 0.08, 0.25, 0.62))
 	var mag := w.def.has("mag")
 	_slot(Vector2(x0 + 4 * step, y0), "%d/%d" % [w.ammo, w.def.mag] if mag else "LMB", icon, "", w.reload_left / (w.def.reload as float) if mag and w.reload_left > 0.0 else 0.0, false)
-	_slot(Vector2(x0 + 5 * step, y0), "D", _tex("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
+	_slot(Vector2(x0 + 5 * step, y0), "D", WeaponArt.tree_icon("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
 	var dash_cd := player.dash_cooldown()
-	_slot(Vector2(x0 + 6 * step, y0), "SPACE", null, "»", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
+	_slot(Vector2(x0 + 6 * step, y0), "SPACE", WeaponArt.tree_icon("dash"), "", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
 	var relic: String = rs.relics.get("weapon", "") if rs != null else ""
 	var rc: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relic).rarity] if relic != "" else Color(0.85, 0.85, 0.9)
 	var line2: String
