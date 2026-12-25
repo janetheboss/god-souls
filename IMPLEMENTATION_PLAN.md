@@ -146,7 +146,7 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] The Endless Library: halls of shelves, four foes, the Blind Archivist and the Wax Matriarch
 - [x] Every six-piece set has a mechanic of its own (`SetSigns`, `test_signs`), level with what it was before (`bench_sets`)
 - [x] Fluid combat: bodies glide between game steps on fast screens (`Stage.actor/where`), one movement melts into the next (`Puppets.pose`), blows bite and follow through, foes gather speed, recoil and are thrown by the last blow (`Fallen`); in a horde of more than 14 each foe is posed every other frame
-- [x] A find: the new one to the left, what he wears (or the empty slot) to the right, all of its set below, piece by piece (`Screens.loot`, `_versus`, `_set_strip`)
+- [x] A find (user, 2026-12-25): what he wears to the left, or nothing at all if the place is empty; the find to the right (`Screens.loot`, `_versus`). An item's card names its set with how many he has (4/6), every piece, his in the light, and each step's gift (`_brief`, `_set_says`); the same card at the mouse in every menu, the count under the ground's label too
 - [x] Spinning hammers, hazards and wind-up warnings are drawn at the moment on the screen (`Stage.seen`, `Hazard._s`, `Enemy.shown_dir`)
 - [x] The weapon altar shows each weapon in a painted scene of its own (`tools/comfy/gen_altar_scenes.py`)
 - [x] Nine bosses for the three maps that borrowed theirs, three moves each that nobody else has: the Buried Sun-King, the Ossuary Giant and the Sirocco (Bone Dunes); the Red Cardinal, the Abbess of Thorns and the Grand Organist (Crimson Cathedral); Old Lanternjaw, the Geode Queen and the Moth Empress (Glimmering Deep). Wings that beat (`Puppets.flap`), organ pipes that sound (`Puppets.pipes`), a lantern that shines, whirlwinds (`HazardBody.funnel`)
@@ -167,3 +167,6 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   - an item lies on smoke in the colour of its worth, an ability is one act in one burning colour; every picture in a menu sits in a carved socket (`Screens.socket`); the bar shows the potion, the dash and the blow as pictures too
   - `test_weapons` holds every two pictures of a kind apart (1,106 pairs of the old item icons were all but the same)
   - the 20 helms and 21 pairs of pauldrons he wears are modelled from the new pictures, and the 9 sets without pauldrons of their own got new ones; every pauldron faces outward and domes over the shoulder (`rig3d.worn`), hung on the shoulder instead of the arm (`Puppets.wear`)
+- [x] The Wager Table (user, 2026-12-25): items on a shelf by place, each stat with its range, its roll as a bar and its own button, all at once, or the Last Bet; an item is found in a run with the lines he left on it there (`ItemData.meet`), and a find never spoils a better copy
+- [x] The Reliquary: three places to the left, every legendary in order to the right (`Screens._reliquary`, `_shelf`)
+- [x] The mouse pointer: the system's own in another dress, so no effect lies over it; red on a foe (`Pointer`, `tools/pointer.py`)

@@ -1,6 +1,6 @@
 class_name ItemData
 extends RefCounted
-## One copy of a relic: {"level": int, "lines": [[stat, quality 0-100, demonic 0/1], ...], "sealed": bool}. The relic itself
+## One copy of a relic: {"level": int, "lines": [[stat, quality 0-100, demonic 0/1], ...], "sealed": bool, "wagered": true if he had its lines thrown again}. The relic itself
 ## (RelicsData) gives its fixed stats, set and power; the lines are this copy's own luck. Values are worked out from the
 ## quality every time, so ranges can be retuned without touching anyone's items. total() is the only place that adds it all up.
 
@@ -63,6 +63,7 @@ static func clean(id: String, v: Variant, old: bool) -> Dictionary:
 		for l in it.lines as Array:
 			if l is Array and (l as Array).size() == 3 and RANGE.has(l[0]) and (out.lines as Array).size() < most + 1:
 				(out.lines as Array).append([str(l[0]), clampi(int(l[1]), 0, 100), clampi(int(l[2]), 0, 1)])
+	if it.get("wagered", false): out["wagered"] = true
 	if old and not out.sealed:   # from before every item was legendary or of a set: the lines it is short of
 		var more := RandomNumberGenerator.new()
 		more.seed = hash(id) + 1
@@ -94,8 +95,14 @@ static func luck_of(it: Variant) -> int:
 		return 0
 	return roundi(ls.reduce(func(a: float, l: Array) -> float: return a + int(l[1]) + (100 if int(l[2]) == 1 else 0), 0.0) / ls.size())
 
-static func better(a: Variant, b: Variant) -> bool:
-	return RiftData.item_mult(level(a)) * (1.0 + luck_of(a) / 100.0) > RiftData.item_mult(level(b)) * (1.0 + luck_of(b) / 100.0)
+## His own copy and one like it found in a run make one item: the higher level, and his lines if he rerolled them at the Wager Table (for
+## better or worse) or was luckier with them; else the new ones. So a find never spoils what he has.
+static func meet(own: Variant, found: Variant) -> Dictionary:
+	var his := of(own)
+	var new := of(found)
+	var out: Dictionary = (his if his.get("wagered", false) and not his.sealed or luck_of(his) >= luck_of(new) else new).duplicate(true)
+	out.level = maxi(int(his.level), int(new.level))
+	return out
 
 ## [text, quality, demonic] per line, with the range it was rolled from.
 static func describe(it: Variant) -> Array:

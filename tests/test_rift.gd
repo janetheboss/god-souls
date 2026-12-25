@@ -203,7 +203,9 @@ func _items() -> void:
 	var fine := {"level": 0, "lines": [["damage", 100, 0]], "sealed": false}
 	check(is_equal_approx(ItemData.total("r_tyr", fine).damage as float, own + 0.08) and is_equal_approx(ItemData.total("r_tyr", plain).damage as float, own), "lines add to the relic's own stats")
 	check(is_equal_approx(ItemData.value(["damage", 100, 1], 0), 0.16) and is_equal_approx(ItemData.value(["damage", 100, 0], 100), 0.16), "a demonic line counts double, and lines grow with level")
-	check(ItemData.better(fine, plain) and not ItemData.better(plain, fine) and ItemData.luck_of(fine) == 100, "the luckier copy is the better one")
+	check(ItemData.meet(fine, plain).lines == fine.lines and ItemData.meet(plain, fine).lines == fine.lines and ItemData.luck_of(fine) == 100, "of two copies the luckier lines stay")
+	var staked := {"level": 1, "lines": [["damage", 3, 0]], "sealed": false, "wagered": true}
+	check(ItemData.meet(staked, fine).lines == staked.lines and ItemData.meet(staked, fine).level == maxi(1, ItemData.level(fine)) and ItemData.clean("r_tyr", staked, false) == staked, "lines rerolled at the Wager Table stay with the item, at the higher level, and in the save")
 	check(rs.equip("r_tyr", pl, "", fine) and is_equal_approx(pl.mods.total("damage"), own + 0.08), "a worn copy gives its lines")
 	var low := 0.0
 	var high := 0.0

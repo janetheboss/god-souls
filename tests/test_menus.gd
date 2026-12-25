@@ -113,7 +113,7 @@ func _init() -> void:
 		last.mouse_entered.emit()
 		await whole("and with a card open")
 		var find: String = dressed.values()[0]
-		g.screens.loot(find, ItemData.of(40), g.run.rs, ItemData.of(3), func(_a, _b): pass, g.screens.close, g.screens.close)
+		g.screens.loot(find, ItemData.of(40), g.run.rs, func(_a): pass, g.screens.close, g.screens.close)
 		await whole("a find of that set")
 		g.screens.close()
 		await frames(2)
@@ -128,10 +128,6 @@ func _init() -> void:
 	g.run.rs.equip("r_solomon", g.run.player)
 	rm.use(rm.things[-1])
 	await frames(1)
-	for b in g.screens.find_children("*", "Button", true, false):
-		if b.text.begins_with("Wear yours"): b.pressed.emit()
-	await esc()
-	check(g.screens.open, "Esc in the swap question goes back to the find")
 	await esc()
 	check(not g.screens.open and rm.things.size() == n and not g.run.rs.relics.values().has("r_tyr"), "and Esc again leaves everything as it was")
 	var shrine: Array = rm.things.filter(func(t): return t.label.contains("shrine"))

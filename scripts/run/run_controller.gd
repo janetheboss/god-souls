@@ -192,17 +192,13 @@ func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already 
 func owned(id: String) -> Variant:
 	return (save_ref.items as Dictionary).get(id) if save_ref != null else null
 
-## A click looks at it; looking and walking on leaves it where it is.
+## A click looks at it; looking and walking on leaves it where it is. What he owns already comes as his own copy, or better (ItemData.meet).
 func _lay(l: Loot) -> void:
 	var d := RelicsData.get_def(l.id)
-	room.things.append({"pos": l.position, "label": "%s  (%s)" % [d.name, "Legendary" if d.set == "" else RelicsData.SETS[d.set].name], "act": func() -> void:
-		screens.loot(l.id, l.item, rs, owned(l.id), func(slot: String, own: bool) -> void:
-			if own:   # his own copy is the better one: it goes on, and this one is broken down
-				rs.equip(l.id, player, slot, owned(l.id))
-				if not run_items.has(l.id): run_items.append(l.id)
-				salvage(l.id)
-			else:
-				take_item(l.id, l.item, slot, true)
+	room.things.append({"pos": l.position, "id": l.id, "label": "%s  (%s)" % [d.name, "Legendary" if d.set == "" else RelicsData.SETS[d.set].name], "act": func() -> void:
+		if owned(l.id) != null: l.item = ItemData.meet(owned(l.id), l.item)
+		screens.loot(l.id, l.item, rs, func(slot: String) -> void:
+			take_item(l.id, l.item, slot)
 			l.queue_free(),
 			func() -> void:
 				salvage(l.id)
@@ -213,15 +209,13 @@ func salvage(id: String) -> void:
 	_pay(RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int)
 
 ## Worn at once for this run, and owned for good (the Reliquary chooses what the next run begins with). slot "" = the automatic
-## choice (an empty slot, else the weaker of a pair). chosen: the player said so; otherwise only a better copy replaces his own.
-func take_item(id: String, copy: Variant, slot: String = "", chosen: bool = false) -> void:
+## choice (an empty slot, else the weaker of a pair).
+func take_item(id: String, copy: Variant, slot: String = "") -> void:
 	var item := ItemData.of(copy)
-	var had: Variant = owned(id)
-	if not chosen and had != null and not ItemData.better(item, had):
-		item = ItemData.of(had)
-		if rs.relics.values().has(id):
-			salvage(id)
-			return
+	if owned(id) != null: item = ItemData.meet(owned(id), item)
+	if rs.relics.values().has(id) and ItemData.of(rs.items.get(id, 0)) == item:
+		salvage(id)
+		return
 	if not rs.equip(id, player, slot, item):
 		salvage(id)
 		return

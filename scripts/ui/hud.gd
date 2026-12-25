@@ -251,7 +251,13 @@ func _draw_rift(rm: Room) -> void:
 	var near := rm.near_thing()
 	if not near.is_empty():
 		_canvas.draw_style_box(_frame(0.14, 0.8), Rect2(424, 498, 432, 44))
-		_text(Vector2(640, 526), "Click, or [G]:  " + (near.label as String), 17, Color(1, 0.95, 0.7), true)
+		var sid: String = RelicsData.get_def(near.get("id", "") as String).get("set", "")
+		var count := ""
+		if sid != "":      # how much of its set he would have with it
+			var with := rs.relics.duplicate()
+			if not with.values().has(near.id): with["this"] = near.id
+			count = "  %d/%d" % [mini(RelicsData.set_count(with, sid), RelicsData.set_size(sid)), RelicsData.set_size(sid)]
+		_text(Vector2(640, 526), "Click, or [G]:  " + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
 
 var _rift_shown: float = 0.0
 ## Slaughter: the count, growing redder and larger, over the time left to keep it alive.

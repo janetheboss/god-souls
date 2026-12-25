@@ -90,22 +90,23 @@ func _init() -> void:
 			await frames(3)
 			await press_e()
 			check(await click("Break it down") and run.rs.shards > s0 and _loot(rm).is_empty(), "broken down for shards")
-			# the same item again: both copies side by side; keep the new one, then wear his own
+			# the same item again: his own copy and the find become one, whichever was the luckier; lines rerolled at the table stay
 			var twin := {"level": 0, "lines": [["damage", 90, 0]], "sealed": false}
 			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)
 			g.save.items["l_perseus"] = {"level": 0, "lines": [["max_health", 10, 0], ["dash_cd", 5, 0]], "sealed": false}
 			run._lay(Loot.drop(rm, "l_perseus", twin, p.global_position, p.global_position))
 			await frames(3)
 			await press_e()
-			var takes := buttons().filter(func(b): return (b.text as String) in ["Wear it", "Wear yours"])
-			check(takes.size() == 2, "a second copy is shown beside his own")
-			check(await click("Wear it") and g.save.items.l_perseus == twin and run.rs.items.l_perseus == twin, "the new copy replaces his")
-			run._lay(Loot.drop(rm, "l_perseus", {"level": 0, "lines": [["damage", 1, 0]], "sealed": false}, p.global_position, p.global_position))
+			check(buttons().filter(func(b): return (b.text as String).begins_with("Wear")).size() == 1 and g.screens._box.find_children("*", "TextureRect", true, false).filter(func(q): return q.has_meta("icon")).size() == 1, "nothing worn there: one card and nothing else")
+			check(await click("Wear it") and g.save.items.l_perseus == twin and run.rs.items.l_perseus == twin, "the luckier find takes the place of his copy")
+			var staked := {"level": 2, "lines": [["dash_cd", 5, 0]], "sealed": false, "wagered": true}
+			g.save.items["l_perseus"] = staked.duplicate(true)
+			run._lay(Loot.drop(rm, "l_perseus", {"level": 0, "lines": [["damage", 99, 0]], "sealed": false}, p.global_position, p.global_position))
 			run.rs.take_off("legs", p)
 			await frames(3)
 			await press_e()
 			s0 = run.rs.shards
-			check(await click("Wear yours") and run.rs.items.l_perseus == twin and g.save.items.l_perseus == twin and run.rs.shards > s0, "or he wears his own and breaks the other")
+			check(await click("Wear it") and run.rs.items.l_perseus == staked and g.save.items.l_perseus == staked, "what he rerolled at the Wager Table is found as he left it there")
 			run.rs.equip("r_tyr", p)
 			run.rs.equip("r_freyja", p)
 			var l2 := Loot.drop(rm, "r_draupnir", 0, p.global_position, p.global_position)
@@ -178,8 +179,8 @@ func _init() -> void:
 	await frames(2)
 	var line0 := str(g.save.items[staked].lines)
 	var count: int = g.save.items[staked].lines.size()
-	check(await click("Stake") and g.save.shards < 5000 and str(g.save.items[staked].lines) != line0 and str(SaveService.load_data().items[staked]) == str(g.save.items[staked]), "a stake is paid, thrown and on disk at once")
-	check(await click("The Last Bet") and g.save.items[staked].sealed and absi(g.save.items[staked].lines.size() - count) == 1 and not await click("Stake") and not await click("The Last Bet"), "the Last Bet seals it for good")
+	check(await click("Reroll") and g.save.shards < 5000 and str(g.save.items[staked].lines) != line0 and str(SaveService.load_data().items[staked]) == str(g.save.items[staked]), "a reroll is paid, thrown and on disk at once")
+	check(await click("The Last Bet") and g.save.items[staked].sealed and absi(g.save.items[staked].lines.size() - count) == 1 and not await click("Reroll") and not await click("The Last Bet"), "the Last Bet seals it for good")
 	check(await click("Leave the table") and not g.screens.open, "and he walks away")
 	g.hub.player.global_position = Vector2(640, 280)
 	await frames(3)

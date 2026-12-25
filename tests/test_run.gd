@@ -202,8 +202,7 @@ func _init() -> void:
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
 	game.screens.skill_tree(game.save, game.screens.close)
 	game.screens.skill_tree(game.save, game.screens.close, "armor")
-	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), null, func(_s, _o): pass, func(): pass, func(): pass)
-	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), ItemData.of(3), func(_s, _o): pass, func(): pass, func(): pass)
+	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), func(_s): pass, func(): pass, func(): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass, func(): pass)
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": ["r_tyr"]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
@@ -213,8 +212,7 @@ func _init() -> void:
 	var icons := game.screens.find_children("*", "PanelContainer", true, false).filter(func(n): return n.has_meta("hover") and not n.is_queued_for_deletion())
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
 	var picked := []
-	var find := func(own: Variant) -> void: game.screens.loot("r_draupnir", ItemData.of(0), rsd, own, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
-	find.call(null)
+	game.screens.loot("r_draupnir", ItemData.of(0), rsd, func(sl): picked.append(sl), func(): pass, func(): pass)
 	var alive := func(type: String, key: String) -> Array: return game.screens._box.find_children("*", type, true, false).filter(func(n): return n.has_meta(key))
 	var press := func(txt: String) -> void:
 		for b in game.screens._box.find_children("*", "Button", true, false):
@@ -223,20 +221,18 @@ func _init() -> void:
 				return
 		check(false, "there is a button \"%s\"" % txt)
 	var shown: Array = alive.call("TextureRect", "icon").map(func(t): return t.get_meta("icon"))
-	check(alive.call("Button", "slot").size() == 2 and shown == ["r_draupnir", rsd.relics.ring_1, rsd.relics.ring_2], "a find: the new one to the left, both rings he wears to the right, either can go %s" % [shown])
+	check(alive.call("Button", "slot").size() == 2 and shown == [rsd.relics.ring_1, rsd.relics.ring_2, "r_draupnir"], "a find: both rings he wears to the left, the new one to the right, either can go %s" % [shown])
 	alive.call("Button", "slot")[1].pressed.emit()
 	check(picked == ["ring_2"], "taking off the second ring puts the new one there")
 	picked.clear()
-	find.call(ItemData.of(3))
-	press.call("Wear yours")
-	check(alive.call("Button", "slot").size() == 2 and picked.is_empty(), "his own copy, both fingers full: it asks which ring goes")
-	press.call("Keep what I am wearing")
-	check(picked.is_empty() and game.screens.open, "keeping them goes back to the find")
-	for worn in [{}, {"head": "h_ajax"}, {"head": "g_berserk_head", "torso": "g_berserk_torso"}]:   # the whole set is shown, whatever he wears
+	for worn in [{}, {"head": "h_ajax"}, {"head": "g_berserk_head", "torso": "g_berserk_torso"}]:   # the whole set is shown, whatever he wears, and how much of it he has
 		var rse := RunState.new()
 		rse.relics = worn
-		game.screens.loot("g_berserk_head", ItemData.of(12), rse, null, func(sl, _o): picked.append(sl), func(): pass, func(): pass)
-		check(alive.call("VBoxContainer", "piece").size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "berserker").size(), "a set piece shows all of its set, wearing %s" % [worn.keys()])
+		game.screens.loot("g_berserk_head", ItemData.of(12), rse, func(sl): picked.append(sl), func(): pass, func(): pass)
+		var pieces: Array = alive.call("Label", "piece").map(func(l): return l.get_meta("piece"))
+		var has := 2 if worn.has("torso") else 1
+		check(pieces.size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "berserker").size() and pieces.filter(func(q): return q[1]).size() == has and alive.call("Label", "set")[0].get_meta("set") == [has, 6], "a set piece shows all of its set, %d/6 with it, wearing %s" % [has, worn.keys()])
+		check(alive.call("TextureRect", "icon").size() == (1 if worn.is_empty() else 2), "and beside it what he wears there, or nothing")
 	press.call("Wear the new one")
 	check(picked == [""], "a better copy of what he wears goes where that sits")
 	game.screens.close()
@@ -253,7 +249,7 @@ func _init() -> void:
 	check((sv.worn.sword as Dictionary).size() == 2, "another weapon's item, or one not owned, can't be worn")
 	game.screens.sheet(sv, game.hub.player if game.hub != null else spare, game.screens.close)
 	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("item"))
-	check(rel.map(func(b): return b.get_meta("item")) == ["a_horus", "w_sword_excalibur"], "the Reliquary shows the legendaries that fit the weapon, and no set piece")
+	check(rel.map(func(b): return b.get_meta("item")) == ["w_sword_excalibur", "a_horus"], "the Reliquary shows the legendaries that fit the weapon, and no set piece")
 	var full := sv.duplicate(true)
 	full.items = {}
 	for id in RelicsData.all(): full.items[id] = 0

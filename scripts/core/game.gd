@@ -34,6 +34,7 @@ func _ready() -> void:
 	debug = DebugMenu.new()
 	debug.game = self
 	add_child(debug)
+	if DisplayServer.get_name() != "headless": add_child(Pointer.new())
 	show_menu()
 
 func _swap(n: Node) -> void:
