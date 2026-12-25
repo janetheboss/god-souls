@@ -456,7 +456,7 @@ func _draw() -> void:
 					_glow(q, 60.0 + 20.0 * sin(_s * 3.0 + i), c, 0.3 * fade)
 				draw_rect(b, Color(c.r, c.g, c.b, fade), false, 4.0)
 				return
-			draw_rect(b, Color(c.r, c.g, c.b, (0.05 + 0.2 * k) if not on else 0.7 * (1.0 - u)))
+			_zone(b, c, (0.12 + 0.45 * k) if not on else 0.95 * (1.0 - u))
 			draw_rect(b, Color(c.r, c.g, c.b, 0.9 if not on else 1.0 - u), false, 3.0)
 			if not on:
 				for i in 5:
@@ -548,17 +548,28 @@ func _front(c: Color, on: bool, k: float, l: float) -> void:
 	var at := v * l
 	var n := 48
 	var half := f("len", 1300.0) * 0.5
+	if not on:        # where it will break: a glow that runs ahead of it, and passages of green light where it will not
+		var cuts: Array = (h.get("gaps", []) as Array).duplicate()
+		cuts.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		var from := -half
+		for g: Array in cuts + [[half, 0.0]]:
+			var a0 := clampf((g[0] as float) - (g[1] as float), -half, half)
+			var a1 := clampf((g[0] as float) + (g[1] as float), -half, half)
+			_band(at + o * from, at + o * a0, d * 110.0 * k, c, 0.75 * k)
+			if a1 > a0:
+				var safe := Color(0.45, 1.0, 0.6)
+				_band(o * a0, o * a1, d * 150.0 * k, safe, 0.5)
+				for e in [a0, a1]: _band(o * (e as float) - o * 1.5, o * (e as float) + o * 1.5, d * 190.0 * k, safe.lightened(0.3), 0.95)
+				for i in 3:
+					var u := fposmod(_s * 0.8 + i / 3.0, 1.0)
+					var m := o * (a0 + a1) * 0.5 + d * 150.0 * k * u
+					draw_polyline(PackedVector2Array([m - d * 12.0 + o * 16.0, m, m - d * 12.0 - o * 16.0]), Color(0.75, 1.0, 0.8, 0.8 * sin(u * PI) * k), 3.0, true)
+			from = a1
+		return
 	for i in n:
 		var s := lerpf(-half, half, (i + 0.5) / n)
-		var open := (h.get("gaps", []) as Array).any(func(g: Array) -> bool: return absf(s - (g[0] as float)) < (g[1] as float))
-		if open:
-			if not on:
-				draw_line(o * s, o * s + d * 90.0 * k, Color(0.5, 1.0, 0.6, 0.5), half * 2.0 / n)
-			continue
+		if (h.get("gaps", []) as Array).any(func(g: Array) -> bool: return absf(s - (g[0] as float)) < (g[1] as float)): continue
 		var p := at + o * s
-		if not on:
-			draw_line(p, p + d * 60.0 * k, Color(c.r, c.g, c.b, 0.35 * k), half * 2.0 / n)
-			continue
 		var hgt := f("thick", 34.0) * (1.5 if not h.get("skin", "") in ["thorn", "bone"] else 2.1) * (1.0 + 0.35 * sin(_s * 7.0 + i * 0.9))
 		draw_line(p, p - d * f("thick", 34.0) * 1.4, Color(c.r, c.g, c.b, 0.14), half * 2.0 / n + 2.0)
 		if _bodied: continue
@@ -569,6 +580,20 @@ func _front(c: Color, on: bool, k: float, l: float) -> void:
 			_:   # water, fire: a standing crest
 				draw_line(p, p + Vector2(0, -hgt), Color(c.r, c.g, c.b, 0.6), half * 2.0 / n + 2.0)
 				draw_line(p + Vector2(0, -hgt), p + Vector2(0, -hgt - 7.0), Color(1, 1, 1, 0.75), half * 2.0 / n + 2.0)
+
+## Light from the line a-b that dies away along `out`.
+func _band(a: Vector2, b: Vector2, out: Vector2, c: Color, much: float) -> void:
+	if a.distance_squared_to(b) < 1.0 or out.length_squared() < 1.0: return
+	var near := Color(c.r, c.g, c.b, much)
+	var far := Color(c.r, c.g, c.b, 0.0)
+	draw_polygon(PackedVector2Array([a, b, b + out, a + out]), PackedColorArray([near, near, far, far]))
+
+## Ground that will burn: its edge glows and the glow dies away inward.
+func _zone(b: Rect2, c: Color, much: float) -> void:
+	draw_rect(b, Color(c.r, c.g, c.b, much * 0.3))
+	var w := minf(b.size.x, b.size.y) * 0.42
+	var q := [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y)]
+	for i in 4: _band(q[i], q[(i + 1) % 4], ((q[(i + 1) % 4] as Vector2) - (q[i] as Vector2)).orthogonal().normalized() * -w, c, much)
 
 func _boulder(c: Color) -> void:
 	var r := f("r", 20.0)
@@ -602,10 +627,10 @@ func _doom(c: Color, on: bool, k: float, u: float) -> void:
 		if by == null or not is_instance_valid(by):
 			return
 		_dark(_look(by) - _look(self), f("near"), 0.0, c)
-		draw_rect(b, Color(c.r, c.g, c.b, 0.2 * k if not on else 0.75 * (1.0 - u)))
+		_zone(b, c, 0.45 * k if not on else 0.95 * (1.0 - u))
 		draw_arc(_look(by) - _look(self), f("near"), 0.0, TAU, 64, Color(0.5, 1.0, 0.6, 0.9), 4.0)
 		return
-	draw_rect(b, Color(c.r, c.g, c.b, 0.24 * k if not on else 0.8 * (1.0 - u)))
+	_zone(b, c, 0.5 * k if not on else 0.95 * (1.0 - u))
 	for i in 26 if not on else 60:
 		var p := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + _s * 0.12, 1.0) * b.size.y)
 		_glow(p, 26.0 + 50.0 * k + (80.0 if on else 0.0), c, 0.3 * k * (1.0 - u))
