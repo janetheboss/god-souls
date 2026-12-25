@@ -113,8 +113,16 @@ func load_room() -> void:
 	room.exit_entered.connect(_advance)
 	room.enemy_died.connect(_on_enemy_died)
 	room_loaded.emit(room)
-	if rs.floor_i + 1 < plan.size():       # the next floor's pictures are made ready while he fights on this one
-		WeaponArt.fetch(Terrain.pictures(FloorsData.get_floor(plan[rs.floor_i + 1].theme as int)), false)
+	# the next floor's pictures, and all who live here and there, are made ready while he fights
+	var met := {fl.boss: true}
+	for pk in room.packs:
+		for f in pk.foes: met[f.id] = true
+	if rs.floor_i + 1 < plan.size():
+		var to: Dictionary = plan[rs.floor_i + 1]
+		var next := FloorsData.get_floor(to.theme as int)
+		WeaponArt.fetch(Terrain.pictures(next), false)
+		for id in (next.enemies as Array) + (next.get("guests", []) as Array) + [to.boss]: met[id] = true
+	Puppets.expect(met.keys())
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("interact") and room != null and not over and player.controls_enabled and (screens == null or not screens.open):

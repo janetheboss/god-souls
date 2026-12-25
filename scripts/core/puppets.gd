@@ -23,6 +23,23 @@ static func has(id: String) -> bool:
 		_known[id] = DisplayServer.get_name() != "headless" and ResourceLoader.exists(DIR + id + ".glb")
 	return _known[id]
 
+static var _kept: Dictionary = {}  ## id -> its model, held while it may be met (null: still on its way)
+## Who may be met from now on: their models are fetched beside the game, those of nobody expected are let go.
+static func expect(ids: Array) -> void:
+	for id: String in _kept.keys():
+		if not id in ids:
+			_model(id)
+			_kept.erase(id)
+	for id: String in ids:
+		if has(id) and not _kept.has(id):
+			ResourceLoader.load_threaded_request(DIR + id + ".glb")
+			_kept[id] = null
+
+static func _model(id: String) -> PackedScene:
+	if not _kept.has(id): return load(DIR + id + ".glb") as PackedScene
+	if _kept[id] == null: _kept[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
+	return _kept[id] as PackedScene
+
 static func one(from: Node) -> Puppets:
 	if not is_instance_valid(_one):
 		_one = Puppets.new()
@@ -94,7 +111,7 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 	var key := who.get_instance_id()
 	if _live.has(key):
 		return _live[key]
-	var made := load(DIR + id + ".glb") as PackedScene
+	var made := _model(id)
 	if made == null:              # a broken model: his painting serves
 		_known[id] = false
 		return {}
