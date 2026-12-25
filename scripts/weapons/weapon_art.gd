@@ -29,9 +29,9 @@ static func _load(path: String) -> Texture2D:
 		return _cache[path] as Texture2D
 	var tex: Texture2D = null
 	if FileAccess.file_exists(path):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+		var img := _take(path)
+		if img == null: img = _open(path)
 		if img != null:
-			img.generate_mipmaps()   # clean minification when a sprite is drawn smaller than its source
 			tex = ImageTexture.create_from_image(img)
 			if path.begins_with("res://art/hero/"):   # its name in anchors.json
 				tex.set_meta("frame", path.trim_prefix("res://art/hero/").trim_suffix(".png").replace("sheet_real", "sheet").replace("_paint_real", ""))
@@ -69,8 +69,70 @@ static func attack_frame(weapon_id: String, attack: String, i: int) -> Texture2D
 	return _load("res://art/hero/%s/%s_%02d.png" % [weapon_id, attack, i])
 
 ## The painted world (tools/comfy/gen_world.py, tools/install_world_real.py): ground plates, walls, abyss, hazards, scenes.
+static func has_world(name: String) -> bool:
+	return FileAccess.file_exists("res://art/world/%s.png" % name) or FileAccess.file_exists("res://art/world/%s.jpg" % name)
+
 static func world(name: String) -> Texture2D:
-	return _load("res://art/world/%s.png" % name)
+	var t := _load("res://art/world/%s.png" % name)
+	return t if t != null else _load("res://art/world/%s.jpg" % name)
+
+## The relief of a world painting, read from its light and dark, as a normal map. Nobody sees it without a screen.
+static func bump(name: String, deep: float) -> Texture2D:
+	var key := "%s~%.1f" % [name, deep]
+	if not _cache.has(key):
+		var im := _take(key)
+		if im == null and DisplayServer.get_name() != "headless":
+			var t := world(name)
+			if t != null: im = _relief(t.get_image(), deep)
+		_cache[key] = ImageTexture.create_from_image(im) if im != null else null
+	return _cache[key] as Texture2D
+
+static func _relief(from: Image, deep: float) -> Image:
+	var im := from.duplicate() as Image
+	im.clear_mipmaps()
+	im.convert(Image.FORMAT_L8)
+	im.convert(Image.FORMAT_RGBA8)
+	im.bump_map_to_normal_map(deep)
+	im.generate_mipmaps(true)
+	return im
+
+static func _open(path: String) -> Image:
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if img != null: img.generate_mipmaps()   # clean minification when a sprite is drawn smaller than its source
+	return img
+
+# Pictures made ready on the other cores: a whole floor's at once, and the next floor's while this one is fought on.
+static var _made: Dictionary = {}      ## path or relief's key -> Image, waiting to be asked for
+static var _lock := Mutex.new()
+static var _tasks: Array[int] = []
+
+static func _take(key: String) -> Image:
+	_lock.lock()
+	var im: Image = _made.get(key)
+	_made.erase(key)
+	_lock.unlock()
+	return im
+
+## jobs: [world painting, how deep its relief is cut (0: none)] each. now: wait for them.
+static func fetch(jobs: Array, now: bool) -> void:
+	if DisplayServer.get_name() == "headless": return
+	for id in _tasks: WorkerThreadPool.wait_for_group_task_completion(id)     # what was begun before is done first, nothing twice
+	_tasks.clear()
+	var todo: Array = []
+	for j: Array in jobs:
+		var path := "res://art/world/%s.png" % j[0]
+		if not FileAccess.file_exists(path): path = "res://art/world/%s.jpg" % j[0]
+		if FileAccess.file_exists(path) and not _cache.has(path) and not _made.has(path) and not todo.any(func(t: Array) -> bool: return t[0] == path): todo.append([path, j[0], j[1]])
+	if todo.is_empty(): return
+	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
+		var im := _open(todo[i][0])
+		var cut: Image = _relief(im, todo[i][2]) if im != null and todo[i][2] > 0.0 else null
+		_lock.lock()
+		_made[todo[i][0]] = im
+		if cut != null: _made["%s~%.1f" % [todo[i][1], todo[i][2]]] = cut
+		_lock.unlock(), todo.size(), -1, true, "a floor's pictures")
+	if now: WorkerThreadPool.wait_for_group_task_completion(id)
+	else: _tasks.append(id)
 
 ## A prop: the floor's own painted one, else the shared painted one, else the original sheet's.
 static func prop(name: String, floor_i: int = -1) -> Texture2D:

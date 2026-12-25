@@ -93,6 +93,9 @@ func jump(theme: int, at_boss: bool = false, boss_id: String = "") -> void:
 		room.fill_bar()
 		room.place_hero(room.arena_rect().position + Vector2(600, 560))
 
+func _exit_tree() -> void:
+	WeaponArt.fetch([], false)      # nothing left half made on another core
+
 func load_room() -> void:
 	player.skills.clear()
 	if room != null and is_instance_valid(room):
@@ -110,6 +113,8 @@ func load_room() -> void:
 	room.exit_entered.connect(_advance)
 	room.enemy_died.connect(_on_enemy_died)
 	room_loaded.emit(room)
+	if rs.floor_i + 1 < plan.size():       # the next floor's pictures are made ready while he fights on this one
+		WeaponArt.fetch(Terrain.pictures(FloorsData.get_floor(plan[rs.floor_i + 1].theme as int)), false)
 
 func _unhandled_input(ev: InputEvent) -> void:
 	if ev.is_action_pressed("interact") and room != null and not over and player.controls_enabled and (screens == null or not screens.open):

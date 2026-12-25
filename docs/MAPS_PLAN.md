@@ -15,3 +15,12 @@ Rule: only what is SEEN changes. `RiftMap.grid`, `solid_at`, collision, spots an
 6. **Light**: find where the hard wedges come from; lights with a visible source; floor glow stays well under warnings and hazards.
 
 Order: Ashen Threshold end to end, then the Forge (built) and the Isles (chasm), then the other eleven.
+
+## Done (2026-12-25)
+
+- Bonus altar, ground, walls, dressing, light and hazards on all fourteen maps; round floor pieces in every arena (`tools/comfy/gen_seals.py`).
+- `scripts/rooms/terrain.gd` (floor, wall fronts, tops, cliffs, sky), `scripts/rooms/dressing.gd` (what stands and lies about, mist, shafts, pools, flames);
+  wall fronts from `tools/comfy/gen_walls.py` -> `art/world/face_<art>.jpg`. `tests/test_terrain.gd` holds the drawn walls to the grid.
+- A floor's pictures are made ready on all cores, the next floor's while this one is fought on (`WeaponArt.fetch`).
+- 1080p, 14 foes awake: 98-122 frames a second on an RTX 3060 laptop card.
+- Next: 3D bodies for the props along back walls (`tools/props3d.py`).

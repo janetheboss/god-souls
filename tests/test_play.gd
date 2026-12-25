@@ -120,6 +120,7 @@ func _init() -> void:
 			await frames(3)
 			await press_e()
 			check(await click("Take the offering") and run.rs.shards == s0 + 25 and rm.things.filter(func(t): return (t.label as String).contains("shrine")).is_empty(), "the shrine answers once")
+		run.dropped = 0        # what this test threw down itself, and luck at the entrance, must not use up the boss's share
 		rm.fill_bar()
 		await frames(2)
 		p.global_position = rm.arena_rect().get_center() + Vector2(0, 200)

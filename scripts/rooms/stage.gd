@@ -8,86 +8,7 @@ extends Node3D
 
 const U := 0.01
 const PITCH := deg_to_rad(52.0)
-const FINE := 5                   ## height samples a map cell
-const WALL := 118.0               ## how high rock and walls stand, px on screen
-const DEEP := 620.0               ## how far down a chasm goes
 const SHADOWED := 5               ## torches near him that cast shadows; the rest only shine
-
-const CODE := """
-shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
-uniform sampler2D heights : filter_nearest, repeat_disable;
-uniform sampler2D ground_a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D ground_b : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
-uniform sampler2D wall : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform sampler2D roof : source_color, filter_linear_mipmap_anisotropic, repeat_enable;   // what lies on top of it
-uniform sampler2D abyss : source_color, filter_linear_mipmap, repeat_disable;
-uniform vec2 span;
-uniform vec2 plate = vec2(1200.0, 660.0);
-uniform float chasm = 0.0;
-uniform float wet = 0.0;
-uniform vec4 accent : source_color;
-uniform vec2 k;                // 3D size of one px: along the floor (y), upward
-uniform sampler2D near : filter_linear, repeat_disable;   // the floor, blurred: rock far from any path sinks into the dark
-uniform vec2 grid;             // height samples
-varying vec2 p;
-varying float up;
-varying vec3 wn;
-float hash(vec2 q) { vec3 v = fract(vec3(q.xyx) * 0.1031); v += dot(v, v.yzx + 33.33); return fract((v.x + v.y) * v.z); }
-float noise(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-vec2 mirror(vec2 uv) { return abs(mod(uv + 1.0, 2.0) - 1.0); }
-void vertex() {
-	p = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz / vec2(0.01, k.x);
-	vec2 uv = p / span; vec2 d = 1.0 / grid;
-	up = texture(heights, uv).r;
-	float dx = texture(heights, uv + vec2(d.x, 0.0)).r - texture(heights, uv - vec2(d.x, 0.0)).r;
-	float dy = texture(heights, uv + vec2(0.0, d.y)).r - texture(heights, uv - vec2(0.0, d.y)).r;
-	wn = normalize(vec3(-dx * k.y / (2.0 * d.x * span.x * 0.01), 1.0, -dy * k.y / (2.0 * d.y * span.y * k.x)));
-	VERTEX.y = up * k.y;
-}
-vec3 floor_at(vec2 q) {
-	float mixv = smoothstep(0.42, 0.58, noise(q / 900.0));
-	return mix(texture(ground_a, mirror(q / plate)).rgb, texture(ground_b, mirror(q / plate * vec2(0.83, 0.91) + 0.37)).rgb, mixv);
-}
-float lum(vec3 c) { return dot(c, vec3(0.3, 0.59, 0.11)); }
-vec3 rock(vec2 q, vec3 w) {   // seen from three sides, blended, so no seam shows where it turns
-	return texture(wall, vec2(q.x, -up) / 430.0).rgb * w.z + texture(wall, vec2(q.y, -up) / 430.0).rgb * w.x + texture(roof, q / 560.0).rgb * w.y;
-}
-void fragment() {
-	vec3 n; vec3 c;
-	const float STEP = 2.0;
-	if (abs(up) < 2.5) {
-		c = floor_at(p);
-		float l = lum(c);
-		vec2 g = vec2(lum(floor_at(p + vec2(STEP, 0.0))) - l, lum(floor_at(p + vec2(0.0, STEP))) - l) * 5.0;
-		n = normalize(vec3(-g.x, 1.0, -g.y));
-		c *= 1.3;
-		ROUGHNESS = mix(0.78, 0.3, wet * smoothstep(0.35, 0.1, l));
-		SPECULAR = 0.45;
-	} else {
-		n = normalize(wn);
-		vec3 w = pow(abs(n), vec3(5.0)); w /= max(w.x + w.y + w.z, 0.001);
-		c = rock(p, w);
-		float l = lum(c);
-		vec2 g = vec2(lum(rock(p + vec2(STEP, 0.0), w)) - l, lum(rock(p + vec2(0.0, STEP), w)) - l) * 4.0;
-		n = normalize(n - vec3(g.x, 0.0, g.y));
-		float open = texture(near, p / span).r;
-		if (chasm > 0.5) {                      // the cliffs go down into cloud
-			float d = clamp(-up / 620.0, 0.0, 1.0);
-			EMISSION = texture(abyss, mirror(p / vec2(1900.0, 1080.0))).rgb * 0.6 * smoothstep(0.5, 1.0, d);
-			c *= 1.4 * (1.0 - smoothstep(0.1, 0.8, d));
-		} else {
-			c *= mix(1.5, 0.62, w.y) * mix(0.1, 1.0, smoothstep(0.0, 0.3, open));
-		}
-		ROUGHNESS = 0.86;
-		SPECULAR = 0.3;
-	}
-	ALBEDO = c;
-	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
-}
-"""
-static var _shader: Shader
 
 var cam: Camera3D
 var sun: DirectionalLight3D
@@ -182,88 +103,9 @@ func cloth(tex: Texture2D, r: Rect2) -> void:
 
 static func make(map: RiftMap, fd: Dictionary) -> Stage:
 	var s := Stage.new()
-	s._ground(map, fd)
+	s.add_child(Terrain.build(map, fd))
 	s._sky(fd)
 	return s
-
-## The floor and all the rock as one sheet with heights: flat where he can walk; elsewhere it stands up sharply at the back of
-## every space, and rises gently away from the near side, so nothing ever hides the floor behind it.
-static func heights(map: RiftMap, chasm: bool) -> Image:
-	var gw := map.w * FINE
-	var gh := map.h * FINE
-	var im := map.image()
-	im.convert(Image.FORMAT_L8)
-	im.resize(gw, gh, Image.INTERPOLATE_BILINEAR)
-	var v := im.get_data()
-	var ns := FastNoiseLite.new()
-	ns.seed = map.w * 7 + map.start.y
-	ns.frequency = 0.055
-	var rough := not RiftMap.BUILT.has(map.layout)
-	var nd := ns.get_image(gw, gh, false, false, false).get_data() if rough else PackedByteArray()
-	var out := PackedFloat32Array()
-	out.resize(gw * gh)
-	var px := RiftMap.CELL / FINE
-	for x in gw:
-		var b := 60.0      # px of rock since the last floor to the north
-		var i := x
-		for y in gh:
-			var here := float(v[i])
-			if rough:
-				here += (nd[i] - 128) * 0.28
-			if here >= 128.0:
-				b = 0.0
-				out[i] = 0.0
-			else:
-				var edge := minf((128.0 - here) / 42.0, 1.0)   # the last step up follows the true edge, not the samples: no staircase
-				if chasm:
-					out[i] = -DEEP * edge
-				else:
-					b += px
-					out[i] = minf(b * 0.86, WALL + (nd[i] * 0.22 - 28.0 if rough else 0.0)) * edge
-			i += gw
-	return Image.create_from_data(gw, gh, false, Image.FORMAT_RF, out.to_byte_array())
-
-func _ground(map: RiftMap, fd: Dictionary) -> void:
-	if _shader == null:
-		_shader = Shader.new()
-		_shader.code = CODE
-	var art := fd.art as int
-	var mt := ShaderMaterial.new()
-	mt.shader = _shader
-	var chasm: bool = fd.get("chasm", false)
-	var span := Vector2(map.w, map.h) * RiftMap.CELL
-	mt.set_shader_parameter("heights", ImageTexture.create_from_image(heights(map, chasm)))
-	mt.set_shader_parameter("grid", Vector2(map.w, map.h) * FINE)
-	var soft := map.image()
-	soft.resize(map.w / 5, map.h / 5, Image.INTERPOLATE_TRILINEAR)
-	soft.resize(map.w * 2, map.h * 2, Image.INTERPOLATE_CUBIC)
-	mt.set_shader_parameter("near", ImageTexture.create_from_image(soft))
-	mt.set_shader_parameter("ground_a", WeaponArt.world("floor_%d_0" % fd.get("ground", art)))
-	mt.set_shader_parameter("ground_b", WeaponArt.world("floor_%d_%d" % [fd.get("ground", art), fd.get("second", 1)]))
-	mt.set_shader_parameter("wall", WeaponArt.world("wall_%d" % fd.get("wall", art)))
-	var over := WeaponArt.world("roof_%d" % fd.get("wall", art))
-	mt.set_shader_parameter("roof", over if over != null else WeaponArt.world("wall_%d" % fd.get("wall", art)))
-	mt.set_shader_parameter("abyss", WeaponArt.world("abyss_%d" % art))
-	mt.set_shader_parameter("span", span)
-	mt.set_shader_parameter("plate", Vector2(1200, 660) * float(fd.get("plate", 1.0)))
-	mt.set_shader_parameter("chasm", 1.0 if chasm else 0.0)
-	mt.set_shader_parameter("wet", fd.get("wet", 0.5))
-	mt.set_shader_parameter("accent", fd.accent)
-	mt.set_shader_parameter("k", Vector2(U / sin(PITCH), U / cos(PITCH)))
-	var cells := 16      # in pieces, so only what is seen is drawn
-	for cy in range(0, map.h, cells):
-		for cx in range(0, map.w, cells):
-			var n := Vector2i(mini(cells, map.w - cx), mini(cells, map.h - cy))
-			var pm := PlaneMesh.new()
-			pm.size = Vector2(n.x * RiftMap.CELL * U, n.y * RiftMap.CELL * U / sin(PITCH))
-			pm.subdivide_width = n.x * FINE - 1
-			pm.subdivide_depth = n.y * FINE - 1
-			var mi := MeshInstance3D.new()
-			mi.mesh = pm
-			mi.material_override = mt
-			mi.position = at((Vector2(cx, cy) + Vector2(n) * 0.5) * RiftMap.CELL)
-			mi.custom_aabb = AABB(Vector3(-pm.size.x * 0.5, -DEEP * U * 2.0, -pm.size.y * 0.5), Vector3(pm.size.x, (DEEP + WALL * 1.5) * U * 2.0, pm.size.y))
-			add_child(mi)
 
 func _sky(fd: Dictionary) -> void:
 	cam = Camera3D.new()
@@ -299,7 +141,8 @@ func _sky(fd: Dictionary) -> void:
 	add_child(sun)
 	lamp = _omni(Color(1.0, 0.8, 0.58), 540.0, 2.7)
 	lamp.shadow_enabled = true
-	lamp.shadow_caster_mask = 0xFFFFF & ~8   # he carries it: it does not throw his own shadow under him
+	lamp.light_specular = 0.06       # no white dot of it in every puddle
+	lamp.shadow_caster_mask = 0xFFFFF & ~8 & ~Terrain.LAYER   # he carries it: it does not throw his own shadow under him
 	for i in 10:
 		var l := _omni(Color.WHITE, 200.0, 0.0)
 		l.visible = false
@@ -314,7 +157,7 @@ func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 	l.omni_range = reach * U * 1.5
 	l.omni_attenuation = 1.2
 	l.light_energy = power
-	l.light_specular = 0.7
+	l.light_specular = 0.35
 	l.shadow_blur = 1.5
 	l.layers = 3   # both eyes
 	add_child(l)
@@ -324,6 +167,7 @@ func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 func torch(p: Vector2, up: float, col: Color, reach: float = 330.0, power: float = 2.6) -> OmniLight3D:
 	var l := _omni(col, reach, power)
 	l.position = at(p, up)
+	l.shadow_caster_mask = 0xFFFFF & ~Terrain.LAYER
 	torches.append(l)
 	_flicker.append(power)
 	return l

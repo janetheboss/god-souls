@@ -55,7 +55,6 @@ const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "
 	"6_rune": 40.0, "6_statue": 84.0, "7_rune": 96.0, "7_statue": 98.0,
 	"13_column": 150.0, "13_statue": 92.0, "13_pot": 84.0, "13_rune": 120.0, "13_brazier": 66.0, "14_rune": 58.0, "14_crystal": 96.0, "15_root": 104.0, "15_rune": 104.0, "15_statue": 118.0, "16_rune": 84.0, "16_pot": 76.0, "16_statue": 104.0}
 const LAMPS: Dictionary = {"13_column": Color(0.55, 1.0, 0.4), "14_rune": Color(0.75, 0.5, 1.0), "15_pot": Color(1.0, 0.3, 0.25), "16_rune": Color(1.0, 0.75, 0.4)}   ## these shine too
-const DECAL_TINT := Color(0.8, 0.78, 0.76)
 
 func setup(room_def: Dictionary, p: Player) -> void:
 	def = room_def
@@ -159,68 +158,29 @@ func _build_hazards() -> void:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
-		TexLayer.pool(self, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12, 13, 15, 16] else Vector2.ZERO)
-		TexLayer.light(self, r.get_center(), r.size.x * 0.75, hz.color as Color, 0.22)
+		Dressing.pool(stage, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12, 13, 15, 16] else Vector2.ZERO)
 
-## Litter all over, props along the walls, both drawn once in chunks so only what is on screen costs anything.
+## Is p in that pool? Its corners are round, as it is drawn.
+static func burns(h: Dictionary, p: Vector2) -> bool:
+	var r: Rect2 = h.rect
+	var o := ((p - r.get_center()) / (r.size * 0.5)).abs()
+	return o.x < 1.0 and o.y < 1.0 and pow(o.x, 2.6) + pow(o.y, 2.6) < 1.0
+
+## All that stands and lies about (Dressing), and the arena's sign.
 func _build_decor() -> void:
-	var chunks: Dictionary = {}
-	var kinds: Array = fd.props
-	var art := fd.art as int
-	var put := func(p: Vector2, item: Dictionary) -> void:
-		var key := Vector2i((p / 1200.0).floor())
-		if not chunks.has(key):
-			chunks[key] = []
-		(chunks[key] as Array).append(item)
-	var used: Array[Vector2] = []
-	for y in map.h:
-		for x in map.w:
-			var c := Vector2i(x, y)
-			if map.at(c) == 0:
-				if map.at(c + Vector2i.UP) + map.at(c + Vector2i.DOWN) + map.at(c + Vector2i.LEFT) + map.at(c + Vector2i.RIGHT) == 4:   # a lone rock in a hall is a pillar
-					var foot := map.pos_of(c) + Vector2(0, 30)
-					used.append(map.pos_of(c))
-					_stand(WeaponArt.prop("column", art), foot, 150.0, false)
-				continue
-			var p := map.pos_of(c)
-			if _rng.randf() < 0.07 and p.distance_to(portal) > 150.0 and p.distance_to(shrine_at + Vector2(0, -60)) > 190.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(20.0).has_point(p)):
-				var tx := WeaponArt.decal(art, _rng.randi() % 6)
-				if tx != null:
-					put.call(p, {"tex": tx, "pos": p + Vector2(_rng.randf_range(-24, 24), _rng.randf_range(-24, 24)), "h": tx.get_height() * 0.25 * _rng.randf_range(0.7, 1.0), "flip": _rng.randf() < 0.5, "flat": true})
-			var north := map.at(c + Vector2i(0, -1)) == 0
-			var side := map.at(c + Vector2i(-1, 0)) == 0 or map.at(c + Vector2i(1, 0)) == 0
-			if (north and _rng.randf() < 0.2 or side and not north and _rng.randf() < 0.07) and not map.door.grow(1).has_point(c):
-				if p.distance_to(shrine_at) < 170.0 or used.any(func(o: Vector2) -> bool: return o.distance_to(p) < 130.0):
-					continue
-				used.append(p)
-				var kind: String = kinds[_rng.randi() % kinds.size()]
-				var at := p + Vector2(0, 0.0 if north else 20.0)
-				var tall := (PROP_H.get("%d_%s" % [art, kind], PROP_H.get(kind, 70.0)) as float) * _rng.randf_range(0.88, 1.15)
-				_stand(WeaponArt.prop(kind, art), at, tall, _rng.randf() < 0.5)
-				if LAMPS.has("%d_%s" % [art, kind]): stage.torch(at + Vector2(0, 6), tall * 0.9, LAMPS["%d_%s" % [art, kind]], 280.0, 2.0)
-				if kind in LIT:
-					stage.torch(at + Vector2(0, 6), tall * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.25))
-	for key in chunks:
-		var items: Array = chunks[key]
-		items.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.flat if a.flat != b.flat else (a.pos as Vector2).y < (b.pos as Vector2).y)
-		var n := Node2D.new()
-		n.z_index = -10
-		n.draw.connect(func() -> void:
-			for it in items:
-				put_tex(n, it.tex as Texture2D, it.pos as Vector2, it.h as float, it.flip as bool, not it.flat, DECAL_TINT if it.flat else Color.WHITE))
-		add_child(n)
+	Dressing.furnish(self)
 	var rune := Sprite2D.new()   # the arena's great seal
 	rune.texture = WeaponArt.fx("rune")
 	rune.position = portal + Vector2(0, 20)
 	rune.scale = Vector2.ONE * (430.0 / rune.texture.get_width())
 	var ac := (fd.accent as Color).lightened(0.35)
-	rune.modulate = Color(ac.r, ac.g, ac.b, 0.6)
+	rune.modulate = Color(ac.r, ac.g, ac.b, 0.3)   # the floor piece under it is the picture; this is the seal's light on it
 	rune.z_index = -9
 	add_child(rune)
 	_floor_sign = rune
 
 ## A prop on its own feet: sorted among the living by depth, with a body in the 3D world that throws its shadow.
-func _stand(tex: Texture2D, p: Vector2, h: float, flip: bool) -> void:
+func stand(tex: Texture2D, p: Vector2, h: float, flip: bool) -> void:
 	if tex == null:
 		return
 	var n := Node2D.new()
@@ -613,14 +573,14 @@ func _strikes(delta: float) -> void:
 	for i in st.count as int:
 		var near := randf() < (st.aim as float)
 		var pos := _free(player.global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0)) * (1.0 if near else 4.0))
-		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, (fd.hazard as Dictionary).color as Color).art = st.get("art", "")
+		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, ((fd.hazard as Dictionary).color as Color).lerp(Color(1.0, 0.95, 0.7), 0.5)).art = st.get("art", "")
 	Sfx.play("hazard")
 
 func _hazards(delta: float) -> void:
 	_hz_tick -= delta
 	for h in hazards:
 		var d: Dictionary = h
-		if (d.rect as Rect2).has_point(player.global_position) and not player.is_dashing():
+		if burns(d, player.global_position) and not player.is_dashing():
 			player.slow = minf(player.slow, d.slow as float)
 			if (d.dps as float) > 0.0 and _hz_tick <= 0.0:
 				player.health.take_damage((d.dps as float) * 0.4 * threat, true)
