@@ -283,7 +283,7 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.12, 0.02), Vector3.ONE * 0.4)
 	if has("wr_" + pads):
 		for side in ["R", "L"]:
-			hang.call("DEF-upper_arm." + side, (load(DIR + "wr_" + pads + ".glb") as PackedScene).instantiate(), Vector3(-0.03 if side == "R" else 0.03, 0.0, 0), Vector3(1 if side == "R" else -1, 1, 1) * 0.38)
+			hang.call("DEF-shoulder." + side, (load(DIR + "wr_" + pads + ".glb") as PackedScene).instantiate(), Vector3(-0.18 if side == "R" else 0.18, -0.05, -0.1), Vector3(1 if side == "R" else -1, 1, 1) * 0.43)      # on the shoulder, not on the arm: it would turn over with every blow
 	if back != null:
 		var q := QuadMesh.new()
 		q.size = Vector2(back.get_size()) / maxf(back.get_width(), back.get_height()) * 0.95

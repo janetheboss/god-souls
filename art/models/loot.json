@@ -1,23 +1,23 @@
 {
 "a_brisingamen": [
-"wr_a_gorgon",
-"#d8e8ff"
+"wr_g_holy_amulet",
+"#eefff5"
 ],
 "a_gorgon": [
 "wr_a_gorgon",
 "#ffffff"
 ],
 "a_harmonia": [
-"wr_a_gorgon",
-"#eef2ff"
+"wr_a_khepri",
+"#ffe9ea"
 ],
 "a_horus": [
-"wr_a_gorgon",
-"#d8ecff"
+"wr_a_khepri",
+"#e9efff"
 ],
 "a_isis": [
-"wr_a_gorgon",
-"#ffe8c5"
+"wr_g_holy_amulet",
+"#c8edff"
 ],
 "a_khepri": [
 "wr_a_khepri",
@@ -25,71 +25,71 @@
 ],
 "a_lugh": [
 "wr_a_gorgon",
-"#fff1e0"
+"#fce6ff"
 ],
 "a_wadjet": [
-"wr_a_gorgon",
-"#f7fffa"
+"wr_g_holy_amulet",
+"#a9e3ff"
 ],
 "c_bow_kodanda": [
 "w_bow",
 "#ffffff"
 ],
 "c_bow_sita": [
-"wr_r_draupnir",
-"#d8fff2"
+"wr_r_solomon",
+"#ffdad9"
 ],
 "c_briareus": [
 "wr_m_hermes",
-"#e2fffe"
+"#efefff"
 ],
 "c_castor": [
-"wr_m_heracles",
-"#f3f9ff"
+"wr_m_hermes",
+"#ffeeea"
 ],
 "c_claws_beer": [
 "wr_r_draupnir",
-"#d7fffc"
+"#eef2ff"
 ],
 "c_claws_sekhmet": [
 "w_claw",
 "#ffffff"
 ],
 "c_courser_ring": [
-"wr_r_draupnir",
-"#ccfaff"
+"wr_r_solomon",
+"#edf1ff"
 ],
 "c_courser_shoes": [
-"wr_g_berserk_legs",
-"#eafffd"
+"wr_l_perseus",
+"#d3e4ff"
 ],
 "c_daggers_apep": [
 "w_dagger",
 "#ffffff"
 ],
 "c_daggers_mehen": [
-"wr_r_draupnir",
-"#cdffee"
+"wr_g_dragon_ring",
+"#fbffe5"
 ],
 "c_drowned_belt": [
-"wr_p_gilgamesh",
-"#fcffe8"
+"wr_p_megin",
+"#ffedc9"
 ],
 "c_drowned_mail": [
-"wr_g_storms_torso",
-"#ffdcbf"
+"wr_t_boar",
+"#bafffc"
 ],
 "c_famine": [
 "wr_r_solomon",
-"#fdfff7"
+"#f5f7ff"
 ],
 "c_feast": [
-"wr_r_solomon",
-"#fffdec"
+"wr_r_draupnir",
+"#fef0ff"
 ],
 "c_graeae_eye": [
 "wr_g_holy_amulet",
-"#e2fff6"
+"#a5d1ff"
 ],
 "c_graeae_hand": [
 "wr_c_graeae_hand",
@@ -100,12 +100,12 @@
 "#ffffff"
 ],
 "c_gun_universe": [
-"wr_r_draupnir",
-"#d6fffe"
+"wr_r_solomon",
+"#ffe1dd"
 ],
 "c_hammer_issun": [
-"wr_r_draupnir",
-"#d3fcff"
+"wr_r_solomon",
+"#ffe0de"
 ],
 "c_hammer_kozuchi": [
 "w_hammer",
@@ -113,55 +113,55 @@
 ],
 "c_huginn": [
 "wr_r_solomon",
-"#fafff8"
+"#b9d3ff"
 ],
 "c_koschei_egg": [
 "wr_g_holy_amulet",
-"#dcfff1"
+"#bffdff"
 ],
 "c_koschei_ribs": [
-"wr_g_storms_torso",
-"#ffdec6"
+"wr_t_boar",
+"#aedbff"
 ],
 "c_kottos": [
-"wr_c_graeae_hand",
-"#fff3f4"
+"wr_m_hermes",
+"#eeefff"
 ],
 "c_mani": [
-"wr_r_draupnir",
-"#d1f3ff"
+"wr_r_solomon",
+"#c7deff"
 ],
 "c_muninn": [
-"wr_r_draupnir",
-"#cdfffe"
+"wr_r_solomon",
+"#e6e8ff"
 ],
 "c_needle": [
-"wr_r_draupnir",
-"#dafff8"
+"wr_r_solomon",
+"#ffe4e3"
 ],
 "c_pilgrim": [
 "wr_g_holy_amulet",
-"#f3ffe0"
+"#cef0ff"
 ],
 "c_pollux": [
-"wr_m_hermes",
-"#c3ffef"
+"wr_c_graeae_hand",
+"#fff7f2"
 ],
 "c_sol": [
 "wr_g_holy_amulet",
-"#dfeeff"
+"#e7ffef"
 ],
 "c_spear_izanami": [
-"wr_r_draupnir",
-"#d1feff"
+"wr_r_solomon",
+"#eefbff"
 ],
 "c_spear_nuhoko": [
 "w_spear",
 "#ffffff"
 ],
 "c_sword_hervor": [
-"wr_r_draupnir",
-"#cef5ff"
+"wr_r_solomon",
+"#f2e0ff"
 ],
 "c_sword_tyrfing": [
 "w_sword",
@@ -169,23 +169,23 @@
 ],
 "g_bell_armr": [
 "wr_c_graeae_hand",
-"#faf5ff"
+"#ffe9c0"
 ],
 "g_bell_head": [
 "wr_g_bell_head",
 "#ffffff"
 ],
 "g_bell_pants": [
-"wr_p_gilgamesh",
-"#f1ffe4"
+"wr_p_megin",
+"#ffe9c3"
 ],
 "g_bell_shoulders": [
 "wr_g_bell_shoulders",
 "#ffffff"
 ],
 "g_bell_torso": [
-"wr_g_storms_torso",
-"#ffd6c6"
+"wr_t_boar",
+"#f7ffe7"
 ],
 "g_bell_weapon": [
 "w_hammer",
@@ -193,11 +193,11 @@
 ],
 "g_berserk_arml": [
 "wr_m_hermes",
-"#b9e6ff"
+"#b8c9ff"
 ],
 "g_berserk_armr": [
 "wr_c_graeae_hand",
-"#efe5ff"
+"#ffd7d9"
 ],
 "g_berserk_head": [
 "wr_g_berserk_head",
@@ -208,16 +208,16 @@
 "#ffffff"
 ],
 "g_berserk_pants": [
-"wr_p_gilgamesh",
-"#e7fff4"
+"wr_p_megin",
+"#ffede6"
 ],
 "g_berserk_torso": [
-"wr_g_storms_torso",
-"#ffdcd6"
+"wr_t_boar",
+"#bed5ff"
 ],
 "g_brood_arml": [
-"wr_m_hermes",
-"#bee1ff"
+"wr_c_graeae_hand",
+"#d9c5ff"
 ],
 "g_brood_head": [
 "wr_g_brood_head",
@@ -225,23 +225,23 @@
 ],
 "g_brood_pants": [
 "wr_p_megin",
-"#e4edff"
+"#ebd6ff"
 ],
 "g_brood_shoulders": [
 "wr_g_brood_shoulders",
 "#ffffff"
 ],
 "g_brood_torso": [
-"wr_g_storms_torso",
-"#ffdad0"
+"wr_t_achilles",
+"#aec1ff"
 ],
 "g_brood_weapon": [
 "w_claw",
 "#ffffff"
 ],
 "g_cyber_arml": [
-"wr_m_hermes",
-"#9ed3ff"
+"wr_c_graeae_hand",
+"#d7e9ff"
 ],
 "g_cyber_head": [
 "wr_g_cyber_head",
@@ -249,15 +249,15 @@
 ],
 "g_cyber_legs": [
 "wr_g_berserk_legs",
-"#c7ecff"
+"#b4e7ff"
 ],
 "g_cyber_ring": [
-"wr_r_draupnir",
-"#bcecff"
+"wr_r_solomon",
+"#c3ddff"
 ],
 "g_cyber_torso": [
-"wr_g_storms_torso",
-"#ffeef3"
+"wr_t_boar",
+"#a1c8ff"
 ],
 "g_cyber_weapon": [
 "w_sword",
@@ -265,43 +265,43 @@
 ],
 "g_demon_amulet": [
 "wr_g_holy_amulet",
-"#e0e7ff"
+"#a6c7ff"
 ],
 "g_demon_arml": [
 "wr_c_graeae_hand",
-"#e3e2ff"
+"#ddc5ff"
 ],
 "g_demon_armr": [
-"wr_m_hermes",
-"#b7e4ff"
+"wr_m_heracles",
+"#cacbff"
 ],
 "g_demon_head": [
 "wr_h_laurel",
-"#a2d7ff"
+"#ced2ff"
 ],
 "g_demon_pants": [
 "wr_p_megin",
-"#dffaff"
+"#ffa6a4"
 ],
 "g_demon_weapon": [
 "w_spear",
 "#ffffff"
 ],
 "g_dragon_arml": [
-"wr_c_graeae_hand",
-"#f1fff8"
+"wr_m_hermes",
+"#9effe0"
 ],
 "g_dragon_head": [
-"wr_h_tezca",
-"#c2ffe7"
+"wr_h_laurel",
+"#d4f1ff"
 ],
 "g_dragon_legs": [
 "wr_g_berserk_legs",
-"#e4ffe8"
+"#d0ffd5"
 ],
 "g_dragon_pants": [
 "wr_p_megin",
-"#cfffdf"
+"#ffd3a2"
 ],
 "g_dragon_ring": [
 "wr_g_dragon_ring",
@@ -309,27 +309,27 @@
 ],
 "g_dragon_torso": [
 "wr_g_storms_torso",
-"#fff8dc"
+"#c8ffab"
 ],
 "g_eye_arml": [
 "wr_m_hermes",
-"#b1e8ff"
+"#d4e5ff"
 ],
 "g_eye_head": [
 "wr_g_eye_head",
 "#ffffff"
 ],
 "g_eye_legs": [
-"wr_g_berserk_legs",
-"#d7fffc"
+"wr_l_perseus",
+"#d5edff"
 ],
 "g_eye_shoulders": [
 "wr_g_eye_shoulders",
 "#ffffff"
 ],
 "g_eye_torso": [
-"wr_g_storms_torso",
-"#ffe9e1"
+"wr_t_boar",
+"#aed2ff"
 ],
 "g_eye_weapon": [
 "w_bow",
@@ -341,19 +341,19 @@
 ],
 "g_faces_pants": [
 "wr_p_megin",
-"#f4fffd"
+"#ffd5ba"
 ],
 "g_faces_ring": [
-"wr_r_draupnir",
-"#d6fff6"
+"wr_r_solomon",
+"#ffebe7"
 ],
 "g_faces_shoulders": [
 "wr_g_faces_shoulders",
 "#ffffff"
 ],
 "g_faces_torso": [
-"wr_g_storms_torso",
-"#ffd8c9"
+"wr_t_boar",
+"#ffc0d8"
 ],
 "g_faces_weapon": [
 "w_dagger",
@@ -365,19 +365,19 @@
 ],
 "g_holy_arml": [
 "wr_c_graeae_hand",
-"#f3ffe6"
+"#ffecd5"
 ],
 "g_holy_armr": [
 "wr_c_graeae_hand",
-"#f4ffea"
+"#ffebce"
 ],
 "g_holy_head": [
-"wr_h_tezca",
-"#e3ffdb"
+"wr_h_laurel",
+"#fbf9ff"
 ],
 "g_holy_pants": [
 "wr_p_megin",
-"#f4fff4"
+"#fff9eb"
 ],
 "g_holy_weapon": [
 "w_spear",
@@ -385,11 +385,11 @@
 ],
 "g_hunt_amulet": [
 "wr_g_holy_amulet",
-"#e3fff0"
+"#bbe8ff"
 ],
 "g_hunt_arml": [
 "wr_c_graeae_hand",
-"#fffdf4"
+"#ffebcf"
 ],
 "g_hunt_head": [
 "wr_g_hunt_head",
@@ -397,35 +397,35 @@
 ],
 "g_hunt_legs": [
 "wr_g_berserk_legs",
-"#e5fff0"
+"#daffe7"
 ],
 "g_hunt_pants": [
 "wr_p_megin",
-"#f3fff8"
+"#ffd7b3"
 ],
 "g_hunt_torso": [
 "wr_t_boar",
-"#dbf6ff"
+"#b9ffef"
 ],
 "g_jade_amulet": [
 "wr_g_holy_amulet",
-"#dbfdff"
+"#acfaff"
 ],
 "g_jade_head": [
 "wr_g_jade_head",
 "#ffffff"
 ],
 "g_jade_legs": [
-"wr_g_berserk_legs",
-"#d3fff0"
+"wr_l_perseus",
+"#dcfff1"
 ],
 "g_jade_shoulders": [
 "wr_g_jade_shoulders",
 "#ffffff"
 ],
 "g_jade_torso": [
-"wr_g_storms_torso",
-"#ffedd2"
+"wr_t_boar",
+"#abffe7"
 ],
 "g_jade_weapon": [
 "w_claw",
@@ -433,23 +433,23 @@
 ],
 "g_metal_amulet": [
 "wr_g_holy_amulet",
-"#dcedff"
+"#a6ceff"
 ],
 "g_metal_arml": [
-"wr_m_hermes",
-"#c4d4ff"
+"wr_c_graeae_hand",
+"#f3f6ff"
 ],
 "g_metal_head": [
-"wr_h_tezca",
-"#d1fff6"
+"wr_h_laurel",
+"#d1d9ff"
 ],
 "g_metal_ring": [
 "wr_r_solomon",
-"#f6fbff"
+"#e9e6ff"
 ],
 "g_metal_torso": [
 "wr_g_storms_torso",
-"#ffd5d0"
+"#ffd2c1"
 ],
 "g_metal_weapon": [
 "w_hammer",
@@ -457,35 +457,35 @@
 ],
 "g_moon_arml": [
 "wr_m_hermes",
-"#aedeff"
+"#a8c4ff"
 ],
 "g_moon_head": [
 "wr_g_moon_head",
 "#ffffff"
 ],
 "g_moon_legs": [
-"wr_g_berserk_legs",
-"#cbf3ff"
+"wr_l_perseus",
+"#c3dbff"
 ],
 "g_moon_shoulders": [
 "wr_g_moon_shoulders",
 "#ffffff"
 ],
 "g_moon_torso": [
-"wr_g_storms_torso",
-"#ffe6e1"
+"wr_t_boar",
+"#b0d4ff"
 ],
 "g_moon_weapon": [
 "w_claw",
 "#ffffff"
 ],
 "g_names_arml": [
-"wr_m_hermes",
-"#c1e2ff"
+"wr_c_graeae_hand",
+"#ffdadd"
 ],
 "g_names_armr": [
 "wr_c_graeae_hand",
-"#fcedff"
+"#ffdfe8"
 ],
 "g_names_head": [
 "wr_g_names_head",
@@ -493,7 +493,7 @@
 ],
 "g_names_pants": [
 "wr_p_megin",
-"#f7f9ff"
+"#ffb5ae"
 ],
 "g_names_shoulders": [
 "wr_g_names_shoulders",
@@ -505,11 +505,11 @@
 ],
 "g_phoenix_amulet": [
 "wr_g_holy_amulet",
-"#fffdfa"
+"#e9fbff"
 ],
 "g_phoenix_arml": [
-"wr_m_hermes",
-"#c6e9ff"
+"wr_c_graeae_hand",
+"#ffe9df"
 ],
 "g_phoenix_head": [
 "wr_g_phoenix_head",
@@ -517,35 +517,35 @@
 ],
 "g_phoenix_legs": [
 "wr_g_berserk_legs",
-"#e5fdff"
+"#fff3c3"
 ],
 "g_phoenix_shoulders": [
 "wr_g_phoenix_shoulders",
 "#ffffff"
 ],
 "g_phoenix_torso": [
-"wr_g_storms_torso",
-"#ffd3c9"
+"wr_t_boar",
+"#f7fffe"
 ],
 "g_rev_amulet": [
 "wr_g_holy_amulet",
-"#d5f4ff"
+"#bdf6ff"
 ],
 "g_rev_arml": [
 "wr_m_hermes",
-"#bcdaff"
+"#aec0ff"
 ],
 "g_rev_head": [
 "wr_h_laurel",
-"#abe0ff"
+"#d8eaff"
 ],
 "g_rev_pants": [
-"wr_p_megin",
-"#d1fff8"
+"wr_p_gilgamesh",
+"#fff8dc"
 ],
 "g_rev_torso": [
-"wr_g_storms_torso",
-"#ffe5dc"
+"wr_t_boar",
+"#acdcff"
 ],
 "g_rev_weapon": [
 "w_hammer",
@@ -557,11 +557,11 @@
 ],
 "g_star_legs": [
 "wr_g_berserk_legs",
-"#e4fbff"
+"#d7fcff"
 ],
 "g_star_pants": [
-"wr_p_gilgamesh",
-"#f7fffb"
+"wr_p_megin",
+"#fffcf6"
 ],
 "g_star_shoulders": [
 "wr_g_star_shoulders",
@@ -569,7 +569,7 @@
 ],
 "g_star_torso": [
 "wr_g_storms_torso",
-"#ffded6"
+"#ffd8bf"
 ],
 "g_star_weapon": [
 "w_gun",
@@ -577,23 +577,23 @@
 ],
 "g_storm_armr": [
 "wr_c_graeae_hand",
-"#bec0ff"
+"#c9e0ff"
 ],
 "g_storm_head": [
-"wr_g_hunt_head",
-"#cdd6ff"
+"wr_h_laurel",
+"#c9d4ff"
 ],
 "g_storm_legs": [
 "wr_g_berserk_legs",
-"#cee2ff"
+"#bde2ff"
 ],
 "g_storm_ring": [
-"wr_r_draupnir",
-"#c3e4ff"
+"wr_g_dragon_ring",
+"#d7daff"
 ],
 "g_storm_torso": [
-"wr_t_boar",
-"#c3d9ff"
+"wr_t_achilles",
+"#a5c2ff"
 ],
 "g_storm_weapon": [
 "w_bow",
@@ -601,7 +601,7 @@
 ],
 "g_storms_arml": [
 "wr_m_hermes",
-"#99d5ff"
+"#83b0ff"
 ],
 "g_storms_head": [
 "wr_g_storms_head",
@@ -609,7 +609,7 @@
 ],
 "g_storms_legs": [
 "wr_g_berserk_legs",
-"#c1edff"
+"#beeeff"
 ],
 "g_storms_shoulders": [
 "wr_g_storms_shoulders",
@@ -625,23 +625,23 @@
 ],
 "g_verdict_amulet": [
 "wr_g_holy_amulet",
-"#e6e9ff"
+"#bad6ff"
 ],
 "g_verdict_head": [
 "wr_g_verdict_head",
 "#ffffff"
 ],
 "g_verdict_ring": [
-"wr_r_draupnir",
-"#d1ebff"
+"wr_r_solomon",
+"#dadcff"
 ],
 "g_verdict_shoulders": [
 "wr_g_verdict_shoulders",
 "#ffffff"
 ],
 "g_verdict_torso": [
-"wr_g_storms_torso",
-"#ffdbdd"
+"wr_t_achilles",
+"#a7b3ff"
 ],
 "g_verdict_weapon": [
 "w_gun",
@@ -649,23 +649,23 @@
 ],
 "g_waste_arml": [
 "wr_m_hermes",
-"#d6f2ff"
+"#ffbeda"
 ],
 "g_waste_head": [
 "wr_g_waste_head",
 "#ffffff"
 ],
 "g_waste_legs": [
-"wr_g_berserk_legs",
-"#edfff8"
+"wr_l_perseus",
+"#ffd8e4"
 ],
 "g_waste_shoulders": [
 "wr_g_waste_shoulders",
 "#ffffff"
 ],
 "g_waste_torso": [
-"wr_g_storms_torso",
-"#ffd5cb"
+"wr_t_boar",
+"#ffd5de"
 ],
 "g_waste_weapon": [
 "w_sword",
@@ -677,7 +677,7 @@
 ],
 "h_ariadne": [
 "wr_h_laurel",
-"#e7efff"
+"#c9d9ff"
 ],
 "h_awe": [
 "wr_h_awe",
@@ -693,7 +693,7 @@
 ],
 "h_minos": [
 "wr_h_laurel",
-"#ecf2ff"
+"#f0efff"
 ],
 "h_tarnhelm": [
 "wr_h_tarnhelm",
@@ -705,19 +705,19 @@
 ],
 "l_achilles": [
 "wr_l_perseus",
-"#fffaf8"
+"#ffe4e4"
 ],
 "l_ajax": [
-"wr_g_berserk_legs",
-"#ffded6"
+"wr_l_perseus",
+"#c6e9ff"
 ],
 "l_hermod": [
-"wr_g_berserk_legs",
-"#ffe0eb"
+"wr_l_perseus",
+"#b2d6ff"
 ],
 "l_league": [
-"wr_l_perseus",
-"#fffcfc"
+"wr_g_berserk_legs",
+"#d9ffdb"
 ],
 "l_perseus": [
 "wr_l_perseus",
@@ -725,27 +725,27 @@
 ],
 "l_talaria": [
 "wr_l_perseus",
-"#ffeadb"
+"#f8faff"
 ],
 "l_theseus": [
 "wr_l_perseus",
-"#ffeedd"
+"#ffe0e8"
 ],
 "l_vidar": [
 "wr_l_perseus",
-"#fff1f3"
+"#dde8ff"
 ],
 "m_arachne": [
-"wr_c_graeae_hand",
-"#ffd9e7"
+"wr_m_hermes",
+"#c5d8ff"
 ],
 "m_hector": [
-"wr_m_hermes",
-"#effaff"
+"wr_c_graeae_hand",
+"#fffefb"
 ],
 "m_hephaestus": [
-"wr_m_hermes",
-"#ffecd8"
+"wr_m_heracles",
+"#ffeae6"
 ],
 "m_heracles": [
 "wr_m_heracles",
@@ -757,35 +757,35 @@
 ],
 "m_jarn": [
 "wr_m_hermes",
-"#cadcff"
+"#a6c6ff"
 ],
 "m_nuada": [
-"wr_c_graeae_hand",
-"#ffdee4"
+"wr_m_hermes",
+"#add1ff"
 ],
 "m_pollux": [
-"wr_m_hermes",
-"#fffaf5"
+"wr_m_heracles",
+"#f4f9ff"
 ],
 "m_witching": [
 "wr_c_graeae_hand",
-"#ffdced"
+"#dfbbff"
 ],
 "p_aphrodite": [
-"wr_p_gilgamesh",
-"#ffeade"
+"wr_p_megin",
+"#ffdbd4"
 ],
 "p_enkidu": [
-"wr_p_gilgamesh",
-"#fcfdff"
+"wr_p_megin",
+"#ffdbb8"
 ],
 "p_gilgamesh": [
 "wr_p_gilgamesh",
 "#ffffff"
 ],
 "p_hippolyta": [
-"wr_p_gilgamesh",
-"#fff0de"
+"wr_p_megin",
+"#ffa993"
 ],
 "p_megin": [
 "wr_p_megin",
@@ -793,51 +793,51 @@
 ],
 "p_morrigan": [
 "wr_p_gilgamesh",
-"#fff4e9"
+"#ffdecb"
 ],
 "p_orion": [
-"wr_p_gilgamesh",
-"#ffe0c1"
+"wr_p_megin",
+"#fafdff"
 ],
 "p_oya": [
 "wr_p_gilgamesh",
-"#fff5fa"
+"#ffc6c1"
 ],
 "r_andvari": [
-"wr_r_draupnir",
-"#dae6ff"
+"wr_r_solomon",
+"#fff4f8"
 ],
 "r_draupnir": [
 "wr_r_draupnir",
 "#ffffff"
 ],
 "r_freyja": [
-"wr_r_draupnir",
-"#ddf0ff"
+"wr_r_solomon",
+"#ffe5d0"
 ],
 "r_gyges": [
-"wr_r_solomon",
-"#fff6ed"
+"wr_g_dragon_ring",
+"#e9e8ff"
 ],
 "r_nibelung": [
 "wr_r_solomon",
-"#ffe7da"
+"#ffdcd5"
 ],
 "r_polycrates": [
 "wr_r_solomon",
-"#ffe9df"
+"#d6f5ff"
 ],
 "r_proteus": [
-"wr_r_draupnir",
-"#effeff"
+"wr_r_solomon",
+"#cdf3ff"
 ],
 "r_solomon": [
 "wr_r_solomon",
 "#ffffff"
 ],
 "r_tyr": [
-"wr_r_draupnir",
-"#e6f5ff"
+"wr_r_solomon",
+"#dbe6ff"
 ],
 "s_atlas": [
 "wr_s_atlas",
@@ -880,8 +880,8 @@
 "#ffffff"
 ],
 "t_beowulf": [
-"wr_t_boar",
-"#c9e5ff"
+"wr_t_achilles",
+"#bcd2ff"
 ],
 "t_boar": [
 "wr_t_boar",
@@ -889,23 +889,23 @@
 ],
 "t_fleece": [
 "wr_t_boar",
-"#f1faff"
+"#fff0a2"
 ],
 "t_karna": [
 "wr_t_boar",
-"#eaf7ff"
+"#fff5cc"
 ],
 "t_nemean": [
 "wr_t_boar",
-"#ecf8ff"
+"#fff8b8"
 ],
 "t_nessus": [
 "wr_t_boar",
-"#e5f2ff"
+"#ffc8c3"
 ],
 "t_osiris": [
-"wr_t_achilles",
-"#fff5ec"
+"wr_t_boar",
+"#c6eaff"
 ],
 "w_bow_apollo": [
 "w_bow",

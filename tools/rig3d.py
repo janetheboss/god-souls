@@ -5,7 +5,7 @@ is the depth (0 back, 1 front) of the body there, else its middle; a fourth numb
 Skinning is by distance through the body (a solid made of small cubes), so a hand beside a thigh does not pull it along.
 Run: python tools/rig3d.py <id> ...   -> art/models/<id>.glb
 """
-import io, json, os, struct, sys
+import io, json, os, re, struct, sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi, sparse
@@ -278,9 +278,14 @@ def worn(name, marks):
         keepf = ((P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]) < marks["below"])[F].all(1); new, o_ = [], 0
         for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
         F, mats = F[keepf], new; used, inv = np.unique(F, return_inverse=True); P, N, U, F = P[used], N[used], U[used], inv.reshape(F.shape)
-    lo, hi = P.min(0), P.max(0); a = np.radians(marks.get("turn", 0))
+    lo, hi = P.min(0), P.max(0); pad = re.match(r"wr_(s_|pad_|g_\w+_shoulders$)", name); a = np.radians(marks.get("turn", -60 if pad else 0))      # a pauldron looks outward
     m = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
-    write(name, j, b, (P - (lo + hi) / 2) @ m.T / max(hi[1] - lo[1], (hi[0] - lo[0]) * 0.95), N @ m.T, U, F, mats, {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}, [], {}, {}, {}, None, None)
+    P = (P - (lo + hi) / 2) / max(hi[1] - lo[1], (hi[0] - lo[0]) * 0.95)
+    if pad:      # a flat plate would sink into the armour under it: every one domes over the shoulder, measured without its horns
+        T = P[F]; area = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); C = np.repeat(T.mean(1), np.ceil(area / area.max() * 50).astype(int), 0)
+        q = np.percentile(C, (4, 96), 0); k = np.maximum(np.array([0.7, 0.84, 0.6]) / (q[1] - q[0]), 1); P, N = (P - q.mean(0)) * k, N / k; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    P, N = P @ m.T, N @ m.T
+    write(name, j, b, P, N, U, F, mats, {"nodes": [{"name": "root", "translation": [0, 0, 0]}]}, [], {}, {}, {}, None, None)
 
 
 def red_at(j, b, U):
@@ -315,6 +320,12 @@ def _wax(pic):
     """tallow from crown to hem: burnt amber in the folds, pale yellow where it is thick, no colour of skin or hair left"""
     y = np.asarray(pic.convert("L")).astype(float) / 255; y = np.clip((y - 0.2) / 0.72, 0, 1)[..., None] ** 1.35
     return Image.fromarray(((np.array([0.24, 0.13, 0.03]) * (1 - y) + np.array([0.86, 0.78, 0.42]) * y) * 255).astype(np.uint8))
+
+
+def _true(pic):
+    """helms and pauldrons: modelled from a brightened picture (`** .68`), so back to the colours of the icon, and those a little richer: they are twenty px high"""
+    a = (np.asarray(pic).astype(float) / 255) ** 1.75; l = a.mean(-1, keepdims=True); a = np.clip(l + (a - l) * 1.2, 0, 1) * np.where(l > 0.5, (0.5 + (l - 0.5) * 0.3) / np.maximum(l, 0.5), 1)     # white plate keeps its lines under the lamp
+    return Image.fromarray((a * 235).astype(np.uint8))
 
 
 def _lift(pic, low=0.84):
@@ -384,7 +395,7 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_wax(pic) if name == "wax_matriarch" else _lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_wax(pic) if name == "wax_matriarch" else _lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _true if re.match(r"wr_(h_|s_|pad_|g_\w+_(head|shoulders)$)", name) else _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}

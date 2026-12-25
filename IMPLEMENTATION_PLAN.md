@@ -166,3 +166,4 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
   - what each shows is written in `tools/comfy/icon_words.py`; `tools/comfy/gen_icons.py` paints it (from a rough sketch where words alone draw the wrong thing: pauldrons, spears, hammers, bows, gloves, belts); `tools/icons_from_paint.py` cuts, lights and installs it
   - an item lies on smoke in the colour of its worth, an ability is one act in one burning colour; every picture in a menu sits in a carved socket (`Screens.socket`); the bar shows the potion, the dash and the blow as pictures too
   - `test_weapons` holds every two pictures of a kind apart (1,106 pairs of the old item icons were all but the same)
+  - the 20 helms and 21 pairs of pauldrons he wears are modelled from the new pictures, and the 9 sets without pauldrons of their own got new ones; every pauldron faces outward and domes over the shoulder (`rig3d.worn`), hung on the shoulder instead of the arm (`Puppets.wear`)
