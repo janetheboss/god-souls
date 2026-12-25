@@ -108,7 +108,7 @@ void fragment() {
 	vec3 wn = normalize(wv);
 	float steep = smoothstep(0.86, 0.55, wn.y);
 	vec2 u = q / tile; vec2 v = vec2(q.x, -wp.y) / tile; vec2 s = vec2(q.y, -wp.y) / tile; float turn = smoothstep(0.35, 0.65, abs(wn.x) / (abs(wn.x) + abs(wn.z) + 0.001));
-	vec3 c = mix(texture(a, u).rgb, mix(texture(a, v).rgb, texture(a, s).rgb, turn), steep); vec3 n = mix(texture(an, u).rgb, mix(texture(an, v).rgb, texture(an, s).rgb, turn), steep) * 2.0 - 1.0;
+	vec3 c = mix(texture(a, u).rgb, mix(texture(a, v).rgb, texture(a, s).rgb, turn), steep * crag); vec3 n = mix(texture(an, u).rgb, mix(texture(an, v).rgb, texture(an, s).rgb, turn), steep * crag) * 2.0 - 1.0;
 	float lit = smoothstep(0.02, 0.42, open);
 	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(0.1, 0.42, lit) * mix(1.0, 3.2, max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
 	ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.25;
@@ -142,6 +142,15 @@ var _cut: Dictionary = {}          ## a dual cell and the edge it leaves by -> [
 var _wob := FastNoiseLite.new()
 var _ground: ShaderMaterial
 var _bits: Dictionary = {}         ## [kind, piece] -> arrays being filled
+
+## A plain floor of the palace's marble, for the lobby: open on all sides.
+static func hall(size: Vector2, d: Dictionary) -> Node3D:
+	var t := Terrain.new()
+	var white := Image.create(4, 4, false, Image.FORMAT_L8)
+	white.fill(Color.WHITE)
+	var all := ImageTexture.create_from_image(white)
+	return t._sheet(size, 0.0, _mat("ground", GROUND, {"a": WeaponArt.world("ground_4_a"), "an": _bump("ground_4_a", 5.0), "b": WeaponArt.world("ground_4_b"), "bn": _bump("ground_4_b", 5.0), "near": all, "edge": all,
+		"span": size, "deep": sin(Stage.PITCH), "tile": 640.0, "tile_b": 420.0, "wet": 0.8, "much": 0.36, "glow": 0.3, "bright": d.get("floor_bright", 1.5)}), 0.0)
 
 ## The paintings a place is made of, as [name, how deep its relief is].
 static func pictures(d: Dictionary) -> Array:
@@ -297,7 +306,7 @@ func _make() -> Node3D:
 	if chasm:
 		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"a": WeaponArt.world("abyss_%d" % art)}), 2400.0))
 	else:
-		root.add_child(_sheet(span, 0.0, _ground, 0.0))
+		root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
 	return root
 
 func _pic(what: String) -> Texture2D:

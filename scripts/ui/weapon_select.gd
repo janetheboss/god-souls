@@ -53,13 +53,14 @@ func setup(save_data: Dictionary, done: Callable) -> void:
 	bottom.add_child(_action)
 	var close := Button.new()
 	close.text = "Close"
-	close.custom_minimum_size = Vector2(160, 46)
+	close.custom_minimum_size = Vector2(230, 46)
 	close.pressed.connect(done)
 	bottom.add_child(close)
 	_refresh()
 
 func _arrow(txt: String, dir: int) -> Button:
 	var b := Button.new()
+	b.theme_type_variation = "PlateButton"
 	b.text = txt
 	b.custom_minimum_size = Vector2(64, 120)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -138,6 +139,4 @@ func _draw_view() -> void:
 	for i in 3:
 		var y := S.y * 0.32 + i * 56.0
 		_view.draw_string(font, Vector2(x0, y), ["Damage", "Speed", "Reach"][i], HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.9, 0.8, 0.62))
-		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.12, 0.09, 0.12))
-		_view.draw_rect(Rect2(x0, y + 8.0, bw * st[i], 10.0), col)
-		_view.draw_rect(Rect2(x0, y + 8.0, bw, 10.0), Color(0.55, 0.4, 0.2), false, 1.0)
+		UiTheme.bar(_view, Rect2(x0, y + 8.0, bw, 10.0), st[i], Color(0.85, 0.12, 0.07))

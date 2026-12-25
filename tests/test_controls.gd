@@ -80,7 +80,7 @@ func _init() -> void:
 	for k in [KEY_W, KEY_A, KEY_S]:
 		await key(k, 6)
 	check(p.global_position.distance_to(stood) < 60.0 or p.skills.cd.size() > 0, "the old walking keys walk no more")
-	await click(MOUSE_BUTTON_RIGHT, Vector2(880, 560))
+	await click(MOUSE_BUTTON_RIGHT, Vector2(875, 480))
 	for i in 150:
 		await frames(1)
 		if g.screens.open: break

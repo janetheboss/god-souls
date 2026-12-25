@@ -30,10 +30,23 @@ static func _lane(c: CanvasItem, dir: Vector2, length: float, width: float, k: f
 static func _marker(c: CanvasItem, pos: Vector2, k: float, text: String = "!") -> void:
 	var bob := sin(Time.get_ticks_msec() / 70.0) * 2.0 * k
 	var p := pos + Vector2(0, bob)
-	c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -22), p + Vector2(15, 4), p + Vector2(-15, 4)]), Color(0.05, 0.02, 0.03, 0.9))
-	c.draw_polyline(PackedVector2Array([p + Vector2(0, -22), p + Vector2(15, 4), p + Vector2(-15, 4), p + Vector2(0, -22)]), Color(1.0, 0.85, 0.2), 2.0)
-	var f := ThemeDB.fallback_font
-	c.draw_string(f, p + Vector2(-4, 1), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color(1.0, 0.9, 0.3))
+	# a blood stone in a gold claw, burning brighter as the blow comes
+	c.draw_texture_rect(WeaponArt.glow(), Rect2(p + Vector2(-34, -44), Vector2(68, 68)), false, Color(1.0, 0.22, 0.06, 0.25 + 0.5 * k))
+	for q in [[21.0, Color(0.07, 0.03, 0.02)], [18.5, Color(0.86, 0.64, 0.28)], [15.0, Color(0.16, 0.02, 0.02)], [13.5, Color(0.62, 0.05, 0.03).lerp(Color(1.0, 0.3, 0.1), k)]]:
+		var r: float = q[0]
+		c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -10 - r), p + Vector2(r * 0.72, -10), p + Vector2(0, -10 + r), p + Vector2(-r * 0.72, -10)]), q[1] as Color)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(0, -23), p + Vector2(4, -12), p + Vector2(-6, -11)]), Color(1.0, 0.75, 0.6, 0.35))
+	var f := UiTheme.display()
+	c.draw_string(f, p + Vector2(-f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x * 0.5, -3), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 19, Color(1.0, 0.94, 0.75))
+
+## Someone has something new to say: a golden sign over him.
+static func gold_mark(c: CanvasItem, p: Vector2) -> void:
+	c.draw_texture_rect(WeaponArt.glow(), Rect2(p + Vector2(-46, -52), Vector2(92, 92)), false, Color(1.0, 0.7, 0.25, 0.55))
+	var f := UiTheme.display()
+	var at := p + Vector2(-f.get_string_size("!", HORIZONTAL_ALIGNMENT_LEFT, -1, 46).x * 0.5, 14)
+	c.draw_string_outline(f, at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 12, Color(0.1, 0.05, 0.0))
+	c.draw_string_outline(f, at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, 5, Color(1.0, 0.74, 0.25))
+	c.draw_string(f, at, "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 46, Color(1.0, 0.92, 0.6))
 
 static func draw(e: Enemy) -> void:
 	if e.state != "tele" and not (e is Boss and e.state == "tele"):
@@ -142,7 +155,7 @@ static func overlay(e: Enemy) -> void:
 	var t := b._pending.t as String
 	var k := b.tele_k()
 	var label := str(b._pending.get("label", LABELS.get(t, BossMoves.MOVES[t][1] if BossMoves.MOVES.has(t) else "ATTACK")))
-	var f := ThemeDB.fallback_font
+	var f := UiTheme.display()
 	var sz := f.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 	var lp3 := Vector2(-sz.x * 0.5, minf(top, -b.hit_radius * 3.0) - 10.0)
 	b.draw_string_outline(f, lp3, label, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, 5, Color(0, 0, 0, 0.9))

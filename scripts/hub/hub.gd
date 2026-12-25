@@ -13,10 +13,10 @@ var spots: Array = [
 	{"id": "gate", "pos": Vector2(640, 225), "label": "The Rift Gate", "color": Color(0.9, 0.2, 0.15)},
 	{"id": "weapons", "pos": Vector2(200, 360), "label": "Weapon Altar", "color": Color(0.9, 0.8, 0.4)},
 	{"id": "tree", "pos": Vector2(1080, 360), "label": "Skill Tree", "color": Color(0.5, 0.7, 1.0)},
-	{"id": "ferryman", "pos": Vector2(400, 580), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
-	{"id": "keeper", "pos": Vector2(880, 580), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
-	{"id": "table", "pos": Vector2(1075, 585), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
-	{"id": "reliquary", "pos": Vector2(235, 585), "label": "Reliquary (gear and abilities, [I])", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "ferryman", "pos": Vector2(405, 500), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
+	{"id": "keeper", "pos": Vector2(875, 500), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
+	{"id": "table", "pos": Vector2(890, 330), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
+	{"id": "reliquary", "pos": Vector2(390, 330), "label": "Reliquary (gear and abilities, [I])", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
@@ -44,13 +44,14 @@ func _ready() -> void:
 	stage.lamp.light_energy = 1.5
 	add_child(stage)
 	stage.cloth(WeaponArt.world("runner"), Rect2(568, 240, 144, SIZE.y - 240))
-	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(235, 610), 60.0], [Vector2(1075, 600), 72.0]]:
+	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(390, 355), 60.0], [Vector2(890, 350), 72.0]]:
 		stage.torch(q[0] as Vector2, q[1] as float, Color(1.0, 0.6, 0.3), 280.0, 1.15)
 	stage.torch(Vector2(1080, 350), 90.0, Color(1.0, 0.2, 0.12), 240.0, 1.2)
-	for q in [[Vector2(200, 400), 34.0, 130.0], [Vector2(1080, 400), 30.0, 230.0], [Vector2(400, 600), 20.0, 110.0], [Vector2(880, 600), 20.0, 110.0], [Vector2(1075, 610), 24.0, 60.0], [Vector2(235, 612), 20.0, 80.0]]:
+	for q in [[Vector2(200, 400), 34.0, 130.0], [Vector2(1080, 400), 30.0, 230.0], [Vector2(405, 520), 20.0, 110.0], [Vector2(875, 520), 20.0, 110.0], [Vector2(890, 355), 24.0, 60.0], [Vector2(235, 612), 20.0, 80.0]]:
 		stage.shade(null, q[0] as Vector2, q[1] as float, q[2] as float)
 	for y in [250.0, 415.0, 580.0]:
 		for x in [42.0, 1238.0]: stage.shade(null, Vector2(x, y), 30.0, 180.0)
+	_furnish()
 	player = Player.new()
 	player.position = Vector2(640, 520)
 	stage.shade(player, player.position, 13.0, 78.0)
@@ -60,16 +61,17 @@ func _ready() -> void:
 	add_child(dummy)
 	_readout = Label.new()
 	_readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_readout.position = Vector2(440, 574)   # between where he starts and the action bar
+	_readout.position = Vector2(440, 556)   # between where he starts and the action bar
 	_readout.size = Vector2(400, 40)
+	_readout.theme = UiTheme.get_theme()
 	_readout.add_theme_font_size_override("font_size", 13)
 	_readout.add_theme_color_override("font_outline_color", Color.BLACK)
 	_readout.add_theme_constant_override("outline_size", 4)
 	_readout.z_index = 40
 	add_child(_readout)
 	for l in [[Vector2(640, 215), 250.0, Color(1.0, 0.25, 0.12), 0.5], [Vector2(510, 215), 210.0, FIRE, 0.45], [Vector2(770, 215), 210.0, FIRE, 0.45],
-			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(235, 575), 150.0, FIRE, 0.4], [Vector2(1075, 560), 150.0, Color(1.0, 0.3, 0.2), 0.4],
-			[Vector2(400, 590), 170.0, Color(1.0, 0.6, 0.25), 0.35], [Vector2(880, 590), 170.0, FIRE, 0.35]]:
+			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(390, 330), 150.0, FIRE, 0.4], [Vector2(890, 320), 150.0, Color(1.0, 0.3, 0.2), 0.4],
+			[Vector2(405, 510), 170.0, Color(1.0, 0.6, 0.25), 0.35], [Vector2(875, 510), 170.0, FIRE, 0.35]]:
 		TexLayer.light(self, l[0] as Vector2, l[1] as float, l[2] as Color, l[3] as float)
 	var vg := TexLayer.new()
 	vg.tex = WeaponArt.vignette()
@@ -139,27 +141,25 @@ func _physics_process(_d: float) -> void:
 		interacted.emit(near.id as String)
 	queue_redraw()
 
-func _spr(name: String, bottom_center: Vector2, h: float, tint: Color = Color.WHITE, shadow := true) -> void:
-	var tex := WeaponArt.prop(name)
-	if tex == null:
-		return
-	var w := tex.get_width() * h / tex.get_height()
-	if shadow:
-		_shadow(bottom_center - Vector2(0, 5), w * 0.46)
-	draw_texture_rect(tex, Rect2(bottom_center.x - w * 0.5, bottom_center.y - h, w, h), false, tint)
+## Everything that stands in the hall is a painting set upright in it: the fires light it and it throws its shadow.
+func _furnish() -> void:
+	if DisplayServer.get_name() == "headless": return
+	var dais := WeaponArt.prop("dais")
+	for q in [[Vector2(200, 390), 250.0], [Vector2(1080, 398), 250.0], [Vector2(405, 526), 180.0], [Vector2(875, 526), 180.0], [Vector2(390, 366), 130.0], [Vector2(890, 366), 150.0]]:   # raised daises under the stations
+		var w: float = q[1]
+		var h := dais.get_height() * w / dais.get_width()
+		stage.add_child(Dressing._sheet((q[0] as Vector2) + Vector2(0, h * 0.08), Vector2(w, h), 0.6, Dressing.mat("flat", Dressing.FLAT, {"a": dais, "bright": 1.1})))
+	for y in [250.0, 415.0, 580.0, 735.0]:
+		for x in [42.0, 1238.0]: Dressing.card(stage, WeaponArt.prop("column_ornate"), Vector2(x, y), 190.0, x > 640.0)
+	for x in [500.0, 780.0]: Dressing.card(stage, WeaponArt.prop("brazier"), Vector2(x, 245), 105.0)
+	for q in [["gate", Vector2(640, 250), 236.0], ["altar", Vector2(200, 402), 165.0], ["tree", Vector2(1080, 402), 290.0], ["wager_table", Vector2(890, 370), 104.0], ["reliquary", Vector2(390, 370), 100.0], ["chest", Vector2(945, 526), 52.0]]:
+		Dressing.card(stage, WeaponArt.prop(q[0] as String), q[1] as Vector2, q[2] as float)
 
 func _shadow(p: Vector2, r: float) -> void:
 	draw_set_transform(p, 0.0, Vector2(1.0, 0.28))
 	for i in 3:
 		draw_circle(Vector2.ZERO, r * (0.9 + i * 0.16), Color(0, 0, 0, 0.2))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-## Raised round stone dais (stations and NPCs stand on these), w wide, its top centred on p.
-func _dais(p: Vector2, w: float) -> void:
-	var tex := WeaponArt.prop("dais")
-	var h := tex.get_height() * w / tex.get_width()
-	_shadow(p + Vector2(0, h * 0.25), w * 0.5)
-	draw_texture_rect(tex, Rect2(p.x - w * 0.5, p.y - h * 0.42, w, h), false, Color(0.85, 0.82, 0.8))
 
 const NPC_H: Dictionary = {"ferryman": 146.0, "keeper": 146.0}
 
@@ -186,38 +186,18 @@ func _npc(p: Vector2, id: String, name: String, t: float) -> void:
 	_npc_name(p, name)
 
 func _npc_name(p: Vector2, name: String) -> void:
-	draw_string_outline(ThemeDB.fallback_font, p + Vector2(-100, 52), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 15, 5, Color(0, 0, 0, 0.85))
-	draw_string(ThemeDB.fallback_font, p + Vector2(-100, 52), name, HORIZONTAL_ALIGNMENT_CENTER, 200, 15, UiTheme.GOLD)
+	draw_string_outline(UiTheme.display(), p + Vector2(-120, 50), name, HORIZONTAL_ALIGNMENT_CENTER, 240, 15, 5, Color(0, 0, 0, 0.85))
+	draw_string(UiTheme.display(), p + Vector2(-120, 50), name, HORIZONTAL_ALIGNMENT_CENTER, 240, 15, UiTheme.GOLD)
 
 func _draw() -> void:
 	var t := Time.get_ticks_msec() / 1000.0
-	# great hall: painted back wall and flagstones, a crimson runner to the gate, a colonnade along both walls
-	# (Stage has laid the floor and stood the wall)
-	for q in [Vector2(200, 390), Vector2(1080, 398)]:   # raised daises under the stations
-		_dais(q, 250.0)
-	for q in [Vector2(400, 606), Vector2(880, 606)]:
-		_dais(q, 180.0)
-	for y in [250.0, 415.0, 580.0, 735.0]:
-		_spr("column_ornate", Vector2(42, y), 190.0)
-		_spr("column_ornate", Vector2(1238, y), 190.0)
-	for x in [500.0, 780.0]:
-		_spr("brazier", Vector2(x, 245), 105.0)
 	for s in spots:
 		var d := s as Dictionary
 		var p: Vector2 = d.pos
 		var c: Color = d.color
 		var sid: String = d.id
 		match sid:
-			"gate":
-				_spr("gate", p + Vector2(0, 28), 236.0)
-			"weapons":
-				_spr("altar", p + Vector2(0, 42), 165.0)
-			"tree":
-				_spr("tree", p + Vector2(0, 42), 290.0)
-			"table":
-				_spr("wager_table", p + Vector2(0, 40), 104.0)
-			"reliquary":   # a shrine; the weapon relic worn floats over it
-				_spr("reliquary", p + Vector2(0, 40), 100.0)
+			"reliquary":   # the weapon relic worn floats over it
 				var kept: String = ((save.worn as Dictionary).get(save.selected_weapon, {}) as Dictionary).get("weapon", "")
 				var bob := sin(t * 2.0) * 4.0
 				var gc: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(kept).get("rarity", ""), Color(0.35, 1.0, 0.45))
@@ -229,11 +209,9 @@ func _draw() -> void:
 			"ferryman":
 				_npc(p, "ferryman", "Ferryman", t)
 			"keeper":
-				_spr("chest", p + Vector2(62, 30), 52.0)
 				_npc(p, "keeper", "Keeper of Wagers", t)
 		if (sid == "ferryman" or sid == "keeper") and StoryData.has_new(save, sid):
-			draw_string(ThemeDB.fallback_font, p + Vector2(-8, -100 + sin(t * 5.0) * 3.0), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 28, Color(1, 0.9, 0.3))
+			Telegraph.gold_mark(self, p + Vector2(0, -112 + sin(t * 3.0) * 4.0))
 	if not near.is_empty():
-		draw_rect(Rect2(440, 528, 400, 40), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(440, 528, 400, 40), UiTheme.GOLD, false, 2.0)
-		draw_string(ThemeDB.fallback_font, Vector2(440, 555), "Click, or [G]:  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 400, 18, Color(1, 0.95, 0.7))   # above the action bar
+		draw_style_box(Hud._frame(0.14, 0.85), Rect2(400, 252, 480, 44))
+		draw_string(UiTheme.display(), Vector2(400, 280), "Click, or [G]:  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 480, 15, Color(1, 0.95, 0.7))   # above the action bar

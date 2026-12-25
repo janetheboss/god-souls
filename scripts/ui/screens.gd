@@ -51,7 +51,8 @@ func close() -> void:
 	_back = Callable()
 	get_tree().paused = false
 
-func _panel(title: String, width: float = 560.0, back: Callable = Callable()) -> VBoxContainer:
+## scene: a painting (art/ui/scene_<name>.jpg) across the top of the screen, `high` px of it.
+func _panel(title: String, width: float = 560.0, back: Callable = Callable(), scene: String = "", high: float = 120.0) -> VBoxContainer:
 	if InputSetup.pad:   # the same screen made anew after a press: he stays on the button he was on
 		var held := _buttons().find(get_viewport().gui_get_focus_owner()) if open and title == _title else 0
 		get_viewport().gui_release_focus()
@@ -66,6 +67,14 @@ func _panel(title: String, width: float = 560.0, back: Callable = Callable()) ->
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.7)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if get_parent() is Game and (get_parent() as Game).scene == null:      # over the title: its painting stays, darker
+		var far := TextureRect.new()
+		far.texture = WeaponArt.world("title")
+		far.set_anchors_preset(Control.PRESET_FULL_RECT)
+		far.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		far.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		add_child(far)
+		bg.color.a = 0.6
 	add_child(bg)
 	var pc := PanelContainer.new()
 	pc.set_anchors_preset(Control.PRESET_CENTER)
@@ -85,9 +94,30 @@ func _panel(title: String, width: float = 560.0, back: Callable = Callable()) ->
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 8)
 	m.add_child(_box)
+	if scene != "": _box.add_child(_painting(scene, high))
 	if title != "":
 		_box.add_child(UiTheme.title_label(title))
+		_box.add_child(UiTheme.flourish(minf(width * 0.6, 420.0)))
 	return _box
+
+## A wide painting whose lower edge goes down into the dark.
+func _painting(scene: String, high: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, high)
+	c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	c.draw.connect(func() -> void:
+		var tex := WeaponArt._load("res://art/ui/scene_%s.jpg" % scene)
+		if tex == null: return
+		var part := c.size / maxf(c.size.x / tex.get_width(), c.size.y / tex.get_height())
+		c.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, c.size), Rect2((tex.get_size() - part) * Vector2(0.5, {"victory": 0.12, "table": 0.16, "defeat": 0.2}.get(scene, 0.42)), part))
+		var dark := Color(0.05, 0.035, 0.035)
+		var gone := Color(dark, 0.0)
+		c.draw_polygon(PackedVector2Array([Vector2(0, c.size.y * 0.55), Vector2(c.size.x, c.size.y * 0.55), c.size, Vector2(0, c.size.y)]), PackedColorArray([gone, gone, dark, dark]))
+		for side in 2:
+			var a := 0.0 if side == 0 else c.size.x
+			var b := c.size.x * (0.12 if side == 0 else 0.88)
+			c.draw_polygon(PackedVector2Array([Vector2(a, 0), Vector2(b, 0), Vector2(b, c.size.y), Vector2(a, c.size.y)]), PackedColorArray([dark, gone, gone, dark])))
+	return c
 
 func _label(text: String, size: int = 16) -> Label:
 	var l := Label.new()
@@ -101,6 +131,8 @@ func _button(text: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.pressed.connect(cb)
+	b.custom_minimum_size = Vector2(320, 44)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_box.add_child(b)
 	return b
 
@@ -163,7 +195,7 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 	_button("Back", on_back)
 
 func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: RunState = null) -> void:
-	_panel("Paused", 1220.0 if rs != null else 560.0, on_resume)
+	_panel("Paused", 1220.0 if rs != null else 560.0, on_resume, "" if rs != null else "pause", 150.0)
 	if rs != null:
 		_box.add_child(relic_doll(rs, 820.0))
 	_button("Resume", on_resume)
@@ -213,6 +245,8 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 		var d: Dictionary = WagerData.TERMS[t]
 		var on := terms.has(t)
 		var b := Button.new()
+		b.theme_type_variation = "PlateButton"
+		b.add_theme_font_override("font", UiTheme.get_theme().default_font)       # two lines to read, not a name
 		b.toggle_mode = true
 		b.button_pressed = on
 		b.set_meta("term", t)
@@ -231,7 +265,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 
 ## The Wager Table: an item from everything he owns, one of its lines, and shards. Whatever the throw gives is saved at once.
 func wager_table(save: Dictionary, on_done: Callable, id: String = "", said: String = "") -> void:
-	_panel("The Wager Table", 1100.0, on_done)
+	_panel("The Wager Table", 1100.0, on_done, "table", 120.0)
 	var items: Dictionary = save.items
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
@@ -257,6 +291,7 @@ func wager_table(save: Dictionary, on_done: Callable, id: String = "", said: Str
 		var b := Button.new()
 		b.set_meta("item", it)
 		b.icon = WeaponArt.relic_icon(it)
+		_tile(b, RelicsData.RARITY_COLOR[RelicsData.get_def(it).rarity])
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(74, 74)
 		_hover(b, it, items[it])
@@ -309,6 +344,7 @@ func _stakes(save: Dictionary, id: String, v: VBoxContainer, said: String, on_do
 		v.add_child(_line(("Demonic: " if told[i][2] else "") + (told[i][0] as String), roll_color(told[i][1] as int, told[i][2] as bool), 17))
 		if WagerData.can_stake(item, i):
 			var b := Button.new()
+			b.theme_type_variation = "PlateButton"
 			b.text = "Stake %d shards on this line" % cost
 			b.disabled = (save.shards as int) < cost
 			_tip(b, "It could become: " + ", ".join(WagerData.open_stats(id, item, i).map(func(s: String) -> String: return (RelicsData.describe({s: ItemData.value([s, 50, 0], int(item.level))})))))
@@ -334,6 +370,7 @@ func _stakes(save: Dictionary, id: String, v: VBoxContainer, said: String, on_do
 
 func _small(text: String, on: bool, cb: Callable) -> Button:
 	var b := Button.new()
+	b.theme_type_variation = "PlateButton"
 	b.text = text
 	b.disabled = not on
 	b.custom_minimum_size = Vector2(64, 0)
@@ -350,6 +387,7 @@ func skill_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
 	_box.add_child(top)
 	for id in WeaponsData.ORDER + ["armor"]:
 		var tb := Button.new()
+		tb.theme_type_variation = "PlateButton"
 		tb.text = "Armour" if id == "armor" else (WeaponsData.get_def(id).family as String).trim_prefix("Elemental ")
 		tb.disabled = id == tab
 		tb.pressed.connect(func() -> void: skill_tree(save, on_done, id))
@@ -386,6 +424,8 @@ func _armor(save: Dictionary, again: Callable) -> void:
 			var worn: bool = (ar.equipped as Dictionary).get(slot, "") == pid
 			var cost: int = ArmorData.COST[t]
 			var b := Button.new()
+			b.theme_type_variation = "PlateButton"
+			b.add_theme_font_override("font", UiTheme.get_theme().default_font)
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			b.add_theme_color_override("font_color", WeaponsData.TIER_COLORS[t] as Color)
 			b.text = "%s\n%s  %s" % [ArmorData.name_of(pid), GemData.describe(ArmorData.mods_of(pid)), "(worn)" if worn else ("Equip" if has else "[%d]" % cost)]
@@ -537,10 +577,7 @@ func _card_box(hue: Color) -> PanelContainer:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(370, 0)
 	pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var sb := UiTheme.panel_box(34.0)
-	if sb is StyleBoxTexture:
-		(sb as StyleBoxTexture).modulate_color = hue.lerp(Color.WHITE, 0.55)
-	pc.add_theme_stylebox_override("panel", sb)
+	pc.add_theme_stylebox_override("panel", UiTheme.panel_box(26.0, true, hue.lerp(Color.WHITE, 0.45)))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	pc.add_child(v)
@@ -653,6 +690,7 @@ func relic_doll(rs: RunState, side_w: float) -> Control:
 		side.add_child(_line(RelicsData.describe(tot), STAT_BLUE, 14))   # one wrapped line: two sets' text already fills the screen
 	return hb
 
+const SHAPES: Dictionary = {"shoulders": "s_atlas", "head": "h_ajax", "amulet": "a_khepri", "arm_l": "m_heracles", "arm_r": "m_heracles", "torso": "t_achilles", "ring_1": "r_tyr", "ring_2": "r_tyr", "pants": "p_gilgamesh", "legs": "l_perseus", "weapon": "w_sword_gram"}
 func _slot_box(rs: RunState, sl: String) -> Control:
 	var pc := PanelContainer.new()
 	pc.custom_minimum_size = Vector2(92, 92)
@@ -662,14 +700,20 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	var id: String = rs.relics.get(sl, "")
 	var d := RelicsData.get_def(id)
 	var col: Color = RelicsData.RARITY_COLOR.get(d.get("rarity", ""), Color(0.3, 0.26, 0.22))
-	var sb := UiTheme.tex_box("slot", 12, Vector2(4, 4), UiTheme.box(Color(0.05, 0.04, 0.04, 0.95), col.darkened(0.2), 2, 2, 0))
-	if sb is StyleBoxTexture and id != "":
-		(sb as StyleBoxTexture).modulate_color = col.lerp(Color.WHITE, 0.45)   # the bronze rim takes the rarity's hue
-	pc.add_theme_stylebox_override("panel", sb)
-	if id == "":
-		var l := _line(RelicsData.SLOT_NAME[sl] as String, Color(0.4, 0.36, 0.32), 13)
+	pc.add_theme_stylebox_override("panel", UiTheme.slot_box(13.0, col.lerp(Color.WHITE, 0.4) if id != "" else Color(0.72, 0.7, 0.7)))
+	if id == "":        # empty: the shape of what belongs there, and its name
+		var ghost := TextureRect.new()
+		ghost.texture = WeaponArt.relic_icon(SHAPES[sl])
+		ghost.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ghost.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ghost.modulate = Color(0.62, 0.56, 0.52, 0.5)
+		pc.add_child(ghost)
+		var l := _line(RelicsData.SLOT_NAME[sl] as String, Color(0.62, 0.55, 0.46), 12)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.size_flags_vertical = Control.SIZE_FILL
+		l.add_theme_constant_override("outline_size", 5)
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
 		pc.add_child(l)
 		return pc
 	var ic := TextureRect.new()
@@ -681,6 +725,15 @@ func _slot_box(rs: RunState, sl: String) -> Control:
 	pc.focus_mode = Control.FOCUS_ALL
 	_hover(pc, id, rs.items.get(id, 0), rs)
 	return pc
+
+## A button that is an item in its socket. on: he wears it.
+static func _tile(b: Button, hue: Color, on: bool = false) -> void:
+	var rest := hue.lerp(Color.WHITE, 0.6)
+	b.add_theme_stylebox_override("normal", UiTheme.slot_box(8.0, rest if not on else rest * 1.5))
+	b.add_theme_stylebox_override("hover", UiTheme.slot_box(8.0, rest * 1.7))
+	b.add_theme_stylebox_override("pressed", UiTheme.slot_box(8.0, rest * 1.9))
+	b.add_theme_stylebox_override("disabled", UiTheme.slot_box(8.0, Color(0.4, 0.4, 0.42)))
+	b.add_theme_stylebox_override("focus", UiTheme.slot_box(8.0, Color(1.9, 1.6, 1.0, 0.55)))
 
 ## The card of whatever item the mouse (or the pad's focus) is on, at once: its picture, stats and powers, and beside it what he
 ## wears in that place. rs null: nothing to compare with (the wager table).
@@ -698,7 +751,7 @@ func _tip(c: Control, text: String) -> void:
 	_card_on(c, func() -> void:
 		var pc := PanelContainer.new()
 		pc.custom_minimum_size = Vector2(430, 0)
-		pc.add_theme_stylebox_override("panel", UiTheme.panel_box(34.0))
+		pc.add_theme_stylebox_override("panel", UiTheme.panel_box(24.0, true))
 		pc.add_child(_line(text, UiTheme.INK, 16))
 		_card.add_child(pc))
 
@@ -745,7 +798,7 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var leave := func() -> void:
 		close()
 		on_leave.call()
-	_panel("The Wager Shrine", 560.0, leave)
+	_panel("The Wager Shrine", 640.0, leave, "shrine", 190.0)
 	for o in options:
 		var oid: String = (o as Dictionary).id
 		_button((o as Dictionary).label as String, func() -> void:
@@ -754,8 +807,25 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	_button("Leave it for now", leave)
 
 func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
-	_panel(who, 560.0, on_done)
-	_label(lines[i] as String, 18)
+	_panel(who, 780.0, on_done)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 20)
+	_box.add_child(row)
+	var face := WeaponArt._load("res://art/ui/face_%s.jpg" % who.get_slice(" ", 0).to_lower())
+	if face != null:
+		var fr := PanelContainer.new()
+		fr.add_theme_stylebox_override("panel", UiTheme.panel_box(0.0, true))
+		var ic := TextureRect.new()
+		ic.texture = face
+		ic.custom_minimum_size = Vector2(210, 210)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		fr.add_child(ic)
+		row.add_child(fr)
+	var says := _line(lines[i] as String, UiTheme.INK, 20)
+	says.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	says.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(says)
 	var last := i >= lines.size() - 1
 	_button("Close" if last else "Next", func() -> void:
 		if last:
@@ -764,7 +834,7 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
 			dialogue(who, lines, on_done, i + 1))
 
 func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable) -> void:
-	_panel("VICTORY" if victory else "DEFEATED", 560.0, on_done)
+	_panel("VICTORY" if victory else "DEFEATED", 860.0, on_done, "victory" if victory else "defeat", 330.0)
 	var lv: int = summary.level
 	_label(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + ("closed" if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), 20)
 	if victory:
@@ -866,7 +936,9 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 	right.add_child(scroll)
 	if mine.is_empty():
 		grid.columns = 1
-		grid.add_child(_line("Nothing yet. What you find in the rifts is yours to keep.", MUTED, 16))
+		var none := _line("Nothing yet. What you find in the rifts is yours to keep.", MUTED, 16)
+		none.custom_minimum_size = Vector2(480, 0)       # alone in a grid it would be one letter wide
+		grid.add_child(none)
 	for id in mine:
 		var d: Dictionary = RelicsData.get_def(id)
 		var copy: Variant = rs.items.get(id, save.items.get(id, 0))
@@ -877,6 +949,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		var b := Button.new()
 		b.set_meta("item", id)
 		b.icon = WeaponArt.relic_icon(id)
+		_tile(b, RelicsData.RARITY_COLOR[d.rarity], on)
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(66, 66)
 		_hover(b, id, copy, rs)

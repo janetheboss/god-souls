@@ -153,7 +153,7 @@ func _draw_tree() -> void:
 	for i in 6:   # a tablet for each branch
 		var r := Rect2(VIEW.x * i / 6.0 + 5.0, VIEW.y * 0.17, VIEW.x / 6.0 - 10.0, VIEW.y * 0.82)
 		_view.draw_rect(r, Color(0.075, 0.058, 0.052, 0.9))
-		_view.draw_rect(r, Color(0.36, 0.27, 0.16, 0.75), false, 1.5)
+		_view.draw_rect(r, Color(0.5, 0.38, 0.2, 0.9), false, 1.5)
 		_view.draw_rect(r.grow(-3.0), Color(0.0, 0.0, 0.0, 0.5), false, 1.0)
 	for id in tree:
 		for l in tree[id].links as Array:
@@ -180,8 +180,8 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 	var rank := int(mine.get(id, 0))
 	var open := GemData.can_set(weapon, mine, id)
 	var used := kind != "rune" or _in_use(id)
-	var light := 1.0 if rank > 0 and used else (0.72 if rank > 0 or kind == "skill" else (0.55 if open else 0.34))
-	var rim := GOLD if rank > 0 and used else (Color(0.62, 0.49, 0.29) if open or rank > 0 else Color(0.27, 0.24, 0.22))
+	var light := 1.0 if rank > 0 and used else (0.86 if rank > 0 or kind == "skill" else (0.74 if open else 0.52))
+	var rim := GOLD if rank > 0 and used else (Color(0.62, 0.49, 0.29) if open or rank > 0 else Color(0.4, 0.33, 0.25))
 	var tex := icon_of(id)
 	var pic := Color(light, light, light)
 	if kind in ["rune", "heart", "great"]:   # round, eight-sided
@@ -208,8 +208,8 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 		_view.draw_rect(q.grow(4.0), Color(0, 0, 0, 0.75))
 		if tex != null:
 			_view.draw_texture_rect(tex, q, false, pic)
-		_view.draw_rect(q, rim, false, 3.0)
-		_view.draw_line(q.position, q.position + Vector2(q.size.x, 0), rim.lightened(0.35), 1.5)
+		var edge := UiTheme._art("rim")
+		if edge != null: _view.draw_texture_rect(edge, q.grow(r * 0.26), false, rim.lightened(0.35) if rank > 0 or kind == "skill" else Color(0.72, 0.68, 0.66))
 	var foot := func() -> void:   # its rank on a plate at the foot; a rune's number
 		var f := _view.get_theme_default_font()
 		var most := GemData.most(weapon, id)
@@ -220,5 +220,5 @@ func _draw_node(g: Dictionary, mine: Dictionary) -> void:
 		_view.draw_rect(plate, rim, false, 1.0)
 		_view.draw_string(f, plate.position + Vector2(4, 12), t, HORIZONTAL_ALIGNMENT_LEFT, -1, 12, GOLD if rank >= most else (Color(0.9, 0.86, 0.78) if rank > 0 else Color(0.55, 0.5, 0.46)))
 	foot.call()
-	if id == _on:
-		_view.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0).grow(8.0), Color(1.0, 0.95, 0.75, 0.95), false, 2.0)
+	if id == _on:       # a light behind the one he looks at
+		_view.draw_texture_rect(WeaponArt.glow(), Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0).grow(r * 0.9), false, Color(1.0, 0.6, 0.2, 0.5))

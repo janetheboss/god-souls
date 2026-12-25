@@ -223,8 +223,9 @@ func _build_dust() -> void:
 	_dust.gravity = Vector2(0, fd.gravity as float)
 	_dust.initial_velocity_min = 8.0
 	_dust.initial_velocity_max = 24.0
-	_dust.scale_amount_min = 1.5
-	_dust.scale_amount_max = 3.5
+	_dust.texture = Spells.soft()        # round and glowing, not the engine's little squares
+	_dust.scale_amount_min = 0.06
+	_dust.scale_amount_max = 0.17
 	_dust.color = fd.particle as Color
 	_dust.z_index = 25
 	add_child(_dust)

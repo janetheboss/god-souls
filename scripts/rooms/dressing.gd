@@ -22,11 +22,11 @@ void fragment() {
 }
 """
 ## A painting cut out and stood up: its relief catches the fires round it.
-const CARD := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx;\n" + """
+const CARD := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx, alpha_to_coverage;\n" + """
 uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D an : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 void fragment() {
-	vec4 c = texture(a, UV); if (c.a < 0.45) discard; float hi = max(c.r, max(c.g, c.b)); float lo = min(c.r, min(c.g, c.b));
+	vec4 c = texture(a, UV); ALPHA = c.a; ALPHA_SCISSOR_THRESHOLD = 0.45; ALPHA_ANTIALIASING_EDGE = 0.3; ALPHA_TEXTURE_COORDINATE = UV * vec2(textureSize(a, 0)); float hi = max(c.r, max(c.g, c.b)); float lo = min(c.r, min(c.g, c.b));
 	ALBEDO = c.rgb * 1.5; ROUGHNESS = 0.7; SPECULAR = 0.4; NORMAL_MAP = texture(an, UV).rgb; NORMAL_MAP_DEPTH = 1.2;
 	EMISSION = c.rgb * (0.12 + smoothstep(0.35, 0.8, hi) * smoothstep(0.4, 0.8, (hi - lo) / max(hi, 0.01)));       // what is painted burning burns
 }
@@ -162,27 +162,33 @@ func _stand(kind: String, p: Vector2, scale: float, back: bool) -> void:
 	elif kind in Room.LIT: stage.torch(p + Vector2(0, 8), h * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.25), 330.0, 2.0 if kind != "crystal" else 1.2)
 
 func _flame(p: Vector2, h: float) -> void:
-	var tall := 0.62 if art == 13 else 1.2      # out of a barrel only its tip shows
+	flame(stage, p, h, fd.accent, 0.62 if art == 13 else 1.2)      # out of a barrel only its tip shows
+
+static func flame(on: Stage, p: Vector2, h: float, accent: Color, tall: float = 1.2) -> void:
 	var q := QuadMesh.new()
 	q.size = Vector2(h * minf(tall, 0.9), h * tall) * Stage.U
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
-	mi.material_override = mat("flame", FLAME, {"noise": Spells.noise(), "col": (fd.accent as Color).lerp(Color(1.0, 0.5, 0.15), 0.25), "seed": rng.randf() * 7.0})
+	mi.material_override = mat("flame", FLAME, {"noise": Spells.noise(), "col": accent.lerp(Color(1.0, 0.5, 0.15), 0.25), "seed": randf() * 7.0})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.basis = Basis.from_euler(Vector3(-Stage.PITCH * 0.6, 0, 0))
-	mi.position = Stage.at(p + Vector2(0, 3), h * (0.7 + tall * 0.5) if art != 13 else h * 1.18)
-	stage.add_child(mi)
+	mi.position = Stage.at(p + Vector2(0, 3), h * (0.7 + tall * 0.5) if tall > 1.0 else h * 1.18)
+	on.add_child(mi)
 
 func _card(tex: Texture2D, p: Vector2, h: float) -> void:
-	if tex == null: return
+	card(stage, tex, p, h, rng.randf() < 0.5)
+
+## A painting cut out and stood upright at p, h px tall.
+static func card(on: Stage, tex: Texture2D, p: Vector2, h: float, turned: bool = false) -> void:
+	if tex == null or DisplayServer.get_name() == "headless": return
 	var q := QuadMesh.new()
 	q.size = Vector2(tex.get_width() * h / tex.get_height() * Stage.U, Spells.high(h))
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = mat("card", CARD, {"a": tex, "an": WeaponArt.bump_of(tex, 4.0)})
 	mi.position = Stage.at(p, h * 0.5)
-	if rng.randf() < 0.5: mi.rotation.y = PI        # seen from its back it is its own mirror image
-	stage.add_child(mi)
+	if turned: mi.rotation.y = PI        # seen from its back it is its own mirror image
+	on.add_child(mi)
 
 ## A lone rock in a hall is a pillar.
 func _pillars() -> void:

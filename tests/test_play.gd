@@ -141,7 +141,7 @@ func _init() -> void:
 	check(run.over and g.screens.open, "the last portal ends the run")
 	check(await click("Return to hub") and g.hub != null and not paused, "back in the lobby")
 	check(g.save.keystones == 1 and (g.save.stats as Dictionary).wins == 1, "with a keystone")
-	g.hub.player.global_position = Vector2(235, 560)
+	g.hub.player.global_position = Vector2(390, 350)
 	await frames(3)
 	await press_e()
 	var icons := buttons().filter(func(b): return b.has_meta("item"))
@@ -168,7 +168,7 @@ func _init() -> void:
 	heart[0].pressed.emit()
 	await frames(2)
 	check((g.save.gems.sword as Dictionary).get("c", 0) == 1 and await click("Close"), "a node is learned in the skill tree")
-	g.hub.player.global_position = Vector2(1075, 590)
+	g.hub.player.global_position = Vector2(890, 350)
 	await frames(3)
 	await press_e()
 	g.save.shards = 5000

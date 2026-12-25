@@ -231,7 +231,7 @@ func _draw_tag() -> void:
 		return
 	var bar := -foe.hit_radius * (4.2 if foe.def.behavior == "charger" else 6.4)
 	var top := minf(-(float(foe._sprite_info.get("top_h", 90.0)) - float(foe._sprite_info.get("feet", foe.hit_radius))), bar) - 10.0
-	var f := UiTheme.get_theme().default_font
+	var f := UiTheme.display()
 	for ln in [[foe.display_name, 17, Color(1.0, 0.85, 0.4) if foe.kind == "leader" else Color(0.6, 0.82, 1.0), -17.0], [AffixData.names(powers), 14, Color(1.0, 0.95, 0.85), 0.0]]:
 		var w := f.get_string_size(ln[0] as String, HORIZONTAL_ALIGNMENT_LEFT, -1, ln[1] as int).x
 		var at := Vector2(-w * 0.5, top + (ln[3] as float))

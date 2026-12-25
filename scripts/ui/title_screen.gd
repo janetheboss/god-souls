@@ -47,8 +47,9 @@ func setup(has_save: bool, on_continue: Callable, on_new: Callable, on_settings:
 	em.gravity = Vector2(0, -15)
 	em.initial_velocity_min = 20.0
 	em.initial_velocity_max = 60.0
-	em.scale_amount_min = 1.5
-	em.scale_amount_max = 3.5
+	em.texture = Spells.soft()
+	em.scale_amount_min = 0.06
+	em.scale_amount_max = 0.2
 	em.color = Color(1.0, 0.45, 0.15)
 	add_child(em)
 

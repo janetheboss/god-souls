@@ -236,5 +236,5 @@ func _draw() -> void:
 		"text":
 			var z := int(width * (1.0 + 0.7 * maxf(1.0 - k * 7.0, 0.0))) if width > 20.0 else int(width)
 			var o := Vector2(-10 if width <= 20.0 else -18, -22.0 * k)
-			draw_string_outline(ThemeDB.fallback_font, o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, z, 4, Color(0, 0, 0, c.a * 0.8))
-			draw_string(ThemeDB.fallback_font, o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c)
+			draw_string_outline(UiTheme.display(), o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, z, 4, Color(0, 0, 0, c.a * 0.8))
+			draw_string(UiTheme.display(), o, txt, HORIZONTAL_ALIGNMENT_LEFT, -1, z, c)

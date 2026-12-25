@@ -301,14 +301,11 @@ def _cloth(j, b, base, pic, k):
 
 
 def _hero(pic):
-    """his cape a deep old crimson, his plate a little lighter: he must read on every floor"""
-    a = np.asarray(pic).astype(float) / 255
-    r0 = (a[..., 0] - np.maximum(a[..., 1], a[..., 2]) > 0.18).astype(float); near = ndi.uniform_filter(r0, 13)     # dark specks inside the cloth take the cloth's colour
-    mend = ndi.uniform_filter(a * r0[..., None], (13, 13, 0)) / np.maximum(near, 1e-3)[..., None]; hole = (near > 0.42) & (r0 < 0.5); a[hole] = mend[hole]
-    red = np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2])) * 4 - 0.5, 0, 1)[..., None]
-    steel = a.mean(-1, keepdims=True) * np.array([0.98, 1.0, 1.06]) * 1.75 + 0.03; plate = a * 0.35 * 1.6 + steel * 0.65
-    out = plate * (1 - red) + (a * np.array([0.62, 0.42, 0.5]) + np.array([0.02, 0, 0.01])) * red
-    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+    """steel, gold and cloth as they were painted (the painting was lifted for the model maker): deeper again, the cape an old crimson"""
+    a = np.asarray(pic).astype(float) / 255; l = a.mean(-1, keepdims=True)      # cloth: redder than anything, and green and blue alike (gold and leather lean to yellow)
+    red = (np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2])) * 16 - 0.5, 0, 1) * (1 - np.clip((a[..., 1] - a[..., 2]) * 14 - 0.5, 0, 1)))[..., None]; red = ndi.uniform_filter(red, (5, 5, 0)); red = np.clip(red * 1.6 - 0.2, 0, 1)
+    gold = np.clip((a[..., :1] - a[..., 2:]) * 6 - 0.5, 0, 1) * (1 - red); out = np.clip(l + (a - l) * 1.25, 0, 1) ** 1.7 * (np.array([0.66, 0.72, 0.82]) * (1 - gold) + np.array([0.86, 0.7, 0.45]) * gold)
+    return Image.fromarray((np.clip(out * (1 - red) + (l ** 1.15 * np.array([1.75, 0.22, 0.26])) * red, 0, 1) * 255).astype(np.uint8))
 
 
 GLOOM = ("wr_g_berserk_legs", "wr_m_heracles")      # painted all but black
@@ -347,7 +344,14 @@ def _stone(pic):
     return _lift(Image.fromarray(((a * (1 - g) + a.mean(-1, keepdims=True) * np.array([1.12, 1.02, 0.92]) * g).clip(0, 1) * 255).astype(np.uint8)))
 
 
-GRADE = {"hero": _hero, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
+_deep = lambda p: Image.fromarray((np.clip(((lambda a, l: l + (a - l) * 0.8)(*(lambda a: (a, a.mean(-1, keepdims=True)))(np.asarray(p).astype(float) / 255))).clip(0, 1) ** 1.75, 0, 1) * 255).astype(np.uint8))      # the painting was lifted for the model maker
+def _amethyst(pic):
+    """rough violet stone with light only where it breaks, not lilac plastic"""
+    l = np.asarray(pic.convert("L")).astype(float) / 255; d = l - ndi.gaussian_filter(l, 9); l = np.clip((l - l.mean()) * 1.5 + 0.34 + d * 2.2, 0, 1)[..., None]
+    return Image.fromarray((np.clip(l * np.array([0.42, 0.2, 0.6]) + l ** 5 * np.array([0.5, 0.45, 0.5]), 0, 1) * 255).astype(np.uint8))
+
+
+GRADE = {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
          "w_hammer": lambda p: _steel(p, 0.2), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
 
 

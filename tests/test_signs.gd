@@ -21,6 +21,27 @@ func check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok: fails += 1
 
+## How much of a solid letter faces us.
+func front(m: Mesh) -> float:
+	var a := m.surface_get_arrays(0) if m.get_surface_count() > 0 else []
+	if a.is_empty(): return 0.0
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+	var sum := 0.0
+	for i in range(0, ix.size(), 3):
+		if n[ix[i]].z > 0.9: sum += (v[ix[i + 1]] - v[ix[i]]).cross(v[ix[i + 2]] - v[ix[i]]).length() * 0.5
+	return sum
+
+## The figure that was hollow: the check must see it.
+func broken_eight() -> Mesh:
+	var m := TextMesh.new()
+	m.text = "8"
+	m.font = UiTheme.display()
+	m.font_size = 48
+	m.pixel_size = 1.0 / 48.0
+	return m
+
 func ticks(n: int) -> void:
 	for i in n: await physics_frame
 
@@ -207,5 +228,9 @@ func _go() -> void:
 		check(p.signs.tiers.is_empty() and p.signs.clocks().is_empty(), "%s: one piece does nothing" % sid)
 	rc.queue_free()
 	SaveService.reset()
+	var hollow := ""        # every letter and figure thrown out of a blow has a face (a font whose lines cross leaves a hole)
+	for ch in "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!+%":
+		if front(Spells._letter(ch)[0] as Mesh) < 0.01: hollow += ch
+	check(hollow == "" and front(broken_eight()) < 0.01, "every letter and figure is solid (hollow: '%s')" % hollow)
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

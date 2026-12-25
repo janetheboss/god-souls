@@ -156,3 +156,9 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] All fourteen maps built anew: painted grounds, whole wall fronts, cliffs, round floor pieces, fires and statues along the walls, mist and falling light (`Terrain`, `Dressing`, `test_terrain`, docs/MAPS_PLAN.md); pools hurt where they are drawn (`Room.burns`)
 - [x] Portals: the next floor's paintings and creatures are made ready beside the game (`WeaponArt.fetch`, `Puppets.expect`): 0.7 s instead of 1.6
 - [x] Speed at 1920x1080 with 14 foes awake on the new maps: 97-117 frames a second (RTX 3060 laptop); 30 foes at 1280x720: 78-90
+- [x] One look for everything (user, 2026-12-25: "make everything in the art style of dablo 3"), all of it our own designs:
+  - every 3D figure drawn with a mean of nine samples, a soft dark edge, a warm rim to his lamp and a cold one from above (`Outline.SOLID`), new lights (`Puppets`)
+  - the hero anew: ornate plate, horned skull helm, a cape of real folds (`tools/_gen/m3d/hero_new.glb` -> `rig3d.py hero`); the ferryman and the keeper too
+  - HUD: life in a gargoyle's claws, Power between an angel's wings, orbs of moving liquid (`Hud.ORB`), a carved bar, a horned skull over the boss bar, a framed map
+  - menus: carved gold frames (`FrameBox`), enamel plaques (`PlaqueBox`), sockets with the shape of what belongs there, gems, molten titles in Cinzel (OFL, art/fonts), painted scenes and portraits (`tools/comfy/gen_ui.py` -> `tools/ui_from_paint.py`)
+  - the lobby's marble floor, its furniture standing lit in the hall (`Hub._furnish`); blood stones for warnings, golden signs for news, round glowing dust

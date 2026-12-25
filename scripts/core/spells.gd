@@ -787,24 +787,27 @@ func ride(who: Node2D, thing: Node3D, up: Variant, move: Variant = null) -> Node
 
 # --- whole blows ---------------------------------------------------------------------------------------------------
 static var _letters: Dictionary = {}   ## a letter -> [its solid mesh, how wide it is]
-static var _face: SystemFont
+static var _face: Font
+static var _figures: SystemFont        ## for numbers: Cinzel's 8 crosses itself and cannot be made solid (test_signs)
 static var _inks: Dictionary = {}      ## a colour -> [face, edge]
 var _words: int = 0
 
 static func _letter(ch: String) -> Array:
 	if not _letters.has(ch):
 		if _face == null:
-			_face = SystemFont.new()
-			_face.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
-			_face.font_weight = 800
+			_face = UiTheme.display()
+			_figures = SystemFont.new()
+			_figures.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+			_figures.font_weight = 800
+		var face: Font = _figures if ch in "0123456789" else _face
 		var m := TextMesh.new()
 		m.text = ch
-		m.font = _face
+		m.font = face
 		m.font_size = 48
 		m.pixel_size = 1.0 / 48.0      # one unit is the font's own size
 		m.depth = 0.34
 		m.curve_step = 1.5
-		_letters[ch] = [m, _face.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x / 48.0]
+		_letters[ch] = [m, face.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x / 48.0]
 	return _letters[ch]
 
 static func _ink(c: Color) -> StandardMaterial3D:

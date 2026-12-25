@@ -52,8 +52,7 @@ static func jumped(n: Node2D) -> void:
 static func at(p: Vector2, up: float = 0.0) -> Vector3:
 	return Vector3(p.x * U, up * U / cos(PITCH), p.y * U / sin(PITCH))
 
-## The lobby: its painted flagstones laid flat and its painted back wall stood upright, exactly where they were, but real: fires light
-## them, the hero and the shrines throw shadows on them. wall_y: where the wall meets the floor.
+## The lobby: black marble laid flat and its painted back wall stood upright: fires light them, the hero and the shrines throw shadows on them. wall_y: where the wall meets the floor.
 static func lobby(size: Vector2, wall_y: float, fd: Dictionary) -> Stage:
 	var s := Stage.new()
 	var k := Vector2(U / sin(PITCH), U / cos(PITCH))
@@ -78,9 +77,7 @@ static func lobby(size: Vector2, wall_y: float, fd: Dictionary) -> Stage:
 		mi.material_override = m
 		s.add_child(mi)
 		return mi
-	var ground: MeshInstance3D = slab.call(WeaponArt.world("floor_5_0"), Vector2(size.x * U, (size.y - wall_y) * k.x), 6.0)
-	ground.rotation.x = -PI * 0.5
-	ground.position = at(Vector2(size.x * 0.5, (size.y + wall_y) * 0.5))
+	s.add_child(Terrain.hall(size, fd))
 	var back: MeshInstance3D = slab.call(WeaponArt.world("hub_wall"), Vector2(size.x * U, wall_y * k.y), 5.0)
 	back.position = at(Vector2(size.x * 0.5, wall_y), wall_y * 0.5)
 	s._sky(fd)
