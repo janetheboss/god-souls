@@ -771,6 +771,222 @@
 "wr_c_graeae_hand",
 "#dfbbff"
 ],
+"n_common_amulet": [
+"wr_g_holy_amulet",
+"#b4daff"
+],
+"n_common_arm": [
+"wr_c_graeae_hand",
+"#ffdfcf"
+],
+"n_common_axe": [
+"w_axe",
+"#ffffff"
+],
+"n_common_bow": [
+"w_bow",
+"#ffffff"
+],
+"n_common_claws": [
+"w_claw",
+"#ffffff"
+],
+"n_common_daggers": [
+"w_dagger",
+"#ffffff"
+],
+"n_common_gun": [
+"w_gun",
+"#ffffff"
+],
+"n_common_hammer": [
+"w_hammer",
+"#ffffff"
+],
+"n_common_head": [
+"wr_g_storms_head",
+"#ffeade"
+],
+"n_common_legs": [
+"wr_l_perseus",
+"#ffeef1"
+],
+"n_common_orb": [
+"w_orb",
+"#ffd5a4"
+],
+"n_common_pants": [
+"wr_p_megin",
+"#ffdfc3"
+],
+"n_common_ring": [
+"wr_r_solomon",
+"#ffe1e2"
+],
+"n_common_shoulders": [
+"wr_g_bell_shoulders",
+"#e5e4ff"
+],
+"n_common_spear": [
+"w_spear",
+"#ffffff"
+],
+"n_common_staff": [
+"w_staff",
+"#ffffff"
+],
+"n_common_sword": [
+"w_sword",
+"#ffffff"
+],
+"n_common_torso": [
+"wr_t_boar",
+"#c4deff"
+],
+"n_epic_amulet": [
+"wr_g_holy_amulet",
+"#c2dbff"
+],
+"n_epic_arm": [
+"wr_c_graeae_hand",
+"#ffe4f8"
+],
+"n_epic_axe": [
+"w_axe",
+"#ffffff"
+],
+"n_epic_bow": [
+"w_bow",
+"#ffffff"
+],
+"n_epic_claws": [
+"w_claw",
+"#ffffff"
+],
+"n_epic_daggers": [
+"w_dagger",
+"#ffffff"
+],
+"n_epic_gun": [
+"w_gun",
+"#ffffff"
+],
+"n_epic_hammer": [
+"w_hammer",
+"#ffffff"
+],
+"n_epic_head": [
+"wr_h_tarnhelm",
+"#ffe7f1"
+],
+"n_epic_legs": [
+"wr_l_perseus",
+"#f3edff"
+],
+"n_epic_orb": [
+"w_orb",
+"#ffb4ed"
+],
+"n_epic_pants": [
+"wr_p_gilgamesh",
+"#ffd6c9"
+],
+"n_epic_ring": [
+"wr_r_solomon",
+"#feeaff"
+],
+"n_epic_shoulders": [
+"wr_g_jade_shoulders",
+"#ffabf3"
+],
+"n_epic_spear": [
+"w_spear",
+"#ffffff"
+],
+"n_epic_staff": [
+"w_staff",
+"#ffffff"
+],
+"n_epic_sword": [
+"w_sword",
+"#ffffff"
+],
+"n_epic_torso": [
+"wr_g_storms_torso",
+"#ffcfbc"
+],
+"n_rare_amulet": [
+"wr_g_holy_amulet",
+"#98c9ff"
+],
+"n_rare_arm": [
+"wr_c_graeae_hand",
+"#ecf5ff"
+],
+"n_rare_axe": [
+"w_axe",
+"#ffffff"
+],
+"n_rare_bow": [
+"w_bow",
+"#ffffff"
+],
+"n_rare_claws": [
+"w_claw",
+"#ffffff"
+],
+"n_rare_daggers": [
+"w_dagger",
+"#ffffff"
+],
+"n_rare_gun": [
+"w_gun",
+"#ffffff"
+],
+"n_rare_hammer": [
+"w_hammer",
+"#ffffff"
+],
+"n_rare_head": [
+"wr_g_names_head",
+"#dffffa"
+],
+"n_rare_legs": [
+"wr_l_perseus",
+"#badaff"
+],
+"n_rare_orb": [
+"w_orb",
+"#8ee4ff"
+],
+"n_rare_pants": [
+"wr_p_gilgamesh",
+"#f1fff7"
+],
+"n_rare_ring": [
+"wr_r_solomon",
+"#d6e1ff"
+],
+"n_rare_shoulders": [
+"wr_g_storms_shoulders",
+"#ffd0c7"
+],
+"n_rare_spear": [
+"w_spear",
+"#ffffff"
+],
+"n_rare_staff": [
+"w_staff",
+"#ffffff"
+],
+"n_rare_sword": [
+"w_sword",
+"#ffffff"
+],
+"n_rare_torso": [
+"wr_t_boar",
+"#aad0ff"
+],
 "p_aphrodite": [
 "wr_p_megin",
 "#ffdbd4"

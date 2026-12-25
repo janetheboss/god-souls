@@ -12,7 +12,7 @@ var player: Player
 var spots: Array = [
 	{"id": "gate", "pos": Vector2(640, 225), "label": "The Rift Gate", "color": Color(0.9, 0.2, 0.15)},
 	{"id": "altar", "pos": Vector2(1080, 360), "label": "The Altar of Paths: class, spells, enhancements", "color": Color(0.5, 0.7, 1.0)},
-	{"id": "cube", "pos": Vector2(200, 360), "label": "The Altar of Powers: three legendary powers for the run", "color": Color(1.0, 0.55, 0.12)},
+	{"id": "cube", "pos": Vector2(200, 360), "label": "The Altar of Powers: three powers for the run", "color": Color(1.0, 0.55, 0.12)},
 	{"id": "chest", "pos": Vector2(392, 330), "label": "The Chest and the Wardrobe", "color": Color(1.0, 0.76, 0.34)},
 	{"id": "ferryman", "pos": Vector2(405, 500), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(875, 500), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},

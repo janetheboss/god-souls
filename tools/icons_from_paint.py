@@ -52,11 +52,13 @@ def picture(path, side, edge):
 
 
 if __name__ == "__main__":
+    only = os.environ.get("ONLY", "")      # ONLY=n_ : just those whose name begins so
     want = sys.argv[1:] or ["item", "armor", "skill", "blow", "rune", "tree"]; worth = {r["id"]: r["rarity"] for r in relics() + plain()}; n = 0
     for g in want:
         d = os.path.join(SRC, g)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
             name = f[:-4]; p = os.path.join(d, f)
+            if only and not name.startswith(only): continue
             if name.endswith("_cut") or not f.endswith(".png"): continue
             if g in ("item", "armor"):
                 if not os.path.exists(p[:-4] + "_cut.png"): continue
