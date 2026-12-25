@@ -8,7 +8,8 @@ extends Node3D
 
 const U := 0.01
 const PITCH := deg_to_rad(52.0)
-const SHADOWED := 5               ## torches near him that cast shadows; the rest only shine
+const SHADOWED := 3               ## torches near him that cast shadows; the rest only shine
+const LIT := 20                   ## and past these the rest are out: they are off the screen
 
 var cam: Camera3D
 var sun: DirectionalLight3D
@@ -103,7 +104,7 @@ func cloth(tex: Texture2D, r: Rect2) -> void:
 
 static func make(map: RiftMap, fd: Dictionary) -> Stage:
 	var s := Stage.new()
-	s.add_child(Terrain.build(map, fd))
+	s.add_child(Terrain.build(map, fd, s))
 	s._sky(fd)
 	return s
 
@@ -150,6 +151,17 @@ func _sky(fd: Dictionary) -> void:
 		_spark_t.append(0.0)
 	RenderingServer.frame_pre_draw.connect(_follow)
 	Spells.open(self)
+
+var _floors: Array = []               ## [material of a floor, how bright it is]
+var _dim := 1.0
+func floor_of(m: ShaderMaterial, bright: float) -> void:
+	_floors.append([m, bright])
+
+## The floor grows dark, that what is drawn on it can be seen: a boss has woken. 1: as it was.
+func dim(to: float, sec: float) -> void:
+	create_tween().tween_method(func(k: float) -> void:
+		_dim = k
+		for f in _floors: (f[0] as ShaderMaterial).set_shader_parameter("bright", (f[1] as float) * k), _dim, to, sec)
 
 func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 	var l := OmniLight3D.new()
@@ -225,13 +237,14 @@ func _process(delta: float) -> void:
 			_sparks[i].light_energy = maxf(_sparks[i].light_energy - (_sparks[i].get_meta("fade") as float) * delta, 0.0)
 			_sparks[i].visible = _spark_t[i] > 0.0
 	for i in torches.size():
+		if not torches[i].visible: continue
 		torches[i].light_energy = _flicker[i] * (1.0 + 0.1 * sin(_t * 9.0 + i * 1.7) + 0.07 * sin(_t * 23.0 + i))
 	if Engine.get_process_frames() % 20 == 0 and not torches.is_empty():   # only the nearest cast shadows
 		var order := range(torches.size())
 		order.sort_custom(func(a: int, b: int) -> bool: return torches[a].position.distance_squared_to(lamp.position) < torches[b].position.distance_squared_to(lamp.position))
 		for i in order.size():
 			torches[order[i]].shadow_enabled = i < SHADOWED
-			torches[order[i]].visible = i < 24
+			torches[order[i]].visible = i < LIT
 
 ## Exactly over the 2D camera, shake and all, at the last moment before the frame is drawn.
 func _follow() -> void:

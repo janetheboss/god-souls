@@ -2,8 +2,8 @@ class_name Dressing
 extends RefCounted
 ## What stands and lies in a rift: things in order along the back walls (lights either side of a statue), litter where a wall ends, the great
 ## round floor piece, light falling in, mist that crawls. It draws its own random numbers, so more or less of it never changes a fight.
-## A thing against a back wall is a real body in the 3D world (art/models/props/f<art>_<kind>.glb), for nobody can stand behind it; the others
-## stay on the canvas, sorted among the living.
+## A thing against a back wall stands in the 3D world, a painting cut out and set upright, lit and throwing its shadow, for nobody can get behind
+## it; the others stay on the canvas, sorted among the living.
 
 const LIGHTS: Array = ["brazier", "candelabra"]
 const SMALL: Array = ["pot", "crystal", "root", "rune"]
@@ -19,6 +19,16 @@ void fragment() {
 	vec4 c = texture(a, UV); float hi = max(c.r, max(c.g, c.b)); float lo = min(c.r, min(c.g, c.b));
 	ALBEDO = c.rgb * bright; ALPHA = c.a * strong; ROUGHNESS = 0.8; SPECULAR = 0.3;
 	EMISSION = c.rgb * smoothstep(0.35, 0.8, hi) * smoothstep(0.4, 0.8, (hi - lo) / max(hi, 0.01)) * glow;
+}
+"""
+## A painting cut out and stood up: its relief catches the fires round it.
+const CARD := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx;\n" + """
+uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D an : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
+void fragment() {
+	vec4 c = texture(a, UV); if (c.a < 0.45) discard; float hi = max(c.r, max(c.g, c.b)); float lo = min(c.r, min(c.g, c.b));
+	ALBEDO = c.rgb * 1.5; ROUGHNESS = 0.7; SPECULAR = 0.4; NORMAL_MAP = texture(an, UV).rgb; NORMAL_MAP_DEPTH = 1.2;
+	EMISSION = c.rgb * (0.12 + smoothstep(0.35, 0.8, hi) * smoothstep(0.4, 0.8, (hi - lo) / max(hi, 0.01)));       // what is painted burning burns
 }
 """
 ## Ground mist: thin, slow, thicker at the walls. It lies under the fighters.
@@ -139,14 +149,12 @@ func _stand(kind: String, p: Vector2, scale: float, back: bool) -> void:
 	if kind == "": return
 	_used.append(p)
 	var h := _size(kind) * scale
-	var body := _body(kind) if back else null
-	if body != null:
-		var k := Spells.high(h)
-		body.scale = Vector3.ONE * k
-		body.position = Stage.at(p, 0.0)
-		body.rotation.y = rng.randf_range(-0.12, 0.12)
-		stage.add_child(body)
-		if kind == "brazier": _flame(p, h)
+	if back and DisplayServer.get_name() != "headless":
+		var bowl := WeaponArt.prop(kind + "_cold", art) if kind == "brazier" else null
+		if bowl != null:
+			h *= 0.72                   # the painting is that much shorter without its flame
+			_flame(p, h)
+		_card(bowl if bowl != null else WeaponArt.prop(kind, art), p, h)
 	else:
 		room.stand(WeaponArt.prop(kind, art), p, h, rng.randf() < 0.5)
 	var lamp: Variant = Room.LAMPS.get("%d_%s" % [art, kind])
@@ -154,27 +162,27 @@ func _stand(kind: String, p: Vector2, scale: float, back: bool) -> void:
 	elif kind in Room.LIT: stage.torch(p + Vector2(0, 8), h * 0.95, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.5), 0.25), 330.0, 2.0 if kind != "crystal" else 1.2)
 
 func _flame(p: Vector2, h: float) -> void:
+	var tall := 0.62 if art == 13 else 1.2      # out of a barrel only its tip shows
 	var q := QuadMesh.new()
-	q.size = Vector2(h * 0.62, h * 0.85) * Stage.U
+	q.size = Vector2(h * minf(tall, 0.9), h * tall) * Stage.U
 	var mi := MeshInstance3D.new()
 	mi.mesh = q
 	mi.material_override = mat("flame", FLAME, {"noise": Spells.noise(), "col": (fd.accent as Color).lerp(Color(1.0, 0.5, 0.15), 0.25), "seed": rng.randf() * 7.0})
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.basis = Basis.from_euler(Vector3(-Stage.PITCH * 0.6, 0, 0))
-	mi.position = Stage.at(p + Vector2(0, 3), h * 1.22)
+	mi.position = Stage.at(p + Vector2(0, 3), h * (0.7 + tall * 0.5) if art != 13 else h * 1.18)
 	stage.add_child(mi)
 
-static var _bodies: Dictionary = {}
-## A prop's body, one tall, standing on its foot, or null when it has none.
-func _body(kind: String) -> Node3D:
-	var at := "res://art/models/props/f%d_%s.glb" % [art, kind]
-	if not _bodies.has(at): _bodies[at] = load(at) if ResourceLoader.exists(at) and DisplayServer.get_name() != "headless" else null
-	if _bodies[at] == null: return null
-	var hub := Node3D.new()
-	var it: Node3D = (_bodies[at] as PackedScene).instantiate()
-	hub.add_child(it)
-	it.position.y = 0.5
-	return hub
+func _card(tex: Texture2D, p: Vector2, h: float) -> void:
+	if tex == null: return
+	var q := QuadMesh.new()
+	q.size = Vector2(tex.get_width() * h / tex.get_height() * Stage.U, Spells.high(h))
+	var mi := MeshInstance3D.new()
+	mi.mesh = q
+	mi.material_override = mat("card", CARD, {"a": tex, "an": WeaponArt.bump_of(tex, 4.0)})
+	mi.position = Stage.at(p, h * 0.5)
+	if rng.randf() < 0.5: mi.rotation.y = PI        # seen from its back it is its own mirror image
+	stage.add_child(mi)
 
 ## A lone rock in a hall is a pillar.
 func _pillars() -> void:
@@ -293,7 +301,9 @@ static func _sheet(p: Vector2, size: Vector2, up: float, m: Material) -> MeshIns
 func _seals() -> void:
 	var tex := WeaponArt.world("seal_%d" % art)
 	if tex == null: return
-	stage.add_child(_sheet(room.portal, Vector2(600, 600 * sin(Stage.PITCH)), 0.3, mat("flat", FLAT, {"a": tex, "bright": 1.25, "strong": 0.95, "glow": 0.5})))
+	var great := mat("flat", FLAT, {"a": tex, "bright": 1.1, "strong": 0.95, "glow": 0.4})
+	stage.add_child(_sheet(room.portal, Vector2(600, 600 * sin(Stage.PITCH)), 0.3, great))
+	stage.floor_of(great, 1.1)
 	var done := 0
 	for c in map.spots(rng, 24.0, 12):
 		if done >= 3: break

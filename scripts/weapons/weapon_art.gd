@@ -87,6 +87,12 @@ static func bump(name: String, deep: float) -> Texture2D:
 		_cache[key] = ImageTexture.create_from_image(im) if im != null else null
 	return _cache[key] as Texture2D
 
+## The same for any painting.
+static func bump_of(tex: Texture2D, deep: float) -> Texture2D:
+	var key := "%d~%.1f" % [tex.get_instance_id(), deep]
+	if not _cache.has(key): _cache[key] = ImageTexture.create_from_image(_relief(tex.get_image(), deep))
+	return _cache[key] as Texture2D
+
 static func _relief(from: Image, deep: float) -> Image:
 	var im := from.duplicate() as Image
 	im.clear_mipmaps()

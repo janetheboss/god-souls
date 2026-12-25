@@ -479,6 +479,7 @@ func _look_around() -> void:
 func _boss_wakes() -> void:
 	state = "sealed_in"
 	_shut(true)
+	stage.dim(0.42, 1.2)
 	_seal_light.base_alpha = 0.6
 	var b := Boss.new()
 	b.setup(def.boss as String, false)
@@ -508,6 +509,7 @@ func _boss_down() -> void:
 func _finish() -> void:
 	state = "cleared"
 	exit_open = true
+	stage.dim(1.0, 1.5)
 	create_tween().tween_property(_floor_sign, "modulate:a", 0.12, 1.0)
 	_portal_light = TexLayer.light(self, portal, 210.0, (fd.accent as Color).lerp(Color(0.6, 0.7, 1.0), 0.5), 0.9 if Fx.solid(self) == null else 0.32, 0.2)
 	var gate := Node2D.new()

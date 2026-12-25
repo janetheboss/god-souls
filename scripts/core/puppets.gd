@@ -208,9 +208,6 @@ func dye(b: Dictionary, look: Dictionary, bare: bool = false) -> void:
 		if not (m as Node).get_parent() is Skeleton3D:
 			continue
 		var mi := m as MeshInstance3D
-		if look.is_empty() and not bare:
-			mi.set_surface_override_material(0, null)
-			continue
 		var own := mi.mesh.surface_get_material(0) as BaseMaterial3D
 		var mt := ShaderMaterial.new()
 		mt.shader = _dress_shader()
@@ -241,9 +238,11 @@ void fragment() {
 	float red = smoothstep(0.07, 0.17, c.r - max(c.g, c.b)) * cloth_mix;
 	vec3 iron = mix(vec3(dot(metal, vec3(0.333))), metal, 0.65) * dot(c, vec3(0.333)) * 1.1;
 	c = mix(mix(c, iron, metal_mix), min(cloth * (pow(mx, 0.8) * 1.5), vec3(0.9)), red);
+	float cape = smoothstep(0.07, 0.17, c.r - max(c.g, c.b)) * (1.0 - cloth_mix);      // his own red: under these lights it burnt out to one flat colour
+	c *= mix(mix(0.82, 0.6, cape), 1.0, cloth_mix);
 	ALBEDO = pow(c, vec3(2.2));
 	vec3 o = texture(orm, UV).rgb;
-	ROUGHNESS = o.g; METALLIC = o.b * (1.0 - red);
+	ROUGHNESS = mix(o.g, 0.95, cape); METALLIC = o.b * (1.0 - max(red, cape)); SPECULAR = mix(0.5, 0.15, cape);
 	NORMAL_MAP = texture(bumps, UV).rgb;
 }"""
 	return _dress

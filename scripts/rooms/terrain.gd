@@ -107,10 +107,10 @@ void fragment() {
 	vec2 q = wp.xz; float open = texture(near, vec2(q.x, q.y * deep) / span).r; float rim = COLOR.r;
 	vec3 wn = normalize(wv);
 	float steep = smoothstep(0.86, 0.55, wn.y);
-	vec2 u = q / tile; vec2 v = vec2(q.x + q.y * 0.4, -wp.y) / tile;
-	vec3 c = mix(texture(a, u).rgb, texture(a, v).rgb, steep); vec3 n = mix(texture(an, u).rgb, texture(an, v).rgb, steep) * 2.0 - 1.0;
+	vec2 u = q / tile; vec2 v = vec2(q.x, -wp.y) / tile; vec2 s = vec2(q.y, -wp.y) / tile; float turn = smoothstep(0.35, 0.65, abs(wn.x) / (abs(wn.x) + abs(wn.z) + 0.001));
+	vec3 c = mix(texture(a, u).rgb, mix(texture(a, v).rgb, texture(a, s).rgb, turn), steep); vec3 n = mix(texture(an, u).rgb, mix(texture(an, v).rgb, texture(an, s).rgb, turn), steep) * 2.0 - 1.0;
 	float lit = smoothstep(0.02, 0.42, open);
-	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(0.1, 0.42, lit) * mix(1.0, 3.2, max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.6 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
+	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(0.1, 0.42, lit) * mix(1.0, 3.2, max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
 	ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.25;
 	EMISSION = mist.rgb * (1.0 - lit) * mix(0.3, 1.0, noise(q / 340.0 + vec2(TIME * 0.02, 0.0)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn + mix(vec3(n.x, 0.0, -n.y), vec3(n.x, n.y, 0.0), steep) * 0.8), 0.0)).xyz);
@@ -140,6 +140,7 @@ var _run := PackedInt32Array()     ## rock cells right above each cell
 var _lines: Array = []             ## each closed: {at: PackedVector2Array, n: into the rock, cell: which dual cell each point is of}
 var _cut: Dictionary = {}          ## a dual cell and the edge it leaves by -> [line, first, last]: the part of a line that crosses it
 var _wob := FastNoiseLite.new()
+var _ground: ShaderMaterial
 var _bits: Dictionary = {}         ## [kind, piece] -> arrays being filled
 
 ## The paintings a place is made of, as [name, how deep its relief is].
@@ -155,7 +156,7 @@ static func pictures(d: Dictionary) -> Array:
 		out.append(["roof_%d" % art if WeaponArt.has_world("roof_%d" % art) else wall, 6.0])      # never what the floor is made of: solid must look solid
 	return out
 
-static func build(m: RiftMap, floor_def: Dictionary) -> Node3D:
+static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null) -> Node3D:
 	WeaponArt.fetch(pictures(floor_def), true)
 	var t := Terrain.new()
 	t.map = m
@@ -165,7 +166,9 @@ static func build(m: RiftMap, floor_def: Dictionary) -> Node3D:
 	t._wob.seed = m.w * 7 + m.start.y
 	t._wob.frequency = 0.011
 	t._trace()
-	return t._make()
+	var root := t._make()
+	if stage != null: stage.floor_of(t._ground, floor_def.get("floor_bright", 0.95))
+	return root
 
 # --- the line between floor and rock -------------------------------------------------------------------------------
 func _corners(x: int, y: int) -> Array[Vector2i]:
@@ -275,7 +278,7 @@ func _make() -> Node3D:
 	var span := Vector2(map.w, map.h) * CELL
 	var mist: Color = (fd.accent as Color).lerp(Color(0.35, 0.4, 0.6), 0.55) * (fd.get("mist", 0.05) as float)
 	var mats := {}
-	var gm := _mat("ground", GROUND, {"a": _pic("ground_%d_a" % art), "an": _bump("ground_%d_a" % art, 5.0), "b": _pic("ground_%d_b" % art), "bn": _bump("ground_%d_b" % art, 5.0),
+	_ground = _mat("ground", GROUND, {"a": _pic("ground_%d_a" % art), "an": _bump("ground_%d_a" % art, 5.0), "b": _pic("ground_%d_b" % art), "bn": _bump("ground_%d_b" % art, 5.0),
 		"near": near, "edge": ImageTexture.create_from_image(sharp), "span": span, "deep": sin(Stage.PITCH), "tile": fd.get("tile", 620.0), "tile_b": fd.get("tile_b", 330.0),
 		"wet": fd.get("wet", 0.5), "much": fd.get("much", 0.4), "glow": fd.get("floor_glow", 0.35), "bright": fd.get("floor_bright", 0.95), "seep": Color(fd.accent, fd.get("seep", 0.0))})
 	var pics := pictures(fd)
@@ -284,7 +287,7 @@ func _make() -> Node3D:
 	if not chasm:
 		var over: String = pics[4][0]
 		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "mist": mist})
-	mats["floor"] = gm
+	mats["floor"] = _ground
 	for key in _bits:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _mesh(_bits[key], key[0] == "wall")
@@ -294,7 +297,7 @@ func _make() -> Node3D:
 	if chasm:
 		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"a": WeaponArt.world("abyss_%d" % art)}), 2400.0))
 	else:
-		root.add_child(_sheet(span, 0.0, gm, 0.0))
+		root.add_child(_sheet(span, 0.0, _ground, 0.0))
 	return root
 
 func _pic(what: String) -> Texture2D:

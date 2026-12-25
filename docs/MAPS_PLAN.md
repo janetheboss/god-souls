@@ -23,4 +23,7 @@ Order: Ashen Threshold end to end, then the Forge (built) and the Isles (chasm),
   wall fronts from `tools/comfy/gen_walls.py` -> `art/world/face_<art>.jpg`. `tests/test_terrain.gd` holds the drawn walls to the grid.
 - A floor's pictures are made ready on all cores, the next floor's while this one is fought on (`WeaponArt.fetch`).
 - 1080p, 14 foes awake: 98-122 frames a second on an RTX 3060 laptop card.
-- Next: 3D bodies for the props along back walls (`tools/props3d.py`).
+- Props along back walls: paintings cut out and stood upright in the 3D world with a relief of their own, lit by the fires and throwing shadows
+  (`Dressing._card`), bowls with a living flame (`tools/cold_bowls.py` takes the painted one off). Models were tried on four and dropped:
+  piles of skulls came out as torn shells and all four looked worse than their paintings.
+- A floor's creatures are loaded beside the game too (`Puppets.expect`): a portal takes about 0.7 s, it was 1.6.
