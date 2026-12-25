@@ -1,0 +1,423 @@
+extends SceneTree
+## The chest, the wardrobe and what is in them: five worths, ancient and primal, every find its own thing, nothing lost however a run ends, builds
+## saved and worn again, old saves carried over whole.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_chest.gd -- <data | runs | screens>        (without one: all three)
+
+var fails := 0
+var rng := RandomNumberGenerator.new()
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok:
+		fails += 1
+
+func _init() -> void:
+	var part: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
+	SaveService.path = "user://test_chest_%s_save.json" % part
+	SaveService.reset()
+	rng.seed = 11
+	await process_frame
+	if part in ["", "data"]: for what in [_items, _drops, _wearing, _old_saves, _wardrobe, _search, _cube]: what.call()
+	if part in ["", "runs"]: await _runs()
+	if part in ["", "screens"]: await _screens()
+	SaveService.reset()
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)
+
+# --- what an item is -----------------------------------------------------------------------------------------------
+func _items() -> void:
+	var plain := RelicsData.plain()
+	check(plain.size() == 54 and plain.values().all(func(d): return LegendData.of_item(d.id).is_empty() and d.set == "" and not (d.mods as Dictionary).is_empty()), "%d plain things, all stats and no powers" % plain.size())
+	check(RelicsData.all().keys().all(func(id): return RelicsData.great(id)) and not RelicsData.great("n_epic_ring") and RelicsData.get_def("n_epic_ring").rarity == "epic" and RelicsData.get_def("n_epic_nothing").is_empty(), "what has a name is told from what has not")
+	for c in ClassData.ORDER:
+		var arms := ClassData.ARMS.keys().filter(func(w): return ClassData.ARMS[w] == c)
+		check(arms.all(func(w): return RelicsData.class_of("n_rare_" + w) == c) and RelicsData.class_of("n_rare_ring") == "", "%s: its own plain weapons, and what anyone can wear" % c)
+	var ok := true
+	for id in plain.keys() + ["r_tyr", "g_waste_head"]:
+		for k in 30:
+			var it := ItemData.roll(rng, id, k * 5)
+			var stats := (it.lines as Array).map(func(l): return l[0])
+			ok = ok and it.lines.size() == ItemData.LINES[RelicsData.get_def(id).rarity] and stats.all(func(s): return stats.count(s) == 1 and s in ItemData.pool(id)) and ItemData.title(it) != "" and not ItemData.title(it).contains("null")
+	check(ok, "a common thing rolls 1 stat, a rare one 2, an epic one 4, a great one 3, none twice")
+	var names := {}
+	for k in 40: names[ItemData.title(ItemData.roll(rng, "n_epic_sword", 0))] = true
+	check(names.size() > 20 and names.keys().all(func(n): return n.contains(" Runeblade of ")), "forty epic swords have %d names: %s" % [names.size(), names.keys()[0]])
+	# the ranks: the same lines, stronger
+	for q in ["r_tyr", "g_waste_head", "w_sword_gram"]:
+		var a := {"id": q, "level": 40, "rank": 0, "lines": [["crit", 50, 0]], "sealed": false}
+		var sums := range(3).map(func(k): return ItemData.total(q, a.merged({"rank": k}, true)))
+		var good := true
+		for st in sums[0]: if st in RiftData.SCALES: good = good and is_equal_approx(sums[1][st], sums[0][st] * 1.5) and is_equal_approx(sums[2][st], sums[0][st] * 2.2)
+		check(good, "%s: ancient 1.5 times, primal 2.2 times as much of every stat" % RelicsData.get_def(q).name)
+	var primal := ItemData.roll(rng, "r_tyr", 10, 0, 2)
+	check(primal.lines.size() == 5 and primal.lines.all(func(l): return l[1] == 100) and ItemData.roll(rng, "r_tyr", 10, 0, 1).lines.size() == 4 and ItemData.luck_of(primal) == 100, "an ancient has four rolled stats, a primal five and all perfect")
+	for sl in ItemData.POOL: if (ItemData.POOL[sl] as Array).size() < 7: check(false, "%s has too few stats to roll" % sl)
+	WagerData.restake(rng, "r_tyr", primal, 2)
+	check(primal.lines[2][1] == 100, "a primal's stat rerolled is perfect again")
+	var p2 := ItemData.roll(rng, "l_vidar", 10, 0, 2)
+	for k in 5: WagerData.restake(rng, "l_vidar", p2, k)
+	WagerData.last_bet(rng, "l_vidar", p2)
+	check(p2.lines.size() in [4, 6] and p2.sealed, "five stats rerolled and the Last Bet made on a primal's boots")
+	# how often
+	for lv in [0, 1, 50, 150]:
+		var n := [0, 0, 0]
+		for k in 40000: n[ItemData.rank_roll(rng, lv)] += 1
+		check(absf(n[1] / 40000.0 - ItemData.ancient_odds(lv)) < 0.01 and absf(n[2] / 40000.0 - ItemData.primal_odds(lv)) < 0.005, "rift %d: %.1f%% ancient, %.2f%% primal" % [lv, n[1] / 400.0, n[2] / 400.0])
+	check(ItemData.shards(primal) > ItemData.shards(ItemData.roll(rng, "r_tyr", 10)) * 15 and ItemData.shards(ItemData.roll(rng, "n_common_ring", 0)) < ItemData.shards(ItemData.roll(rng, "n_epic_ring", 0)), "what is rarer is worth more shards")
+
+func _drops() -> void:
+	for c in ClassData.ORDER:
+		var worth := {}
+		var ok := true
+		var kinds := {}
+		for from in ["", "elite", "boss"]:
+			for k in 600:
+				var id := RewardRoller.plain(c, rng, from)
+				ok = ok and RelicsData.class_of(id) in ["", c]
+				worth[from + RelicsData.get_def(id).rarity] = int(worth.get(from + RelicsData.get_def(id).rarity, 0)) + 1
+				kinds[RelicsData.get_def(id).kind] = true
+		check(ok and kinds.size() == 9 and worth.common > worth.rare and worth.rare > worth.epic and worth.get("bosscommon", 0) == 0 and worth.bossepic > worth.eliteepic, "%s: only what he can wear falls, for every place, better from the greater" % c)
+	# a whole set worn: its pieces fall again, for a better copy
+	var whole := {}
+	for id in RewardRoller.missing("waste", {}):
+		whole[RelicsData.slots_for(RelicsData.get_def(id).kind).filter(func(sl): return not whole.has(sl))[0]] = id
+	var again := 0
+	for k in 1500: if whole.values().has(RewardRoller.roll("knight", whole, rng)): again += 1
+	check(again > 10, "with a whole set on, its pieces still fall (%d of 1500)" % again)
+	var part := whole.duplicate()
+	part.erase("legs")
+	var need := RewardRoller.missing("waste", part)
+	check(range(60).all(func(_k): return RewardRoller.roll("knight", part, rng, true) in need), "one short of it, a set piece is the one missing")
+
+# --- wearing -------------------------------------------------------------------------------------------------------
+func _put(save: Dictionary, id: String, lv: int = 0, rank: int = 0) -> String:
+	return Chest.put(save, ItemData.roll(rng, id, lv, 0, rank))
+
+func _wearing() -> void:
+	var s := SaveService.defaults()
+	check(ClassData.ORDER.all(func(c): return Chest.worn(s, c).size() == 3 and Chest.worn(s, c).keys().all(func(sl): return RelicsData.slots_for(RelicsData.get_def(Chest.get_item(s, s.worn[c][sl]).id).kind).has(sl))) and s.items.size() == 15, "a new save: three legendaries on each class, fifteen in the chest")
+	var a := _put(s, "n_rare_ring")
+	var b := _put(s, "n_rare_ring")
+	check(a != b and Chest.wear(s, "monk", a, "ring_1") and Chest.wear(s, "monk", b, "ring_2") and not Chest.wear(s, "monk", a, "ring_2"), "two rare rings of a kind go on two fingers, one ring not on both")
+	var t1 := _put(s, "r_andvari")
+	var t2 := _put(s, "r_andvari", 20, 1)
+	check(Chest.wear(s, "monk", t1, "ring_1") and not Chest.wear(s, "monk", t2, "ring_2") and Chest.wear(s, "monk", t2, "ring_1") and Chest.free_slot(s, "monk", t1) == "", "of a legendary one is worn, a better copy only in its place")
+	var sword := _put(s, "n_epic_sword")
+	check(not Chest.wear(s, "monk", sword, "weapon") and not Chest.wear(s, "monk", t1, "head") and not Chest.wear(s, "monk", "99999", "head") and Chest.wear(s, "knight", sword, "weapon"), "not another class's arms, not a ring on the head, not what is not there")
+	check(Chest.wear(s, "knight", t2, "ring_2") and Chest.worn(s, "monk").ring_1 == t2, "one ring serves two classes")
+	# every slot, every class, and what he is with it on
+	for c in ClassData.ORDER:
+		s.worn[c] = {}
+		var arm: String = ClassData.get_def(c).arm
+		for sl in RelicsData.SLOTS:
+			var kind: String = RelicsData.SLOT_KIND[sl]
+			Chest.wear(s, c, _put(s, "n_epic_" + (arm if kind == "weapon" else kind), 30), sl)
+		var p := Player.new()
+		root.add_child(p)
+		var rs := RunState.new()
+		rs.cls = c
+		RunController.dress(p, s, rs)
+		check(rs.relics.size() == 11 and p.weapons.weapon_id == arm and p.mods.total("damage") > 0.1 and p.legend.powers.is_empty(), "%s: eleven epic things on, stats and no powers" % c)
+		p.queue_free()
+	# breaking down
+	var held: String = Chest.worn(s, "knight").weapon
+	var free := _put(s, "n_common_sword")
+	var had: int = s.shards
+	var got := Chest.break_down(s, [held, free, "no such"])
+	check(got[0] == 1 and s.shards == had + got[1] and s.items.has(held) and not s.items.has(free), "what is worn cannot be broken down, the rest gives shards")
+
+# --- saves ---------------------------------------------------------------------------------------------------------
+func _old_saves() -> void:
+	var six := {"version": 6, "shards": 70, "class": "monk", "items": {"r_tyr": {"level": 7, "lines": [["damage", 88, 0], ["crit", 40, 1]], "sealed": true}, "l_league": {"level": 3, "lines": [["max_health", 10, 0]], "sealed": false, "wagered": true}, "g_waste_head": 4, "junk": 1, "s_surt": {"level": 0, "lines": []}},
+		"worn": {"monk": {"legs": "l_league"}, "knight": {"ring_1": "r_tyr", "head": "nothing"}, "mage": {"shoulders": "s_surt"}}, "gems": {}}
+	SaveService.save_data(six)
+	var a := SaveService.load_data()
+	var ids := (a.items as Dictionary).values().map(func(it): return it.id)
+	check(["r_tyr", "l_league", "g_waste_head", "s_surt"].all(func(i): return ids.count(i) == 1) and not ids.has("junk") and a.shards == 70, "the one of each from before is in the chest, once")
+	var tyr: Dictionary = (a.items as Dictionary).values().filter(func(it): return it.id == "r_tyr")[0]
+	check(tyr.level == 7 and tyr.lines == [["damage", 88, 0], ["crit", 40, 1]] and tyr.sealed and tyr.rank == 0 and a.items[tyr.uid] == tyr, "as it was: level, stats, seal")
+	check(Chest.get_item(a, a.worn.monk.legs).id == "l_league" and Chest.get_item(a, a.worn.monk.legs).wagered and Chest.get_item(a, a.worn.knight.ring_1).id == "r_tyr" and a.worn.knight.size() == 1 and a.worn.mage.size() == 1 and a.worn.druid.size() == 3, "who wore what still wears it; who never chose has his first three")
+	check(FileAccess.file_exists(SaveService.path + ".v6.bak"), "the old file is kept beside it")
+	var b := SaveService.load_data()
+	check(JSON.stringify(b) == JSON.stringify(a), "loaded again it is the same: nothing twice")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".v6.bak"))
+	# nonsense in a new save
+	var bad := SaveService.validate({"version": 7, "next": -4, "items": {"3": {"id": "r_tyr", "level": 9999, "rank": 7, "lines": [["crit", 900, 5], ["nope", 1, 0]] + range(9).map(func(_i): return ["damage", 1, 0])}, "x": {"id": "r_tyr"}, "4": {"id": "gone"}, "5": 12, "6": {"id": "n_rare_ring", "rank": 2, "lines": [["crit", 5, 0]]}},
+		"worn": {"knight": {"ring_1": "3", "ring_2": "3", "head": "6", "weapon": "77"}}, "builds": [{"name": "x".repeat(90), "class": "knight", "worn": {"ring_1": "3", "legs": "4"}, "bar": ["falling_star", "nope", "x", "y"], "pick": {"falling_star": 9, "iron_vow": 1}}, 5, {"class": "wizard"}]})
+	check(bad.items.has("3") and bad.items["3"].level == 150 and bad.items["3"].rank == 2 and bad.items["3"].lines.size() == 6 and bad.items["6"].rank == 0 and not bad.items.has("x") and bad.items.values().all(func(it): return it.id != "gone" and it.uid != "x"), "an item out of bounds is brought back, false ones go, nothing plain is primal")
+	check(bad.worn.knight == {"ring_1": "3"} and bad.builds.size() == 1 and bad.builds[0].worn == {"ring_1": "3"} and bad.builds[0].name.length() == Chest.NAME_LEN and bad.builds[0].bar == ClassData.get_def("knight").bar and bad.builds[0].pick == {"iron_vow": 1}, "and so are what is worn and what is saved as a build")
+	check(Chest.put(bad, ItemData.roll(rng, "r_tyr", 0)) != "3", "a new item never takes another's place")
+
+func _wardrobe() -> void:
+	var s := SaveService.defaults()
+	s["class"] = "knight"
+	GemData.of(s, "knight")
+	s.shards = 1000
+	GemData.buy(s, "knight", "falling_star", 1)
+	var ring := _put(s, "r_andvari", 5, 1)
+	Chest.wear(s, "knight", ring, "ring_1")
+	check(Chest.save_build(s, "  Bells  ") and s.builds[0].name == "Bells" and s.builds[0]["class"] == "knight" and s.builds[0].worn == s.worn.knight and s.builds[0].bar == s.gems.knight.bar and s.builds[0].pick == {"falling_star": 1}, "a build: its name, its class, all he wears, his spells and enhancements")
+	var was: Dictionary = (s.worn.knight as Dictionary).duplicate()
+	Chest.take_off(s, "knight", "ring_1")
+	GemData.lay(s, "knight", "shield_bash", 0)
+	GemData.pick(s, "knight", "falling_star", 1)
+	s["class"] = "druid"
+	check(Chest.save_build(s, "") and s.builds[1].name == "Druid 2" and s.builds[1]["class"] == "druid", "without a name it is given one")
+	Chest.wear_build(s, 0)
+	check(s["class"] == "knight" and s.worn.knight == was and s.gems.knight.bar == s.builds[0].bar and s.gems.knight.pick == {"falling_star": 1}, "worn again: class, items, spells, enhancements")
+	check(Chest.break_down(s, [ring])[0] == 0 and Chest.held_by(s, ring).size() == 2, "an item of a build is not broken down")
+	Chest.take_off(s, "knight", "ring_1")
+	check(s.builds[0].worn == was and Chest.break_down(s, [ring])[0] == 0, "taking it off changes no build")
+	Chest.save_build(s, "Bells", 0)
+	check(s.builds.size() == 2 and not s.builds[0].worn.has("ring_1") and Chest.break_down(s, [ring])[0] == 1, "saved over; now the ring may go")
+	SaveService.save_data(s)
+	check(JSON.stringify(SaveService.load_data().builds) == JSON.stringify(s.builds), "the wardrobe is on disk")
+	for k in 60: Chest.save_build(s, "b%d" % k)
+	check(s.builds.size() == Chest.BUILDS, "forty builds and no more")
+
+func _cube() -> void:
+	var s := SaveService.defaults()
+	s.shards = Cube.COST * 4 + 10
+	for c in ClassData.ORDER:
+		var all := Cube.all_for(c)
+		check(all.size() == 51 and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.PLACES.keys().all(func(p): return all.any(func(id): return Cube.place_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some for each place" % [c, all.size()])
+	check(not Cube.unlock(s, "knight", "g_waste_head") and not Cube.unlock(s, "knight", "n_epic_ring") and s.shards == Cube.COST * 4 + 10, "no set piece, nothing plain")
+	check(Cube.unlock(s, "knight", "r_draupnir") and Cube.on(s, "knight") == {"jewel": "r_draupnir"} and s.shards == Cube.COST * 3 + 10 and not Cube.unlock(s, "knight", "r_draupnir"), "unlocked once, for shards, and chosen at once")
+	check(Cube.unlock(s, "knight", "r_andvari") and Cube.on(s, "knight").jewel == "r_draupnir", "a second jewel waits")
+	Cube.choose(s, "knight", "r_andvari")
+	check(Cube.on(s, "knight").jewel == "r_andvari", "chosen, it takes the first one's place")
+	check(Cube.unlock(s, "knight", "w_hammer_sharur") and Cube.unlock(s, "knight", "h_minos") and Cube.on(s, "knight").size() == 3 and not Cube.unlock(s, "knight", "m_pollux"), "one of each place; without shards nothing more")
+	Cube.choose(s, "monk", "w_hammer_sharur")
+	check(Cube.on(s, "monk").is_empty(), "a hammer's power is not for the monk")
+	var p := Player.new()
+	root.add_child(p)
+	var rs := RunState.new()
+	rs.cls = "knight"
+	RunController.dress(p, s, rs)
+	var stats := rs.relics.size()
+	check(["r_andvari", "w_hammer_sharur", "h_minos"].all(func(id): return p.legend.powers.has(id + "/0")) and stats == 3 and rs.relics.size() == 3, "he goes down with the three powers, and wears no more than before")
+	var worn := rs.equip("r_andvari", p)
+	check(worn and p.legend.powers.keys().filter(func(k): return k.begins_with("r_andvari")).size() == 1, "worn as well, it works once")
+	# the Ring of Proteus from the altar counts as a piece
+	rs.cube = ["r_proteus"]
+	for id in ["g_waste_head", "g_waste_torso", "g_waste_shoulders"]: rs.equip(id, p)
+	check(RelicsData.set_count(rs.seen(), "waste") == 4 and p.legend.powers.keys().any(func(k): return k.begins_with("waste:1")) and not rs.relics.has("cube"), "Proteus at the altar: three pieces count as four")
+	p.queue_free()
+	Chest.save_build(s, "With powers")
+	Cube.choose(s, "knight", "h_minos")
+	Chest.wear_build(s, 0)
+	check(Cube.on(s, "knight").size() == 3, "a build brings its powers along")
+	SaveService.save_data(s)
+	check(JSON.stringify(SaveService.load_data().cube) == JSON.stringify(s.cube), "and all of it is on disk")
+	check(Cube.clean({"own": {"h_minos": 1, "g_waste_head": 1, "zzz": 1}, "on": {"knight": {"armor": "h_minos", "jewel": "h_minos", "weapon": "w_hammer_sharur"}, "wizard": {}}}) == {"own": {"h_minos": 1}, "on": {"knight": {"armor": "h_minos"}}}, "a broken altar is mended")
+
+func _search() -> void:
+	var s := SaveService.defaults()
+	s.items = {}
+	var ids := {}
+	for q in [["r_andvari", 3, 0], ["r_andvari", 9, 2], ["g_waste_head", 5, 1], ["n_common_ring", 1, 0], ["n_epic_bow", 2, 0], ["w_bow_apollo", 8, 0]]: ids["%s %d" % [q[0], q[1]]] = _put(s, q[0], q[1], q[2])
+	s.items[ids["n_common_ring 1"]].lines = [["lifesteal", 50, 0]]
+	var f := func(w: Dictionary) -> Array: return Chest.find(s, w).map(func(u): return ids.find_key(u))
+	check(f.call({"text": "primal"}) == ["r_andvari 9"] and f.call({"ranks": [1, 2]}).size() == 2 and f.call({"text": "red waste"}) == ["g_waste_head 5"], "search: a rank, a set's name")
+	check(f.call({"text": "leech ring"}) == ["n_common_ring 1"] and f.call({"text": "BOW epic"}) == ["n_epic_bow 2"] and f.call({"text": "heal of damage"}).has("n_common_ring 1"), "a rolled name, two words in any order, a stat")
+	check(f.call({"kind": "ring"}).size() == 3 and f.call({"rarities": ["common", "epic"]}).size() == 2 and f.call({"cls": "knight"}).size() == 4 and f.call({"cls": "hunter"}).size() == 5, "by place, by worth, by class")
+	check(f.call({"sort": 1})[0] == "r_andvari 9" and f.call({"sort": 2})[1] == "w_bow_apollo 8" and f.call({})[0] == "w_bow_apollo 8", "best first, highest level first, newest first")
+	for k in 1500: _put(s, ["n_common_ring", "n_rare_head", "n_epic_sword", "r_tyr", "g_waste_head"][k % 5], k % 150)
+	var t0 := Time.get_ticks_msec()
+	Chest.find(s, {"text": "crit", "sort": 1})
+	var t1 := Time.get_ticks_msec()
+	Chest.find(s, {"text": "critical", "sort": 1})
+	print("      1500 items: first search %d ms, the next %d ms; a save of them %d ms" % [t1 - t0, Time.get_ticks_msec() - t1, _ms(func() -> void: SaveService.save_data(s))])
+	check(Time.get_ticks_msec() - t1 < 250, "a search through 1500 items keeps up with his typing")
+
+func _ms(what: Callable) -> int:
+	var t := Time.get_ticks_msec()
+	what.call()
+	return Time.get_ticks_msec() - t
+
+# --- runs ----------------------------------------------------------------------------------------------------------
+func _runs() -> void:
+	for how in ["dies", "abandons", "wins"]:
+		SaveService.reset()
+		var g := Game.new()
+		root.add_child(g)
+		await process_frame
+		g.go_hub()
+		g.start_run()
+		for i in 5: await process_frame
+		var run := g.run
+		var n0: int = g.save.items.size()
+		var wore: Dictionary = (g.save.worn[g.save["class"]] as Dictionary).duplicate()
+		run.player.health.god = true
+		# one great thing kept, one worn, one left on the floor; two plain things on the floor
+		run.keep(ItemData.roll(rng, "r_draupnir", 0))
+		run.take_item("a_brisingamen", ItemData.roll(rng, "a_brisingamen", 0))
+		run._fall(ItemData.roll(rng, "h_minos", 0, 0, 1), run.player.global_position + Vector2(400, 0), true)
+		for k in 2: run._fall(ItemData.roll(rng, "n_rare_ring", 0), run.player.global_position + Vector2(400, 0), false)
+		check(g.save.items.size() == n0 + 2 and SaveService.load_data().items.size() == n0 + 2, "%s: what he takes is in the chest and on disk at once" % how)
+		match how:
+			"dies":
+				run.player.health.god = false
+				run.player.health.take_damage(1e6)
+				await create_timer(1.3).timeout
+				check(g.screens.open and run.over, "he is dead")
+			"abandons": g.go_hub()
+			"wins":
+				run.rs.floor_i = RiftData.FLOORS - 1
+				run._advance()
+		for i in 6: await process_frame
+		if how != "abandons": g.go_hub()
+		for i in 3: await process_frame
+		var disk := SaveService.load_data()
+		var has := (disk.items as Dictionary).values().map(func(it): return it.id)
+		check(disk.items.size() == n0 + 5 and ["r_draupnir", "a_brisingamen", "h_minos"].all(func(i): return has.has(i)) and has.count("n_rare_ring") == 2, "%s: everything found is in the chest, what lay on the floor too (%d of %d)" % [how, disk.items.size() - n0, 5])
+		var now: Dictionary = disk.worn[disk["class"]]
+		check(now.size() == wore.size() + int(not wore.has("amulet")) and Chest.get_item(disk, now.amulet).id == "a_brisingamen" and g.hub.player.mods.total("max_health") >= 0.0, "%s: and he still wears what he wore" % how)
+		g.queue_free()
+		await process_frame
+	# floors: plain things come by themselves, great ones wait for a click; the way down takes the rest along
+	var g2 := Game.new()
+	root.add_child(g2)
+	await process_frame
+	g2.go_hub()
+	g2.start_run()
+	for i in 5: await process_frame
+	var r2 := g2.run
+	r2.player.health.god = true
+	r2.room.packs.clear()
+	r2.room.kill_all()
+	for i in 40: await physics_frame
+	r2.sweep()
+	var n2: int = g2.save.items.size()
+	r2._fall(ItemData.roll(rng, "n_common_ring", 0), r2.player.global_position, false)
+	r2._fall(ItemData.roll(rng, "r_draupnir", 0), r2.player.global_position, false)
+	for i in 90: await process_frame
+	check(g2.save.items.size() == n2 + 1 and r2.room.things.filter(func(t): return t.has("loot")).size() == 1 and not g2.screens.open, "he passes: the plain ring is his, the legendary waits for him")
+	r2._advance()
+	check(g2.save.items.size() == n2 + 2 and r2.room.things.filter(func(t): return t.has("loot")).is_empty(), "he goes down: it comes along")
+	var foes := [0, 0]
+	for k in 7:
+		r2.dropped = 0
+		r2.plain = 0
+		var before := r2.found.size()
+		for q in 100: r2._on_enemy_died(_foe(r2, ""))
+		for q in 5: r2._on_enemy_died(_foe(r2, "champion"))
+		for q in 2: r2._on_enemy_died(_foe(r2, "leader"))
+		foes[0] += r2.dropped
+		foes[1] += r2.plain
+		check(r2.dropped <= RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and r2.plain <= RiftData.MAX_PLAIN - RiftData.BOSS_PLAIN and r2.found.size() == before, "a floor drops %d great things and %d plain ones before its boss" % [r2.dropped, r2.plain])
+	g2.queue_free()
+	await process_frame
+
+func _foe(run: RunController, kind: String) -> Enemy:
+	var e := Enemy.new()
+	e.kind = kind
+	e.points = 1.0
+	e.position = run.player.position
+	e.queue_free.call_deferred()
+	return e
+
+# --- the screens ---------------------------------------------------------------------------------------------------
+func _screens() -> void:
+	SaveService.reset()
+	var g := Game.new()
+	root.add_child(g)
+	await process_frame
+	for k in 140: _put(g.save, ["n_common_ring", "n_rare_head", "n_epic_hammer", "r_andvari", "g_waste_head", "w_bow_apollo"][k % 6], k)
+	g.go_hub()
+	g._on_interact("chest")
+	await process_frame
+	var ui := g.screens.chest_ui
+	var bs := func(m: String) -> Array: return g.screens._buttons().filter(func(b): return b.has_meta(m))
+	check(g.screens.open and bs.call("item").size() == ChestUi.COLS * ChestUi.ROWS and bs.call("class").size() == 5 and bs.call("tab").size() == 2, "the chest: a page full of items, five classes, chest and wardrobe")
+	var box: LineEdit = g.screens._box.find_children("*", "LineEdit", true, false)[0]
+	box.text = "andvar"
+	box.text_changed.emit("andvar")
+	await process_frame
+	check(is_instance_valid(box) and box.is_inside_tree() and bs.call("item").size() in [23, 24], "typing narrows it and the search field stays (%d)" % bs.call("item").size())
+	bs.call("item")[0].pressed.emit()
+	await process_frame
+	check(Chest.worn(g.save, "knight").has("ring_1") and Chest.get_item(g.save, Chest.worn(g.save, "knight").get("ring_1", "")).get("id", "") in ["r_tyr", "r_andvari"], "a press wears it")
+	ui.want.text = ""
+	ui.want.rarities = ["common"]
+	ui.show()
+	await process_frame
+	check(bs.call("item").all(func(b): return RelicsData.get_def(g.save.items[b.get_meta("item")].id).rarity == "common"), "only commons")
+	var many: int = g.save.items.values().filter(func(it): return it.id == "n_common_ring").size()
+	var sh: int = g.save.shards
+	for k in 2:
+		bs.call("break").filter(func(b): return b.get_meta("break") == "common")[0].pressed.emit()
+		await process_frame
+		if k == 0: check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").size() == many, "the first press only asks")
+	check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").is_empty() and g.save.shards > sh, "the second breaks down all commons")
+	ui.want.rarities = []
+	bs.call("tab")[1].pressed.emit()
+	await process_frame
+	(g.screens._box.find_children("*", "LineEdit", true, false).filter(func(e): return e.has_meta("name"))[0] as LineEdit).text = "Bells"
+	bs.call("save")[0].pressed.emit()
+	await process_frame
+	var cards := g.screens._box.find_children("*", "PanelContainer", true, false).filter(func(c): return c.has_meta("build"))
+	check(g.save.builds.size() == 1 and cards.size() == 1 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("piece")).size() == 11 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("spell")).size() == 4, "the wardrobe: the build with its eleven places and four spells")
+	bs.call("class").filter(func(b): return b.get_meta("class") == "monk")[0].pressed.emit()
+	await process_frame
+	check(g.save["class"] == "monk" and g.hub.player.weapons.cls == "monk", "another class at a press")
+	bs.call("wear")[0].pressed.emit()
+	await process_frame
+	check(g.save["class"] == "knight" and g.hub.player.weapons.cls == "knight" and g.save.worn.knight == g.save.builds[0].worn, "and the build brings the knight back in all of it")
+	g.screens.close()
+	# the altar of powers
+	g.save.shards = 900
+	g.save["class"] = "knight"
+	g._on_interact("cube")
+	await process_frame
+	var power := func(id: String) -> Button: return bs.call("power").filter(func(b): return b.get_meta("power") == id)[0]
+	check(bs.call("power").size() == 51, "the altar shows every power of the class")
+	power.call("r_draupnir").pressed.emit()
+	await process_frame
+	check(g.save.shards == 500 and Cube.on(g.save, "knight").get("jewel", "") == "r_draupnir", "a press unlocks it")
+	power.call("r_draupnir").pressed.emit()
+	await process_frame
+	check(Cube.on(g.save, "knight").is_empty(), "another puts it back")
+	power.call("r_draupnir").pressed.emit()
+	await process_frame
+	g.screens._back.call()
+	await process_frame
+	check(g.hub.player.legend.powers.has("r_draupnir/0"), "and the hero in the lobby has it")
+	# Esc in a run: the inventory
+	g.start_run()
+	for i in 4: await process_frame
+	var run := g.run
+	run.player.health.god = true
+	for id in ["g_bell_head", "g_bell_torso"]: run.take_item(id, ItemData.roll(rng, id, 0))
+	Chest.put(g.save, ItemData.roll(rng, "g_bell_ring" if not RelicsData.get_def("g_bell_ring").is_empty() else RewardRoller.missing("bell", run.rs.relics)[0], 0))
+	run.keep(ItemData.roll(rng, "n_epic_ring", 0))
+	if run.rs.relics.has("ring_2"): run.rs.take_off("ring_2", run.player)
+	g.screens.pause(g.screens.close, g.screens.close, g.go_hub, run, g.save)
+	await process_frame
+	var words := func() -> Array: return g.screens._box.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
+	check(bs.call("item").size() == run.bag.size() and words.call().has("Draupnir") and g.screens._buttons().filter(func(b): return b.text == "Abandon the run").size() == 1 and bs.call("class").is_empty() and bs.call("break").is_empty(), "Esc in a run: what he has with him (%d), the altar's powers, the ways on; nothing to change them with" % run.bag.size())
+	var helm: Button = bs.call("item").filter(func(b): return g.save.items[b.get_meta("item")].id == "g_bell_head")[0]
+	helm.mouse_entered.emit()
+	await process_frame
+	var pieces: Array = g.screens._side.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("piece") and not l.is_queued_for_deletion()).map(func(l): return l.get_meta("piece"))
+	var said_: Array = words.call()
+	check(pieces.size() == 6 and pieces.filter(func(q): return q[1]).size() == 2 and pieces.filter(func(q): return q[2]).size() == 1 and said_.any(func(w): return w.begins_with("Set ")) and said_.any(func(w): return w.contains("missing:")), "the item pointed at, to the right: its rarity, two pieces worn, one in the chest, three missing")
+	var ring: Button = bs.call("item").filter(func(b): return g.save.items[b.get_meta("item")].id == "n_epic_ring")[0]
+	ring.pressed.emit()
+	await process_frame
+	check(run.rs.relics.values().has("n_epic_ring") and Chest.worn(g.save, "knight").size() == run.rs.relics.size(), "and a press wears it (%s, saved %s)" % [run.rs.relics, Chest.worn(g.save, "knight")])
+	var pv := g.screens.get_viewport().get_visible_rect().size
+	var pc0 := g.screens._box.get_parent().get_parent() as Control
+	check(pc0.size.x * pc0.scale.x <= pv.x and pc0.size.y * pc0.scale.y <= pv.y and pc0.scale.x > 0.9, "the inventory fits the screen (%s at %.2f)" % [pc0.size, pc0.scale.x])
+	g.go_hub()
+	await process_frame
+	g._on_interact("chest")
+	var view := g.screens.get_viewport().get_visible_rect().size
+	for t in ["chest", "builds"]:
+		ui.tab = t
+		ui.show()
+		for i in 3: await process_frame
+		var pc := g.screens._box.get_parent().get_parent() as Control
+		check(pc.size.x * pc.scale.x <= view.x and pc.size.y * pc.scale.y <= view.y and pc.scale.x > 0.93, "%s fits the screen (%s at %.2f)" % [t, pc.size, pc.scale.x])
+	g.queue_free()
+	await process_frame

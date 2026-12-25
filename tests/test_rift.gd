@@ -23,16 +23,15 @@ func _run(theme: int, level: int = 0, weapon: String = "knight") -> RunControlle
 	return rc
 
 func _init() -> void:
-	SaveService.path = "user://test_rift_save.json"
+	var part: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""      # walls, packs, powers, rest; without one: all
+	SaveService.path = "user://test_rift_%s_save.json" % part
 	SaveService.reset()
 	await process_frame
-	await _walls()
-	await _packs()
-	await _powers()
-	_items()
-	_wagers()
-	_saves()
-	_balance()
+	if part in ["", "walls"]: await _walls()
+	if part in ["", "packs"]: await _packs()
+	if part in ["", "powers"]: await _powers()
+	if part in ["", "rest"]:
+		for what in [_items, _wagers, _saves, _balance]: what.call()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
@@ -186,13 +185,13 @@ func _items() -> void:
 	var rs := RunState.new()
 	var pl := Player.new()
 	root.add_child(pl)
-	check(rs.equip("r_tyr", pl, "", 5) and rs.equip("r_tyr", pl, "", 9) and rs.items.r_tyr.level == 9 and rs.relics.size() == 1, "another copy takes the place of the one worn")
+	check(rs.equip("r_tyr", pl, "", 5) and rs.equip("r_tyr", pl, "", 9) and rs.items.ring_1.level == 9 and rs.relics.size() == 1, "another copy takes the place of the one worn")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var seen := {}
 	var good := true
 	for id in RelicsData.all():
-		var n := ItemData.LINES
+		var n := ItemData.lines_of(id)
 		var it := ItemData.roll(rng, id, 0)
 		var stats := (it.lines as Array).map(func(l): return l[0])
 		good = good and stats.size() == n and stats.all(func(s): return stats.count(s) == 1 and ItemData.pool(id).has(s) and RelicsData.EFFECT_STATS.has(s) and Modifiers.CAPS.has(s) or s == "special_dmg")
@@ -202,10 +201,10 @@ func _items() -> void:
 	var own: float = RelicsData.get_def("r_tyr").mods.damage
 	var fine := {"level": 0, "lines": [["damage", 100, 0]], "sealed": false}
 	check(is_equal_approx(ItemData.total("r_tyr", fine).damage as float, own + 0.08) and is_equal_approx(ItemData.total("r_tyr", plain).damage as float, own), "lines add to the relic's own stats")
-	check(is_equal_approx(ItemData.value(["damage", 100, 1], 0), 0.16) and is_equal_approx(ItemData.value(["damage", 100, 0], 100), 0.16), "a demonic line counts double, and lines grow with level")
-	check(ItemData.meet(fine, plain).lines == fine.lines and ItemData.meet(plain, fine).lines == fine.lines and ItemData.luck_of(fine) == 100, "of two copies the luckier lines stay")
-	var staked := {"level": 1, "lines": [["damage", 3, 0]], "sealed": false, "wagered": true}
-	check(ItemData.meet(staked, fine).lines == staked.lines and ItemData.meet(staked, fine).level == maxi(1, ItemData.level(fine)) and ItemData.clean("r_tyr", staked, false) == staked, "lines rerolled at the Wager Table stay with the item, at the higher level, and in the save")
+	check(is_equal_approx(ItemData.value(["damage", 100, 1], ItemData.of(0, "r_tyr")), 0.16) and is_equal_approx(ItemData.value(["damage", 100, 0], ItemData.of(100, "r_tyr")), 0.16), "a demonic line counts double, and lines grow with level")
+	check(ItemData.luck_of(fine) == 100, "a perfect line is all luck")
+	var staked := {"id": "r_tyr", "level": 1, "rank": 0, "lines": [["damage", 3, 0]], "sealed": false, "wagered": true}
+	check(ItemData.clean("r_tyr", staked, false) == staked, "lines rerolled at the Wager Table stay with the item in the save")
 	check(rs.equip("r_tyr", pl, "", fine) and is_equal_approx(pl.mods.total("damage"), own + 0.08), "a worn copy gives its lines")
 	var low := 0.0
 	var high := 0.0
@@ -223,17 +222,20 @@ func _saves() -> void:
 	f.close()
 	var a := SaveService.load_data()
 	check(a.shards == 26 + 40 + 64 + 50 + 120, "shards spent on the old skills come back (%d)" % a.shards)
-	check((a.items as Dictionary).has_all(["g_cyber_ring", "w_sword_gram"]) and not a.items.has("junk") and (a.items.w_sword_gram.lines as Array).size() == 3, "old relics become owned items")
+	var one := func(s: Dictionary, id: String) -> Dictionary:      # his copy of it, if he has just one
+		var them := (s.items as Dictionary).values().filter(func(it): return it.id == id)
+		return them[0] if them.size() == 1 else {}
+	check(not one.call(a, "g_cyber_ring").is_empty() and one.call(a, "w_sword_gram").lines.size() == 3 and one.call(a, "junk").is_empty(), "old relics become owned items")
 	var b := SaveService.load_data()
 	check(b.shards == a.shards and b.worn == a.worn and int(JSON.parse_string(FileAccess.get_file_as_string(SaveService.path)).version) == ProgressionData.SAVE_VERSION and b.items == a.items, "the conversion happens once")
 	check(FileAccess.file_exists(SaveService.path + ".v1.bak"), "what he had before is kept beside it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".v1.bak"))
 	var c := SaveService.validate({"version": 6, "rift_best": 999, "keystones": -4, "items": {"r_tyr": 900, "nope": 1}, "worn": {"knight": {"ring_1": "r_tyr", "ring_2": "r_tyr", "head": "r_tyr", "amulet": "a_horus"}, "sword": {"ring_1": "r_tyr"}}})
-	check(c.rift_best == 150 and c.keystones == 0 and not c.items.has("nope") and not c.items.has("a_horus_x") and c.items.r_tyr.level == 150 and c.worn.knight == {"ring_1": "r_tyr"} and not c.worn.has("sword"), "a broken save is cleaned")
+	check(c.rift_best == 150 and c.keystones == 0 and one.call(c, "nope").is_empty() and one.call(c, "r_tyr").level == 150 and c.worn.knight == {"ring_1": one.call(c, "r_tyr").uid} and not c.worn.has("sword"), "a broken save is cleaned")
 	var d := SaveService.validate({"version": 3, "items": {"r_tyr": {"level": 7.0, "lines": [["damage", 500.0, 0.0], ["bogus", 5, 0], ["crit", 40.0, 1.0], ["echo", 1, 0]], "sealed": true}}})
-	check(d.items.r_tyr == {"level": 7, "lines": [["damage", 100, 0], ["crit", 40, 1], ["echo", 1, 0]], "sealed": true}, "a sealed copy survives the save as it is; false lines do not")
+	check(one.call(d, "r_tyr").lines == [["damage", 100, 0], ["crit", 40, 1], ["echo", 1, 0]] and one.call(d, "r_tyr").level == 7 and one.call(d, "r_tyr").sealed, "a sealed copy survives the save as it is; false lines do not")
 	var up := SaveService.validate({"version": 3, "items": {"h_ajax": {"level": 7, "lines": [["max_health", 88, 0]], "sealed": false}}})
-	check(up.items.h_ajax.lines.size() >= 2 and up.items.h_ajax.lines[0] == ["max_health", 88, 0] and up.items.h_ajax.level == 7, "an older item keeps its line and gains the ones a legendary has")
+	check(one.call(up, "h_ajax").lines.size() >= 2 and one.call(up, "h_ajax").lines[0] == ["max_health", 88, 0] and one.call(up, "h_ajax").level == 7, "an older item keeps its line and gains the ones a legendary has")
 	var g := Game.new()
 	root.add_child(g)
 	g.save = SaveService.defaults()
@@ -270,8 +272,9 @@ func _wagers() -> void:
 	var most := func(r: Room) -> int: return r.packs.map(func(q): return (q.foes[0].powers as Array).size()).max()
 	check(most.call(made[2].room) == most.call(plain) + 1 and made[2].room.boss_powers.size() == plain.boss_powers.size() + 2, "Crowned Horde and the Demon's Favourite add powers")
 	var geared := SaveService.defaults()
-	for id in ["h_ajax", "m_jarn", "r_tyr"]: geared.items[id] = {"level": 100, "lines": [["max_health", 100, 0], ["power_gain", 100, 0]], "sealed": false}
-	geared.worn = {"knight": {"head": "h_ajax", "ring_1": "r_tyr"}}
+	var his := {}
+	for id in ["h_ajax", "m_jarn", "r_tyr"]: his[id] = Chest.put(geared, {"id": id, "level": 100, "rank": 0, "lines": [["max_health", 100, 0], ["power_gain", 100, 0]], "sealed": false})
+	geared.worn = {"knight": {"head": his.h_ajax, "ring_1": his.r_tyr}}
 	var two: Array[RunController] = []
 	for t in [[], ["mortal", "hollow"]]:
 		var rc := RunController.new()
@@ -286,7 +289,7 @@ func _wagers() -> void:
 			rc.player.weapons._gain_power()
 		return is_equal_approx(two[1].player.health.max_health, two[0].player.health.max_health * 0.75) and is_equal_approx(two[1].player.weapons.power, two[0].player.weapons.power * 0.67) and two[0].player.weapons.power > 0.0
 	var at_first: bool = shares.call()
-	for rc in two: rc.rs.equip("m_jarn", rc.player, "", geared.items.m_jarn)
+	for rc in two: rc.rs.equip("m_jarn", rc.player, "", geared.items[his.m_jarn])
 	check(two[0].player.health.max_health > 125.0 and at_first and shares.call(), "Pound of Flesh and Hollow Hands take their share of a geared hero too, whatever he puts on later")
 	for rc in two: rc.queue_free()
 	made[0]._pay(100); made[1]._pay(100)
@@ -320,7 +323,8 @@ func _wagers() -> void:
 	rng.seed = 3
 	var wins := 0
 	var bad := 0
-	for id in RelicsData.all():
+	var all: Array = RelicsData.all().keys() + RelicsData.plain().keys()
+	for id in all:
 		var it := ItemData.roll(rng, id, 20)
 		var n: int = it.lines.size()
 		for k in 12:
@@ -333,7 +337,7 @@ func _wagers() -> void:
 		elif it.lines.size() != n - 1: bad += 1
 		if not it.sealed or WagerData.can_stake(it, 0) or ItemData.clean(id, it, false) != it: bad += 1
 	check(bad == 0, "every item can be staked and sealed, and survives the save (%d wrong)" % bad)
-	check(absf(wins / float(RelicsData.all().size()) - 0.5) < 0.13, "the Last Bet is even odds (%d of %d won)" % [wins, RelicsData.all().size()])
+	check(absf(wins / float(all.size()) - 0.5) < 0.13, "the Last Bet is even odds (%d of %d won)" % [wins, all.size()])
 
 ## What the curve promises; how long foes last against real builds is the bot's to say (tests/sim_balance.gd: abilities, sets and
 ## powers are worth many plain blows, and no sum of stats tells it).

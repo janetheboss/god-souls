@@ -485,7 +485,7 @@ func _boss_wakes() -> void:
 	var b := Boss.new()
 	b.setup(def.boss as String, false)
 	b.arena = arena_rect()
-	b.hp_mult = hp_scale * RiftData.DEEP_BOSS[mini(def.get("depth", 0) as int, RiftData.FLOORS - 1)] * RiftData.BOSS_HP / (BossesData.get_def(def.boss as String).hp as float)
+	b.hp_mult = hp_scale * RiftData.boss_share(def.get("level", 0) as int, def.get("depth", 0) as int) * RiftData.BOSS_HP / (BossesData.get_def(def.boss as String).hp as float)
 	b.position = b.arena.position + Vector2(600, 190)
 	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40)))
 	for e in enemies.duplicate():   # nobody follows him in

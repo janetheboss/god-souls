@@ -279,6 +279,7 @@ func _tick_specials(delta: float) -> void:
 			if not is_instance_valid(t):
 				_foe.erase(t)
 				continue
+			if not _foe.has(t): continue      # another's death just now took it along
 			var st: Dictionary = _foe[t]
 			var dps := 0.0
 			if _t <= (st.barbs_t as float):

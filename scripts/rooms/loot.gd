@@ -1,6 +1,7 @@
 class_name Loot
 extends Node2D
-## An item on the ground under a pillar of light in its colour, orange for a legendary, green for a set. A click looks at it (Room.things).
+## An item on the ground under a pillar of light in its colour: orange for a legendary, green for a set, gold for an ancient one, red for a
+## primal. A click looks at it (Room.things). Plain things only gleam, and he picks them up as he passes.
 
 var id: String
 var great: bool = false
@@ -15,12 +16,12 @@ static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Ve
 	var l := Loot.new()
 	l.id = relic
 	l.great = great
-	l.item = ItemData.of(copy)
+	l.item = ItemData.of(copy, relic)
 	l._from = from - to
 	l.position = to
 	room.add_child(l)
 	var rar: String = RelicsData.get_def(relic).rarity
-	var c: Color = RelicsData.RARITY_COLOR[rar]
+	var c := l._hue()
 	if Fx.solid(room) != null:
 		Auras.loot(l, Spells.now, c)
 		l._solid = Auras.item(l, Spells.now)
@@ -29,9 +30,12 @@ static func drop(room: Room, relic: String, copy: Variant, from: Vector2, to: Ve
 		Fx.ring(room, to, 260.0, c, 0.8)
 		Fx.burst(room, to, c, 18, 120.0)
 	else:
-		Sfx.play("drop_epic" if rar == "set" else "drop")
-		Fx.ring(room, to, 70.0, c, 0.4)
+		Sfx.play("drop_epic" if rar in ["set", "legendary"] else "drop")
+		Fx.ring(room, to, 70.0 if RelicsData.great(relic) else 34.0, c, 0.4)
 	return l
+
+func _hue() -> Color:
+	return ItemData.RANK_COLOR[ItemData.rank_of(item)] if ItemData.rank_of(item) > 0 else ItemData.color(item)
 
 func _process(delta: float) -> void:
 	_t += delta
@@ -39,10 +43,10 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var c: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(id).rarity]
+	var c := _hue()
 	var at := _from * (1.0 - _fall) + Vector2(0, -70.0 * sin(_fall * PI))
 	if _fall >= 1.0 and Fx.solid(get_parent()) == null:
-		var h := 260.0 if great else 140.0
+		var h := 260.0 if great else (140.0 if RelicsData.great(id) else 30.0)
 		for i in 4:
 			draw_colored_polygon(PackedVector2Array([Vector2(-11 + i * 2.5, 6), Vector2(11 - i * 2.5, 6), Vector2(5 - i, -h), Vector2(-5 + i, -h)]), Color(c.r, c.g, c.b, 0.10 + 0.03 * sin(_t * 3.0)))
 		draw_set_transform(Vector2(0, 8), 0.0, Vector2(1.0, 0.4))

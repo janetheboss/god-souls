@@ -92,7 +92,8 @@ func _init() -> void:
 	check(again == 0, "in 4000 runs nobody is met twice (%d)" % again)
 	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
 	check(game.save.shards > 100 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "victory banks shards and gives a keystone")
-	check((game.save.items as Dictionary).size() > 15 and (game.save.worn.druid as Dictionary).values() == ClassData.get_def("druid").start, "items found are kept; what the next run wears is chosen at the Reliquary")
+	check((game.save.items as Dictionary).size() > 60 and (game.save.worn.druid as Dictionary).size() == 11 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
+	check(game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == "common") and game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == "epic"), "common, rare and epic things among them")
 	check((game.save.gems.druid.own as Dictionary).size() == 24, "permanent progress kept after the run")
 	(game.save.worn as Dictionary).clear()
 	(game.save.gems as Dictionary).clear()
@@ -203,17 +204,24 @@ func _init() -> void:
 		for s in SkillsData.of(c): game.screens.altar(game.save, game.screens.close, s.id)
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
 	game.screens.altar(game.save, game.screens.close, "", "armor")
-	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), func(_s): pass, func(): pass, func(): pass)
+	game.screens.loot(ItemData.of(12, "g_berserk_head"), RunState.new(), func(_s): pass, func(): pass, func(): pass, func(): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass, func(): pass)
-	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": ["r_tyr"]}, 5, game.screens.close)
+	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": [ItemData.of(0, "r_tyr"), ItemData.of(0, "n_common_ring")]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
 	var rsd := RunState.new()
 	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "g_berserk_head", "weapon": "w_sword_excalibur"}
-	game.screens.pause(game.screens.close, game.screens.close, game.screens.close, rsd)
+	var rcp := RunController.new()
+	game.add_child(rcp)
+	rcp.auto_pick = true
+	rcp.start(SaveService.defaults(), "knight", 3)
+	rcp.rs = rsd
+	game.screens.pause(game.screens.close, game.screens.close, game.screens.close, rcp, rcp.save_ref)
 	var icons := game.screens.find_children("*", "PanelContainer", true, false).filter(func(n): return n.has_meta("hover") and not n.is_queued_for_deletion())
 	check(icons.size() == 4, "Esc shows the worn relics in their slots (%d)" % icons.size())
+	game.screens.close()
+	rcp.queue_free()
 	var picked := []
-	game.screens.loot("r_draupnir", ItemData.of(0), rsd, func(sl): picked.append(sl), func(): pass, func(): pass)
+	game.screens.loot(ItemData.of(0, "r_draupnir"), rsd, func(sl): picked.append(sl), func(): pass, func(): pass, func(): pass)
 	var alive := func(type: String, key: String) -> Array: return game.screens._box.find_children("*", type, true, false).filter(func(n): return n.has_meta(key))
 	var press := func(txt: String) -> void:
 		for b in game.screens._box.find_children("*", "Button", true, false):
@@ -229,57 +237,43 @@ func _init() -> void:
 	for worn in [{}, {"head": "h_ajax"}, {"head": "g_berserk_head", "torso": "g_berserk_torso"}]:   # the whole set is shown, whatever he wears, and how much of it he has
 		var rse := RunState.new()
 		rse.relics = worn
-		game.screens.loot("g_berserk_head", ItemData.of(12), rse, func(sl): picked.append(sl), func(): pass, func(): pass)
+		game.screens.loot(ItemData.of(12, "g_berserk_head"), rse, func(sl): picked.append(sl), func(): pass, func(): pass, func(): pass)
 		var pieces: Array = alive.call("Label", "piece").map(func(l): return l.get_meta("piece"))
 		var has := 2 if worn.has("torso") else 1
 		check(pieces.size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "berserker").size() and pieces.filter(func(q): return q[1]).size() == has and alive.call("Label", "set")[0].get_meta("set") == [has, 6], "a set piece shows all of its set, %d/6 with it, wearing %s" % [has, worn.keys()])
 		check(alive.call("TextureRect", "icon").size() == (1 if worn.is_empty() else 2), "and beside it what he wears there, or nothing")
 	press.call("Wear the new one")
-	check(picked == [""], "a better copy of what he wears goes where that sits")
+	check(picked == ["head"], "a better copy of what he wears goes where that sits")
 	game.screens.close()
 	var spare := Player.new()
 	root.add_child(spare)
-	# --- the Reliquary: every item owned, each class wearing its own
+	# --- the chest: everything owned, each class wearing its own
 	var sv := SaveService.defaults()
 	sv.worn = {}
-	sv.items = {"w_sword_excalibur": 0, "a_isis": 7, "g_berserk_head": 0, "w_bow_apollo": 0}
-	Screens.wear(sv, "w_sword_excalibur")
-	Screens.wear(sv, "a_isis")
-	check(sv.worn == {"knight": {"weapon": "w_sword_excalibur", "amulet": "a_isis"}}, "owned items are worn by the chosen class")
-	Screens.wear(sv, "w_bow_apollo")
-	Screens.wear(sv, "r_tyr")
-	check((sv.worn.knight as Dictionary).size() == 2, "another class's item, or one not owned, can't be worn")
+	sv.items = {}
+	var has := {}
+	for q in [["w_sword_excalibur", 0], ["a_isis", 7], ["g_berserk_head", 0], ["w_bow_apollo", 0]]: has[q[0]] = Chest.put(sv, ItemData.of(q[1], q[0]))
+	for q in [["w_sword_excalibur", "weapon"], ["a_isis", "amulet"], ["g_berserk_head", "head"]]: Chest.wear(sv, "knight", has[q[0]], q[1])
+	check(sv.worn == {"knight": {"weapon": has.w_sword_excalibur, "amulet": has.a_isis, "head": has.g_berserk_head}}, "owned items are worn by the chosen class, set pieces too")
+	check(not Chest.wear(sv, "knight", has.w_bow_apollo, "weapon") and not Chest.wear(sv, "knight", "77", "ring_1") and (sv.worn.knight as Dictionary).size() == 3, "another class's item, or one not owned, can't be worn")
 	game.screens.sheet(sv, game.hub.player if game.hub != null else spare, game.screens.close)
-	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("item"))
-	check(rel.map(func(b): return b.get_meta("item")) == ["w_sword_excalibur", "a_isis"], "the Reliquary shows the legendaries that fit the class, and no set piece")
+	var rel := game.screens._buttons().filter(func(b): return b.has_meta("item"))
+	check(rel.map(func(b): return b.get_meta("item")) == [has.g_berserk_head, has.a_isis, has.w_sword_excalibur], "the chest shows what fits the class, the newest first %s" % [rel.map(func(b): return sv.items.get(b.get_meta("item"), {}).get("id", "?"))])
 	var full := sv.duplicate(true)
-	full.items = {}
-	for id in RelicsData.all(): full.items[id] = 0
+	for id in RelicsData.all(): Chest.put(full, ItemData.of(0, id))
 	game.screens.sheet(full, game.hub.player if game.hub != null else spare, game.screens.close)
 	await process_frame
 	await process_frame
 	var back := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.text == "Back" and not b.is_queued_for_deletion())
-	check(back.size() == 1 and game.screens.get_viewport().get_visible_rect().encloses((back[0] as Button).get_global_rect()), "with everything found the Reliquary scrolls and Back stays on screen")
+	check(back.size() == 1 and game.screens.get_viewport().get_visible_rect().encloses((back[0] as Button).get_global_rect()), "with everything found the chest has pages and Back stays on screen")
 	game.screens.close()
 	var rk := RunController.new()
 	game.add_child(rk)
 	rk.auto_pick = true
 	rk.start(sv, "knight", 3)
-	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and rk.player.mods.total("damage") >= 0.12, "a run begins wearing the items owned")
+	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and rk.rs.relics.get("head", "") == "g_berserk_head" and rk.player.mods.total("damage") >= 0.12, "a run begins wearing all of it")
 	rk.take_item("r_tyr", 0)
-	check((sv.items as Dictionary).has("r_tyr") and rk.rs.relics.values().has("r_tyr") and not (sv.worn.knight as Dictionary).values().has("r_tyr"), "an item taken in a run is owned at once and worn for that run")
-	for id in ["r_tyr", "g_berserk_head", "l_ajax"]:
-		sv.items[id] = 0
-		Screens.wear(sv, id)
-	check((sv.worn.knight as Dictionary).size() == 3 and SaveService.validate({"version": 6, "items": {"r_tyr": 0, "a_isis": 0, "h_ajax": 0, "l_ajax": 0}, "worn": {"knight": {"ring_1": "r_tyr", "amulet": "a_isis", "head": "h_ajax", "legs": "l_ajax"}}}).worn.knight.size() == 3, "three relics at most, in the Reliquary and in the save")
-	sv.items["m_witching"] = 0
-	Screens.wear(sv, "g_berserk_head")
-	check(not (sv.worn.knight as Dictionary).values().has("g_berserk_head"), "the Reliquary gives legendaries only: a piece of a set stays where it is")
-	var old_save := SaveService.validate({"version": 6, "items": {"g_waste_head": 3, "r_tyr": 0, "c_sol": 1}, "worn": {"knight": {"head": "g_waste_head", "ring_1": "r_tyr", "amulet": "c_sol"}}})
-	check(old_save.worn.knight == {"ring_1": "r_tyr"} and old_save.items.has_all(["g_waste_head", "r_tyr", "c_sol"]), "a loadout from before keeps its legendaries; the set pieces stay owned")
-	Screens.wear(sv, "r_tyr")
-	Screens.wear(sv, "l_ajax")
-	check((sv.worn.knight as Dictionary).values().has("l_ajax") and not (sv.worn.knight as Dictionary).values().has("r_tyr"), "putting one back makes room for another")
+	check(sv.items.values().any(func(it): return it.id == "r_tyr") and rk.rs.relics.values().has("r_tyr") and Chest.get_item(sv, sv.worn.knight.ring_1).id == "r_tyr", "an item taken in a run is owned at once, and worn in the next one too")
 	rk.queue_free()
 	var rb := RunController.new()
 	game.add_child(rb)

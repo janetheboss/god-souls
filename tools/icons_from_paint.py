@@ -7,10 +7,10 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, os.path
 import numpy as np
 from PIL import Image, ImageEnhance, ImageFilter
 from scipy import ndimage as ndi
-from paint_relics import relics
+from paint_relics import plain, relics
 
 ROOT = os.path.dirname(HERE); SRC = os.path.join(HERE, "_gen", "icons"); OUT = os.path.join(ROOT, "art", "icons"); S = 192
-WORTH = {"legendary": (214, 104, 28), "set": (40, 150, 62), "0": (120, 116, 112), "1": (52, 98, 196), "2": (128, 62, 190), "3": (214, 104, 28)}
+WORTH = {"legendary": (214, 104, 28), "set": (40, 150, 62), "common": (112, 112, 118), "rare": (44, 96, 204), "epic": (132, 56, 200), "0": (120, 116, 112), "1": (52, 98, 196), "2": (128, 62, 190), "3": (214, 104, 28)}
 
 
 def smoke(rgb, seed):
@@ -52,7 +52,7 @@ def picture(path, side, edge):
 
 
 if __name__ == "__main__":
-    want = sys.argv[1:] or ["item", "armor", "skill", "blow", "rune", "tree"]; worth = {r["id"]: r["rarity"] for r in relics()}; n = 0
+    want = sys.argv[1:] or ["item", "armor", "skill", "blow", "rune", "tree"]; worth = {r["id"]: r["rarity"] for r in relics() + plain()}; n = 0
     for g in want:
         d = os.path.join(SRC, g)
         for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:

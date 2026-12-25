@@ -1,6 +1,6 @@
 class_name Hub
 extends Node2D
-## Hub: the rift gate, the Altar of Paths (class, spells, enhancements), the Reliquary, the Wager Table, two hosts and a practice dummy.
+## Hub: the rift gate, the Altar of Paths (class, spells, enhancements), the Altar of Powers, the Chest with the Wardrobe, the Wager Table, two hosts and a practice dummy.
 
 signal interacted(id: String)
 
@@ -12,7 +12,8 @@ var player: Player
 var spots: Array = [
 	{"id": "gate", "pos": Vector2(640, 225), "label": "The Rift Gate", "color": Color(0.9, 0.2, 0.15)},
 	{"id": "altar", "pos": Vector2(1080, 360), "label": "The Altar of Paths: class, spells, enhancements", "color": Color(0.5, 0.7, 1.0)},
-	{"id": "reliquary", "pos": Vector2(200, 360), "label": "The Reliquary: three relics to go down with, [I]", "color": Color(0.35, 1.0, 0.45)},
+	{"id": "cube", "pos": Vector2(200, 360), "label": "The Altar of Powers: three legendary powers for the run", "color": Color(1.0, 0.55, 0.12)},
+	{"id": "chest", "pos": Vector2(392, 330), "label": "The Chest and the Wardrobe", "color": Color(1.0, 0.76, 0.34)},
 	{"id": "ferryman", "pos": Vector2(405, 500), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(875, 500), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
 	{"id": "table", "pos": Vector2(890, 330), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
@@ -46,7 +47,7 @@ func _ready() -> void:
 	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(890, 350), 72.0]]:
 		stage.torch(q[0] as Vector2, q[1] as float, Color(1.0, 0.6, 0.3), 280.0, 1.15)
 	stage.torch(Vector2(1080, 350), 90.0, Color(1.0, 0.2, 0.12), 240.0, 1.2)
-	for q in [[Vector2(200, 400), 34.0, 130.0], [Vector2(1080, 400), 30.0, 230.0], [Vector2(405, 520), 20.0, 110.0], [Vector2(875, 520), 20.0, 110.0], [Vector2(890, 355), 24.0, 60.0], [Vector2(235, 612), 20.0, 80.0]]:
+	for q in [[Vector2(200, 400), 34.0, 130.0], [Vector2(1080, 400), 30.0, 230.0], [Vector2(405, 520), 20.0, 110.0], [Vector2(875, 520), 20.0, 110.0], [Vector2(890, 355), 24.0, 60.0], [Vector2(392, 358), 40.0, 60.0], [Vector2(235, 612), 20.0, 80.0]]:
 		stage.shade(null, q[0] as Vector2, q[1] as float, q[2] as float)
 	for y in [250.0, 415.0, 580.0]:
 		for x in [42.0, 1238.0]: stage.shade(null, Vector2(x, y), 30.0, 180.0)
@@ -70,7 +71,7 @@ func _ready() -> void:
 	add_child(_readout)
 	for l in [[Vector2(640, 215), 250.0, Color(1.0, 0.25, 0.12), 0.5], [Vector2(510, 215), 210.0, FIRE, 0.45], [Vector2(770, 215), 210.0, FIRE, 0.45],
 			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(890, 320), 150.0, Color(1.0, 0.3, 0.2), 0.4],
-			[Vector2(405, 510), 170.0, Color(1.0, 0.6, 0.25), 0.35], [Vector2(875, 510), 170.0, FIRE, 0.35]]:
+			[Vector2(392, 320), 150.0, Color(1.0, 0.72, 0.3), 0.25], [Vector2(405, 510), 170.0, Color(1.0, 0.6, 0.25), 0.35], [Vector2(875, 510), 170.0, FIRE, 0.35]]:
 		TexLayer.light(self, l[0] as Vector2, l[1] as float, l[2] as Color, l[3] as float)
 	var vg := TexLayer.new()
 	vg.tex = WeaponArt.vignette()
@@ -127,8 +128,8 @@ func _process(delta: float) -> void:
 	var w := player.weapons
 	var n := (w.def.get("combo", [1.0]) as Array).size()
 	var move := "spell" if w.anim_move != "" else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
-	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab class   Q W E R spells" % [
-		ClassData.get_def(w.cls).name, move, _last_hit, _streak]
+	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\n%s: next class   %s: spells" % [
+		ClassData.get_def(w.cls).name, move, _last_hit, _streak, InputSetup.word("next_class"), " ".join(range(1, 5).map(func(i: int) -> String: return InputSetup.word("skill_%d" % i)))]
 
 func _physics_process(_d: float) -> void:
 	Outline.light(player.global_position + Vector2(0, -30))
@@ -144,7 +145,7 @@ func _physics_process(_d: float) -> void:
 func _furnish() -> void:
 	if DisplayServer.get_name() == "headless": return
 	var dais := WeaponArt.prop("dais")
-	for q in [[Vector2(200, 390), 250.0], [Vector2(1080, 398), 250.0], [Vector2(405, 526), 180.0], [Vector2(875, 526), 180.0], [Vector2(890, 366), 150.0]]:   # raised daises under the stations
+	for q in [[Vector2(200, 390), 250.0], [Vector2(1080, 398), 250.0], [Vector2(405, 526), 180.0], [Vector2(875, 526), 180.0], [Vector2(890, 366), 150.0], [Vector2(392, 366), 170.0]]:   # raised daises under the stations
 		var w: float = q[1]
 		var h := dais.get_height() * w / dais.get_width()
 		stage.add_child(Dressing._sheet((q[0] as Vector2) + Vector2(0, h * 0.08), Vector2(w, h), 0.6, Dressing.mat("flat", Dressing.FLAT, {"a": dais, "bright": 1.1})))
@@ -153,7 +154,7 @@ func _furnish() -> void:
 	for x in [500.0, 780.0]:
 		Dressing.card(stage, WeaponArt.prop("brazier_cold", 4), Vector2(x, 245), 78.0)
 		if DisplayServer.get_name() != "headless": Dressing.flame(stage, Vector2(x, 245), 78.0, FIRE)
-	for q in [["gate", Vector2(640, 250), 236.0], ["altar", Vector2(200, 402), 165.0], ["tree", Vector2(1080, 402), 290.0], ["wager_table", Vector2(890, 370), 104.0], ["chest", Vector2(945, 526), 52.0]]:
+	for q in [["gate", Vector2(640, 250), 236.0], ["altar", Vector2(200, 402), 165.0], ["tree", Vector2(1080, 402), 290.0], ["wager_table", Vector2(890, 370), 104.0], ["great_chest", Vector2(388, 374), 128.0]]:
 		Dressing.card(stage, WeaponArt.prop(q[0] as String), q[1] as Vector2, q[2] as float)
 
 func _shadow(p: Vector2, r: float) -> void:
@@ -198,10 +199,10 @@ func _draw() -> void:
 		var c: Color = d.color
 		var sid: String = d.id
 		match sid:
-			"reliquary":   # the weapon relic worn floats over it
-				var kept: String = ((save.worn as Dictionary).get(save["class"], {}) as Dictionary).get("weapon", "")
+			"cube":   # the weapon's power chosen floats over it
+				var kept: String = Cube.on(save, save["class"] as String).get("weapon", "") if save.has("cube") else ""
 				var bob := sin(t * 2.0) * 4.0
-				var gc: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(kept).get("rarity", ""), Color(0.35, 1.0, 0.45))
+				var gc: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(kept).get("rarity", ""), Color(1.0, 0.55, 0.12))
 				for k in 4:
 					draw_circle(p + Vector2(0, -128 + bob), 34.0 - k * 6.0, Color(gc.r, gc.g, gc.b, 0.05 + k * 0.04))
 				var ic := WeaponArt.relic_icon(kept) if kept != "" else null
@@ -215,4 +216,4 @@ func _draw() -> void:
 			Telegraph.gold_mark(self, p + Vector2(0, -112 + sin(t * 3.0) * 4.0))
 	if not near.is_empty():
 		draw_style_box(Hud._frame(0.14, 0.85), Rect2(400, 252, 480, 44))
-		draw_string(UiTheme.display(), Vector2(400, 280), "Click, or [G]:  " + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 480, 15, Color(1, 0.95, 0.7))   # above the action bar
+		draw_string(UiTheme.display(), Vector2(400, 280), ("Click, or [G]:  " if not InputSetup.pad else InputSetup.word("interact") + ":  ") + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 480, 15, Color(1, 0.95, 0.7))   # above the action bar

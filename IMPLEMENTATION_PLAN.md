@@ -182,3 +182,21 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Bodies for hunter, druid, monk and mage, staff, axe, orb and shield in hand, portraits, 40 spell icons, 28 weapon icons
 - [x] Saves turned over: items stay, what the trees cost comes back (`SaveService.validate`, version 6)
 - [ ] Played by hand by the user, and tuned by what they say
+
+## Items of his own, the chest, the altar of powers, controllers (25 December 2026)
+
+The user: "lets rework the items we will make it like in diablo 3 we will have a huge chest where we can store all of our items add random rare and common plus epic items only legenrady and set items keep special effects ... after dying or abandoning or winning a run thye will keep all items ... ancient legendary/set items that will be insanely good items and primal ... a warderobe where the player can save a set of items and ability loadout ... serach for the items", then "make the game playable via controller both via xbox and ps5 ... the item altar ... like the cube ... in the esc menu we will also see the the inventory".
+
+- [x] Every find is a thing of its own (`ItemData`: id, uid, level, rank, lines); 54 plain things in three worths with random names (`RelicsData.PLAIN`), 1, 2 and 4 rolled stats
+- [x] Ancient (every stat x1.5, four rolled) and primal (x2.2, five rolled, all perfect); odds by rift level and terms (`ItemData.ancient_odds`, `primal_odds`)
+- [x] What falls: 4 great things and up to 14 plain ones a floor (`RiftData.DROPS`, `RewardRoller.plain`); with a whole set on, its pieces fall again for a better copy
+- [x] Plain things are picked up in passing; what lies on a floor comes along when he leaves it, dies, abandons or wins (`RunController.keep`, `sweep`)
+- [x] Full gear goes down with him and stays on him, for each class (this replaces "three relics, no sets" of the Reliquary)
+- [x] The chest and the wardrobe (`Chest`, `ChestUi`): 2,000 items, pages, search, filters, five orders, breaking down one by one or by worth; builds hold class, items, altar powers, spells and enhancements, and protect their items
+- [x] The Altar of Powers (`Cube`): the power of any legendary for 400 shards, three with him for a whole run (weapon, armour, jewel), fixed while he is down there
+- [x] Esc in a run is the inventory: what he wears, his bag, and the card of what he points at, with the pieces of its set he wears, owns and lacks
+- [x] Controllers (`InputSetup`, `PadSign`): Xbox and PlayStation, their own signs on screen, aim that finds the foe the stick points at, every screen, rumble
+- [x] Saves turned over (`SaveService.validate`, version 7; the old file stays beside it as `.v6.bak`)
+- [x] Enhanced rifts have a curve for a hero who comes fully dressed (`RiftData.RIFT_HP`, `RIFT_DMG`, `RIFT_BOSS`)
+- [ ] The mage's water, fire and arcane spells and the monk's real kicks and palms wait on the branch `mage-monk` (docs/MAGE_MONK_PLAN.md there); its save version must then be 8
+- [ ] Played by hand by the user, on keyboard and on both controllers

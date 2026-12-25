@@ -47,12 +47,26 @@ func _gear(save: Dictionary) -> void:
 	save.gems[cls] = web
 	var rs := RunState.new()
 	rs.cls = cls
+	var on := {}
 	var ids: Array = [ClassData.get_def(cls).start[0], "r_andvari", "s_talos"]
 	if OS.get_environment("ITEMS") != "": ids = OS.get_environment("ITEMS").split(",")
 	for id in ids:
 		rs.relics[rs.auto_slot(id)] = id
-		save.items[id] = {"level": level, "lines": ItemData.roll(rng, id, level, 1).lines, "sealed": false}
-	save.worn[cls] = rs.relics
+		on[rs.relics.find_key(id)] = Chest.put(save, ItemData.roll(rng, id, level, 1))
+	save.worn[cls] = on
+	# FULL=0, 1, 2: a whole set, and epic things or legendaries in every other place, all of that rank: who has played for long
+	if OS.get_environment("FULL") != "":
+		var rank := int(OS.get_environment("FULL"))
+		save.worn[cls] = {}
+		var sid: String = OS.get_environment("SET") if OS.get_environment("SET") != "" else RelicsData.SETS.keys().filter(func(q): return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) == 6)[0]
+		for id in RewardRoller.missing(sid, {}) + ids:
+			var u := Chest.put(save, ItemData.roll(rng, id, level, 1, rank))
+			var sl := Chest.free_slot(save, cls, u)
+			if sl != "": Chest.wear(save, cls, u, sl)
+		for sl in RelicsData.SLOTS:
+			if Chest.worn(save, cls).has(sl): continue
+			var kind: String = RelicsData.SLOT_KIND[sl]
+			Chest.wear(save, cls, Chest.put(save, ItemData.roll(rng, "n_epic_" + (kind if kind != "weapon" else ClassData.get_def(cls).arm as String), level, 1)), sl)
 
 ## The next step towards a cell, down a breadth-first field laid from it.
 func _towards(rm: Room, from: Vector2, cell: Vector2i) -> Vector2:
@@ -89,7 +103,7 @@ func _one_run() -> void:
 	if OS.get_environment("ONLYBOSS") != "":   # straight into the arena
 		run.jump(theme, true, boss_id)
 		run.player.health.reset()
-	if OS.get_environment("SET") != "":
+	if OS.get_environment("SET") != "" and OS.get_environment("FULL") == "":
 		for id in RewardRoller.missing(OS.get_environment("SET"), {}): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, level, 1))
 	var p: Player = run.player
 	p.controls_enabled = false
@@ -229,4 +243,4 @@ func _one_run() -> void:
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
 	if p.health.is_dead(): print("  fell to: ", ", ".join(last_hits))
-	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found, run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])
+	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found.filter(func(it): return RelicsData.great(it.id)).map(func(it): return ["", "a!", "P!"][ItemData.rank_of(it)] + (it.id as String)) + [run.found.size()], run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

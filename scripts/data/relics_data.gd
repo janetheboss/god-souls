@@ -3,6 +3,8 @@ extends RefCounted
 ## Relics from myth, found in the rifts. Eleven slots; a slot holds one relic, so a new one replaces the old. Rings and arms each have two
 ## slots sharing one pool. In LIST "weapon" is the arm a weapon is (sword, staff...); whose an item is, class_of says: its set's class, else
 ## its arm's, else MADE_FOR's, else everyone's. Only what one's class can wear falls. What an item does to spells: LegendData.
+## LIST (all()) is what has a name in myth: legendaries and sets. Common, rare and epic things are PLAIN: a kind at a worth, id "n_<worth>_<kind
+## or arm>", nothing but stats. get_def knows both.
 ## Stats are additive fractions; the effect stats (thunder, echo, nova, ghost) are read by RelicEffects. Icons: tools/comfy/gen_icons.py, tools/icons_from_paint.py -> art/icons/relics/<id>.png.
 
 const SLOTS: Array[String] = ["head", "amulet", "shoulders", "torso", "arm_l", "arm_r", "ring_1", "ring_2", "pants", "legs", "weapon"]
@@ -11,8 +13,23 @@ const SLOT_KIND: Dictionary = {"head": "head", "shoulders": "shoulders", "amulet
 const SLOT_NAME: Dictionary = {"head": "Head", "shoulders": "Shoulders", "amulet": "Amulet", "torso": "Torso", "arm_l": "Left Arm", "arm_r": "Right Arm",
 	"ring_1": "Ring", "ring_2": "Ring", "pants": "Pants", "legs": "Legs", "weapon": "Weapon"}
 const KIND_NAME: Dictionary = {"head": "Helm", "shoulders": "Pauldrons", "amulet": "Amulet", "torso": "Armor", "arm": "Bracers", "arm_l": "Left Arm", "arm_r": "Right Arm", "ring": "Ring", "pants": "Girdle", "legs": "Boots", "weapon": "Weapon"}
-const RARITY_RANK: Dictionary = {"legendary": 0, "set": 1}   ## the only two there are
-const RARITY_COLOR: Dictionary = {"legendary": Color(1.0, 0.55, 0.12), "set": Color(0.25, 0.95, 0.35)}
+const RARITY_RANK: Dictionary = {"common": 0, "rare": 1, "epic": 2, "legendary": 3, "set": 4}
+const RARITY_COLOR: Dictionary = {"common": Color(0.8, 0.8, 0.84), "rare": Color(0.34, 0.6, 1.0), "epic": Color(0.72, 0.38, 1.0), "legendary": Color(1.0, 0.55, 0.12), "set": Color(0.25, 0.95, 0.35)}
+const RARITY_NAME: Dictionary = {"common": "Common", "rare": "Rare", "epic": "Epic", "legendary": "Legendary", "set": "Set"}
+
+## kind or arm -> what it is called when common, rare and epic, and the stats it always has (WORTH: how much of them at each worth).
+const PLAIN: Dictionary = {
+	"ring": [["Copper Ring", "Silver Ring", "Gold Signet"], {"crit": 0.06}], "amulet": [["Cord Amulet", "Silver Pendant", "Jewelled Amulet"], {"damage": 0.08}],
+	"head": [["Iron Cap", "Steel Helm", "Crowned Helm"], {"max_health": 0.09}], "shoulders": [["Leather Pads", "Steel Pauldrons", "Winged Pauldrons"], {"skill_dmg": 0.12}],
+	"torso": [["Padded Vest", "Chain Mail", "Engraved Cuirass"], {"armor": 0.035, "max_health": 0.05}], "arm": [["Leather Gloves", "Steel Gauntlets", "Runed Gauntlets"], {"attack_speed": 0.08}],
+	"pants": [["Rope Belt", "Studded Belt", "War Girdle"], {"max_health": 0.09}], "legs": [["Old Boots", "Riding Boots", "Plated Greaves"], {"move_speed": 0.06}],
+	"sword": [["Short Sword", "Longsword", "Runeblade"], {"damage": 0.14}], "hammer": [["Smith's Hammer", "War Hammer", "Temple Maul"], {"damage": 0.14}],
+	"bow": [["Hunting Bow", "Long Bow", "Horned Bow"], {"damage": 0.14}], "gun": [["Old Pistol", "Duelling Pistol", "Hand Cannon"], {"damage": 0.14}],
+	"claws": [["Iron Claws", "Steel Claws", "Tiger Claws"], {"damage": 0.14}], "daggers": [["Rusty Daggers", "Stilettos", "Moon Daggers"], {"damage": 0.14}],
+	"staff": [["Walking Staff", "Oak Staff", "Crystal Staff"], {"skill_dmg": 0.14}], "orb": [["Glass Orb", "Seer's Orb", "Star Orb"], {"skill_dmg": 0.14}],
+	"spear": [["Boar Spear", "War Spear", "Winged Spear"], {"damage": 0.14}], "axe": [["Wood Axe", "Battle Axe", "Headsman's Axe"], {"damage": 0.14}],
+}
+const PLAIN_WORTH: Dictionary = {"common": 0.35, "rare": 0.6, "epic": 0.9}
 ## The weapon relic's rarity sets the weapon's form (its art, name and aura).
 ## Effect stats every weapon honours (RelicEffects reacts to any landed hit).
 const EFFECT_STATS: Array[String] = ["thunder", "echo", "nova", "ghost", "burn", "lifesteal", "crit", "damage", "max_health",
@@ -463,8 +480,8 @@ const SETS: Dictionary = {
 		"names": ["Waxing", "Full", "It Does Not Wane"], "color": Color(0.7, 0.8, 1.0)},
 }
 
-## Shards for an item left on the ground or found again without being better.
-const SALVAGE: Dictionary = {"legendary": 16, "set": 16}
+## Shards for an item broken down (ItemData.shards: more for its level, far more for an ancient or a primal one).
+const SALVAGE: Dictionary = {"common": 2, "rare": 4, "epic": 8, "legendary": 20, "set": 20}
 
 ## How many pieces a set has (6, or 2 for a pair).
 static func set_size(set_id: String) -> int:
@@ -480,8 +497,26 @@ static func all() -> Dictionary:
 			_cache[r[0]] = {"id": r[0], "name": r[1], "rarity": r[2], "kind": r[3], "weapon": r[4], "set": r[5], "mods": r[6], "myth": r[7]}
 	return _cache
 
+static var _plain: Dictionary = {}
+## Every plain thing there is: id -> its definition, as in all().
+static func plain() -> Dictionary:
+	if _plain.is_empty():
+		for what in PLAIN:
+			for i in 3:
+				var worth: String = PLAIN_WORTH.keys()[i]
+				var arm: bool = WeaponsData.WEAPONS.has(what)
+				var id := "n_%s_%s" % [worth, what]
+				var m: Dictionary = {}
+				for k in PLAIN[what][1]: m[k] = (PLAIN[what][1][k] as float) * (PLAIN_WORTH[worth] as float)
+				_plain[id] = {"id": id, "name": PLAIN[what][0][i], "rarity": worth, "kind": "weapon" if arm else what, "weapon": what if arm else "", "set": "", "mods": m, "myth": ""}
+	return _plain
+
 static func get_def(id: String) -> Dictionary:
-	return all().get(id, {}) as Dictionary
+	return all().get(id, {}) as Dictionary if not id.begins_with("n_") else plain().get(id, {}) as Dictionary
+
+## Has it a name of its own, a power, a set: legendary or set, and nothing less?
+static func great(id: String) -> bool:
+	return all().has(id)
 
 ## Whose it is: a class, or "" for everyone's.
 static func class_of(id: String) -> String:
@@ -490,7 +525,7 @@ static func class_of(id: String) -> String:
 	if d.set != "": return SETS[d.set].cls
 	return ClassData.ARMS[d.weapon] if d.weapon != "" else LegendData.MADE_FOR.get(id, "")
 
-## What can fall for a class: what is everyone's, and its own.
+## What can fall for a class of what has a name: what is everyone's, and its own.
 static func pool(cls: String) -> Array[String]:
 	var out: Array[String] = []
 	for id in all():
@@ -554,5 +589,6 @@ static func form_of(id: String) -> int:
 		return 0
 	if d.set != "":
 		return 6
+	if not great(id): return 2 * (RARITY_RANK[d.rarity] as int)
 	var mine := all().keys().filter(func(o: String) -> bool: return all()[o].kind == "weapon" and all()[o].weapon == d.weapon and all()[o].set == "")
 	return clampi(mine.find(id), 0, 7)

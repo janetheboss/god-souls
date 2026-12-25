@@ -5,24 +5,21 @@ extends RefCounted
 static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
-	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "worn": {}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
+	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
 		"story": {}, "gifts": []}
 	_begin(d)
 	return d
 
-## Nobody goes down with nothing: a class that has never chosen its relics is given its first three (ClassData.start), and wears them.
+## Nobody goes down with nothing: a class that has never worn anything is given its first three (ClassData.start), and wears them.
 static func _begin(d: Dictionary) -> void:
 	for cls in ClassData.ORDER:
 		if (d.worn as Dictionary).has(cls): continue
-		var on: Dictionary = {}
+		d.worn[cls] = {}
 		for id in ClassData.get_def(cls).start:
-			if not (d.items as Dictionary).has(id): (d.items as Dictionary)[id] = ItemData.clean(id as String, 0, true)
-			for sl in RelicsData.slots_for(RelicsData.get_def(id as String).kind as String):
-				if not on.has(sl):
-					on[sl] = id
-					break
-		(d.worn as Dictionary)[cls] = on
+			var own := (d.items as Dictionary).keys().filter(func(u: String) -> bool: return d.items[u].id == id)
+			var uid: String = own[0] if not own.is_empty() else Chest.put(d, ItemData.clean(id as String, 0, true))
+			Chest.wear(d, cls, uid, Chest.free_slot(d, cls, uid))
 
 static func exists() -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
@@ -38,6 +35,9 @@ static func validate(raw: Variant) -> Dictionary:
 	d["shards"] = maxi(int(r.get("shards", 0)), 0)
 	d["items"] = {}
 	d["worn"] = {}
+	d["next"] = 1
+	d["builds"] = []
+	d["cube"] = Cube.clean(r.get("cube"))
 	var who := str(r.get("class", ClassData.ARMS.get(str(r.get("selected_weapon", "")), "knight")))      # who fought with claws is a monk now
 	d["class"] = who if ClassData.CLASSES.has(who) else "knight"
 	d["keystones"] = maxi(int(r.get("keystones", 0)), 0)
@@ -50,15 +50,33 @@ static func validate(raw: Variant) -> Dictionary:
 				d["shards"] = (d["shards"] as int) + _tree_worth(tree as Dictionary, int(r.get("version", 1)))
 			elif ClassData.CLASSES.has(w):
 				(d["gems"] as Dictionary)[w] = GemData.clean(w as String, tree)
+	var v := int(r.get("version", 1))
+	var now_is := {}      # before the chest there was one of each, called by what it was: that name -> its uid
 	if r.get("items") is Dictionary:
-		for id in r["items"] as Dictionary:
-			if not RelicsData.get_def(str(id)).is_empty():
-				(d["items"] as Dictionary)[id] = ItemData.clean(str(id), (r["items"] as Dictionary)[id], int(r.get("version", 1)) < 4)
-	if r.get("worn") is Dictionary and int(r.get("version", 1)) >= 6:
+		for key in r["items"] as Dictionary:
+			var one: Variant = (r["items"] as Dictionary)[key]
+			var id := str(key) if v < 7 else str((one as Dictionary).get("id", "") if one is Dictionary else "")
+			if RelicsData.get_def(id).is_empty(): continue
+			var it := ItemData.clean(id, one, v < 4)
+			if v < 7: now_is[id] = Chest.put(d, it)
+			elif str(key).is_valid_int():
+				it["uid"] = str(key)
+				(d["items"] as Dictionary)[str(key)] = it
+		if v >= 7: d["next"] = maxi(int(r.get("next", 1)), 1)
+	if r.get("worn") is Dictionary and v >= 6:
 		for w in r["worn"] as Dictionary:
-			if ClassData.CLASSES.has(w) and (r["worn"] as Dictionary)[w] is Dictionary:
-				(d["worn"] as Dictionary)[w] = _worn((r["worn"] as Dictionary)[w] as Dictionary, w as String, d["items"] as Dictionary)
-	if int(r.get("version", 1)) < 2:
+			var on: Variant = (r["worn"] as Dictionary)[w]
+			if not ClassData.CLASSES.has(w) or not on is Dictionary: continue
+			if v < 7:
+				var by_uid := {}
+				for sl in on: if now_is.has(str(on[sl])): by_uid[sl] = now_is[str(on[sl])]
+				on = by_uid
+			(d["worn"] as Dictionary)[w] = Chest.clean_worn(d, w as String, on)
+	if r.get("builds") is Array:
+		for b in r["builds"] as Array:
+			var ok := Chest.clean_build(d, b)
+			if not ok.is_empty() and (d["builds"] as Array).size() < Chest.BUILDS: (d["builds"] as Array).append(ok)
+	if v < 2:
 		_from_v1(r, d)
 	_begin(d)
 	var ar: Dictionary = {"owned": [], "equipped": {}}
@@ -108,15 +126,6 @@ static func _tree_worth(tree: Dictionary, version: int) -> int:
 		for q in clampi(int(tree[id]), 0, most): sum += roundi(first * pow(q + 1, steep))
 	return sum
 
-static func _worn(raw: Dictionary, cls: String, items: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for sl in raw:
-		var id := str(raw[sl])
-		var df := RelicsData.get_def(id)
-		if out.size() < RiftData.START_RELICS and items.has(id) and not out.values().has(id) and df.set == "" and RelicsData.class_of(id) in ["", cls] and RelicsData.slots_for(df.kind as String).has(str(sl)):
-			out[sl] = id
-	return out
-
 ## Saves from before the rifts: shards spent on the old skills come back, and relics found become owned items.
 static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 	var back := 0.0
@@ -138,8 +147,8 @@ static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 	for key in ["relics_found", "relics_shrined"]:
 		if r.get(key) is Array:
 			for id in r[key] as Array:
-				if not RelicsData.get_def(str(id)).is_empty() and not (d["items"] as Dictionary).has(id):
-					(d["items"] as Dictionary)[id] = ItemData.clean(str(id), 0, true)
+				if RelicsData.great(str(id)) and not (d["items"] as Dictionary).values().any(func(it: Dictionary) -> bool: return it.id == id):
+					Chest.put(d, ItemData.clean(str(id), 0, true))
 
 static func load_data() -> Dictionary:
 	var raw: Variant = null

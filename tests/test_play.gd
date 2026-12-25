@@ -42,7 +42,7 @@ func click(starts: String, skip: int = 0) -> bool:
 	return false
 
 func _loot(rm: Room) -> Array:
-	return rm.get_children().filter(func(n): return n is Loot and not n.is_queued_for_deletion())
+	return rm.get_children().filter(func(n): return n is Loot and RelicsData.great(n.id) and not n.is_queued_for_deletion())
 
 func _init() -> void:
 	SaveService.path = "user://test_play_save.json"
@@ -73,6 +73,7 @@ func _init() -> void:
 		rm.things = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
 		await frames(1)
 		if f == 0:   # everything loot can do
+			var mine := func(id: String) -> Array: return (g.save.items as Dictionary).values().filter(func(it): return it.id == id)
 			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)      # what he came down with would only stand in the way of what is found
 			run._drop(p.global_position + Vector2(40, 0))
 			var l: Loot = _loot(rm)[0]
@@ -83,31 +84,32 @@ func _init() -> void:
 			check(await click("Leave it") and not g.screens.open and not paused and _loot(rm).size() == 1, "left lying, it stays")
 			await press_e()
 			took = l.id
+			var own0: int = mine.call(took).size()
 			check(g.screens.open and await click("Wear it"), "looked at again and taken")
-			check(run.rs.relics.values().has(took) and (g.save.items as Dictionary).has(took) and _loot(rm).is_empty(), "it is worn, owned and gone from the ground")
+			check(run.rs.relics.values().has(took) and mine.call(took).size() == 1 + own0 and Chest.worn(g.save, "knight").values().has(mine.call(took)[-1].uid) and _loot(rm).is_empty(), "it is worn, in the chest and gone from the ground")
+			run._drop(p.global_position)
+			p.global_position = _loot(rm)[0].position
+			await frames(3)
+			var chest0: int = g.save.items.size()
+			await press_e()
+			var on0: Dictionary = run.rs.relics.duplicate()
+			check(await click("Keep it for the chest") and g.save.items.size() == chest0 + 1 and run.rs.relics == on0 and _loot(rm).is_empty(), "kept for the chest: his, and not worn")
 			var s0 := run.rs.shards
 			run._drop(p.global_position)
 			p.global_position = _loot(rm)[0].position
 			await frames(3)
 			await press_e()
 			check(await click("Break it down") and run.rs.shards > s0 and _loot(rm).is_empty(), "broken down for shards")
-			# the same item again: his own copy and the find become one, whichever was the luckier; lines rerolled at the table stay
-			var twin := {"level": 0, "lines": [["damage", 90, 0]], "sealed": false}
+			# the same item again: another one, beside the first
 			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)
-			g.save.items["l_theseus"] = {"level": 0, "lines": [["max_health", 10, 0], ["dash_cd", 5, 0]], "sealed": false}
-			run._lay(Loot.drop(rm, "l_theseus", twin, p.global_position, p.global_position))
-			await frames(3)
-			await press_e()
-			check(buttons().filter(func(b): return (b.text as String).begins_with("Wear")).size() == 1 and g.screens._box.find_children("*", "TextureRect", true, false).filter(func(q): return q.has_meta("icon")).size() == 1, "nothing worn there: one card and nothing else")
-			check(await click("Wear it") and g.save.items.l_theseus == twin and run.rs.items.l_theseus == twin, "the luckier find takes the place of his copy")
-			var staked := {"level": 2, "lines": [["dash_cd", 5, 0]], "sealed": false, "wagered": true}
-			g.save.items["l_theseus"] = staked.duplicate(true)
-			run._lay(Loot.drop(rm, "l_theseus", {"level": 0, "lines": [["damage", 99, 0]], "sealed": false}, p.global_position, p.global_position))
-			run.rs.take_off("legs", p)
-			await frames(3)
-			await press_e()
-			s0 = run.rs.shards
-			check(await click("Wear it") and run.rs.items.l_theseus == staked and g.save.items.l_theseus == staked, "what he rerolled at the Wager Table is found as he left it there")
+			for q in [90, 95]:
+				run._lay(Loot.drop(rm, "l_theseus", {"level": 0, "rank": 0, "lines": [["max_health", q, 0]], "sealed": false}, p.global_position, p.global_position))
+				await frames(3)
+				await press_e()
+				var cards: int = g.screens._box.find_children("*", "TextureRect", true, false).filter(func(w): return w.has_meta("icon")).size()
+				check(buttons().filter(func(b): return (b.text as String).begins_with("Wear")).size() == 1 and cards == (1 if q == 90 else 2), "nothing worn there: one card and nothing else" if q == 90 else "his own beside the new one")
+				check(await click("Wear") and run.rs.items.legs.lines == [["max_health", q, 0]], "the one he chose is worn")
+			check(mine.call("l_theseus").size() == 2, "and both are his")
 			run.rs.equip("r_tyr", p)
 			run.rs.equip("r_andvari", p)
 			var l2 := Loot.drop(rm, "r_draupnir", 0, p.global_position, p.global_position)
@@ -147,23 +149,40 @@ func _init() -> void:
 	g.hub.player.global_position = Vector2(200, 400)
 	await frames(3)
 	await press_e()
-	var icons := buttons().filter(func(b): return b.has_meta("item"))
-	var legs: Array = (g.save.items as Dictionary).keys().filter(func(id: String) -> bool: return RelicsData.get_def(id).set == "" and RelicsData.class_of(id) in ["", "knight"])
-	check(icons.size() == legs.size() and icons.size() >= 1, "the Reliquary holds the legendaries a knight can wear (%d of %d items)" % [icons.size(), (g.save.items as Dictionary).size()])
-	check((g.save.worn.knight as Dictionary).size() == 3 and icons.filter(func(b): return not b.disabled and not (g.save.worn.knight as Dictionary).values().has(b.get_meta("item"))).all(func(b): return RelicsData.slots_for(RelicsData.get_def(b.get_meta("item")).kind).all(func(sl): return (g.save.worn.knight as Dictionary).has(sl))), "three are chosen from the start, and a fourth finds no place")
-	check(await click("Put back") and (g.save.worn.knight as Dictionary).size() == 2, "one is put back")
-	var other: Button = buttons().filter(func(b): return b.has_meta("item") and not b.disabled and not (g.save.worn.knight as Dictionary).values().has(b.get_meta("item")) and not RelicsData.slots_for(RelicsData.get_def(b.get_meta("item")).kind).all(func(sl): return (g.save.worn.knight as Dictionary).has(sl)))[-1]
-	var pick: String = other.get_meta("item")
-	other.pressed.emit()
+	g.save.shards = maxi(g.save.shards as int, Cube.COST)
+	var fee: int = g.save.shards
+	var locked: Button = buttons().filter(func(b): return b.has_meta("power") and not Cube.has(g.save, b.get_meta("power")))[0]
+	locked.pressed.emit()
 	await frames(2)
-	check((g.save.worn.knight as Dictionary).size() == 3 and (g.save.worn.knight as Dictionary).values().has(pick), "and another chosen for the next run (%s)" % pick)
+	check(g.save.shards == fee - Cube.COST and Cube.on(g.save, "knight").size() == 1 and await click("Back"), "the left altar: a power unlocked with shards and chosen")
+	g.hub.player.global_position = Vector2(392, 390)
+	await frames(3)
+	await press_e()
+	g.screens.chest_ui.want.sort = 1
+	g.screens.chest_ui.show()
+	await frames(1)
+	var icons := buttons().filter(func(b): return b.has_meta("item"))
+	var fit: Array = Chest.find(g.save, {"cls": "knight"})
+	check(icons.size() == mini(fit.size(), ChestUi.COLS * ChestUi.ROWS) and fit.size() > 5, "the chest holds what he found, a page at a time (%d of %d items fit a knight)" % [fit.size(), (g.save.items as Dictionary).size()])
+	var on: Dictionary = (g.save.worn.knight as Dictionary).duplicate()
+	check(on.size() >= 1, "he still wears what he won in (%d places)" % on.size())
+	var b0: Button = icons.filter(func(b): return b.get_meta("item") in on.values())[0]
+	var pick: String = b0.get_meta("item")
+	var where: String = on.find_key(pick)
+	b0.pressed.emit()
+	await frames(2)
+	check(not (g.save.worn.knight as Dictionary).has(where), "a press takes it off")
+	buttons().filter(func(b): return b.has_meta("item") and b.get_meta("item") == pick)[0].pressed.emit()
+	await frames(2)
+	check((g.save.worn.knight as Dictionary).values().has(pick), "and another puts it on again (%s)" % ItemData.title(g.save.items[pick]))
+	var wears: Dictionary = (g.save.worn.knight as Dictionary).duplicate()
 	check(await click("Back"), "and closed")
 	var tab := InputEventAction.new()
 	tab.action = "inventory"
 	tab.pressed = true
 	Input.parse_input_event(tab)
 	await frames(3)
-	check(g.screens.is_sheet and g.screens.find_children("*", "TextureRect", true, false).filter(func(b): return b.has_meta("skill")).size() == 4, "I opens the character sheet with the four abilities")
+	check(g.screens.is_sheet and g.screens.find_children("*", "PanelContainer", true, false).filter(func(b): return b.has_meta("slot")).size() >= 11, "I opens the chest from anywhere in the lobby")
 	Input.parse_input_event(tab.duplicate())
 	await frames(3)
 	check(not g.screens.open and not paused, "and I closes it")
@@ -200,7 +219,7 @@ func _init() -> void:
 	await frames(2)
 	var line0 := str(g.save.items[staked].lines)
 	var count: int = g.save.items[staked].lines.size()
-	check(await click("Reroll") and g.save.shards < 5000 and str(g.save.items[staked].lines) != line0 and str(SaveService.load_data().items[staked]) == str(g.save.items[staked]), "a reroll is paid, thrown and on disk at once")
+	check(await click("Reroll") and g.save.shards < 5000 and str(g.save.items[staked].lines) != line0 and str(SaveService.load_data().items[staked].lines) == str(g.save.items[staked].lines), "a reroll is paid, thrown and on disk at once")
 	check(await click("The Last Bet") and g.save.items[staked].sealed and absi(g.save.items[staked].lines.size() - count) == 1 and not await click("Reroll") and not await click("The Last Bet"), "the Last Bet seals it for good")
 	check(await click("Leave the table") and not g.screens.open, "and he walks away")
 	g.hub.player.global_position = Vector2(640, 280)
@@ -212,7 +231,7 @@ func _init() -> void:
 	check(await click("ACCEPTED: Dry") and await click("Pound"), "a term can be put back and another taken")
 	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == 1 and g.save.keystones == 0, "the keystone opens level 1")
 	check(g.run.rs.terms == ["restless", "glass", "mortal"] and g.run.room.terms == g.run.rs.terms, "on the terms he accepted")
-	check(g.run.rs.relics.size() == 3 and g.run.rs.relics.values().has(pick), "he carries the three relics he chose")
+	check(g.run.rs.relics.size() == wears.size() and g.run.rs.items.values().any(func(it): return it.uid == pick), "he goes down in all he wears")
 	var disk := SaveService.load_data()
 	check(disk.keystones == 0 and JSON.stringify(disk.items) == JSON.stringify(g.save.items) and (disk.gems as Dictionary) == (g.save.gems as Dictionary), "all of it is on disk")
 	SaveService.reset()

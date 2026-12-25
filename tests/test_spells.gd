@@ -80,7 +80,7 @@ func _data() -> void:
 	check(alone.is_empty(), "every spell has items made for it %s" % [alone])
 	for c in ClassData.ORDER:
 		var st: Array = ClassData.get_def(c).start
-		check(st.size() == RiftData.START_RELICS and st.all(func(id): return RelicsData.class_of(id) in ["", c] and RelicsData.get_def(id).set == ""), "%s is given three relics to begin with" % c)
+		check(st.size() == 3 and st.all(func(id): return RelicsData.class_of(id) in ["", c] and RelicsData.get_def(id).set == ""), "%s is given three relics to begin with" % c)
 
 func _tunes() -> Array:
 	var out: Array = []

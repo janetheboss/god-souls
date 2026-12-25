@@ -2,7 +2,9 @@
 
 Written by tools/item_lists.gd from the game's data. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in; what it does (its power) is the same at every level. Every copy also rolls **3 random stats** of its kind.
 
-The Reliquary (the left altar) gives legendaries only, three a run; sets are won in the rift.
+One in ten that falls in an enhanced rift is **ancient**: every stat half again as strong, and a fourth rolled one. One in a hundred is **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often in deeper rifts and on the demon's terms.
+
+Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything found lies in the chest in the lobby.
 
 # For every class
 
@@ -186,11 +188,11 @@ The Reliquary (the left altar) gives legendaries only, three a run; sets are won
 | Slot | Can roll (lowest to highest at level 0) |
 |---|---|
 | Ring | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +2% attack speed to +6% attack speed; heal 0.4% of damage dealt to heal 1.2% of damage dealt; +10% critical damage to +30% critical damage; spells cost -2% to spells cost -6%; +6% Power gained to +16% Power gained; spell cooldowns -3% to spell cooldowns -8% |
-| Pauldrons | +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; +4% max health to +10% max health; -1% damage taken to -3% damage taken; spells cost -2% to spells cost -6%; +6% damage of power and great spells to +16% damage of power and great spells |
+| Pauldrons | +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; +4% max health to +10% max health; -1% damage taken to -3% damage taken; spells cost -2% to spells cost -6%; +6% damage of power and great spells to +16% damage of power and great spells; +6% Power gained to +16% Power gained |
 | Amulet | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +4% max health to +10% max health; +5% spell damage to +14% spell damage; +10% critical damage to +30% critical damage; 2% chance on hit: lightning leaps to another foe to 6% chance on hit: lightning leaps to another foe; 2% chance on hit to strike again to 5% chance on hit to strike again; +6% Power gained to +16% Power gained |
-| Helm | +4% max health to +10% max health; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; -1% damage taken to -3% damage taken; +6% Power gained to +16% Power gained |
-| Armor | +4% max health to +10% max health; -1% damage taken to -3% damage taken; +5% healing received to +14% healing received; heal 0.4% of damage dealt to heal 1.2% of damage dealt; slain foes burst for 5 damage to slain foes burst for 14 damage; +5% spell damage to +14% spell damage |
-| Bracers | +2% attack speed to +6% attack speed; +3% damage to +8% damage; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; 1 burn damage/s to 4 burn damage/s; +6% damage of power and great spells to +16% damage of power and great spells |
-| Girdle | +4% max health to +10% max health; +10% potion healing to +30% potion healing; -1% damage taken to -3% damage taken; potion cooldown -4% to potion cooldown -10%; +5% healing received to +14% healing received; +6% Power gained to +16% Power gained |
-| Boots | +2% move speed to +5% move speed; dash cooldown -3% to dash cooldown -8%; +5% dash distance to +15% dash distance; +4% max health to +10% max health; +2% attack speed to +6% attack speed |
+| Helm | +4% max health to +10% max health; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; -1% damage taken to -3% damage taken; +6% Power gained to +16% Power gained; +10% critical damage to +30% critical damage |
+| Armor | +4% max health to +10% max health; -1% damage taken to -3% damage taken; +5% healing received to +14% healing received; heal 0.4% of damage dealt to heal 1.2% of damage dealt; slain foes burst for 5 damage to slain foes burst for 14 damage; +5% spell damage to +14% spell damage; +6% damage of power and great spells to +16% damage of power and great spells |
+| Bracers | +2% attack speed to +6% attack speed; +3% damage to +8% damage; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; 1 burn damage/s to 4 burn damage/s; +6% damage of power and great spells to +16% damage of power and great spells; +10% critical damage to +30% critical damage |
+| Girdle | +4% max health to +10% max health; +10% potion healing to +30% potion healing; -1% damage taken to -3% damage taken; potion cooldown -4% to potion cooldown -10%; +5% healing received to +14% healing received; +6% Power gained to +16% Power gained; spells cost -2% to spells cost -6% |
+| Boots | +2% move speed to +5% move speed; dash cooldown -3% to dash cooldown -8%; +5% dash distance to +15% dash distance; +4% max health to +10% max health; +2% attack speed to +6% attack speed; -1% damage taken to -3% damage taken; +5% healing received to +14% healing received |
 | Weapon | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +2% attack speed to +6% attack speed; heal 0.4% of damage dealt to heal 1.2% of damage dealt; +5% spell damage to +14% spell damage; 1 burn damage/s to 4 burn damage/s; +6% damage of power and great spells to +16% damage of power and great spells; +10% critical damage to +30% critical damage |

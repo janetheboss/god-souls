@@ -2,7 +2,9 @@
 
 Written by tools/item_lists.gd from the game's data. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in; what it does (its power) is the same at every level. Every copy also rolls **3 random stats** of its kind.
 
-The Reliquary (the left altar) gives legendaries only, three a run; sets are won in the rift.
+One in ten that falls in an enhanced rift is **ancient**: every stat half again as strong, and a fourth rolled one. One in a hundred is **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often in deeper rifts and on the demon's terms.
+
+Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything found lies in the chest in the lobby.
 
 # Knight
 

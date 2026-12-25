@@ -20,14 +20,15 @@ func point(c: Control, where: String) -> void:
 		ev.global_position = at
 		root.push_input(ev, true)
 		await frames(3)
-		var card := g.screens._card
+		var fixed := is_instance_valid(g.screens._side)      # the inventory keeps a place for it
+		var card: Control = g.screens._side if fixed else g.screens._card
 		if at.x > 2.0:
 			var says := "" if card == null else " ".join(card.find_children("*", "Label", true, false).map(func(l): return l.text))
 			var id: String = c.get_meta("hover")
-			var in_view := card != null and root.get_visible_rect().grow(1.0).encloses(Rect2(card.position, card.size * card.scale))
+			var in_view := card != null and root.get_visible_rect().grow(1.0).encloses(Rect2(card.position, card.size * card.scale) if not fixed else (card.get_parent() as Control).get_global_rect())
 			check(says.contains(RelicsData.get_def(id).name) and says.length() > 60 and in_view, "%s: the mouse on %s shows its card%s" % [where, RelicsData.get_def(id).name, "" if in_view else " (off the screen)"])
 		else:
-			check(card == null, "%s: and off it again it goes" % where)
+			check(card == null or fixed, "%s: and off it again it goes" % where if not fixed else "%s: there it stays till he points at another" % where)
 
 ## All of the open menu on the screen, and every text of it (and of the card over it) whole and inside its frame?
 func whole(where: String) -> void:
@@ -66,8 +67,8 @@ func _init() -> void:
 	check(g.screens.open and g.screens.find_children("*", "TitleScreen", true, false).any(func(t): return not t.is_queued_for_deletion()), "settings from the title: back to the title")
 	g.go_hub()
 	await frames(2)
-	for id in RelicsData.all(): g.save.items[id] = 3
-	for id in ["gate", "altar", "table", "reliquary", "ferryman", "keeper"]:
+	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))
+	for id in ["gate", "altar", "table", "chest", "cube", "ferryman", "keeper"]:
 		g._on_interact(id)
 		await frames(1)
 		var was := g.screens.open
@@ -78,7 +79,7 @@ func _init() -> void:
 	await esc()
 	check(not g.screens.open and not paused, "and closes it")
 	# the mouse on an item shows its card at once, in the lobby's altar and on the wager table
-	for where in ["reliquary", "table"]:
+	for where in ["chest", "table"]:
 		g._on_interact(where)
 		await frames(3)
 		var tiles := g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion() and c.is_visible_in_tree())
@@ -107,13 +108,13 @@ func _init() -> void:
 					dressed[sl] = id
 					break
 		g.run.rs.relics = dressed
-		g.screens.pause(g.screens.close, g.screens.close, g.screens.close, g.run.rs)
+		g.screens.pause(g.screens.close, g.screens.close, g.screens.close, g.run, g.save)
 		await whole("pause menu in the %s set" % sid)
 		var last: Control = g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion())[-1]
 		last.mouse_entered.emit()
 		await whole("and with a card open")
 		var find: String = dressed.values()[0]
-		g.screens.loot(find, ItemData.of(40), g.run.rs, func(_a): pass, g.screens.close, g.screens.close)
+		g.screens.loot(ItemData.of(40, find), g.run.rs, func(_a): pass, g.screens.close, g.screens.close, g.screens.close)
 		await whole("a find of that set")
 		g.screens.close()
 		await frames(2)

@@ -56,10 +56,10 @@ static func open_stats(id: String, item: Dictionary, but: int = -1) -> Array:
 			out.erase(item.lines[i][0])
 	return out
 
-## Line i thrown again: another stat, another quality, no way back. From now on the item is found with these lines (ItemData.meet).
+## Line i thrown again: another stat, another quality, no way back. (A primal's stays perfect; only what it is changes.)
 static func restake(rng: RandomNumberGenerator, id: String, item: Dictionary, i: int) -> void:
 	var from := open_stats(id, item, i)
-	item.lines[i] = [from[rng.randi() % from.size()], ItemData.quality(rng), 0]
+	item.lines[i] = [from[rng.randi() % from.size()], 100 if ItemData.rank_of(item) == 2 else ItemData.quality(rng), 0]
 	item["wagered"] = true
 
 ## Even odds: a demonic line, or one line gone. Sealed either way. True when he won.

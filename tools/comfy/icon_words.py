@@ -530,3 +530,26 @@ PASSIVES = {
     "pow_sp_execute": "a bloody executioner's axe over a skull", "pow_sp_mistletoe": "a thorned dart of mistletoe glowing green with white berries", "pow_sp_answer": "a silver dagger bursting out of a violet shadow", "pow_sp_frenzy": "a roaring red beast face made of rage",
     "pow_sp_maul": "three deep glowing red claw wounds torn through black steel", "pow_sp_chimera": "a lion head and a dragon head breathing orange fire",
 }
+
+# the common, rare and epic things (RelicsData.PLAIN): the same thing, made ever better
+_PLAIN = {
+    "ring": ("a plain dented copper ring with a small dull brown stone, scratched", "a polished silver ring with a round blue sapphire, fine engraving", "a heavy gold signet ring with a big glowing violet amethyst, ornate scrollwork"),
+    "amulet": ("a small carved wooden token on a rough leather cord", "a silver pendant with an oval blue gem on a fine silver chain", "a jewelled gold amulet with a large glowing violet gem and small pearls on a thick gold chain"),
+    "head": ("a simple rusty round iron cap helmet, dented, leather strap", "a clean steel knight helmet with a nose guard and a blue enamel band", "an ornate dark steel helmet with a golden crown rim and glowing violet gems"),
+    "shoulders": ("worn brown leather, simple stitching, one iron rivet each", "polished steel plates with blue enamel edges", "dark steel with golden wing shaped plates and violet gems"),
+    "torso": ("a padded grey linen and brown leather vest, patched", "a steel chain mail shirt with a blue leather trim and steel buckles", "an engraved dark steel breastplate with golden scrollwork and a glowing violet gem in the chest"),
+    "arm": ("worn brown leather glove, patched, plain iron buckle", "polished steel gauntlet with blue leather and rivets", "dark steel gauntlet with golden runes glowing violet"),
+    "pants": ("a knotted rope and brown leather belt with a plain iron ring buckle", "a studded blue leather belt with a polished steel buckle", "a wide dark leather war girdle with a golden buckle and a glowing violet gem"),
+    "legs": ("old worn brown leather boots, patched, muddy", "sturdy blue black riding boots with steel buckles and toe caps", "plated dark steel greaves with golden trim and glowing violet gems"),
+    "sword": ("a plain short iron sword, chipped blade, wooden grip wrapped in cord", "a polished steel longsword with a blue gem in the pommel and a straight crossguard", "a dark steel sword with glowing violet runes along the blade and a golden winged crossguard"),
+    "hammer": ("a plain iron smith's hammer head, scratched, on a wooden shaft", "a steel war hammer head with blue enamel bands", "a massive dark steel maul with golden relief and glowing violet gems"),
+    "bow": ("a simple bent wooden hunting bow, leather grip", "a tall polished yew long bow with silver tips and a blue wrapped grip", "a black horned bow with golden fittings and glowing violet runes"),
+    "gun": ("plain rusty iron barrel, worn wooden stock", "polished steel barrel, dark walnut stock, silver and blue inlay", "huge dark steel barrel with golden engraving and a glowing violet gem"),
+    "claws": ("plain rusty iron, brown leather straps", "polished steel with blue leather straps", "dark steel with golden tiger heads and glowing violet edges"),
+    "daggers": ("plain rusty iron blades, cord wrapped grips", "slim needle polished steel blades, blue leather grips", "wide curved dark steel blades with golden crescent guards and glowing violet runes"),
+    "staff": ("a gnarled plain brown wooden walking stick with a knot at its head", "a carved oak shaft with a silver head holding a blue stone", "a white wooden shaft with a golden head holding a large glowing violet crystal"),
+    "orb": ("a plain cloudy grey glass ball with scratches on a small wooden stand", "a clear blue glass ball with swirling mist in a silver claw stand", "a glowing violet orb full of stars in an ornate golden claw stand"),
+    "spear": ("a plain broad iron spearhead tied with cord", "a polished steel leaf spearhead with a blue tassel", "a dark steel spearhead with golden wings at its base and glowing violet runes"),
+    "axe": ("a plain chipped iron wood axe blade on a wooden handle", "a polished steel battle axe blade with blue enamel", "a huge dark steel headsman's axe blade with golden skull relief and glowing violet runes"),
+}
+ITEMS |= {f"n_{w}_{k}": _PLAIN[k][i] for k in _PLAIN for i, w in enumerate(("common", "rare", "epic"))}

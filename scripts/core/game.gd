@@ -86,7 +86,11 @@ func _on_interact(id: String) -> void:
 			screens.wager_table(save, func() -> void:
 				screens.close()
 				hub.refresh_hero())
-		"reliquary":
+		"cube":
+			screens.cube(save, func() -> void:
+				screens.close()
+				hub.refresh_hero())
+		"chest":
 			_open_sheet()
 		"ferryman", "keeper":
 			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
@@ -152,4 +156,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		screens.pause(screens.close, func() -> void:
 			screens.settings(save, func() -> void:
 				SaveService.save_data(save)
-				screens.close()), go_hub if run != null else show_menu, run.rs if run != null else null)
+				screens.close()), go_hub if run != null else show_menu, run, save)

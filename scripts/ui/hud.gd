@@ -83,6 +83,8 @@ func bind(p: Player, save_data: Dictionary, run_state: RunState = null, run_ctrl
 	save = save_data
 	rs = run_state
 	run = run_ctrl
+	_feed.clear()
+	if run != null: run.picked.connect(func(it: Dictionary, sh: int) -> void: _feed.append([it, sh, _t]))
 	visible = true
 
 func _boss() -> Boss:
@@ -100,6 +102,24 @@ func _process(delta: float) -> void:
 		var br := clampf(b.health.current / maxf(b.health.max_health, 0.001), 0.0, 1.0)
 		_boss_trail = br if _boss_trail < br else maxf(br, _boss_trail - delta * 0.4)
 	_canvas.queue_redraw()
+
+var _feed: Array = []       ## what he picked up lately: [the item, shards if it was broken down, when]
+const FEED_S := 5.0
+## To the right over the orb: the newest lowest, each fading after a while.
+func _draw_feed() -> void:
+	while not _feed.is_empty() and _t - (_feed[0][2] as float) > FEED_S or _feed.size() > 8: _feed.pop_front()
+	for i in _feed.size():
+		var it: Dictionary = _feed[_feed.size() - 1 - i][0]
+		var sh: int = _feed[_feed.size() - 1 - i][1]
+		var c := Color(ItemData.RANK_COLOR[ItemData.rank_of(it)] if ItemData.rank_of(it) > 0 else ItemData.color(it), clampf((FEED_S - _t + (_feed[_feed.size() - 1 - i][2] as float)) / 0.8, 0.0, 1.0))
+		var says := (ItemData.RANKS[ItemData.rank_of(it)].name as String) + " " if ItemData.rank_of(it) > 0 else ""
+		says += ItemData.title(it) + ("  +%d shards" % sh if sh > 0 else "")
+		var f := UiTheme.get_theme().default_font
+		var at := Vector2(1236.0 - f.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 520.0 - 24.0 * i)
+		_canvas.draw_string_outline(f, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.9 * c.a))
+		_canvas.draw_string(f, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, c)
+		var ic := WeaponArt.relic_icon(it.id as String)
+		if ic != null: _canvas.draw_texture_rect(ic, Rect2(1241.0, at.y - 17.0, 23, 23), false, Color(1, 1, 1, c.a))
 
 # --- drawing -------------------------------------------------------------------------------------------------------
 func _tex(name: String) -> Texture2D:
@@ -143,7 +163,7 @@ func _orb(i: int, ratio: float, trail: float, label: String) -> void:
 		_canvas.draw_texture_rect(ring, Rect2(c - z * 0.5, z), false)
 	_text(c + Vector2(0, 6), label, 16, Color(1, 0.95, 0.88), true, true)
 
-## A skill slot with its key, an icon (or glyph) and a dark sweep over the part still cooling down.
+## A slot with its key (an action, or any words), an icon (or glyph) and a dark sweep over the part still cooling down.
 ## The dark wedge of a cooldown. Never quite empty or whole: there its ends meet and it cannot be filled.
 static func sweep(c: Vector2, r: float, cool: float) -> PackedVector2Array:
 	var pts := PackedVector2Array([c])
@@ -168,6 +188,10 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 		_canvas.draw_rect(whole.grow(-8.0), Color(1, 0.75, 0.35, 0.35 + 0.2 * sin(_t * 4.0)), false, 2.0)
 	var rim := _tex("rim")
 	if rim != null: _canvas.draw_texture_rect(rim, whole.grow(4.0), false)
+	if InputSetup.pad and InputSetup.PAD.has(key):
+		PadSign.draw(_canvas, key, p + Vector2(s * 0.5, s - 1.0), 11.0)
+		return
+	key = InputSetup.KEYS.get(key, key)
 	var f := UiTheme.display()
 	var w := maxf(f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0, 18.0)       # its key on a little plate over the lower rim
 	var plate := Rect2(p.x + s * 0.5 - w * 0.5, p.y + s - 8.0, w, 14.0)
@@ -223,10 +247,10 @@ func _draw_rift(rm: Room) -> void:
 		var sid: String = RelicsData.get_def(near.get("id", "") as String).get("set", "")
 		var count := ""
 		if sid != "":      # how much of its set he would have with it
-			var with := rs.relics.duplicate()
+			var with := rs.seen().duplicate()
 			if not with.values().has(near.id): with["this"] = near.id
 			count = "  %d/%d" % [mini(RelicsData.set_count(with, sid), RelicsData.set_size(sid)), RelicsData.set_size(sid)]
-		_text(Vector2(640, 526), "Click, or [G]:  " + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
+		_text(Vector2(640, 526), ("Click, or [G]:  " if not InputSetup.pad else InputSetup.word("interact") + ":  ") + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
 
 var _rift_shown: float = 0.0
 ## Slaughter: the count, growing redder and larger, over the time left to keep it alive.
@@ -255,10 +279,10 @@ func _draw_hud() -> void:
 		var s := sk.def(i)
 		var at := Vector2(x0 + i * step, y0)
 		if s.is_empty():
-			_slot(at, "QWER"[i], null, "", 0.0, false)
+			_slot(at, "skill_%d" % (i + 1), null, "", 0.0, false)
 			continue
 		var why := sk.missing(i)
-		_slot(at, "QWER"[i], WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01), why == "")
+		_slot(at, "skill_%d" % (i + 1), WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01), why == "")
 		if player.legend.hour() != "" and s.has("el"):   # the mantle turns: each ability shows its element, the one of the hour is lit
 			var ec: Color = SkillsData.EL_COL[s.el]
 			_canvas.draw_circle(at + Vector2(52, 10), 6.0, Color(0, 0, 0, 0.8))
@@ -268,10 +292,10 @@ func _draw_hud() -> void:
 		if why == "power":
 			_canvas.draw_rect(Rect2(at + Vector2(8, 8), Vector2(46, 46)), Color(0.05, 0.08, 0.25, 0.62))
 	var mag := w.def.has("mag")
-	_slot(Vector2(x0 + 4 * step, y0), "%d/%d" % [w.ammo, w.def.mag] if mag else "LMB", icon, "", w.reload_left / (w.def.reload as float) if mag and w.reload_left > 0.0 else 0.0, false)
-	_slot(Vector2(x0 + 5 * step, y0), "D", WeaponArt.tree_icon("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
+	_slot(Vector2(x0 + 4 * step, y0), "%d/%d" % [w.ammo, w.def.mag] if mag else "attack", icon, "", w.reload_left / (w.def.reload as float) if mag and w.reload_left > 0.0 else 0.0, false)
+	_slot(Vector2(x0 + 5 * step, y0), "potion", WeaponArt.tree_icon("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
 	var dash_cd := player.dash_cooldown()
-	_slot(Vector2(x0 + 6 * step, y0), "SPACE", WeaponArt.tree_icon("dash"), "", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
+	_slot(Vector2(x0 + 6 * step, y0), "dash", WeaponArt.tree_icon("dash"), "", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
 	var relic: String = rs.relics.get("weapon", "") if rs != null else ""
 	var rc: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relic).rarity] if relic != "" else Color(0.85, 0.85, 0.9)
 	var line2: String
@@ -292,6 +316,7 @@ func _draw_hud() -> void:
 		_text(cp + Vector2(19, 5), c[0] as String, 14, cc.lightened(0.3) if c[3] else Color(0.6, 0.56, 0.6))
 		cx += 1
 	_draw_streak()
+	_draw_feed()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(0, hr, _hp_trail, "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])

@@ -538,18 +538,21 @@ static func orb(o: BloodOrb, sp: Spells) -> void:
 			var a := tt * 3.2 + TAU * i / 3.0
 			(t.get_child(2 + i) as Node3D).position = Vector3(cos(a) * 0.16, 0.05 * sin(tt * 4.0 + i * 2.0), sin(a) * 0.16))
 
-## The light an item stands in: a tapering shaft with bands winding up it, a cut ring on the floor, motes; more of all for a great one.
+## The light an item stands in: a tapering shaft with bands winding up it, a cut ring on the floor, motes; more of all for a great one. A plain
+## thing (common, rare, epic) has only a small ring and a glimmer.
 static func loot(l: Loot, sp: Spells, c: Color) -> void:
 	var hub := Node3D.new()
+	var plain := not RelicsData.great(l.id)
 	var tall := Spells.high(300.0 if l.great else 165.0)
-	var ring := band(sp, 25.0, 6.0, c, 1.0, 4, 1.4)
+	var ring := band(sp, 25.0 if not plain else 13.0, 6.0 if not plain else 3.0, c, 1.0, 4 if not plain else 0, 1.4)
 	ring.scale.z = SQUASH
 	hub.add_child(ring)
-	for w in ([0.17, 0.07] if not l.great else [0.24, 0.12, 0.05]):   # wide and bright at the foot
+	for w in ([] if plain else [0.17, 0.07] if not l.great else [0.24, 0.12, 0.05]):   # wide and bright at the foot
 		hub.add_child(sp._piece(Spells.mesh("tail"), Spells._mat("tail", false), Vector3(0, tall * 0.5, 0), Vector3(w, tall, w), Vector3(PI, 0, 0), c))
 	var wind := _set_a(sp._piece(Spells.mesh("ribbon"), Spells._mat("ribbon", false), Vector3(0, tall * 0.4, 0), Vector3(0.17, tall * 0.8, 0.17), Vector3.ZERO, c), 0.3)
+	wind.visible = not plain
 	hub.add_child(wind)
-	var motes := breath(sp, "spark", c.lightened(0.2), 20.0, 14 if l.great else 6, 1.3)
+	var motes := breath(sp, "spark", c.lightened(0.2), 20.0 if not plain else 10.0, 14 if l.great else (6 if not plain else 3), 1.3)
 	(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.7, 0)
 	hub.add_child(motes)
 	if l.great:
@@ -615,6 +618,7 @@ static func item(l: Loot, sp: Spells) -> bool:
 		return false
 	var big := 0.98 if RelicsData.get_def(l.id).kind == "weapon" else (0.46 if RelicsData.get_def(l.id).kind in ["ring", "amulet"] else 0.62)
 	if l.great: big *= 1.25
+	elif not RelicsData.great(l.id): big *= 0.72
 	var blade: bool = RelicsData.get_def(l.id).kind == "weapon"
 	sp.ride(l, it, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
 		var f := l._fall

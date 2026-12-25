@@ -9,9 +9,14 @@ var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
 var kills: int = 0
 var relics: Dictionary = {}    ## slot -> relic id (RelicsData.SLOTS)
-var items: Dictionary = {}     ## relic id -> the copy he wears (ItemData)
+var items: Dictionary = {}     ## slot -> the copy he wears there (ItemData)
+var cube: Array = []           ## the powers of the altar upon him: legendaries' ids (Cube), the same for the whole run
 var seed: int = 0
 var _applied: Dictionary = {}  ## the relic + set-bonus stats currently added to the player's mods
+
+## What he wears, and with it the Ring of Proteus if its power comes from the altar: it is counted among the pieces of a set.
+func seen() -> Dictionary:
+	return relics.merged({"cube": RelicsData.JOKER}) if cube.has(RelicsData.JOKER) and not relics.values().has(RelicsData.JOKER) else relics
 
 ## The weapon's form (its art, name and aura) follows the weapon relic.
 func form_index() -> int:
@@ -39,13 +44,25 @@ func auto_slot(id: String) -> String:
 			best = s
 	return best
 
-func _rank(slot: String) -> int:
-	var d := RelicsData.get_def(relics.get(slot, "") as String)
-	if d.is_empty():
-		return -1
-	if d.id == RelicsData.JOKER:
-		return 9
-	return 1 + (RelicsData.set_count(relics, d.set as String) if d.set != "" else 0)   # a set that is coming together is kept
+func _rank(slot: String) -> float:
+	return worth(relics[slot] as String, items.get(slot, 0), relics) if relics.has(slot) else -1.0
+
+## How much a thing is worth wearing beside `on`, in one number: what has a power before what has none, a set that is coming together first.
+static func worth(id: String, copy: Variant, on: Dictionary) -> float:
+	var d := RelicsData.get_def(id)
+	if id == RelicsData.JOKER: return 9.0
+	var base: float = {"common": 0.0, "rare": 0.25, "epic": 0.5}.get(d.rarity, 1.0)
+	if d.set != "": base += RelicsData.set_count(on, d.set as String)
+	return base + 0.3 * ItemData.rank_of(copy) + 0.001 * ItemData.level(copy) + 0.001 * ItemData.luck_of(copy)
+
+## Would he be better off with it? (The bot asks; a player sees both and chooses.)
+func wants(id: String, copy: Variant) -> bool:
+	if not RelicsData.class_of(id) in ["", cls]: return false
+	var sl: String = relics.find_key(id) if relics.values().has(id) and RelicsData.great(id) else auto_slot(id)
+	if sl == "" or spoils(id): return false
+	var with := relics.duplicate()
+	with[sl] = id
+	return not relics.has(sl) or worth(id, copy, with) > _rank(sl)
 
 ## Would putting this on by itself break up a set that is coming together? (The bot asks; a player sees both and chooses.)
 func spoils(id: String) -> bool:
@@ -54,15 +71,15 @@ func spoils(id: String) -> bool:
 
 func can_take(id: String) -> bool:
 	var d := RelicsData.get_def(id)
-	return not d.is_empty() and RelicsData.class_of(id) in ["", cls] and not relics.values().has(id)
+	return not d.is_empty() and RelicsData.class_of(id) in ["", cls] and not (RelicsData.great(id) and relics.values().has(id))
 
 ## Puts a relic in a slot (replacing what was there) and re-applies all relic and set stats. `copy`: this copy of it (ItemData;
 ## a bare number is a plain copy of that level, null just the relic). Worn already, the copy is swapped where it sits. False if illegal.
 func equip(id: String, player: Player, slot: String = "", copy: Variant = null) -> bool:
-	if relics.values().has(id):
+	if RelicsData.great(id) and relics.values().has(id):      # one of a kind: worn once
 		if copy == null:
 			return false
-		items[id] = ItemData.of(copy)
+		items[relics.find_key(id)] = ItemData.of(copy, id)
 		refresh(player)
 		return true
 	if not can_take(id):
@@ -72,18 +89,19 @@ func equip(id: String, player: Player, slot: String = "", copy: Variant = null) 
 	if not slots_for(id).has(slot):
 		return false
 	relics[slot] = id
-	items[id] = ItemData.of(copy)
+	items[slot] = ItemData.of(copy, id)
 	refresh(player)
 	return true
 
 func take_off(slot: String, player: Player) -> void:
 	relics.erase(slot)
+	items.erase(slot)
 	refresh(player)
 
 func refresh(player: Player) -> void:
-	_applied = RelicsData.set_mods(relics)
+	_applied = RelicsData.set_mods(seen())
 	for s in relics:
-		var m := ItemData.total(relics[s] as String, items.get(relics[s], 0))
+		var m := ItemData.total(relics[s] as String, items.get(s, 0))
 		for k in m:
 			_applied[k] = (_applied.get(k, 0.0) as float) + (m[k] as float)
 	player.mods.set_layer("relics", _applied)
@@ -91,13 +109,16 @@ func refresh(player: Player) -> void:
 	var held := RelicsData.get_def(relics.get("weapon", "") as String)
 	var arm: String = held.weapon if not held.is_empty() else ClassData.get_def(cls).arm
 	if player.weapons.weapon_id != arm: player.weapons.hold(arm)
-	player.legend.wear(LegendData.worn(relics))
+	var powers := LegendData.worn(seen())
+	for id in cube:      # the same names as if it were worn: worn as well, it works once
+		for i in LegendData.of_item(id).size(): powers["%s/%d" % [id, i]] = LegendData.of_item(id)[i]
+	player.legend.wear(powers)
 	var life := player.health.current   # changing clothes heals nobody (a hero at full stays at full)
 	var whole := life >= player.health.max_health
 	player.apply_mods()
 	player.health.current = player.health.max_health if whole else minf(life, player.health.max_health)
 	player.health.changed.emit(player.health.current, player.health.max_health)
-	player.relics = relics.duplicate()
+	player.relics = seen().duplicate()
 	player._dress()
 
 func shard_total() -> int:

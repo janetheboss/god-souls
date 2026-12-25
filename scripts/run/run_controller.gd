@@ -4,6 +4,7 @@ extends Node2D
 ## what the hero uses (loot, shrine, portal), ends on death or when the last boss falls.
 
 signal finished(victory: bool, summary: Dictionary)
+signal picked(item: Dictionary, shards: int)      ## it is in the chest now; shards > 0: it was broken down instead
 signal room_loaded(room: Room)
 
 var rs := RunState.new()
@@ -17,9 +18,11 @@ var streak: int = 0               ## Slaughter: kills with no pause between them
 var streak_t: float = 0.0
 var save_ref = null               ## the save this run was started from: items go into it the moment they are taken
 var plan: Array = []              ## one def per floor: theme, boss, level, depth, seed
-var dropped: int = 0              ## items this floor has dropped
-var found: Array[String] = []     ## items taken this run
-var run_items: Array[String] = [] ## what he may wear in this run: the chosen three, and what he found
+var dropped: int = 0              ## great items this floor has dropped
+var plain: int = 0                ## and plain ones
+var found: Array[Dictionary] = [] ## items taken this run
+var bag: Array[Dictionary] = []   ## what he may wear in this run: what he came in, and what he found
+var _unsaved: float = -1.0        ## seconds until what he picked up is written down (great things: at once)
 
 func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = []) -> void:
 	if seed_val < 0:
@@ -38,7 +41,7 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 	player.life_share = WagerData.times(rs.terms, "life")
 	player.weapons.power_share = WagerData.times(rs.terms, "power")
 	player.apply_mods()
-	run_items.assign(rs.relics.values())
+	bag.assign(rs.items.values())
 	player.reset_for_run()
 	player.health.died.connect(_on_player_died)
 	player.reached.connect(func(t: Dictionary) -> void:
@@ -57,10 +60,12 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	p.mods.add_all(ArmorData.total_mods(eq))
 	p.mods.add_all(StoryData.gift_mods(save))   # NPC gifts last every run
 	p.set_gear(eq)
-	var worn: Dictionary = (save.get("worn", {}) as Dictionary).get(w, {})
-	for sl in worn:
-		state.relics[sl] = worn[sl]
-		state.items[worn[sl]] = ItemData.of((save.get("items", {}) as Dictionary).get(worn[sl], 0))
+	for sl in Chest.worn(save, w):
+		var it := Chest.get_item(save, Chest.worn(save, w)[sl])
+		if it.is_empty(): continue
+		state.relics[sl] = it.id
+		state.items[sl] = it
+	state.cube = Cube.on(save, w).values()
 	state.refresh(p)
 	p.health.reset()
 
@@ -93,15 +98,19 @@ func jump(theme: int, at_boss: bool = false, boss_id: String = "") -> void:
 		room.place_hero(room.arena_rect().position + Vector2(600, 560))
 
 func _exit_tree() -> void:
+	sweep()      # he walks away from it: what lies there is his all the same
+	if _unsaved >= 0.0: _write()
 	WeaponArt.fetch([], false)      # nothing left half made on another core
 
 func load_room() -> void:
 	player.skills.clear()
 	if room != null and is_instance_valid(room):
+		sweep()
 		if player.get_parent() == room:
 			room.remove_child(player)
 		room.queue_free()
 	dropped = 0
+	plain = 0
 	room = Room.new()
 	var fl: Dictionary = plan[rs.floor_i]
 	fl["terms"] = rs.terms
@@ -127,7 +136,7 @@ func load_room() -> void:
 	Puppets.expect(met.keys())
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if ev.is_action_pressed("interact") and room != null and not over and player.controls_enabled and (screens == null or not screens.open):
+	if ev.is_action_pressed("interact") and Input.is_action_just_pressed("interact") and room != null and not over and player.controls_enabled and (screens == null or not screens.open):
 		var t := room.near_thing()
 		if not t.is_empty():
 			room.use(t)
@@ -146,6 +155,12 @@ func _process(delta: float) -> void:
 		streak_t -= delta
 		if streak_t <= 0.0:
 			end_streak()
+	if _unsaved >= 0.0:
+		_unsaved -= delta
+		if _unsaved < 0.0: _write()
+	if room != null and not over and screens != null:
+		for t in room.things.duplicate():      # plain things come to him as he passes
+			if t.has("plain") and (t.pos as Vector2).distance_to(player.global_position) < 78.0 and (t.loot as Loot)._fall >= 1.0: room.use(t)
 
 func _streak_up() -> void:
 	streak += 1
@@ -170,63 +185,115 @@ func _on_enemy_died(e: Enemy) -> void:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
 			_drop(e.global_position, i == 0)
+		for i in RiftData.BOSS_PLAIN: _drop_plain(e.global_position, "boss")
 		return
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
 	_pay(ProgressionData.ELITE_SHARDS if e.kind != "" else ProgressionData.SHARDS_PER_KILL + rs.floor_i)
 	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.kind != "" else RiftData.ORB_CHANCE) else 0:
 		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
-	var chance := 0.9 if e.kind == "leader" else (0.3 if e.kind == "champion" else 0.012)
-	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < chance:
+	var chance: Array = RiftData.DROPS[e.kind]
+	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < (chance[0] as float):
 		_drop(e.global_position)
+	if plain < RiftData.MAX_PLAIN - RiftData.BOSS_PLAIN and rng.randf() < (chance[1] as float):
+		_drop_plain(e.global_position, "elite" if e.kind != "" else "")
+
+## Something common, rare or epic.
+func _drop_plain(from: Vector2, who: String) -> void:
+	plain += 1
+	_fall(ItemData.roll(rng, RewardRoller.plain(rs.cls, rng, who), rs.level, rs.terms.size()), from, false)
 
 func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
-	var called := RewardRoller.calling(rs.relics)
-	var id := RewardRoller.roll(rs.cls, rs.relics, rng, set_piece)
-	var copy := ItemData.roll(rng, id, rs.level, rs.terms.size())   # each term accepted is another throw for every line
+	var called := RewardRoller.calling(rs.seen())
+	var id := RewardRoller.roll(rs.cls, rs.seen(), rng, set_piece)
+	var luck := rs.terms.size()      # each term accepted is another throw for every line, and better odds of something ancient
+	var copy := ItemData.roll(rng, id, rs.level, luck, ItemData.rank_roll(rng, rs.level, luck))
+	_fall(copy, from, called != "" and RelicsData.get_def(id).set == called or ItemData.luck_of(copy) >= 85 or ItemData.rank_of(copy) > 0)
+
+## An item leaves whoever had it. Nobody there to look (tests, the bot): it is taken, and worn if that makes him better.
+func _fall(copy: Dictionary, from: Vector2, special: bool) -> void:
 	if screens == null or auto_pick:
-		if rs.spoils(id): salvage(id)
-		else: take_item(id, copy)
+		keep(copy)
+		if rs.wants(copy.id as String, copy): wear(copy)
 		return
-	_lay(Loot.drop(room, id, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0)), called != "" and RelicsData.get_def(id).set == called or ItemData.luck_of(copy) >= 85))
+	_lay(Loot.drop(room, copy.id as String, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0)), special))
 
-func owned(id: String) -> Variant:
-	return (save_ref.items as Dictionary).get(id) if save_ref != null else null
-
-## A click looks at it; looking and walking on leaves it where it is. What he owns already comes as his own copy, or better (ItemData.meet).
+## A click looks at a great thing; looking and walking on leaves it where it is. Plain things are simply picked up.
 func _lay(l: Loot) -> void:
-	var d := RelicsData.get_def(l.id)
-	room.things.append({"pos": l.position, "id": l.id, "label": "%s  (%s)" % [d.name, "Legendary" if d.set == "" else RelicsData.SETS[d.set].name], "act": func() -> void:
-		if owned(l.id) != null: l.item = ItemData.meet(owned(l.id), l.item)
-		screens.loot(l.id, l.item, rs, func(slot: String) -> void:
-			take_item(l.id, l.item, slot)
-			l.queue_free(),
-			func() -> void:
-				salvage(l.id)
+	var t := {"pos": l.position, "id": l.id, "loot": l, "label": "%s  (%s)" % [ItemData.title(l.item), ItemData.sort_of(l.item)]}
+	if not RelicsData.great(l.id):
+		t["plain"] = true
+		t["act"] = func() -> void:
+			keep(l.item)
+			l.queue_free()
+	else:
+		t["act"] = func() -> void:
+			screens.owned = Chest.ids(save_ref) if save_ref != null else {}
+			screens.loot(l.item, rs, func(slot: String) -> void:
+				keep(l.item)
+				wear(l.item, slot)
 				l.queue_free(),
-			func() -> void: _lay(l))})
+				func() -> void:
+					keep(l.item)
+					l.queue_free(),
+				func() -> void:
+					salvage(l.item)
+					l.queue_free(),
+				func() -> void: _lay(l))
+	room.things.append(t)
 
-func salvage(id: String) -> void:
-	_pay(RelicsData.SALVAGE[RelicsData.get_def(id).rarity] as int)
+func salvage(copy: Dictionary) -> void:
+	var had := rs.shards
+	rs.shards += ItemData.shards(copy)
+	picked.emit(copy, rs.shards - had)
 
-## Worn at once for this run, and owned for good (the Reliquary chooses what the next run begins with). slot "" = the automatic
-## choice (an empty slot, else the weaker of a pair).
+## It is his: in the chest from this moment, whatever becomes of him, and at hand for the rest of the run.
+func keep(copy: Dictionary) -> void:
+	if save_ref != null and Chest.full(save_ref) and not RelicsData.great(copy.id as String):
+		salvage(copy)
+		return
+	found.append(copy)
+	bag.append(copy)
+	if save_ref != null:
+		copy["new"] = true
+		Chest.put(save_ref, copy)
+		if RelicsData.great(copy.id as String): _write()
+		elif _unsaved < 0.0: _unsaved = 30.0      # a full chest takes a moment to write: not in the middle of every fight
+	picked.emit(copy, 0)
+
+## Puts on something he has with him. slot "" = the automatic choice (an empty slot, else the weaker of a pair).
+func wear(copy: Dictionary, slot: String = "") -> bool:
+	if not rs.equip(copy.id as String, player, slot, copy): return false
+	remember()
+	return true
+
+## What he wears now is what this class wears from now on, in the lobby and in the next run.
+func remember() -> void:
+	if save_ref == null: return
+	var on := {}
+	for sl in rs.items: if (rs.items[sl] as Dictionary).has("uid"): on[sl] = rs.items[sl].uid
+	save_ref.worn[rs.cls] = on
+	_write()
+
+func _write() -> void:
+	_unsaved = -1.0
+	if save_ref != null: SaveService.save_data(save_ref)
+
+## Everything that still lies on this floor.
+func sweep() -> void:
+	if room == null or not is_instance_valid(room): return
+	for t in room.things.duplicate():
+		if not t.has("loot") or not is_instance_valid(t.loot): continue
+		room.things.erase(t)
+		keep((t.loot as Loot).item)
+		(t.loot as Loot).queue_free()
+
+## A great item taken and worn (tests).
 func take_item(id: String, copy: Variant, slot: String = "") -> void:
-	var item := ItemData.of(copy)
-	if owned(id) != null: item = ItemData.meet(owned(id), item)
-	if rs.relics.values().has(id) and ItemData.of(rs.items.get(id, 0)) == item:
-		salvage(id)
-		return
-	if not rs.equip(id, player, slot, item):
-		salvage(id)
-		return
-	found.append(id)
-	if not run_items.has(id): run_items.append(id)
-	if save_ref == null:
-		return
-	(save_ref.items as Dictionary)[id] = item
-	SaveService.save_data(save_ref)
+	var it := ItemData.of(copy, id)
+	keep(it)
+	wear(it, slot)
 
 func _event(leave: Callable = Callable()) -> void:
 	if screens == null or auto_pick:
@@ -274,5 +341,7 @@ func finish(victory: bool) -> void:
 	if over:
 		return
 	end_streak()
+	sweep()
+	_write()
 	over = true
 	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found})

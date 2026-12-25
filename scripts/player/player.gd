@@ -313,6 +313,29 @@ func _foe_at(at: Vector2) -> Node2D:
 			best = t
 	return best
 
+## A stick points a way, not at a place: of the foes that way he means the one closest to it. No right stick: whoever is ahead of him, and when
+## he strikes or casts, whoever is nearest at all. Nobody there: just that way.
+const PAD_REACH := 560.0
+func _pad_aim(stick: Vector2) -> Vector2:
+	var go := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var way := stick if stick != Vector2.ZERO else (go if go != Vector2.ZERO else facing)
+	var acts := ["attack", "skill_1", "skill_2", "skill_3", "skill_4"].any(func(a: String) -> bool: return Input.is_action_pressed(a))
+	var wide := 0.4 if stick != Vector2.ZERO else (PI if acts or go == Vector2.ZERO else 0.7)
+	var best := Vector2.ZERO
+	var least := INF
+	var rm := get_parent() as Room
+	for t in weapons._targets():
+		var to := WeaponController.center_of(t) - global_position
+		var l := maxf(to.length(), 1.0)
+		if l > PAD_REACH or t is Enemy and (t as Enemy).asleep: continue
+		var off := absf(way.angle_to(to))
+		if off > wide + 30.0 / l or rm != null and not rm.sees(global_position, t.global_position): continue
+		var v := l * (1.0 + off * (2.5 if stick != Vector2.ZERO else 0.6))
+		if v < least:
+			least = v
+			best = to
+	return best if best != Vector2.ZERO else way.normalized() * (120.0 + 240.0 * stick.length())
+
 ## Mouse and keys -> the way he goes now. The left button on a foe out of reach runs him to it.
 func _steer(delta: float) -> Vector2:
 	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -382,15 +405,11 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()   # keep drawing so the death animation plays
 		return
 	potion_cd = maxf(potion_cd - delta, 0.0)
-	if _hush and not ["walk", "attack", "dash", "ultimate"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
+	if _hush and not ["walk", "attack", "dash"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
 		_hush = false
 	var aim := cursor() - global_position
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
-	if stick != Vector2.ZERO:
-		aim = stick * 120.0   # right stick overrides the mouse while pushed
-	elif InputSetup.pad:      # no pointer: he aims where he goes
-		var go := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-		aim = (go.normalized() if go != Vector2.ZERO else facing) * 120.0
+	if stick != Vector2.ZERO or InputSetup.pad: aim = _pad_aim(stick)
 	var input := Vector2.ZERO
 	if able:
 		if not _hush:
@@ -445,7 +464,8 @@ func _physics_process(delta: float) -> void:
 				_want_t = 0.2
 		_want_t -= delta
 		if _want >= 0:
-			if skills.cast(_want, aim):
+			var way := Input.get_vector("move_left", "move_right", "move_up", "move_down") if InputSetup.pad and stick == Vector2.ZERO and skills.def(_want).get("tag", "") == "move" else Vector2.ZERO
+			if skills.cast(_want, aim if way == Vector2.ZERO else way.normalized() * 400.0):      # a leap goes where the left stick points, not at the nearest foe
 				_want = -1
 				mover.clear()
 			elif _want_t <= 0.0:
