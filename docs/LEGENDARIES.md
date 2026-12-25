@@ -23,7 +23,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Pauldrons of Medusa** | Pauldrons | -3.6% damage taken, +5% crit chance | When you are struck: 60% chance of twelve knives in every direction, each (80% damage) (every 1 s at most) |
 | **Wingplates of the Valkyrie** | Pauldrons | +8% move speed, +8% max health | While you move: -14% damage taken, +15% damage |
 | **Shoulders of Talos** | Pauldrons | -4.8% damage taken | When you use a power spell: -30% damage taken for 5 s |
-| **Mantle of Empedocles** | Pauldrons | +12% spell damage, +5% crit chance | Every 5 s another element is with you: fire, frost, storm, shadow, in turn. +100% damage of that element |
+| **Mantle of Empedocles** | Pauldrons | +12% spell damage, +5% crit chance | Every 5 s another element is with you: fire, frost, storm, shadow, in turn (a mage: fire, frost, storm, arcane). +100% damage of that element |
 | **Mail of Beowulf** | Armor | +12.8% max health | Every 12th kill: healing 15% of your life |
 | **Golden Fleece** | Armor | heal 1.9% of damage dealt, +6.2% max health | When an elite dies: healing 30% of your life and 50 Power |
 | **Nemean Lion's Hide** | Armor | -6% damage taken | When you are struck: a ward worth 45% of your life (every 18 s at most) |
@@ -100,59 +100,59 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 | Name | Slot | Stats | Power |
 |---|---|---|---|
-| **Ring of Gyges** | Ring | dash cooldown -12.8% | When you use Shadow Step: +40% crit chance for 3 s |
-| **Torc of Lugh** | Amulet | +10% attack speed | The Waking Hour: +50% duration. When you use a great spell: 60 Power |
-| **Laurel of Apollo** | Helm | spell cooldowns -11% | Stillness: -40% cooldown, +40% duration |
-| **Shoulders of Hanuman** | Pauldrons | spell cooldowns -8%, +5% damage | Crane Kick: +60% damage, +25% area |
-| **Linen of Osiris** | Armor | +11% max health | Breath of Dawn: +50% damage, +80% healing |
-| **Gloves of Hermes** | Bracers | +11.2% attack speed | Wind of the Open Palm: -15% damage, 1 more strike |
-| **Sash of Oya** | Girdle | +6.2% move speed, dash cooldown -7.5% | Walking Storm: +35% damage, +30% area |
-| **Seven-League Boots** | Boots | +11.2% move speed | Spirit Host: twice as many spirits |
-| **Knife of Medea** | Daggers | +13.2% damage | Bursting Palm: -50% cooldown, -40% cost |
+| **Ring of Gyges** | Ring | dash cooldown -12.8% | When you use Flying Kick: +40% crit chance for 3 s |
+| **Torc of Lugh** | Amulet | +10% attack speed | The Awakening: +50% duration. When you use a great spell: 60 Power |
+| **Laurel of Apollo** | Helm | spell cooldowns -11% | Aura of the Temple: -45% cooldown. When you use Aura of the Temple: a ward worth 20% of your life |
+| **Shoulders of Hanuman** | Pauldrons | spell cooldowns -8%, +5% damage | Flying Kick: +60% damage, +35% distance |
+| **Linen of Osiris** | Armor | +11% max health | Aura of the Temple: +50% duration, -30% cooldown. When you use a guard spell: healing 12% of your life |
+| **Gloves of Hermes** | Bracers | +11.2% attack speed | Thousand Punches: 3 more blows |
+| **Sash of Oya** | Girdle | +6.2% move speed, dash cooldown -7.5% | Law of the Bell: +35% damage, +25% area |
+| **Seven-League Boots** | Boots | +11.2% move speed | Masters of the Temple: twice as many spirits |
+| **Knife of Medea** | Daggers | +13.2% damage | Marked Strike: -50% cooldown, -40% cost |
 | **Fang of Loki** | Daggers | +11% attack speed | When you use a movement spell: a burst of void (160% damage) |
-| **Carnwennan** | Daggers | +9.6% crit chance | Shadow Step: -40% cooldown, +40% area |
-| **Athame of Hecate** | Daggers | heal 2.4% of damage dealt | The Drawn Circle: +60% damage, -35% cooldown |
-| **Harpe** | Daggers | hits on foes below 25% health deal +150% damage | Bursting Palm: +90% damage |
-| **Mistletoe of Baldr** | Daggers | the first hit on an unhurt foe deals +200% damage | The Great Bell: +60% damage |
-| **Fragarach** | Daggers | +12% damage, the first hit after a dash deals +150% damage and strikes all foes within 90 | Seven Unspoken Names: 4 more strikes |
-| **Kris of Mpu Gandring** | Daggers | heal 2% of damage dealt, +8% attack speed | When you use Seven Unspoken Names: healing 30% of your life. Seven Unspoken Names: -30% cooldown |
-| **Talons of the Roc** | Elemental Claws | +13.2% damage | Crane Kick: +40% damage, -50% cost |
-| **Claws of the Sphinx** | Elemental Claws | +11% attack speed | Wind of the Open Palm: -40% cost, +30% width. When you hit with Wind of the Open Palm: 0.35 s off the cooldown of Spirit Host |
-| **Fangs of Cerberus** | Elemental Claws | 4.8 burn damage/s | Wind of the Open Palm: +50% damage, it burns |
-| **Claws of Garmr** | Elemental Claws | heal 2.4% of damage dealt | Walking Storm: +60% duration. When you hit with Walking Storm: healing 0.6% of your life (every 0.4 s at most) |
-| **Talons of Garuda** | Elemental Claws | hits whip you into a frenzy: +6% attack speed a stack, up to 5, fading after 2 s | Walking Storm: +70% damage |
-| **Claws of the Nemean Lion** | Elemental Claws | every 3rd hit in a row on the same foe rends it for +60% damage | Shadow Step: +80% damage |
-| **Fangs of Fenrir** | Elemental Claws | +12% damage, heal 1.5% of damage dealt | Spirit Host: +40% duration, 1 more spirit |
-| **Claws of the Chimera** | Elemental Claws | 5 burn damage/s, slain foes breathe fire: foes within 110 burn for 8 a second | Breath of Dawn: +80% damage, -25% cooldown |
+| **Carnwennan** | Daggers | +9.6% crit chance | Flying Kick: -40% cooldown, +40% width |
+| **Athame of Hecate** | Daggers | heal 2.4% of damage dealt | Ground Strike: +50% damage, -40% cooldown |
+| **Harpe** | Daggers | hits on foes below 25% health deal +150% damage | Marked Strike: +90% damage |
+| **Mistletoe of Baldr** | Daggers | the first hit on an unhurt foe deals +200% damage | Law of the Bell: +60% damage |
+| **Fragarach** | Daggers | +12% damage, the first hit after a dash deals +150% damage and strikes all foes within 90 | Strike of Seven Sides: 4 more strikes |
+| **Kris of Mpu Gandring** | Daggers | heal 2% of damage dealt, +8% attack speed | When you use Strike of Seven Sides: healing 30% of your life. Strike of Seven Sides: -30% cooldown |
+| **Talons of the Roc** | Elemental Claws | +13.2% damage | Roundhouse Kick: +40% damage, -50% cost |
+| **Claws of the Sphinx** | Elemental Claws | +11% attack speed | Thousand Punches: -40% cost, +30% area. When you hit with Thousand Punches: 0.35 s off the cooldown of Masters of the Temple |
+| **Fangs of Cerberus** | Elemental Claws | 4.8 burn damage/s | Pushing Palm: -10% damage, 2 more strikes, it burns |
+| **Claws of Garmr** | Elemental Claws | heal 2.4% of damage dealt | Fist of the Five Beasts: +35% area. When you hit with Fist of the Five Beasts: healing 1.2% of your life (every 0.4 s at most) |
+| **Talons of Garuda** | Elemental Claws | hits whip you into a frenzy: +6% attack speed a stack, up to 5, fading after 2 s | Fist of the Five Beasts: +70% damage |
+| **Claws of the Nemean Lion** | Elemental Claws | every 3rd hit in a row on the same foe rends it for +60% damage | Ground Strike: +80% damage |
+| **Fangs of Fenrir** | Elemental Claws | +12% damage, heal 1.5% of damage dealt | Masters of the Temple: +40% duration, 1 more spirit |
+| **Claws of the Chimera** | Elemental Claws | 5 burn damage/s, slain foes breathe fire: foes within 110 burn for 8 a second | Thousand Punches: +35% damage, it burns |
 
 # Mage
 
 | Name | Slot | Stats | Power |
 |---|---|---|---|
-| **Seal of Solomon** | Ring | +8% crit chance | Three Burning Heads: 1 more may stand at once |
-| **Necklace of Harmonia** | Amulet | +7.5% damage, 10% chance on hit: lightning leaps to another foe | The Hungry Dark: +30% damage, +25% area, -30% cooldown |
+| **Seal of Solomon** | Ring | +8% crit chance | Elemental: 1 more elemental |
+| **Necklace of Harmonia** | Amulet | +7.5% damage, 10% chance on hit: lightning leaps to another foe | Arcane Ray: +15% damage, +60% width, -35% cost |
 | **Tarnhelm** | Helm | dash cooldown -12.8% | When you use a spell: 20% chance of it going off again for nothing |
 | **Pauldrons of Surt** | Pauldrons | +18% spell damage | Fireball: +50% damage, +25% area |
-| **Kavacha of Karna** | Armor | -3.6% damage taken, +10% max health | Mail of Frost: +60% ward, -30% cooldown |
-| **Silver Hand of Nuada** | Bracers | +8% attack speed, 6% chance on hit to strike again | Leaping Light: 4 more leaps. When you use a strike: +8% attack speed for 6 s, up to 5 times |
-| **Megingjord** | Girdle | +12% damage | Falling Sun: -35% cooldown |
-| **Spurs of Hermod** | Boots | +6.2% move speed, -2.2% damage taken | +8% move speed. When you use Thunderstep: Ring of Frost goes off too, for nothing (80% of its damage) |
+| **Kavacha of Karna** | Armor | -3.6% damage taken, +10% max health | Frost Armor: +60% ward, -30% cooldown |
+| **Silver Hand of Nuada** | Bracers | +8% attack speed, 6% chance on hit to strike again | Chain Lightning: 4 more leaps. When you use a strike: +8% attack speed for 6 s, up to 5 times |
+| **Megingjord** | Girdle | +12% damage | Meteor: -35% cooldown |
+| **Spurs of Hermod** | Boots | +6.2% move speed, -2.2% damage taken | +8% move speed. When you use Teleport: Frost Nova goes off too, for nothing (80% of its damage) |
 | **Staff of Merlin** | Staff | +16% spell damage | When you use a power spell: a wave of starlight (100% damage) |
-| **The Caduceus** | Staff | +12% spell damage, +10% Power gained | Leaping Light: +60% damage |
-| **Thyrsus of Dionysus** | Staff | +13% spell damage, +10% healing received | Burning Wall: +40% damage, 3 more lengths of wall |
-| **The As-You-Will Staff** | Staff | +12% damage, +8% reach | Winter's Heart: +50% damage, +25% area |
-| **Was-Sceptre of Set** | Staff | +14.4% spell damage | The Hungry Dark: +80% damage |
-| **Staff of Vainamoinen** | Staff | +12% spell damage, +6% max health | White Silence: +70% damage |
-| **Gambanteinn** | Staff | +8% crit chance, +6% spell damage | Teeth of Ice: +40% spread, 4 more shots |
-| **Rod of Circe** | Staff | +10% spell damage, +10% minion damage | Three Burning Heads: 2 more heads. When you use Falling Sun: Three Burning Heads goes off too, for nothing |
+| **The Caduceus** | Staff | +12% spell damage, +10% Power gained | Chain Lightning: +60% damage |
+| **Thyrsus of Dionysus** | Staff | +13% spell damage, +10% healing received | Magic Circle: +60% damage, +35% area, -30% cooldown |
+| **The As-You-Will Staff** | Staff | +12% damage, +8% reach | Ice Lance: +50% damage, +50% size |
+| **Was-Sceptre of Set** | Staff | +14.4% spell damage | Arcane Ray: +70% damage |
+| **Staff of Vainamoinen** | Staff | +12% spell damage, +6% max health | Thunder Strike: +70% damage |
+| **Gambanteinn** | Staff | +8% crit chance, +6% spell damage | Ice Lance: -25% damage, 2 more shots |
+| **Rod of Circe** | Staff | +10% spell damage, +10% minion damage | Elemental: +50% duration, -25% cooldown. +15% spell damage for each helper at your side (3 at most) |
 | **The Cintamani** | Orb | +20% Power gained | When you use a strike: 22% chance of it going off again for nothing |
-| **Jewel of the Ebb** | Orb | +13% spell damage | Ring of Frost: +80% damage, -35% cooldown |
+| **Jewel of the Ebb** | Orb | +13% spell damage | Frost Nova: +80% damage, -35% cooldown |
 | **Egg of Phanes** | Orb | +14.4% spell damage | Fireball: -38% damage, 2 more at a time |
-| **Skull of Mictlan** | Orb | +10% max health, +8% spell damage | Mail of Frost: +60% duration. When you are struck: a burst of frost (160% damage) (every 1 s at most) |
-| **Globe of Urania** | Orb | +12% spell damage, spell cooldowns -5% | Falling Sun: +60% damage |
-| **Apple of Eris** | Orb | +10% crit chance | Thunderstep: +140% damage, +30% area |
+| **Skull of Mictlan** | Orb | +10% max health, +8% spell damage | Frost Armor: +60% duration. When you are struck: a burst of frost (160% damage) (every 1 s at most) |
+| **Globe of Urania** | Orb | +12% spell damage, spell cooldowns -5% | Meteor: +60% damage |
+| **Apple of Eris** | Orb | +10% crit chance | Teleport: +140% damage, +30% area |
 | **The Philosopher's Stone** | Orb | +12% spell damage, spells cost -5% | When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of void in turn (35% damage) |
-| **Pearl of Ryujin** | Orb | +13% spell damage, +4% max health | Winter's Heart: +100% damage where it breaks, -30% cooldown |
+| **Pearl of Ryujin** | Orb | +13% spell damage, +4% max health | Thunder Strike: +40% size of each, -30% cooldown |
 
 # Druid
 

@@ -282,7 +282,8 @@ func _draw_hud() -> void:
 			_slot(at, "skill_%d" % (i + 1), null, "", 0.0, false)
 			continue
 		var why := sk.missing(i)
-		_slot(at, "skill_%d" % (i + 1), WeaponArt.skill_icon(s.id as String), "", (sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01), why == "")
+		_slot(at, "skill_%d" % (i + 1), WeaponArt.skill_icon(s.id as String), "", minf((sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01) - ((s.get("charges", 1) as int) - 1), 1.0) if sk.charges(i) < 1 else 0.0, why == "")
+		if (s.get("charges", 1) as int) > 1: _text(at + Vector2(48, 20), str(sk.charges(i)), 16, Color(1, 0.95, 0.75), true)
 		if player.legend.hour() != "" and s.has("el"):   # the mantle turns: each ability shows its element, the one of the hour is lit
 			var ec: Color = SkillsData.EL_COL[s.el]
 			_canvas.draw_circle(at + Vector2(52, 10), 6.0, Color(0, 0, 0, 0.8))

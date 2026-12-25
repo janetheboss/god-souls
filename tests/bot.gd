@@ -19,7 +19,7 @@ static func bar(cls: String, sid: String = "") -> Array:
 					if p.get(k, "") in ["bear", "wolf", "stag"]: add.call(p[k] + "_shape")
 					if p.get(k, "") == "great": add.call("tag:great")
 				if p.get("per", "") == "ally" or p.get("mimic", "") == "ally": add.call("tag:summon")
-				if p.get("per", "") == "sentry": add.call("watcher" if cls == "hunter" else "three_heads")
+				if p.get("per", "") == "sentry": add.call("watcher")
 	# a shape first, then what stands by him, the great spell; last what he throws all the time
 	out = out.slice(0, 4)
 	for id in ClassData.get_def(cls).bar + SkillsData.of(cls).map(func(s): return s.id):
@@ -40,8 +40,9 @@ static func cast(p: Player, to: Vector2) -> bool:
 		if s.shape == "form" and sk.form == s.form: continue
 		if s.shape == "hunt" and sk._bands.has(s.id): continue
 		if s.shape == "sentry" and sk.sentries() >= int(s.get("max", 1)): continue
-		if s.shape in ["whirl", "strafe"] and sk.whirling(): continue
+		if s.shape in ["whirl", "strafe", "ray"] and sk.whirling(): continue
 		if s.shape == "cry" and sk._cries.has(s.id): continue
+		if s.has("shelter") and sk.player.mods.layer("shelter") == s.shelter: continue
 		if rank.call(i) == 5 and p.weapons.power < minf(maxf((s.cost as float) * 1.4, 30.0), 90.0): continue
 		if sk.cast(i, to): return true
 	return false

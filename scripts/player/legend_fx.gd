@@ -68,10 +68,13 @@ func clear() -> void:
 
 ## The element of the hour ("" without the mantle), and how much more a blow of element el deals now.
 func hour() -> String:
-	return "" if _wheel.is_empty() else SkillsData.ELEMENTS[int(_t / (_wheel.every as float)) % SkillsData.ELEMENTS.size()]
+	if _wheel.is_empty(): return ""
+	var them := SkillsData.elements(player.weapons.cls)
+	return them[int(_t / (_wheel.every as float)) % them.size()]
 
 func swell(el: String) -> float:
-	return 1.0 + (_wheel.wheel as float) if el != "" and el == hour() else 1.0
+	if player.weapons.cls == "mage": el = SkillsData.KIN.get(el, el)
+	return (1.0 + (_wheel.wheel as float) if el != "" and el == hour() else 1.0) * (1.0 + player.mods.total("el_" + el))      # el_: the magic circle he stands in
 
 ## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him].
 func clocks() -> Array:

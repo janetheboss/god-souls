@@ -258,6 +258,26 @@ void fragment() {
 	float side = smoothstep(0.0, 0.22, UV.x) * smoothstep(1.0, 0.78, UV.x); float top = smoothstep(0.95 * side, 0.25 * side, up + (n - 0.5) * 0.7);
 	float foot = exp(-up * 7.0); ALBEDO = col.rgb * (0.35 + 1.5 * n2) + vec3(1.0) * (foot * 0.35 + pow(n2, 3.0) * 0.5); ALPHA = clamp(side * top * (0.25 + 0.9 * n * n2 + foot * 0.6), 0.0, 1.0) * (1.0 - k);
 }"""],
+	# a sign written on the floor in light: two rings with letters between them, two triangles turning against them. a1: a seed, a2: how fast
+	"glyph": ["blend_add", """varying vec2 p;
+void vertex() { p = VERTEX.xz; }
+float ln(float d, float w) { return smoothstep(w, w * 0.25, abs(d)); }
+void fragment() {
+	float r = length(p); if (r > 1.0) discard; float a0 = atan(p.y, p.x); float a = a0 + TIME * a2; float on = smoothstep(0.0, 0.14, k); float off = 1.0 - smoothstep(0.55, 1.0, k);
+	float g = ln(r - 0.95, 0.022) + ln(r - 0.74, 0.016) + ln(r - 0.40, 0.016);
+	float cell = a * 3.819719; float u = fract(cell) - 0.5; float v = (r - 0.845) / 0.085; float h = fract(sin(mod(floor(cell), 24.0) * 91.7 + a1 * 13.0) * 437.5); float h2 = fract(h * 7.13);
+	float s = ln(u + 0.12, 0.08) * step(0.25, h) + ln(u * 0.8 + v * 0.28 * (h2 > 0.5 ? 1.0 : -1.0) - 0.04, 0.08) + ln(v - (h2 - 0.5) * 1.2, 0.18) * step(abs(u), 0.25) * step(h, 0.7);
+	g += clamp(s, 0.0, 1.0) * step(abs(v), 0.9);
+	float b = a0 - TIME * a2 * 0.7; for (int i = 0; i < 2; i++) { float m = mod(b + float(i) * 3.14159, 2.0944) - 1.0472; g += ln(cos(m) * r - 0.37, 0.016) * step(r, 0.75); }
+	float n = texture(noise, p * 0.8 + TIME * 0.1).r; float halo = exp(-r * r * 2.6) * 0.22;
+	ALBEDO = col.rgb * (0.9 + 0.9 * n) + vec3(0.4) * clamp(g, 0.0, 1.0) * n; ALPHA = clamp((g * (0.55 + 0.7 * n) + halo) * on * off, 0.0, 1.0);
+}"""],
+	# a ray that burns on and on along its tube: a1 1: the white thread of it, 0: the light wound round that. a2: how long it is
+	"ray": ["blend_add", """void fragment() {
+	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.5); float along = UV.y * a2; float n = texture(noise, vec2(UV.x * 2.0, along * 0.35 + TIME * 3.4)).r;
+	float coil = pow(0.5 + 0.5 * sin(UV.x * 12.566 + along * 4.0 + TIME * 24.0), 5.0); float ends = mix(smoothstep(0.0, 1.5, along), smoothstep(0.0, 0.1, along), a1) * smoothstep(1.0, 0.97, UV.y);
+	ALBEDO = mix(col.rgb * (0.8 + 1.0 * n), vec3(1.25, 1.1, 1.4), a1 * smoothstep(0.45, 0.95, f)); ALPHA = clamp(mix((f * 0.22 + coil * 0.55) * (0.35 + n), f * (0.7 + 0.5 * n), a1) * ends * (1.0 - k), 0.0, 1.0);
+}"""],
 	# a disc turning into itself. a1: which way
 	"swirl": ["blend_mix", """varying vec2 p;
 void vertex() { p = VERTEX.xz; }
@@ -669,8 +689,12 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 	pm.color = col
 	pm.direction = Vector3(d.x, 0.5 if d != Vector2.ZERO else 1.0, d.y / sin(Stage.PITCH)).normalized() if d != Vector2.ZERO else Vector3.UP
 	pm.spread = 38.0 if d != Vector2.ZERO else (90.0 if kind == "spark" else 70.0)
+	if kind == "breath":
+		pm.spread = 19.0
+		pm.direction = Vector3(d.x, 0.06, d.y / sin(Stage.PITCH)).normalized()
 	match kind:
 		"blood": pm.initial_velocity_min = v * 0.5; pm.initial_velocity_max = v * 1.9; pm.spread = 34.0 if d != Vector2.ZERO else 65.0
+		"breath": pm.initial_velocity_min = v * 0.9; pm.initial_velocity_max = v * 2.3; pm.emission_sphere_radius = 0.1; pm.scale_min = r * U * 0.09; pm.scale_max = r * U * 0.24
 		"spark": pm.initial_velocity_min = v * 0.7; pm.initial_velocity_max = v * 2.4
 		"smoke": pm.initial_velocity_min = v * 0.2; pm.initial_velocity_max = v * 0.7; pm.emission_sphere_radius = r * U * 0.4; pm.scale_min = r * U * 0.5; pm.scale_max = r * U * 1.0
 		"fire": pm.initial_velocity_min = v * 0.3; pm.initial_velocity_max = v * 1.0; pm.emission_sphere_radius = r * U * 0.45; pm.scale_min = r * U * 0.35; pm.scale_max = r * U * 0.8
@@ -684,7 +708,7 @@ func _cloud(kind: String) -> GPUParticles3D:
 	var g := GPUParticles3D.new()
 	g.amount = 32
 	g.one_shot = true
-	g.explosiveness = 0.95 if kind != "fire" else 0.7
+	g.explosiveness = 0.95 if kind != "fire" and kind != "breath" else 0.7
 	g.layers = OVER
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	g.visibility_aabb = AABB(Vector3(-6, -3, -6), Vector3(12, 9, 12))
@@ -724,7 +748,7 @@ func _cloud(kind: String) -> GPUParticles3D:
 		pm.damping_min = 0.6
 		pm.damping_max = 1.4
 		m.albedo_texture = _puff()
-		if kind == "fire":
+		if kind in ["fire", "breath"]:
 			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			m.albedo_color = Color(1.05, 1.05, 1.05)
 			fade.set_color(0, Color(1.0, 0.95, 0.85, 0.85))      # white hot, then its colour, then a dark ember
@@ -866,7 +890,37 @@ func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
 	_live.append([hub, 0.0, 1.0 if big else 0.8, step])
 
 ## Something heavy comes down here.
-func impact(p: Vector2, r: float, col: Color, small: bool = false) -> void:
+func impact(p: Vector2, r: float, col: Color, small: bool = false, el: String = "") -> void:
+	if el == "arcane":
+		glyph(p, r, col, 0.75 if small else 1.1)
+		ring(p, r, col, 0.3)
+		flash(p, 24.0, r * 0.34, col, 0.22)
+		sparks(p, 20.0, 14 if small else 28, r * 1.2, col.lightened(0.35), Vector2.ZERO, 0.5)
+		if not small: stage.spark(p, col, r * 3.0, clampf(r / 28.0, 2.0, 6.0), 0.45)
+		return
+	if el == "frost" and col.b > col.r:      # (stone counts as frost too) ice stands up out of the floor in a ring, and mist rolls off it: no dust, no stones
+		ring(p, r, col, 0.34)
+		flash(p, 14.0, r * 0.22, col, 0.14)
+		for i in clampi(int(r / 11.0), 6, 26):
+			var at := p + Vector2.from_angle(TAU * i / clampi(int(r / 11.0), 6, 26) + randf() * 0.2) * r * (0.55 + 0.42 * (i % 2))
+			spikes(at, 7.0, 1, randf_range(34.0, 58.0), col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.75)
+		smoke(p, 8.0, 6 if small else 10, r * 0.9, Color(0.78, 0.92, 1.0, 0.1), 0.8)
+		sparks(p, 14.0, 12 if small else 26, r * 1.1, Color(0.85, 0.95, 1.0), Vector2.ZERO, 0.5)
+		if not small: cracks(p, r, col, 1.8)
+		stage.spark(p, col, r * 3.0, clampf(r / 40.0, 1.5, 5.0), 0.35)
+		return
+	if el == "storm" and col in [SkillsData.THUNDER, SkillsData.STORM]:      # (so does holy light) it jumps along the floor to the rim
+		ring(p, r, col, 0.3)
+		flash(p, 20.0, r * 0.28, col.lightened(0.3), 0.14)
+		for i in 5 if small else 9: beam(p, 10.0, p + Vector2.from_angle(TAU * i / (5.0 if small else 9.0) + randf() * 0.5) * r, 3.0, 6.0, col, 0.26, 30.0)
+		sparks(p, 14.0, 14 if small else 30, r * 1.2, col.lightened(0.4), Vector2.ZERO, 0.45)
+		if not small: cracks(p, r * 0.9, col, 1.6)
+		stage.spark(p, col, r * 3.4, clampf(r / 28.0, 2.0, 7.0), 0.3)
+		return
+	if el == "fire" and small:
+		fire(p, 16.0, 26, r * 0.8, col, 0.5)
+		cracks(p, r * 0.6, col, 1.4)
+		stage.spark(p, col, r * 2.4, 3.0, 0.3)
 	ring(p, r, col, 0.34)
 	flash(p, 14.0, r * 0.3, col, 0.16)
 	sparks(p, 12.0, 12 if small else 26, r * 1.2, col.lightened(0.3))
@@ -879,7 +933,8 @@ func impact(p: Vector2, r: float, col: Color, small: bool = false) -> void:
 	stage.spark(p, col, r * 3.2, clampf(r / 28.0, 2.0, 7.0), 0.45)
 
 ## A burning stone (or a sun, or a great arrow) falls on p in `sec` seconds.
-func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(170, -60), high_up: float = 620.0) -> void:
+func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(170, -60), high_up: float = 620.0, el: String = "") -> void:
+	if el == "arcane": glyph(p, r, col, sec * 1.6)      # its sign stands where it will come down
 	var trail := [0.0]
 	var n := _put(mesh("rock"), _stuff(Color(0.12, 0.07, 0.05), 0.0), p, high_up, sec, func(m: MeshInstance3D, k: float) -> void:
 		var q := k * k * 0.55 + k * 0.45
@@ -887,7 +942,8 @@ func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(
 		m.rotation += Vector3(0.11, 0.07, 0.05)
 		if k - (trail[0] as float) > 0.055:
 			trail[0] = k
-			fire(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.45, 9, r * 0.75, col, 0.45)
+			if el == "arcane": sparks(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.45, 9, r * 0.9, col, Vector2.ZERO, 0.4)
+			else: fire(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.45, 9, r * 0.75, col, 0.45)
 			smoke(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.7, 5, r * 0.7, Color(0.16, 0.13, 0.12, 0.5), 0.9))
 	n.scale = Vector3.ONE * r * U * 0.42
 	var g := MeshInstance3D.new()
@@ -920,8 +976,9 @@ func _piece(m: Mesh, mat: Material, at: Vector3, sc: Vector3, rot: Vector3 = Vec
 
 const LIE := Vector3(0, 0, PI * 0.5)   ## a tube's own up, laid back along -x
 
-## What a shot looks like, by what it is: "arrow", "bullet", "spear" (bone, as wide as w), "crest" (a travelling wall), "fireball", "shard" (of ice), "bolt" (of lightning), "orb".
-func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Variant) -> void:
+## What a shot looks like, by what it is: "arrow", "bullet", "spear" (bone, as wide as w), "crest" (a travelling wall), "fireball", "shard" (of ice), "bolt" (of lightning),
+## "lance" (a great one), "letter" (of light, turning as it seeks), "palm" (a hand as wide as w), "orb".
+func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Variant) -> Node3D:
 	var n := Node3D.new()
 	var u := U
 	match kind:
@@ -949,10 +1006,39 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 		"shard":
 			n.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.75, 0.9, 1.0), 0.6), 0.35, 0.08, 0.1), Vector3(-0.05, 0, 0), Vector3(0.2, 0.7, 0.14), -LIE))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.5, 0, 0), Vector3(0.06, 0.8, 0.06), -LIE, col))
+		"lance":
+			var ice := _stuff(col.lerp(Color(0.75, 0.9, 1.0), 0.5), 0.4, 0.06, 0.1)
+			n.add_child(_piece(mesh("spike"), ice, Vector3(0.15, 0, 0), Vector3(0.3, 1.15, 0.24), -LIE))
+			for i in 4: n.add_child(_piece(mesh("spike"), ice, Vector3(-0.3 - 0.1 * i, 0.07 * (i % 2) - 0.03, 0.07 * (i - 1.5)), Vector3(0.12, 0.5, 0.1), -LIE + Vector3(0, 0.22 * (i - 1.5), 0.12)))
+			n.add_child(_halo(0.24, Color(col, 0.5)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.75, 0, 0), Vector3(0.14, 1.3, 0.14), -LIE, col))
 		"bolt":
 			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3(0.24, 0.1, 0.1), Vector3.ZERO, col))
 			n.add_child(_piece(mesh("ball"), _stuff(col.lightened(0.7), 1.6), Vector3.ZERO, Vector3(0.12, 0.035, 0.035)))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.7, 0, 0), Vector3(0.05, 1.5, 0.05), -LIE, col))
+		"fist":
+			var h := hand(false, col)
+			h.scale = Vector3.ONE * 0.5
+			h.position.y = -0.2
+			n.add_child(h)
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.55, 0, 0), Vector3(0.16, 1.0, 0.16), -LIE, col))
+		"fissure":
+			n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3.ZERO, Vector3(w * u * 0.4, high(26.0), w * u * 0.4 / sin(Stage.PITCH)), Vector3.ZERO, col))
+		"palm":
+			var h := hand(true, col)
+			h.scale = Vector3.ONE * w * u * 0.95
+			h.rotation = Vector3(0, 0, -0.22)
+			n.add_child(h)
+			n.add_child(_piece(mesh("lance"), _mat("lance"), Vector3(-0.5, high(34.0), 0), Vector3(w * u * 0.42, 1.5, w * u * 0.42), -LIE, col))
+			n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.1, 0, 0), Vector3(w * u * 0.5, high(40.0), w * u * 0.5 / sin(Stage.PITCH)), Vector3.ZERO, col))
+		"letter":
+			var rune := Node3D.new()      # a stave and two twigs, no two alike
+			var light := _stuff(col.lightened(0.35), 1.5)
+			rune.add_child(_piece(mesh("block"), light, Vector3.ZERO, Vector3(0.045, 0.52, 0.045)))
+			for q in 2: rune.add_child(_piece(mesh("block"), light, Vector3(0.09, randf_range(-0.14, 0.2), 0), Vector3(0.042, 0.26, 0.042), Vector3(0, 0, [-0.9, 0.9, -1.4][randi() % 3])))
+			n.add_child(rune)
+			n.add_child(_halo(0.19, Color(col, 0.5)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.05, 0.85, 0.05), -LIE, col))
 		"crest":
 			for i in 3:
 				n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.22 * i, 0, 0), Vector3(w * u * 0.55, high(74.0 - 16.0 * i), w * u * 0.5 / sin(Stage.PITCH) * (1.0 - 0.12 * i)), Vector3.ZERO, col))
@@ -981,21 +1067,35 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 					if c != tail: (c as Node3D).position.x += now - last[0]
 				tail.position.x += now
 				last[0] = now
+		if q is Projectile and (q as Projectile).seek > 0.0: t.rotation.y = turn((q as Projectile).vel)
+		if kind == "letter": (t.get_child(0) as Node3D).rotation.y += delta * 9.0
 		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
-		elif kind in ["fireball", "bolt"]:      # it burns, or crackles, all the way
+		elif kind in ["fireball", "bolt", "lance"]:      # it burns, or crackles, all the way
 			last[0] += delta
 			if last[0] > 0.035:
 				last[0] = 0.0
 				var high_up: float = up.call(q) if up is Callable else up
-				if kind == "fireball": fire(q.global_position, high_up, 3, 20.0, col, 0.35)
+				if kind == "fireball": fire(q.global_position, high_up, 3, 20.0 * t.scale.x, col, 0.35)
+				elif kind == "lance":
+					smoke(q.global_position, high_up, 2, 24.0 * t.scale.x, Color(0.75, 0.9, 1.0, 0.25), 0.7)
+					sparks(q.global_position, high_up, 2, 30.0, Color(0.85, 0.95, 1.0), -d, 0.4)
 				else: sparks(q.global_position, high_up, 2, 26.0, col, -d, 0.2)
-		elif kind == "crest":
+		elif kind == "fissure":
+			last[0] += delta
+			if last[0] > 0.035:
+				last[0] = 0.0
+				cracks(q.global_position, w * 0.55, col, 2.0)
+				spikes(q.global_position + d.orthogonal() * randf_range(-0.35, 0.35) * w, 12.0, 2, 70.0, Color(0.42, 0.37, 0.32), 0.0, 1.1)
+				rubble(q.global_position, 3, w * 0.8, 6.0)
+				smoke(q.global_position, 6.0, 2, w * 0.5, Color(0.45, 0.4, 0.34, 0.4), 0.8)
+		elif kind in ["crest", "palm"]:
 			last[0] += delta
 			if last[0] > 0.05:   # it tears the floor as it goes
 				last[0] = 0.0
 				var side := d.orthogonal() * randf_range(-0.45, 0.45) * w
 				rubble(q.global_position + side, 1, 34.0, 4.0)
 				sparks(q.global_position + side, 6.0, 4, 50.0, col, d, 0.3))
+	return n
 
 ## One of his own weapons (art/models/w_*.glb: grip at the origin, point along +z), laid along +y about its middle, `long` from end to end.
 func weapon(id: String, long: float) -> Node3D:
@@ -1010,19 +1110,40 @@ func weapon(id: String, long: float) -> Node3D:
 	return hub
 
 ## Blades (or whatever `make` gives) that circle someone, r px out.
-func circle(who: Node2D, n: int, r: float, col: Color, speed: float, alive: Callable) -> void:
+func circle(who: Node2D, n: int, r: float, col: Color, speed: float, alive: Callable, arm_: String = "") -> void:
 	var hub := Node3D.new()
 	for i in n:
 		var a := TAU * i / n
 		var arm := Node3D.new()
 		arm.position = Vector3(cos(a) * r * U, 0, sin(a) * r * U / sin(Stage.PITCH))
 		arm.rotation.y = -a - PI * 0.5
-		arm.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.85, 0.87, 0.92), 0.6), 0.12, 0.25, 0.85), Vector3(-0.22, 0, 0), Vector3(0.3, 0.62, 0.12), -LIE))
+		if arm_ != "":
+			var w := weapon(arm_, 0.95)
+			w.rotation = -LIE
+			arm.add_child(w)
+		else: arm.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.85, 0.87, 0.92), 0.6), 0.12, 0.25, 0.85), Vector3(-0.22, 0, 0), Vector3(0.3, 0.62, 0.12), -LIE))
 		arm.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.1, 1.0, 0.05), -LIE, col))
 		hub.add_child(arm)
 	ride(who, hub, 34.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
 		t.rotation.y -= speed * delta
 		if not alive.call(): t.queue_free())
+
+## A shield thrown from one to the next along `way`, and back to the hand it came from.
+func toss(way: Array[Vector2], col: Color) -> void:
+	way = way.duplicate()
+	way.append(way[0])
+	var hub := Node3D.new()
+	var w := weapon("shield", 1.1)
+	gild(w, col, 2.6)
+	hub.add_child(w)
+	hub.add_child(_halo(0.32, col))
+	_show(hub, 0.11 * way.size(), func(n: Node3D, k: float) -> void:
+		var q := k * (way.size() - 1)
+		var i := mini(int(q), way.size() - 2)
+		var at := way[i].lerp(way[i + 1], q - i)
+		n.position = Stage.at(at + Vector2(0, 24), 40.0)
+		n.rotation.z = -k * way.size() * 5.0
+		sparks(at + Vector2(0, 24), 40.0, 2, 40.0, col, Vector2.ZERO, 0.4))
 
 ## What wanders off by itself (SkillField "orb"), r px about: a "wind", a rolling "stone", a heart of "ice". d: its way.
 func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void:
@@ -1033,28 +1154,71 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			for i in 2:
 				n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(r * U * (0.85 - 0.25 * i), high(r * 1.7), r * U * (0.85 - 0.25 * i)), Vector3(0, i * 2.0, 0), col.lerp(Color(0.75, 0.72, 0.62), 0.45)))
 				(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("k", 0.9)
+		"sword":
+			up = 30.0
+			for i in 2:
+				var w := weapon("sword", r * U * 1.9)
+				gild(w, col, 2.2)
+				w.rotation = Vector3(0, PI * i, PI * 0.5)
+				w.position = Vector3(cos(PI * i), 0, sin(PI * i)) * r * U * 0.5
+				n.add_child(w)
+			n.add_child(_piece(mesh("wake"), _mat("slash"), Vector3.ZERO, flat(r), Vector3.ZERO, col))
+			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("a1", 6.2)
+			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("a2", -1.0)
+			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("k", 0.4)
 		"stone":
 			up = r * 0.62
 			n.add_child(_piece(mesh("rock"), _stuff(Color(0.34, 0.31, 0.28), 0.0), Vector3.ZERO, Vector3.ONE * r * U * 0.66))
 		_:
 			up = 44.0
-			n.add_child(_piece(mesh("rock"), _stuff(col.lerp(Color(0.6, 0.85, 1.0), 0.5), 0.5, 0.08, 0.1), Vector3.ZERO, Vector3(0.24, 0.3, 0.24)))
-			n.add_child(_halo(0.62, col))
-			for i in 6:
+			if look == "spark":
+				n.add_child(_piece(mesh("ball"), _stuff(col.lightened(0.7), 2.2), Vector3.ZERO, Vector3.ONE * 0.13))
+				n.add_child(_halo(0.5, col))
+				n.add_child(_halo(0.26, Color.WHITE))
+			elif look == "star":
+				n.add_child(_piece(mesh("chunk"), _stuff(col.lightened(0.62), 2.2, 0.2), Vector3.ZERO, Vector3.ONE * 0.13))
+				n.add_child(_halo(0.62, col))
+				n.add_child(_halo(0.3, col.lightened(0.4)))
+				for i in 2:
+					var hoop := _piece(mesh("hoop"), _mat("hoop"), Vector3.ZERO, Vector3(0.44 - 0.12 * i, 0.07, 0.44 - 0.12 * i), Vector3(0.9 - 1.9 * i, 0, 0.5), col)
+					hoop.set_instance_shader_parameter("a1", 1.0)
+					hoop.set_instance_shader_parameter("a2", 2.2)
+					n.add_child(hoop)
+				var sign := _piece(mesh("disc"), _mat("glyph", false), Vector3(0, -high(up) + 0.03, 0), flat(r), Vector3.ZERO, col)      # how far it reaches
+				sign.set_instance_shader_parameter("k", 0.3)
+				sign.set_instance_shader_parameter("a2", 0.8)
+				n.add_child(sign)
+			elif look == "sun":
+				n.add_child(_piece(mesh("rock"), _stuff(Color(0.25, 0.07, 0.02), 0.2), Vector3.ZERO, Vector3.ONE * r * U * 0.42))
+				n.add_child(_halo(r * U * 0.8, col))
+			else: n.add_child(_piece(mesh("rock"), _stuff(col.lerp(Color(0.6, 0.85, 1.0), 0.5), 0.5, 0.08, 0.1), Vector3.ZERO, Vector3(0.24, 0.3, 0.24)))
+			var icy := not look in ["star", "spark", "sun"]
+			if icy: n.add_child(_halo(0.62, col))
+			for i in 6 if icy else 0:
 				var a := TAU * i / 6.0
 				n.add_child(_piece(mesh("spike"), _stuff(Color(0.7, 0.88, 1.0), 0.25, 0.08, 0.1), Vector3(cos(a), 0.0, sin(a)) * r * U * 0.55, Vector3(0.14, 0.55, 0.1), Vector3(PI * 0.5, 0, -a)))
 	var last := [0.0]
 	var f := who as SkillField
+	var floor_ := n.get_child(-1) as MeshInstance3D if look == "star" else null
 	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
 		var k := clampf(f._t / 0.15, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.2 - f._t) / 0.2, 0.01, 1.0)
 		t.scale = Vector3.ONE * k
-		if look == "stone": (t.get_child(0) as Node3D).rotate(Vector3(d.y, 0, -d.x).normalized(), delta * f.go.length() / maxf(r * 0.66, 1.0))
-		else: t.rotation.y -= delta * (9.0 if look == "wind" else 7.0)
+		if look == "star":
+			for i in 2: (t.get_child(3 + i) as Node3D).rotate_object_local(Vector3.UP, delta * (5.0 - 11.0 * i))
+			(t.get_child(0) as Node3D).rotate(Vector3(0.4, 1, 0.2).normalized(), delta * 4.0)
+		elif look in ["stone", "sun"]: (t.get_child(0) as Node3D).rotate(Vector3(d.y, 0, -d.x).normalized(), delta * f.go.length() / maxf(r * 0.66, 1.0))
+		else: t.rotation.y -= delta * (9.0 if look == "wind" else 20.0 if look == "sword" else 7.0)
 		last[0] -= delta
 		if last[0] > 0.0 or f._t > (f.s.dur as float): return
 		last[0] = 0.07
 		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * 0.5 * Vector2(1, 0.7)
-		if look == "wind":
+		if look == "star": sparks(q.global_position, 44.0, 3, 60.0, col.lightened(0.3), Vector2.ZERO, 0.35)
+		elif look == "spark": for i in 3: puff("storm", q.global_position, 44.0, 46.0, col)
+		elif look == "sun":
+			fire(q.global_position, r * 0.5, 12, r * 0.6, col, 0.6)
+			cracks(q.global_position, r * 0.7, col, 1.4)
+		elif look == "sword": sparks(at, 28.0, 4, 60.0, col, Vector2.ZERO, 0.3)
+		elif look == "wind":
 			rubble(at, 1, r * 0.8, 4.0)
 			smoke(at, 6.0, 2, r * 0.4, Color(0.45, 0.4, 0.33, 0.35), 0.7)
 		elif look == "stone":
@@ -1063,38 +1227,11 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 		else:
 			spikes(at, 8.0, 1, 30.0, col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.5)
 			sparks(q.global_position, 44.0, 2, r, col, Vector2.ZERO, 0.3))
+	if floor_ != null: floor_.layers = 1      # drawn with the floor, under who stands there
 
-## A serpent of fire out of the floor, with so many heads (SkillField "sentry").
-func serpent(who: Node2D, heads: int, col: Color) -> void:
-	var n := Node3D.new()
-	var hide := _stuff(Color(0.3, 0.07, 0.03), 0.12, 0.35, 0.2)
-	for h in heads:
-		var neck := Node3D.new()
-		neck.rotation.y = TAU * h / heads + 0.5
-		for i in 8: neck.add_child(_piece(mesh("rock"), hide, Vector3.ZERO, Vector3.ONE * (0.15 - 0.011 * i)))
-		neck.add_child(_piece(mesh("spike"), hide, Vector3.ZERO, Vector3(0.2, 0.36, 0.17), -LIE))
-		neck.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * 0.17, Vector3.ZERO, col))
-		n.add_child(neck)
-	cracks(who.global_position, 62.0, col, 12.0)
-	var last := [0.0]
-	ride(who, n, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
-		var f := q as SkillField
-		t.scale = Vector3.ONE * clampf(f._t / 0.3, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.35 - f._t) / 0.3, 0.01, 1.0)
-		for h in t.get_child_count():
-			var neck := t.get_child(h) as Node3D
-			neck.rotation.y = lerp_angle(neck.rotation.y, turn(f._aim) + (h - (heads - 1) * 0.5) * 0.7, 0.12)
-			var sway := sin(f._t * 2.6 + h * 1.9) * 0.1
-			var at := Vector3.ZERO
-			for i in 8:      # up, back, and over towards the foe
-				var u := i / 7.0
-				at = Vector3(-0.22 * sin(PI * u) + 0.42 * u * u, 1.0 * u, sway * u)
-				(neck.get_child(i) as Node3D).position = at
-			(neck.get_child(8) as Node3D).position = at + Vector3(0.16, -0.02, 0)
-			(neck.get_child(9) as Node3D).position = at + Vector3(0.24, 0.0, 0)
-		last[0] -= delta
-		if last[0] <= 0.0:
-			last[0] = 0.12
-			fire(q.global_position, 5.0, 4, 34.0, col, 0.5))
+## A thread of light from a star to whom it strikes.
+func lash(from: Vector2, to: Vector2, col: Color) -> void:
+	beam(from, 44.0, to, 24.0, 5.0, col, 0.2, 15.0)
 
 ## A swarm round someone: dark bodies with a glimmer of col.
 func swarm(who: Node2D, n: int, r: float, col: Color, alive: Callable) -> void:
@@ -1116,7 +1253,7 @@ func swarm(who: Node2D, n: int, r: float, col: Color, alive: Callable) -> void:
 		if not alive.call(): t.queue_free())
 
 ## A hole in the world, or a burning, freezing or rotting patch of floor. who: the field; left(): seconds it still has.
-func patch(who: Node2D, r: float, col: Color, how: String, sec: float) -> void:
+func patch(who: Node2D, r: float, col: Color, how: String, sec: float, el: String = "") -> void:
 	if how == "hole":
 		var d := _put(mesh("disc"), _mat("swirl", false), who.global_position, 3.0, sec, _k, col, false)
 		d.scale = flat(r * 1.15)
@@ -1124,6 +1261,32 @@ func patch(who: Node2D, r: float, col: Color, how: String, sec: float) -> void:
 			m.scale = Vector3.ONE * r * U * 0.2 * smoothstep(0.0, 0.1, k) * (1.0 - smoothstep(0.92, 1.0, k)) * (1.0 + 0.06 * sin(k * 90.0)))
 		b.add_child(_halo(1.7, col))
 		(b.get_child(0) as MeshInstance3D).layers = OVER
+	elif how == "circle":      # a great sign, letters of light standing round its rim
+		var hub := Node3D.new()
+		var d := _piece(mesh("disc"), _mat("glyph", false), Vector3.ZERO, flat(r), Vector3.ZERO, col)
+		d.set_instance_shader_parameter("a2", 1.2)
+		hub.add_child(d)
+		var rim := Node3D.new()
+		hub.add_child(rim)
+		var light := _stuff(col.lightened(0.3), 1.6)
+		for i in 9:
+			var a := TAU * i / 9.0
+			var rune := Node3D.new()
+			rune.position = Vector3(cos(a) * r * U, 0.32, sin(a) * r * U)
+			rune.rotation.y = -a
+			rune.add_child(_piece(mesh("block"), light, Vector3.ZERO, Vector3(0.05, 0.42, 0.05)))
+			for q in 2: rune.add_child(_piece(mesh("block"), light, Vector3(0, randf_range(-0.12, 0.15), 0.07), Vector3(0.045, 0.045, 0.2), Vector3([-0.8, 0.8, 0.0][randi() % 3], 0, 0)))
+			rim.add_child(rune)
+		var t0 := [0.0]
+		ride(who, hub, 2.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
+			t0[0] += delta
+			var on := smoothstep(0.0, 0.3, t0[0]) * (1.0 - smoothstep(sec - 0.3, sec, t0[0]))
+			_k(d, 1.0 - 0.7 * on)
+			rim.rotation.y -= delta * 0.5
+			rim.scale = Vector3(1, maxf(on, 0.01), 1.0 / sin(Stage.PITCH))
+			t.scale = Vector3.ONE * (0.7 + 0.3 * on))
+		d.layers = 1
+	elif how == "hoop": pass      # only its rim burns
 	else:
 		cracks(who.global_position, r, col, sec + 0.6)
 	var last := [0.0]
@@ -1131,8 +1294,14 @@ func patch(who: Node2D, r: float, col: Color, how: String, sec: float) -> void:
 		last[0] -= delta
 		if last[0] > 0.0: return
 		last[0] = 0.09
+		if how == "hoop":
+			last[0] = 0.05
+			for i in 5: fire(q.global_position + Vector2.from_angle(randf() * TAU) * r, 4.0, 5, 26.0, col, 0.55)
+			if randf() < 0.3: stage.spark(q.global_position, col, r * 2.2, 2.0, 0.25)
+			return
 		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * sqrt(randf()) * Vector2(0.9, 0.7)
-		_stir(q, at, r, col, how))
+		if how == "circle": puff(el, at, 8.0, 30.0, col)
+		else: _stir(q, at, r, col, how))
 
 func _stir(q: Node2D, at: Vector2, r: float, col: Color, how: String) -> void:
 	match how:
@@ -1150,6 +1319,421 @@ func _stir(q: Node2D, at: Vector2, r: float, col: Color, how: String) -> void:
 		_:
 			fire(at, 6.0, 5, r * 0.34, col, 0.6)
 			if randf() < 0.3: stage.spark(at, col, r * 2.0, 2.0, 0.25)
+
+# --- the monk: hands, heels, beads, a seat ------------------------------------------------------------------------
+## A golden hand of a temple statue, a unit wide, its palm towards +x and turned a little to whoever looks (art/models/p_palm.glb), or a fist that
+## flies along +x (p_fist.glb); lit from within in the spell's colour.
+func hand(open_: bool, col: Color) -> Node3D:
+	var hub := statue("palm" if open_ else "fist", 1.75 if open_ else 1.15)
+	var m := hub.get_child(0) as Node3D
+	if open_: m.rotation.y = 0.75
+	else:      # knuckles first, the curled fingers to whoever looks
+		m.position = Vector3(-0.35, 0.6, 0)
+		m.rotation = Vector3(0, 0.35, -PI * 0.5)
+	gild(m, col, 1.6)
+	return hub
+
+## A real thing (a hand, a shield, a sword) with the spell's light in it.
+static func gild(what: Node3D, col: Color, much: float) -> void:
+	for q in what.find_children("*", "MeshInstance3D", true, false):
+		var n := q as MeshInstance3D
+		var gold := (n.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		gold.metallic = 0.35
+		gold.albedo_color = Color(1.35, 1.25, 1.1) * col.lerp(Color.WHITE, 0.4)
+		gold.emission_enabled = true
+		gold.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		gold.emission_texture = gold.albedo_texture
+		gold.emission = col.lerp(Color.WHITE, 0.1)
+		gold.emission_energy_multiplier = much
+		n.material_override = gold
+
+static var _stands: Dictionary = {}
+## One of the carved things (art/models/p_<id>.glb), `tall` units high, its foot at the origin.
+func statue(id: String, tall: float) -> Node3D:
+	if not _stands.has(id): _stands[id] = load("res://art/models/p_%s.glb" % id)
+	var hub := Node3D.new()
+	var m: Node3D = (_stands[id] as PackedScene).instantiate()
+	hub.add_child(m)
+	var box := AABB()
+	for q in m.find_children("*", "MeshInstance3D", true, false): box = box.merge((q as MeshInstance3D).get_aabb())
+	m.scale = Vector3.ONE * tall / maxf(box.size.y, 0.01)
+	m.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * m.scale.x
+	return hub
+
+## Something of many pieces that lives a while; step(node, k 0-1) moves it.
+func _show(n: Node3D, life: float, step: Callable) -> void:
+	for m in n.find_children("*", "GeometryInstance3D", true, false):
+		(m as GeometryInstance3D).layers = OVER
+		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(n)
+	step.call(n, 0.0)
+	_live.append([n, 0.0, life, step])
+
+## One blow of a flurry: a fist of light flies out, and bursts.
+func fist(p: Vector2, d: Vector2, r: float, col: Color, much: float = 1.0) -> void:
+	if _live.size() - _words > MOST: return
+	var h := hand(false, col)
+	h.rotation.y = turn(d)
+	var up := randf_range(14.0, 34.0)
+	_show(h, 0.17, func(n: Node3D, k: float) -> void:
+		n.position = Stage.at(p + d * r * (0.25 + 0.72 * sqrt(k)), up)
+		n.scale = Vector3.ONE * 0.52 * (0.7 + 0.5 * k) * (1.0 - smoothstep(0.75, 1.0, k)))
+	thrust(p + d * 14.0, d, r * 0.85, 34.0 * much, col, 0.16, up + 14.0)
+	if much >= 1.0: flash(p + d * r * 0.95, up + 14.0, 20.0, col, 0.14)
+
+## The mark of a palm, burned into the air where it touched.
+func palm_print(p: Vector2, d: Vector2, col: Color) -> void:
+	var h := hand(true, col)
+	h.rotation.y = turn(d)
+	_show(h, 0.5, func(n: Node3D, k: float) -> void:
+		n.position = Stage.at(p + d * 16.0 * k, 8.0)
+		n.scale = Vector3.ONE * 0.8 * (0.8 + 0.35 * sqrt(k)) * (1.0 - smoothstep(0.55, 1.0, k)))
+	sparks(p, 40.0, 20, 80.0, col, d, 0.4)
+	flash(p, 40.0, 42.0, col, 0.2)
+	ring(p, 70.0, col, 0.3)
+
+## A heel that goes round: a low sickle of air, dust off the floor, nothing sharp.
+func sweep(p: Vector2, d: Vector2, r: float, arc: float, col: Color) -> void:
+	slash(p, d, r, arc, Color(col, 0.75), 0.2, 1.0, 0.1, 44.0)
+	slash(p, d, r * 0.72, arc, Color(col, 0.5), 0.17, 1.0, 0.18, 30.0)
+	for i in 5:
+		var w := d.rotated(deg_to_rad(arc) * (i / 4.0 - 0.5))
+		smoke(p + w * r * 0.8, 6.0, 3, 34.0, Color(0.5, 0.46, 0.4, 0.4), 0.6)
+	rubble(p + d * r * 0.7, 5, r * 0.5, 3.5)
+
+## He has gone through here heel first: a long leaf of air, rings of it round his way, dust along the floor.
+func rush_of_air(from: Vector2, d: Vector2, l: float, w: float, col: Color) -> void:
+	thrust(from, d, l, w * 0.8, col, 0.3, 40.0)
+	for i in 4:
+		var at := from + d * l * (i + 0.7) / 4.4
+		ring(at, w * 0.55, col, 0.28)
+		smoke(at, 6.0, 4, w * 0.6, Color(0.5, 0.46, 0.4, 0.42), 0.7)
+		rubble(at, 2, w * 0.7, 4.0)
+	flash(from + d * l, 40.0, w * 0.5, col, 0.2)
+	sparks(from + d * l, 40.0, 24, w * 1.4, col, d, 0.4)
+
+## A gate struck shut: a wheel of light stands up and breaks.
+func gate(p: Vector2, r: float, col: Color) -> void:
+	ring(p, r, col, 0.24)
+	flash(p, 46.0, r * 0.42, col, 0.16)
+	sparks(p, 46.0, 16, r * 1.3, col.lightened(0.3), Vector2.ZERO, 0.35)
+	var hoop := _piece(mesh("hoop"), _mat("hoop"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, col)
+	hoop.set_instance_shader_parameter("a1", 1.0)
+	hoop.set_instance_shader_parameter("a2", 2.4)
+	var hub := Node3D.new()
+	hub.add_child(hoop)
+	var lean := randf_range(-0.7, 0.7)
+	_show(hub, 0.3, func(n: Node3D, k: float) -> void:
+		n.position = Stage.at(p, 44.0)
+		n.basis = Basis.from_euler(Vector3(1.2, 0, lean)) * Basis.from_scale(Vector3(r * U * (0.4 + 0.7 * sqrt(k)), 0.12, r * U * (0.4 + 0.7 * sqrt(k))) * maxf(1.0 - k * k, 0.01)))
+
+## Everything around is drawn in to p over sec...
+func inhale(p: Vector2, r: float, col: Color, sec: float) -> void:
+	for i in 22:
+		var way := Vector2.from_angle(TAU * i / 22.0 + randf() * 0.2)
+		var far := r * randf_range(0.7, 1.05)
+		var up := randf_range(10.0, 90.0)
+		var n := _put(mesh("tail"), _mat("tail"), p, up, sec * randf_range(0.75, 1.0), func(m: MeshInstance3D, k: float) -> void:
+			var at := p + (way * far * (1.0 - k * k)).rotated(k * 0.9)
+			m.position = Stage.at(at, lerpf(up, 40.0, k)), col)
+		n.scale = Vector3(0.05, 1.0, 0.05)
+		n.rotation = Vector3(0, turn(way) , -PI * 0.5)
+	ring(p, r, Color(col, 0.6), sec * 0.8)
+	smoke(p, 8.0, 12, r * 0.6, Color(0.6, 0.6, 0.62, 0.25), sec * 1.4)
+
+## ...and thrown back: a dome of air, dust and the floor's own stones. Nothing burns.
+func exhale(p: Vector2, r: float, col: Color) -> void:
+	ring(p, r, col, 0.36)
+	wall(p, r, 70.0, col.lerp(Color(0.8, 0.8, 0.78), 0.4), 0.6)
+	var n := _put(mesh("ball"), _mat("shell"), p, 0.0, 0.34, func(m: MeshInstance3D, k: float) -> void:
+		m.set_instance_shader_parameter("a2", (1.0 - k) * 0.9)
+		m.scale = Vector3.ONE * r * U * (0.25 + 0.8 * sqrt(k)), col)
+	n.set_instance_shader_parameter("a1", 0.0)
+	for i in 8: smoke(p + Vector2.from_angle(TAU * i / 8.0) * r * 0.7, 6.0, 3, r * 0.4, Color(0.55, 0.5, 0.45, 0.4), 0.8)
+	rubble(p, 14, r)
+	sparks(p, 40.0, 30, r * 1.3, col, Vector2.ZERO, 0.5)
+	stage.spark(p, col, r * 2.6, 3.4, 0.4)
+
+## A lotus of stone and gold (art/models/p_lotus.glb) opens under someone and holds him.
+func lotus(who: Node2D, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	var bloom := statue("lotus", 0.42)
+	hub.add_child(bloom)
+	for i in 2: hub.add_child(Auras.band(self, 62.0 + 14.0 * i, 5.0, col, 0.9 - 0.3 * i, 9, 1.8))
+	ring(who.global_position, 110.0, col, 0.45)
+	sparks(who.global_position, 20.0, 26, 100.0, col, Vector2.ZERO, 0.7)
+	stage.spark(who.global_position, col, 260.0, 2.4, 0.5)
+	var t0 := [0.0]
+	ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		t0[0] = move_toward(t0[0], 1.0 if on.call() else 0.0, delta * 3.2)
+		if t0[0] <= 0.0 and not on.call(): return t.queue_free()
+		t.position = Stage.at(Stage.where(q) + Vector2(0, 12.0), 5.0)
+		t.rotation.y += delta * 0.6
+		var k := smoothstep(0.0, 1.0, t0[0] as float)
+		t.scale = Vector3(1.15, 1.0, 1.15) * maxf(k, 0.01)
+		if randf() < delta * 9.0: sparks(q.global_position + Vector2(randf_range(-34, 34), 10), 10.0, 1, 40.0, col, Vector2.ZERO, 0.9))
+	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1      # under him
+
+## A wheel of light stands behind someone's head while on() says so.
+func halo(who: Node2D, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	for i in 2:
+		var hoop := _piece(mesh("hoop"), _mat("hoop"), Vector3.ZERO, Vector3(0.46 - 0.15 * i, 0.04, 0.46 - 0.15 * i), Vector3(PI * 0.5 - 0.35, 0, 0), col)
+		hoop.set_instance_shader_parameter("a1", 1.0)
+		hoop.set_instance_shader_parameter("a2", 2.6)
+		hub.add_child(hoop)
+	var rays := Node3D.new()
+	rays.rotation.x = -0.35
+	for i in 12: rays.add_child(_piece(mesh("lance"), _mat("lance"), Vector3(cos(TAU * i / 12.0), sin(TAU * i / 12.0), 0) * 0.58, Vector3(0.028, 0.24, 0.028), Vector3(0, 0, TAU * i / 12.0 - PI * 0.5), col))
+	hub.add_child(rays)
+	var t0 := [0.0]
+	ride(who, hub, 76.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		t0[0] = move_toward(t0[0], 1.0 if on.call() else 0.0, delta * 3.0)
+		if t0[0] <= 0.0 and not on.call(): return t.queue_free()
+		t.position += Vector3(0, 0, -0.5)
+		t.scale = Vector3.ONE * maxf(t0[0], 0.01)
+		rays.rotation.z += delta * 0.5
+		if randf() < delta * 10.0: sparks(q.global_position + Vector2(randf_range(-26, 26), 0), 20.0, 2, 60.0, col, Vector2.ZERO, 0.9))
+
+# --- the elements: fire, frost, storm, arcane light ----------------------------------------------------------------
+## One breath of an element at a place: a flame, cold mist, a spark that jumps, motes of light.
+func puff(el: String, p: Vector2, up: float, r: float, col: Color) -> void:
+	match el:
+		"fire": fire(p, up, 4, r, col, 0.5)
+		"frost":
+			smoke(p, up, 2, r, Color(0.75, 0.9, 1.0, 0.22), 0.9)
+			sparks(p, up, 2, r, Color(0.85, 0.95, 1.0), Vector2.ZERO, 0.6)
+		"storm": beam(p, up, p + Vector2.from_angle(randf() * TAU) * r * Vector2(1, 0.6), maxf(up + randf_range(-r, r), 2.0), 3.0, col, 0.14, 22.0)
+		_: sparks(p, up, 4, r, col.lightened(0.3), Vector2.ZERO, 0.6)
+
+## A ring of an element that runs outward along the floor (SkillField "ring").
+func front(f: SkillField, el: String, col: Color) -> void:
+	ring(f.global_position, f.s.r as float, col, f.s.dur as float)
+	stage.spark(f.global_position, col, (f.s.r as float) * 2.4, 4.0, f.s.dur as float)
+	var last := [0.0]
+	ride(f, Node3D.new(), 0.0, func(_t: Node3D, q: Node2D, delta: float) -> void:
+		last[0] -= delta
+		if last[0] > 0.0 or f._t > (f.s.dur as float): return
+		last[0] = 0.028
+		var turned := randf() * TAU
+		for i in 11:
+			var at := q.global_position + Vector2.from_angle(turned + TAU * i / 11.0) * f.front()
+			if f.s.get("look", "") == "wind":
+				smoke(at, 16.0, 3, 40.0, Color(0.82, 0.93, 0.95, 0.3), 0.6)
+				sparks(at, 22.0, 2, 60.0, col, (at - q.global_position).orthogonal().normalized(), 0.35)
+				if i % 3 == 0: rubble(at, 1, 40.0, 4.0)
+			elif el == "fire": fire(at, 8.0, 5, 34.0, col, 0.55)
+			elif el == "frost": spikes(at, 7.0, 1, 42.0, col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.6)
+			else: puff(el, at, 12.0, 34.0, col))
+
+## Lightning out of the sky.
+func skybolt(p: Vector2, r: float, col: Color) -> void:
+	var w := clampf(r * 0.1, 7.0, 17.0)
+	bolt(p + Vector2(randf_range(-70, 70), -20), 680.0, p, 0.0, w, col, 0.3)
+	for i in 2 + int(r / 60.0): beam(p, 4.0, p + Vector2.from_angle(randf() * TAU) * r, 2.0, w * 0.35, col, 0.22, 26.0)
+	ring(p, r, col, 0.28)
+	flash(p, 14.0, minf(r * 0.24, 34.0), col.lightened(0.2), 0.12)
+	cracks(p, r * 0.9, col, 1.6)
+	sparks(p, 12.0, 20, r * 1.2, col.lightened(0.4), Vector2.ZERO, 0.45)
+	stage.spark(p, col, r * 3.6, clampf(r / 50.0, 1.6, 3.6), 0.22)
+
+var _signs: Dictionary = {}      ## foe and status -> whether its sign hangs over it already
+## The sign over a foe that is marked or weakened, for as long as it is.
+func brand(e: Enemy, key: String, col: Color) -> void:
+	var id := "%d%s" % [e.get_instance_id(), key]
+	if _signs.has(id): return
+	_signs[id] = true
+	var hub := Node3D.new()
+	var light := _stuff(col.lightened(0.2), 1.6, 0.1)
+	if key == "mark":
+		var hoop := _piece(mesh("hoop"), _mat("hoop"), Vector3.ZERO, Vector3(0.24, 0.05, 0.24), Vector3(1.2, 0, 0), col)
+		hoop.set_instance_shader_parameter("a1", 1.0)
+		hoop.set_instance_shader_parameter("a2", 2.6)
+		hub.add_child(hoop)
+		for i in 4: hub.add_child(_piece(mesh("spike"), light, Vector3(cos(TAU * i / 4.0), sin(TAU * i / 4.0), 0) * 0.17, Vector3(0.05, 0.14, 0.05), Vector3(0, 0, TAU * i / 4.0 + PI * 0.5)))
+	else:      # an arrow that points down
+		hub.add_child(_piece(mesh("spike"), light, Vector3(0, -0.05, 0), Vector3(0.16, 0.22, 0.08), Vector3(0, 0, PI)))
+	var tall := float(e._sprite_info.get("top_h", 90.0)) + (44.0 if key == "mark" else 66.0)
+	var t0 := [0.0]
+	ride(e, hub, func(_q: Node2D) -> float: return tall, func(t: Node3D, q: Node2D, delta: float) -> void:
+		if not (q as Enemy).status.has(key):
+			_signs.erase(id)
+			return t.queue_free()
+		t0[0] += delta
+		t.rotation = Vector3(0, 0, t0[0] * 1.6) if key == "mark" else Vector3.ZERO
+		t.scale = Vector3.ONE * minf(t0[0] / 0.12, 1.0) * (1.0 + 0.08 * sin(t0[0] * 7.0)))
+
+## Ice breaks here.
+func icebreak(p: Vector2, up: float, col: Color) -> void:
+	rubble(p, 12, 70.0, 5.0, col.lerp(Color(0.8, 0.93, 1.0), 0.6), 0.35)
+	smoke(p, up, 6, 50.0, Color(0.78, 0.92, 1.0, 0.35), 0.7)
+	sparks(p, up, 14, 90.0, Color(0.85, 0.95, 1.0), Vector2.ZERO, 0.4)
+
+## Plates of ice that hang about someone like armour, and break off him at the end.
+func icemail(who: Node2D, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	var ice := _stuff(col.lerp(Color(0.72, 0.88, 1.0), 0.5), 0.3, 0.05, 0.15)
+	for q in 3:
+		var row := Node3D.new()
+		row.position.y = high([22.0, 50.0, 78.0][q])
+		for i in 6:
+			var a := TAU * (i + 0.5 * (q % 2)) / 6.0
+			var far: float = [40.0, 36.0, 30.0][q] * U
+			row.add_child(_piece(mesh("spike"), ice, Vector3(cos(a) * far, 0, sin(a) * far), Vector3(0.24, 0.44 - 0.05 * q, 0.07), Vector3(-sin(a) * 0.22, PI * 0.5 - a, cos(a) * 0.22)))
+		hub.add_child(row)
+	hub.add_child(_piece(mesh("ball"), _mat("shell"), Vector3(0, high(50.0), 0), Vector3(50.0, 62.0, 50.0) * U, Vector3.ZERO, col))
+	icebreak(who.global_position, 40.0, col)
+	var t0 := [0.0]
+	ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		if not on.call():
+			icebreak(q.global_position, 50.0, col)
+			return t.queue_free()
+		t0[0] = move_toward(t0[0], 1.0, delta * 5.0)
+		t.scale = Vector3.ONE * (1.6 - 0.6 * t0[0])
+		for i in 3: (t.get_child(i) as Node3D).rotation.y += delta * [0.7, -0.9, 1.2][i]
+		if randf() < delta * 9.0: puff("frost", q.global_position, 40.0, 34.0, col))
+
+## An element breaks out of someone's whole body, for as long as on() says: he burns, freezes, crackles or shines.
+func surge(who: Node2D, el: String, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	var sign := _piece(mesh("disc"), _mat("glyph", false), Vector3(0, 0.02, 0), flat(74.0), Vector3.ZERO, col)
+	sign.set_instance_shader_parameter("k", 0.3)
+	sign.set_instance_shader_parameter("a2", 1.0)
+	hub.add_child(sign)
+	hub.add_child(_piece(mesh("ball"), _mat("shell"), Vector3(0, high(46.0), 0), Vector3(44.0, 62.0, 44.0) * U, Vector3.ZERO, col))
+	var ring_ := Node3D.new()
+	ring_.position.y = high(58.0)
+	var solid := _stuff(col.lightened(0.35), 1.4, 0.1)
+	for i in 5:
+		var a := TAU * i / 5.0
+		ring_.add_child(_piece(mesh("spike" if el == "frost" else "chunk"), solid, Vector3(cos(a), 0, sin(a)) * 50.0 * U, Vector3(0.07, 0.2, 0.07)))
+	hub.add_child(ring_)
+	var last := [0.0]
+	ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		if not on.call():
+			ring(q.global_position, 90.0, col, 0.4)
+			return t.queue_free()
+		ring_.rotation.y += delta * 4.0
+		sign.rotation.y -= delta * 0.6
+		last[0] -= delta
+		if last[0] > 0.0: return
+		last[0] = 0.05
+		for i in 2: puff(el, q.global_position + Vector2(randf_range(-20, 20), randf_range(-3, 6)), randf_range(6.0, 86.0), 26.0, col)
+		if randf() < 0.25: stage.spark(q.global_position, col, 260.0, 2.6, 0.2))
+	sign.layers = 1
+
+## The aura of a spell on his bar: a quiet band on the floor about him, and a breath of its element now and then.
+func aura(who: Node2D, col: Color, el: String, on: Callable) -> Node3D:
+	var hub := Node3D.new()
+	for i in 2: hub.add_child(Auras.band(self, 46.0 + 14.0 * i, 4.0 - i, col, 0.7 - 0.25 * i, 8 - 4 * i, 1.2))
+	ride(who, hub, 1.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		if not on.call(): return t.queue_free()
+		t.scale.z = Auras.SQUASH
+		(t.get_child(0) as Node3D).rotation.y += delta * 0.5
+		(t.get_child(1) as Node3D).rotation.y -= delta * 0.35
+		if randf() < delta * 5.0: puff(el, q.global_position + Vector2.from_angle(randf() * TAU) * 48.0 * Vector2(1, 0.7), 5.0, 16.0, col))
+	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1
+	return hub
+
+const TOTEMS: Dictionary = {"bell": 132.0, "dragon": 142.0, "tiger": 122.0, "turtle": 84.0, "wind": 148.0}      ## art/models/p_<look>.glb -> how tall it stands (px)
+## A pillar of the temple falls out of the sky, does what it does (SkillField "field"), and sinks away.
+func totem(f: SkillField, look: String, col: Color) -> void:
+	var hub := statue(look, high(TOTEMS[look] as float))
+	if look == "wind":
+		hub.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3((f.s.r as float) * U * 0.6, high(150.0), (f.s.r as float) * U * 0.6), Vector3.ZERO, col.lerp(Color.WHITE, 0.4)))
+		(hub.get_child(1) as MeshInstance3D).set_instance_shader_parameter("k", 0.6)
+	var r: float = f.s.r
+	var dur: float = f.s.dur
+	var s := [false, 0.0]
+	ride(f, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var at := q.global_position
+		var down := clampf(f._t / 0.16, 0.0, 1.0)
+		t.position = Stage.at(Stage.where(q), 560.0 * (1.0 - down * down) - 230.0 * smoothstep(dur, dur + 0.33, f._t))
+		if t.get_child_count() > 1: (t.get_child(1) as Node3D).rotation.y -= delta * 7.0
+		if down >= 1.0 and not s[0]:
+			s[0] = true
+			impact(at, minf(r, 170.0), col)
+			glyph(at, r, col, dur)
+		s[1] -= delta
+		if down < 1.0 or s[1] > 0.0 or f._t > dur: return
+		s[1] = maxf(f.s.tick as float, 0.09) if look in ["bell", "turtle"] else 0.09
+		_totem_does(f, look, col, at, r))
+
+func _totem_does(f: SkillField, look: String, col: Color, at: Vector2, r: float) -> void:
+	match look:
+		"bell":
+			ring(at, r, col, 0.5)
+			wall(at, r * 0.8, 60.0, col, 0.45, 0.4)
+			stage.spark(at, col, r * 3.0, 4.0, 0.35)
+		"dragon":
+			var way := f._aim
+			flame(at, way, r * 0.95, 60.0, col)
+			fire(at + Vector2.from_angle(randf() * TAU) * r * 0.8 * sqrt(randf()), 5.0, 6, 40.0, col, 0.6)
+		"tiger":
+			for i in 2: puff("storm", at, randf_range(30.0, 170.0), 60.0, col)
+		"turtle":
+			ring(at, r, col, 0.6)
+			for i in 7: rubble(at + Vector2.from_angle(TAU * i / 7.0 + randf()) * r * randf_range(0.4, 0.9), 2, 50.0, 6.0)
+			cracks(at, r * 0.9, col, 1.6)
+			smoke(at, 6.0, 8, r * 0.9, Color(0.5, 0.44, 0.34, 0.35), 1.0)
+		"wind":
+			var a := at + Vector2.from_angle(randf() * TAU) * r * randf_range(0.4, 0.95)
+			smoke(a, 14.0, 2, 60.0, Color(0.8, 0.95, 0.9, 0.28), 0.7)
+			rubble(a, 1, 60.0, 4.0)
+			sparks(a, 40.0, 3, 90.0, col, (a - at).orthogonal().normalized(), 0.5)
+
+## A sign written on the floor in light.
+func glyph(p: Vector2, r: float, col: Color, sec: float) -> void:
+	if _live.size() - _words > MOST: return
+	var n := _put(mesh("disc"), _mat("glyph", false), p, 1.4, sec, _k, col, false)
+	n.set_instance_shader_parameter("a1", randf())
+	n.set_instance_shader_parameter("a2", 1.4)
+	n.scale = flat(r)
+
+## Rays from someone's hand for as long as at() gives them: [how wide, colour, [way, how far], ...].
+func ray(who: Node2D, at: Callable) -> void:
+	var hub := Node3D.new()
+	var t0 := [0.0]
+	ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var now_: Array = at.call()
+		if now_.is_empty(): return t.queue_free()
+		var w: float = now_[0]
+		var c: Color = now_[1]
+		var ways := now_.slice(2)
+		while t.get_child_count() < ways.size() * 3:
+			for k in 3:
+				var m := _piece(mesh("rod"), _mat("ray"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, c)
+				m.top_level = true
+				m.layers = OVER
+				m.set_instance_shader_parameter("a1", 1.0 if k == 0 else 0.0)
+				t.add_child(m)
+		t0[0] -= delta
+		var from := Stage.where(q)
+		for i in ways.size():
+			var d: Vector2 = ways[i][0]
+			var end := from + d * (ways[i][1] as float)
+			for k in 3:
+				var m := t.get_child(i * 3 + k) as MeshInstance3D
+				span(m, from + d * 30.0, 42.0, end, 38.0, w * [0.34, 0.85, 1.35][k] * (1.0 + 0.08 * sin(Time.get_ticks_msec() * 0.03 + k)))
+				m.set_instance_shader_parameter("a2", (ways[i][1] as float) * U)
+			if t0[0] <= 0.0:
+				sparks(end, 38.0, 7, 70.0, c.lightened(0.3), -d, 0.3)
+				flash(end, 38.0, w * 0.55, c, 0.12)
+				sparks(from + d * (ways[i][1] as float) * randf(), 38.0, 3, 40.0, c, d, 0.3)
+				stage.spark(end, c, 190.0, 2.0, 0.1)
+		if t0[0] <= 0.0: t0[0] = 0.06)
+
+## A breath of fire along d, r px far, so many degrees wide.
+func flame(p: Vector2, d: Vector2, r: float, arc: float, col: Color) -> void:
+	var many := maxi(ceili(arc / 52.0), 1)
+	for i in many:
+		var way := d.rotated(deg_to_rad(arc) * ((i + 0.5) / many - 0.5) * 0.86)
+		_emit("breath", p + way * 26.0, 34.0, 26, r, Color(col, 0.55), way, 0.5)
+		smoke(p + way * r * 0.8, 40.0, 3, r * 0.4, Color(0.12, 0.09, 0.08, 0.35), 0.9)
+		sparks(p + way * r * 0.3, 34.0, 12, r * 0.9, Color(1.0, 0.7, 0.3), way, 0.5)
+		stage.spark(p + way * r * 0.6, col, r * 1.5, 3.2, 0.25)
+	if arc < 200.0: cracks(p + d * r * 0.62, r * 0.42, col, 1.6)
+	else: cracks(p, r * 0.9, col, 1.6)
 
 ## Bands of light winding up round someone, a thin shaft in their midst, and the air and stones shaken off him.
 func pillar(p: Vector2, r: float, col: Color, sec: float = 0.7) -> void:

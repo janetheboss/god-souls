@@ -34,15 +34,17 @@ func _solid() -> void:
 	var c: Color = s.col
 	match s.shape as String:
 		"field":
-			var how := "hole" if s.has("pull") else ("ice" if s.get("sway", "") == "chill" else ("rot" if s.get("sway", "") in ["poison", "plague"] else "fire"))
-			sp.patch(self, s.r as float, c, how, s.dur as float)
+			if (s.get("look", "") as String) in Spells.TOTEMS: return sp.totem(self, s.look as String, c)
+			var how: String = "hole" if s.has("pull") else ("ice" if s.get("sway", "") == "chill" else ("rot" if s.get("sway", "") in ["poison", "plague"] else "fire"))
+			sp.patch(self, s.r as float, c, s.get("look", how) as String, s.dur as float, s.get("el", "") as String)
+		"ring": sp.front(self, s.get("el", "") as String, c)
 		"rain":
 			for m in _marks:
-				if (s.hit_r as float) > 100.0:   # a stone or a sun
+				if (s.hit_r as float) > 100.0 and not s.get("below", false) and s.get("look", "") != "sky":   # a stone or a sun
 					var sec := minf(m[1] as float, 0.75)
 					var at := global_position + (m[0] as Vector2)
 					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
-						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec))
+						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec, Vector2(170, -60), 620.0, s.get("el", "") as String))
 		"spiral":
 			var n := sp.weapon("hammer", 0.95)
 			var last := [0.0]
@@ -56,7 +58,6 @@ func _solid() -> void:
 					sp.sparks(at, 34.0, 4, 46.0, c, Vector2.ZERO, 0.35)
 					if randf() < 0.35: sp.ring(at, 44.0, c, 0.25))
 		"orb": sp.wander(self, s.get("look", "ice"), s.r as float, c, go.normalized())
-		"sentry" when s.get("look", "") == "heads": sp.serpent(self, clampi(s.get("heads", 3) as int, 1, 5), c)
 		"sentry":
 			var n := Node3D.new()
 			var iron := Spells._stuff(Color(0.2, 0.2, 0.25), 0.0, 0.4, 0.7)
@@ -76,6 +77,7 @@ func _solid() -> void:
 
 func _ready() -> void:
 	_solid.call_deferred()
+	if (s.get("look", "") as String) in Spells.TOTEMS: _tick = 0.17      # not before it has come down
 	if s.shape == "rain":
 		var n: int = s.n
 		for i in n:
@@ -108,7 +110,9 @@ func _physics_process(delta: float) -> void:
 		"field":
 			if _tick <= 0.0 and _t < (s.dur as float):
 				_tick = s.tick as float
-				runner.area(global_position, s.r as float, s)
+				if s.get("look", "") == "dragon" and _nearest() != null: _aim = (_nearest().global_position - global_position).normalized()
+				if s.has("n"): _smite()
+				else: runner.area(global_position, s.r as float, s, s.get("kb", 0.0) as float)
 				if s.has("shelter") and not s.has("proc"):
 					var on := runner.player.global_position.distance_to(global_position) <= (s.r as float) + 12.0
 					_shelter(on)
@@ -127,6 +131,7 @@ func _physics_process(delta: float) -> void:
 				_tick = s.tick as float
 				for t in runner.player.weapons._targets():
 					if WeaponController.gap(t, global_position) > (s.r as float) or not runner.hit(t, s, global_position): continue
+					if s.get("look", "") in ["star", "spark"] and Fx.solid(get_parent()) != null: Spells.now.lash(global_position, WeaponController.center_of(t), s.col as Color)
 					if t is Boss or not t is Enemy: continue
 					if s.has("kb"): (t as Enemy).knockback(go.normalized() * (s.kb as float))
 					elif s.has("pull"):
@@ -136,10 +141,17 @@ func _physics_process(delta: float) -> void:
 				_over = true
 				if s.has("end"):
 					var last := s.duplicate()
-					last["mult"] = (s.end as float) * _worth()
-					runner._boom(global_position, s.end_r as float, s.col as Color)
+					last["mult"] = (s.end as float) * (s.get("worth", 1.0) as float)
+					runner._boom(global_position, s.end_r as float, s.col as Color, false, s.get("el", ""))
 					runner.area(global_position, s.end_r as float, last, 120.0)
 				else: Fx.ring(get_parent(), global_position, s.r as float, s.col as Color, 0.3)
+		"ring":      # it runs outward, and whoever it passes is struck once
+			var edge := front()
+			for t in runner.player.weapons._targets():
+				var far := WeaponController.gap(t, global_position)
+				if _t < (s.dur as float) and not _seen.has(t) and far <= edge and far > edge - 80.0:
+					_seen[t] = 0.0
+					if runner.hit(t, s, global_position) and s.has("kb") and t.has_method("knockback"): t.knockback((t.global_position - global_position).normalized() * (s.kb as float))
 		"spiral":
 			var at := _bell()
 			for t in runner.player.weapons._targets():
@@ -150,12 +162,18 @@ func _physics_process(delta: float) -> void:
 			for m in _marks:
 				if not m[2] and _t >= (m[1] as float):
 					m[2] = true
+					if s.get("hunts", false):      # it finds somebody
+						var foes := runner.player.weapons._targets().filter(func(t: Node2D) -> bool: return t.global_position.distance_to(global_position) < (s.r as float) + 40.0 and not (t is Enemy and (t as Enemy).asleep))
+						if foes.is_empty(): continue
+						m[0] = (foes[runner.rng.randi() % foes.size()] as Node2D).global_position - global_position
 					var at := global_position + (m[0] as Vector2)
 					var big: bool = (s.hit_r as float) > 100.0
 					var sp := Fx.solid(get_parent())
-					if sp and big:
-						sp.impact(at, (s.hit_r as float) * 1.15, s.col as Color)
-						sp.fire(at, 12.0, 30, (s.hit_r as float) * 0.9, s.col as Color, 0.8)
+					var el: String = s.get("el", "")
+					if sp and s.get("look", "") == "sky": sp.skybolt(at, s.hit_r as float, s.col as Color)
+					elif sp and big:
+						sp.impact(at, (s.hit_r as float) * 1.15, s.col as Color, false, el)
+						if el != "arcane": sp.fire(at, 12.0, 30, (s.hit_r as float) * 0.9, s.col as Color, 0.8)
 					elif sp and s.get("below", false):   # the dead thrust their spears up through the floor
 						sp.spikes(at, (s.hit_r as float) * 0.6, 5, 78.0, Color(0.6, 0.55, 0.45).lerp(s.col as Color, 0.1), 0.0, 0.9)
 						sp.cracks(at, s.hit_r as float, s.col as Color, 1.4)
@@ -168,17 +186,12 @@ func _physics_process(delta: float) -> void:
 							Fx.beam(get_parent(), at + Vector2((k - 1) * 16.0, 8.0), Vector2((k - 1) * 0.25, -1).normalized(), 70.0, 7.0, s.col as Color, 0.22)
 					else:
 						Fx.beam(get_parent(), at + Vector2(0, -260), Vector2.DOWN, 260.0, 14.0 if (s.hit_r as float) > 100.0 else 7.0, s.col as Color, 0.16)
-					if not (sp and (big or s.get("id", "") == "arrow_storm")):
+					if not (sp and (big or s.get("id", "") == "arrow_storm" or s.get("look", "") == "sky")):
 						Fx.ring(get_parent(), at, s.hit_r as float, s.col as Color, 0.25)
 						Fx.burst(get_parent(), at, s.col as Color, 16 if big else 5, (s.hit_r as float) * 0.8)
 					Fx.shake(self, 12.0 if big else 2.0, 0.3 if big else 0.08)
 					runner.area(at, s.hit_r as float, s, 260.0 if big else 0.0)
-					if s.has("leaves"):
-						var rest := s.duplicate()
-						rest.erase("leaves")
-						rest.merge(s.leaves as Dictionary, true)
-						rest["mult"] = _worth() * (s.leaves.mult as float)
-						SkillField.lay(get_parent(), runner, rest, at)
+					runner._sub(s, "leaves", at, Vector2.RIGHT)
 		"sentry":
 			var foe := _nearest()
 			if foe != null:
@@ -186,22 +199,28 @@ func _physics_process(delta: float) -> void:
 				if _tick <= 0.0:
 					_tick = s.rate as float
 					var from := global_position
-					var serpent: bool = s.get("look", "") == "heads"
 					for t in _nearest_few(s.get("heads", 1) as int):
 						var p := Projectile.spawn(get_parent(), from + (t.global_position - from).normalized() * 20.0, (t.global_position - from).normalized() * (s.speed as float), 0.0, s.col as Color, false, 0,
 							func(hit_: Node2D, _a: float) -> void:
 								if is_instance_valid(runner): runner.hit(hit_, s, from))
-						p.lift = 60.0 if serpent else 34.0
-						if serpent: p.look = "fireball"
-					Sfx.play("attack_gun" if not serpent else "special_staff")
+						p.lift = 34.0
+					Sfx.play("attack_gun")
 	if _t > (s.dur as float) + 0.35:
 		queue_free()
 	if not Stage.smooth: queue_redraw()
 
 var _over: bool = false
-## How much stronger enhancements and items have made it than it is written: what it breaks into goes with it.
-func _worth() -> float:
-	return (s.mult as float) / maxf(SkillsData.find(s.get("id", "") as String).get("mult", s.mult) as float, 0.01)
+## How far a ring has run.
+func front() -> float:
+	return 24.0 + (s.r as float) * pow(clampf(_t / (s.dur as float), 0.0, 1.0), 0.8)
+
+## Lightning from its top into the nearest n.
+func _smite() -> void:
+	var foes := runner.player.weapons._targets().filter(func(t: Node2D) -> bool: return t.global_position.distance_to(global_position) < (s.r as float) and not (t is Enemy and (t as Enemy).asleep))
+	foes.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
+	for t in foes.slice(0, s.n as int):
+		if Fx.solid(get_parent()) != null: Spells.now.bolt(global_position, 150.0, (t as Node2D).global_position, 24.0, 8.0, s.col as Color, 0.24)
+		runner.hit(t, s, global_position)
 
 ## Where the ringing hammer is now: winding outward.
 func _bell(at: float = _t) -> Vector2:

@@ -75,12 +75,14 @@ static func clean(cls: String, raw: Variant) -> Dictionary:
 	if raw.get("own") is Dictionary:
 		for key in raw.own:
 			var p := str(key).split(":")
+			p[0] = SkillsData.now_called(p[0])
 			if p.size() == 2 and not SkillsData.spell(cls, p[0]).is_empty() and p[1].is_valid_int() and int(p[1]) >= 0 and int(p[1]) < SkillsData.RUNES: (out.own as Dictionary)["%s:%d" % [p[0], int(p[1])]] = 1
 	if raw.get("pick") is Dictionary:
 		for s in raw.pick:
-			if has(out, str(s), int(raw.pick[s])): (out.pick as Dictionary)[str(s)] = int(raw.pick[s])
+			var id := SkillsData.now_called(str(s))
+			if has(out, id, int(raw.pick[s])): (out.pick as Dictionary)[id] = int(raw.pick[s])
 	if raw.get("bar") is Array and (raw.bar as Array).size() == SkillsData.BAR:
-		var bar: Array = (raw.bar as Array).map(func(s: Variant) -> String: return str(s))
+		var bar: Array = (raw.bar as Array).map(func(s: Variant) -> String: return SkillsData.now_called(str(s)))
 		if bar.all(func(s: String) -> bool: return not SkillsData.spell(cls, s).is_empty() and bar.count(s) == 1): out.bar = bar
 	return out
 
@@ -89,7 +91,7 @@ const STAT_TEXT: Dictionary = {"damage": "%s%% damage", "range": "%s%% reach", "
 	"special_cd": "spell cooldowns -%s%%", "potion_cd": "potion cooldown -%s%%", "potion_heal": "%s%% potion healing", "crit_dmg": "%s%% critical damage", "cost_red": "spells cost -%s%%", "lifesteal": "heal %s%% of damage dealt", "max_health": "%s%% max health", "move_speed": "%s%% move speed",
 	"dash_cd": "dash cooldown -%s%%", "burn": "%s burn damage/s", "pierce": "pierce +%s", "proj_count": "+%s projectile", "armor": "-%s%% damage taken",
 	"special_dmg": "%s%% damage of power and great spells", "dash_dist": "%s%% dash distance", "heal_recv": "%s%% healing received", "proj_speed": "%s%% projectile speed",
-	"skill_dmg": "%s%% spell damage", "power_gain": "%s%% Power gained", "regen": "%s%% of your life back every second", "guard": "take %s%% less damage", "might": "deal %s%% more damage"}
+	"skill_dmg": "%s%% spell damage", "power_gain": "%s%% Power gained", "regen": "%s%% of your life back every second", "guard": "take %s%% less damage", "might": "deal %s%% more damage", "dodge": "%s%% chance to dodge a blow whole", "splash": "%s%% of every spell's damage leaps to those beside"}
 const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed", "skill_dmg", "power_gain", "potion_heal", "crit_dmg"]
 const COUNTS: Array[String] = ["burn", "pierce", "proj_count"]
 

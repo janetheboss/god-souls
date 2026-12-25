@@ -183,6 +183,19 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] Saves turned over: items stay, what the trees cost comes back (`SaveService.validate`, version 6)
 - [ ] Played by hand by the user, and tuned by what they say
 
+## Five classes reworked from the user's own lists (26 December 2026)
+
+The user wrote out the mage's twelve spells and the monk's, each with four enhancements ("a fire ball with 4 enhances to 1 will make it very big 2 will make it an explosion ..."), and "imagine the other character abilities in the same way".
+The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/SPELLS.md.
+
+- [x] Mage: fire, ice, thunder and the arcane; an elemental that stands behind his shoulder and fights with its fists (a body of its own), circles for each element, two teleports or a dash, four boosts
+- [x] Monk: palms, a thousand punches that quicken him, dashes, an aura that is on while it lies on the bar, a mark, seven sides, five temple pillars (bell, dragon, tiger, tortoise, wind dragon), four stances, five beasts; real kicks, palms and prayer (seven new clips)
+- [x] Knight, demon hunter, druid: enhancements that make something else of a spell, not only "wider" or "cheaper"
+- [x] An enhancement may change a spell's shape; charges, gifts, auras, marks, weakness, dodge, splash (`SkillsData`, `SkillRunner`, `SkillField`)
+- [x] Old saves: what was learned for a spell that is gone is learned for the one in its place (`SkillsData.NOW`)
+- [x] The sets and legendaries of mage and monk follow their new spells; all 21 sets within a band of each other at level 50 (`tests/bench_sets.gd`)
+- [ ] Played by hand by the user
+
 ## Items of his own, the chest, the altar of powers, controllers (25 December 2026)
 
 The user: "lets rework the items we will make it like in diablo 3 we will have a huge chest where we can store all of our items add random rare and common plus epic items only legenrady and set items keep special effects ... after dying or abandoning or winning a run thye will keep all items ... ancient legendary/set items that will be insanely good items and primal ... a warderobe where the player can save a set of items and ability loadout ... serach for the items", then "make the game playable via controller both via xbox and ps5 ... the item altar ... like the cube ... in the esc menu we will also see the the inventory".
@@ -198,5 +211,4 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Controllers (`InputSetup`, `PadSign`): Xbox and PlayStation, their own signs on screen, aim that finds the foe the stick points at, every screen, rumble
 - [x] Saves turned over (`SaveService.validate`, version 7; the old file stays beside it as `.v6.bak`)
 - [x] Enhanced rifts have a curve for a hero who comes fully dressed (`RiftData.RIFT_HP`, `RIFT_DMG`, `RIFT_BOSS`)
-- [ ] The mage's water, fire and arcane spells and the monk's real kicks and palms wait on the branch `mage-monk` (docs/MAGE_MONK_PLAN.md there); its save version must then be 8
 - [ ] Played by hand by the user, on keyboard and on both controllers

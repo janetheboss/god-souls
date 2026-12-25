@@ -198,7 +198,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 						for i in 2: p.helpers.call_ally("hound", 5.0)
 						want = 2.0
 					"sentry":
-						var s := (p.skills.made("watcher") if cls == "hunter" else p.skills.made("three_heads")).merged({"max": 2}, true)
+						var s := p.skills.made("watcher").merged({"max": 2}, true)
 						for k in 2: p.skills.play(s, Vector2.RIGHT, Vector2(80, 0))
 						want = 2.0
 					"burning":
@@ -225,7 +225,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	for with in [false, true]:
 		stage(pw if with else {}, cls)
 		if pw.has("mimic"):
-			if pw.mimic == "sentry": p.skills.play(p.skills.made("watcher" if cls == "hunter" else "three_heads").merged({"mult": 0.0}, true), Vector2.RIGHT, Vector2(40, 0))
+			if pw.mimic == "sentry": p.skills.play(p.skills.made("watcher").merged({"mult": 0.0}, true), Vector2.RIGHT, Vector2(40, 0))
 			else:
 				var a := p.helpers.call_ally("hound", 9.0)
 				a.def = a.def.duplicate()
@@ -448,15 +448,22 @@ func _new_ones() -> void:
 				dealt.append(lost() - was)
 			p.legend._wheel = LegendData.ITEMS.s_empedocles[0]
 			good = good and is_equal_approx(dealt[0] / dealt[1], 2.0 if s.el == el else 1.0)
-		check(good and SkillsData.ELEMENTS.has(el), "Mantle of Empedocles, %s: his spells of it deal twice as much, the others as before" % el)
+		check(good and SkillsData.MAGIC.has(el), "Mantle of Empedocles, %s: his spells of it deal twice as much, the others as before" % el)
 		await frames(300)
-	check(seen.size() == 4, "in twenty seconds it has been all four %s" % [seen.keys()])
+	check(seen.size() == 4, "in twenty seconds it has been all four of the mage %s" % [seen.keys()])
+	check(p.legend.swell("shadow") == p.legend.swell("arcane"), "an item's void is arcane to him")
+	stage(LegendData.ITEMS.s_empedocles[0], "druid")
+	var four := {}
+	for k in 4:
+		four[p.legend.hour()] = true
+		await frames(300)
+	check(four.size() == 4, "the others have their four %s" % [four.keys()])
 	for c in ClassData.ORDER:
 		var els := {}
 		for s in SkillsData.of(c): if s.has("el"): els[s.el] = true
-		check(els.size() >= 3 and els.keys().all(func(e): return SkillsData.ELEMENTS.has(e)) and SkillsData.of(c).all(func(s): return s.has("el") or float(s.get("mult", 0.0)) == 0.0), "%s: every spell that deals damage has an element, three kinds at least" % c)
+		check(els.size() >= 3 and els.keys().all(func(e): return SkillsData.elements(c).has(e)) and SkillsData.of(c).all(func(s): return s.has("el") or float(s.get("mult", 0.0)) == 0.0), "%s: every spell that deals damage has an element, three kinds at least" % c)
 	check(ClassData.ARMS.keys().all(func(w): return SkillsData.PLAIN_EL.has(w)), "every arm's plain blow has one")
-	check(LegendData.PROCS.values().all(func(c): return SkillsData.ELEMENTS.has(c.el)), "and so has everything items set off")
+	check(LegendData.PROCS.values().all(func(c): return SkillsData.EL_COL.has(c.el)), "and so has everything items set off")
 	# the witching hour: five seconds in every ten
 	stage(LegendData.ITEMS.m_witching[0], "knight")
 	var on_t := 0
@@ -478,6 +485,7 @@ func _new_ones() -> void:
 	check(RelicsData.slots_for(RelicsData.get_def("m_witching").kind) == ["arm_l"], "it is worn on the left arm")
 	# guard and might stand outside armour and damage
 	stage({}, "knight")
+	p.mods.set_layer("aura", {})      # his vow would take the guard past its limit
 	var plain := p.weapons.second()
 	p.mods.set_layer("test", {"damage": 1.0, "might": 1.0})
 	check(is_equal_approx(p.weapons.second(), plain * 4.0), "might multiplies what damage gives")

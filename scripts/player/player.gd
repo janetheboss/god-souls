@@ -233,14 +233,20 @@ func hurt(amount: float, from: Vector2) -> bool:
 		_parried = true   # a dash that meets the blow as it lands: a perfect parry: nothing lands
 		parried.emit(from)
 		return false
+	if randf() < mods.total("dodge"):
+		Fx.popup(get_parent(), global_position + Vector2(0, -90), "DODGED", Color(0.8, 1.0, 0.9))
+		health.grace(0.2)
+		return false
 	var rm := get_parent() as Room
 	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * (1.0 - minf(mods.total("armor"), 0.6)) * (1.0 - mods.total("guard")) * (1.0 - (weapons.toughness() if weapons != null else 0.0))):
 		return false
 	_hurt_flash = 0.2
 	hurt_taken.emit(health.hit_taken)
-	if mods.total("thorn_chill") > 0.0:      # the winter bear
+	if mods.total("thorn_chill") + mods.total("thorns") > 0.0:      # the winter bear, the mail of ice, a vow of thorns
 		for t in weapons._targets():
-			if t is Enemy and t.global_position.distance_to(global_position) < 150.0: skills.sway(t, {"sway": "chill"})
+			if t is Enemy and t.global_position.distance_to(global_position) < 150.0:
+				if mods.total("thorn_chill") > 0.0: skills.sway(t, {"sway": "chill"})
+				if mods.total("thorns") > 0.0: skills.hit(t, {"mult": mods.total("thorns"), "el": "frost", "proc": true, "coef": 0.0}, global_position)
 	Puppets.struck(self, global_position - from, 0.8)
 	velocity += (global_position - from).normalized() * 200.0
 	Sfx.play("player_hurt")
@@ -1314,6 +1320,8 @@ const MOVES3: Dictionary = {
 	"wolf": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44], "rain": ["Slam", 0.2, 0.6, 1.0]},
 	"stag": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1]},
 }
+## A spell's own move, before what its shape asks: [clip, where it starts, where it lands, where it is over].
+const BY_MOVE: Dictionary = {"flurry": ["Flurry", 0.0, 0.05, 0.44], "palm": ["Palm", 0.0, 0.1, 0.5], "kick": ["KickTurn", 0.0, 0.11, 0.44], "breath": ["Breath", 0.0, 0.04, 0.9], "pray": ["Pray", 0.0, 0.05, 1.3], "lotus": ["Lotus", 0.0, 0.05, 1.0], "quake": ["Slam", 0.5, 0.6, 1.0]}
 const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0, "axe": 13.0, "staff": 5.0, "orb": 3.0}   ## px he leans into a blow (or back from a shot)
 const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
@@ -1362,13 +1370,14 @@ func _draw_solid() -> void:
 		clip = "Spin"
 		to = Vector2.from_angle(_t * 17.0)
 	elif is_dashing() or (flying() and shape in ["rush", "blink", ""]):
-		clip = "Dash"
+		clip = "Dash" if weapons.anim_move != "flykick" or is_dashing() else "KickFly"
 		t = 0.1
 		to = _dash_dir if is_dashing() else facing
+		if clip == "KickFly": lift = maxf(lift, 26.0)
 	elif weapons.anim > 0.0:
 		var m: Array
 		if weapons.anim_move != "":
-			m = way.get(shape, SHAPES3.get(shape, way.combo[-1]))
+			m = BY_MOVE.get(weapons.anim_move, way.get(shape, SHAPES3.get(shape, way.combo[-1])))
 		else:
 			m = way.combo[weapons.anim_step % (way.combo as Array).size()]
 		var wind: float = weapons.def.get("windup", 0.0) if weapons.anim_move == "" else 0.05
@@ -1385,6 +1394,10 @@ func _draw_solid() -> void:
 			lift = maxf(lift, 30.0 * sin(PI * clampf(past / wind, 0.0, 1.0)))
 		elif clip == "DagWheel":              # on his heel, once round, both blades out
 			wheel = facing.rotated(-deg_to_rad(360.0 * (1.0 - pow(1.0 - clampf(past / 0.19, 0.0, 1.0), 1.6))))
+		elif clip == "KickTurn":              # he whips round into it
+			wheel = facing.rotated(deg_to_rad(230.0 * pow(1.0 - clampf(past / 0.12, 0.0, 1.0), 1.4)))
+		elif clip == "Lotus":                 # and hangs there
+			lift = maxf(lift, 30.0 * smoothstep(0.0, 0.14, past) * smoothstep(0.0, 0.2, weapons.anim_dur - past))
 		elif clip == "SpearWheel":            # right round, the point passing before him as it strikes
 			var turn := -100.0 * (1.0 - past / wind) if past < wind else 360.0 * (1.0 - pow(1.0 - clampf((past - wind) / 0.27, 0.0, 1.0), 1.8))
 			wheel = facing.rotated(-deg_to_rad(turn))
@@ -1407,7 +1420,7 @@ func _draw_solid() -> void:
 			t = _blow[2]
 			to = facing
 		var left := 1.0 - (_blow[4] as float) / 0.3
-		if left <= 0.0 or clip in ["Dash", "Leap", "Spin", "Death01"]: _blow = []
+		if left <= 0.0 or clip in ["Dash", "Leap", "Spin", "Death01", "KickFly"]: _blow = []
 		else: over = [_blow[0], minf((_blow[1] as float) + (_blow[3] as float) * (_blow[4] as float), _blow[2]), smoothstep(0.0, 1.0, left)]
 	_surge = _surge.lerp(surge, 1.0 - exp(-30.0 * _dt))
 	surge = _surge
@@ -1431,7 +1444,7 @@ func _draw_solid() -> void:
 		b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
-	if clip in ["Leap", "Dash", "Spin"]: b["wind"] = 1.25
+	if clip in ["Leap", "Dash", "Spin", "KickFly"]: b["wind"] = 1.25
 	var tall := HERO3_H * (TALL.get(who, 1.0) as float)
 	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:

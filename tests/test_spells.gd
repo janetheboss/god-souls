@@ -37,7 +37,7 @@ func _data() -> void:
 		var mine := SkillsData.of(c)
 		check(mine.size() == 12, "%s knows twelve spells" % c)
 		check((ClassData.get_def(c).bar as Array).size() == 4 and (ClassData.get_def(c).bar as Array).all(func(id): return not SkillsData.spell(c, id).is_empty()), "%s: the four on the bar are among them" % c)
-		check(["strike", "move", "power", "summon", "great"].all(func(t): return mine.any(func(s): return s.tag == t)) or c == "mage", "%s has a spell of every kind" % c)
+		check(["strike", "move", "power", "summon", "great"].all(func(t): return mine.any(func(s): return s.tag == t)), "%s has a spell of every kind" % c)
 		for s in mine:
 			ids[s.id] = true
 			var may: Array = SkillsData.READS[s.shape] + SkillsData.ALL_READ
@@ -45,9 +45,18 @@ func _data() -> void:
 				if not k in may and not k in ["id", "shape", "move", "text", "runes"]: bad.append("%s: %s" % [s.id, k])
 			if (s.runes as Array).size() != SkillsData.RUNES: bad.append("%s: %d enhancements" % [s.id, s.runes.size()])
 			for r in s.runes:
-				for k in r: if not k in may: bad.append("%s / %s: %s" % [s.id, r.name, k])
+				var own: Array = SkillsData.READS[r.get("shape", s.shape)] + SkillsData.ALL_READ      # it may make another shape of it
+				for k in r: if not k in own: bad.append("%s / %s: %s" % [s.id, r.name, k])
+				for k in ["leaves", "also", "trail"]:
+					var o: Dictionary = r.get(k, {})
+					for q in o: if not q in SkillsData.READS[o.shape] + SkillsData.ALL_READ: bad.append("%s / %s, %s: %s" % [s.id, r.name, k, q])
 				if (r.say as String) == "": bad.append("%s / %s says nothing" % [s.id, r.name])
 	check(ids.size() == 60, "sixty different spells")
+	var magic := SkillsData.of("mage")
+	check(SkillsData.MAGIC.all(func(e): return magic.filter(func(s): return s.el == e).size() >= 2) and magic.all(func(s): return s.el in SkillsData.MAGIC and s.runes.all(func(r): return r.get("el", "fire") in SkillsData.MAGIC)), "the mage: fire, ice, thunder and the arcane, two spells of each at least")
+	check(SkillsData.NOW.keys().all(func(old): return SkillsData.find(old).is_empty() and not SkillsData.find(SkillsData.NOW[old]).is_empty()) and SkillsData.NOW.values().all(func(n): return SkillsData.NOW.values().count(n) == 1), "every spell that is gone has one in its place, no two the same")
+	var kept := GemData.clean("mage", {"bar": ["ice_teeth", "thunderstep", "three_heads", "falling_sun"], "own": {"thunderstep:0": 1, "three_heads:2": 1, "ice_teeth:1": 1, "fireball:3": 1}, "pick": {"three_heads": 2}})
+	check(kept.bar == ["ice_teeth", "thunderstep", "elemental", "falling_sun"] and kept.own.size() == 4 and kept.own.has("elemental:2") and kept.pick == {"elemental": 2}, "what was learned for an old spell is learned for the one in its place %s" % [kept])
 	for pair in _tunes():
 		var t: Dictionary = pair[1]
 		var s := SkillsData.find(t.spell)
@@ -126,7 +135,10 @@ func _class(cls: String) -> void:
 	rng.seed = 9
 	var stuck := 0
 	for s in SkillsData.of(cls):
-		if s.shape in ["leap", "rush", "blink", "strikes"]:
+		for k in range(-1, SkillsData.RUNES):
+			if not SkillsData.with_rune(s, k).shape in ["leap", "rush", "blink", "strikes"] or (k >= 0 and not s.runes[k].has("shape")): continue
+			p.skills.gems = {"own": {"%s:%d" % [s.id, k]: 1}, "pick": {s.id: k}}
+			p.skills.refresh()
 			p.skills.bar[0] = s.id
 			for i in 10:
 				p.global_position = rc.room.map.pos_of(rc.room.map.spots(rng, 6.0, 8)[i % 8])
@@ -203,7 +215,8 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var paid := p.weapons.power
 	var done := p.skills.cast(0, Vector2(150, 0))
 	paid -= p.weapons.power
-	var twice := p.skills.cast(0, Vector2(150, 0))
+	var left := p.skills.charges(0)
+	var twice := left < 1 and p.skills.cast(0, Vector2(150, 0))
 	var lent := p.mods._lent.duplicate()
 	var ward := p.health.ward
 	var peak := p.weapons.power
@@ -214,8 +227,10 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var held := 0.0
 	var safe := 0.0
 	var secs := minf((s.get("dur", 0.0) as float) + 1.5, 6.0)
+	var bears := {}      # what they are left with
 	for i in int(secs * 60.0):
 		await physics_frame
+		if i % 20 == 5: for e in foes: for k in e.status: bears[k] = true
 		peak = maxf(peak, p.weapons.power)
 		most_far = maxf(most_far, p.global_position.distance_to(o))
 		safe = maxf(safe, p.mods.total("guard"))
@@ -223,13 +238,13 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var hurt: Array = foes.map(func(e): return snappedf(1e7 - e.health.current, 0.5))
 	var hit := hurt.filter(func(x): return x > 0.0).size()
 	var moved: float = range(foes.size()).reduce(func(a: float, i: int) -> float: return a + foes[i].global_position.distance_to(was[i]), 0.0)
-	var ok := done and not twice and absf(paid - (s.cost as float)) < 0.2
+	var ok := done and not twice and left == (s.get("charges", 1) as int) - 1 and absf(paid - (s.cost as float)) < 0.2
 	match s.shape as String:
 		"cry": ok = ok and lent != had and (ward > 0.0 or not s.has("ward"))
 		"hunt": ok = ok and them == int(s.n) and hit > 0
 		"form": ok = ok and p.skills.form == s.form and lent != had and hit > 0
 		"smoke": ok = ok and hit > 2
-		_: ok = ok and hit >= (1 if s.get("seek", false) or s.shape in ["strafe", "sentry"] else 2)
+		_: ok = ok and hit >= (1 if s.get("seek", false) or s.shape in ["strafe", "sentry"] or s.get("pierce", 9) == 0 else 2)
 	if s.shape == "form":      # and back again
 		p.skills.cd.clear()
 		p.skills.cast(0, Vector2(150, 0))
@@ -238,7 +253,7 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var rock := rm.solid_at(p.global_position) or foes.any(func(e): return rm.solid_at(e.global_position))
 	check(ok and not rock and not p.flying() and p.collision_layer == 1, "%s: hits %d of %d%s" % [name, hit, foes.size(), "" if ok and not rock else " (cast %s, paid %.1f of %.1f, twice %s, lent %s, helpers %d, rock %s)" % [done, paid, s.cost, twice, lent, them, rock]])
 	check(peak - p0 <= (WeaponController.POWER_REGEN * secs) * 1.05 + 0.5, "%s gives no Power back" % name)
-	var out := [hurt, snappedf(moved, 4.0), snappedf(held, 10.0), snappedf(safe, 0.01), lent, snappedf(ward, 0.5), snappedf(paid, 0.1), snappedf(p.skills.cooldown(0), 0.01), snappedf(most_far, 5.0), them, kinds, s.get("dur", 0.0), snappedf(p.health.current, 1.0), foes.filter(func(e): return e.is_poisoned()).size(), foes.filter(func(e): return e.is_burning()).size(), foes.filter(func(e): return e.status.has("open")).map(func(e): return snappedf(e.status.open.t if e.status.open is Dictionary and e.status.open.has("t") else 0.0, 0.5)), s.get("hide", 0.0), s.get("open", 0.0)]
+	var out := [bears.keys(), left, hurt, snappedf(moved, 4.0), snappedf(held, 10.0), snappedf(safe, 0.01), lent, snappedf(ward, 0.5), snappedf(paid, 0.1), snappedf(p.skills.cooldown(0), 0.01), snappedf(most_far, 5.0), them, kinds, s.get("dur", 0.0), snappedf(p.health.current, 1.0), foes.filter(func(e): return e.is_poisoned()).size(), foes.filter(func(e): return e.is_burning()).size(), foes.filter(func(e): return e.status.has("open")).map(func(e): return snappedf(e.status.open.t if e.status.open is Dictionary and e.status.open.has("t") else 0.0, 0.5)), s.get("hide", 0.0), s.get("open", 0.0)]
 	p.skills.clear()
 	p.helpers.clear_all()
 	for e in foes:

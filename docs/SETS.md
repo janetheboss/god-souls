@@ -39,7 +39,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you hit with Shield Bash: healing 0.8% of your life. Hallowed Ground: -40% cooldown
 - **4 pieces:** +15% max health. When you use Hallowed Ground: take 40% less damage for 8 s
-- **6 pieces:** +10% crit chance. Shield Bash: +590% damage. Hallowed Ground: +660% damage. When you use Shield Bash: a wave of starlight (500% damage)
+- **6 pieces:** +10% crit chance. Shield Bash: +760% damage. Hallowed Ground: +760% damage. When you use Shield Bash: a wave of starlight (500% damage)
 
 ## Berserker Armour
 
@@ -54,7 +54,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you hit with a plain blow: 0.4 s off the cooldown of The Oath Kept. When you use a great spell: +25% attack speed for 12 s
 - **4 pieces:** +15% max health. For 12 s after a great spell: take 40% less damage
-- **6 pieces:** +10% crit chance. For 12 s after a great spell: deal 310% more damage. The Oath Kept: -35% cooldown
+- **6 pieces:** +10% crit chance. For 12 s after a great spell: deal 200% more damage. The Oath Kept: -35% cooldown
 
 ## Symphony of Destruction: The Metalhead
 
@@ -99,7 +99,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Reaping Circle: -45% cost, +15% area
 - **4 pieces:** +15% max health. When you use Reaping Circle: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Reaping Circle: +800% damage
+- **6 pieces:** +10% crit chance. Reaping Circle: +1000% damage
 
 ## Choir of the Falling Bell
 
@@ -114,7 +114,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you hit with Circling Bells: 0.35 s off the cooldown of Falling Star. Circling Bells: -30% cost
 - **4 pieces:** +15% max health. When you use Falling Star: take 45% less damage for 6 s
-- **6 pieces:** +10% crit chance. Circling Bells: +170% damage, 1 more hammer. Falling Star: +310% damage
+- **6 pieces:** +10% crit chance. Circling Bells: +120% damage, 1 more hammer. Falling Star: +220% damage
 
 # Demon Hunter
 
@@ -181,7 +181,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Fangs of Apep** | Daggers | +12% damage |
 | **Coil of Mehen** | Ring | +5% crit chance |
 
-- **2 pieces:** When you hit with Wind of the Open Palm: poisoning the foe. +70% damage to poisoned foes. Wind of the Open Palm: +50% damage
+- **2 pieces:** When you hit with Pushing Palm: poisoning the foe. +70% damage to poisoned foes. Pushing Palm: +50% damage
 
 ## Cyber Samurai: Storm of the Shattered Blade
 
@@ -194,9 +194,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Circuit of the Fallen** | Ring | +15% spell damage, +10% Power gained |
 | **Katana of the Last Protocol** | Sword | +20% damage, +6% crit chance |
 
-- **2 pieces:** +10% damage. Walking Storm: +70% duration. While you move: +40% Power gained
-- **4 pieces:** +15% max health. When you use Walking Storm: take 45% less damage for 14 s
-- **6 pieces:** +10% crit chance. Walking Storm: +310% damage. When you use Walking Storm: deal 140% more damage for 14 s. When you hit with Walking Storm: 50% chance of lightning that leaps between five foes (200% damage) (every 0.8 s at most)
+- **2 pieces:** +10% damage. Law of the Bell: -35% cooldown, +40% duration. While you move: +40% Power gained
+- **4 pieces:** +15% max health. When you use Law of the Bell: take 45% less damage for 9 s
+- **6 pieces:** +10% crit chance. Law of the Bell: +50% damage. When you use Law of the Bell: deal 100% more damage for 9 s. When you hit with Law of the Bell: 50% chance of lightning that leaps between five foes (200% damage) (every 0.8 s at most)
 
 ## Dance of a Thousand Storms
 
@@ -209,9 +209,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Palm of a Thousand Storms** | Left Arm | +12% attack speed, +8% damage |
 | **Rain and Thunder** | Daggers | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. +1 dash charge. Shadow Step: -50% cooldown
-- **4 pieces:** +15% max health. When you use Shadow Step: take 50% less damage for 4 s and 12 Power
-- **6 pieces:** +10% crit chance. Shadow Step: +240% damage. When you use Shadow Step: Crane Kick goes off too, for nothing (250% of its damage)
+- **2 pieces:** +10% damage. +1 dash charge. Flying Kick: -50% cooldown
+- **4 pieces:** +15% max health. When you use Flying Kick: take 50% less damage for 4 s and 12 Power
+- **6 pieces:** +10% crit chance. Flying Kick: +440% damage. When you use Flying Kick: Roundhouse Kick goes off too, for nothing (450% of its damage)
 
 ## The Hundred Faces
 
@@ -224,9 +224,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Ring of the Hundred Faces** | Ring | +8% damage, +25% critical damage |
 | **The Trick and the Truth** | Daggers | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. Spirit Host: +60% duration, 1 more spirit
+- **2 pieces:** +10% damage. Masters of the Temple: +60% duration, 1 more spirit
 - **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 58% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
+- **6 pieces:** +10% crit chance. Deal 38% more damage for each helper at your side (6 at most). When you use a strike: every helper of yours does the same (8% of its damage)
 
 ## Seven Unspoken Names
 
@@ -239,9 +239,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Knots of the Unspoken Names** | Girdle | +10% max health, +12% Power gained |
 | **Whisper and Hush** | Daggers | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. When you hit with a plain blow: 0.4 s off the cooldown of Seven Unspoken Names. Every 3rd plain blow: a Bursting Wound
-- **4 pieces:** +15% max health. When you use a power spell: take 30% less damage for 5 s. When you use Seven Unspoken Names: take 40% less damage for 9 s
-- **6 pieces:** +10% crit chance. Seven Unspoken Names: +310% damage. +140% damage to mortally wounded foes
+- **2 pieces:** +10% damage. When you hit with a plain blow: 0.4 s off the cooldown of Strike of Seven Sides. Every 3rd plain blow: a Bursting Wound
+- **4 pieces:** +15% max health. When you use a power spell: take 30% less damage for 5 s. When you use Strike of Seven Sides: take 40% less damage for 9 s
+- **6 pieces:** +10% crit chance. Strike of Seven Sides: +45% damage. +70% damage to mortally wounded foes
 
 # Mage
 
@@ -252,7 +252,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Fire Lance of Nezha** | Staff | +12% damage |
 | **The Universe Ring** | Ring | +8% spell damage |
 
-- **2 pieces:** Fireball: +100% damage. When you use a power spell: four circling blades for 6 s, every pass (50% damage)
+- **2 pieces:** Ice Lance: +100% damage. When you use a power spell: Ice Lance goes off too, for nothing (70% of its damage)
 
 ## Demon Sovereign: Master of the Forsaken
 
@@ -265,9 +265,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Staff of the Forsaken Pact** | Staff | +20% damage, +10% spell damage |
 | **Robes of the Unholy Legion** | Girdle | +15% move speed, +10% minion speed |
 
-- **2 pieces:** +10% damage. Three Burning Heads: -55% cooldown, +30% duration, 1 more may stand at once
-- **4 pieces:** +15% max health. Take 14% less damage for each watcher or serpent standing (4 at most)
-- **6 pieces:** +10% crit chance. Three Burning Heads: +310% damage. When you use a strike: every watcher and serpent of yours does the same. Deal 48% more damage for each watcher or serpent standing (5 at most)
+- **2 pieces:** +10% damage. Elemental: -40% cooldown, +50% duration, 1 more elemental
+- **4 pieces:** +15% max health. Take 20% less damage for each helper at your side (3 at most)
+- **6 pieces:** +10% crit chance. Deal 100% more damage for each helper at your side (4 at most). When you use a strike: every helper of yours does the same (60% of its damage)
 
 ## The Phoenix Ledger
 
@@ -282,22 +282,22 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Fireball: -50% cost. Death is refused once every 60 s: you rise with 60% of your life
 - **4 pieces:** +15% max health. When you use Fireball: take 35% less damage for 4 s. Take 5% less damage for each burning foe nearby (5 at most)
-- **6 pieces:** +10% crit chance. Fireball: +20% damage. Burning Wall: +80% damage. +120% damage to burning foes
+- **6 pieces:** +10% crit chance. Fireball: +10% damage. Meteor: +70% damage, -40% cooldown. +120% damage to burning foes
 
-## The Fourfold Verdict
+## The Threefold Verdict
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Hood of the Fourfold Verdict** | Helm | +8% crit chance, +12% spell damage |
-| **Scales of the Fourfold Verdict** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Seal of the Fourfold Verdict** | Amulet | +10% damage, +6% crit chance |
-| **Ring of the Fourfold Verdict** | Ring | +8% damage, +25% critical damage |
-| **Robe of the Fourfold Verdict** | Armor | -5% damage taken, +12% max health |
-| **The Fourth Witness** | Staff | +20% damage, +10% spell damage |
+| **Hood of the Threefold Verdict** | Helm | +8% crit chance, +12% spell damage |
+| **Scales of the Threefold Verdict** | Pauldrons | +15% spell damage, spell cooldowns -6% |
+| **Seal of the Threefold Verdict** | Amulet | +10% damage, +6% crit chance |
+| **Ring of the Threefold Verdict** | Ring | +8% damage, +25% critical damage |
+| **Robe of the Threefold Verdict** | Armor | -5% damage taken, +12% max health |
+| **The Third Witness** | Staff | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of void in turn (50% damage)
+- **2 pieces:** +10% damage. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (50% damage)
 - **4 pieces:** +15% max health. When you use a spell: take 12% less damage for 7 s, up to 4 times
-- **6 pieces:** +10% crit chance. When you use a spell: deal 82% more damage for 7 s, up to 4 times
+- **6 pieces:** +10% crit chance. When you use a spell: deal 60% more damage for 7 s, up to 4 times
 
 ## The Unshackled Star
 
@@ -310,9 +310,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Steps of the Unshackled Star** | Boots | +10% move speed, +10% dash distance |
 | **Dawn, in One Stone** | Orb | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. When you hit with a strike: 0.5 s off the cooldown of Falling Sun. Falling Sun: -20% cooldown
+- **2 pieces:** +10% damage. When you hit with a strike: 0.35 s off the cooldown of Meteor. Spell Boost: -30% cooldown, +25% duration
 - **4 pieces:** +15% max health. For 12 s after a great spell: take 50% less damage
-- **6 pieces:** +10% crit chance. Falling Sun: +310% damage. For 12 s after a great spell: deal 270% more damage
+- **6 pieces:** +10% crit chance. Meteor: +200% damage. Arcane Ray: +120% damage. For 12 s after a great spell: deal 140% more damage
 
 # Druid
 

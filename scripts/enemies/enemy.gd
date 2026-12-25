@@ -17,7 +17,7 @@ var uncounted: bool = false       ## swept away with its master, not slain: sets
 var _plan_t: float = 0.0
 var _way: Vector2 = Vector2.ZERO
 var _clear: bool = true
-var chill_t: float = 0.0          ## seconds slowed by the hero's cold
+var chill_t: float = 0.0          ## seconds slowed by the hero's cold, or
 var stun_t: float = 0.0           ## seconds it cannot act
 var _barred: bool = false        ## Auras shows its life
 var _marked: bool = false        ## Auras shows its stun, chill and fire in 3D
@@ -159,7 +159,7 @@ func take_hit(amount: float, from: Vector2) -> bool:
 func taken_mult() -> float:
 	var m := 1.0
 	for k in status:
-		if k != "poison":
+		if k != "poison" and not (k as String).begins_with("brand_"):
 			m += (status[k] as Array)[0] as float
 	return m
 
@@ -431,7 +431,7 @@ func fan() -> Array:
 	return range(n).map(func(i: int) -> float: return 0.0 if n == 1 else deg_to_rad(def.spread as float) * (float(i) / (n - 1) - 0.5))
 
 func _dmg() -> float:
-	return (def.damage as float) * dmg_mult * (1.4 if elite else 1.0)
+	return (def.damage as float) * dmg_mult * (1.4 if elite else 1.0) * (0.65 if status.has("weak") else 1.0)
 
 func _begin_tele(dir: Vector2) -> void:
 	state = "tele"

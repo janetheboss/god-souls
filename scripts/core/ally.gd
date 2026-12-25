@@ -31,7 +31,7 @@ static func spawn(parent: Node, at: Vector2, kind_id: String, hero: Player, dur:
 	return a
 
 func _ready() -> void:
-	add_to_group("ally")
+	if def.ai != "stand": add_to_group("ally")      # that one is a part of him: nobody goes for it
 	Stage.actor(self)
 	z_index = 3
 	collision_layer = 0
@@ -90,6 +90,7 @@ func _physics_process(delta: float) -> void:
 			_die()
 			return
 	_cd -= delta
+	if def.ai == "stand": return _stand(delta)
 	if _target == null or not is_instance_valid(_target) or not _target.is_in_group("enemy"):
 		_target = _nearest_foe()
 	var spd := (def.speed as float) * (1.0 + _m("minion_ms"))
@@ -106,6 +107,56 @@ func _physics_process(delta: float) -> void:
 	if rm != null:
 		position = position.clamp(rm.bounds.position + Vector2(20, 60), rm.bounds.end - Vector2(20, 20))
 	if not Stage.smooth: queue_redraw()
+
+var _blows: int = 0      ## stand: how many it has still to strike
+var _puff: float = 0.0
+
+func _stand(delta: float) -> void:
+	var side := Vector2(-1.0 if player.facing.x >= 0.0 else 1.0, 0.0)
+	var home := player.global_position + side * 40.0 + Vector2(0, -12.0)
+	var near := func(t: Node2D) -> bool: return is_instance_valid(t) and t.is_in_group("enemy") and not (t as Enemy).asleep and t.global_position.distance_to(player.global_position) < (def.range as float)
+	if _target == null or not near.call(_target):
+		_target = null
+		_blows = 0
+		var bd := def.range as float
+		for t in player.weapons._targets():
+			if near.call(t) and t.global_position.distance_to(global_position) < bd:
+				bd = t.global_position.distance_to(global_position)
+				_target = t
+	var to := home
+	if def.get("throws", false):
+		if _target != null and _cd <= 0.0:
+			_cd = (def.rate as float) / (1.0 + _m("minion_as"))
+			_throw()
+	elif _target != null and (_cd <= 0.0 or _blows > 0):
+		var way := (_target.global_position - player.global_position).normalized()
+		to = _target.global_position - way * ((_target as Enemy).hit_radius + 34.0)
+		if _blows == 0 and global_position.distance_to(to) < 26.0: _blows = def.blows as int
+		if _blows > 0:
+			_beat -= delta
+			if _beat <= 0.0:
+				_beat = def.beat as float
+				_blows -= 1
+				_strike(_target)
+				if _blows == 0: _cd = (def.rate as float) / (1.0 + _m("minion_as"))
+	var go := (to - global_position)
+	velocity = go.limit_length((def.speed as float) * delta) / maxf(delta, 0.001) if go.length() > 2.0 else Vector2.ZERO
+	global_position += velocity * delta
+	_puff -= delta
+	if _puff <= 0.0 and Fx.solid(get_parent()) != null:
+		_puff = 0.05
+		Spells.now.puff(def.el as String, global_position + Vector2(randf_range(-18, 18), 2), randf_range(14.0, 80.0), 24.0, def.color as Color)
+	if not Stage.smooth: queue_redraw()
+
+var _beat: float = 0.0
+## A bolt that finds its way.
+func _throw() -> void:
+	var d := (_target.global_position - global_position).normalized()
+	var p := Projectile.spawn(get_parent(), global_position + d * 16.0, d.rotated(randf_range(-0.7, 0.7)) * 640.0, power(), def.color as Color, false, 0, func(t: Node2D, amount: float) -> void: t.take_hit(amount, global_position))
+	p.lift = 60.0
+	p.seek = 8.0
+	p.life = 1.3
+	p.look = "letter"
 
 func _fight(_delta: float, spd: float) -> void:
 	var to := _target.global_position - global_position
@@ -134,6 +185,20 @@ func _strike(t: Node2D) -> void:
 	if not t.has_method("take_hit") or not t.take_hit(power(t), global_position):
 		return
 	Fx.burst(get_parent(), t.global_position, def.color as Color, 4, 16.0)
+	if def.has("sway"): player.skills.sway(t, {"sway": def.sway, "col": def.color})
+	var solid := Fx.solid(get_parent()) != null
+	if def.ai == "stand" and solid:
+		var d := (t.global_position - global_position).normalized()
+		Spells.now.fist(global_position + d * 6.0 + d.orthogonal() * randf_range(-22, 22), d, 62.0 if not def.has("wide") else 90.0, def.color as Color, 0.55)
+	if def.has("wide"):
+		if solid: Spells.now.impact(t.global_position, def.wide as float, def.color as Color, false, "frost")
+		for o in player.weapons._targets():
+			if o != t and WeaponController.gap(o, t.global_position) < (def.wide as float) and o.take_hit(power(o) * 0.7, global_position): player.skills.sway(o, {"sway": def.sway})
+	if def.has("leaps"):
+		var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o.global_position.distance_to(t.global_position) < 200.0)
+		for o in near.slice(0, def.leaps as int):
+			if solid: Spells.now.beam(t.global_position, 40.0, (o as Node2D).global_position, 40.0, 5.0, def.color as Color, 0.12, 24.0)
+			o.take_hit(power(o) * 0.6, global_position)
 	if def.has("knock") and t.has_method("knockback"):
 		t.knockback((t.global_position - global_position).normalized() * (def.knock as float))
 		if t is Enemy and not t is Boss and (t as Enemy).state == "tele":   # the hound's bite breaks a wind-up
@@ -181,7 +246,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	var model: String = player.look_body() if kind in ["double", "spirit"] and player != null else ("spider" if kind == "loom_mother" else kind)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
+	var model: String = player.look_body() if kind in ["double", "spirit"] and player != null else ("spider" if kind == "loom_mother" else "elemental" if def.ai == "stand" else kind)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
@@ -197,6 +262,7 @@ func _draw() -> void:
 			clip = moves.idle
 			blow = moves.combo[int(_t / (def.rate as float)) % (moves.combo as Array).size()]
 		var to := velocity
+		if def.ai == "stand": return _draw_stand(it, bob)
 		var since := (def.rate as float) - _cd
 		if _target != null and is_instance_valid(_target) and since < 0.3:   # the blow has just landed: he follows it through
 			clip = blow[0]
@@ -229,6 +295,21 @@ func _draw() -> void:
 	var look := signf(velocity.x) if absf(velocity.x) > 5.0 else 1.0
 	draw_circle(body + Vector2(r * 0.35 * look, -r * 0.2), r * 0.16, Color(1, 0.95, 0.7))   # eye
 	_draw_bars(body, r, c)
+
+## Tall as a man and a half, half seen, its feet off the floor: fists too fast to follow, or arms open while it waits.
+func _draw_stand(it: Dictionary, bob: float) -> void:
+	var fights: bool = _blows > 0 or (def.get("throws", false) and _cd > (def.rate as float) * 0.4)
+	var to := _target.global_position - global_position if _target != null and is_instance_valid(_target) and velocity.length() < 900.0 else (velocity if velocity.length() > 60.0 and _target != null else player.facing)
+	var c := def.color as Color
+	var tint := Color(0.2 + c.r * 0.95, 0.2 + c.g * 0.95, 0.2 + c.b * 0.95, 0.84)
+	it["wind"] = 0.5
+	var clip := "Breath" if def.has("wide") else "Flurry"
+	var at := fposmod(_t * 1.9, 0.25) if clip == "Flurry" else 0.42
+	if not fights:
+		clip = "Palm" if _target != null else "Idle"
+		at = 0.02 if _target != null else _t
+	Puppets.show_on(self, self, "elemental", clip, at, to, Player.HERO3_H * 1.42, Vector2(0, bob - 22.0), _t, tint)
+	_draw_bars(Vector2(0, -60), 60.0, c)
 
 ## The time left (a summon's ring) and health above it once hurt.
 var _barred: bool = false   ## Auras shows both

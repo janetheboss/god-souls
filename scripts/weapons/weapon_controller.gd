@@ -413,13 +413,13 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 		amount *= player.helpers.against(t)
 	if player.legend != null:
 		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else SkillsData.PLAIN_EL.get(weapon_id, "") as String)
-	var stab := t is Enemy and ((weapon_id == "daggers" and form == "" and (t as Enemy).is_behind(from)) or (t as Enemy).status.has("open"))      # from behind with a blade, or whoever stands open (Shadow Step)
+	var stab := t is Enemy and weapon_id == "daggers" and form == "" and (t as Enemy).is_behind(from)      # from behind with a blade
 	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
 	if ambush:   # out of the smoke
 		amount *= player.skills.AMBUSH
 		player.skills.reveal()
 	if stab:
-		amount *= 1.4 if t is Boss else 2.0   # risk and reward: behind it, or while it stands open, every blow counts double
+		amount *= 1.4 if t is Boss else 2.0   # risk and reward: behind it every blow counts double
 	if not t.take_hit(amount, from):
 		return false
 	total_hits += 1

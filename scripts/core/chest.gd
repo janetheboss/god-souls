@@ -117,7 +117,8 @@ static func clean_build(save: Dictionary, raw: Variant) -> Dictionary:
 	var pick := {}
 	if raw.get("pick") is Dictionary:
 		for s in raw.pick:
-			if not SkillsData.spell(cls, str(s)).is_empty() and int(raw.pick[s]) >= 0 and int(raw.pick[s]) < SkillsData.RUNES: pick[str(s)] = int(raw.pick[s])
+			var id := SkillsData.now_called(str(s))
+			if not SkillsData.spell(cls, id).is_empty() and int(raw.pick[s]) >= 0 and int(raw.pick[s]) < SkillsData.RUNES: pick[id] = int(raw.pick[s])
 	return {"name": str(raw.get("name", "Build")).left(NAME_LEN), "class": cls, "worn": clean_worn(save, cls, raw.get("worn")), "cube": Cube.clean_on(save.cube as Dictionary, cls, raw.get("cube")), "bar": tree.bar, "pick": pick}
 
 ## {slot: uid} out of a save: what he owns, where it goes, nothing twice.

@@ -6,7 +6,7 @@ extends Node2D
 
 signal cast_done(s: Dictionary)
 
-const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 1.6, "stun": 1.3, "chill": 2.5}   ## seconds of blows (a second, or at death), or seconds
+const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 1.6, "stun": 1.3, "chill": 2.5, "weak": 4.0, "brand": 6.0}   ## seconds of blows (a second, or at death), or seconds
 const DOOM_R := 125.0
 
 var player: Player
@@ -15,6 +15,8 @@ var gems: Dictionary = {}          ## what is learned (GemData)
 var tunes: Array = []              ## what worn items and sets change: {"spell": whose, "mult": x, "times": {}, "add": {}, "set": {}} (LegendFx)
 var cd: Dictionary = {}            ## id -> seconds left
 var hop: float = 0.0               ## how high a leap lifts him now (Player draws it)
+var _aura: Dictionary = {}         ## the spell on the bar whose aura is about him
+var _aura_n: Node3D = null
 var _made: Dictionary = {}         ## spell id -> it, as enhancements and items leave it: all twelve
 var form: String = ""              ## the shape of beast the druid is in
 var _whirl: Dictionary = {}
@@ -25,6 +27,8 @@ var _cries: Dictionary = {}        ## id -> [spell, seconds left]: what lends hi
 var _bands: Dictionary = {}        ## id -> [spell, its helpers]: he has its mods while one of them stands
 var _strafe: Dictionary = {}
 var _strafe_t: float = 0.0
+var _ray: Dictionary = {}          ## the ray that burns from his hand
+var _ray_t: float = 0.0
 var _leap_t: float = 0.0
 var _leap_d: float = 0.01
 var _soon: Array = []              ## [seconds, callable], dropped when the floor changes
@@ -35,6 +39,7 @@ func _ready() -> void:
 	z_index = 3
 	rng.randomize()
 	player.weapons.killed.connect(_on_killed)
+	player.weapons.hit_landed.connect(_on_landed)
 
 func setup(cls: String, tree: Dictionary) -> void:
 	clear()
@@ -48,9 +53,18 @@ func refresh() -> void:
 	_made.clear()
 	for raw in SkillsData.of(player.weapons.cls):
 		var s := SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
+		var plain: float = s.get("mult", 0.0)
 		for t in tunes:
 			if SkillsData.meant(t.spell as String, s): tune(s, t as Dictionary)
+		s["worth"] = (s.mult as float) / plain if plain > 0.0 else 1.0
 		_made[s.id] = s
+	var all := {}      # what lies on the bar and has an aura lends it all the time
+	_aura = {}
+	for id in bar:
+		var a: Dictionary = made(id).get("aura", {})
+		if not a.is_empty(): _aura = made(id)
+		for k in a: all[k] = (all.get(k, 0.0) as float) + (a[k] as float)
+	player.mods.set_layer("aura", all)
 
 ## times and add change only what the spell has.
 static func tune(s: Dictionary, t: Dictionary) -> void:
@@ -68,6 +82,7 @@ func clear() -> void:
 	_soon.clear()
 	_whirl = {}
 	_strafe = {}
+	_ray = {}
 	_orbits.clear()
 	hop = 0.0
 	_leap_t = 0.0
@@ -79,6 +94,7 @@ func clear() -> void:
 func stop_whirl() -> void:
 	_whirl = {}
 	_strafe = {}
+	_ray = {}
 
 func _end_cry(id: String) -> void:
 	_cries.erase(id)
@@ -100,6 +116,11 @@ func made(id: String) -> Dictionary:
 func cooldown(i: int) -> float:
 	return (def(i).cd as float) * (1.0 - player.mods.total("special_cd"))
 
+## How often it can be cast now: each cast adds one cooldown to what is left, and one of n may already be there again.
+func charges(i: int) -> int:
+	var s := def(i)
+	return maxi(0, (s.get("charges", 1) as int) - ceili((cd.get(s.id, 0.0) as float) / maxf(cooldown(i), 0.01) - 0.001))
+
 ## Seconds off the cooldown of a spell, a tag's spells or ("*") all.
 func cool(who: String, sec: float) -> void:
 	for id in _made:
@@ -114,7 +135,7 @@ func missing(i: int) -> String:
 	var s := def(i)
 	if s.is_empty():
 		return "empty"
-	if (cd.get(s.id, 0.0) as float) > 0.0:
+	if charges(i) < 1:
 		return "cooldown"
 	if player.weapons.power < cost(i):
 		return "power"
@@ -127,15 +148,20 @@ func cast(i: int, aim: Vector2) -> bool:
 	if player.root_t > 0.0 and s.shape in ["leap", "rush", "blink", "strikes"]:
 		return false
 	player.weapons.power -= cost(i)
-	cd[s.id] = cooldown(i)
+	cd[s.id] = (cd.get(s.id, 0.0) as float) + cooldown(i)
 	var d := aim.normalized() if aim.length() > 2.0 else player.facing
 	player.facing = d
-	player.weapons.show_move(s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe"] else 0.4, s.shape as String)
+	player.weapons.show_move(s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
 	play(s, d, aim)
+	if s.has("gift"):      # and for a while afterwards he has this
+		_cries["gift_" + (s.id as String)] = [s, s.gift_s as float]
+		player.mods.set_layer("cry_gift_" + (s.id as String), s.gift as Dictionary)
+	if s.has("grace"): player.health.grace(s.grace as float)
 	Sfx.play("special_" + player.weapons.weapon_id)
 	cast_done.emit(s)
 	return true
 
+const LONG: Dictionary = {"breath": 0.8, "pray": 1.0, "lotus": 1.0}      ## moves that take their time (seconds)
 const HIS: Array[String] = ["leap", "rush", "blink", "strikes", "cry", "hunt", "smoke", "form"]      ## shapes that move or change him: nobody can do them for him
 ## A spell goes off once more for nothing (an item's gift). It tells nobody, so it cannot ask for another.
 func again(id: String) -> void:
@@ -156,7 +182,7 @@ func free_cast(id: String, share: float) -> void:
 	var p := _stand_in(s, share)
 	proc(p, (foe.global_position if foe != null else me + d * 160.0) if p.shape in ["field", "rain", "sentry"] and not s.get("round", false) else me, d)
 
-## Someone else does what he has just done: every one of his watchers and serpents ("sentry") or helpers ("ally").
+## Someone else does what he has just done: every one of his watchers ("sentry") or helpers ("ally").
 func mimic(s: Dictionary, who: String, share: float) -> void:
 	if s.shape in HIS: return
 	var them: Array = player.helpers.allies if who == "ally" else player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion())
@@ -206,11 +232,23 @@ func play(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		"spiral": _spiral(s, d)
 		"strikes": _strikes(s, aim)
 		"hunt": _hunt(s)
-		"field", "rain", "sentry": _ground(s, d, aim)
+		"field", "rain", "sentry", "ring": _ground(s, d, aim)
 		"orb": _orb(s, d)
 		"bomb": _bomb(s, d)
 		"strafe": _strafe_start(s)
+		"ray": _ray_start(s, d)
 		"form": change("" if form == (s.form as String) else s.form as String, s)
+	_sub(s, "also", _from(s), d)
+
+## What a spell brings along ("also") or leaves where it ends ("leaves"): another shape, as much stronger as he has made the spell itself.
+func _sub(s: Dictionary, what: String, at: Vector2, d: Vector2) -> void:
+	if not s.has(what): return
+	var o := {"at": at}
+	for k in ["id", "tag", "el", "col", "coef", "sway", "worth", "proc", "heavy"]:
+		if s.has(k): o[k] = s[k]
+	o.merge(s[what] as Dictionary, true)
+	o["mult"] = (s[what].mult as float) * (s.get("worth", 1.0) as float)
+	play(o, d, Vector2.ZERO)
 
 ## Set off by an item or a set, at a place: no cost, no movement, and nothing it hits sets off anything more.
 func proc(s: Dictionary, at: Vector2, d: Vector2 = Vector2.RIGHT) -> void:
@@ -224,7 +262,7 @@ func _from(s: Dictionary) -> Vector2:
 
 ## He fights as he walks: nothing plants him.
 func whirling() -> bool:
-	return not _whirl.is_empty() or not _strafe.is_empty()
+	return not _whirl.is_empty() or not _strafe.is_empty() or not _ray.is_empty()
 
 # --- hitting -------------------------------------------------------------------------------------------------------
 func damage(s: Dictionary) -> float:
@@ -235,12 +273,28 @@ func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "spell") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool, s.get("el", "") as String)
 	if ok:
 		sway(t, s)
+		if not s.has("proc"): _splash(t, s)
 	return ok
 
+var _splash_t: float = 0.0
+## Under the thunder's boost every spell leaps on from whom it strikes to those beside.
+func _splash(t: Node2D, s: Dictionary) -> void:
+	var much := player.mods.total("splash")
+	if much <= 0.0 or _t < _splash_t: return
+	_splash_t = _t + 0.1
+	var at := t.global_position
+	var worth := maxf(s.get("mult", 0.0) as float, 0.5) * much
+	var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o.global_position.distance_to(at) < 190.0)
+	for o in near.slice(0, 4):
+		if Fx.solid(player.get_parent()) != null: Spells.now.beam(at, 40.0, o.global_position, 40.0, 5.0, SkillsData.EL_COL.storm, 0.18, 26.0)
+		hit(o, {"mult": worth, "el": "storm", "proc": true, "coef": 0.0}, at)
+
 func sway(t: Node2D, s: Dictionary) -> void:
-	var how: String = s.get("sway", "")
+	for how in (s.get("sway", "") as String).split(" ", false): _sway(t, how, s)
+
+func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 	var e := t as Enemy
-	if how == "" or e == null or e.health.is_dead():
+	if e == null or e.health.is_dead():
 		return
 	var v: float = SWAY[how]
 	var sec := player.weapons.second()
@@ -253,6 +307,35 @@ func sway(t: Node2D, s: Dictionary) -> void:
 		"doom": e.add_status("doom", 0.0, 5.0)
 		"stun": e.stun(v)
 		"chill": e.chill_t = maxf(e.chill_t, v)
+		"weak":
+			e.add_status("weak", 0.2, v)      # it strikes with a third less (Enemy._dmg), and takes a fifth more
+		"brand":      # whatever strikes him next strikes harder; the rest is the enhancement's (_on_landed, _on_killed)
+			e.add_status("mark", 0.4, v)
+			_brand = s
+			if s.has("brand"): e.add_status("brand_" + (s.brand as String), 0.0, v)
+			if s.get("brand", "") == "weak": e.add_status("weak", 0.0, v)
+	if how in ["weak", "brand"] and Fx.solid(player.get_parent()) != null: Spells.now.brand(e, "mark" if how == "brand" else "weak", s.get("col", Color.WHITE) as Color)
+
+var _brand: Dictionary = {}      ## the spell that marked them
+## A marked foe is struck again.
+func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
+	var e := t as Enemy
+	if e == null or _brand.is_empty(): return
+	if e.status.has("brand_feed"):
+		player.weapons.power = minf(player.weapons.power + 2.5 * player.weapons.coef, WeaponController.POWER_MAX)
+		player.health.heal(player.health.max_health * 0.005 * player.weapons.coef)
+	if e.status.has("brand_burst"):
+		e.status.brand_burst[0] = (e.status.brand_burst[0] as float) + player.weapons.coef
+		if (e.status.brand_burst[0] as float) >= 3.0: _burst(e)
+
+func _burst(e: Enemy) -> void:
+	e.status.erase("brand_burst")
+	e.status.erase("mark")
+	var at := e.global_position
+	var s := _brand
+	_later(0.03, func() -> void:
+		_boom(at, 150.0, SkillsData.FIRE, false, "fire")
+		area(at, 150.0, {"mult": 3.0 * (s.get("worth", 1.0) as float), "sway": "burn", "id": s.id, "el": "fire", "coef": 0.0, "heavy": true}, 160.0))
 
 ## A Bursting Wound bursts when its bearer dies; a plague passes to those nearby.
 func _on_killed(t: Node2D, _src: String) -> void:
@@ -264,6 +347,12 @@ func _on_killed(t: Node2D, _src: String) -> void:
 		_later(0.06, func() -> void:
 			_boom(at, DOOM_R, SkillsData.BLOOD)
 			area(at, DOOM_R, {"mult": SWAY.doom, "sway": "doom", "id": "wound", "el": "fire", "coef": 0.2}))
+	if e.status.has("brand_burst"): _burst(e)
+	if e.status.has("brand_spread"):
+		var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o is Enemy and o.global_position.distance_to(at) < 260.0)
+		for o in near.slice(0, 4):
+			sway(o, _brand)
+			if Fx.solid(player.get_parent()) != null: Spells.now.beam(at, 40.0, o.global_position, 40.0, 5.0, _brand.col as Color, 0.25, 12.0)
 	if e.status.has("plague"):
 		for o in player.weapons._targets():
 			if o != t and o is Enemy and o.global_position.distance_to(at) < 170.0:
@@ -302,12 +391,17 @@ func _whirl_start(s: Dictionary) -> void:
 	_tick = 0.0
 
 func _wave(s: Dictionary, d: Vector2) -> void:
+	for i in range(1, s.get("times", 1) as int): _later(0.22 * i, _wave_once.bind(s, d))
+	_wave_once(s, d)
+
+func _wave_once(s: Dictionary, d: Vector2) -> void:
 	var n: int = s.get("n", 1)
 	for i in n:
 		var w := d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d
 		var o := _from(s)
 		var p := Projectile.spawn(player.get_parent(), o + w * 30.0, w * (s.speed as float), 0.0, s.col as Color, false, 999,
-			func(t: Node2D, _a: float) -> void: hit(t, s, o))
+			func(t: Node2D, _a: float) -> void:
+				if hit(t, s, o) and s.has("kb") and t is Enemy and not t is Boss: (t as Enemy).knockback(w * (s.kb as float)))      # carried off with it, or (less than nothing) dragged back
 		p.radius = (s.w as float) * 0.5
 		p.wave = s.w as float
 		p.look = s.get("look", "crest")
@@ -320,11 +414,33 @@ func _volley(s: Dictionary, d: Vector2) -> void:
 	for i in n:
 		var a := TAU * i / n if (s.spread as float) >= 360.0 else lerpf(-spread * 0.5, spread * 0.5, float(i) / maxi(n - 1, 1))
 		var p := Projectile.spawn(player.get_parent(), _from(s) + d.rotated(a) * 18.0, d.rotated(a) * (s.speed as float), 0.0, s.col as Color, false, s.pierce as int,
-			func(t: Node2D, _a: float) -> void: hit(t, s, player.global_position))
+			func(t: Node2D, _a: float) -> void:
+				if hit(t, s, player.global_position) and s.has("shards"): _shatter(s, t, d.rotated(a)))
 		p.lift = 40.0
+		p.size = s.get("size", 1.0)
+		p.radius *= p.size
 		p.life = s.get("life", 0.9)
+		p.seek = s.get("seek", 0.0)
+		p.nth = i
 		p.look = s.get("look", "arrow" if player.weapons.weapon_id == "bow" else "orb")
 	if not s.has("proc"): Fx.shake(player, 4.0, 0.15)
+
+## It breaks on whom it struck, and the pieces fly on through those behind.
+func _shatter(s: Dictionary, t: Node2D, d: Vector2) -> void:
+	var n: int = s.shards
+	var bit := s.duplicate()
+	bit.erase("shards")
+	bit["mult"] = (s.mult as float) * 0.45
+	bit["coef"] = 0.2
+	var from := t.global_position
+	if Fx.solid(player.get_parent()) != null: Spells.now.icebreak(from, 40.0, s.col as Color)
+	for i in n:
+		var w := d.rotated(deg_to_rad(76.0) * (float(i) / maxi(n - 1, 1) - 0.5))
+		var p := Projectile.spawn(player.get_parent(), from + w * 14.0, w * (s.speed as float) * 0.9, 0.0, s.col as Color, false, 2, func(o: Node2D, _a: float) -> void: hit(o, bit, from))
+		p.lift = 30.0
+		p.life = 0.34
+		p.look = "shard"
+		p.spare(t)
 
 func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var to := _reach(d, minf(s.dist as float, maxf(aim.length(), 60.0)))
@@ -336,7 +452,8 @@ func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		hop = 0.0
 		_boom(at, s.r as float, s.col as Color)
 		player.health.heal(player.health.max_health * (s.get("heal", 0.0) as float))
-		area(at, s.r as float, s, 160.0))
+		area(at, s.r as float, s, 160.0)
+		_sub(s, "leaves", at, d))
 
 func _rush(s: Dictionary, d: Vector2) -> void:
 	var from := player.global_position
@@ -345,7 +462,8 @@ func _rush(s: Dictionary, d: Vector2) -> void:
 	_later(0.12, func() -> void:
 		var l := from.distance_to(to) + 40.0
 		var sp := Fx.solid(player.get_parent())
-		if sp:   # the blade's path through them: two long cuts, and the floor torn open under it
+		if sp and s.get("look", "") in ["kick", "air"]: sp.rush_of_air(from, d, l, s.w as float, s.col as Color)
+		elif sp:   # the blade's path through them: two long cuts, and the floor torn open under it
 			for i in 5: sp.cracks(from + d * l * (i + 0.5) / 5.0, (s.w as float) * 0.62, s.col as Color, 1.3)
 			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, 1.0, 0.55, 30.0)
 			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, -1.0, -0.55, 30.0)
@@ -356,38 +474,24 @@ func _rush(s: Dictionary, d: Vector2) -> void:
 			var r := player.weapons._radius_of(t)
 			if rel.dot(d) > -r and rel.dot(d) < l + r and absf(rel.cross(d)) < (s.w as float) * 0.5 + r:
 				hit(t, s, from)
+		for i in 4 if s.has("trail") else 0: _sub(s, "trail", from + d * l * (i + 0.5) / 4.0, d)
+		_sub(s, "leaves", to, d)
 		Fx.shake(player, 6.0, 0.2))
 
 func _blink(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var from := player.global_position
 	var far: float = s.dist
 	var to := _reach(d, minf(far, maxf(aim.length(), 60.0)))
-	if s.get("seek", false):   # out of a foe's shadow: behind the one nearest the aim
-		var best: Node2D = null
-		var bd := 130.0
-		for t in player.weapons._targets():
-			var q := t.global_position.distance_to(from + aim)
-			if t is Enemy and q < bd and t.global_position.distance_to(from) < far + 60.0:
-				bd = q
-				best = t
-		if best != null:
-			var way := (best.global_position - from).normalized()
-			to = _reach(way, from.distance_to(best.global_position) + 42.0)
-			if to.distance_to(best.global_position) > 90.0:
-				to = _reach(way, from.distance_to(best.global_position) - 36.0)
 	Fx.burst(player.get_parent(), from, s.col as Color, 14, 60.0)
-	if s.get("seek", false) and Fx.solid(player.get_parent()) != null: Spells.now.smoke(from, 30.0, 9, 44.0, Color(0.1, 0.06, 0.16, 0.75), 0.8)
 	player.global_position = to
 	Stage.jumped(player)
 	player.velocity = Vector2.ZERO
 	player.health.grace(0.25)
-	_boom(from if s.get("leave", false) else to, s.r as float, s.col as Color)
-	if s.has("open"):      # what he has cut from behind stands open to him, and he faces it
-		for t in player.weapons._targets():
-			if t is Enemy and WeaponController.gap(t, to) <= (s.r as float): (t as Enemy).add_status("open", 0.0, s.open as float)
-		var near := player.weapons._nearest_target(120.0)
-		if near != null: player.facing = (near.global_position - to).normalized()
+	if player.weapons.cls == "mage":      # his sign closes behind him
+		if Fx.solid(player.get_parent()) != null: Spells.now.glyph(from, 62.0, SkillsData.ARCANE, 0.7)
+	_boom(from if s.get("leave", false) else to, s.r as float, s.col as Color, false, s.get("el", ""))
 	area(from if s.get("leave", false) else to, s.r as float, s)
+	_sub(s, "leaves", from, d)
 
 ## All round him (or a place). wait: it comes a moment later. times: again and again. heal: a share of his life.
 func _nova(s: Dictionary) -> void:
@@ -395,8 +499,9 @@ func _nova(s: Dictionary) -> void:
 	for i in s.get("times", 1) as int:
 		var go := func() -> void:
 			var at := _from(s)
-			_boom(at, s.r as float, s.col as Color, s.has("proc"))
+			_boom(at, s.r as float, s.col as Color, s.has("proc"), s.get("el", ""))
 			area(at, s.r as float, s, s.get("kb", 0.0) as float)
+			if i == 0: _sub(s, "leaves", at, player.facing)
 			if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float) / (s.get("times", 1) as int))
 		if wait + 0.45 * i <= 0.0: go.call()
 		else:
@@ -406,9 +511,23 @@ func _nova(s: Dictionary) -> void:
 			_later(wait + 0.45 * i, go)
 
 func _cone(s: Dictionary, d: Vector2) -> void:
+	for i in s.get("times", 1) as int:      # a flurry: blow upon blow, wherever he has got to
+		if i == 0: _cone_once(s, d)
+		else: _later((s.get("gap", 0.05) as float) * i, _cone_once.bind(s, d))
+	_sub(s, "leaves", _from(s) + d * (s.r as float) * 0.7, d)
+
+func _cone_once(s: Dictionary, d: Vector2) -> void:
 	var o := _from(s)
-	Fx.slash(player.get_parent(), o, d, s.r as float, s.arc as float, s.col as Color, 0.22)
-	Fx.slash(player.get_parent(), o, d.rotated(0.35), (s.r as float) * 0.8, s.arc as float, Color.WHITE, 0.14)
+	if s.get("look", "") == "flame" and Fx.solid(player.get_parent()) != null:
+		for i in 3: _later(0.07 * i, func() -> void: Spells.now.flame(o, d, s.r as float, s.arc as float, s.col as Color))
+	elif s.get("look", "") == "fists" and Fx.solid(player.get_parent()) != null:
+		Spells.now.fist(o, d.rotated(rng.randf_range(-0.5, 0.5) * deg_to_rad(s.arc as float) * 0.55), s.r as float, s.col as Color)
+	elif s.get("look", "") == "touch" and Fx.solid(player.get_parent()) != null:
+		for i in maxi(1, roundi((s.arc as float) / 90.0)): Spells.now.palm_print(o + d.rotated(TAU * i / maxi(1, roundi((s.arc as float) / 90.0)) if (s.arc as float) > 200.0 else 0.0) * (s.r as float) * 0.6, d, s.col as Color)
+	elif s.get("look", "") == "kick" and Fx.solid(player.get_parent()) != null: Spells.now.sweep(o, d, s.r as float, s.arc as float, s.col as Color)
+	else:
+		Fx.slash(player.get_parent(), o, d, s.r as float, s.arc as float, s.col as Color, 0.22)
+		Fx.slash(player.get_parent(), o, d.rotated(0.35), (s.r as float) * 0.8, s.arc as float, Color.WHITE, 0.14)
 	var half := deg_to_rad(s.arc as float) * 0.5
 	var n := 0
 	for t in player.weapons._targets():
@@ -423,14 +542,17 @@ func _spiral(s: Dictionary, d: Vector2) -> void:
 		f.turn = d.angle() + TAU * i / (s.n as int)
 
 ## Seven strikes from seven shadows: he is nowhere until the last, then stands beside the one it fell on.
-## From back to back: each foe in reach once before any of them twice, he himself behind it, blades down.
+## Each foe in reach once before any of them twice, he himself beside it.
 func _strikes(s: Dictionary, aim: Vector2) -> void:
 	var n: int = s.n
 	var gap := 0.11
 	var o := player.global_position
 	var done: Array = []
-	player.fling(Vector2.ZERO, gap * n + 0.05)
-	player.health.grace(gap * n + 0.3)
+	var stays: bool = s.get("free", false)      # it is done for him, and he goes on fighting
+	var last := [o]
+	if not stays:
+		player.fling(Vector2.ZERO, gap * n + 0.05)
+		player.health.grace(gap * n + 0.3)
 	for i in n:
 		_later(gap * i, func() -> void:
 			var foes := player.weapons._targets().filter(func(t: Node2D) -> bool: return t is Enemy and not (t as Enemy).asleep and t.global_position.distance_to(o) < (s.r as float))
@@ -447,16 +569,19 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 				var side := -t.face_dir.normalized() * (t.hit_radius + 30.0) if t.face_dir != Vector2.ZERO else Vector2.RIGHT * 44.0
 				if done.size() > 1 and foes.size() == 1: side = side.rotated(TAU * i / n)
 				var was := player.global_position
-				if _room() == null or not _room().solid_at(at + side):
+				if not stays and (_room() == null or not _room().solid_at(at + side)):
 					player.global_position = at + side
 					Stage.jumped(player)
 					player.facing = -side.normalized()
-				if Fx.solid(player.get_parent()) != null: Spells.now.smoke(was, 30.0, 5, 30.0, Color(0.1, 0.06, 0.16, 0.7), 0.5)
+				if Fx.solid(player.get_parent()) != null: Spells.now.sparks(was, 40.0, 10, 60.0, s.col as Color, player.facing, 0.35)
 				Fx.spray(player.get_parent(), at, player.facing, 9)
-			player.weapons.show_move(s.move as String, gap * 1.6, "strikes")
-			for k in 2: Fx.slash(player.get_parent(), player.global_position, player.facing.rotated(0.5 - k), 100.0, 110.0, s.col as Color, 0.2)
+			if not stays: player.weapons.show_move(["flurry", "kick", "palm"][i % 3], gap * 1.6, "strikes")
+			last[0] = at
+			if Fx.solid(player.get_parent()) != null: Spells.now.gate(at, s.hit_r as float, s.col as Color)
+			else: for k in 2: Fx.slash(player.get_parent(), player.global_position, player.facing.rotated(0.5 - k), 100.0, 110.0, s.col as Color, 0.2)
 			Fx.shake(player, 5.0, 0.1)
-			area(at, s.hit_r as float, s))
+			area(at, s.hit_r as float, s)
+			if i == n - 1: _sub(s, "leaves", last[0] as Vector2, player.facing))
 
 # --- unseen --------------------------------------------------------------------------------------------------------
 const AMBUSH := 2.5            ## how much harder the blow he comes out of hiding with
@@ -512,19 +637,28 @@ func _hunt(s: Dictionary) -> void:
 
 func _pull(s: Dictionary) -> void:
 	var at := _from(s)
-	Fx.ring(player.get_parent(), at, s.r as float, s.col as Color, 0.3)
+	var air: bool = s.get("look", "") == "breath" and Fx.solid(player.get_parent()) != null
+	if air: Spells.now.inhale(at, s.r as float, s.col as Color, 0.4)
+	else: Fx.ring(player.get_parent(), at, s.r as float, s.col as Color, 0.3)
 	for t in player.weapons._targets():
 		var away := t.global_position.distance_to(at)
 		if t is Enemy and not t is Boss and away <= (s.r as float) and away > 60.0:
 			(t as Enemy).knockback((at - t.global_position).normalized() * sqrt(3000.0 * (away - 55.0)))   # knockback slows by 1500 a second: this lands them at his feet, and walls stop them
 	_later(0.4, func() -> void:
 		var c: Vector2 = s.at if s.has("at") else player.global_position
-		_boom(c, 165.0, s.col as Color)
+		if air: Spells.now.exhale(c, 165.0, s.col as Color)
+		else: _boom(c, 165.0, s.col as Color)
+		if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float))
 		area(c, 165.0, s))
 
 func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
-	var at := _from(s) + Vector2(0, -30)
 	var done := {}
+	for i in s.get("forks", 1) as int: _chain_once(s, d.rotated([0.0, 0.5, -0.5][i % 3]), aim, done)
+
+func _chain_once(s: Dictionary, d: Vector2, aim: Vector2, done: Dictionary) -> void:
+	var at := _from(s) + Vector2(0, -30)
+	var thrown: bool = s.get("look", "") == "shield" and Fx.solid(player.get_parent()) != null      # the thing itself flies from one to the next, and back
+	var way: Array[Vector2] = [at]
 	var look := _from(s) + d * clampf(aim.length(), 80.0, 420.0)
 	for i in s.n as int:
 		var best: Node2D = null
@@ -536,21 +670,26 @@ func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 				best = t
 		if best == null:
 			if i == 0:
-				Fx.beam(player.get_parent(), at, d, 420.0, 5.0, s.col as Color, 0.15)
-			return
+				if thrown: way.append(at + d * 300.0)
+				else: Fx.beam(player.get_parent(), at, d, 420.0, 5.0, s.col as Color, 0.15)
+			break
 		done[best.get_instance_id()] = true
 		var c := WeaponController.center_of(best)
-		Fx.beam(player.get_parent(), at, (c - at).normalized(), at.distance_to(c), 6.0, s.col as Color, 0.22)
+		if thrown: way.append(c)
+		elif Fx.solid(player.get_parent()) != null and s.get("el", "") == "storm": Spells.now.bolt(at, 24.0, c, 24.0, 8.0, s.col as Color, 0.26)
+		else: Fx.beam(player.get_parent(), at, (c - at).normalized(), at.distance_to(c), 6.0, s.col as Color, 0.22)
 		hit(best, s, at)
 		at = c
 		look = c
+	if thrown: Spells.now.toss(way, s.col as Color)
 
 func _orbit_start(s: Dictionary) -> void:
 	var sp := Fx.solid(player.get_parent())
 	if sp and not _orbits.has(s.id):
 		var id: String = s.id
 		var on := func() -> bool: return _orbits.has(id)
-		if s.get("swarm", false): sp.swarm(player, (s.n as int) * 2, s.r as float, s.col as Color, on)
+		if s.get("look", "") == "hammers": sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on, "hammer")
+		elif s.get("swarm", false): sp.swarm(player, (s.n as int) * 2, s.r as float, s.col as Color, on)
 		else: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on)
 	_orbits[s.id] = [s, s.dur as float, 0.0]
 
@@ -562,7 +701,15 @@ func _cry_start(s: Dictionary) -> void:
 	if s.has("ward"): player.health.ward = maxf(player.health.ward, player.health.max_health * (s.ward as float))
 	var r := maxf(s.get("r", 0.0) as float, 90.0)
 	var sp := Fx.solid(player.get_parent())
-	if sp:
+	if sp and s.get("look", "") == "icemail": sp.icemail(player, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") == "surge":
+		sp.pillar(player.global_position, 52.0, s.col as Color, 0.9)
+		sp.surge(player, s.get("el", "") as String, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") == "lotus": sp.lotus(player, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") == "halo":
+		sp.pillar(player.global_position, 46.0, s.col as Color, 0.8)
+		sp.halo(player, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp:
 		sp.pillar(player.global_position, 46.0, s.col as Color, 0.8)
 		sp.cracks(player.global_position, r * 0.7, s.col as Color, 2.2)
 	for i in 3:
@@ -589,6 +736,7 @@ func change(to: String, s: Dictionary = {}) -> void:
 		sp.smoke(at, 24.0, 12, 60.0, (s.col as Color).darkened(0.6), 0.8)
 	_boom(at, s.r as float, s.col as Color)
 	area(at, s.r as float, s, 120.0)
+	_sub(s, "leaves", at, player.facing)
 
 ## A thing that wanders off and does its work as it goes (SkillField moves it).
 func _orb(s: Dictionary, d: Vector2) -> void:
@@ -604,24 +752,61 @@ func _bomb(s: Dictionary, d: Vector2) -> void:
 	for i in n:
 		var w := d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d
 		var p := Projectile.spawn(player.get_parent(), _from(s) + w * 20.0, w * (s.speed as float), 0.0, s.col as Color, false, 0)
+		p.size = s.get("size", 1.0)
 		p.lift = 40.0
-		p.radius = 11.0
+		p.radius = 11.0 * p.size
 		p.life = s.life as float
 		p.look = "fireball"
 		p.on_end = func(at: Vector2) -> void:
-			_boom(at, s.r as float, s.col as Color, true)
+			_boom(at, s.r as float, s.col as Color, (s.r as float) < 150.0, s.get("el", ""))
 			area(at, s.r as float, s, 60.0)
-			if s.has("leaves"):
-				var rest := s.duplicate()
-				rest.erase("leaves")
-				rest.merge(s.leaves as Dictionary, true)
-				rest["mult"] = (s.leaves.mult as float) * (s.mult as float) / maxf(SkillsData.find(s.id as String).get("mult", 1.0) as float, 0.01)
-				SkillField.lay(player.get_parent(), self, rest, at)
+			_sub(s, "leaves", at, w)
 
 func _strafe_start(s: Dictionary) -> void:
 	_strafe = s
 	_strafe_t = s.dur as float
 	_tick = 0.0
+
+## A steady ray (or n) from his hand, that turns as he aims and goes through everything up to the next rock. Cast again it burns on. Set off by
+## something else it is one stroke worth most of it.
+func _ray_start(s: Dictionary, d: Vector2) -> void:
+	var sp := Fx.solid(player.get_parent())
+	if s.has("proc"):
+		var once := s.duplicate()
+		once["mult"] = (s.mult as float) * (s.dur as float) / (s.tick as float) * 0.6
+		once["coef"] = 0.4
+		_ray_hit(once, _from(s), d)
+		for w in _ways(s, d): Fx.beam(player.get_parent(), _from(s) + w * 20.0, w, _free(_from(s), w, s.len as float), 20.0, s.col as Color, 0.3)
+		return
+	var new := _ray.is_empty()
+	_ray = s
+	_ray_t = s.dur as float
+	if not new: return
+	_tick = 0.0
+	if sp and s.get("el", "") != "storm": sp.ray(player, func() -> Array: return [] if _ray.is_empty() else [_ray.w, _ray.col] + _ways(_ray, player.facing).map(func(w: Vector2) -> Array: return [w, _free(player.global_position, w, _ray.len as float)]))
+
+## The n ways a spread goes.
+func _ways(s: Dictionary, d: Vector2) -> Array:
+	var n: int = s.get("n", 1)
+	return range(n).map(func(i: int) -> Vector2: return d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d)
+
+## How far one can see that way, `far` at most.
+func _free(from: Vector2, d: Vector2, far: float) -> float:
+	var rm := _room()
+	var l := 24.0
+	while l < far and (rm == null or not rm.stops_shot(from + d * l)): l += 24.0
+	return minf(l, far)
+
+func _ray_hit(s: Dictionary, from: Vector2, d: Vector2) -> void:
+	for w in _ways(s, d):
+		var l := _free(from, w as Vector2, s.len as float)
+		if s.get("el", "") == "storm" and Fx.solid(player.get_parent()) != null:      # lightning never lies still
+			for i in 4: Spells.now.beam(from + w * 26.0, 40.0, from + w * l + (w as Vector2).orthogonal() * rng.randf_range(-0.6, 0.6) * (s.w as float), rng.randf_range(20.0, 60.0), 7.0 if i == 0 else 4.0, s.col as Color, 0.13, 34.0)
+			Spells.now.stage.spark(from + w * l * 0.6, s.col as Color, 260.0, 2.2, 0.12)
+		for t in player.weapons._targets():
+			var rel := WeaponController.center_of(t) - from
+			var r := player.weapons._radius_of(t)
+			if rel.dot(w) > -r and rel.dot(w) < l + r and absf(rel.cross(w)) < (s.w as float) * 0.5 + r: hit(t, s, from)
 
 ## One moment of shooting on the run: an arrow for each of the nearest foes he can see.
 func _strafe_shot() -> void:
@@ -643,7 +828,7 @@ func _strafe_shot() -> void:
 
 func _ground(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var at: Vector2 = s.at if s.has("at") else _reach(d, clampf(aim.length(), 0.0, 520.0))
-	if s.get("round", false): at = player.global_position
+	if s.get("round", false) or s.shape == "ring" and not s.has("at"): at = player.global_position
 	if s.has("row"):      # a wall: so many side by side, across his way
 		var side := d.orthogonal()
 		for i in s.row as int:
@@ -659,12 +844,12 @@ func _ground(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 func sentries() -> int:
 	return player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion()).size()
 
-## A blow that lands with weight: ring, rubble, shake.
-func _boom(at: Vector2, r: float, col: Color, small: bool = false) -> void:
+## A blow that lands with weight: ring, rubble, shake. el: water breaks and arcane light writes, where others break the floor.
+func _boom(at: Vector2, r: float, col: Color, small: bool = false, el: String = "") -> void:
 	var par := player.get_parent()
 	var sp := Fx.solid(par)
 	if sp:
-		sp.impact(at, r, col, small)
+		sp.impact(at, r, col, small, el)
 		if not small: Fx.shake(player, 9.0, 0.26)
 		return
 	Fx.ring(par, at, r, col, 0.32)
@@ -698,6 +883,14 @@ func _physics_process(delta: float) -> void:
 			_tick += _strafe.rate as float
 			_strafe_shot()
 		if _strafe_t <= 0.0: _strafe = {}
+	if not _ray.is_empty():
+		_ray_t -= delta
+		_tick -= delta
+		if _tick <= 0.0:
+			_tick += _ray.tick as float
+			player.weapons.show_move(_ray.move as String, 0.25, "ray")
+			_ray_hit(_ray, player.global_position, player.facing)
+		if _ray_t <= 0.0: _ray = {}
 	for id in _bands.keys():      # none of them stands any more
 		if not (_bands[id][1] as Array).any(func(a: Variant) -> bool: return is_instance_valid(a) and not (a as Ally).is_queued_for_deletion()): _end_band(id as String)
 	var back := player.mods.total("regen")
@@ -710,6 +903,10 @@ func _physics_process(delta: float) -> void:
 			player.weapons.show_move(_whirl.move as String, 0.3, "whirl")
 			Fx.slash(player.get_parent(), player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 360.0, _whirl.col as Color, 0.2)
 			area(player.global_position, _whirl.r as float, _whirl)
+			if _whirl.has("pull"):
+				for t in player.weapons._targets():
+					var away := player.global_position - t.global_position
+					if t is Enemy and not t is Boss and away.length() < (_whirl.r as float) * 2.2 and away.length() > 60.0: (t as Enemy).knockback(away.normalized() * (_whirl.pull as float))
 		if _whirl_t <= 0.0:
 			_whirl = {}
 	for k in _orbits.keys():
@@ -723,7 +920,13 @@ func _physics_process(delta: float) -> void:
 			_orbits.erase(k)
 	for id in _cries.keys():
 		_cries[id][1] -= delta
-		if _cries[id][1] <= 0.0: _end_cry(id as String)
+		if _cries[id][1] <= 0.0:
+			var over: Dictionary = _cries[id][0]
+			_end_cry(id as String)
+			if not (id as String).begins_with("gift_"): _sub(over, "leaves", player.global_position, player.facing)
+	if not _aura.is_empty() and not is_instance_valid(_aura_n) and Fx.solid(player.get_parent()) != null:
+		var mine := _aura
+		_aura_n = Spells.now.aura(player, mine.col as Color, mine.get("el", "") as String, func() -> bool: return _aura == mine)
 	queue_redraw()
 
 func _draw() -> void:

@@ -11,7 +11,7 @@ const CAPS: Dictionary = {
 	"dmg_full": 1.0, "dmg_marked": 1.0, "dmg_burning": 1.0, "dmg_poisoned": 1.0, "status_dmg": 1.0, "status_dur": 1.0,
 	"cost_red": 0.6, "potion_cd": 0.6, "potion_heal": 1.0, "skill_dmg": 3.0, "power_gain": 1.5,
 	"guard": 0.6, "might": 12.0,   # what sets give: each multiplies on its own (Player.hurt, WeaponController._dmg)
-	"regen": 0.05,
+	"regen": 0.05, "dodge": 0.5, "splash": 1.0,
 }
 
 var values: Dictionary = {}

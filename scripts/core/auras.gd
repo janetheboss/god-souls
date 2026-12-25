@@ -192,7 +192,7 @@ static func bar(e: Enemy, sp: Spells) -> void:
 static func helper(a: Ally, sp: Spells) -> void:
 	var r: float = a.def.size as float
 	var tall := Player.HERO3_H * 0.96 if a.kind == "double" else r * (3.6 if a.kind == "spider" else 3.9)
-	life_bar(a, a.health, sp, maxf(r * 2.0, 26.0), -(tall + (r * 1.2 if a.def.get("fly", false) else 0.0)) - 4.0, false, Color(0.05, 0.42, 0.09))
+	if a.def.ai != "stand": life_bar(a, a.health, sp, maxf(r * 2.0, 26.0), -(tall + (r * 1.2 if a.def.get("fly", false) else 0.0)) - 4.0, false, Color(0.05, 0.42, 0.09))
 	if a.life <= 0.0:
 		return
 	var hub := Node3D.new()
@@ -240,7 +240,8 @@ static func life_bar(who: Node2D, health: Health, sp: Spells, wide: float, up: f
 # --- what holds or burns someone -----------------------------------------------------------------------------------
 static var _fires: int = 0
 
-## Stars round a stunned head, ice grown up round chilled feet, bone round held ones, fire on what burns. at(): [stun, chill, burn, root]
+## Stars round a stunned head, ice grown up round chilled feet, bone round held ones, fire on what burns.
+## at(): [stun, chill, burn, root]
 ## seconds left. It goes, and says so with gone(), when none is left.
 static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, at: Callable, gone: Callable) -> void:
 	var hub := Node3D.new()

@@ -129,9 +129,6 @@ func _plain_blow() -> void:
 		p.mods.set_layer("x", {})
 		return had - mark.health.current
 	var plain: float = cut.call()
-	mark.add_status("open", 0.0, 2.0)
-	check(is_equal_approx(cut.call(), plain * 2.0), "a foe that stands open is stabbed in the back from any side")
-	mark.status.clear()
 	mark.state = "tele"; mark.state_t = 5.0
 	p.skills.play(SkillsData.find("smoke_bomb"), Vector2.RIGHT, Vector2.ZERO)
 	await frames(3)

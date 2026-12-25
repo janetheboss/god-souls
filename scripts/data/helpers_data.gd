@@ -1,6 +1,7 @@
 class_name HelpersData
 extends RefCounted
-## Everyone who may fight at his side, each a row run by one Ally class. ai: melee, ranged, charger, support.
+## Everyone who may fight at his side, each a row run by one Ally class. ai: melee, ranged, charger, support, stand (behind his shoulder, untouchable; it
+## is upon whoever comes within range of him with so many blows, one every beat, and rests rate s; wide: strikes all around; throws: from where it stands).
 const ALLIES: Dictionary = {
 	"imp": {"name": "Imp", "ai": "melee", "hp": 30.0, "dmg": 5.0, "rate": 0.45, "speed": 260.0, "range": 34.0, "dur": 15.0, "color": Color(1.0, 0.35, 0.2), "size": 11.0},
 	"void_lord": {"name": "Void Lord", "ai": "ranged", "hp": 70.0, "dmg": 12.0, "rate": 1.4, "speed": 120.0, "range": 320.0, "dur": 20.0, "color": Color(0.55, 0.2, 0.95), "size": 18.0, "hole": true},
@@ -13,6 +14,11 @@ const ALLIES: Dictionary = {
 	"bat": {"name": "Shadow Bat", "ai": "ranged", "hp": 35.0, "dmg": 5.0, "rate": 0.8, "speed": 300.0, "range": 280.0, "color": Color(0.4, 0.3, 0.6), "size": 10.0, "fly": true},
 	"hound": {"name": "Guardian Hound", "ai": "charger", "hp": 90.0, "dmg": 10.0, "rate": 1.2, "speed": 280.0, "range": 38.0, "color": Color(0.55, 0.4, 0.25), "size": 15.0, "knock": 260.0},
 	"spirit": {"name": "a spirit of an old master", "ai": "melee", "hp": 90.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 42.0, "color": Color(1.0, 0.86, 0.45), "size": 21.0},
+	"elemental": {"name": "an elemental", "ai": "stand", "hp": 90.0, "dmg": 6.5, "blows": 6, "beat": 0.055, "rate": 0.75, "speed": 1100.0, "range": 280.0, "dur": 20.0, "color": Color(0.85, 0.88, 1.0), "size": 24.0, "el": "arcane"},
+	"elemental_fire": {"name": "a fire elemental", "ai": "stand", "hp": 90.0, "dmg": 8.0, "blows": 8, "beat": 0.05, "rate": 0.8, "speed": 1100.0, "range": 280.0, "dur": 20.0, "color": Color(1.0, 0.45, 0.12), "size": 24.0, "el": "fire", "sway": "burn"},
+	"elemental_frost": {"name": "an ice elemental", "ai": "stand", "hp": 90.0, "dmg": 34.0, "blows": 1, "beat": 0.2, "rate": 0.95, "speed": 900.0, "range": 280.0, "dur": 20.0, "color": Color(0.55, 0.85, 1.0), "size": 26.0, "el": "frost", "sway": "chill stun", "wide": 105.0, "knock": 160.0},
+	"elemental_arcane": {"name": "an arcane elemental", "ai": "stand", "hp": 90.0, "dmg": 12.0, "rate": 0.3, "speed": 900.0, "range": 480.0, "dur": 20.0, "color": Color(0.56, 0.36, 1.0), "size": 23.0, "el": "arcane", "throws": true},
+	"elemental_storm": {"name": "a thunder elemental", "ai": "stand", "hp": 90.0, "dmg": 4.0, "blows": 12, "beat": 0.035, "rate": 0.55, "speed": 1500.0, "range": 320.0, "dur": 20.0, "color": Color(1.0, 0.9, 0.35), "size": 24.0, "el": "storm", "leaps": 2},
 	"double": {"name": "a second you", "ai": "melee", "hp": 80.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 40.0, "color": Color(0.9, 0.75, 0.3), "size": 21.0},
 	"spider": {"name": "a child of the Loom Mother", "ai": "melee", "hp": 45.0, "dmg": 7.0, "rate": 0.6, "speed": 300.0, "range": 34.0, "color": Color(0.7, 0.5, 0.85), "size": 12.0, "curse": true},
 	"loom_mother": {"name": "The Loom Mother", "ai": "charger", "hp": 420.0, "dmg": 110.0, "rate": 0.9, "speed": 270.0, "range": 70.0, "color": Color(0.75, 0.45, 0.95), "size": 38.0, "curse": true, "knock": 120.0},

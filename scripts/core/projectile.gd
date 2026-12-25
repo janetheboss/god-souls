@@ -15,6 +15,9 @@ var on_end: Callable = Callable()      ## told where it ended: on a foe, on rock
 var art: String = ""   ## a painted spell set (art/fx/spells/<art>_bolt_<0-3>, tools/paint_spells.py); empty = the tinted orb
 var lift: float = 0.0   ## drawn this high at first (the barrel, the bowstring), sinking onto its true path in LIFT_TIME; hits ignore it
 const LIFT_TIME := 0.25
+var seek: float = 0.0   ## how fast it turns towards somebody ahead of it, radians a second
+var size: float = 1.0      ## how much larger than its kind it is drawn
+var nth: int = 0         ## and towards which of them
 var wave: float = 0.0   ## a skill's travelling wall this wide, drawn as a crescent
 var _hit_ids: Dictionary = {}
 var look: String = ""     ## in 3D: arrow, bullet, spear, crest or orb ("" = by itself)
@@ -40,7 +43,8 @@ func _physics_process(delta: float) -> void:
 	if not _solid and Fx.solid(get_parent()):
 		_solid = true
 		var kind := look if look != "" else ("crest" if wave > 0.0 else "orb")
-		Spells.now.shot(self, kind, vel.normalized(), color, wave if wave > 0.0 else radius, func(p: Node2D) -> float: return (p as Projectile).lift + (6.0 if kind == "crest" else 24.0) - (24.0 if (p as Projectile).lift > 0.0 else 0.0) + (24.0 * (1.0 - minf((p as Projectile).lift / 24.0, 1.0)) if (p as Projectile).lift > 0.0 else 0.0))
+		Spells.now.shot(self, kind, vel.normalized(), color, wave if wave > 0.0 else radius, func(p: Node2D) -> float: return (p as Projectile).lift + (6.0 if kind == "crest" else 24.0) - (24.0 if (p as Projectile).lift > 0.0 else 0.0) + (24.0 * (1.0 - minf((p as Projectile).lift / 24.0, 1.0)) if (p as Projectile).lift > 0.0 else 0.0)).scale = Vector3.ONE * size
+	if seek > 0.0: _turn(delta)
 	position += vel * delta
 	lift = move_toward(lift, 0.0, 48.0 / LIFT_TIME * delta)
 	life -= delta
@@ -74,6 +78,22 @@ func _physics_process(delta: float) -> void:
 					return
 				pierce -= 1
 	queue_redraw()
+
+## Towards one of those not yet struck: the nearest to its way for the first of a volley, the next for the second... so that each finds its own.
+func _turn(delta: float) -> void:
+	var them: Array = []
+	for n in get_tree().get_nodes_in_group("damageable"):
+		var t := n as Node2D
+		if _hit_ids.has(t.get_instance_id()) or t is Enemy and (t as Enemy).asleep: continue
+		var to := t.global_position - position
+		if to.length() < 460.0: them.append([to.length() * (0.7 + 0.5 * absf(vel.angle_to(to))), to])
+	if them.is_empty(): return
+	them.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	vel = vel.rotated(clampf(vel.angle_to(them[nth % them.size()][1]), -seek * delta, seek * delta))
+
+## This one it has already struck.
+func spare(t: Node2D) -> void:
+	_hit_ids[t.get_instance_id()] = true
 
 func _end() -> void:
 	if on_end.is_valid(): on_end.call(global_position)
