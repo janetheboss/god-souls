@@ -37,6 +37,7 @@ func _init() -> void:
 	SaveService.reset()
 	BossesData.everyone = true
 	await _one_run()
+	SaveService.reset()
 	quit()
 
 func _gear(save: Dictionary) -> void:
