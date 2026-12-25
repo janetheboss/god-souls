@@ -46,7 +46,8 @@ func _solid() -> void:
 					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
 						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec, Vector2(170, -60), 620.0, s.get("el", "") as String))
 		"spiral":
-			var n := sp.weapon("hammer", 0.95)
+			var n := sp.weapon("hammer", 0.95 * clampf((s.size as float) / 34.0, 1.0, 1.7))
+			Spells.gild(n, c, 2.4)
 			var last := [0.0]
 			sp.ride(self, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 				var at := (q as SkillField)._bell(Stage.seen(_t))

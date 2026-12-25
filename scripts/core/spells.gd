@@ -275,7 +275,7 @@ void fragment() {
 	# a ray that burns on and on along its tube: a1 1: the white thread of it, 0: the light wound round that. a2: how long it is
 	"ray": ["blend_add", """void fragment() {
 	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.5); float along = UV.y * a2; float n = texture(noise, vec2(UV.x * 2.0, along * 0.35 + TIME * 3.4)).r;
-	float coil = pow(0.5 + 0.5 * sin(UV.x * 12.566 + along * 4.0 + TIME * 24.0), 5.0); float ends = mix(smoothstep(0.0, 1.5, along), smoothstep(0.0, 0.1, along), a1) * smoothstep(1.0, 0.97, UV.y);
+	float coil = pow(0.5 + 0.5 * sin(UV.x * 12.566 + along * 4.0 + TIME * 24.0), 5.0); float near = (0.5 - UV.y) * 2.0 * a2; float ends = mix(smoothstep(0.1, 2.2, near), smoothstep(0.0, 0.12, near), a1) * smoothstep(0.0, 0.03, UV.y);      // a tube's side runs from 0 at its far end to 0.5
 	ALBEDO = mix(col.rgb * (0.8 + 1.0 * n), vec3(1.25, 1.1, 1.4), a1 * smoothstep(0.45, 0.95, f)); ALPHA = clamp(mix((f * 0.22 + coil * 0.55) * (0.35 + n), f * (0.7 + 0.5 * n), a1) * ends * (1.0 - k), 0.0, 1.0);
 }"""],
 	# a disc turning into itself. a1: which way
@@ -1119,6 +1119,7 @@ func circle(who: Node2D, n: int, r: float, col: Color, speed: float, alive: Call
 		arm.rotation.y = -a - PI * 0.5
 		if arm_ != "":
 			var w := weapon(arm_, 0.95)
+			gild(w, col, 2.4)
 			w.rotation = -LIE
 			arm.add_child(w)
 		else: arm.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.85, 0.87, 0.92), 0.6), 0.12, 0.25, 0.85), Vector3(-0.22, 0, 0), Vector3(0.3, 0.62, 0.12), -LIE))
@@ -1487,13 +1488,13 @@ func halo(who: Node2D, col: Color, on: Callable) -> void:
 	for i in 12: rays.add_child(_piece(mesh("lance"), _mat("lance"), Vector3(cos(TAU * i / 12.0), sin(TAU * i / 12.0), 0) * 0.58, Vector3(0.028, 0.24, 0.028), Vector3(0, 0, TAU * i / 12.0 - PI * 0.5), col))
 	hub.add_child(rays)
 	var t0 := [0.0]
-	ride(who, hub, 76.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+	ride(who, hub, 72.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 		t0[0] = move_toward(t0[0], 1.0 if on.call() else 0.0, delta * 3.0)
 		if t0[0] <= 0.0 and not on.call(): return t.queue_free()
-		t.position += Vector3(0, 0, -0.5)
 		t.scale = Vector3.ONE * maxf(t0[0], 0.01)
 		rays.rotation.z += delta * 0.5
 		if randf() < delta * 10.0: sparks(q.global_position + Vector2(randf_range(-26, 26), 0), 20.0, 2, 60.0, col, Vector2.ZERO, 0.9))
+	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1      # behind him
 
 # --- the elements: fire, frost, storm, arcane light ----------------------------------------------------------------
 ## One breath of an element at a place: a flame, cold mist, a spark that jumps, motes of light.
