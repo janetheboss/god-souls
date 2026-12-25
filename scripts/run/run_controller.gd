@@ -21,13 +21,13 @@ var dropped: int = 0              ## items this floor has dropped
 var found: Array[String] = []     ## items taken this run
 var run_items: Array[String] = [] ## what he may wear in this run: the chosen three, and what he found
 
-func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int = 0, terms: Array = []) -> void:
+func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = []) -> void:
 	if seed_val < 0:
 		rng.randomize()
 	else:
 		rng.seed = seed_val
 	rs = RunState.new()
-	rs.weapon_id = weapon_id
+	rs.cls = cls
 	rs.level = level
 	rs.terms = WagerData.clean(terms) if level > 0 else []
 	rs.seed = rng.randi()
@@ -47,12 +47,12 @@ func start(save: Dictionary, weapon_id: String, seed_val: int = -1, level: int =
 	save_ref = save
 	load_room()
 
-## The hero as his save has him: weapon, gems, armour, NPC gifts and the items this weapon wears.
+## The hero as his save has him: class, what is learned for it, armour, NPC gifts and the relics he chose for it.
 static func dress(p: Player, save: Dictionary, state: RunState) -> void:
-	var w := state.weapon_id
+	var w := state.cls
 	p.mods.clear()
-	p.equip(w)
-	p.mods.add_all(GemData.mods_for((save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary, w))
+	p.equip(w, GemData.of(save, w))
+	p.mods.add_all(GemData.mods_for(GemData.of(save, w)))
 	var eq: Dictionary = (save.get("armor", {}) as Dictionary).get("equipped", {})
 	p.mods.add_all(ArmorData.total_mods(eq))
 	p.mods.add_all(StoryData.gift_mods(save))   # NPC gifts last every run
@@ -62,7 +62,6 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 		state.relics[sl] = worn[sl]
 		state.items[worn[sl]] = ItemData.of((save.get("items", {}) as Dictionary).get(worn[sl], 0))
 	state.refresh(p)
-	p.skills.setup(w, (save.get("gems", {}) as Dictionary).get(w, {}) as Dictionary)
 	p.health.reset()
 
 ## Seven different places in a random order, each guarded by one who belongs there, nobody twice.
@@ -122,6 +121,9 @@ func load_room() -> void:
 		var next := FloorsData.get_floor(to.theme as int)
 		WeaponArt.fetch(Terrain.pictures(next), false)
 		for id in (next.enemies as Array) + (next.get("guests", []) as Array) + [to.boss]: met[id] = true
+	for s in SkillsData.of(rs.cls):      # whom he may call, and what he may become
+		for k in ["kind", "form"]: if s.has(k): met[s[k]] = true
+	for p in player.legend.powers.values(): if p.has("ally"): met[p.ally[0] if p.ally[0] != "loom_mother" else "spider"] = true
 	Puppets.expect(met.keys())
 
 func _unhandled_input(ev: InputEvent) -> void:
@@ -181,7 +183,7 @@ func _on_enemy_died(e: Enemy) -> void:
 func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
 	var called := RewardRoller.calling(rs.relics)
-	var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, set_piece)
+	var id := RewardRoller.roll(rs.cls, rs.relics, rng, set_piece)
 	var copy := ItemData.roll(rng, id, rs.level, rs.terms.size())   # each term accepted is another throw for every line
 	if screens == null or auto_pick:
 		if rs.spoils(id): salvage(id)
@@ -273,4 +275,4 @@ func finish(victory: bool) -> void:
 		return
 	end_streak()
 	over = true
-	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "weapon": rs.weapon_id, "found": found})
+	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found})

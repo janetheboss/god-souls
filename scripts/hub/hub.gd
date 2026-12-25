@@ -1,6 +1,6 @@
 class_name Hub
 extends Node2D
-## Hub: run gate, weapon altar, wager tree, NPC placeholders and a practice dummy.
+## Hub: the rift gate, the Altar of Paths (class, spells, enhancements), the Reliquary, the Wager Table, two hosts and a practice dummy.
 
 signal interacted(id: String)
 
@@ -11,16 +11,15 @@ const WALL_Y := 215.0   ## where the back wall meets the floor
 var player: Player
 var spots: Array = [
 	{"id": "gate", "pos": Vector2(640, 225), "label": "The Rift Gate", "color": Color(0.9, 0.2, 0.15)},
-	{"id": "weapons", "pos": Vector2(200, 360), "label": "Weapon Altar", "color": Color(0.9, 0.8, 0.4)},
-	{"id": "tree", "pos": Vector2(1080, 360), "label": "Skill Tree", "color": Color(0.5, 0.7, 1.0)},
+	{"id": "altar", "pos": Vector2(1080, 360), "label": "The Altar of Paths: class, spells, enhancements", "color": Color(0.5, 0.7, 1.0)},
+	{"id": "reliquary", "pos": Vector2(200, 360), "label": "The Reliquary: three relics to go down with, [I]", "color": Color(0.35, 1.0, 0.45)},
 	{"id": "ferryman", "pos": Vector2(405, 500), "label": "Talk: Ferryman", "color": Color(0.6, 0.6, 0.7)},
 	{"id": "keeper", "pos": Vector2(875, 500), "label": "Talk: Keeper of Wagers", "color": Color(0.7, 0.5, 0.6)},
 	{"id": "table", "pos": Vector2(890, 330), "label": "The Wager Table (stake shards on an item)", "color": Color(1.0, 0.35, 0.25)},
-	{"id": "reliquary", "pos": Vector2(390, 330), "label": "Reliquary (gear and abilities, [I])", "color": Color(0.35, 1.0, 0.45)},
 ]
 var near: Dictionary = {}
 var save: Dictionary = {}   ## set by Game: the hub marks NPCs that have a new story beat
-## Practice at the dummy: Tab swaps weapon; a readout shows the combo hit and its damage.
+## Practice at the dummy: Tab is the next class; a readout shows the combo hit and its damage.
 var dummy: TrainingDummy
 var stage: Stage             ## the hall itself, in 3D under it all
 var _readout: Label
@@ -44,7 +43,7 @@ func _ready() -> void:
 	stage.lamp.light_energy = 1.5
 	add_child(stage)
 	stage.cloth(WeaponArt.world("runner"), Rect2(568, 240, 144, SIZE.y - 240))
-	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(390, 355), 60.0], [Vector2(890, 350), 72.0]]:
+	for q in [[Vector2(500, 236), 78.0], [Vector2(780, 236), 78.0], [Vector2(130, 330), 70.0], [Vector2(250, 330), 70.0], [Vector2(890, 350), 72.0]]:
 		stage.torch(q[0] as Vector2, q[1] as float, Color(1.0, 0.6, 0.3), 280.0, 1.15)
 	stage.torch(Vector2(1080, 350), 90.0, Color(1.0, 0.2, 0.12), 240.0, 1.2)
 	for q in [[Vector2(200, 400), 34.0, 130.0], [Vector2(1080, 400), 30.0, 230.0], [Vector2(405, 520), 20.0, 110.0], [Vector2(875, 520), 20.0, 110.0], [Vector2(890, 355), 24.0, 60.0], [Vector2(235, 612), 20.0, 80.0]]:
@@ -70,7 +69,7 @@ func _ready() -> void:
 	_readout.z_index = 40
 	add_child(_readout)
 	for l in [[Vector2(640, 215), 250.0, Color(1.0, 0.25, 0.12), 0.5], [Vector2(510, 215), 210.0, FIRE, 0.45], [Vector2(770, 215), 210.0, FIRE, 0.45],
-			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(390, 330), 150.0, FIRE, 0.4], [Vector2(890, 320), 150.0, Color(1.0, 0.3, 0.2), 0.4],
+			[Vector2(140, 390), 210.0, FIRE, 0.45], [Vector2(1080, 370), 230.0, Color(1.0, 0.5, 0.2), 0.32], [Vector2(890, 320), 150.0, Color(1.0, 0.3, 0.2), 0.4],
 			[Vector2(405, 510), 170.0, Color(1.0, 0.6, 0.25), 0.35], [Vector2(875, 510), 170.0, FIRE, 0.35]]:
 		TexLayer.light(self, l[0] as Vector2, l[1] as float, l[2] as Color, l[3] as float)
 	var vg := TexLayer.new()
@@ -98,18 +97,18 @@ func thing_at(at: Vector2) -> Dictionary:
 func _unhandled_input(ev: InputEvent) -> void:
 	if not player.controls_enabled:
 		return
-	if ev.is_action_pressed("next_weapon"):
-		set_weapon(WeaponsData.ORDER[(WeaponsData.ORDER.find(player.weapons.weapon_id) + 1) % WeaponsData.ORDER.size()])
+	if ev.is_action_pressed("next_class"):
+		set_class(ClassData.ORDER[(ClassData.ORDER.find(player.weapons.cls) + 1) % ClassData.ORDER.size()])
 
-## The hero with everything he owns for this weapon on, so practice at the dummy shows the real thing.
+## The hero with everything he has chosen for this class on, so practice at the dummy shows the real thing.
 func refresh_hero() -> void:
 	var rs := RunState.new()
-	rs.weapon_id = save.selected_weapon
+	rs.cls = save["class"]
 	RunController.dress(player, save, rs)
 
-## Practice: equip weapon id here and keep it as the selected weapon (as the altar does).
-func set_weapon(id: String) -> void:
-	save.selected_weapon = id
+## Another class from now on (as the altar does it).
+func set_class(id: String) -> void:
+	save["class"] = id
 	SaveService.save_data(save)
 	refresh_hero()
 	_streak = 0.0
@@ -127,9 +126,9 @@ func _process(delta: float) -> void:
 		_streak = 0.0
 	var w := player.weapons
 	var n := (w.def.get("combo", [1.0]) as Array).size()
-	var move := "ability" if w.anim_move != "" else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
-	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab weapon   Q W E R abilities" % [
-		w.def.get("name", ""), move, _last_hit, _streak]
+	var move := "spell" if w.anim_move != "" else ("dash attack" if w.anim_dash else "hit %d / %d" % [w.anim_step + 1, n])
+	_readout.text = "PRACTICE  %s: %s   last %.0f   combo %.0f\nTab class   Q W E R spells" % [
+		ClassData.get_def(w.cls).name, move, _last_hit, _streak]
 
 func _physics_process(_d: float) -> void:
 	Outline.light(player.global_position + Vector2(0, -30))
@@ -145,7 +144,7 @@ func _physics_process(_d: float) -> void:
 func _furnish() -> void:
 	if DisplayServer.get_name() == "headless": return
 	var dais := WeaponArt.prop("dais")
-	for q in [[Vector2(200, 390), 250.0], [Vector2(1080, 398), 250.0], [Vector2(405, 526), 180.0], [Vector2(875, 526), 180.0], [Vector2(390, 366), 130.0], [Vector2(890, 366), 150.0]]:   # raised daises under the stations
+	for q in [[Vector2(200, 390), 250.0], [Vector2(1080, 398), 250.0], [Vector2(405, 526), 180.0], [Vector2(875, 526), 180.0], [Vector2(890, 366), 150.0]]:   # raised daises under the stations
 		var w: float = q[1]
 		var h := dais.get_height() * w / dais.get_width()
 		stage.add_child(Dressing._sheet((q[0] as Vector2) + Vector2(0, h * 0.08), Vector2(w, h), 0.6, Dressing.mat("flat", Dressing.FLAT, {"a": dais, "bright": 1.1})))
@@ -154,7 +153,7 @@ func _furnish() -> void:
 	for x in [500.0, 780.0]:
 		Dressing.card(stage, WeaponArt.prop("brazier_cold", 4), Vector2(x, 245), 78.0)
 		if DisplayServer.get_name() != "headless": Dressing.flame(stage, Vector2(x, 245), 78.0, FIRE)
-	for q in [["gate", Vector2(640, 250), 236.0], ["altar", Vector2(200, 402), 165.0], ["tree", Vector2(1080, 402), 290.0], ["wager_table", Vector2(890, 370), 104.0], ["reliquary", Vector2(390, 370), 100.0], ["chest", Vector2(945, 526), 52.0]]:
+	for q in [["gate", Vector2(640, 250), 236.0], ["altar", Vector2(200, 402), 165.0], ["tree", Vector2(1080, 402), 290.0], ["wager_table", Vector2(890, 370), 104.0], ["chest", Vector2(945, 526), 52.0]]:
 		Dressing.card(stage, WeaponArt.prop(q[0] as String), q[1] as Vector2, q[2] as float)
 
 func _shadow(p: Vector2, r: float) -> void:
@@ -200,14 +199,14 @@ func _draw() -> void:
 		var sid: String = d.id
 		match sid:
 			"reliquary":   # the weapon relic worn floats over it
-				var kept: String = ((save.worn as Dictionary).get(save.selected_weapon, {}) as Dictionary).get("weapon", "")
+				var kept: String = ((save.worn as Dictionary).get(save["class"], {}) as Dictionary).get("weapon", "")
 				var bob := sin(t * 2.0) * 4.0
 				var gc: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(kept).get("rarity", ""), Color(0.35, 1.0, 0.45))
 				for k in 4:
-					draw_circle(p + Vector2(0, -30 + bob), 34.0 - k * 6.0, Color(gc.r, gc.g, gc.b, 0.05 + k * 0.04))
+					draw_circle(p + Vector2(0, -128 + bob), 34.0 - k * 6.0, Color(gc.r, gc.g, gc.b, 0.05 + k * 0.04))
 				var ic := WeaponArt.relic_icon(kept) if kept != "" else null
 				if ic != null:
-					draw_texture_rect(ic, Rect2(p + Vector2(-24, -54 + bob), Vector2(48, 48)), false)
+					draw_texture_rect(ic, Rect2(p + Vector2(-26, -154 + bob), Vector2(52, 52)), false)
 			"ferryman":
 				_npc(p, "ferryman", "Ferryman", t)
 			"keeper":

@@ -5,10 +5,24 @@ extends RefCounted
 static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
-	return {"version": ProgressionData.SAVE_VERSION, "shards": 0, "unlocked": ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"],
-		"selected_weapon": "sword", "gems": {}, "items": {}, "worn": {}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
+	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "worn": {}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
 		"story": {}, "gifts": []}
+	_begin(d)
+	return d
+
+## Nobody goes down with nothing: a class that has never chosen its relics is given its first three (ClassData.start), and wears them.
+static func _begin(d: Dictionary) -> void:
+	for cls in ClassData.ORDER:
+		if (d.worn as Dictionary).has(cls): continue
+		var on: Dictionary = {}
+		for id in ClassData.get_def(cls).start:
+			if not (d.items as Dictionary).has(id): (d.items as Dictionary)[id] = ItemData.clean(id as String, 0, true)
+			for sl in RelicsData.slots_for(RelicsData.get_def(id as String).kind as String):
+				if not on.has(sl):
+					on[sl] = id
+					break
+		(d.worn as Dictionary)[cls] = on
 
 static func exists() -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
@@ -22,36 +36,31 @@ static func validate(raw: Variant) -> Dictionary:
 	if (r.get("version", 0) as int) > ProgressionData.SAVE_VERSION:
 		return d  # from a newer build: don't guess
 	d["shards"] = maxi(int(r.get("shards", 0)), 0)
-	var un: Array = []
-	if r.get("unlocked") is Array:
-		for w in r["unlocked"] as Array:
-			if WeaponsData.WEAPONS.has(w) and not un.has(w):
-				un.append(w)
-	for w in defaults()["unlocked"] as Array:
-		if not un.has(w):
-			un.append(w)
-	d["unlocked"] = un
-	var sel: String = str(r.get("selected_weapon", "sword"))
-	d["selected_weapon"] = sel if un.has(sel) else "sword"
+	d["items"] = {}
+	d["worn"] = {}
+	var who := str(r.get("class", ClassData.ARMS.get(str(r.get("selected_weapon", "")), "knight")))      # who fought with claws is a monk now
+	d["class"] = who if ClassData.CLASSES.has(who) else "knight"
 	d["keystones"] = maxi(int(r.get("keystones", 0)), 0)
 	d["rift_best"] = clampi(int(r.get("rift_best", 0)), 0, RiftData.MAX_LEVEL)
 	if r.get("gems") is Dictionary:
 		for w in r["gems"] as Dictionary:
-			if GemData.ARMS.has(w) and (r["gems"] as Dictionary)[w] is Dictionary:
-				if int(r.get("version", 1)) < 5:   # the web became a tree: every shard put into it comes back
-					d["shards"] = (d["shards"] as int) + GemData.old_worth((r["gems"] as Dictionary)[w] as Dictionary)
-				else:
-					(d["gems"] as Dictionary)[w] = _gems((r["gems"] as Dictionary)[w] as Dictionary, w as String)
+			var tree: Variant = (r["gems"] as Dictionary)[w]
+			if not tree is Dictionary: continue
+			if int(r.get("version", 1)) < 6:   # weapons became classes: every shard put into a weapon's tree comes back
+				d["shards"] = (d["shards"] as int) + _tree_worth(tree as Dictionary, int(r.get("version", 1)))
+			elif ClassData.CLASSES.has(w):
+				(d["gems"] as Dictionary)[w] = GemData.clean(w as String, tree)
 	if r.get("items") is Dictionary:
 		for id in r["items"] as Dictionary:
 			if not RelicsData.get_def(str(id)).is_empty():
 				(d["items"] as Dictionary)[id] = ItemData.clean(str(id), (r["items"] as Dictionary)[id], int(r.get("version", 1)) < 4)
-	if r.get("worn") is Dictionary:
+	if r.get("worn") is Dictionary and int(r.get("version", 1)) >= 6:
 		for w in r["worn"] as Dictionary:
-			if WeaponsData.WEAPONS.has(w) and (r["worn"] as Dictionary)[w] is Dictionary:
+			if ClassData.CLASSES.has(w) and (r["worn"] as Dictionary)[w] is Dictionary:
 				(d["worn"] as Dictionary)[w] = _worn((r["worn"] as Dictionary)[w] as Dictionary, w as String, d["items"] as Dictionary)
 	if int(r.get("version", 1)) < 2:
 		_from_v1(r, d)
+	_begin(d)
 	var ar: Dictionary = {"owned": [], "equipped": {}}
 	if r.get("armor") is Dictionary:
 		var ra: Dictionary = r["armor"]
@@ -81,33 +90,34 @@ static func validate(raw: Variant) -> Dictionary:
 				(d["gifts"] as Array).append(g)
 	return d
 
-## Only what hangs together from the heart counts, and the runes in use.
-static func _gems(raw: Dictionary, weapon: String) -> Dictionary:
-	var out: Dictionary = {}
-	var grew := true
-	while grew:
-		grew = false
-		for id in raw:
-			if not out.has(id) and int(raw[id]) > 0 and GemData.can_set(weapon, out, str(id)):
-				out[id] = clampi(int(raw[id]), 1, GemData.most(weapon, str(id)))
-				grew = true
-	for i in 4:
-		var k := int(raw.get("pick%d" % i, -1))
-		if out.has("u%d_%d" % [i, k]):
-			out["pick%d" % i] = k
-	return out
+## What a weapon's tree from before the classes had cost, as it was priced then (it must not follow today's prices).
+static func _tree_worth(tree: Dictionary, version: int) -> int:
+	var sum := 0
+	for id in tree:
+		var t := str(id)
+		if t.begins_with("pick"): continue
+		if version < 5:      # an older tree still: small 25, notable 70, great 200, heart 20
+			var base := 20 if t == "c" else (70 if t.ends_with("_3") else (200 if t.ends_with("_6") else 25))
+			for q in clampi(int(tree[id]), 0, 5): sum += roundi(base * pow(q + 1, 1.6))
+			continue
+		var kind := "heart" if t == "c" else {"f": "small", "s": "skill", "u": "rune", "n": "notable", "p": "small", "g": "great"}.get(t.left(1), "") as String
+		if kind == "": continue
+		var most: int = {"heart": 5, "small": 10, "skill": 10, "rune": 1, "notable": 5, "great": 5}[kind]
+		var first: int = {"heart": 20, "small": 22, "skill": 35, "rune": 150, "notable": 70, "great": 200}[kind]
+		var steep: float = {"heart": 1.6, "small": 1.1, "skill": 1.1, "rune": 1.0, "notable": 1.6, "great": 1.6}[kind]
+		for q in clampi(int(tree[id]), 0, most): sum += roundi(first * pow(q + 1, steep))
+	return sum
 
-static func _worn(raw: Dictionary, weapon: String, items: Dictionary) -> Dictionary:
+static func _worn(raw: Dictionary, cls: String, items: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for sl in raw:
 		var id := str(raw[sl])
 		var df := RelicsData.get_def(id)
-		if out.size() < RiftData.START_RELICS and items.has(id) and not out.values().has(id) and df.set == "" and (df.weapon == "" or df.weapon == weapon) and RelicsData.slots_for(df.kind as String).has(str(sl)):
+		if out.size() < RiftData.START_RELICS and items.has(id) and not out.values().has(id) and df.set == "" and RelicsData.class_of(id) in ["", cls] and RelicsData.slots_for(df.kind as String).has(str(sl)):
 			out[sl] = id
 	return out
 
-## Saves from before the rifts: shards spent on the old skills come back, relics found become owned items, and the one worn
-## into every run is worn by the weapon it fits.
+## Saves from before the rifts: shards spent on the old skills come back, and relics found become owned items.
 static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 	var back := 0.0
 	const PERM := {"vitality": [40, 1.6, 5], "might": [60, 1.7, 5], "swiftness": [50, 1.6, 4], "evasion": [70, 1.7, 4]}
@@ -130,12 +140,6 @@ static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 			for id in r[key] as Array:
 				if not RelicsData.get_def(str(id)).is_empty() and not (d["items"] as Dictionary).has(id):
 					(d["items"] as Dictionary)[id] = ItemData.clean(str(id), 0, true)
-	var kept := str(r.get("start_relic", ""))
-	if (d["items"] as Dictionary).has(kept):
-		var df := RelicsData.get_def(kept)
-		for w in WeaponsData.ORDER:
-			if df.weapon == "" or df.weapon == w:
-				(d["worn"] as Dictionary)[w] = {RelicsData.slots_for(df.kind as String)[0]: kept}
 
 static func load_data() -> Dictionary:
 	var raw: Variant = null

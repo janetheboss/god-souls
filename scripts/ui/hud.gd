@@ -175,37 +175,6 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 	_canvas.draw_rect(plate, Color(0.62, 0.47, 0.24), false, 1.0)
 	_canvas.draw_string(f, plate.position + Vector2((w - f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) * 0.5, 11.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.9, 0.66))
 
-## The worn set's meter above the action bar, and its ultimate ([F]) or summons ([C]).
-func _draw_set_meter() -> void:
-	var fx := player.set_fx
-	if fx == null or fx.active().is_empty():
-		return
-	var at := BAR_POS + Vector2(40, -40)
-	var sid := fx.meter_set()
-	var line := ""
-	if sid != "":
-		var md: Dictionary = SetMechanicsData.METERS[sid]
-		var v: float = fx.meter.get(sid, 0.0) as float
-		_canvas.draw_rect(Rect2(at, Vector2(300, 12)), Color(0.04, 0.03, 0.03, 0.9))
-		_canvas.draw_rect(Rect2(at + Vector2(2, 2), Vector2(296 * v / SetMechanicsData.METER_CAP, 8)), md.color as Color)
-		_canvas.draw_rect(Rect2(at, Vector2(300, 12)), Color(0.75, 0.6, 0.35), false, 1.5)
-		line = "%s %d" % [md.name, int(v)]
-	if fx.ult_set != "":
-		line += "   %s  %.1f s" % [SetMechanicsData.ULTS[fx.ult_set].name, fx.ult_left]
-	else:
-		for s2 in fx.active():
-			if fx.ult_ready(s2):
-				line += "   [F] " + ("Dragon Breath" if s2 == "dragon" and fx.tier(s2) < 3 else SetMechanicsData.ULTS[s2].name as String)
-				break
-	if fx.tier("holy") >= 1:
-		line += "   Impalement %d/5" % fx.impale + ("   Offerings %d/3" % fx.offerings if fx.tier("holy") >= 3 else "")
-	for s3 in SetMechanicsData.SUMMONER:
-		if fx.tier(s3) >= 1:
-			line += "   [C] summon (%d)" % fx.allies.filter(func(a) -> bool: return is_instance_valid(a) and a.owner_set == s3).size()
-	if fx.storm_left > 0.0:
-		line += "   TEMPEST"
-	_text(at + Vector2(310, 11), line, 14, Color(0.95, 0.9, 0.8))
-
 ## The rift: its bar across the top while hunting, where to go once it is full, the map so far, and what E would do.
 const MAP := Rect2(1036, 20, 226, 108)
 func _draw_rift(rm: Room) -> void:
@@ -277,7 +246,7 @@ func _draw_hud() -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var w := player.weapons
-	var icon := WeaponArt.blow_icon(w.weapon_id)
+	var icon := WeaponArt.blow_icon(w.weapon_id if w.form == "" else "claws")
 	var step := SOCKET + 8.0
 	var x0 := 640.0 - 7 * step * 0.5 + 4.0
 	var y0 := BAR_POS.y + 12.0
@@ -312,8 +281,7 @@ func _draw_hud() -> void:
 			line2 += "  ·  " + WagerData.names(rs.terms)
 	else:
 		line2 = "Shards %d" % (save.get("shards", 0) as int)
-	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [w.form_name(), line2], 14, rc, true)
-	_draw_set_meter()
+	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [("%s, %s" % [ClassData.get_def(w.cls).name, ClassData.FORMS[w.form].name]) if w.form != "" else ClassData.get_def(w.cls).name, line2], 14, rc, true)
 	var cx := 0
 	for c in player.legend.clocks():   # powers that keep time: a ring running down (or filling), lit while it is upon him
 		var cc: Color = c[1]

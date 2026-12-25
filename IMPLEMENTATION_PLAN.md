@@ -171,3 +171,14 @@ All 7 phases implemented at placeholder-art level; see PROJECT_STATUS.md. Next: 
 - [x] The Reliquary: three places to the left, every legendary in order to the right (`Screens._reliquary`, `_shelf`)
 - [x] The mouse pointer: the system's own in another dress, so no effect lies over it; red on a foe (`Pointer`, `tools/pointer.py`)
 - [x] All fourteen maps and the lobby built from real scanned stone, wood, sand, snow and models instead of generated paintings (`tools/scans.py`, `tools/scan_props.gd`, `Terrain._stones`, docs/MAPS_PLAN.md, docs/CREDITS_SCANS.md)
+
+## Classes instead of weapons (25 December 2026, docs/CLASSES_PLAN.md)
+
+- [x] Five classes with twelve spells each and four enhancements a spell, unlocked with shards (`ClassData`, `SkillsData`, `GemData`; docs/SPELLS.md)
+- [x] The druid's bear, wolf and stag: bodies, blows and stats of their own
+- [x] One altar for class, spells and enhancements (`Screens.altar`); the weapon altar and the skill tree are gone
+- [x] The Reliquary per class, with three legendaries owned from the start
+- [x] All 21 sets, the pairs and every legendary made anew around the classes' spells; 24 new weapons (`tools/item_lists.gd` writes docs/SETS.md and docs/LEGENDARIES.md)
+- [x] Bodies for hunter, druid, monk and mage, staff, axe, orb and shield in hand, portraits, 40 spell icons, 28 weapon icons
+- [x] Saves turned over: items stay, what the trees cost comes back (`SaveService.validate`, version 6)
+- [ ] Played by hand by the user, and tuned by what they say

@@ -336,9 +336,9 @@ func _target(hero: Player, delta: float) -> Node2D:
 		_aggro_t -= delta
 		if _aggro_t <= 0.0:
 			_aggro = null
-			_aggro_rest = SetMechanicsData.AGGRO.rest_s as float
+			_aggro_rest = HelpersData.AGGRO.rest_s as float
 	if _aggro == null and _aggro_rest <= 0.0 and not self is Boss and state == "move":
-		var best := SetMechanicsData.AGGRO.range as float
+		var best := HelpersData.AGGRO.range as float
 		for a in get_tree().get_nodes_in_group("ally"):
 			var n := a as Node2D
 			var dd := n.global_position.distance_to(global_position)
@@ -346,7 +346,7 @@ func _target(hero: Player, delta: float) -> Node2D:
 				best = dd
 				_aggro = n
 		if _aggro != null:
-			_aggro_t = SetMechanicsData.AGGRO.max_s as float
+			_aggro_t = HelpersData.AGGRO.max_s as float
 	if _aggro == null and not self is Boss and hero != null and hero.skills != null and hero.skills.hidden(): return null      # it has lost him
 	return _aggro if _aggro != null else hero
 

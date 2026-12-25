@@ -78,12 +78,8 @@ func _on_interact(id: String) -> void:
 	match id:
 		"gate":
 			screens.rift_gate(save, start_run, screens.close)
-		"weapons":
-			screens.weapon_select(save, func() -> void:
-				screens.close()
-				hub.refresh_hero())
-		"tree":
-			screens.skill_tree(save, func() -> void:
+		"altar":
+			screens.altar(save, func() -> void:
 				screens.close()
 				hub.refresh_hero())
 		"table":
@@ -114,7 +110,7 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 	run.room_loaded.connect(func(r: Room) -> void:
 		audio.set_mood(r.def.theme as int)
 		r.seal_broken.connect(func() -> void: audio.set_mood(r.def.theme as int, true)))
-	run.start(save, save.selected_weapon as String, -1, level, terms)
+	run.start(save, save["class"] as String, -1, level, terms)
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)

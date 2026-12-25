@@ -26,9 +26,9 @@ static func missing(sid: String, worn: Dictionary) -> Array[String]:
 			out.append(id as String)
 	return out
 
-## One item for this weapon. set_piece: a piece of a set for certain. worn: {slot: id}, what he has on.
-static func roll(weapon_id: String, worn: Dictionary, rng: RandomNumberGenerator, set_piece: bool = false) -> String:
-	var pool := RelicsData.pool(weapon_id)
+## One item for this class. set_piece: a piece of a set for certain. worn: {slot: id}, what he has on.
+static func roll(cls: String, worn: Dictionary, rng: RandomNumberGenerator, set_piece: bool = false) -> String:
+	var pool := RelicsData.pool(cls)
 	var whole := RelicsData.SETS.keys().any(func(s: String) -> bool: return RelicsData.set_size(s) > 2 and RelicsData.set_count(worn, s) >= RelicsData.set_size(s))
 	if set_piece or rng.randf() < (SET_AFTER if whole else SET_SHARE):
 		var sid := calling(worn)

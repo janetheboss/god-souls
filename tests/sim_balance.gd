@@ -1,11 +1,11 @@
 extends SceneTree
 ## Balance sim: a simple dodging bot fights a full run without god mode. Usage:
-##   godot --headless --path . --script res://tests/sim_balance.gd -- <weapon> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id] [terms, comma separated]
+##   godot --headless --path . --script res://tests/sim_balance.gd -- <class> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id] [terms, comma separated]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
-## geared: he begins with three legendaries at that level (ITEMS=<id,id,id>), with a web as far along as the level suggests.
+## geared: he begins with three legendaries at that level (ITEMS=<id,id,id>), with as many enhancements as the level suggests.
 ## SET=<id>: and wears that whole set from the start, which no player can: to look at a set, not at a rift.
 
-var weapon := "sword"
+var cls := "knight"
 var level := 0
 var skill := 0.7
 var floors := 1
@@ -14,6 +14,7 @@ var theme := -1
 var boss_id := ""
 var terms: Array = []
 var cast := 0
+const BOT := preload("res://tests/bot.gd")
 var skilled := true   ## NOSKILL=1: only blows, to see what the skills are worth
 var rng := RandomNumberGenerator.new()
 var field := PackedInt32Array()
@@ -21,7 +22,7 @@ var field_to := Vector2i(-1, -1)
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
-	if a.size() > 0: weapon = a[0]
+	if a.size() > 0: cls = a[0]
 	if a.size() > 1: level = int(a[1])
 	if a.size() > 2: skill = float(a[2])
 	if a.size() > 3: floors = int(a[3])
@@ -32,7 +33,7 @@ func _init() -> void:
 	rng.seed = 7 + int(OS.get_environment("SEED"))   # SEED=1, 2...: other rolls, another map
 	seed(7 + int(OS.get_environment("SEED")))
 	await process_frame
-	SaveService.path = "user://sim_save.json"
+	SaveService.path = "user://sim_%d.json" % OS.get_process_id()
 	SaveService.reset()
 	BossesData.everyone = true
 	await _one_run()
@@ -40,16 +41,17 @@ func _init() -> void:
 
 func _gear(save: Dictionary) -> void:
 	var share := clampf(level / 100.0, 0.05, 1.0)
-	var web := GemData.filled(weapon, share)
-	save.gems[weapon] = web
+	var web := GemData.filled(cls, share)
+	web.bar = BOT.bar(cls, OS.get_environment("SET"))
+	save.gems[cls] = web
 	var rs := RunState.new()
-	rs.weapon_id = weapon
-	var ids: Array = [RelicsData.all().keys().filter(func(i): return RelicsData.all()[i].kind == "weapon" and RelicsData.all()[i].weapon == weapon)[2], "r_andvari", "s_talos"]
+	rs.cls = cls
+	var ids: Array = [ClassData.get_def(cls).start[0], "r_andvari", "s_talos"]
 	if OS.get_environment("ITEMS") != "": ids = OS.get_environment("ITEMS").split(",")
 	for id in ids:
 		rs.relics[rs.auto_slot(id)] = id
 		save.items[id] = {"level": level, "lines": ItemData.roll(rng, id, level, 1).lines, "sealed": false}
-	save.worn[weapon] = rs.relics
+	save.worn[cls] = rs.relics
 
 ## The next step towards a cell, down a breadth-first field laid from it.
 func _towards(rm: Room, from: Vector2, cell: Vector2i) -> Vector2:
@@ -80,7 +82,7 @@ func _one_run() -> void:
 	var save := SaveService.defaults()
 	if geared: _gear(save)
 	skilled = OS.get_environment("NOSKILL") == ""
-	run.start(save, weapon, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms)
+	run.start(save, cls, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms)
 	run.rs.floor_i = int(OS.get_environment("DEPTH"))   # DEPTH=2: the third floor, as deep as sets are made for
 	if theme >= 0: run.jump(theme, false, boss_id)
 	if OS.get_environment("ONLYBOSS") != "":   # straight into the arena
@@ -105,7 +107,7 @@ func _one_run() -> void:
 	var ms := 0.0
 	var fl := 0
 	var room := run.room
-	print("%s, level %d, skill %.1f, health %.0f%s" % [weapon, level, skill, p.health.max_health, ", geared" if geared else ""])
+	print("%s, level %d, skill %.1f, health %.0f%s" % [cls, level, skill, p.health.max_health, ", geared" if geared else ""])
 	while not run.over and total_t < 2400.0 and fl < floors:
 		var t0 := Time.get_ticks_usec()
 		await physics_frame
@@ -221,13 +223,8 @@ func _one_run() -> void:
 		if move != Vector2.ZERO: p.velocity = move * p.move_speed()
 		if p.health.current < p.health.max_health * 0.4:
 			p.drink()
-		if target != null and best < 330.0 and skilled:
-			p.set_fx.press_ultimate()
-			if Engine.get_physics_frames() % 30 == 0: p.set_fx.press_summon()
-			for i in SkillsData.BAR:
-				if p.skills.missing(i) == "" and (i > 0 or p.weapons.power > 40.0) and p.skills.cast(i, to_t):
-					cast += 1
-					break
+		if target != null and best < 400.0 and skilled:
+			if BOT.cast(p, to_t): cast += 1
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
 	if p.health.is_dead(): print("  fell to: ", ", ".join(last_hits))

@@ -17,7 +17,7 @@ const CONVOS: Dictionary = {
 	"ferryman": [
 		{"need": {}, "lines": [
 			"Another soul at the river's edge. You walk like someone who still thinks he can win.",
-			"The right button walks you there, the left one strikes. Q, W, E and R are what your weapon taught you. D drinks: life, once in a while. Space dashes, and for an instant nothing can touch you.",
+			"The right button walks you there, the left one strikes. Q, W, E and R are the four spells you took from the Altar of Paths, the dead tree over there. D drinks: life, once in a while. Space dashes, and for an instant nothing can touch you.",
 			"What falls in there is worth having, all of it. Wear two pieces of one set and you will not know yourself in the water.",
 			"The rifts never open on the same place twice. Slay until the seal breaks, end what sleeps behind it, step through the light. Go on."]},
 		{"need": {"runs": 1}, "lines": [
@@ -42,7 +42,7 @@ const CONVOS: Dictionary = {
 	"keeper": [
 		{"need": {}, "lines": [
 			"A new face at my table. Everyone down here has already lost; the only question is how much.",
-			"Shards you carry out of a run are yours to keep. Spend them at the Skill Tree, on abilities, their runes and great powers. Half is forfeit if you fall; win and you keep it all, plus a bounty."]},
+			"Shards you carry out of a run are yours to keep. Spend them at the Altar of Paths, on the enhancements of your spells. Half is forfeit if you fall; win and you keep it all, plus a bounty."]},
 		{"need": {"runs": 2}, "gift": "loaded_die", "lines": [
 			"You keep coming back to the table. I respect that in a gambler, and pity it in everyone else.",
 			"A loaded die. Do not ask what it is loaded with. Roll it in your pocket before every swing."]},

@@ -177,7 +177,7 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 	if _m("pair_thought") > 0.0:
 		if _t - _special_t <= 3.0:
 			bonus += _m("pair_thought"); tags.append("THOUGHT")
-		player.skills.cool(-1, 0.15 * w.coef)
+		player.skills.cool("*", 0.15 * w.coef)
 	if _m("pair_sunmoon") > 0.0 and player.velocity.length() < 10.0:
 		bonus += _m("pair_sunmoon"); tags.append("SOL")
 	if _m("pair_twins") > 0.0 and rng.randf() < _m("pair_twins"):
@@ -211,9 +211,9 @@ func _on_kill(t: Node2D, at: Vector2) -> void:
 			if e != t and e.global_position.distance_to(at) <= 95.0 and e.has_method("take_hit"):
 				e.take_hit(dmg, at)
 
-## Mjolnir: an ability other than Q calls lightning down on the nearest foes.
-func on_ability(slot: int) -> void:
-	if slot == 0:
+## Mjolnir: any spell but a strike calls lightning down on the nearest foes.
+func on_ability(s: Dictionary) -> void:
+	if s.tag == "strike":
 		return
 	_special_t = _t
 	var n := int(_m("sp_storm"))

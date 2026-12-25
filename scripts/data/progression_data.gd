@@ -8,4 +8,4 @@ const BOSS_SHARDS := 40             ## + 20 per floor
 const DEATH_CONVERSION := 0.5       ## fraction of run shards kept on defeat
 const VICTORY_CONVERSION := 1.0
 const VICTORY_BONUS := 150
-const SAVE_VERSION := 5             ## 2: items, keystones and gems (rifts); 3: items roll lines; 4: every item legendary or of a set; 5: the skill trees
+const SAVE_VERSION := 6             ## 2: items, keystones and gems (rifts); 3: items roll lines; 4: every item legendary or of a set; 5: the skill trees

@@ -67,7 +67,7 @@ func _init() -> void:
 	g.go_hub()
 	await frames(2)
 	for id in RelicsData.all(): g.save.items[id] = 3
-	for id in ["gate", "weapons", "tree", "table", "reliquary", "ferryman", "keeper"]:
+	for id in ["gate", "altar", "table", "reliquary", "ferryman", "keeper"]:
 		g._on_interact(id)
 		await frames(1)
 		var was := g.screens.open

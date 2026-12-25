@@ -1,7 +1,7 @@
 extends SceneTree
 ## Every power of every legendary and set tier, set off for real in a rift: the hero wears only that, does what sets it off,
 ## and something must be measurably different from the bare hero. Text is written from the same data and checked for holes.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_legends.gd
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_legends.gd -- <class|all>      ("all": what is everyone's, the pairs, what falls)
 
 var fails := 0
 var rc: RunController
@@ -18,24 +18,25 @@ func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
 
-func stage(pw: Dictionary, weapon: String) -> void:
+func stage(pw: Dictionary, cls: String) -> void:
 	for n in rm.get_children():
 		if n is Projectile or n is SkillField or n is Ally or n is Enemy or n is Remains or n is Fx: n.free()
 	rm.enemies.clear()
 	rm.remains.clear()
 	foes.clear()
 	p.weapons._seen_at = Vector2i(-1, -1)   # freed in the middle of a tick, as the game never does
-	if p.weapons.weapon_id != weapon: p.equip(weapon)
 	p.legend.wear({})
 	p.legend.clear()
-	p.set_fx.clear_all()
+	p.helpers.clear_all()
 	p.mods.set_layer("test", {})
 	p.skills.clear()
+	p.equip(cls, GemData.fresh(cls))
+	p.mods.set_layer("class", {})      # what the class itself lends would only blur what the item does
 	p.skills.cd.clear()
-	p.set_fx.allies.clear()
 	p.mods.clear()
 	p.apply_mods()
 	p.health.reset()
+	p.health.ward = 0.0
 	p.health._iframes = 0.0
 	p.health.current = p.health.max_health * 0.6
 	p.weapons.power = 40.0
@@ -51,6 +52,7 @@ func stage(pw: Dictionary, weapon: String) -> void:
 	p.weapons.rng.seed = 5
 	p.skills.rng.seed = 5
 	p.legend.rng.seed = 5
+	p.helpers.rng.seed = 5
 	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
 	p.facing = Vector2.RIGHT
 	for i in 5: _foe(p.global_position + Vector2.from_angle(i * 1.25) * 85.0)
@@ -71,19 +73,32 @@ func _foe(at: Vector2, hp: float = 1e7) -> Enemy:
 func lost() -> float:
 	return foes.reduce(func(a: float, e) -> float: return a + (1e7 - e.health.current if is_instance_valid(e) and e.health.max_health > 1e6 else 0.0), 0.0)
 
+## The spell a power speaks of, or the first of its kind.
+func meant(who: String) -> Dictionary:
+	for s in SkillsData.of(p.weapons.cls):
+		if who == s.id or (who.begins_with("tag:") and s.tag == who.substr(4)): return s
+	for s in SkillsData.of(p.weapons.cls):
+		if not s.shape in SkillRunner.HIS: return s
+	return {}
+
+func in_shape(need: String) -> void:
+	if need in ["bear", "wolf", "stag"] and p.skills.form != need:
+		p.skills.change(need, {})
+	if need == "beast" and p.skills.form == "": p.skills.change("bear", {})
+	if need == "great": p.legend._r_at = p.legend._t
+
 ## Does what the power waits for, once.
 func trigger(pw: Dictionary) -> void:
 	p.health._iframes = 0.0
 	p.weapons.power = maxf(p.weapons.power, 40.0)
+	in_shape(pw.get("need", "") as String)
 	match pw.get("on", "") as String:
 		"hit", "crit":
 			if pw.on == "crit": p.mods.set_layer("test", {"crit": 0.75})
+			var by: String = pw.get("by", "")
 			for i in 12:
-				if int(pw.get("by", -1)) >= 0:
-					var s := p.skills.def(int(pw.by))
-					p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, s.id as String, 1.0)
-				else:
-					p.weapons._hit(foes[i % 5], 1.0, p.global_position)
+				if by != "" and by != "plain": p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, meant(by).id as String, 1.0)
+				else: p.weapons._hit(foes[i % 5], 1.0, p.global_position)
 		"kill", "elite":
 			for i in 13:
 				var e := _foe(p.global_position + Vector2(60, 20), 1.0)
@@ -99,65 +114,62 @@ func trigger(pw: Dictionary) -> void:
 			p.health.current = p.health.max_health * 0.3
 			p.drink()
 		"orb": p.orb_taken.emit()
-		"q", "w", "e", "r", "cast":
-			var i := maxi("qwer".find(pw.on), 0) if pw.on != "cast" else 0
-			p.skills.cd.clear()
-			p.weapons.power = 60.0
+		"cast":
+			p.skills.bar[0] = meant(pw.get("of", "*")).id
+			p.skills.cd.erase(p.skills.bar[0])
+			p.weapons.power = 90.0
 			for k in 40:
-				if p.skills.cast(i, Vector2(90, 0)): break
+				if p.skills.cast(0, Vector2(90, 0)): break
 				await physics_frame   # still in the air from the last one
 
-func try_power(name: String, pw: Dictionary, weapon: String) -> void:
-	var txt := LegendData.describe(pw, weapon if pw.has("tune") or pw.has("by") or pw.get("on", "") in ["q", "w", "e", "r"] else "")
-	if txt.length() < 10 or txt.contains("%") and txt.contains("%s") or txt.contains("{") or txt.contains(": ,") or txt.ends_with(": "):
+func try_power(name: String, pw: Dictionary, cls: String) -> void:
+	var txt := LegendData.describe(pw)
+	if txt.length() < 10 or txt.contains("{") or txt.contains("%s") or txt.contains(": ,") or txt.ends_with(": ") or txt.contains("  ") or txt.contains("_"):
 		check(false, "%s reads badly: %s" % [name, txt])
 	if pw.has("joker") or pw.has("wheel"):
 		return   # _new_ones
 	var ok := true
 	var why := ""
-	stage({}, weapon)
+	stage({}, cls)
 	if pw.has("tune"):
-		var i := maxi(int(pw.tune.slot), 0)
-		var bare := p.skills.def(i).duplicate()
-		stage(pw, weapon)
-		var now := p.skills.def(i)
+		var id: String = pw.tune.spell
+		var bare := p.skills.made(id).duplicate()
+		stage(pw, cls)
+		var now := p.skills.made(id)
 		for k in (pw.tune.get("times", {}) as Dictionary).keys() + (pw.tune.get("add", {}) as Dictionary).keys() + (pw.tune.get("set", {}) as Dictionary).keys() + (["mult"] if pw.tune.has("mult") else []):
 			if str(bare.get(k)) == str(now.get(k)):
 				ok = false
 				why = "%s unchanged" % k
-			if not (pw.tune.get("set", {}) as Dictionary).has(k) and not bare.has(k) and not (k == "n" and now.shape == "wave"):
+			if not (pw.tune.get("set", {}) as Dictionary).has(k) and not bare.has(k):
 				ok = false
-				why = "the ability has no %s" % k
+				why = "the spell has no %s" % k
 		if ok and float(pw.tune.get("mult", 1.0)) > 1.0:   # and the damage follows, not only the number
 			var dealt := []
 			for with in [false, true]:
-				stage(pw if with else {}, weapon)
-				if p.skills.def(i).shape == "corpse":
-					for k in 3: Remains.leave(rm, p.global_position + Vector2(60 + 20 * k, 0), {}, Color.WHITE, 12.0)
+				stage(pw if with else {}, cls)
+				p.skills.bar[0] = id
 				p.weapons.power = 100.0
-				p.weapons.rng.seed = 5
-				p.skills.rng.seed = 5
-				p.skills.cast(i, Vector2(90, 0))
-				await frames(int((float(p.skills.def(i).get("dur", 0.3)) + 0.7) * 60.0))
+				p.skills.cast(0, Vector2(90, 0))
+				await frames(int((minf(float(p.skills.def(0).get("dur", 0.3)), 5.0) + 1.0) * 60.0))
 				dealt.append(lost())
-			if dealt[1] < dealt[0] * (1.0 + (float(pw.tune.mult) - 1.0) * 0.5):
+			if dealt[1] < dealt[0] * (1.0 + (float(pw.tune.mult) - 1.0) * 0.5) or dealt[0] <= 0.0:
 				ok = false
 				why = "deals %.0f, bare %.0f" % [dealt[1], dealt[0]]
 		check(ok, "%s: %s%s" % [name, txt, "" if ok else "   <- " + why])
 		return
 	if pw.has("mods") and not pw.has("while"):
-		stage(pw, weapon)
+		stage(pw, cls)
 		for k in pw.mods: ok = ok and p.mods.total(k) > 0.0
 		check(ok, "%s: %s" % [name, txt])
 		return
 	if pw.has("save"):
-		stage(pw, weapon)
+		stage(pw, cls)
 		p.hurt(1e9, p.global_position)
 		var lives := not p.health.is_dead() and absf(p.health.current / p.health.max_health - (pw.save as float)) < 0.01
 		check(lives and not p.legend._refuse_death(), "%s: %s" % [name, txt])
 		return
 	if pw.has("vs"):
-		stage(pw, weapon)
+		stage(pw, cls)
 		var e := foes[0]
 		var before := p.legend.against(e)
 		match pw.vs as String:
@@ -172,20 +184,22 @@ func try_power(name: String, pw: Dictionary, weapon: String) -> void:
 		check(is_equal_approx(p.legend.against(e), 1.0 + (pw.more as float)) and is_equal_approx(before, 1.0), "%s: %s" % [name, txt])
 		return
 	if pw.has("while"):
-		stage(pw, weapon)
+		stage(pw, cls)
 		var want := 1.0
 		p.health.current = p.health.max_health * 0.6
+		in_shape(pw["while"] as String)
 		match pw["while"] as String:
 			"hurt": p.health.current = p.health.max_health * 0.2
 			"whole": p.health.current = p.health.max_health
 			"rich": p.weapons.power = 95.0
-			"form": p.legend._r_at = p.legend._t
 			"per":
 				match pw.per as String:
-					"ally": p.set_fx.call_ally("skill", "hound", 5.0); p.set_fx.call_ally("skill", "hound", 5.0); want = 2.0
+					"ally":
+						for i in 2: p.helpers.call_ally("hound", 5.0)
+						want = 2.0
 					"sentry":
-						p.skills._made[2]["max"] = 2
-						for k in 2: p.skills.play(p.skills.def(2), Vector2.RIGHT, Vector2(80, 0))
+						var s := (p.skills.made("watcher") if cls == "hunter" else p.skills.made("three_heads")).merged({"max": 2}, true)
+						for k in 2: p.skills.play(s, Vector2.RIGHT, Vector2(80, 0))
 						want = 2.0
 					"burning":
 						for e in foes: e.ignite(1.0, 9.0)
@@ -206,42 +220,46 @@ func try_power(name: String, pw: Dictionary, weapon: String) -> void:
 	# what is set off: the same deeds without it, then with it
 	var tick: bool = pw.on == "tick"
 	var res: Array = []
+	var them: Array = SkillsData.of(cls).filter(func(s): return pw.has("cool") and SkillsData.meant(pw.cool[0], s)).map(func(s): return s.id)
+	var again: String = meant(pw.get("of", "*")).id if pw.has("recast") else ""
 	for with in [false, true]:
-		stage(pw if with else {}, weapon)
-		if pw.has("chorus"):
-			p.set_fx.call_ally("skill", "hound", 9.0)
-			p.set_fx.allies[0].def = p.set_fx.allies[0].def.duplicate()
-			p.set_fx.allies[0].def["dmg"] = 0.0
-		if pw.get("need", "") == "form": p.legend._r_at = p.legend._t
-		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0}
+		stage(pw if with else {}, cls)
+		if pw.has("mimic"):
+			if pw.mimic == "sentry": p.skills.play(p.skills.made("watcher" if cls == "hunter" else "three_heads").merged({"mult": 0.0}, true), Vector2.RIGHT, Vector2(40, 0))
+			else:
+				var a := p.helpers.call_ally("hound", 9.0)
+				a.def = a.def.duplicate()
+				a.def["dmg"] = 0.0
+		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0, "ready": false}
 		if tick: p.legend._every.clear()
 		for go in 1 if tick else (36 if pw.has("chance") else 2):
-			if pw.has("cool"):
-				for s in p.skills._made: p.skills.cd[s.id] = 50.0
+			for id in them: p.skills.cd[id] = 50.0
 			var hp := p.health.max_health * 0.5
 			p.health.current = hp
 			var pow0 := 40.0
 			p.weapons.power = pow0
 			await trigger(pw)
-			seen.power = maxf(seen.power, p.weapons.power - (60.0 if pw.on in ["q", "w", "e", "r", "cast"] else pow0))
-			if pw.has("cool"): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.values().filter(func(v): return v > 0.0 or true).min() as float)) if not pw.on in ["q", "w", "e", "r", "cast"] else maxf(seen.cool, 99.0 if (p.skills.cd.get(p.skills.def(int(pw.cool[0])).id, 0.0) as float) <= 0.0 else 0.0)
+			seen.power = maxf(seen.power, p.weapons.power - (90.0 if pw.on == "cast" else pow0))
+			for id in them: if not (pw.on == "cast" and id == p.skills.bar[0]): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.get(id, 0.0) as float))
 			seen.heal = maxf(seen.heal, p.health.current - hp)
-			for k in (int((pw.every as float) * 60.0) + 40) if tick else 3 if pw.has("chance") else 24:
+			if again != "": seen.ready = seen.ready or p.skills.cd.get(again, 0.0) == 0.0
+			for k in (int((pw.every as float) * 60.0) + 40) if tick else 3 if pw.has("chance") and again == "" else 24:
 				if pw.get("need", "") == "moving":
 					p.velocity = Vector2(200, 0)
 				await physics_frame
 				seen.ward = maxf(seen.ward, p.health.ward)
-				seen.ally = maxi(seen.ally, p.set_fx.allies.size())
+				seen.ally = maxi(seen.ally, p.helpers.allies.size())
 				seen.heal = maxf(seen.heal, p.health.current - hp)
 				for st in p.mods.layer("legend_k"): seen.buff[st] = maxf(seen.buff.get(st, 0.0), p.mods.layer("legend_k")[st])
 				seen.sway = seen.sway or foes.any(func(e): return e.is_burning() or e.is_poisoned() or e.chill_t > 0.0 or e.stun_t > 0.0 or e.status.has("doom"))
 			p.legend._t += 30.0 if pw.has("icd") else 0.0
-		await frames(40)
+		await frames(50)
 		seen.lost = lost()
 		res.append(seen)
 	var a: Dictionary = res[0]
 	var b: Dictionary = res[1]
-	if (pw.has("cast") or pw.has("cycle") or pw.has("chorus") or pw.has("recast")) and b.lost <= a.lost * 1.001 + 1.0: ok = false; why += " no damage (%.0f, bare %.0f)" % [b.lost, a.lost]
+	if (pw.has("cast") or pw.has("cycle") or pw.has("play") or pw.has("mimic")) and b.lost <= a.lost * 1.001 + 1.0: ok = false; why += " no damage (%.0f, bare %.0f)" % [b.lost, a.lost]
+	if pw.has("recast") and not (b.ready if SkillsData.find(again).shape in SkillRunner.HIS else b.lost > a.lost * 1.02): ok = false; why += " not again (%.0f, bare %.0f)" % [b.lost, a.lost]
 	if pw.has("ward") and b.ward <= 0.0: ok = false; why += " no ward"
 	if pw.has("heal") and b.heal <= a.heal: ok = false; why += " no healing"
 	if pw.has("power") and b.power <= a.power: ok = false; why += " no Power"
@@ -255,13 +273,15 @@ func try_power(name: String, pw: Dictionary, weapon: String) -> void:
 	check(ok, "%s: %s%s" % [name, txt, "" if ok else "   <-" + why])
 
 func _init() -> void:
-	SaveService.path = "user://test_legends_save.json"
+	var one := OS.get_cmdline_user_args()
+	var whose: Array = [one[0]] if not one.is_empty() else ["all"] + ClassData.ORDER
+	SaveService.path = "user://test_legends_%s_save.json" % whose[0]
 	SaveService.reset()
 	await process_frame
 	rc = RunController.new()
 	root.add_child(rc)
 	rc.auto_pick = true
-	rc.start(SaveService.defaults(), "sword", 4)
+	rc.start(SaveService.defaults(), "knight" if whose[0] == "all" else whose[0], 4)
 	rm = rc.room
 	p = rc.player
 	p.controls_enabled = false
@@ -273,55 +293,104 @@ func _init() -> void:
 	rc.rs.refresh(p)
 	rc.set_process(false)
 	await frames(5)
+	for who in whose:
+		if who == "all": await _everyones()
+		else: await _class(who)
+	rc.queue_free()
+	SaveService.reset()
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)
+
+## A class's own legendaries and sets.
+func _class(cls: String) -> void:
 	var all := RelicsData.all()
 	for id in all:
-		var d: Dictionary = all[id]
-		if d.set == "" and LegendData.of_item(id).is_empty(): check(false, "%s is a legendary with no power" % d.name)
-		var i := 0
-		for pw in LegendData.of_item(id):
-			await try_power(d.name, pw, d.weapon if d.weapon != "" else ["sword", "gun", "hammer"][i % 3])
-			i += 1
-	for id in LegendData.ITEMS: if not all.has(id): check(false, "%s is no item" % id)
-	for sid in LegendData.SETS:
-		var w := ""
-		for id in all: if all[id].set == sid: w = all[id].weapon
-		check(w != "" and all.values().filter(func(d): return d.set == sid).size() == 6, "%s: six pieces" % RelicsData.SETS[sid].name)
+		if RelicsData.class_of(id) != cls: continue
+		for pw in LegendData.of_item(id): await try_power(all[id].name, pw, cls)
+	var sets := LegendData.SETS.keys().filter(func(sid): return RelicsData.SETS[sid].cls == cls)
+	check(sets.size() >= 3, "%s has three great sets at least %s" % [cls, sets])
+	for sid in sets:
+		check(all.values().filter(func(d): return d.set == sid).map(func(d): return d.kind).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() == 6, "%s: six pieces, each for another place" % RelicsData.SETS[sid].name)
 		for tier in 3:
-			for pw in (LegendData.SETS[sid][tier] as Array).filter(func(q): return not q.has("sign")): await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, w)
+			for pw in LegendData.SETS[sid][tier] as Array: await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, cls)
 	for sid in LegendData.PAIRS:
-		var two: Array = RewardRoller.missing(sid, {})
-		var pw_w: String = all[two[0]].weapon
-		var both := {}
-		for id in two: both[RelicsData.slots_for(all[id].kind).filter(func(sl): return not both.has(sl))[0]] = id
-		var one := both.duplicate()
-		one.erase(one.keys()[0])
-		one[RunState.new().slots_for("r_proteus").filter(func(sl): return not one.has(sl))[0]] = "r_proteus"   # nor does the Ring of Proteus stand in for the other
-		check(two.size() == 2 and both.size() == 2 and LegendData.worn(both).size() == (LegendData.PAIRS[sid] as Array).size() and LegendData.worn(one).keys().all(func(k): return (k as String).begins_with("r_proteus") or not (k as String).contains(":")) and LegendData.tier_text(sid, 0) != "", "%s: two pieces, and only together" % RelicsData.SETS[sid].name)
-		for pw in LegendData.PAIRS[sid]: await try_power("%s (pair)" % sid, pw, pw_w if pw_w != "" else "sword")
-	for w in WeaponsData.ORDER:
-		var mine := {}
-		for id in all: if all[id].weapon == w and all[id].set != "" and RelicsData.set_size(all[id].set) == 6: mine[all[id].set] = true
-		check(mine.size() == 3, "%s has three sets %s" % [w, mine.keys()])
+		if RelicsData.SETS[sid].cls != cls: continue
+		_pair(sid)
+		for pw in LegendData.PAIRS[sid]: await try_power("%s (pair)" % sid, pw, cls)
+	for place in ["weapon", "head", "shoulders", "torso", "legs", "boots", "ring", "amulet"]:
+		var mine := all.keys().filter(func(id): return all[id].set == "" and RelicsData.class_of(id) == cls and (all[id].kind == place or place in ["legs", "boots"] and RelicsData.slots_for(all[id].kind).any(func(sl): return (sl as String).contains(place.left(3)))))
+		if mine.is_empty() and not place in ["legs", "boots"]: check(false, "%s has a legendary for %s" % [cls, place])
+	await _band(cls)
+
+## Those he calls make HIM stronger by his set, not themselves; the boots, the sets and the enhancement bring more of them.
+func _band(cls: String) -> void:
+	var how: Dictionary = {"monk": ["faces", "spirit_host", "l_league"], "hunter": ["wildhunt", "night_companions", "r_polycrates"], "druid": ["brood", "great_hunt", "s_veles"], "knight": ["revenant", "old_guard", "s_atlas"]}
+	if not how.has(cls): return
+	var sid: String = how[cls][0]
+	var spell: String = how[cls][1]
+	var item: String = how[cls][2]
+	var got: Array = []
+	for step in 4:
+		stage({}, cls)
+		var on := {}
+		if step >= 1: for id in RewardRoller.missing(sid, {}): on[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = id
+		if step >= 2: on[RelicsData.slots_for(RelicsData.get_def(item).kind)[-1] if not on.has(RelicsData.slots_for(RelicsData.get_def(item).kind)[-1]) else "extra"] = item
+		var tree := GemData.fresh(cls)
+		if step >= 3:
+			var most := -1
+			for k in 4:
+				var n: int = SkillsData.spell(cls, spell).runes[k].get("n", 0)
+				if n > most and n > 0: most = n; tree.pick[spell] = k; tree.own = {"%s:%d" % [spell, k]: 1}
+		p.skills.setup(cls, tree)
+		p.legend.wear(LegendData.worn(on))
+		p.skills.bar[0] = spell
+		p.weapons.power = 100.0
+		await frames(12)
+		var alone := p.weapons.second()
+		p.skills.cast(0, Vector2(90, 0))
+		await frames(14)
+		var a: Ally = p.helpers.allies[0]
+		got.append([p.helpers.allies.size(), p.weapons.second() / alone, a.power() / p.weapons.second()])
+	print("   %s: %s" % [spell, got.map(func(g): return "%d of them, he x%.2f, one of them %.3f of him" % g)])
+	check(got[1][1] > got[0][1] * 2.0 and got[2][0] > got[1][0] and got[3][0] >= got[2][0] and got[2][1] >= got[1][1], "%s: his set gives him their strength, and more of them more" % cls)
+	check(got.all(func(g): return g[0] <= HelpersData.MOST and g[2] <= got[0][2] * 1.05), "%s: and they themselves are what they were" % cls)
+
+func _pair(sid: String) -> void:
+	var all := RelicsData.all()
+	var two: Array = RewardRoller.missing(sid, {})
+	var both := {}
+	for id in two: both[RelicsData.slots_for(all[id].kind).filter(func(sl): return not both.has(sl))[0]] = id
+	var one := both.duplicate()
+	one.erase(one.keys()[0])
+	one[RunState.new().slots_for("r_proteus").filter(func(sl): return not one.has(sl))[0]] = "r_proteus"   # nor does the Ring of Proteus stand in for the other
+	check(two.size() == 2 and both.size() == 2 and LegendData.worn(both).size() == (LegendData.PAIRS[sid] as Array).size() and LegendData.worn(one).keys().all(func(k): return (k as String).begins_with("r_proteus") or not (k as String).contains(":")) and LegendData.tier_text(sid, 0) != "", "%s: two pieces, and only together" % RelicsData.SETS[sid].name)
+
+func _everyones() -> void:
+	var all := RelicsData.all()
+	var i := 0
+	for id in all:
+		if RelicsData.class_of(id) != "" or all[id].set != "": continue
+		for pw in LegendData.of_item(id):
+			await try_power(all[id].name, pw, ClassData.ORDER[i % 5])
+			i += 1
+	for sid in LegendData.PAIRS:
+		if RelicsData.SETS[sid].cls != "": continue
+		_pair(sid)
+		for pw in LegendData.PAIRS[sid]:
+			await try_power("%s (pair)" % sid, pw, ClassData.ORDER[i % 5])
+			i += 1
 	await _deaths()
 	await _new_ones()
-	# looks: every set dresses him, every helm and pauldron can be seen on him, and his head is known in every frame
+	# looks: every set dresses him, every helm and pauldron can be seen on him
 	for sid in LegendData.SETS:
 		var on := {}
 		for id in RewardRoller.missing(sid, {}): on[RelicsData.slots_for(all[id].kind)[0]] = id
 		check(LookData.dressed(on) == sid and LookData.SETS.has(sid) and WeaponArt.worn(LookData.worn(on, "head")) != null and WeaponArt.worn(LookData.worn(on, "shoulders")) != null and WeaponArt.worn("back_" + sid) != null, "%s dresses him: helm, pauldrons, back" % sid)
 	check(LookData.dressed({"head": "g_waste_head"}) == "" and LookData.worn({"head": "h_ajax"}, "head") == "h_ajax", "one piece dresses nobody; a legendary helm is worn as it is")
 	var unseen: Array = all.keys().filter(func(id): return all[id].kind in ["head", "shoulders"] and WeaponArt.worn(id) == null)
-	check(unseen.is_empty() and all.keys().all(func(id): return WeaponArt.relic_icon(id) != null), "every helm and pauldron is seen on him, every item has its picture %s" % [unseen])
-	var lost_heads: Array = []
-	for f in ["run", "walk", "idle"]:
-		for i in 12 if f != "idle" else 8:
-			if LookData.anchor(WeaponArt.hero_sheet(f, i).get_meta("frame")).size() != 3: lost_heads.append("%s %d" % [f, i])
-	for w in WeaponsData.ORDER:
-		var idx := Player.paint_index(w)
-		for mv in idx:
-			for i in int(idx[mv].n):
-				if LookData.anchor("%s/%s_%02d" % [w, mv, i]).size() != 3: lost_heads.append("%s %s %d" % [w, mv, i])
-	check(lost_heads.is_empty(), "his head is known in every painted frame %s" % [lost_heads.slice(0, 5)])
+	check(unseen.is_empty(), "every helm and pauldron is seen on him %s" % [unseen])
+	unseen = all.keys().filter(func(id): return WeaponArt.relic_icon(id) == null)
+	check(unseen.is_empty(), "every item has its picture %s" % [unseen])
 	# drops: a set begun is finished in one rift
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
@@ -332,24 +401,22 @@ func _init() -> void:
 			after.append(0.0)
 			full.append(0)
 		var runs := 280
+		var strange := 0
 		for r in runs:
 			var rs := RunState.new()
-			rs.weapon_id = WeaponsData.ORDER[r % 7]
-			for id in (["r_proteus"] if ring else ["r_tyr"]) + ["a_horus", "l_perseus"]: rs.relics[rs.auto_slot(id)] = id
+			rs.cls = ClassData.ORDER[r % 5]
+			for id in (["r_proteus"] if ring else ["r_draupnir"]) + ["a_khepri", "l_theseus"]: rs.relics[rs.auto_slot(id)] = id
 			for fl in RiftData.FLOORS:
 				for k in RiftData.MAX_ITEMS:   # the last two from the boss, the first of those a set piece
-					var id := RewardRoller.roll(rs.weapon_id, rs.relics, rng, k == RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS)
+					var id := RewardRoller.roll(rs.cls, rs.relics, rng, k == RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS)
+					strange += int(not RelicsData.class_of(id) in ["", rs.cls])
 					if rs.can_take(id) and not rs.spoils(id): rs.relics[rs.auto_slot(id)] = id
 				var most := 0
 				for s in LegendData.SETS: most = maxi(most, RelicsData.set_count(rs.relics, s))
 				after[fl] += most / float(runs)
 				if most >= 6: full[fl] += 1
 		print("  three legendaries%s: pieces after each floor %s; whole in %% of rifts %s" % [" (the Ring of Proteus one of them)" if ring else "", after.map(func(v): return snappedf(v, 0.1)), full.map(func(v): return v * 100 / runs)])
-		check(after[0] >= 1.5 and full[1] < runs / 3 and full[3] > runs * 0.6 and full[4] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last two or three")
-	rc.queue_free()
-	SaveService.reset()
-	print("FAILURES: %d" % fails)
-	quit(1 if fails > 0 else 0)
+		check(strange == 0 and after[0] >= 1.5 and full[1] < runs / 3 and full[3] > runs * 0.6 and full[4] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last two or three; nothing falls for another class (%d)" % strange)
 
 ## The ring that is a piece of anything, the mantle that turns, the hour that strikes, and the two bonuses that multiply on their own.
 func _new_ones() -> void:
@@ -364,14 +431,14 @@ func _new_ones() -> void:
 		check(n == case[1] and tiers == case[1] / 2 and RelicsData.set_count(bare, "waste") == case[0], "Ring of Proteus: %d pieces count as %d, and as %d without it" % [case[0], n, RelicsData.set_count(bare, "waste")])
 	check(RewardRoller.calling({"head": "g_waste_head"}) == "waste" and RewardRoller.calling({"ring_1": "r_proteus"}) == "", "the ring alone calls no set")
 	# the mantle: each element its five seconds, and only blows of it are better
-	stage(LegendData.ITEMS.s_empedocles[0], "gun")
+	stage(LegendData.ITEMS.s_empedocles[0], "mage")
 	var seen := {}
 	for k in 4:
 		var el := p.legend.hour()
 		seen[el] = true
 		var good := true
-		for i in 4:
-			var s := p.skills.def(i)
+		for s in SkillsData.of("mage"):
+			if not s.has("el"): continue
 			var dealt := []
 			for with in [true, false]:
 				p.weapons.rng.seed = 5
@@ -381,16 +448,17 @@ func _new_ones() -> void:
 				dealt.append(lost() - was)
 			p.legend._wheel = LegendData.ITEMS.s_empedocles[0]
 			good = good and is_equal_approx(dealt[0] / dealt[1], 2.0 if s.el == el else 1.0)
-		check(good and SkillsData.ELEMENTS.has(el), "Mantle of Empedocles, %s: that ability deals twice as much, the other three as before" % el)
+		check(good and SkillsData.ELEMENTS.has(el), "Mantle of Empedocles, %s: his spells of it deal twice as much, the others as before" % el)
 		await frames(300)
 	check(seen.size() == 4, "in twenty seconds it has been all four %s" % [seen.keys()])
-	for w in WeaponsData.ORDER:
+	for c in ClassData.ORDER:
 		var els := {}
-		for s in SkillsData.of(w): if s.has("el"): els[s.el] = true
-		check(els.size() >= 3 and els.keys().all(func(e): return SkillsData.ELEMENTS.has(e)) and SkillsData.of(w).all(func(s): return s.has("el") or float(s.get("mult", 0.0)) == 0.0) and SkillsData.PLAIN_EL.has(w), "%s: every ability that deals damage has an element, three kinds at least" % w)
+		for s in SkillsData.of(c): if s.has("el"): els[s.el] = true
+		check(els.size() >= 3 and els.keys().all(func(e): return SkillsData.ELEMENTS.has(e)) and SkillsData.of(c).all(func(s): return s.has("el") or float(s.get("mult", 0.0)) == 0.0), "%s: every spell that deals damage has an element, three kinds at least" % c)
+	check(ClassData.ARMS.keys().all(func(w): return SkillsData.PLAIN_EL.has(w)), "every arm's plain blow has one")
 	check(LegendData.PROCS.values().all(func(c): return SkillsData.ELEMENTS.has(c.el)), "and so has everything items set off")
 	# the witching hour: five seconds in every ten
-	stage(LegendData.ITEMS.m_witching[0], "sword")
+	stage(LegendData.ITEMS.m_witching[0], "knight")
 	var on_t := 0
 	var starts := 0
 	var before := false
@@ -401,7 +469,7 @@ func _new_ones() -> void:
 		starts += int(now and not before)
 		before = now
 	check(starts == 3 and absf(on_t / 60.0 - 15.0) < 0.5, "Witching Hour: struck %d times in 30 s, %.1f s in all" % [starts, on_t / 60.0])
-	stage({}, "sword")
+	stage({}, "knight")
 	p.mods.set_layer("test", {"crit": 1.5, "crit_dmg": 9.0})
 	var lim := [p.mods.total("crit"), p.mods.total("crit_dmg")]
 	p.mods.set_layer("test2", LegendData.ITEMS.m_witching[0].buff)
@@ -409,7 +477,7 @@ func _new_ones() -> void:
 	p.mods.set_layer("test2", {})
 	check(RelicsData.slots_for(RelicsData.get_def("m_witching").kind) == ["arm_l"], "it is worn on the left arm")
 	# guard and might stand outside armour and damage
-	stage({}, "sword")
+	stage({}, "knight")
 	var plain := p.weapons.second()
 	p.mods.set_layer("test", {"damage": 1.0, "might": 1.0})
 	check(is_equal_approx(p.weapons.second(), plain * 4.0), "might multiplies what damage gives")
@@ -422,8 +490,8 @@ func _new_ones() -> void:
 		took.append(p.health.max_health - p.health.current)
 	check(took[0] > 0.0 and is_equal_approx(took[1], took[0] * 0.5), "guard halves what armour lets through (%.1f, %.1f)" % took)
 	# summons grow with him
-	stage({}, "spear")
-	var a := p.set_fx.call_ally("demon", "imp", 9.0)
+	stage({}, "monk")
+	var a := p.helpers.call_ally("imp", 9.0)
 	var weak := a.power()
 	p.mods.set_layer("test", {"damage": 3.0})
 	check(is_equal_approx(a.power(), weak * 4.0), "a summon hits as much harder as he does")
@@ -431,8 +499,8 @@ func _new_ones() -> void:
 
 ## A death counts once, whatever dealt it; clothes heal nobody; the barrage is as good as the ability it replaces.
 func _deaths() -> void:
-	for how in ["burn", "poison", "ally", "blow", "set"]:
-		stage({"on": "kill", "power": 5.0}, "claws")
+	for how in ["burn", "poison", "ally", "blow", "item"]:
+		stage({"on": "kill", "power": 5.0}, "monk")
 		var told := [0]
 		var ear := func(_t, _s): told[0] += 1
 		p.weapons.killed.connect(ear)
@@ -445,19 +513,19 @@ func _deaths() -> void:
 			"burn": e.ignite(4000.0, 1.0)
 			"poison": e.add_status("poison", 4000.0, 1.0)
 			"ally":
-				var a := p.set_fx.call_ally("skill", "hound", 5.0)
+				var a := p.helpers.call_ally("hound", 5.0)
 				for k in 6:
 					if is_instance_valid(e) and not e.health.is_dead(): a._strike(e)
 			"blow": p.weapons._hit(e, 1e4, p.global_position)
-			"set": p.set_fx._deal(e, 1e4, p.global_position, Color.WHITE)
+			"item": p.skills.proc({"shape": "nova", "mult": 1e3, "r": 90.0, "col": Color.WHITE}, e.global_position)
 		await frames(14)
 		var spread := foes.any(func(f): return is_instance_valid(f) and f.status.has("plague"))
 		check(told[0] == 1 and p.weapons.power >= 15.0 and spread and lost() > 0.0, "slain by %s: counted once, the wound bursts, the plague goes on (told %d, plague %s, burst %.0f)" % [how, told[0], spread, lost()])
 		p.weapons.killed.disconnect(ear)
-	stage({}, "sword")
+	stage({}, "knight")
 	rc.rs.relics.clear()
 	rc.rs.items.clear()
-	rc.rs.weapon_id = "sword"
+	rc.rs.cls = "knight"
 	rc.rs.refresh(p)
 	p.health.current = 20.0
 	for i in 10:
@@ -468,16 +536,4 @@ func _deaths() -> void:
 	p.health._iframes = 0.0
 	p.health.take_damage(25.0)
 	check(is_equal_approx(p.health.current, 20.0) and is_equal_approx(p.health.ward, 5.0), "a ward is spent before his life")
-	var dealt := []
-	for with in [false, true]:
-		stage({}, "bow")
-		p.mods.set_layer("test", {"mech_tempest": 1.0, "crit": -1.0})
-		if with: p.legend.wear({"k": LegendData.ITEMS.w_bow_gandiva[0]})
-		p.set_fx.rng.seed = 5
-		p.set_fx._storm_spin = 0.0
-		p.skills.cast(3, Vector2(90, 0))
-		await frames(200)
-		dealt.append(lost())
-	p.mods.set_layer("test", {})
-	check(dealt[0] > 0.0 and dealt[1] > dealt[0] * 1.4, "Gandiva betters the Tempest Barrage too (%.0f, without %.0f)" % [dealt[1], dealt[0]])
-	stage({}, "sword")
+	stage({}, "knight")

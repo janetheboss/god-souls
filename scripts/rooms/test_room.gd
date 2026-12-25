@@ -16,7 +16,7 @@ func _ready() -> void:
 		var d := TrainingDummy.new()
 		d.position = p
 		add_child(d)
-	player.equip("sword")
+	player.equip("knight")
 	var cam := Camera2D.new()
 	cam.position = SIZE / 2
 	add_child(cam)

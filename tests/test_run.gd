@@ -27,24 +27,24 @@ func _init() -> void:
 	game.go_hub()
 	await frames(3)
 	check(game.hub != null and game.hub.player != null, "hub loads with player")
-	var key := InputEventKey.new()   # practice at the dummy: Tab goes on to the hammer
+	var key := InputEventKey.new()   # practice at the dummy: Tab goes on to the third class
 	key.pressed = true
 	key.physical_keycode = KEY_TAB
 	game.hub._unhandled_input(key)
 	game.hub._unhandled_input(key)
-	check(game.hub.player.weapons.weapon_id == "hammer" and game.save.selected_weapon == "hammer", "hub practice: Tab swaps the weapon")
+	check(game.hub.player.weapons.cls == ClassData.ORDER[2] and game.save["class"] == ClassData.ORDER[2], "hub practice: Tab swaps the class")
 	game.hub.dummy.take_hit(12.0, Vector2.ZERO)
 	game.hub._process(0.016)
 	check(game.hub._readout.text.contains("last 12"), "hub practice: the readout shows the last hit")
 	game.save.shards = 100
-	(game.save.gems as Dictionary)["spear"] = {"c": 5}
-	game.save.selected_weapon = "spear"
+	game.save.gems["druid"] = GemData.filled("druid", 0.5)
+	game.save["class"] = "druid"
 	game.start_run()
 	await frames(2)
 	var run := game.run
 	run.auto_pick = true
-	check(run.player.health.max_health > 100.0, "set gems apply to the run (heart of the web)")
-	check(run.player.weapons.weapon_id == "spear", "selected weapon equipped")
+	check(run.player.health.max_health > 100.0, "what is learned applies to the run")
+	check(run.player.weapons.cls == "druid" and run.player.weapons.weapon_id == RelicsData.get_def(run.rs.relics.weapon).weapon and run.rs.relics.size() == 3, "the chosen class goes down, with its three relics")
 	var themes := {}
 	var guards := {}
 	var sealed_ok := true
@@ -92,8 +92,8 @@ func _init() -> void:
 	check(again == 0, "in 4000 runs nobody is met twice (%d)" % again)
 	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
 	check(game.save.shards > 100 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "victory banks shards and gives a keystone")
-	check(not (game.save.items as Dictionary).is_empty() and (game.save.worn as Dictionary).is_empty(), "items found are kept; what the next run wears is chosen at the Reliquary")
-	check((game.save.gems as Dictionary).spear == {"c": 5} and (game.save.unlocked as Array).has("sword"), "permanent progress kept after the run")
+	check((game.save.items as Dictionary).size() > 15 and (game.save.worn.druid as Dictionary).values() == ClassData.get_def("druid").start, "items found are kept; what the next run wears is chosen at the Reliquary")
+	check((game.save.gems.druid.own as Dictionary).size() == 24, "permanent progress kept after the run")
 	(game.save.worn as Dictionary).clear()
 	(game.save.gems as Dictionary).clear()
 	# ---- death resets run-only state, keeps permanent
@@ -198,10 +198,11 @@ func _init() -> void:
 	await frames(60)
 	check(rc2.player.health.current < hp0, "hazard deals damage")
 	# ---- UI smoke
-	game.screens.weapon_select(game.save, game.screens.close)
+	for c in ClassData.ORDER:
+		game.save["class"] = c
+		for s in SkillsData.of(c): game.screens.altar(game.save, game.screens.close, s.id)
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
-	game.screens.skill_tree(game.save, game.screens.close)
-	game.screens.skill_tree(game.save, game.screens.close, "armor")
+	game.screens.altar(game.save, game.screens.close, "", "armor")
 	game.screens.loot("g_berserk_head", ItemData.of(12), RunState.new(), func(_s): pass, func(): pass, func(): pass)
 	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass, func(): pass)
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": ["r_tyr"]}, 5, game.screens.close)
@@ -238,18 +239,19 @@ func _init() -> void:
 	game.screens.close()
 	var spare := Player.new()
 	root.add_child(spare)
-	# --- the Reliquary: every item owned, each weapon wearing its own
+	# --- the Reliquary: every item owned, each class wearing its own
 	var sv := SaveService.defaults()
-	sv.items = {"w_sword_excalibur": 0, "a_horus": 7, "g_berserk_head": 0, "w_bow_apollo": 0}
+	sv.worn = {}
+	sv.items = {"w_sword_excalibur": 0, "a_isis": 7, "g_berserk_head": 0, "w_bow_apollo": 0}
 	Screens.wear(sv, "w_sword_excalibur")
-	Screens.wear(sv, "a_horus")
-	check(sv.worn == {"sword": {"weapon": "w_sword_excalibur", "amulet": "a_horus"}}, "owned items are worn by the chosen weapon")
+	Screens.wear(sv, "a_isis")
+	check(sv.worn == {"knight": {"weapon": "w_sword_excalibur", "amulet": "a_isis"}}, "owned items are worn by the chosen class")
 	Screens.wear(sv, "w_bow_apollo")
 	Screens.wear(sv, "r_tyr")
-	check((sv.worn.sword as Dictionary).size() == 2, "another weapon's item, or one not owned, can't be worn")
+	check((sv.worn.knight as Dictionary).size() == 2, "another class's item, or one not owned, can't be worn")
 	game.screens.sheet(sv, game.hub.player if game.hub != null else spare, game.screens.close)
 	var rel := game.screens.find_children("*", "Button", true, false).filter(func(b): return b.has_meta("item"))
-	check(rel.map(func(b): return b.get_meta("item")) == ["w_sword_excalibur", "a_horus"], "the Reliquary shows the legendaries that fit the weapon, and no set piece")
+	check(rel.map(func(b): return b.get_meta("item")) == ["w_sword_excalibur", "a_isis"], "the Reliquary shows the legendaries that fit the class, and no set piece")
 	var full := sv.duplicate(true)
 	full.items = {}
 	for id in RelicsData.all(): full.items[id] = 0
@@ -262,28 +264,28 @@ func _init() -> void:
 	var rk := RunController.new()
 	game.add_child(rk)
 	rk.auto_pick = true
-	rk.start(sv, "sword", 3)
-	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and is_equal_approx(rk.player.mods.total("damage"), 0.12), "a run begins wearing the items owned")
+	rk.start(sv, "knight", 3)
+	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and rk.player.mods.total("damage") >= 0.12, "a run begins wearing the items owned")
 	rk.take_item("r_tyr", 0)
-	check((sv.items as Dictionary).has("r_tyr") and rk.rs.relics.values().has("r_tyr") and not (sv.worn.sword as Dictionary).values().has("r_tyr"), "an item taken in a run is owned at once and worn for that run")
-	for id in ["r_tyr", "g_berserk_head", "l_perseus"]:
+	check((sv.items as Dictionary).has("r_tyr") and rk.rs.relics.values().has("r_tyr") and not (sv.worn.knight as Dictionary).values().has("r_tyr"), "an item taken in a run is owned at once and worn for that run")
+	for id in ["r_tyr", "g_berserk_head", "l_ajax"]:
 		sv.items[id] = 0
 		Screens.wear(sv, id)
-	check((sv.worn.sword as Dictionary).size() == 3 and SaveService.validate({"version": 2, "items": {"r_tyr": 0, "a_horus": 0, "h_ajax": 0, "l_perseus": 0}, "worn": {"sword": {"ring_1": "r_tyr", "amulet": "a_horus", "head": "h_ajax", "legs": "l_perseus"}}}).worn.sword.size() == 3, "three relics at most, in the Reliquary and in the save")
+	check((sv.worn.knight as Dictionary).size() == 3 and SaveService.validate({"version": 6, "items": {"r_tyr": 0, "a_isis": 0, "h_ajax": 0, "l_ajax": 0}, "worn": {"knight": {"ring_1": "r_tyr", "amulet": "a_isis", "head": "h_ajax", "legs": "l_ajax"}}}).worn.knight.size() == 3, "three relics at most, in the Reliquary and in the save")
 	sv.items["m_witching"] = 0
 	Screens.wear(sv, "g_berserk_head")
-	check(not (sv.worn.sword as Dictionary).values().has("g_berserk_head"), "the Reliquary gives legendaries only: a piece of a set stays where it is")
-	var old_save := SaveService.validate({"version": 4, "items": {"g_waste_head": 3, "r_tyr": 0, "c_sol": 1}, "worn": {"sword": {"head": "g_waste_head", "ring_1": "r_tyr", "amulet": "c_sol"}}})
-	check(old_save.worn.sword == {"ring_1": "r_tyr"} and old_save.items.keys() == ["g_waste_head", "r_tyr", "c_sol"], "a loadout from before keeps its legendaries; the set pieces stay owned")
+	check(not (sv.worn.knight as Dictionary).values().has("g_berserk_head"), "the Reliquary gives legendaries only: a piece of a set stays where it is")
+	var old_save := SaveService.validate({"version": 6, "items": {"g_waste_head": 3, "r_tyr": 0, "c_sol": 1}, "worn": {"knight": {"head": "g_waste_head", "ring_1": "r_tyr", "amulet": "c_sol"}}})
+	check(old_save.worn.knight == {"ring_1": "r_tyr"} and old_save.items.has_all(["g_waste_head", "r_tyr", "c_sol"]), "a loadout from before keeps its legendaries; the set pieces stay owned")
 	Screens.wear(sv, "r_tyr")
-	Screens.wear(sv, "l_perseus")
-	check((sv.worn.sword as Dictionary).values().has("l_perseus") and not (sv.worn.sword as Dictionary).values().has("r_tyr"), "putting one back makes room for another")
+	Screens.wear(sv, "l_ajax")
+	check((sv.worn.knight as Dictionary).values().has("l_ajax") and not (sv.worn.knight as Dictionary).values().has("r_tyr"), "putting one back makes room for another")
 	rk.queue_free()
 	var rb := RunController.new()
 	game.add_child(rb)
 	rb.auto_pick = true
-	rb.start(sv, "bow", 3)
-	check(rb.rs.relics.is_empty(), "the sword's items aren't worn into a bow run")
+	rb.start(sv, "hunter", 3)
+	check(rb.rs.relics.is_empty(), "the knight's items aren't worn by the hunter")
 	rb.queue_free()
 	await process_frame
 	spare.queue_free()

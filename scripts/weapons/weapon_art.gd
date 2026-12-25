@@ -224,10 +224,14 @@ static func relic_icon(id: String) -> Texture2D:
 static func skill_icon(id: String) -> Texture2D:
 	return _load("res://art/icons/skills/%s.png" % id)
 
-## A plain blow with that weapon.
+## A class's portrait.
+static func face(cls: String) -> Texture2D:
+	return _load("res://art/ui/class_%s.jpg" % cls)
+
+## A plain blow with that arm.
 static func blow_icon(weapon_id: String) -> Texture2D:
 	var t := skill_icon("blow_" + weapon_id)
-	return t if t != null else icon(weapon_id, 0)
+	return t if t != null or not CELL.has(weapon_id) else icon(weapon_id, 0)
 
 ## A passive, a great power, the potion, the dash or a rune.
 static func tree_icon(name: String) -> Texture2D:

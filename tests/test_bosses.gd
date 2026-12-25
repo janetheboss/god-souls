@@ -98,7 +98,7 @@ func _init() -> void:
 	rc = RunController.new()
 	root.add_child(rc)
 	rc.auto_pick = true
-	rc.start(SaveService.defaults(), "sword", 4)
+	rc.start(SaveService.defaults(), "knight", 4)
 	rc.dropped = 99
 	rc.set_process(false)
 	p = rc.player

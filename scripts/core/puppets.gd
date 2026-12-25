@@ -36,8 +36,13 @@ static func expect(ids: Array) -> void:
 			ResourceLoader.load_threaded_request(DIR + id + ".glb")
 			_kept[id] = null
 
+static var _his: Dictionary = {}   ## what he, his shapes and his helpers are made of and hold: read once, or every spirit he calls would stop the game to read it again
+static func _of_his(name: String) -> PackedScene:
+	if not _his.has(name): _his[name] = load(DIR + name + ".glb")
+	return _his[name] as PackedScene
+
 static func _model(id: String) -> PackedScene:
-	if not _kept.has(id): return load(DIR + id + ".glb") as PackedScene
+	if not _kept.has(id): return _of_his(id) if id in BY_THE_HERO or ClassData.FORMS.has(id) or HelpersData.ALLIES.has(id) else load(DIR + id + ".glb") as PackedScene
 	if _kept[id] == null: _kept[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
 	return _kept[id] as PackedScene
 
@@ -112,7 +117,8 @@ func _take(span: int) -> Vector2i:
 func body(who: Node, id: String, span: int = 1) -> Dictionary:
 	var key := who.get_instance_id()
 	if _live.has(key):
-		return _live[key]
+		if _live[key].id == id: return _live[key]
+		_drop(key)               # another body from now on: another class, or the beast
 	var made := _model(id)
 	if made == null:              # a broken model: his painting serves
 		_known[id] = false
@@ -134,9 +140,9 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 		anim.root_node = anim.get_path_to(n)
 	var own := anim.has_animation("Blow")   # not shaped like a man: it brings its own few clips
 	if not anim.has_animation("Walk"):
-		anim.add_animation_library("", _library() if id == "hero" else _plain())
+		anim.add_animation_library("", _library() if id in BY_THE_HERO and not who is Ally else _plain())
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_live[key] = {"who": who, "node": n, "anim": anim, "cell": c, "span": span, "seen": 0, "yaw": 0.0, "clip": "", "was": "", "mix": 0.0, "k": k, "own": own}
+	_live[key] = {"id": id, "who": who, "node": n, "anim": anim, "cell": c, "span": span, "seen": 0, "yaw": 0.0, "clip": "", "was": "", "mix": 0.0, "k": k, "own": own}
 	if not who.tree_exited.is_connected(_drop.bind(key)):   # let go while out of sight, and made again
 		who.tree_exited.connect(_drop.bind(key))
 	return _live[key]
@@ -166,11 +172,13 @@ static func _library() -> AnimationLibrary:
 ## moved along the fingers]. A fist's own axes: y the fingers, z the thumb's side.
 const HOLDS: Dictionary = {
 	"sword": [["w_sword", "R", Vector3.ZERO]], "hammer": [["w_hammer", "R", Vector3.ZERO]], "spear": [["w_spear", "R", Vector3.ZERO]], "bow": [["w_bow", "L", Vector3.ZERO]], "gun": [["w_gun", "R", Vector3(-90, 0, 0)]],
-	"daggers": [["w_dagger", "R", Vector3.ZERO], ["w_dagger", "L", Vector3.ZERO]], "claws": [["w_claw", "R", Vector3(-90, 0, 0)], ["w_claw", "L", Vector3(-90, 0, 0)]]}
+	"daggers": [["w_dagger", "R", Vector3.ZERO], ["w_dagger", "L", Vector3.ZERO]], "claws": [["w_claw", "R", Vector3(-90, 0, 0)], ["w_claw", "L", Vector3(-90, 0, 0)]],
+	"staff": [["w_staff", "R", Vector3.ZERO]], "axe": [["w_axe", "R", Vector3.ZERO]], "orb": [], "none": []}
+const BY_THE_HERO: Array[String] = ["hero", "hunter", "druid", "monk", "mage"]      ## bodies whose fingers close round what they hold
 
 ## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none.
-func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE) -> void:
-	var key := weapon + glow.to_html()
+func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool = false) -> void:
+	var key := weapon + glow.to_html() + str(shield)
 	if b.is_empty() or b.get("armed", "") == key:
 		return
 	b["armed"] = key
@@ -179,13 +187,13 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE) -> void:
 	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)
 	if sk.is_empty():
 		return
-	for h in HOLDS.get(weapon, []):
+	for h in (HOLDS.get(weapon, []) as Array) + ([["w_shield", "L", Vector3.ZERO]] if shield else []):
 		if not ResourceLoader.exists(DIR + h[0] + ".glb"):
 			continue
 		var at := BoneAttachment3D.new()
 		at.bone_name = "DEF-hand." + (h[1] as String)
 		sk[0].add_child(at)
-		var w: Node3D = (load(DIR + h[0] + ".glb") as PackedScene).instantiate()
+		var w: Node3D = _of_his(h[0] as String).instantiate()
 		w.position = Vector3(0, 0.085, 0)
 		w.rotation_degrees = h[2]
 		at.add_child(w)
@@ -195,10 +203,34 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE) -> void:
 				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.22)
+				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.07 if weapon in ["staff", "axe"] else 0.22)      # wood would drown in it
 				(m as MeshInstance3D).material_overlay = mt
 		held.append(at)
+	if weapon == "orb":          # it hangs over his open hand and burns in its own colour
+		var ba := BoneAttachment3D.new()
+		ba.bone_name = "DEF-hand.L"
+		sk[0].add_child(ba)
+		var mi := ball(glow if glow != Color.WHITE else Color(0.45, 0.65, 1.0))
+		mi.scale = Vector3.ONE * 0.22
+		mi.position = Vector3(0.0, 0.16, 0.1)
+		ba.add_child(mi)
+		held.append(ba)
 	b["held"] = held
+
+## A seer's stone, one unit through.
+static func ball(c: Color) -> MeshInstance3D:
+	var mt := StandardMaterial3D.new()
+	mt.albedo_color = c.darkened(0.6)
+	mt.roughness = 0.08
+	mt.emission_enabled = true
+	mt.emission = c
+	mt.emission_energy_multiplier = 0.55
+	mt.rim_enabled = true
+	var mesh := SphereMesh.new()
+	mesh.material = mt
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	return mi
 
 ## His cloth and steel in the colours of the set that dresses him (a LookData.SETS row, {} for his own); bare: his own head makes way for a helm.
 func dye(b: Dictionary, look: Dictionary, bare: bool = false) -> void:
@@ -217,6 +249,9 @@ func dye(b: Dictionary, look: Dictionary, bare: bool = false) -> void:
 		mt.set_shader_parameter("orm", own.metallic_texture)
 		mt.set_shader_parameter("bumps", own.normal_texture)
 		mt.set_shader_parameter("bare", bare)
+		mt.set_shader_parameter("face", b.id != "hero")       # skin, beard and hood stay as they are
+		mt.set_shader_parameter("gloss", MATT.get(b.id, [0.5])[0])
+		mt.set_shader_parameter("deep", MATT.get(b.id, [0.5, 1.0])[1])
 		if not look.is_empty():
 			var c: Color = look.cloth
 			var s: Color = look.metal
@@ -226,25 +261,27 @@ func dye(b: Dictionary, look: Dictionary, bare: bool = false) -> void:
 			mt.set_shader_parameter("cloth_mix", 1.0)
 		mi.set_surface_override_material(0, mt)
 
+const MATT: Dictionary = {"bear": [0.12, 1.25], "wolf": [0.14, 1.3], "stag": [0.2, 1.6], "druid": [0.14, 1.0], "monk": [0.2, 1.1], "mage": [0.3, 1.1], "hunter": [0.25, 0.95]}      ## fur and linen: how little they shine, how much deeper they are under these lamps
 static var _dress: Shader
 static func _dress_shader() -> Shader:
 	if _dress == null:
 		_dress = Shader.new()
 		_dress.code = """shader_type spatial;
 uniform sampler2D skin; uniform sampler2D orm; uniform sampler2D bumps : hint_normal;
-uniform vec3 cloth = vec3(1.0); uniform vec3 metal = vec3(1.0); uniform float cloth_mix = 0.0; uniform float metal_mix = 0.0; uniform bool bare = false;
+uniform vec3 cloth = vec3(1.0); uniform vec3 metal = vec3(1.0); uniform float cloth_mix = 0.0; uniform float metal_mix = 0.0; uniform bool bare = false; uniform bool face = false; uniform float gloss = 0.5; uniform float deep = 1.0;
 void fragment() {
 	if (bare && UV2.x > 0.5) discard;
 	vec3 c = texture(skin, UV).rgb;
 	float mx = max(c.r, max(c.g, c.b));
-	float red = smoothstep(0.07, 0.17, c.r - max(c.g, c.b)) * cloth_mix;
+	float dyed = face ? 1.0 - smoothstep(0.3, 0.6, UV2.x) : 1.0;
+	float red = smoothstep(0.07, 0.17, c.r - max(c.g, c.b)) * cloth_mix * dyed;
 	vec3 iron = mix(vec3(dot(metal, vec3(0.333))), metal, 0.65) * dot(c, vec3(0.333)) * 1.1;
-	c = mix(mix(c, iron, metal_mix), min(cloth * (pow(mx, 0.9) * 1.05), vec3(0.85)), red);
+	c = mix(mix(c, iron, metal_mix * dyed), min(cloth * (pow(mx, 0.9) * 1.05), vec3(0.85)), red);
 	float cape = smoothstep(0.07, 0.17, c.r - max(c.g, c.b)) * (1.0 - cloth_mix);      // his own red: under these lights it burnt out to one flat colour
 	c *= mix(mix(0.82, 0.6, cape), 1.0, cloth_mix);
-	ALBEDO = pow(c, vec3(2.2));
+	ALBEDO = pow(c * deep, vec3(2.2));
 	vec3 o = texture(orm, UV).rgb;
-	ROUGHNESS = mix(o.g, 0.95, cape); METALLIC = o.b * (1.0 - max(red, cape)); SPECULAR = mix(0.5, 0.15, cape);
+	ROUGHNESS = mix(o.g, 0.95, cape); METALLIC = o.b * (1.0 - max(red, cape)); SPECULAR = mix(gloss, 0.15, cape);
 	NORMAL_MAP = texture(bumps, UV).rgb;
 }"""
 	return _dress
@@ -270,7 +307,7 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 		on.append(ba)
 	if LookData.CROWNS.has(head):      # crowns are a few px high: one ring, each in its own metal
 		if has("wr_h_laurel"):
-			var ring: Node3D = (load(DIR + "wr_h_laurel.glb") as PackedScene).instantiate()
+			var ring: Node3D = _of_his("wr_h_laurel").instantiate()
 			var sid := RelicsData.get_def(head).set as String
 			if sid != "":
 				var m: Color = LookData.SETS[sid].metal
@@ -281,10 +318,10 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 					(mi as MeshInstance3D).set_surface_override_material(0, mt)
 			hang.call("DEF-head", ring, Vector3(0, 0.23, 0.0), Vector3.ONE * 0.29)
 	elif has("wr_" + head):
-		hang.call("DEF-head", (load(DIR + "wr_" + head + ".glb") as PackedScene).instantiate(), Vector3(0, 0.12, 0.02), Vector3.ONE * 0.4)
+		hang.call("DEF-head", _of_his("wr_" + head).instantiate(), Vector3(0, 0.12, 0.02), Vector3.ONE * 0.4)
 	if has("wr_" + pads):
 		for side in ["R", "L"]:
-			hang.call("DEF-shoulder." + side, (load(DIR + "wr_" + pads + ".glb") as PackedScene).instantiate(), Vector3(-0.18 if side == "R" else 0.18, -0.05, -0.1), Vector3(1 if side == "R" else -1, 1, 1) * 0.43)      # on the shoulder, not on the arm: it would turn over with every blow
+			hang.call("DEF-shoulder." + side, _of_his("wr_" + pads).instantiate(), Vector3(-0.18 if side == "R" else 0.18, -0.05, -0.1), Vector3(1 if side == "R" else -1, 1, 1) * 0.43)      # on the shoulder, not on the arm: it would turn over with every blow
 	if back != null:
 		var q := QuadMesh.new()
 		q.size = Vector2(back.get_size()) / maxf(back.get_width(), back.get_height()) * 0.95

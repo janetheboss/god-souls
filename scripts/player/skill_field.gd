@@ -11,6 +11,8 @@ var _marks: Array = []             ## rain: [offset, time it lands, landed]
 var _aim: Vector2 = Vector2.RIGHT
 var turn: float = 0.0              ## spiral: the angle it set out at
 var _seen: Dictionary = {}         ## spiral: foe -> when it may be struck again
+var go: Vector2 = Vector2.ZERO     ## orb: the way it wanders
+var was: Vector2 = Vector2.ZERO
 
 static func lay(parent: Node, r: SkillRunner, skill: Dictionary, at: Vector2) -> SkillField:
 	var f := SkillField.new()
@@ -53,6 +55,8 @@ func _solid() -> void:
 					last[0] = 0.045
 					sp.sparks(at, 34.0, 4, 46.0, c, Vector2.ZERO, 0.35)
 					if randf() < 0.35: sp.ring(at, 44.0, c, 0.25))
+		"orb": sp.wander(self, s.get("look", "ice"), s.r as float, c, go.normalized())
+		"sentry" when s.get("look", "") == "heads": sp.serpent(self, clampi(s.get("heads", 3) as int, 1, 5), c)
 		"sentry":
 			var n := Node3D.new()
 			var iron := Spells._stuff(Color(0.2, 0.2, 0.25), 0.0, 0.4, 0.7)
@@ -83,22 +87,59 @@ func _ready() -> void:
 func _process(_d: float) -> void:
 	if Stage.smooth: queue_redraw()
 
+## He stands on it, or he does not: what it shelters him with (one ground at a time).
+func _shelter(on: bool) -> void:
+	var m := runner.player.mods
+	var mine: Dictionary = s.shelter if on else {}
+	if on or m.layer("shelter") == s.shelter: m.set_layer("shelter", mine)
+
+func _exit_tree() -> void:
+	if s.has("shelter") and is_instance_valid(runner): _shelter(false)
+
 func _physics_process(delta: float) -> void:
+	was = global_position
 	_t += delta
 	if not is_instance_valid(runner) or runner.player.health.is_dead():
 		queue_free()
 		return
 	_tick -= delta
+	if s.get("round", false) and not s.has("proc"): global_position = runner.player.global_position
 	match s.shape as String:
 		"field":
 			if _tick <= 0.0 and _t < (s.dur as float):
 				_tick = s.tick as float
 				runner.area(global_position, s.r as float, s)
+				if s.has("shelter") and not s.has("proc"):
+					var on := runner.player.global_position.distance_to(global_position) <= (s.r as float) + 12.0
+					_shelter(on)
+					if on and s.has("mend"): runner.player.health.heal(runner.player.health.max_health * (s.mend as float))
 				if s.has("pull"):
 					for t in runner.player.weapons._targets():
 						var away := global_position - t.global_position
 						if t is Enemy and not t is Boss and away.length() < (s.r as float) * 1.25 and away.length() > 24.0:
 							(t as Enemy).knockback(away.normalized() * minf(s.pull as float, away.length() * 5.0))
+		"orb":
+			var rm := get_parent() as Room
+			var to := global_position + go * delta
+			if _t < (s.dur as float) and rm != null and rm.stops_shot(to): _t = s.dur as float      # rock ends its way
+			elif _t < (s.dur as float): global_position = to
+			if _tick <= 0.0 and _t < (s.dur as float):
+				_tick = s.tick as float
+				for t in runner.player.weapons._targets():
+					if WeaponController.gap(t, global_position) > (s.r as float) or not runner.hit(t, s, global_position): continue
+					if t is Boss or not t is Enemy: continue
+					if s.has("kb"): (t as Enemy).knockback(go.normalized() * (s.kb as float))
+					elif s.has("pull"):
+						var away := global_position + go * 0.2 - t.global_position
+						(t as Enemy).knockback(away.normalized() * minf(s.pull as float, away.length() * 5.0))
+			if _t >= (s.dur as float) and not _over:
+				_over = true
+				if s.has("end"):
+					var last := s.duplicate()
+					last["mult"] = (s.end as float) * _worth()
+					runner._boom(global_position, s.end_r as float, s.col as Color)
+					runner.area(global_position, s.end_r as float, last, 120.0)
+				else: Fx.ring(get_parent(), global_position, s.r as float, s.col as Color, 0.3)
 		"spiral":
 			var at := _bell()
 			for t in runner.player.weapons._targets():
@@ -136,7 +177,7 @@ func _physics_process(delta: float) -> void:
 						var rest := s.duplicate()
 						rest.erase("leaves")
 						rest.merge(s.leaves as Dictionary, true)
-						rest["mult"] = (s.mult as float) / 9.0 * (s.leaves.mult as float)
+						rest["mult"] = _worth() * (s.leaves.mult as float)
 						SkillField.lay(get_parent(), runner, rest, at)
 		"sentry":
 			var foe := _nearest()
@@ -145,18 +186,34 @@ func _physics_process(delta: float) -> void:
 				if _tick <= 0.0:
 					_tick = s.rate as float
 					var from := global_position
-					Projectile.spawn(get_parent(), from + _aim * 20.0, (foe.global_position - from).normalized() * (s.speed as float), 0.0, s.col as Color, false, 0,
-						func(t: Node2D, _a: float) -> void:
-							if is_instance_valid(runner): runner.hit(t, s, from)).lift = 34.0
-					Sfx.play("attack_gun")
+					var serpent: bool = s.get("look", "") == "heads"
+					for t in _nearest_few(s.get("heads", 1) as int):
+						var p := Projectile.spawn(get_parent(), from + (t.global_position - from).normalized() * 20.0, (t.global_position - from).normalized() * (s.speed as float), 0.0, s.col as Color, false, 0,
+							func(hit_: Node2D, _a: float) -> void:
+								if is_instance_valid(runner): runner.hit(hit_, s, from))
+						p.lift = 60.0 if serpent else 34.0
+						if serpent: p.look = "fireball"
+					Sfx.play("attack_gun" if not serpent else "special_staff")
 	if _t > (s.dur as float) + 0.35:
 		queue_free()
 	if not Stage.smooth: queue_redraw()
+
+var _over: bool = false
+## How much stronger enhancements and items have made it than it is written: what it breaks into goes with it.
+func _worth() -> float:
+	return (s.mult as float) / maxf(SkillsData.find(s.get("id", "") as String).get("mult", s.mult) as float, 0.01)
 
 ## Where the ringing hammer is now: winding outward.
 func _bell(at: float = _t) -> Vector2:
 	var k := clampf(at / (s.dur as float), 0.0, 1.0)
 	return global_position + Vector2.from_angle(turn + at * 8.5) * (34.0 + (s.r as float) * k)
+
+## The nearest n it sees; fewer foes than heads: some get more than one.
+func _nearest_few(n: int) -> Array:
+	var rm := get_parent() as Room
+	var foes := runner.player.weapons._targets().filter(func(t: Node2D) -> bool: return t.global_position.distance_to(global_position) < (s.r as float) and (rm == null or rm.sees(global_position, t.global_position)))
+	foes.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
+	return range(n).map(func(i: int) -> Node2D: return foes[i % foes.size()]) if not foes.is_empty() else []
 
 func _nearest() -> Node2D:
 	var best: Node2D = null

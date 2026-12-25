@@ -350,29 +350,27 @@ static func boss(b: Boss, sp: Spells) -> void:
 			HazardBody.gyre(t, Stage.seen(b._age), 92.0, 78.0, 0.5))
 
 # --- his sets ------------------------------------------------------------------------------------------------------
-## Called every frame by SetEffects: builds what he should have about him now, and only when that has changed.
-static func hero(fx: SetEffects, sp: Spells) -> void:
-	var p := fx.player
+## Called every frame by the Player: builds what he should have about him now, and only when that has changed.
+static func hero(p: Player, sp: Spells) -> void:
 	var full: Array = []
 	var key := str(sp.get_instance_id())
 	if not (p.health != null and p.health.is_dead()):
 		for sid in RelicsData.SETS:
 			var n := RelicsData.set_count(p.relics, sid)
 			if n >= 4: key += "|%s%d" % [sid, 6 if n >= 6 else 4]
-		for sid in fx.active():
-			var on: bool = fx.ult_set == sid or (sid == "tempest" and fx.storm_left > 0.0)
-			if fx.tier(sid) >= 3 or on:
+			if n >= 6:
+				var on := p.legend.in_great()
 				full.append([sid, on])
 				key += "|%s%s" % [sid, on]
-	if fx.aura_key == key:
+	if p.aura_key == key:
 		return
-	fx.aura_key = key
-	if is_instance_valid(fx.aura): fx.aura.queue_free()
-	fx.aura = null
+	p.aura_key = key
+	if is_instance_valid(p.aura): p.aura.queue_free()
+	p.aura = null
 	if not key.contains("|"):
 		return
 	var hub := Node3D.new()
-	fx.aura = hub
+	p.aura = hub
 	var moves: Array[Callable] = []
 	# the sigil: a band under his feet from four pieces, a second turning against it at six
 	var sigil := Node3D.new()
@@ -389,15 +387,15 @@ static func hero(fx: SetEffects, sp: Spells) -> void:
 			(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.5, 0)
 			motes.position = Vector3(0, Spells.high(34.0), 0)
 			hub.add_child(motes)
-	for f in full: _set_aura(sp, f[0], f[1], fx, hub, moves)
+	for f in full: _set_aura(sp, f[0], f[1], p, hub, moves)
 	sp.ride(p, hub, 0.0, func(t: Node3D, q: Node2D, _delta: float) -> void:
 		t.position = Stage.at(Stage.where(q) + Vector2(0, 17.0), 0.0)
-		for i in sigil.get_child_count(): (sigil.get_child(i) as Node3D).rotation.y = Stage.seen(fx._t) * (0.5 if i % 2 == 0 else -0.9)
-		for m in moves: m.call(Stage.seen(fx._t)))
+		for i in sigil.get_child_count(): (sigil.get_child(i) as Node3D).rotation.y = Stage.seen(p._t) * (0.5 if i % 2 == 0 else -0.9)
+		for m in moves: m.call(Stage.seen(p._t)))
 	_layer(sigil, false)
 
-## One set's own sign about him, stronger while its ultimate runs (on).
-static func _set_aura(sp: Spells, sid: String, on: bool, fx: SetEffects, hub: Node3D, moves: Array[Callable]) -> void:
+## One set's own sign about him, stronger for a while after a great spell (on).
+static func _set_aura(sp: Spells, sid: String, on: bool, p: Player, hub: Node3D, moves: Array[Callable]) -> void:
 	var col: Color = RelicsData.SETS[sid].color
 	var ring := func(n: int, make: Callable) -> Array:
 		var out := []
@@ -427,7 +425,7 @@ static func _set_aura(sp: Spells, sid: String, on: bool, fx: SetEffects, hub: No
 			if on:
 				var tail: Array = ring.call(11, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.1, 0.5, 0.22), 0.5), Vector3.ZERO, Vector3.ONE))
 				moves.append(func(t: float) -> void:
-					var back := -signf(fx.player._look_x)
+					var back := -signf(p._look_x)
 					for i in 11:
 						var n := tail[i] as Node3D
 						var big := 0.4 - 0.024 * i
@@ -492,7 +490,7 @@ static func _set_aura(sp: Spells, sid: String, on: bool, fx: SetEffects, hub: No
 				var rods: Array = ring.call(8, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("lance"), Spells._mat("lance"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, Color(0.45, 0.6, 1.0)))
 				moves.append(func(_t: float) -> void:
 					for i in 8:
-						var a := fx._storm_spin + TAU * i / 8.0
+						var a := p._t * 3.0 + TAU * i / 8.0
 						_orbit(rods[i], a, 50.0, 56.0)
 						(rods[i] as Node3D).basis = Basis(Quaternion(Vector3.UP, Vector3(cos(a), 0.0, sin(a) * SQUASH).normalized())) * Basis.from_scale(Vector3(0.05, 0.42, 0.05)))
 
@@ -578,6 +576,10 @@ static func thing(id: String) -> Node3D:
 	if _shapes.is_empty():
 		_shapes = JSON.parse_string(FileAccess.get_file_as_string("res://art/models/loot.json"))
 	var row: Array = _shapes.get(id, [])
+	if not row.is_empty() and row[0] == "w_orb":
+		var glass := Node3D.new()
+		glass.add_child(Puppets.ball(Color.html(row[1])))
+		return glass
 	if row.is_empty() or not ResourceLoader.exists("res://art/models/%s.glb" % row[0]):
 		return null
 	var hub := Node3D.new()
@@ -826,46 +828,25 @@ static func pips(who: Node2D, sp: Spells, most: int, c: Color, r: float, up: flo
 			_orbit(m, a, r, up + 5.0 * sin(tt[0] * 1.7 + i * 2.1))
 			if teeth_: m.rotation = Vector3(0.0, -a, 0.35))
 
-## What a set leaves standing on the floor (SetSigns.stand): a storm, a bell, a red whirlwind, a stage. left: seconds it has.
-static func standing(who: Node2D, sp: Spells, kind: String, c: Color, left: Callable) -> void:
+## The great bell that hangs over the floor for a moment and rings (SkillRunner's "The Great Bell"). left: seconds it has.
+static func bell(at: Vector2, sp: Spells, c: Color, left: float) -> void:
 	var hub := Node3D.new()
-	var turns: Array = []
-	match kind:
-		"bell":
-			var pr := PackedVector2Array([Vector2(0.0, 0.62), Vector2(0.1, 0.61), Vector2(0.17, 0.54), Vector2(0.2, 0.4), Vector2(0.24, 0.22), Vector2(0.33, 0.06), Vector2(0.38, 0.0), Vector2(0.33, 0.01)])
-			hub.add_child(sp._piece(Spells._turned(pr, 28), Spells._stuff(Color(0.72, 0.5, 0.2), 0.12, 0.32, 0.85), Vector3(0, 0.75, 0), Vector3.ONE * 1.25))
-			hub.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(Color(0.35, 0.25, 0.12), 0.0, 0.5, 0.7), Vector3(0, 0.78, 0), Vector3.ONE * 0.16))
-			hub.add_child(sp._piece(Spells.mesh("hoop"), Spells._mat("hoop"), Vector3(0, 1.62, 0), Vector3(0.12, 0.12, 0.12), Vector3(PI * 0.5, 0, 0), c))
-		"storms":
-			for i in 2:      # a heavy little cloud, dark below
-				var puff := breath(sp, "smoke", Color(0.13, 0.15, 0.23, 0.9) if i == 0 else Color(0.4, 0.46, 0.62, 0.5), 62.0 if i == 0 else 44.0, 26, 1.4)
-				puff.position.y = 1.35 + 0.16 * i
-				hub.add_child(puff)
-			hub.add_child(sp._piece(Spells.mesh("ball"), Spells._stuff(c, 1.3), Vector3(0, 1.4, 0), Vector3.ONE * 0.13))
-		"waste":
-			for i in 7:      # rings of torn ground, wider and wider, and dust and fire between them
-				var b := band(sp, 14.0 + 8.5 * i, 15.0, c.lerp(Color(1.0, 0.62, 0.3), i / 9.0), 0.62, 0, 1.5)
-				b.position.y = 0.05 + 0.25 * i
-				b.rotation.z = 0.12 if i % 2 == 0 else -0.12
-				turns.append(b)
-				hub.add_child(b)
-			for i in 3:
-				var g := breath(sp, "fire" if i == 0 else "smoke", Color(1.0, 0.4, 0.15, 0.7) if i == 0 else Color(0.5, 0.16, 0.08, 0.7), 20.0 + 16.0 * i, 18, 0.8)
-				g.position.y = 0.2 + 0.55 * i
-				hub.add_child(g)
-		"metal":
-			hub.add_child(band(sp, 235.0, 5.0, c, 1.0, 0, 1.2))
-			for i in 4:
-				var a := TAU * (i + 0.5) / 4.0
-				hub.add_child(sp._piece(Spells.mesh("block"), Spells._stuff(Color(0.07, 0.06, 0.08), 0.0, 0.4, 0.6), Vector3(cos(a) * 2.35, 0.45, sin(a) * 2.35 / sin(Stage.PITCH)), Vector3(0.34, 0.9, 0.26), Vector3(0, -a, 0)))
-	var tt := [0.0]
-	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
-		tt[0] += delta
-		var k := clampf(minf(tt[0] / 0.25, (left.call() as float) / 0.3), 0.02, 1.0)
-		t.position = Stage.at(Stage.where(q))
-		t.scale = Vector3.ONE * k
-		if kind == "bell": t.rotation.z = 0.16 * sin(tt[0] * 3.1)
-		elif kind == "storms": t.rotation.y = tt[0] * 0.7
-		elif kind == "waste":
-			for i in turns.size(): (turns[i] as Node3D).rotation.y = -tt[0] * (9.0 - 0.6 * i)
-		elif fmod(tt[0], 0.5) < delta: sp.flash(q.global_position, 60.0, 60.0, c, 0.12))
+	var pr := PackedVector2Array([Vector2(0.31, 0.03), Vector2(0.41, 0.0), Vector2(0.37, 0.07), Vector2(0.28, 0.17), Vector2(0.23, 0.32), Vector2(0.21, 0.46), Vector2(0.18, 0.55), Vector2(0.1, 0.61), Vector2(0.0, 0.63)])
+	var body := Node3D.new()      # leaning away from the eye above: else one sees only a round lid
+	body.position = Vector3(0, 1.0, 0)
+	body.rotation.x = -0.8
+	hub.add_child(body)
+	body.add_child(sp._piece(Spells._turned(pr, 36), Spells._stuff(Color(0.62, 0.4, 0.13), 0.08, 0.35, 0.8), Vector3.ZERO, Vector3.ONE * 1.9))
+	var dark := Spells._stuff(Color(0.16, 0.1, 0.05), 0.0, 0.6, 0.5)
+	for q in [[0.08, 0.375], [0.13, 0.325], [0.44, 0.222], [0.48, 0.215]]:      # its rings
+		body.add_child(sp._piece(Spells._turned(PackedVector2Array([Vector2(0.0, -0.008), Vector2(1.0, -0.008), Vector2(1.03, 0.0), Vector2(1.0, 0.008), Vector2(0.0, 0.008)]), 36), dark, Vector3(0, (q[0] as float) * 1.9, 0), Vector3((q[1] as float) * 1.9, 1.9, (q[1] as float) * 1.9)))
+	body.add_child(sp._piece(Spells.mesh("ball"), dark, Vector3(0, 0.02, 0), Vector3.ONE * 0.17))
+	body.add_child(sp._piece(Spells.mesh("ball"), dark, Vector3(0, 1.24, 0), Vector3.ONE * 0.1))
+	hub.position = Stage.at(at)
+	sp.add_child(hub)
+	var tw := hub.create_tween()
+	tw.tween_property(hub, "scale", Vector3.ONE, 0.12).from(Vector3.ONE * 0.05)
+	tw.tween_property(hub, "rotation:z", 0.3, left * 0.5).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(hub, "rotation:z", -0.32, 0.22).set_trans(Tween.TRANS_BACK)
+	tw.tween_property(hub, "scale", Vector3.ONE * 0.01, 0.25)
+	tw.tween_callback(hub.queue_free)

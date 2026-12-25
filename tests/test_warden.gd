@@ -26,7 +26,7 @@ func _init() -> void:
 	await process_frame
 	game.go_hub()   # closes the main menu (it pauses the tree)
 	await frames(3)
-	game.save.selected_weapon = "sword"
+	game.save["class"] = "knight"
 	game.start_run()   # as the game does: the hub (and its player) is gone, attacks find the run's player
 	await frames(3)
 	var rc: RunController = game.run

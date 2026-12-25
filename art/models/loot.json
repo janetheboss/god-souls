@@ -96,7 +96,7 @@
 "#ffffff"
 ],
 "c_gun_nezha": [
-"w_gun",
+"w_staff",
 "#ffffff"
 ],
 "c_gun_universe": [
@@ -284,7 +284,7 @@
 "#ffa6a4"
 ],
 "g_demon_weapon": [
-"w_spear",
+"w_staff",
 "#ffffff"
 ],
 "g_dragon_arml": [
@@ -572,8 +572,8 @@
 "#ffd8bf"
 ],
 "g_star_weapon": [
-"w_gun",
-"#ffffff"
+"w_orb",
+"#ffdbb3"
 ],
 "g_storm_armr": [
 "wr_c_graeae_hand",
@@ -644,7 +644,7 @@
 "#a7b3ff"
 ],
 "g_verdict_weapon": [
-"w_gun",
+"w_staff",
 "#ffffff"
 ],
 "g_waste_arml": [
@@ -907,6 +907,38 @@
 "wr_t_boar",
 "#c6eaff"
 ],
+"w_axe_hel": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_labrys": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_oshe": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_pangu": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_parashu": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_sagaris": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_ukko": [
+"w_axe",
+"#ffffff"
+],
+"w_axe_xingtian": [
+"w_axe",
+"#ffffff"
+],
 "w_bow_apollo": [
 "w_bow",
 "#ffffff"
@@ -1067,6 +1099,38 @@
 "w_hammer",
 "#ffffff"
 ],
+"w_orb_cintamani": [
+"w_orb",
+"#ff9a37"
+],
+"w_orb_eris": [
+"w_orb",
+"#ffb54f"
+],
+"w_orb_kanju": [
+"w_orb",
+"#91dcff"
+],
+"w_orb_lapis": [
+"w_orb",
+"#ff6341"
+],
+"w_orb_mictlan": [
+"w_orb",
+"#4bf0ff"
+],
+"w_orb_phanes": [
+"w_orb",
+"#ffb655"
+],
+"w_orb_ryujin": [
+"w_orb",
+"#afffcf"
+],
+"w_orb_urania": [
+"w_orb",
+"#ffdfaa"
+],
 "w_spear_achilles": [
 "w_spear",
 "#ffffff"
@@ -1097,6 +1161,38 @@
 ],
 "w_spear_trishula": [
 "w_spear",
+"#ffffff"
+],
+"w_staff_caduceus": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_circe": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_gambanteinn": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_merlin": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_ruyi": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_thyrsus": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_vainamoinen": [
+"w_staff",
+"#ffffff"
+],
+"w_staff_was": [
+"w_staff",
 "#ffffff"
 ],
 "w_sword_caladbolg": [

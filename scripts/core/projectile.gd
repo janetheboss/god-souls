@@ -11,6 +11,7 @@ var radius: float = 5.0
 var life: float = 2.0
 var color: Color = Color.WHITE
 var on_hit: Callable = Callable()
+var on_end: Callable = Callable()      ## told where it ended: on a foe, on rock, or at the end of its way
 var art: String = ""   ## a painted spell set (art/fx/spells/<art>_bolt_<0-3>, tools/paint_spells.py); empty = the tinted orb
 var lift: float = 0.0   ## drawn this high at first (the barrel, the bowstring), sinking onto its true path in LIFT_TIME; hits ignore it
 const LIFT_TIME := 0.25
@@ -45,11 +46,11 @@ func _physics_process(delta: float) -> void:
 	life -= delta
 	var room := get_parent() as Room
 	if life <= 0.0 or (room != null and not room.bounds.grow(60.0).has_point(position)):
-		queue_free()
+		_end()
 		return
 	if room != null and room.stops_shot(position):   # rock stops every shot, yours and theirs
 		Fx.burst(room, position, color, 4, 18.0)
-		queue_free()
+		_end()
 		return
 	if hostile:
 		var pl := get_tree().get_first_node_in_group("player") as Player
@@ -69,10 +70,14 @@ func _physics_process(delta: float) -> void:
 				if on_hit.is_valid():
 					on_hit.call(t, damage)
 				if pierce <= 0:
-					queue_free()
+					_end()
 					return
 				pierce -= 1
 	queue_redraw()
+
+func _end() -> void:
+	if on_end.is_valid(): on_end.call(global_position)
+	queue_free()
 
 func _draw() -> void:
 	if _solid:

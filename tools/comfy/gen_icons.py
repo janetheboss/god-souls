@@ -30,10 +30,12 @@ VIEW = {          # what must not be there stands in ITEM_NO: "no person" here w
     "pants": "one single war belt, {}, front view", "legs": "a pair of hollow armoured boots, {}, three quarter view",
     "sword": "one single huge ornate sword lying diagonally, {}, full length visible", "hammer": "one single huge two handed war hammer lying diagonally, {}, massive head on a long handle",
     "gun": "one single heavy ornate antique flintlock pistol, {}, side view, pointing to the upper right", "bow": "one single massive war bow, {}, taut bowstring from tip to tip, whole bow visible",
+    "axe": "one single huge ornate battle axe lying diagonally, {}, wide blade at the upper right, long handle, full length visible", "staff": "one single long straight magic sceptre lying diagonally, a weapon on its own, {}, its ornate head at the upper right, full length visible",
+    "orb": "one single large magical orb, {}, glowing from within, filling the picture",
     "spear": "one single polearm lying diagonally, a long round wooden shaft, at its top {}", "daggers": "two matching daggers crossed in an x, {}, points up",
     "claws": "one single armoured fist weapon, {}, long curved blades pointing up",
 }
-ALSO_NO = {"bow": "arrow, crossbow, sword", "spear": "sword, two blades, sword hilt", "torso": "helmet, arms, shield", "shoulders": "helmet, breastplate, chest armour, torso, collar, neck, arms, body, round shield", "daggers": "four blades, double ended", "head": "breastplate, shoulders, man, warrior, soldier, beard, mouth, skin, portrait, bust", "gun": "rifle, modern pistol, two guns", "hammer": "sword, blade, dagger, axe, two weapons", "legs": "legs, trousers", "pants": "bracelet, ring, woman, man, figure, trousers, shirt, dress, creature", "arm": "arm, skin, elbow, pair, two gloves, human hand", "sword": "two swords, dagger, cropped, second blade", "ring": "two rings, hand"}
+ALSO_NO = {"staff": "wizard, man, robe, beard, two staves, pair, crossed, second weapon", "bow": "arrow, crossbow, sword", "spear": "sword, two blades, sword hilt", "torso": "helmet, arms, shield", "shoulders": "helmet, breastplate, chest armour, torso, collar, neck, arms, body, round shield", "daggers": "four blades, double ended", "head": "breastplate, shoulders, man, warrior, soldier, beard, mouth, skin, portrait, bust", "gun": "rifle, modern pistol, two guns", "hammer": "sword, blade, dagger, axe, two weapons", "legs": "legs, trousers", "pants": "bracelet, ring, woman, man, figure, trousers, shirt, dress, creature", "arm": "arm, skin, elbow, pair, two gloves, human hand", "sword": "two swords, dagger, cropped, second blade", "ring": "two rings, hand"}
 COLOR = {"golden": (214, 160, 58), "gold": (214, 160, 58), "bronze": (160, 104, 52), "brass": (178, 134, 66), "copper": (180, 104, 66), "silver": (186, 194, 206), "white": (222, 222, 218), "ivory": (222, 208, 176), "bone": (212, 196, 160),
          "black": (52, 50, 58), "iron": (84, 86, 96), "steel": (130, 138, 152), "grey": (128, 128, 130), "marble": (196, 194, 190), "red": (178, 40, 34), "crimson": (160, 24, 34), "blood": (150, 20, 24), "orange": (232, 120, 36), "burning": (240, 128, 36),
          "lava": (240, 100, 30), "green": (64, 156, 72), "emerald": (36, 150, 84), "jade": (66, 160, 112), "blue": (60, 108, 200), "cyan": (70, 190, 220), "violet": (126, 66, 190), "purple": (126, 66, 190), "pink": (230, 130, 160), "brown": (118, 78, 46),
@@ -163,6 +165,26 @@ def hammer(s, words):
     return s.done()
 
 
+def axe(s, words):
+    at = lambda t, o: (.08 + .76 * t + o * .7071, .92 - .76 * t + o * .7071)
+    keep = s.c; s.c = [(84, 60, 40)] * 3; s.line([at(-.04, 0), at(1.02, 0)], .05, 0); s.c = keep; s.oval(*at(-.04, 0), .04, .04, 1)
+    for t in (.1, .24, .38): s.line([at(t, -.03), at(t, .03)], .026, 1)
+    for d in (-1, 1) if has(words, "double") else (1,): s.poly([at(.76, d * .02), at(.6, d * .2), at(.6, d * .3), at(.78, d * .36), at(.98, d * .32), at(1.02, d * .22), at(.92, d * .02)], 0, 1.2)
+    if not has(words, "double"): s.poly([at(.78, -.02), at(.84, -.17), at(.9, -.02)], 0, 1.1)
+    s.poly([at(.74, -.05), at(.94, -.05), at(.94, .05), at(.74, .05)], 1, 1.2); return s.done()
+
+
+def staff(s, words):
+    at = lambda t, o: (.06 + .88 * t + o * .7071, .94 - .88 * t + o * .7071); s.line([at(-.02, 0), at(.8, 0)], .045, 0)
+    for t in (.06, .3, .54, .72): s.line([at(t, -.03), at(t, .03)], .03, 1)
+    for d in (-1, 1): s.poly([at(.74, 0), at(.8, d * .16), at(.96, d * .14), at(.86, d * .09), at(.8, d * .02)], 1, 1.15)
+    s.oval(*at(.88, 0), .1, .1, 2, 1.45); return s.done()
+
+
+def orb(s, words):
+    s.oval(.5, .5, .36, .36, 0, 1.15); s.oval(.42, .4, .13, .11, 2, 1.5); s.oval(.5, .85, .2, .06, 1); return s.done()
+
+
 def daggers(s, words):
     kind = next((k for k, w in {"wavy": "wavy", "sickle": "sickle", "fang": "fang curved", "needle": "needle"}.items() if has(words, *w.split())), "wide")
     def one(flip):
@@ -226,7 +248,7 @@ def belt(s, words):
     s.oval(.5, .57, .17, .18, 1, 1.15); s.oval(.5, .57, .1, .11, 2, 1.2); return s.done(True)
 
 
-SKETCH = {"shoulders": (shoulders, .69), "torso": (torso, .69), "spear": (spear, .72), "daggers": (daggers, .685), "claws": (claws, .69), "bow": (bow, .71), "pants": (belt, .74), "sword": (sword, .74), "hammer": (hammer, .66), "arm": (glove, .72)}
+SKETCH = {"shoulders": (shoulders, .69), "torso": (torso, .69), "spear": (spear, .72), "daggers": (daggers, .685), "claws": (claws, .69), "bow": (bow, .71), "pants": (belt, .74), "sword": (sword, .74), "hammer": (hammer, .66), "arm": (glove, .72), "axe": (axe, .7), "staff": (staff, .76), "orb": (orb, .82)}
 
 
 def job(group, name):

@@ -26,8 +26,9 @@ func _init() -> void:
 	var dummy: TrainingDummy = null
 	for n in room.get_children():
 		if n is TrainingDummy: dummy = n; break
-	for id in WeaponsData.ORDER:
-		p.equip(id)
+	for id in ClassData.ARMS:
+		p.equip(ClassData.ARMS[id])
+		p.weapons.hold(id)
 		p.global_position = dummy.global_position - Vector2(70, 0)
 		p.facing = Vector2.RIGHT
 		p.dash_since = 99.0
@@ -38,11 +39,10 @@ func _init() -> void:
 		for i in 60: await physics_frame
 		before = dummy.total_damage
 		p.global_position = dummy.global_position - Vector2(70, 0)
-		p.skills.setup(id, {})
 		p.weapons.power = 100.0
 		p.skills.cast(0, Vector2(70, 0))
 		for i in 40: await physics_frame
-		check(dummy.total_damage > before, "%s: Q damages the dummy" % id)
+		check(dummy.total_damage > before, "%s: Q damages the dummy" % ClassData.ARMS[id])
 		for i in 60: await physics_frame
 	# --- procedural audio: every gameplay Sfx key resolves to a non-empty stream
 	var au := Audio.new()
@@ -77,50 +77,41 @@ func _init() -> void:
 	check(p.collision_mask == 8 and p.collision_layer == 0, "a dash passes everything but rock")
 	for i in 40: await physics_frame
 	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
-	# --- skill trees: whole, all reachable, painted, every stat known to its weapon; and worth in all exactly what the old web was
-	for w in WeaponsData.ORDER:
-		var web := GemData.web(w)
-		var got := {}
-		var grew := true
-		while grew:
-			grew = false
-			for id in web:
-				if not got.has(id) and GemData.can_set(w, got, id):
-					got[id] = GemData.most(w, id)
-					grew = true
-		var known := true
-		for id in web:
-			known = known and (web[id].icon == "weapon" or WeaponArt._load("res://art/icons/%s.png" % web[id].icon) != null)
-			for k in web[id].mods as Dictionary:
-				known = known and (RelicsData.EFFECT_STATS.has(k) or (RelicsData.WEAPON_STATS[w] as Array).has(k)) and RelicsData.describe({k: 1.0}) != ""
-		check(web.size() == 43 and got.size() == 43 and known, "%s: a tree of 43, all reachable, all painted, all of use" % w)
-		var was := {"damage": 0.05, "max_health": 0.05, "potion_cd": 0.25, "potion_heal": 0.3, "dash_cd": 0.25}
-		var put := func(k: String, v: float) -> void: was[k] = (was.get(k, 0.0) as float) + v
-		for i in 6:
-			var a: Array = GemData.ARMS[w][i]
-			put.call(a[3], GemData.GEMS[a[3]][2] * 18.0)
-			put.call(a[4], GemData.GEMS[a[4]][2] * 16.0)
-			put.call(a[1], a[2] * 5.0)
-			put.call(GemData.RING_STATS[i], GemData.GEMS[GemData.RING_STATS[i]][2] * 10.0)
-		var now := GemData.mods_for(got, w)
-		check(was.keys().all(func(k): return is_equal_approx(was[k], now.get(k, 0.0))) and was.size() == now.size(), "%s: a whole tree is as strong as a whole web was" % w)
-		var cost := 0
-		for id in web:
-			for r in GemData.most(w, id): cost += GemData.cost(w, id, r)
-		check(cost > 60000 and cost < 100000, "%s: and costs about as much (%d shards)" % [w, cost])
-	var gem_save := SaveService.defaults()
-	gem_save.shards = 250
-	check(not GemData.buy(gem_save, "sword", "u0_1") and not GemData.buy(gem_save, "sword", "s0") and GemData.buy(gem_save, "sword", "c") and GemData.buy(gem_save, "sword", "s0") and gem_save.shards == 195, "a node needs what it hangs from, and its price")
-	check(GemData.buy(gem_save, "sword", "u0_1") and SkillsData.rune_of(0, gem_save.gems.sword) == 1, "a rune just learned is in use")
-	gem_save.shards = 500
-	GemData.buy(gem_save, "sword", "u0_2")
-	GemData.pick(gem_save, "sword", "u0_1")
-	check(SkillsData.rune_of(0, gem_save.gems.sword) == 1 and SkillsData.with_gems("sword", 0, gem_save.gems.sword).el == "frost" and SkillsData.with_gems("sword", 0, gem_save.gems.sword).name == "Reaping Circle", "of two learned, the chosen one works")
-	check(SaveService.validate(JSON.parse_string(JSON.stringify(gem_save))).gems == gem_save.gems, "and the choice is saved")
-	check(is_equal_approx(GemData.mods_for({"c": 2, "p0a": 3}, "sword").damage as float, 0.02 + 0.02 * 1.8 * 3), "ranks add up")
+	# --- enhancements: 48 for every class, bought with shards, one of a spell's in use, all of them worth something for good
+	for c in ClassData.ORDER:
+		var sv0 := SaveService.defaults()
+		sv0.shards = 1000000
+		var spent := 0
+		var all_ok := true
+		for s in SkillsData.of(c):
+			for k in 4:
+				var price := GemData.cost(GemData.of(sv0, c), s.id)
+				spent += price
+				all_ok = all_ok and price == GemData.COST[k] and GemData.buy(sv0, c, s.id, k) and SkillsData.rune_of(s.id, sv0.gems[c]) == k and not GemData.buy(sv0, c, s.id, k)
+		var m0 := GemData.mods_for(sv0.gems[c])
+		check(all_ok and sv0.shards == 1000000 - spent and is_equal_approx(m0.damage, 48 * (GemData.EACH.damage as float)) and (sv0.gems[c].own as Dictionary).size() == 48, "%s: 48 enhancements, each paid once (%d shards in all): %s" % [c, spent, GemData.describe(m0)])
+		check(GemData.clean(c, JSON.parse_string(JSON.stringify(sv0.gems[c]))) == sv0.gems[c] and SaveService.validate(JSON.parse_string(JSON.stringify(sv0))).gems == sv0.gems, "%s: and all of it comes back out of the save" % c)
+	var gs := SaveService.defaults()
+	gs.shards = 460
+	check(GemData.buy(gs, "knight", "falling_star", 1) and not GemData.buy(gs, "knight", "falling_star", 7) and not GemData.buy(gs, "knight", "fireball", 0) and GemData.buy(gs, "knight", "falling_star", 2) and gs.shards == 10 and not GemData.buy(gs, "knight", "deep_pull", 0), "150, then 300; not another class's spell, and nothing on credit")
+	GemData.pick(gs, "knight", "falling_star", 1)
+	var sr := SkillsData.with_rune(SkillsData.find("falling_star"), SkillsData.rune_of("falling_star", gs.gems.knight))
+	check(SkillsData.rune_of("falling_star", gs.gems.knight) == 1 and sr != SkillsData.find("falling_star"), "of two learned, the chosen one works")
+	GemData.pick(gs, "knight", "falling_star", 3)
+	check(SkillsData.rune_of("falling_star", gs.gems.knight) == 1, "one that is not learned cannot be chosen")
+	var bar0: Array = (gs.gems.knight.bar as Array).duplicate()
+	GemData.lay(gs, "knight", bar0[0], 3)
+	check(gs.gems.knight.bar[3] == bar0[0] and gs.gems.knight.bar[0] == bar0[3], "a spell laid where another lies changes places with it")
+	var rest: String = SkillsData.of("knight").filter(func(s): return not s.id in bar0)[0].id
+	GemData.lay(gs, "knight", rest, 1)
+	check(gs.gems.knight.bar[1] == rest and gs.gems.knight.bar.size() == 4 and not gs.gems.knight.bar.has(bar0[1]), "one that lies nowhere takes its place")
+	check(GemData.clean("monk", {"bar": ["open_palm", "open_palm", "fireball", 3], "own": {"open_palm:9": 1, "fireball:0": 1, "open_palm:1": 1}, "pick": {"open_palm": 2}}) == {"bar": ClassData.get_def("monk").bar, "own": {"open_palm:1": 1}, "pick": {}}, "a broken tree is mended")
+	# what the weapons' trees had cost comes back, once
 	var web_save := SaveService.validate({"version": 4, "shards": 10, "gems": {"sword": {"c": 2, "a0_1": 1, "a0_3": 1}, "zzz": {}}})
-	check(web_save.gems.is_empty() and web_save.shards == 10 + 20 + roundi(20 * pow(2, 1.6)) + 25 + 70, "what an old web had cost comes back (%d shards)" % web_save.shards)
-	check(SaveService.validate({"version": 5, "gems": {"sword": {"c": 9, "s0": 2, "g3": 5, "bogus": 1, "pick0": 2, "pick1": 7}}}).gems == {"sword": {"c": 5, "s0": 2}}, "tree save: ranks capped, loose nodes and choices dropped")
+	check(web_save.shards == 10 + 20 + roundi(20 * pow(2, 1.6)) + 25 + 70 and web_save.gems.values().all(func(g): return (g.own as Dictionary).is_empty()), "what an old web had cost comes back (%d shards)" % web_save.shards)
+	var tree_save := SaveService.validate({"version": 5, "shards": 1, "selected_weapon": "claws", "gems": {"sword": {"c": 1, "s0": 2, "u0_1": 1, "pick0": 1}}, "items": {"r_tyr": 3}, "worn": {"sword": {"ring_1": "r_tyr"}}})
+	check(tree_save.shards == 1 + 20 + 35 + roundi(35 * pow(2, 1.1)) + 150 and tree_save["class"] == "monk" and tree_save.items.has("r_tyr"), "and a weapon's tree (%d shards); who fought with claws is a monk now, and keeps what he owns" % tree_save.shards)
+	check(ClassData.ORDER.all(func(c): return (tree_save.worn[c] as Dictionary).size() == RiftData.START_RELICS and (tree_save.worn[c] as Dictionary).values().all(func(id): return tree_save.items.has(id))), "every class has three relics to go down with")
 	# --- armor: pieces validate, mods sum, save sanitizes, damage reduction applies
 	var ar_ok := true
 	for sl in ArmorData.SLOTS:
@@ -149,14 +140,15 @@ func _init() -> void:
 	p.weapons.anim = 0.0
 	p.velocity = Vector2.ZERO
 	# --- weapon misses behind
-	p.equip("sword")
+	p.equip("knight")
 	p.global_position = dummy.global_position + Vector2(60, 0)
 	var b := dummy.total_damage
 	p.weapons.press_primary(Vector2.RIGHT)
 	for i in 20: await physics_frame
 	check(dummy.total_damage == b, "sword does not hit target behind")
 	# --- dash attack bonus (daggers)
-	p.equip("daggers")
+	p.equip("monk")
+	p.weapons.hold("daggers")
 	p.global_position = dummy.global_position - Vector2(50, 0)
 	p.dash_since = 99.0
 	var d0 := dummy.total_damage
@@ -171,7 +163,8 @@ func _init() -> void:
 	for i in 10: await physics_frame
 	check(dummy.total_damage - d0 > normal * 1.5, "dagger dash attack hits harder")
 	# --- spear: mid range thrusts, the third hit sweeps wide
-	p.equip("spear")
+	p.equip("druid")
+	p.weapons.hold("spear")
 	p.dash_since = 99.0
 	var dc := WeaponController.center_of(dummy)
 	p.global_position = dc - Vector2(150.0 + (dummy.body_rx + dummy.body_ry) * 0.5 + 30.0, 0)   # thrusts count the body's size
@@ -188,7 +181,8 @@ func _init() -> void:
 	check(dummy.total_damage > d0, "spear third hit sweeps and catches a target to the side")
 	for i in 60: await physics_frame
 	# --- gun ammo / reload
-	p.equip("gun")
+	p.equip("hunter")
+	p.weapons.hold("gun")
 	p.dash_since = 99.0
 	check(p.weapons.def.mag == 6 and InputMap.action_get_events("reload").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_X), "gun: a six-shot revolver, X reloads")
 	for i in 6:
@@ -200,7 +194,7 @@ func _init() -> void:
 	for i in 100: await physics_frame
 	check(p.weapons.ammo == 6, "gun reload refills magazine")
 	# --- claws: hits build frenzy (faster slashes, healing), lost after a pause
-	p.equip("claws")
+	p.equip("monk")
 	var fz_cd0 := p.weapons._basic_cd()
 	var fz_dummy := Enemy.new(); fz_dummy.setup("spawnling"); fz_dummy.position = p.global_position + Vector2(40, 0); p.get_parent().add_child(fz_dummy)
 	fz_dummy.health.max_health = 99999.0; fz_dummy.health.reset()
@@ -222,50 +216,43 @@ func _init() -> void:
 	fz_dummy.queue_free()
 	# --- relics
 	var rs := RunState.new()
-	rs.weapon_id = "sword"
-	p.equip("sword")
+	rs.cls = "knight"
+	p.equip("knight")
+	p.mods.set_layer("class", {})
 	var base_hp := p.health.max_health
 	check(rs.equip("a_khepri", p) and p.health.max_health > base_hp and rs.relics.amulet == "a_khepri", "a relic goes in its slot and applies (max health)")
-	check(not rs.equip("w_bow_gandiva", p), "another weapon's relic is refused")
+	check(not rs.equip("w_bow_gandiva", p), "another class's relic is refused")
 	check(not rs.equip("a_khepri", p), "the same relic can't be worn twice")
 	var hp_amulet := p.health.max_health
-	check(rs.equip("a_horus", p) and rs.relics.amulet == "a_horus" and p.health.max_health < hp_amulet and is_equal_approx(p.mods.total("crit"), RelicsData.get_def("a_horus").mods.crit as float), "a new amulet replaces the old one (its stats go with it)")
-	check(rs.equip("r_tyr", p) and rs.equip("r_freyja", p) and rs.relics.ring_1 == "r_tyr" and rs.relics.ring_2 == "r_freyja", "two rings fill both ring slots")
-	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_freyja", "a third ring replaces the first by default")
-	check(rs.equip("r_solomon", p, "ring_2") and rs.relics.ring_2 == "r_solomon", "the player can choose which ring to replace")
-	check(not rs.equip("m_hermes", p, "head"), "a relic can't go in the wrong slot")
-	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 0 and RelicsData.form_of("g_cyber_weapon") == 6, "each weapon relic gives the weapon its own form")
+	check(rs.equip("a_isis", p) and rs.relics.amulet == "a_isis" and p.health.max_health < hp_amulet and (RelicsData.get_def("a_isis").mods as Dictionary).keys().all(func(k): return p.mods.total(k) >= (RelicsData.get_def("a_isis").mods[k] as float) - 0.001), "a new amulet replaces the old one (its stats go with it)")
+	check(rs.equip("r_tyr", p) and rs.equip("r_andvari", p) and rs.relics.ring_1 == "r_tyr" and rs.relics.ring_2 == "r_andvari", "two rings fill both ring slots")
+	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_andvari", "a third ring replaces the first by default")
+	check(rs.equip("r_nibelung", p, "ring_2") and rs.relics.ring_2 == "r_nibelung", "the player can choose which ring to replace")
+	check(not rs.equip("m_pollux", p, "head"), "a relic can't go in the wrong slot")
+	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 0 and RelicsData.form_of("g_cyber_weapon") == 6 and rs.equip("w_hammer_dagda", p) and p.weapons.weapon_id == "hammer" and p.weapons.cls == "knight", "each weapon relic gives the weapon its own form")
 	for id in ["g_berserk_head", "g_berserk_torso"]: rs.equip(id, p)
-	check(p.mods.total("mech_berserker") == 1.0, "two set pieces give the 2-piece bonus")
-	check(rs.equip("g_berserk_arml", p) and rs.equip("g_berserk_armr", p) and p.mods.total("mech_berserker") == 2.0, "four set pieces add the 4-piece bonus")
-	check(rs.equip("g_berserk_pants", p) and rs.equip("g_berserk_legs", p) and p.mods.total("mech_berserker") == 3.0, "all six pieces add the (6) bonus on top")
+	var tiers := func() -> int: return p.legend.powers.keys().filter(func(k): return (k as String).begins_with("berserker:") and (k as String).ends_with("/0")).size()
+	check(tiers.call() == 1, "two set pieces give the 2-piece bonus")
+	check(rs.equip("g_berserk_arml", p) and rs.equip("g_berserk_armr", p) and tiers.call() == 2, "four set pieces add the 4-piece bonus")
+	check(rs.equip("g_berserk_pants", p) and rs.equip("g_berserk_legs", p) and tiers.call() == 3, "all six pieces add the (6) bonus on top")
 	rs.equip("h_ajax", p)
-	rs.equip("p_megin", p)
+	rs.equip("p_gilgamesh", p)
 	rs.equip("l_achilles", p)
-	check(p.mods.total("mech_berserker") == 1.0, "breaking the set takes the (4) and (6) away (3 pieces keep the 2-piece bonus)")
+	check(tiers.call() == 1, "breaking the set takes the (4) and (6) away (3 pieces keep the 2-piece bonus)")
 	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == 0.6, "a pair (two rings) gives its bonus only together")
-	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("berserker") == 6 and RelicsData.pool("bow").has("c_castor"), "pairs have 2 pieces and drop for every weapon; sets have 6")
+	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("berserker") == 6 and RelicsData.pool("hunter").has("c_huginn") and RelicsData.pool("mage").has("c_huginn"), "pairs have 2 pieces, most drop for every class; sets have 6")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
 	check(m.total("attack_speed") == Modifiers.CAPS.attack_speed, "stat cap enforced")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var bad := 0
-	for wid in WeaponsData.ORDER:
+	for wid in ClassData.ORDER:
 		for i in 150:
 			var got := RewardRoller.roll(wid, {}, rng, i % 3 == 0)
-			var uw: String = RelicsData.get_def(got).weapon
-			if (uw != "" and uw != wid) or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
-		var n := {}
-		var set_pieces := {}   # set id -> {slot kind: true}
-		for id in RelicsData.all():
-			var d: Dictionary = RelicsData.get_def(id)
-			if d.weapon == wid and d.rarity != "set": n[d.rarity] = (n.get(d.rarity, 0) as int) + 1
-			if d.weapon == wid and d.rarity == "set" and RelicsData.set_size(d.set) == 6:
-				if not set_pieces.has(d.set): set_pieces[d.set] = {}
-				set_pieces[d.set][d.kind] = true
-		check(n == {"legendary": 8}, "%s has 8 legendaries of its own" % wid)
-		check(set_pieces.size() == 3 and set_pieces.values().all(func(k: Dictionary) -> bool: return k.size() == 6), "%s: each of its sets has 6 pieces in 6 different slots (%d sets)" % [wid, set_pieces.size()])
+			if not RelicsData.class_of(got) in ["", wid] or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
+	for arm in ClassData.ARMS:
+		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == 8, "%s has 8 legendaries of its own" % arm)
 	for kind in ["ring", "amulet", "head", "shoulders", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
@@ -273,20 +260,20 @@ func _init() -> void:
 			if (d.kind as String).trim_suffix("_l") == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
 		var many := 9 if kind in ["ring", "shoulders", "arm"] else 8
 		check(n2 == {"legendary": many}, "%s: %d legendaries" % [kind, many])
-	check(bad == 0, "rewards never offer another weapon's relics")
+	check(bad == 0, "rewards never offer another class's relics")
 	var worn2 := {"head": "g_waste_head", "torso": "g_waste_torso"}
-	check(RewardRoller.calling(worn2) == "waste" and range(60).all(func(_i): var got := RewardRoller.roll("sword", worn2, rng, true); return RelicsData.get_def(got).set == "waste" and not worn2.values().has(got)), "a set of which two pieces are worn calls for the ones still missing")
+	check(RewardRoller.calling(worn2) == "waste" and range(60).all(func(_i): var got := RewardRoller.roll("knight", worn2, rng, true); return RelicsData.get_def(got).set == "waste" and not worn2.values().has(got)), "a set of which two pieces are worn calls for the ones still missing")
 	var dead := 0
 	for id in RelicsData.all():
 		var d: Dictionary = RelicsData.get_def(id)
 		for k in d.mods:
-			var ok: bool = RelicsData.EFFECT_STATS.has(k) or (d.weapon != "" and (RelicsData.WEAPON_STATS[d.weapon] as Array).has(k))
+			var ok: bool = (RelicsData.EFFECT_STATS.has(k) or RelicsData.SPECIAL_TEXT.has(k) or (k in ["pierce", "proj_count"] and d.weapon in ["bow", "gun"])) and RelicsData.describe({k: 1.0}) != ""
 			if not ok: dead += 1
 		if (d.mods as Dictionary).is_empty(): dead += 1
-	check(dead == 0, "every relic changes a stat its weapon honors")
+	check(dead == 0, "every relic changes a stat the game knows")
 	check(RelicsData.describe({"lifesteal": 0.015}) == "heal 1.5% of damage dealt", "relic text keeps half percents")
 	# power ceiling: the best relic in every slot plus the best set bonus, per stat (the old boons stacked well past this)
-	for wid in WeaponsData.ORDER:
+	for wid in ClassData.ORDER:
 		var best := {}
 		for sl in RelicsData.SLOTS:
 			var top := {}
@@ -296,7 +283,7 @@ func _init() -> void:
 					for k in d.mods: top[k] = maxf(top.get(k, 0.0) as float, d.mods[k] as float)
 			for k in top: best[k] = (best.get(k, 0.0) as float) + (top[k] as float)
 		var set_best := {}   # one full set at a time: six pieces fill six of the ten slots, so the strongest set's bonus, per stat
-		for sid in RelicsData.SETS:   # only this weapon's sets (and the pairs) can drop
+		for sid in RelicsData.SETS:   # only this class's sets (and the pairs) can drop
 			if not RelicsData.pool(wid).any(func(i): return RelicsData.get_def(i).set == sid):
 				continue
 			var tot := {}
@@ -341,13 +328,7 @@ func _init() -> void:
 	check(d1.total_damage + d2.total_damage > before3 and fx.ghosts() == 1, "set spirit: floats beside the hero and shoots foes")
 	# --- every weapon's own three powers
 	var w0: String = p.weapons.weapon_id
-	for wid in RelicsData.WEAPON_STATS:
-		var sp := (RelicsData.WEAPON_STATS[wid] as Array).filter(func(k: String) -> bool: return k.begins_with("sp_"))
-		var on_relics := 0
-		for id in RelicsData.all():
-			var d: Dictionary = RelicsData.get_def(id)
-			if d.weapon == wid and (d.mods as Dictionary).keys().any(func(k: String) -> bool: return k.begins_with("sp_")): on_relics += 1
-		check(sp.size() == 3 and on_relics == 3 and sp.all(func(k: String) -> bool: return RelicsData.SPECIAL_TEXT.has(k)), "%s has 3 special powers of its own, each on a relic with card text" % wid)
+	var c0: String = p.weapons.cls
 	check(RelicsData.describe({"sp_execute": 1.5}) == "hits on foes below 25% health deal +150% damage", "special text reads right")
 	var tot := func() -> float: return d1.total_damage + d2.total_damage
 	var cases := {"sp_windcut": ["sword", 0.7], "sp_riposte": ["sword", 1.0], "sp_radiance": ["sword", 0.6], "sp_barbs": ["spear", 4.0],
@@ -357,7 +338,7 @@ func _init() -> void:
 		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6],
 		"pair_thought": ["sword", 0.6], "pair_sunmoon": ["sword", 0.5], "pair_twins": ["sword", 1.0]}
 	for k in cases:
-		p.weapons.equip(cases[k][0])
+		p.weapons.equip(cases[k][0], ClassData.ARMS[cases[k][0]])
 		p.mods = Modifiers.new()
 		p.mods.add(k, cases[k][1])
 		p.global_position = Vector2(60, 600)
@@ -376,9 +357,9 @@ func _init() -> void:
 			"sp_radiance":
 				fx._on_hit(d1, 20.0, true)
 			"sp_storm":
-				fx.on_ability(1)
+				fx.on_ability({"tag": "power"})
 			"pair_thought":
-				fx.on_ability(1)
+				fx.on_ability({"tag": "power"})
 				fx._on_hit(d1, 20.0, false)
 			"sp_mark":
 				fx._on_hit(d1, 20.0, true); fx._on_hit(d1, 20.0, false)
@@ -397,7 +378,7 @@ func _init() -> void:
 		check(tot.call() > before, "%s: the power lands damage" % k)
 	p.mods = Modifiers.new()
 	p.mods.add("sp_frenzy", 0.06)
-	p.weapons.equip("claws")
+	p.weapons.equip("claws", "monk")
 	var cd0: float = p.weapons._basic_cd()
 	for i in 5: fx._on_hit(d1, 20.0, false)
 	check(absf(fx.haste() - 0.30) < 0.001 and p.weapons._basic_cd() < cd0, "sp_frenzy: hits speed up attacks (5 stacks)")
@@ -415,7 +396,7 @@ func _init() -> void:
 	foe3.queue_free()
 	# painted attacks: every melee combo is painted, its strike frame shown when the hit lands
 	for id in ["sword", "daggers", "claws", "spear", "hammer"]:
-		p.weapons.equip(id)
+		p.weapons.equip(id, ClassData.ARMS[id])
 		var pw := p.weapons
 		pw.anim_dash = false
 		pw.anim_move = ""
@@ -426,7 +407,7 @@ func _init() -> void:
 		var pf := p.painted_frame(id)
 		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
 	for id in ["bow", "gun", "hammer"]:   # a shot leaves from the aimed pose, a special's strike shows as it deals damage
-		p.weapons.equip(id)
+		p.weapons.equip(id, ClassData.ARMS[id])
 		p.weapons.anim_move = "special" if id == "hammer" else ""
 		p.weapons.anim_dur = 0.35
 		p.weapons.anim = 0.87 if id == "hammer" else 1.0
@@ -434,16 +415,8 @@ func _init() -> void:
 		check(not sf.is_empty() and sf[1] >= int((sf[0] as Dictionary).hit), "%s: on its strike pose as the damage goes out" % id)
 	p.weapons.anim_move = ""
 	p.weapons.anim = 0.0
-	for id in WeaponsData.ORDER:   # every ability has a painted move of its own weapon
-		p.weapons.equip(id)
-		p.weapons.anim = 0.9
-		for ab in SkillsData.of(id):
-			p.weapons.show_move(ab.move as String)
-			check(not p.painted_frame(id).is_empty(), "%s: %s is painted" % [id, ab.name])
-		p.weapons.anim_move = ""
-		p.weapons.anim = 0.0
 	# planted swings: he barely moves until the blow lands, then moving cuts the follow-through; a tap in the cooldown is kept
-	p.weapons.equip("sword")
+	p.weapons.equip("sword", "knight")
 	p.weapons._cd = 0.0
 	p.velocity = Vector2.ZERO
 	await physics_frame
@@ -466,18 +439,18 @@ func _init() -> void:
 	for i in 20: await physics_frame
 	check(p.weapons.anim > 0.0 or p.weapons.anim_step != step0, "a tap during the cooldown is buffered and swings when it ends")
 	p.weapons.anim = 0.0
-	p.weapons.equip(w0)
+	p.weapons.equip(w0, c0)
 	p.mods = pm
 	d1.queue_free(); d2.queue_free()
 	# --- save
 	var s := SaveService.defaults()
 	s.shards = 77
-	(s.unlocked as Array).append("gun")
+	s["class"] = "mage"
 	SaveService.save_data(s)
 	var l := SaveService.load_data()
-	check(l.shards == 77 and (l.unlocked as Array).has("gun"), "save round-trips")
-	var v := SaveService.validate({"shards": -5, "unlocked": ["bogus", "hammer"], "selected_weapon": "bogus"})
-	check(v.shards == 0 and (v.unlocked as Array).has("hammer") and not (v.unlocked as Array).has("bogus") and v.selected_weapon == "sword", "save validation sanitizes")
+	check(l.shards == 77 and l["class"] == "mage", "save round-trips")
+	var v := SaveService.validate({"version": 6, "shards": -5, "class": "bogus"})
+	check(v.shards == 0 and v["class"] == "knight", "save validation sanitizes")
 	check(SaveService.validate("garbage").shards == 0 and SaveService.validate({"version": 99}).shards == 0, "invalid/newer save falls back to defaults")
 	SaveService.reset()
 	# --- death
@@ -488,7 +461,7 @@ func _init() -> void:
 	p.health.take_damage(500.0)
 	check(died[0] and p.health.is_dead(), "player dies at 0 health")
 	# --- dash input is not swallowed by an attack lunge (spacebar dash bug) and the claws dash is nerfed
-	p.equip("claws")
+	p.equip("monk")
 	p.health.reset()
 	p.dash_cooldown_left = 0.0
 	p.lunge(Vector2.RIGHT, 200.0)
@@ -543,8 +516,8 @@ func _init() -> void:
 	var b5: Array = Player.rig_hold(Player.BOW_RIG, "draw_05")
 	check(not b0.is_empty() and (b5[2][0] as float) < (b0[2][0] as float) - 10.0, "bow: the draw hand pulls the string back as the charge builds")
 	var g0: Array = Player.rig_hold(Player.GUN_RIG, "shot_00")
-	var gs: Array = Player.rig_hold(Player.GUN_RIG, "special_00")
-	check(not g0.is_empty() and (gs[1] as float) < (g0[1] as float) and (g0[1] as float) < 0.0 and absf(Player.rig_hold(Player.GUN_RIG, "shot_%02d" % (Player.SPEAR_FRAMES - 1))[1] as float) < 1.0, "gun: a shot kicks the muzzle up, the burst harder, and both settle level")
+	var g1: Array = Player.rig_hold(Player.GUN_RIG, "special_00")
+	check(not g0.is_empty() and (g1[1] as float) < (g0[1] as float) and (g0[1] as float) < 0.0 and absf(Player.rig_hold(Player.GUN_RIG, "shot_%02d" % (Player.SPEAR_FRAMES - 1))[1] as float) < 1.0, "gun: a shot kicks the muzzle up, the burst harder, and both settle level")
 	check(WeaponArt._load(Player.BOW_RIG + "shoot_00.png") != null and WeaponArt._load(Player.GUN_RIG + "special_%02d.png" % (Player.SPEAR_FRAMES - 1)) != null and WeaponArt._load(Player.GUN_TEX) != null, "bow and gun rig frames and the painted gun load")
 	var rsz := WeaponArt._load(Player.SPEAR_RIG + "thrust1_00.png").get_size()
 	var peak := 0.0
@@ -574,9 +547,8 @@ func _init() -> void:
 	for id in Player.MELEE_RIG.keys() + ["spear"]:   # every melee weapon is a 3-hit combo, but the daggers strike a fourth time, from behind
 		var blows := 4 if id == "daggers" else 3
 		check((WeaponsData.get_def(id).combo as Array).size() == blows, "%s: %d-hit combo" % [id, blows])
-	for id in WeaponsData.ORDER:   # altar: every weapon has lore text and 0-1 stat bars
-		var st := WeaponSelect.stats(id)
-		check(str(WeaponsData.get_def(id).lore).length() > 20 and st.size() == 3 and st.all(func(v: float) -> bool: return v > 0.0 and v <= 1.0), "altar data for " + id)
+	for c in ClassData.ORDER:   # altar: every class has its words
+		check(str(ClassData.get_def(c).blurb).length() > 40 and str(ClassData.get_def(c).lore).length() > 20, "altar data for " + c)
 	# --- NPC story: beats unlock from run history, play once, and some grant a lasting gift
 	var sv := SaveService.defaults()
 	check(StoryData.has_new(sv, "ferryman"), "story: first conversation available on a fresh save")
@@ -599,8 +571,7 @@ func _init() -> void:
 	# --- pictures: of the things that lie side by side in a menu, no two look alike
 	var rows: Dictionary = {}
 	for id in RelicsData.all(): rows.get_or_add(RelicsData.get_def(id).kind, []).append("relics/" + (id as String))
-	for w in WeaponsData.ORDER:
-		for id in GemData.web(w): if GemData.web(w)[id].icon != "weapon": rows.get_or_add(GemData.web(w)[id].kind, {})[GemData.web(w)[id].icon] = true
+	for c in ClassData.ORDER: rows[c] = SkillsData.of(c).map(func(s): return "skills/" + (s.id as String))
 	for sl in ArmorData.SLOTS: rows[sl] = range(4).map(func(t: int) -> String: return "armor/" + ArmorData.piece_id(sl, t))
 	var twins: Array = []
 	for k in rows:
@@ -621,6 +592,6 @@ func _init() -> void:
 				if off < d.size() * ALIKE: twins.append("%s = %s" % [n, o])
 			small[n] = d
 	check(twins.is_empty(), "every picture is its own %s" % [twins.slice(0, 12)])
-	for w in WeaponsData.ORDER: check(WeaponArt.skill_icon("blow_" + (w as String)) != null, "%s: its blow has a picture" % w)
+	for w in ClassData.ARMS: check(WeaponArt.skill_icon("blow_" + (w as String)) != null, "%s: its blow has a picture" % w)
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

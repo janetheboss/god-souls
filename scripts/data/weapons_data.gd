@@ -1,10 +1,11 @@
 class_name WeaponsData
 extends RefCounted
-## All weapon tuning lives here (data, not logic). Kinds: arc, thrust, slam, projectile.
+## The arms: how a plain blow goes with each (data, not logic), whoever holds it. Kinds: arc, thrust, slam, projectile. Damage is only how one
+## blow stands to the next: a second of blows is worth what the class says (ClassData.dps), whatever he holds (get_def).
 ## forms[0..7]: Common x2, Rare x2, Epic x2, Legendary x2. Gun/Claws/Whip names come from the
 ## reference boards; the other families use PLACEHOLDER form names (see ASSET_MANIFEST.md).
 
-const ORDER: Array[String] = ["sword", "spear", "hammer", "bow", "gun", "daggers", "claws"]
+const ORDER: Array[String] = ["sword", "hammer", "bow", "gun", "claws", "daggers", "staff", "orb", "spear", "axe"]
 const TIER_COLORS: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.3, 0.6, 1.0), Color(0.7, 0.3, 1.0), Color(1.0, 0.75, 0.2)]
 
 const WEAPONS: Dictionary = {
@@ -38,7 +39,28 @@ const WEAPONS: Dictionary = {
 		"step": 16.0, "frenzy": {"max": 8, "speed": 0.06, "heal": 0.4, "guard": 0.025, "decay": 1.6}, "feel": {"shake": 2.5, "kb": 70.0},
 		"dash": {"mult": 1.5},
 		"forms": ["Wildshaper", "Beastfang", "Stormclaw", "Infernclaw", "Bloodwing", "Shadowclaw", "Dragonfang", "Apex Talon"]},
+	"staff": {"name": "Ashwood", "family": "Staff", "lore": "It was a branch of the tree the first fire was stolen from.", "blurb": "Bolts of raw light from its crystal.",
+		"kind": "projectile", "damage": 26.0, "cooldown": 0.45, "speed": 950.0, "pierce": 0, "count": 1, "spread": 0.0, "windup": 0.0, "recoil": 0.0, "look": "orb", "color": Color(0.55, 0.75, 1.0), "unlock": 0, "feel": {"shake": 3.0, "kb": 120.0},
+		"dash": {"mult": 1.0, "extra_count": 2},
+		"forms": ["Ashwood", "Ironwood", "Frostwood", "Sunwood", "Bloodwood", "Voidwood", "Worldwood", "Apex Branch"]},
+	"orb": {"name": "The Unblinking", "family": "Orb", "lore": "It does not shine. It looks.", "blurb": "Quick sparks from a stone that hangs in the air.",
+		"kind": "projectile", "damage": 16.0, "cooldown": 0.28, "speed": 1050.0, "pierce": 0, "count": 1, "spread": 2.0, "windup": 0.0, "recoil": 0.0, "look": "orb", "color": Color(1.0, 0.62, 0.35), "unlock": 0, "feel": {"shake": 2.5, "kb": 80.0},
+		"dash": {"mult": 1.0, "extra_count": 2},
+		"forms": ["The Unblinking", "Iron Eye", "Frost Eye", "Sun Eye", "Blood Eye", "Void Eye", "World Eye", "Apex Eye"]},
+	"axe": {"name": "Treefeller", "family": "Axe", "lore": "The forest gave it to him, and asked him to be sure.", "blurb": "Wide, heavy cuts.",
+		"kind": "arc", "damage": 36.0, "cooldown": 0.6, "range": 108.0, "arc": 150.0, "windup": 0.17, "combo": [1.0, 1.1, 1.5], "color": Color(0.85, 0.9, 0.8), "unlock": 0, "feel": {"shake": 6.0, "kb": 190.0},
+		"dash": {"mult": 1.4},
+		"forms": ["Treefeller", "Ironbite", "Frostbite", "Sunbite", "Bloodbite", "Voidbite", "Worldbite", "Apex Bite"]},
 }
 
-static func get_def(id: String) -> Dictionary:
-	return WEAPONS.get(id, {}) as Dictionary
+## An arm in the hands of a class: its blows worth the class's second, at the class's pace. form: "" or one of the druid's shapes.
+static func get_def(id: String, cls: String = "", form: String = "") -> Dictionary:
+	var raw: Dictionary = WEAPONS.get(id, {}) if form == "" else ClassData.FORMS[form]
+	if raw.is_empty() or cls == "": return raw
+	var d := raw.duplicate()
+	var c := ClassData.get_def(cls)
+	d["cooldown"] = (d.cooldown as float) / (c.pace as float)
+	d["windup"] = (d.windup as float) / (c.pace as float)
+	var combo: Array = d.get("combo", [1.0])
+	d["damage"] = (c.dps as float) * (d.cooldown as float) * combo.size() / combo.reduce(func(a: float, b: float) -> float: return a + b, 0.0) * ((d.get("dps", 1.0) as float) if form != "" else (1.7 if d.has("mag") else 1.0))      # a revolver stands empty nearly half the time
+	return d

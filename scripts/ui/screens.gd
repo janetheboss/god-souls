@@ -202,12 +202,6 @@ func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, rs: Run
 	_button("Settings", on_settings)
 	_button("Abandon run / Return to hub" if rs != null else "Leave to the title screen", on_hub)
 
-func weapon_select(save: Dictionary, on_done: Callable) -> void:
-	_panel("Weapon Altar", 1000.0, on_done)
-	var ws := WeaponSelect.new()
-	_box.add_child(ws)
-	ws.setup(save, on_done)
-
 ## The lobby's gate: the normal dungeon, or an enhanced rift at a chosen level for one keystone.
 func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1, terms: Array = []) -> void:
 	_panel("The Rift Gate", 860.0, on_back)
@@ -465,35 +459,196 @@ func _small(text: String, on: bool, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	return b
 
-## The skill trees, one per weapon, with the armour smith behind the last tab.
-func skill_tree(save: Dictionary, on_done: Callable, tab: String = "") -> void:
-	if tab == "":
-		tab = save.get("selected_weapon", "sword") as String
-	_panel("", 1140.0, on_done)
+## The Altar of Paths: who goes down, which four of his twelve spells he takes, and how each is enhanced. spell: the one looked at;
+## tab "armor": the armourer's things instead.
+func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String = "") -> void:
+	var cls: String = save["class"]
+	var tree := GemData.of(save, cls)
+	var c := ClassData.get_def(cls)
+	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[0]
+	_panel("", 1236.0, on_done)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 4)
+	top.add_theme_constant_override("separation", 6)
 	_box.add_child(top)
-	for id in WeaponsData.ORDER + ["armor"]:
-		var tb := Button.new()
-		tb.theme_type_variation = "PlateButton"
-		tb.text = "Armour" if id == "armor" else (WeaponsData.get_def(id).family as String).trim_prefix("Elemental ")
-		tb.disabled = id == tab
-		tb.pressed.connect(func() -> void: skill_tree(save, on_done, id))
-		top.add_child(tb)
-	var sh := _line("", UiTheme.GOLD, 19)
-	sh.autowrap_mode = TextServer.AUTOWRAP_OFF
-	sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	top.add_child(sh)
-	var count := func() -> void: sh.text = "Shards: %d" % save.shards
-	count.call()
+	for id in ClassData.ORDER:
+		var b := Button.new()
+		b.set_meta("class", id)
+		b.clip_contents = true
+		b.custom_minimum_size = Vector2(172, 96)
+		var here: bool = id == cls and tab == ""
+		_tile(b, ClassData.get_def(id).color as Color if here else Color(0.5, 0.45, 0.42), here)
+		var pic := TextureRect.new()
+		pic.texture = WeaponArt.face(id)
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 9)
+		pic.modulate = Color.WHITE if here else Color(0.5, 0.48, 0.5)
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(pic)
+		var l := _line(ClassData.get_def(id).name as String, UiTheme.GOLD if here else Color(0.85, 0.78, 0.68), 16)
+		l.add_theme_font_override("font", UiTheme.display())
+		l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+		l.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		l.offset_bottom = -9.0
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.add_theme_constant_override("outline_size", 8)
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+		b.pressed.connect(func() -> void:
+			save["class"] = id
+			SaveService.save_data(save)
+			altar(save, on_done))
+		top.add_child(b)
+	var purse := VBoxContainer.new()
+	purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	purse.alignment = BoxContainer.ALIGNMENT_CENTER
+	purse.add_theme_constant_override("separation", 6)
+	top.add_child(purse)
+	var sh := _line("%d shards" % save.shards, UiTheme.GOLD, 20)
+	sh.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	purse.add_child(sh)
+	_plate(purse, "Armour" if tab == "" else "Back to the spells", true, func() -> void: altar(save, on_done, spell, "armor" if tab == "" else ""))
 	if tab == "armor":
-		_armor(save, func() -> void: skill_tree(save, on_done, tab))
-	else:
-		var gw := SkillTree.new()
-		_box.add_child(gw)
-		gw.setup(save, tab, count)
+		_armor(save, func() -> void: altar(save, on_done, spell, tab))
+		_button("Close", on_done)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	_box.add_child(row)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(566, 0)
+	left.add_theme_constant_override("separation", 7)
+	row.add_child(left)
+	left.add_child(_line("%s, %s" % [c.name, (c.title as String).left(1).to_lower() + (c.title as String).substr(1)], c.color as Color, 21))
+	left.add_child(_line(c.blurb as String, Color(0.86, 0.81, 0.72), 15))
+	left.add_child(_line("He takes these four", UiTheme.GOLD, 17))
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 14)
+	left.add_child(bar)
+	for i in SkillsData.BAR: bar.add_child(_spell_tile(save, on_done, SkillsData.spell(cls, tree.bar[i] as String), tree, 84.0, "QWER"[i], tree.bar[i] == spell))
+	left.add_child(_line("The twelve he knows", UiTheme.GOLD, 17))
+	var grid := GridContainer.new()
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
+	left.add_child(grid)
+	for s in SkillsData.of(cls): grid.add_child(_spell_tile(save, on_done, s as Dictionary, tree, 84.0, "", s.id == spell))
+	_spell_side(save, on_done, spell, row)
+	var many := (tree.own as Dictionary).size()
+	left.add_child(_line("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree)) if many > 0 else ". Each one learned also makes the class a little stronger for good."], MUTED, 14))
 	_button("Close", on_done)
+
+## A spell in its socket: its key if it lies on the bar, and a stone for each enhancement learned.
+func _spell_tile(save: Dictionary, on_done: Callable, s: Dictionary, tree: Dictionary, side: float, key: String, on: bool) -> Button:
+	var b := Button.new()
+	b.set_meta("spell", s.id)
+	b.custom_minimum_size = Vector2(side, side)
+	b.icon = WeaponArt.skill_icon(s.id as String)
+	b.expand_icon = true
+	_tile(b, s.col as Color, on)
+	var at: int = (tree.bar as Array).find(s.id)
+	var word := key if key != "" else ("QWER"[at] if at >= 0 else "")
+	var rune := SkillsData.rune_of(s.id as String, tree)
+	b.draw.connect(func() -> void:
+		var f := UiTheme.display()
+		if word != "":
+			b.draw_rect(Rect2(side * 0.5 - 11, side - 13, 22, 16), Color(0.06, 0.04, 0.035))
+			b.draw_rect(Rect2(side * 0.5 - 11, side - 13, 22, 16), GOLD_RIM, false, 1.0)
+			b.draw_string(f, Vector2(side * 0.5 - 11, side), word, HORIZONTAL_ALIGNMENT_CENTER, 22, 12, UiTheme.GOLD)
+		for k in SkillsData.RUNES:
+			if GemData.has(tree, s.id as String, k): b.draw_circle(Vector2(16.0 + 11.0 * k, 15.0), 4.2, Color(0, 0, 0, 0.8))
+			if GemData.has(tree, s.id as String, k): b.draw_circle(Vector2(16.0 + 11.0 * k, 15.0), 3.0, (s.runes[k].get("col", s.col) as Color).lightened(0.3) if k == rune else Color(0.55, 0.5, 0.45)))
+	_tip(b, "%s\n%s" % [s.name, SkillsData.TAG_SAY[s.tag].left(1).to_upper() + (SkillsData.TAG_SAY[s.tag] as String).substr(1)])
+	b.pressed.connect(func() -> void: altar(save, on_done, s.id as String))
+	return b
+const GOLD_RIM := Color(0.62, 0.47, 0.24)
+
+## The spell looked at: what it does, where it lies, and its four enhancements.
+func _spell_side(save: Dictionary, on_done: Callable, id: String, row: HBoxContainer) -> void:
+	var cls: String = save["class"]
+	var tree := GemData.of(save, cls)
+	var raw := SkillsData.spell(cls, id)
+	var rune := SkillsData.rune_of(id, tree)
+	var s := SkillsData.with_rune(raw, rune)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(600, 0)
+	v.add_theme_constant_override("separation", 7)
+	row.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 14)
+	v.add_child(head)
+	var ic := TextureRect.new()
+	ic.texture = WeaponArt.skill_icon(id)
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	head.add_child(socket(ic, 100.0, raw.col as Color))
+	var words := VBoxContainer.new()
+	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	words.add_theme_constant_override("separation", 1)
+	head.add_child(words)
+	words.add_child(_line(raw.name as String, UiTheme.GOLD, 23))
+	words.add_child(_line("%s   Power %d   Cooldown %s s%s" % [(SkillsData.TAG_SAY[raw.tag] as String).left(1).to_upper() + (SkillsData.TAG_SAY[raw.tag] as String).substr(1), s.cost, GemData.num(s.cd as float), "   Damage %d%%" % roundi((s.mult as float) * 100.0) if (s.get("mult", 0.0) as float) > 0.0 else ""], STAT_BLUE, 14))
+	words.add_child(_line(raw.text as String, Color(0.88, 0.83, 0.75), 16))
+	var lay := HBoxContainer.new()
+	lay.add_theme_constant_override("separation", 8)
+	v.add_child(lay)
+	var say := _line("Put it on", MUTED, 15)
+	say.autowrap_mode = TextServer.AUTOWRAP_OFF
+	say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lay.add_child(say)
+	for i in SkillsData.BAR:
+		var b := _plate(lay, "QWER"[i], tree.bar[i] != id, func() -> void:
+			GemData.lay(save, cls, id, i)
+			SaveService.save_data(save)
+			altar(save, on_done, id))
+		b.set_meta("lay", i)
+		b.custom_minimum_size = Vector2(64, 0)
+	v.add_child(_line("Enhancements: one in use at a time", UiTheme.GOLD, 17))
+	for k in SkillsData.RUNES:
+		var r: Dictionary = raw.runes[k]
+		var has := GemData.has(tree, id, k)
+		var on := rune == k
+		var plate := PanelContainer.new()
+		plate.set_meta("rune", k)
+		plate.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.08, 0.05, 0.92) if on else Color(0.07, 0.05, 0.05, 0.85), Color(1.0, 0.76, 0.34) if on else (Color(0.5, 0.38, 0.22) if has else Color(0.27, 0.22, 0.18)), 2 if on else 1, 10, 3))
+		v.add_child(plate)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 12)
+		plate.add_child(h)
+		h.add_child(_stone(k, r.get("col", raw.col) as Color, has))
+		var t := VBoxContainer.new()
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		t.add_theme_constant_override("separation", 0)
+		h.add_child(t)
+		t.add_child(_line(r.name as String, UiTheme.GOLD if on else (UiTheme.INK if has else Color(0.72, 0.67, 0.62)), 17))
+		t.add_child(_line((r.say as String).left(1).to_upper() + (r.say as String).substr(1), Color(0.8, 0.76, 0.7) if has else Color(0.62, 0.58, 0.55), 15))
+		var price := GemData.cost(tree, id)
+		var b := _plate(h, ("In use" if on else "Use") if has else "Unlock: %d" % price, not on and (has or (save.shards as int) >= price), func() -> void:
+			if has: GemData.pick(save, cls, id, k)
+			else: GemData.buy(save, cls, id, k)
+			SaveService.save_data(save)
+			altar(save, on_done, id))
+		b.custom_minimum_size = Vector2(142, 0)
+
+## The four marks an enhancement can bear, cut into a stone: blood, wind, rock, moon.
+const MARKS: Array = [[[Vector2(0, -0.5), Vector2(0, 0.5)], [Vector2(0, -0.5), Vector2(0.32, -0.18), Vector2(0, 0.08)]], [[Vector2(-0.3, 0.5), Vector2(-0.3, -0.5), Vector2(0.3, 0.5), Vector2(0.3, -0.5)]],
+	[[Vector2(-0.32, 0.5), Vector2(0, 0.05), Vector2(0.32, 0.5)], [Vector2(0, 0.05), Vector2(-0.3, -0.22), Vector2(0, -0.5), Vector2(0.3, -0.22), Vector2(0, 0.05)]], [[Vector2(0, 0.5), Vector2(0, -0.5)], [Vector2(-0.34, -0.42), Vector2(0, -0.05), Vector2(0.34, -0.42)]]]
+func _stone(k: int, col: Color, lit: bool) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(48, 48)
+	c.draw.connect(func() -> void:
+		var m := c.size * 0.5
+		var hexa := func(r: float) -> PackedVector2Array: return PackedVector2Array(range(6).map(func(i: int) -> Vector2: return m + Vector2.from_angle(TAU * i / 6.0 + 0.5236) * r))
+		c.draw_colored_polygon(hexa.call(23.0), Color(0.5, 0.38, 0.2) if lit else Color(0.24, 0.2, 0.17))
+		c.draw_colored_polygon(hexa.call(20.5), Color(0.1, 0.085, 0.09))
+		c.draw_colored_polygon(hexa.call(17.0), Color(0.17, 0.15, 0.155))
+		var g := col.lightened(0.25) if lit else Color(0.36, 0.33, 0.32)
+		for l in MARKS[k]:
+			var pts := PackedVector2Array((l as Array).map(func(p: Vector2) -> Vector2: return m + p * 22.0))
+			if lit: c.draw_polyline(pts, Color(col, 0.35), 8.0, true)
+			c.draw_polyline(pts, g, 3.0, true))
+	return c
 
 func _armor(save: Dictionary, again: Callable) -> void:
 	_label("Buy pieces, then equip one per slot. Armor applies to every weapon.", 14)
@@ -598,8 +753,7 @@ func _versus(id: String, copy: Variant, rs: RunState, head: String, on_slot: Cal
 
 ## What a set gives at its step i (0: two pieces, 1: four, 2: six).
 static func _tier_says(sid: String, i: int) -> String:
-	var says: Array = [(RelicsData.TIER_TEXT[sid] as Array)[i] if RelicsData.TIER_TEXT.has(sid) else RelicsData.describe(RelicsData.SETS[sid][["two", "four", "six"][i]] as Dictionary), LegendData.tier_text(sid, i)]
-	return ". ".join(says.filter(func(t: String) -> bool: return t != ""))
+	return ". ".join([RelicsData.describe(RelicsData.SETS[sid][["two", "four", "six"][i]] as Dictionary), LegendData.tier_text(sid, i)].filter(func(t: String) -> bool: return t != ""))
 
 ## An empty item card in a frame of that hue; its first child takes the lines.
 func _card_box(hue: Color) -> PanelContainer:
@@ -645,7 +799,7 @@ func _brief(id: String, copy: Variant, head: String, hue: Color, having: Variant
 	facts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	facts.add_theme_constant_override("separation", 0)
 	hb.add_child(facts)
-	facts.add_child(_line("%s %s" % ["Set" if d.set != "" else "Legendary", RelicsData.KIND_NAME[d.kind]], col, 16))
+	facts.add_child(_line("%s %s%s" % ["Set" if d.set != "" else "Legendary", WeaponsData.get_def(d.weapon).family if d.weapon != "" else RelicsData.KIND_NAME[d.kind], "" if RelicsData.class_of(id) == "" else "  (%s)" % ClassData.get_def(RelicsData.class_of(id)).name], col, 16))
 	var lv := _line("Level %d" % it.level, Color.WHITE, 26)
 	facts.add_child(lv)
 	if not (it.lines as Array).is_empty(): facts.add_child(_line("Luck %d%%" % ItemData.luck_of(it), MUTED, 14))
@@ -955,14 +1109,7 @@ static func _set_lines(sid: String, have: int) -> Array:
 		var m: Dictionary = st[tier[0]]
 		if not m.is_empty() or (i == 0 and LegendData.PAIRS.has(sid)):
 			var need: int = tier[1]
-			var says: Array[String] = []
-			if RelicsData.TIER_TEXT.has(sid):
-				says.append(((RelicsData.TIER_TEXT[sid] as Array)[i] as String).left(1).to_upper() + ((RelicsData.TIER_TEXT[sid] as Array)[i] as String).substr(1))
-			else:
-				says.append(RelicsData.describe(m))
-			says.append(LegendData.tier_text(sid, i))
-			says = says.filter(func(t: String) -> bool: return t != "")
-			var what := ". ".join(says)
+			var what := _tier_says(sid, i)
 			var title := "%d/%d %s" % [need, size, ((st.names as Array)[i] as String) if st.has("names") else "bonus"]
 			var state := "ACTIVE" if have >= need else "LOCKED (%d more)" % (need - have)
 			var next_locked: bool = have < need and (out.is_empty() or bool(out[-1][1]))   # the tier the next piece works toward
@@ -983,7 +1130,6 @@ static func missing_pieces(rs: RunState, sid: String) -> Array[String]:
 ## (run = null) it is the Reliquary.
 func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = null) -> void:
 	if run == null: return _reliquary(save, p, on_done)
-	var w: String = p.weapons.weapon_id
 	_panel("", 1220.0, on_done)
 	is_sheet = true
 	_sheet_done = on_done
@@ -1001,7 +1147,7 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 	right.custom_minimum_size = Vector2(505, 0)
 	right.add_theme_constant_override("separation", 6)
 	row.add_child(right)
-	right.add_child(_line("%s  -  %s" % [WeaponsData.get_def(w).name, "Rift %d" % rs.level if rs.level > 0 else "The dungeon"], UiTheme.GOLD, 22))
+	right.add_child(_line("%s  -  %s" % [ClassData.get_def(rs.cls).name, "Rift %d" % rs.level if rs.level > 0 else "The dungeon"], UiTheme.GOLD, 22))
 	right.add_child(_numbers(p))
 	# items
 	var mine: Array = run.run_items.duplicate()
@@ -1051,19 +1197,19 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		cell.add_child(b)
 		cell.add_child(_line("Worn" if on else "%s%d%%" % ["L%d " % lvl if lvl > 0 else "", ItemData.luck_of(copy)], RelicsData.RARITY_COLOR[d.rarity] if on else MUTED, 12))
 		grid.add_child(cell)
-	right.add_child(_line("Abilities. Choose their runes in the skill tree.", Color(0.8, 0.76, 0.68), 15))
-	right.add_child(_abilities(p, (save.gems as Dictionary).get(w, {}) as Dictionary))
+	right.add_child(_line("His spells. Choose them and their enhancements at the Altar of Paths.", Color(0.8, 0.76, 0.68), 15))
+	right.add_child(_abilities(p, GemData.of(save, rs.cls)))
 	_button("Back", on_done)
 
 ## The lobby's shelf of relics: to the left the three this weapon begins every run with, his numbers and abilities; to the right every
 ## legendary he may choose, in order.
 func _reliquary(save: Dictionary, p: Player, on_done: Callable) -> void:
-	var w: String = p.weapons.weapon_id
+	var w: String = save["class"]
 	_panel("The Reliquary", 1230.0, on_done)
 	is_sheet = true
 	_sheet_done = on_done
 	var rs := RunState.new()
-	rs.weapon_id = w
+	rs.cls = w
 	rs.relics = ((save.worn as Dictionary).get(w, {}) as Dictionary).duplicate()
 	rs.items = save.items
 	var again := func() -> void: _reliquary(save, p, on_done)
@@ -1085,7 +1231,7 @@ func _reliquary(save: Dictionary, p: Player, on_done: Callable) -> void:
 	left.custom_minimum_size = Vector2(486, 0)
 	left.add_theme_constant_override("separation", 6)
 	row.add_child(left)
-	left.add_child(_line("%s begins every run with these  (%d/%d)" % [WeaponsData.get_def(w).name, rs.relics.size(), RiftData.START_RELICS], UiTheme.GOLD, 19))
+	left.add_child(_line("The %s goes down with these  (%d/%d)" % [ClassData.get_def(w).name, rs.relics.size(), RiftData.START_RELICS], UiTheme.GOLD, 19))
 	var chosen := rs.relics.values()
 	for i in RiftData.START_RELICS:
 		var plate := PanelContainer.new()
@@ -1119,13 +1265,12 @@ func _reliquary(save: Dictionary, p: Player, on_done: Callable) -> void:
 	left.add_child(HSeparator.new())
 	left.add_child(_numbers(p))
 	left.add_child(HSeparator.new())
-	left.add_child(_abilities(p, (save.gems as Dictionary).get(w, {}) as Dictionary))
+	left.add_child(_abilities(p, GemData.of(save, w)))
 	var right := VBoxContainer.new()
 	row.add_child(right)
 	var full := rs.relics.size() >= RiftData.START_RELICS
 	var mine := (save.items as Dictionary).keys().filter(func(i: String) -> bool:
-		var iw: String = RelicsData.get_def(i).weapon
-		return RelicsData.get_def(i).set == "" and (iw == "" or iw == w))
+		return RelicsData.get_def(i).set == "" and RelicsData.class_of(i) in ["", w])
 	right.add_child(_line("Your legendaries" + ("  -  put one back to choose another" if full else ""), UiTheme.GOLD, 19))
 	if mine.is_empty():
 		var none := _line("Nothing yet. What you find in the rifts is yours to keep.", MUTED, 16)
@@ -1142,23 +1287,24 @@ func _reliquary(save: Dictionary, p: Player, on_done: Callable) -> void:
 	right.add_child(_line("Legendaries only: pieces of sets are won in the rift.", MUTED, 14))
 	_button("Back", on_done)
 
-## The four abilities on the bar and their runes.
-func _abilities(p: Player, gems: Dictionary) -> Control:
+## The four spells on the bar and their enhancements.
+func _abilities(p: Player, tree: Dictionary) -> Control:
 	var sr := HBoxContainer.new()
 	sr.add_theme_constant_override("separation", 10)
 	for i in SkillsData.BAR:
 		var s := p.skills.def(i)
+		if s.is_empty(): continue
 		var cell := HBoxContainer.new()
 		var ic := TextureRect.new()
 		ic.set_meta("skill", s.id)
 		ic.texture = WeaponArt.skill_icon(s.id as String)
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		var rn := SkillsData.rune_of(i, gems)
+		var rn := SkillsData.rune_of(s.id as String, tree)
 		_tip(ic, "%s%s\n%s\n%d Power, %.1f s cooldown\n%s" % [s.name, "  (%s)" % s.el if s.has("el") else "", s.text, roundi(p.skills.cost(i)), p.skills.cooldown(i),
-			"Rune: %s, %s" % [s.runes[rn].name, s.runes[rn].say] if rn >= 0 else "No rune yet: learn one in the skill tree"])
+			"%s: %s" % [s.runes[rn].name, s.runes[rn].say] if rn >= 0 else "No enhancement yet"])
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		cell.add_child(socket(ic, 72.0, s.col as Color))
-		var tl := _line("%s\n%s" % ["QWER"[i], "Rune" if rn >= 0 else ""], UiTheme.GOLD, 15)
+		var tl := _line("QWER"[i], UiTheme.GOLD, 15)
 		tl.custom_minimum_size = Vector2(44, 0)
 		cell.add_child(tl)
 		sr.add_child(cell)
@@ -1176,7 +1322,7 @@ func _numbers(p: Player) -> Control:
 	g.columns = 4
 	g.add_theme_constant_override("h_separation", 14)
 	for pair in [["Damage a hit", "%.0f" % hit], ["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Attacks a second", "%.2f" % rate], ["Critical chance", "%.0f%%" % (crit * 100.0)],
-			["Ability damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard"))) * 100.0)],
+			["Spell damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard"))) * 100.0)],
 			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]]:
 		var a := _line(pair[0] as String, MUTED, 15)
 		a.custom_minimum_size = Vector2(130, 0)
@@ -1189,17 +1335,17 @@ func _numbers(p: Player) -> Control:
 ## The lobby's hero in what is now chosen, so his numbers show it at once.
 func _redress(save: Dictionary, p: Player, w: String) -> void:
 	var fresh := RunState.new()
-	fresh.weapon_id = w
+	fresh.cls = w
 	RunController.dress(p, save, fresh)
 
 ## Chooses an item for the next run, or puts it back. slot: where, when that place is taken ("" = a free one).
 static func wear(save: Dictionary, id: String, slot: String = "") -> void:
 	var rs := RunState.new()
-	rs.weapon_id = save.selected_weapon
-	rs.relics = ((save.worn as Dictionary).get(rs.weapon_id, {}) as Dictionary).duplicate()
+	rs.cls = save["class"]
+	rs.relics = ((save.worn as Dictionary).get(rs.cls, {}) as Dictionary).duplicate()
 	if rs.relics.values().has(id):
 		rs.relics.erase(rs.relics.find_key(id))
 	elif (rs.relics.size() < RiftData.START_RELICS or rs.relics.has(slot)) and (save.items as Dictionary).has(id) and RelicsData.get_def(id).set == "" and rs.can_take(id):
 		rs.relics[slot if slot != "" else rs.auto_slot(id)] = id
-	(save.worn as Dictionary)[rs.weapon_id] = rs.relics
+	(save.worn as Dictionary)[rs.cls] = rs.relics
 	SaveService.save_data(save)

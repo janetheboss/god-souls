@@ -17,7 +17,7 @@ var _look: float = 0.0
 var _near: int = 0                 ## awake foes close by, counted a few times a second
 var _burning: int = 0
 var _foe: Node2D = null            ## the nearest of them
-const FORM_S := 12.0
+const GREAT_S := 12.0
 var _wheel: Dictionary = {}        ## the Mantle of Empedocles' power while he wears it
 var _was: String = ""              ## the element it last stood at
 
@@ -53,9 +53,6 @@ func wear(now: Dictionary) -> void:
 		if p.has("mods") and not p.has("while"):
 			player.mods.set_layer("legend_" + k, p.mods as Dictionary)
 	player.skills.tunes = tunes
-	var signs := {}
-	for k in powers: if powers[k].has("sign"): signs[powers[k].sign] = maxi(int(signs.get(powers[k].sign, 0)), int(powers[k].tier))
-	player.signs.wear(signs)
 	player.skills.refresh()
 
 func clear() -> void:
@@ -78,7 +75,7 @@ func swell(el: String) -> float:
 
 ## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him].
 func clocks() -> Array:
-	var out: Array = player.signs.clocks()
+	var out: Array = []
 	if not _wheel.is_empty():
 		var every: float = _wheel.every
 		out.append([hour().to_upper(), SkillsData.EL_COL[hour()], 1.0 - fmod(_t, every) / every, true])
@@ -89,8 +86,8 @@ func clocks() -> Array:
 			out.append([p.shout, Color(0.78, 0.35, 1.0), clampf(((_buffs[k][1] as float) - _t) / (p.dur as float) if on else 1.0 - (_every.get(k, 0.0) as float) / (p.every as float), 0.0, 1.0), on])
 	return out
 
-func in_form() -> bool:
-	return _t - _r_at < FORM_S
+func in_great() -> bool:
+	return _t - _r_at < GREAT_S
 
 func holds(cond: String) -> bool:
 	var h := player.health
@@ -102,7 +99,9 @@ func holds(cond: String) -> bool:
 		"crowd": return _near >= 4
 		"rich": return player.weapons.power >= 75.0
 		"unhurt": return _t - _hurt_at > 4.0
-		"form": return in_form()
+		"great": return in_great()
+		"beast": return player.skills.form != ""
+		"bear", "wolf", "stag": return player.skills.form == cond
 		"boss":
 			var rm := player.get_parent() as Room
 			return rm != null and rm.boss != null and is_instance_valid(rm.boss)
@@ -118,24 +117,23 @@ func _on_killed(t: Node2D, _src: String) -> void:
 	if t is Enemy and (t as Enemy).elite:
 		fire("elite", t)
 
-func _on_cast(slot: int) -> void:
-	if slot == 3:
+func _on_cast(s: Dictionary) -> void:
+	if s.tag == "great":
 		_r_at = _t
-	fire(["q", "w", "e", "r"][slot], null, slot)
-	fire("cast", null, slot)
+	fire("cast", null, s)
 
-func fire(what: String, t: Node2D, slot: int = -1) -> void:
+func fire(what: String, t: Node2D, s: Dictionary = {}) -> void:
 	for k in powers.keys():
 		var p: Dictionary = powers.get(k, {})
 		if p.get("on", "") == what:
-			_try(k, p, t, slot)
+			_try(k, p, t, s)
 
-func _try(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
+func _try(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 	var w := player.weapons
-	if p.has("by"):
-		var src := w.source
-		if (int(p.by) < 0 and src != "") or (int(p.by) >= 0 and src != (SkillsData.of(w.weapon_id)[int(p.by)].id as String)):
-			return
+	if p.has("of") and not SkillsData.meant(p.of as String, s):
+		return
+	if p.has("by") and (w.source != "" if p.by == "plain" else not SkillsData.meant(p.by as String, player.skills.made(w.source))):
+		return
 	if p.has("need") and not holds(p.need as String):
 		return
 	if _t < (_rest.get(k, -1.0) as float):
@@ -150,9 +148,9 @@ func _try(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
 		return
 	if p.has("icd"):
 		_rest[k] = _t + (p.icd as float)
-	_do(k, p, t, slot)
+	_do(k, p, t, s)
 
-func _do(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
+func _do(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 	var me := player.global_position
 	var at := me
 	if p.get("at", "foe") == "foe":
@@ -167,11 +165,10 @@ func _do(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
 		var i: int = _count.get(k, 0)
 		_count[k] = i + 1
 		_cast(p.cycle[i % (p.cycle as Array).size()] as String, p.mult as float, at, d)
-	if p.has("chorus"):
-		for n in player.get_parent().get_children():
-			if (n is SkillField and (n as SkillField).s.shape == "sentry") or n is Ally:
-				var o: Vector2 = n.global_position
-				_cast(p.chorus as String, p.mult as float, o, (at - o).normalized() if at.distance_to(o) > 4.0 else d)
+	if p.has("play"):
+		player.skills.free_cast(p.play as String, p.mult as float)
+	if p.has("mimic"):
+		player.skills.mimic(s, p.mimic as String, p.mult as float)
 	if p.has("sway") and t != null and is_instance_valid(t):
 		player.skills.sway(t, p)
 	if p.has("buff"):
@@ -189,11 +186,11 @@ func _do(k: String, p: Dictionary, t: Node2D, slot: int) -> void:
 	if p.has("power"):
 		player.weapons.power = minf(player.weapons.power + (p.power as float), WeaponController.POWER_MAX)
 	if p.has("cool"):
-		player.skills.cool(int(p.cool[0]), (p.cool[1] as float) * (player.weapons.coef if p.get("on", "") == "hit" else 1.0))
+		player.skills.cool(p.cool[0] as String, (p.cool[1] as float) * (player.weapons.coef if p.get("on", "") == "hit" else 1.0))
 	if p.has("ally"):
-		player.set_fx.call_ally("skill", p.ally[0] as String, p.ally[1] as float)
+		player.helpers.call_ally(p.ally[0] as String, p.ally[1] as float)
 	if p.get("recast", false):
-		player.skills.again(slot)
+		player.skills.again(s.get("id", "") as String)
 
 func _cast(what: String, mult: float, at: Vector2, d: Vector2) -> void:
 	var s: Dictionary = (LegendData.PROCS[what] as Dictionary).duplicate()
@@ -280,13 +277,13 @@ func _physics_process(delta: float) -> void:
 		if p.has("while"):
 			var n := 1.0 if p["while"] != "per" and holds(p["while"] as String) else 0.0
 			if p["while"] == "per":
-				n = minf({"ally": player.set_fx.allies.size(), "sentry": player.skills.sentries(), "burning": _burning}[p.per], p.cap as float)
+				n = minf({"ally": player.helpers.allies.size(), "sentry": player.skills.sentries(), "burning": _burning}[p.per], p.cap as float)
 			_lend(k, p.mods as Dictionary, n)
 		elif p.get("on", "") == "tick" and _foe != null and is_instance_valid(_foe):
 			_every[k] = (_every.get(k, 0.0) as float) - delta
 			if (_every[k] as float) <= 0.0:
 				_every[k] = p.every as float
-				_try(k, p, null, -1)
+				_try(k, p, null, {})
 	for k in _buffs.keys():
 		if _t > (_buffs[k][1] as float):
 			_buffs.erase(k)

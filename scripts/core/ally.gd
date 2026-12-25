@@ -1,6 +1,6 @@
 class_name Ally
 extends CharacterBody2D
-## A summon or pet fighting for the hero: one class, driven by a SetMechanicsData.ALLIES row.
+## A summon or pet fighting for the hero: one class, driven by a HelpersData.ALLIES row.
 ## It has health (foes attack it, shots and blasts hit it), picks the nearest foe, moves, attacks, and dies or
 ## times out. ai: melee (walk up and strike), ranged (keep distance, shoot), charger (dash in, heavy hit), support (curse and drain).
 
@@ -8,14 +8,9 @@ signal gone(a: Ally)
 
 var kind: String = ""
 var def: Dictionary = {}
-var owner_set: String = ""
 var player: Player
 var health: Health
-var life: float = -1.0          ## seconds left; -1 = a pet, lives until killed
-var dmg_bonus: float = 0.0      ## the set's own extra (ultimate, Pack Bond), on top of the hero's minion_dmg
-var rate_bonus: float = 0.0
-var army: bool = false          ## called by an ultimate: does not count against the summon cap
-var boss_bonus: float = 0.0     ## extra damage against bosses (Demon Sovereign 4)
+var life: float = -1.0          ## seconds left; -1 = until killed
 var _cd: float = 0.5
 var was: Vector2 = Vector2.ZERO
 var _stride: float = 0.0
@@ -25,12 +20,11 @@ var _dash_t: float = 0.0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _hurt_flash: float = 0.0
 
-static func spawn(parent: Node, at: Vector2, kind_id: String, hero: Player, set_id: String, dur: float) -> Ally:
+static func spawn(parent: Node, at: Vector2, kind_id: String, hero: Player, dur: float) -> Ally:
 	var a := Ally.new()
 	a.kind = kind_id
-	a.def = SetMechanicsData.ALLIES[kind_id]
+	a.def = HelpersData.ALLIES[kind_id]
 	a.player = hero
-	a.owner_set = set_id
 	a.life = dur
 	a.position = at
 	parent.add_child(a)
@@ -61,9 +55,9 @@ func hurt(amount: float, _from: Vector2) -> bool:
 	return true
 
 ## ALLIES gives its damage for a hero whose plain blows deal 14 a second; it grows with his.
-func power(t: Node2D = null) -> float:
+func power(_at: Node2D = null) -> float:
 	var his := player.weapons.second() / 14.0 * player.legend.swell("shadow") if player != null and player.legend != null else 1.0
-	return (def.dmg as float) * his * (1.0 + _m("minion_dmg") + dmg_bonus) * (1.0 + boss_bonus if t is Boss else 1.0)
+	return (def.dmg as float) * his * (1.0 + _m("minion_dmg"))
 
 func _die() -> void:
 	remove_from_group("ally")
@@ -116,7 +110,7 @@ func _physics_process(delta: float) -> void:
 func _fight(_delta: float, spd: float) -> void:
 	var to := _target.global_position - global_position
 	var d := to.length()
-	var rate := (def.rate as float) / (1.0 + _m("minion_as") + rate_bonus)
+	var rate := (def.rate as float) / (1.0 + _m("minion_as"))
 	match def.ai as String:
 		"melee", "charger":
 			if WeaponController.gap(_target, global_position) > (def.range as float):
@@ -147,7 +141,6 @@ func _strike(t: Node2D) -> void:
 			(t as Enemy).cd = maxf((t as Enemy).cd, 0.6)
 	if def.get("curse", false) and t is Enemy:
 		(t as Enemy).add_status("curse", 0.10, 4.0)
-	_landed(t)
 
 func _shoot(dir: Vector2) -> void:
 	var pierce: int = def.get("pierce", 0) as int
@@ -160,14 +153,12 @@ func _shoot(dir: Vector2) -> void:
 				var al := a as Ally
 				if al != null and al.global_position.distance_to(global_position) < 200.0:
 					al.health.heal(power() * 0.5)
-			_landed(_target)
 		return
 	Projectile.spawn(get_parent(), global_position + dir * 10.0, dir * 520.0, power(), def.color as Color, false, pierce,
 		func(t: Node2D, amount: float) -> void:
 			if t.take_hit(amount, global_position):
 				if def.get("mark", false) and t is Enemy:
-					(t as Enemy).add_status("mark", 0.10, 3.0)
-				_landed(t))
+					(t as Enemy).add_status("mark", 0.10, 3.0))
 	if def.get("hole", false) and _target != null and randf() < 0.35:   # Void Lord: a small black hole pulls foes and hurts them
 		_black_hole(_target.global_position)
 
@@ -180,11 +171,6 @@ func _black_hole(at: Vector2) -> void:
 			if n.has_method("knockback") and not n is Boss:
 				n.knockback((at - n.global_position).normalized() * 220.0)
 
-## Lets the set count kills (Soul Energy refunds, Demon heals).
-func _landed(t: Node2D) -> void:
-	if t.get("health") != null and (t.get("health") as Health).is_dead() and player != null and player.set_fx != null:
-		player.set_fx.on_minion_kill(self, t)
-
 func _draw() -> void:
 	var c: Color = def.color as Color
 	if _hurt_flash > 0.0:
@@ -195,17 +181,17 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	var model := "hero" if kind == "double" else ("spider" if kind == "loom_mother" else kind)   # a second him: his body, his arms, whatever he wears now
+	var model: String = player.look_body() if kind in ["double", "spirit"] and player != null else ("spider" if kind == "loom_mother" else kind)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
-		var twin := kind == "double" and player != null and not it.is_empty()
+		var twin := kind in ["double", "spirit"] and player != null and not it.is_empty()
 		var close: bool = def.ai in ["melee", "charger"]
 		var blow: Array = (["Blow", 0.0, 0.55, 0.9] if close else ["Call", 0.0, 0.66, 1.1]) if own else (CreatureArt.SWORD if close else CreatureArt.BOLT)
 		var clip := "Idle"
 		var at := _t
 		if twin:
-			var moves: Dictionary = Player.MOVES3[player.weapons.weapon_id]
+			var moves: Dictionary = player.moves()
 			player.dress_body(Puppets.one(self), it)
 			it["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.0)
 			clip = moves.idle
@@ -220,7 +206,7 @@ func _draw() -> void:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _stride
 		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if model == "spider" else r * 3.9)
-		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(1.4, 1.2, 0.85, 0.8) if twin else Color(1, 1, 1, 0.82 if army else 1.0))).is_empty():
+		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.2, 1.7, 0.75, 0.5) if kind == "spirit" else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else Color.WHITE)).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right
@@ -231,8 +217,6 @@ func _draw() -> void:
 		var wid := hgt * tex.get_width() / float(tex.get_height())
 		var face := -1.0 if (velocity.x < -5.0 or (velocity.x <= 5.0 and _target != null and is_instance_valid(_target) and _target.global_position.x < global_position.x)) else 1.0
 		var tint := Color(1, 1, 1) if _hurt_flash <= 0.0 else Color(3, 3, 3)
-		if army:
-			tint.a = 0.82   # an ultimate's army is spectral
 		draw_set_transform(Vector2(0, bob + (lift + r if def.get("fly", false) else 4.0)), 0.0, Vector2(face, 1.0))
 		draw_texture_rect(tex, Rect2(-wid * 0.5, -hgt, wid, hgt), false, tint)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

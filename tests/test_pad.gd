@@ -45,12 +45,12 @@ func _init() -> void:
 	if g.hub == null: g.go_hub()
 	await frames(2)
 	for id in RelicsData.all(): g.save.items[id] = 5
-	for id in ["gate", "weapons", "tree", "table", "reliquary", "ferryman"]:
+	for id in ["gate", "altar", "table", "reliquary", "ferryman"]:
 		g._on_interact(id)
 		await frames(3)
 		var first := on()
 		check(first != null and g.screens.is_ancestor_of(first), "%s: a button has the focus" % id)
-		if id != "weapons" and first != null:   # there the stick turns the weapons
+		if first != null:
 			var moved := false
 			for b in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT]:
 				await pad(b)

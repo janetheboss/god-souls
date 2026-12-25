@@ -1,7 +1,7 @@
 extends SceneTree
-## Every set of a weapon against the same foes, worn whole: what it deals and what it withstands, so sets can be compared.
-## Run: godot --headless --fixed-fps 60 --path . -s tests/bench_sets.gd -- <weapon> [level] [pieces 0-6] [seconds] [set id]
-## Six pieces and plain items of the same level in the other slots (their powers left out), a web as far along as the level suggests.
+## Every set of a class against the same foes, worn whole: what it deals and what it withstands, so sets can be compared.
+## Run: godot --headless --fixed-fps 60 --path . -s tests/bench_sets.gd -- <class> [level] [pieces 0-6] [seconds] [set id]
+## Six pieces and plain items of the same level in the other slots (their powers left out), as many enhancements as the level suggests, the set's own spells on the bar (tests/bot.gd).
 ## crowd: foes of that level, eight at a time, the dead replaced. boss: one that does not die. tough: the blows of one size it takes to kill him, over the whole fight.
 
 var rng := RandomNumberGenerator.new()
@@ -9,19 +9,19 @@ var rc: RunController
 var p: Player
 var rm: Room
 var foes: Array = []
-const FILL := {"head": "h_ajax", "amulet": "a_khepri", "shoulders": "s_atlas", "torso": "t_osiris", "arm_l": "b_heracles", "arm_r": "b_hector", "ring_1": "r_tyr", "ring_2": "r_freyja", "pants": "p_gilgamesh", "legs": "l_theseus"}
+const FILL := {"head": "h_ariadne", "amulet": "a_khepri", "shoulders": "s_talos", "torso": "t_beowulf", "arm_l": "m_witching", "arm_r": "m_pollux", "ring_1": "r_draupnir", "ring_2": "r_andvari", "pants": "p_hippolyta", "legs": "l_theseus"}
+const BOT := preload("res://tests/bot.gd")
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
-	var w: String = a[0] if a.size() > 0 else "sword"
+	var w: String = a[0] if a.size() > 0 else "knight"
 	var lvl := int(a[1]) if a.size() > 1 else 50
 	var worn := int(a[2]) if a.size() > 2 else 6
 	var secs := float(a[3]) if a.size() > 3 else 45.0
-	if OS.get_environment("SIGN") != "": SetSigns.trial = float(OS.get_environment("SIGN"))   # the sets' own effects so much stronger
 	await process_frame
 	SaveService.path = "user://bench_%d.json" % OS.get_process_id()
 	SaveService.reset()
-	var ids: Array = LegendData.SETS.keys().filter(func(s): return RelicsData.get_def(RewardRoller.missing(s, {})[0]).weapon == w)
+	var ids: Array = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == w)
 	if a.size() > 4: ids = [a[4]]
 	if worn == 0: ids = [ids[0]]
 	for sid in ids:
@@ -34,7 +34,9 @@ func _bench(w: String, lvl: int, sid: String, worn: int, secs: float) -> void:
 	rng.seed = 7
 	var save := SaveService.defaults()
 	var web := GemData.filled(w, clampf(lvl / 100.0, 0.05, 1.0))
+	web.bar = BOT.bar(w, sid if worn > 0 else "")
 	save.gems[w] = web
+	save.worn[w] = {}
 	rc = RunController.new()
 	root.add_child(rc)
 	rc.auto_pick = true
@@ -46,18 +48,26 @@ func _bench(w: String, lvl: int, sid: String, worn: int, secs: float) -> void:
 	for sl in RelicsData.SLOTS:
 		if not rc.rs.relics.has(sl):
 			var f: String = FILL.get(sl, "")
-			if f == "" : f = RelicsData.all().keys().filter(func(i): return RelicsData.all()[i].kind == "weapon" and RelicsData.all()[i].weapon == w and RelicsData.all()[i].set == "")[0]
-			if RelicsData.get_def(f).is_empty(): f = RelicsData.all().keys().filter(func(i): return RelicsData.all()[i].kind == RelicsData.SLOT_KIND[sl] and RelicsData.all()[i].set == "" and not rc.rs.relics.values().has(i))[0]
+			if f == "" : f = RelicsData.all().keys().filter(func(i): return RelicsData.all()[i].weapon == ClassData.get_def(w).arm and RelicsData.all()[i].set == "")[0]
+			if RelicsData.get_def(f).is_empty(): f = RelicsData.all().keys().filter(func(i): return RelicsData.all()[i].kind == RelicsData.SLOT_KIND[sl] and RelicsData.class_of(i) in ["", w] and RelicsData.all()[i].set == "" and not rc.rs.relics.values().has(i))[0]
 			_wear(f, lvl)
 	var mine := {}
 	for k in p.legend.powers:
 		if (k as String).contains(":"): mine[k] = p.legend.powers[k]
 	p.legend.wear(mine)
-	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.set_fx.rng]: s.seed = 7
+	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.helpers.rng]: s.seed = 7
+	var casts := {}
+	p.skills.cast_done.connect(func(s) -> void: casts[s.id] = casts.get(s.id, 0) + 1)
+	var by := {}      # who deals it: the plain blows (""), each spell, what is set off (proc), helpers
+	p.weapons.hit_landed.connect(func(_t, amount, _c) -> void: by[p.weapons.source] = by.get(p.weapons.source, 0.0) + amount)
 	var crowd := await _fight(lvl, secs, false)
 	var boss := await _fight(lvl, secs, true)
 	var bare := RiftData.hp_mult(lvl, 0)
-	print("BENCH %s %s L%d x%d crowd %.0f boss %.0f both %.0f tough %.0f heal %.1f F %d C %d" % [w, sid, lvl, worn, crowd[0] / bare, boss[0] / bare, sqrt(crowd[0] * boss[0]) / bare, (crowd[1] + boss[1]) * 0.5 / RiftData.dmg_mult(lvl, 0), (crowd[2] + boss[2]) * 50.0, crowd[3] + boss[3], crowd[4] + boss[4]])
+	print("BENCH %s %s L%d x%d crowd %.0f boss %.0f both %.0f tough %.0f heal %.1f"  % [w, sid, lvl, worn, crowd[0] / bare, boss[0] / bare, sqrt(crowd[0] * boss[0]) / bare, (crowd[1] + boss[1]) * 0.5 / RiftData.dmg_mult(lvl, 0), (crowd[2] + boss[2]) * 50.0])
+	var all: float = (crowd[0] + boss[0]) * secs
+	var names := by.keys()
+	names.sort_custom(func(x, y) -> bool: return by[x] > by[y])
+	print("      %s | %s | casts %s" % [", ".join(save.gems[w].bar), ", ".join(names.slice(0, 6).map(func(k) -> String: return "%s %d%%" % [k if k != "" else "blows", roundi(by[k] / all * 100.0)])), casts])
 	rc.queue_free()
 	await process_frame
 
@@ -79,7 +89,7 @@ func _foe(at: Vector2, boss: bool) -> void:
 	e.cd = 9999.0
 	foes.append([e, e.health.current, at])
 
-## [damage a second, toughness, share of life healed a second, times F, times C]
+## [damage a second, toughness, share of life healed a second]
 func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 	for n in rm.get_children():
 		if n is Projectile or n is SkillField or n is Enemy or n is Remains: n.queue_free()
@@ -87,12 +97,11 @@ func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 	foes.clear()
 	await process_frame
 	p.weapons._seen_at = Vector2i(-1, -1)
-	p.set_fx.clear_all()
+	p.helpers.clear_all()
 	p.legend.clear()
 	p.skills.clear()
 	p.skills.cd.clear()
-	p.skills.cd[p.skills.def(3).id] = p.skills.cooldown(3) * 0.5   # in the middle of a fight, not at its best moment
-	for k in SetMechanicsData.ULTS: p.set_fx.ult_cd[k] = (SetMechanicsData.ULTS[k].cd as float) * 0.5
+	for i in 4: if p.skills.def(i).tag == "great": p.skills.cd[p.skills.def(i).id] = p.skills.cooldown(i) * 0.5   # in the middle of a fight, not at its best moment
 	p.health.reset()
 	var mid := rm.map.pos_of(rm.map.arena.get_center())
 	p.global_position = mid
@@ -102,8 +111,6 @@ func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 	var dealt := 0.0
 	var tough := 0.0
 	var healed := 0.0
-	var fs := 0
-	var cs := 0
 	var hurt_t := 1.0
 	var n := int(secs * 60.0)
 	for i in n:
@@ -134,11 +141,8 @@ func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 		var to := near.global_position - p.global_position
 		p.facing = to.normalized()
 		p.velocity = to.normalized() * p.move_speed() if to.length() > (240.0 if p.weapons.def.kind == "projectile" else 85.0) else Vector2.ZERO
-		if p.set_fx.press_ultimate(): fs += 1
-		if i % 20 == 0 and p.set_fx.press_summon(): cs += 1
-		for s in [3, 2, 1, 0]:
-			if p.skills.missing(s) == "" and (s > 0 or p.weapons.power > 40.0) and p.skills.cast(s, to): break
+		BOT.cast(p, to)
 		if p.dash_cooldown_left <= 0.0 and i % 240 == 0: p.try_dash(to)
 		if p.weapons.def.has("mag") and p.weapons.ammo <= 0 and p.weapons.has_method("reload"): p.weapons.reload()
 		p.weapons.press_primary(to)
-	return [dealt / secs, n / tough, healed / secs, fs, cs]
+	return [dealt / secs, n / tough, healed / secs]

@@ -13,7 +13,7 @@ func frames(n: int) -> void:
 	for i in n:
 		await physics_frame
 
-func _run(theme: int, level: int = 0, weapon: String = "sword") -> RunController:
+func _run(theme: int, level: int = 0, weapon: String = "knight") -> RunController:
 	var rc := RunController.new()
 	root.add_child(rc)
 	rc.auto_pick = true
@@ -223,13 +223,13 @@ func _saves() -> void:
 	f.close()
 	var a := SaveService.load_data()
 	check(a.shards == 26 + 40 + 64 + 50 + 120, "shards spent on the old skills come back (%d)" % a.shards)
-	check((a.items as Dictionary).keys() == ["g_cyber_ring", "w_sword_gram"] and (a.items.w_sword_gram.lines as Array).size() == 3 and a.worn == {"sword": {"weapon": "w_sword_gram"}}, "old relics become owned items, the shrined one is worn")
+	check((a.items as Dictionary).has_all(["g_cyber_ring", "w_sword_gram"]) and not a.items.has("junk") and (a.items.w_sword_gram.lines as Array).size() == 3, "old relics become owned items")
 	var b := SaveService.load_data()
 	check(b.shards == a.shards and b.worn == a.worn and int(JSON.parse_string(FileAccess.get_file_as_string(SaveService.path)).version) == ProgressionData.SAVE_VERSION and b.items == a.items, "the conversion happens once")
 	check(FileAccess.file_exists(SaveService.path + ".v1.bak"), "what he had before is kept beside it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".v1.bak"))
-	var c := SaveService.validate({"version": 2, "rift_best": 999, "keystones": -4, "items": {"r_tyr": 900, "nope": 1}, "worn": {"sword": {"ring_1": "r_tyr", "ring_2": "r_tyr", "head": "r_tyr", "amulet": "a_horus"}}})
-	check(c.rift_best == 150 and c.keystones == 0 and c.items.keys() == ["r_tyr"] and c.items.r_tyr.level == 150 and c.worn == {"sword": {"ring_1": "r_tyr"}}, "a broken save is cleaned")
+	var c := SaveService.validate({"version": 6, "rift_best": 999, "keystones": -4, "items": {"r_tyr": 900, "nope": 1}, "worn": {"knight": {"ring_1": "r_tyr", "ring_2": "r_tyr", "head": "r_tyr", "amulet": "a_horus"}, "sword": {"ring_1": "r_tyr"}}})
+	check(c.rift_best == 150 and c.keystones == 0 and not c.items.has("nope") and not c.items.has("a_horus_x") and c.items.r_tyr.level == 150 and c.worn.knight == {"ring_1": "r_tyr"} and not c.worn.has("sword"), "a broken save is cleaned")
 	var d := SaveService.validate({"version": 3, "items": {"r_tyr": {"level": 7.0, "lines": [["damage", 500.0, 0.0], ["bogus", 5, 0], ["crit", 40.0, 1.0], ["echo", 1, 0]], "sealed": true}}})
 	check(d.items.r_tyr == {"level": 7, "lines": [["damage", 100, 0], ["crit", 40, 1], ["echo", 1, 0]], "sealed": true}, "a sealed copy survives the save as it is; false lines do not")
 	var up := SaveService.validate({"version": 3, "items": {"h_ajax": {"level": 7, "lines": [["max_health", 88, 0]], "sealed": false}}})
@@ -259,7 +259,7 @@ func _wagers() -> void:
 		var rc := RunController.new()
 		root.add_child(rc)
 		rc.auto_pick = true
-		rc.start(SaveService.defaults(), "sword", 6, 30, t)
+		rc.start(SaveService.defaults(), "knight", 6, 30, t)
 		made.append(rc)
 	var plain := made[0].room
 	var hard := made[1].room
@@ -271,13 +271,13 @@ func _wagers() -> void:
 	check(most.call(made[2].room) == most.call(plain) + 1 and made[2].room.boss_powers.size() == plain.boss_powers.size() + 2, "Crowned Horde and the Demon's Favourite add powers")
 	var geared := SaveService.defaults()
 	for id in ["h_ajax", "m_jarn", "r_tyr"]: geared.items[id] = {"level": 100, "lines": [["max_health", 100, 0], ["power_gain", 100, 0]], "sealed": false}
-	geared.worn = {"sword": {"head": "h_ajax", "ring_1": "r_tyr"}}
+	geared.worn = {"knight": {"head": "h_ajax", "ring_1": "r_tyr"}}
 	var two: Array[RunController] = []
 	for t in [[], ["mortal", "hollow"]]:
 		var rc := RunController.new()
 		root.add_child(rc)
 		rc.auto_pick = true
-		rc.start(geared, "sword", 6, 30, t)
+		rc.start(geared, "knight", 6, 30, t)
 		two.append(rc)
 	var shares := func() -> bool:
 		for rc in two:

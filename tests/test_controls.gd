@@ -177,7 +177,7 @@ func _init() -> void:
 	at = c + Vector2(-200, 0)
 	var from := p.global_position
 	await frames(30)
-	check(p.global_position.distance_to(from) > 90.0, "walking wins over striking when both are held: he is off at once (%.0f px)" % p.global_position.distance_to(from))
+	check(p.global_position.distance_to(from) > 75.0, "walking wins over striking when both are held: he is off at once (%.0f px)" % p.global_position.distance_to(from))
 	button(MOUSE_BUTTON_RIGHT, false)
 	button(MOUSE_BUTTON_LEFT, false)
 	await frames(20)

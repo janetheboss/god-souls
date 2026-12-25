@@ -26,7 +26,7 @@ func _init() -> void:
 	root.add_child(g)
 	await process_frame
 	g.go_hub()
-	g.save.selected_weapon = "sword"
+	g.save["class"] = "knight"
 	g.start_run()
 	await ticks(3)
 	var rm := g.run.room

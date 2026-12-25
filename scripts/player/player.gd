@@ -13,11 +13,12 @@ var effects: RelicEffects
 var skills: SkillRunner   ## the four abilities on Q W E R
 var life_share: float = 1.0   ## what the demon's terms leave him of his life
 var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
-var signs: SetSigns       ## what his whole sets gather and let go
 var legend: LegendFx      ## what worn legendaries and set tiers do
 signal dashed
 signal orb_taken
-var set_fx: SetEffects   ## the nine equipment sets' meters, ultimates, summons and pets
+var helpers: Helpers      ## who fights at his side
+var aura: Node3D = null    ## his sigil and auras in 3D (Auras.hero), and what they were built for
+var aura_key: String = ""
 signal reached(thing: Dictionary)   ## he has walked up to what he was told to use
 signal drank                         ## a potion
 var mover := Mover.new()
@@ -84,13 +85,10 @@ func _ready() -> void:
 	skills.player = self
 	add_child(skills)
 	skills.cast_done.connect(effects.on_ability)
-	equip("sword")
-	set_fx = SetEffects.new()
-	set_fx.player = self
-	add_child(set_fx)
-	signs = SetSigns.new()
-	signs.player = self
-	add_child(signs)
+	helpers = Helpers.new()
+	helpers.player = self
+	add_child(helpers)
+	equip("knight")
 	legend = LegendFx.new()
 	legend.player = self
 	add_child(legend)
@@ -149,9 +147,21 @@ func _lead_camera(delta: float) -> void:
 	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, 1.0 - exp(-2.5 * delta))
 	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, 1.0 - exp(-7.0 * delta))
 
-func equip(id: String) -> void:
-	weapons.equip(id)
-	skills.setup(id, {})
+## He is of this class from now on, with what is learned for it, and its own arm in his hands.
+func equip(cls: String, tree: Dictionary = {}) -> void:
+	skills.change("")
+	weapons.equip(ClassData.get_def(cls).arm as String, cls)
+	mods.set_layer("class", ClassData.get_def(cls).mods as Dictionary)
+	skills.setup(cls, tree if not tree.is_empty() else GemData.fresh(cls))
+
+## Whose body he has now: his class's, or the beast's.
+func look_body() -> String:
+	var b: String = ClassData.get_def(weapons.cls).body if weapons.form == "" else ClassData.FORMS[weapons.form].body
+	return b if Puppets.has(b) else "hero"
+
+## How he moves with what he holds, or as the beast.
+func moves() -> Dictionary:
+	return MOVES3.get(weapons.form if weapons.form != "" else weapons.weapon_id, MOVES3.sword)
 
 ## Re-derives health from mods (call after mods change). Raises current by the gain.
 func apply_mods() -> void:
@@ -219,8 +229,8 @@ func set_gear(equipped: Dictionary) -> void:
 	queue_redraw()
 
 func hurt(amount: float, from: Vector2) -> bool:
-	if is_dashing() and not _parried and dash_since < SetMechanicsData.PARRY_WINDOW * (1.0 + mods.total("parry_win")):
-		_parried = true   # a dash that meets the blow as it lands: a perfect parry
+	if is_dashing() and not _parried and dash_since < 0.12:
+		_parried = true   # a dash that meets the blow as it lands: a perfect parry: nothing lands
 		parried.emit(from)
 		return false
 	var rm := get_parent() as Room
@@ -228,6 +238,9 @@ func hurt(amount: float, from: Vector2) -> bool:
 		return false
 	_hurt_flash = 0.2
 	hurt_taken.emit(health.hit_taken)
+	if mods.total("thorn_chill") > 0.0:      # the winter bear
+		for t in weapons._targets():
+			if t is Enemy and t.global_position.distance_to(global_position) < 150.0: skills.sway(t, {"sway": "chill"})
 	Puppets.struck(self, global_position - from, 0.8)
 	velocity += (global_position - from).normalized() * 200.0
 	Sfx.play("player_hurt")
@@ -332,9 +345,8 @@ func reset_for_run() -> void:
 	root_t = 0.0
 	stun_t = 0.0
 	_stun_rest = 0.0
-	set_fx.clear_all()
+	helpers.clear_all()
 	legend.clear()
-	signs.clear()
 	skills.clear()
 	_fling_t = 0.0
 	weapons.power = 50.0
@@ -428,7 +440,7 @@ func _physics_process(delta: float) -> void:
 		if Input.is_action_just_pressed("reload"):
 			weapons.start_reload()
 		for i in SkillsData.BAR:
-			if Input.is_action_just_pressed("skill_%d" % (i + 1)) or (i == 0 and Input.is_action_pressed("skill_1")):   # the first is cast again and again while held
+			if Input.is_action_just_pressed("skill_%d" % (i + 1)) or (skills.def(i).get("tag", "") == "strike" and Input.is_action_pressed("skill_%d" % (i + 1))):   # a strike is cast again and again while its key is held
 				_want = i
 				_want_t = 0.2
 		_want_t -= delta
@@ -438,10 +450,6 @@ func _physics_process(delta: float) -> void:
 				mover.clear()
 			elif _want_t <= 0.0:
 				_want = -1
-		if Input.is_action_just_pressed("ultimate") and not _hush:
-			set_fx.press_ultimate()
-		if Input.is_action_just_pressed("summon"):
-			set_fx.press_summon()
 	if not _trail.is_empty() and not is_dashing():
 		_trail.pop_front()
 	move_and_slide()
@@ -496,6 +504,9 @@ func _run_rate(speed: float) -> float:
 	return clampf(speed / 16.0, 8.0, 26.0)
 
 func _draw() -> void:
+	if weapons != null and Puppets.has("hero"):
+		_draw_solid()
+		return
 	if weapons != null and WeaponArt.sheet(weapons.weapon_id) != null and WeaponArt.hero(0) != null:
 		_draw_sprites()
 		_draw_relic_flair()
@@ -1275,14 +1286,25 @@ const MOVES3: Dictionary = {
 	"bow": {"idle": "BowIdle", "combo": [["BowLoose", 0.0, 0.0, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
 	"gun": {"idle": "GunAim", "combo": [["GunKick", 0.0, 0.0, 0.2]], "chain": ["GunKick", 0.0, 0.02, 0.2], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
 	"daggers": {"idle": "DaggerIdle", "combo": [["DagThroat", 0.0, 0.03, 0.2], ["DagBelly", 0.0, 0.03, 0.2], ["DagWheel", 0.0, 0.03, 0.2], ["DagBack", 0.0, 0.07, 0.26]], "volley": ["DagFan", 0.0, 0.08, 0.36], "strikes": ["DagBack", 0.0, 0.07, 0.2], "blink": ["DagBack", 0.03, 0.08, 0.26], "smoke": ["DagSmoke", 0.0, 0.1, 0.4]},
-	"claws": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44]},
+	"claws": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44], "cone": ["ClawBoth", 0.0, 0.04, 0.3]},
+	"axe": {"idle": "HammerIdle", "combo": [["HammerRound", 0.1, 0.25, 0.7], ["HammerSide", 0.2, 0.42, 0.9], ["HammerFall", 0.0, 0.25, 0.85]], "wave": ["HammerRound", 0.1, 0.25, 0.7], "rain": ["Slam", 0.2, 0.6, 1.0], "orb": ["HammerSide", 0.1, 0.42, 0.9]},
+	"staff": {"idle": "SpearIdle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Slam", 0.2, 0.6, 1.0], "sentry": ["Slam", 0.2, 0.6, 1.0]},
+	"orb": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Call", 0.2, 0.6, 1.1], "sentry": ["Call", 0.2, 0.6, 1.1]},
+	"bear": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.05, 0.3], ["ClawL", 0.0, 0.05, 0.3], ["Slam", 0.2, 0.6, 1.0]], "wave": ["RakeX", 0.0, 0.12, 0.44], "rain": ["Slam", 0.2, 0.6, 1.0]},
+	"wolf": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44], "rain": ["Slam", 0.2, 0.6, 1.0]},
+	"stag": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1]},
 }
-const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0}   ## px he leans into a blow (or back from a shot)
-const SHAPES3: Dictionary = {"cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
+const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0, "axe": 13.0, "staff": 5.0, "orb": 3.0}   ## px he leans into a blow (or back from a shot)
+const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
 ## A hero's body (his own, or his double's) with his weapon, his colours and what he wears.
 func dress_body(pp: Puppets, b: Dictionary) -> void:
-	pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE)
+	if weapons.form != "":      # a beast holds nothing and wears what grows on it
+		pp.arm(b, "none")
+		pp.wear(b, "", "", null)
+		pp.dye(b, {})
+		return
+	pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool)
 	var sid := LookData.dressed(relics)
 	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if sid != "" and RelicsData.set_count(relics, sid) >= 4 else null))
 
@@ -1293,9 +1315,9 @@ func _draw_solid() -> void:
 		var tc := weapons.tier_color()
 		draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var way: Dictionary = MOVES3.get(weapons.weapon_id, MOVES3.sword)
+	var way := moves()
 	var clip: String = way.idle
-	if weapons.swing_t > 3.5 and weapons.weapon_id in ["sword", "daggers", "claws"]:
+	if weapons.swing_t > 3.5 and (weapons.weapon_id in ["sword", "daggers", "claws", "orb"] or weapons.form != ""):
 		clip = "Idle"      # the fight is over: he straightens up
 	var t := _t
 	var to := facing if weapons.anim > 0.0 or velocity.length() < 25.0 else velocity
@@ -1338,7 +1360,7 @@ func _draw_solid() -> void:
 		melt = clampf(wind * 0.8, 0.045, 0.1)      # into a blow at once
 		_blow = [clip, t, m[3], ((m[3] as float) - (m[2] as float)) / maxf(weapons.anim_dur - wind, 0.05), 0.0]
 		if weapons.anim_move == "" and SURGE.has(weapons.weapon_id):      # his weight goes into it and comes back
-			surge = facing * (SURGE[weapons.weapon_id] as float) * sin(PI * clampf(past / (wind + 0.17), 0.0, 1.0)) * (1.35 if weapons.is_heavy() and weapons.weapon_id != "gun" and weapons.weapon_id != "bow" else 1.0)
+			surge = facing * (SURGE[weapons.weapon_id] as float) * sin(PI * clampf(past / (wind + 0.17), 0.0, 1.0)) * (1.35 if weapons.is_heavy() and weapons.def.kind != "projectile" else 1.0)
 		if clip == "HammerLeap":              # off the ground with it, and down with it
 			lift = maxf(lift, 30.0 * sin(PI * clampf(past / wind, 0.0, 1.0)))
 		elif clip == "DagWheel":              # on his heel, once round, both blades out
@@ -1371,13 +1393,15 @@ func _draw_solid() -> void:
 	surge = _surge
 	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else (Color(0.42, 0.4, 0.62, 0.42) if skills != null and skills.hidden() else Color.WHITE)
 	var pp := Puppets.one(self)
-	var b := pp.body(self, "hero")
+	var who := look_body()
+	var b := pp.body(self, who)
 	b["melt"] = melt
 	b["over"] = over
 	b["turn"] = 22.0
 	b["go"] = velocity if not is_dashing() else Vector2.ZERO
 	if material != Outline.solid(): material = Outline.solid()
 	dress_body(pp, b)
+	if Spells.now != null and Fx.solid(get_parent()) != null: Auras.hero(self, Spells.now)
 	var sid := LookData.dressed(relics)
 	var many := RelicsData.set_count(relics, sid) if sid != "" else 0
 	if many >= 6:
@@ -1388,16 +1412,15 @@ func _draw_solid() -> void:
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
 	if clip in ["Leap", "Dash", "Spin"]: b["wind"] = 1.25
-	Puppets.show_on(self, self, "hero", clip, t, to, HERO3_H, Vector2(0, 17.0 - lift) + surge, _t, mod)
+	var tall := HERO3_H * (TALL.get(who, 1.0) as float)
+	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
 		draw_arc(Vector2(0, -HERO3_H - 6.0), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)
 
 const HERO3_H := 102.0
+const TALL: Dictionary = {"bear": 1.32, "wolf": 1.1, "stag": 1.25, "druid": 1.06, "hunter": 0.98, "monk": 0.97}      ## bodies that stand higher than the knight
 
 func _draw_sprites() -> void:
-	if Puppets.has("hero") and Puppets.has(Puppets.HOLDS[weapons.weapon_id][0][0] as String):   # never bare-handed: the painting serves until his weapon has a body
-		_draw_solid()
-		return
 	var dead := health != null and health.is_dead()
 	_form_mat.set_shader_parameter("shift", 0.0)
 	_form_mat.set_shader_parameter("steel_mix", 0.0)

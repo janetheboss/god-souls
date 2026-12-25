@@ -2,7 +2,7 @@ class_name RunState
 extends RefCounted
 ## Run-only data. Discarded at run end except shards (converted to persistent currency).
 
-var weapon_id: String = "sword"
+var cls: String = "knight"
 var level: int = 0             ## rift level: 0 = the normal dungeon, 1-150 = enhanced
 var terms: Array = []          ## the demon's terms accepted for this rift (WagerData)
 var floor_i: int = 0           ## which floor of the run (0-based)
@@ -54,7 +54,7 @@ func spoils(id: String) -> bool:
 
 func can_take(id: String) -> bool:
 	var d := RelicsData.get_def(id)
-	return not d.is_empty() and (d.weapon == "" or d.weapon == weapon_id) and not relics.values().has(id)
+	return not d.is_empty() and RelicsData.class_of(id) in ["", cls] and not relics.values().has(id)
 
 ## Puts a relic in a slot (replacing what was there) and re-applies all relic and set stats. `copy`: this copy of it (ItemData;
 ## a bare number is a plain copy of that level, null just the relic). Worn already, the copy is swapped where it sits. False if illegal.
@@ -88,6 +88,9 @@ func refresh(player: Player) -> void:
 			_applied[k] = (_applied.get(k, 0.0) as float) + (m[k] as float)
 	player.mods.set_layer("relics", _applied)
 	player.weapons.form_index = form_index()
+	var held := RelicsData.get_def(relics.get("weapon", "") as String)
+	var arm: String = held.weapon if not held.is_empty() else ClassData.get_def(cls).arm
+	if player.weapons.weapon_id != arm: player.weapons.hold(arm)
 	player.legend.wear(LegendData.worn(relics))
 	var life := player.health.current   # changing clothes heals nobody (a hero at full stays at full)
 	var whole := life >= player.health.max_health

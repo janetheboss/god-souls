@@ -12,7 +12,7 @@ const LEECH_PER_S := 0.05
 var _leech_left: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
-## Where the hit being dealt comes from: "" a plain blow, an ability's id, or "proc" (set off by an item or a set). Procs are
+## Where the hit being dealt comes from: "" a plain blow, a spell's id, or "proc" (set off by an item or a set). Procs are
 ## told to nobody, so nothing they do can set off another; only what they kill counts.
 var source: String = ""
 var coef: float = 1.0          ## how much this hit counts for things that happen on hit
@@ -27,7 +27,9 @@ var _paid: bool = false        ## this swing has already given its Power
 const DASH_WINDOW := 0.3
 
 var player: Player
-var weapon_id: String = ""
+var cls: String = ""            ## whose blows these are (ClassData)
+var weapon_id: String = ""      ## the arm he holds (WeaponsData)
+var form: String = ""           ## the druid's shape of beast, whose blows go their own way
 var def: Dictionary = {}
 var form_index: int = 0
 var ammo: int = 0
@@ -64,9 +66,22 @@ func swing_landed() -> bool:
 func is_heavy() -> bool:
 	return anim_step == (def.get("combo", [1.0]) as Array).size() - 1
 
-func equip(id: String) -> void:
+func equip(id: String, of: String = "") -> void:
+	cls = of
+	form = ""
+	hold(id)
+
+## Another arm in the same hands: nothing else about him changes.
+func hold(id: String) -> void:
 	weapon_id = id
-	def = WeaponsData.get_def(id)
+	_ready_arm()
+
+func shape(to: String) -> void:
+	form = to
+	_ready_arm()
+
+func _ready_arm() -> void:
+	def = WeaponsData.get_def(weapon_id, cls, form)
 	ammo = def.get("mag", 0) as int
 	reload_left = 0.0
 	_cd = 0.0
@@ -85,8 +100,8 @@ func _m(stat: String) -> float: return player.mods.total(stat)
 func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage")) * (1.0 + _m("might"))
 func _reach(base: float) -> float: return base * (1.0 + _m("range"))
 func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0) + frenzy * float(def.get("frenzy", {}).get("speed", 0.0)))
-## What one second of plain blows deals: the measure of every ability.
-func second() -> float: return _dmg() / (def.cooldown as float) * (1.0 + _m("attack_speed") * 0.5)
+## What one second of plain blows is worth: the measure of every spell, the same whatever he holds.
+func second() -> float: return (ClassData.get_def(cls).dps as float if cls != "" else (def.damage as float) / (def.cooldown as float)) * (1.0 + _m("damage")) * (1.0 + _m("might")) * (1.0 + _m("attack_speed") * 0.5)
 
 ## How far a plain blow reaches from him: near enough to strike without a step.
 func arm_length() -> float:
@@ -240,7 +255,8 @@ func _radius_of(t: Node2D) -> float:
 	return r as float if r != null else 18.0
 
 func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: float, col: Color, burn: float = 0.0, pull_stop: float = 0.0) -> void:
-	if weapon_id == "claws":   # three parallel gashes, not a blade's crescent
+	if def.has("quake"): _impact(origin + d * rng_len * 0.55, 90.0, 0, is_heavy())      # the bear: the floor feels it too
+	if weapon_id == "claws" or form != "":   # three parallel gashes, not a blade's crescent
 		if anim_move != "":
 			Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, anim_side)
 		else:   # with the hand that strikes: right, left, both
@@ -291,7 +307,6 @@ func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
 
 ## Returns how many targets were hit.
 func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> int:
-	dmg *= 1.0 + _m("area_dmg")
 	Fx.ring(player.get_parent(), center, radius, tier_color())
 	var hits := 0
 	for t in _targets():
@@ -343,10 +358,11 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 			off = deg_to_rad(lerpf(-fan_deg, fan_deg, float(i) / float(n - 1)))
 		off += deg_to_rad(rng.randf_range(-random_spread, random_spread)) * (0.3 if n > 1 else 1.0)
 		var v := d.rotated(off) * speed * (1.0 + _m("proj_speed"))
-		var p := Projectile.spawn(player.get_parent(), player.global_position + d * 18.0, v, dmg, tier_color(), false, pierce,
+		var p := Projectile.spawn(player.get_parent(), player.global_position + d * 18.0, v, dmg, tier_color() if form == "" and not def.has("look") else def.color as Color, false, pierce,
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position))
 		p.lift = 48.0
-		p.look = "arrow" if weapon_id == "bow" else "bullet"
+		p.look = def.get("look", "arrow" if weapon_id == "bow" else "bullet")
+		if def.has("look"): p.radius = 9.0
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
 func hit_with(t: Node2D, dmg: float, from: Vector2, src: String, co: float = 1.0, heavy: bool = false, el: String = "") -> bool:
@@ -393,17 +409,17 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	var crit := rng.randf() < _m("crit")
 	last_heavy = _heavy_src if skill_hit else is_heavy()
 	var amount := dmg * (2.0 + _m("crit_dmg") if crit else 1.0)
-	if player.set_fx != null:
-		amount *= player.set_fx.hit_mult(t, last_heavy)
+	if player.helpers != null:
+		amount *= player.helpers.against(t)
 	if player.legend != null:
 		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else SkillsData.PLAIN_EL.get(weapon_id, "") as String)
-	var stab := weapon_id == "daggers" and t is Enemy and ((t as Enemy).is_behind(from) or (t as Enemy).status.has("open"))
+	var stab := t is Enemy and ((weapon_id == "daggers" and form == "" and (t as Enemy).is_behind(from)) or (t as Enemy).status.has("open"))      # from behind with a blade, or whoever stands open (Shadow Step)
 	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
 	if ambush:   # out of the smoke
 		amount *= player.skills.AMBUSH
 		player.skills.reveal()
 	if stab:
-		amount *= 1.4 if t is Boss else 2.0   # daggers' risk/reward: slip behind a target for double damage
+		amount *= 1.4 if t is Boss else 2.0   # risk and reward: behind it, or while it stands open, every blow counts double
 	if not t.take_hit(amount, from):
 		return false
 	total_hits += 1

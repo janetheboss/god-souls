@@ -159,14 +159,19 @@ def fit(name, marks, P):
     return J, at
 
 
+def only(F, mats, keep):
+    """the faces kept, and how many of them each material has"""
+    new, o = [], 0
+    for m, n in mats: new.append((m, int(keep[o:o + n].sum()))); o += n
+    return F[keep], new
+
+
 def rig(name, marks):
     lib, lb = read(os.path.join(OUT, "clips.glb")); lw, up = world(lib)
     joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
     if marks.get("cut"):         # [x0, y0, x1, y1] of the front view: the ground he was painted on, a root between his feet
-        x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]); a, b_, c, d = marks["cut"]; keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); new, o_ = [], 0
-        for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
-        F, mats = F[keepf], new
+        x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]); a, b_, c, d = marks["cut"]; keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); F, mats = only(F, mats, keepf)
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
         P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
         turned = lambda v: [1 - v[0]] + list(v[1:])
@@ -262,7 +267,10 @@ def rig(name, marks):
 def weapon(name, marks):
     """marks: {"grip": [x, y], "tip": [x, y], "long": metres from end to end}: turned so that it points along +z from the fist, its flat
     side to x, "front" (a direction in the model as it came) to the fingers, and set down as a plain mesh."""
-    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb")); lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
+    j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
+    if "below" in marks:         # the rag it was painted standing on
+        F, mats = only(F, mats, ((P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]) < marks["below"])[F].all(1)); used, inv = np.unique(F, return_inverse=True); P, N, U, F = P[used], N[used], U[used], inv.reshape(F.shape)
+    lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
     at = lambda v: depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H)
     g = at(marks["grip"]); t = at(marks["tip"]) if "tip" in marks else g + np.array([marks["dir"][0] * (hi[0] - lo[0]), marks["dir"][1] * H, 0.0]); z = (t - g) / np.linalg.norm(t - g); C = P - P.mean(0); C = C - np.outer(C @ z, z); y = np.linalg.eigh(C.T @ C)[1][:, 2]      # its breadth (edges, a hammer's faces, a bow's belly) lies along the fingers
     y *= np.sign(y @ np.array(marks.get("front", [0.3, 1, 0.2]))) or 1
@@ -275,9 +283,7 @@ def worn(name, marks):
     """a helm, a crown, a pauldron: centred, one high, looking along +z (turn: degrees its painting looked aside)"""
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
     if "below" in marks:         # a crown painted from above came out as two: the ring is the upper one
-        keepf = ((P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]) < marks["below"])[F].all(1); new, o_ = [], 0
-        for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
-        F, mats = F[keepf], new; used, inv = np.unique(F, return_inverse=True); P, N, U, F = P[used], N[used], U[used], inv.reshape(F.shape)
+        keepf = ((P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]) < marks["below"])[F].all(1); F, mats = only(F, mats, keepf); used, inv = np.unique(F, return_inverse=True); P, N, U, F = P[used], N[used], U[used], inv.reshape(F.shape)
     lo, hi = P.min(0), P.max(0); pad = re.match(r"wr_(s_|pad_|g_\w+_shoulders$)", name); a = np.radians(marks.get("turn", -60 if pad else 0))      # a pauldron looks outward
     m = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
     P = (P - (lo + hi) / 2) / max(hi[1] - lo[1], (hi[0] - lo[0]) * 0.95)
@@ -362,7 +368,25 @@ def _amethyst(pic):
     return Image.fromarray((np.clip(l * np.array([0.42, 0.2, 0.6]) + l ** 5 * np.array([0.5, 0.45, 0.5]), 0, 1) * 255).astype(np.uint8))
 
 
-GRADE = {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
+def _painted(pic, name):
+    """a class's body or the druid's beast: light and strength of colour as in the painting it was made from (tools/_gen/classes/cut_<name>.png), which the model maker saw brightened"""
+    a = np.asarray(pic).astype(float) / 255; c = np.asarray(Image.open(os.path.join(ROOT, "tools", "_gen", "classes", f"cut_{name}.png")).convert("RGBA")).astype(float) / 255; c = c[c[..., 3] > 0.9][:, :3]
+    l = a.mean(-1); seen = l > 0.02; q = np.linspace(0, 100, 65); to = np.interp(l, np.percentile(l[seen], q), np.percentile(c.mean(-1), q)); k = (np.abs(c - c.mean(-1, keepdims=True)).sum(-1).mean() / np.abs(a - l[..., None])[seen].sum(-1).mean())
+    if name in ("bear", "wolf"): to = 0.45 * to + 0.55 * np.median(to[seen]) + 0.03      # one hide, not black and white
+    if name == "druid": to = 0.7 * to + 0.18 * np.median(to[seen]); k *= 0.62      # the model maker made his grey pelt a golden one
+    out = to[..., None] + (a - l[..., None]) * min(k * 1.15, 1.2) * (0.35 + 0.65 * np.clip(to / np.maximum(l, 0.05), 0, 1))[..., None]
+    out = np.clip(out, 0, 1); v = out.max(-1, keepdims=True); out = out * np.minimum(1, (0.42 + 0.25 * np.clip(v - 0.42, 0, 1)) / np.maximum(v, 0.42))      # pale fur and skin keep their folds under the lamps
+    return Image.fromarray((out * (0.8 if name in FUR else 0.95) * 255).astype(np.uint8))
+
+
+FUR = {"bear": 1.0, "wolf": 1.0, "stag": 0.6, "druid": 0.8, "monk": 0.5}      # how matt: nothing of fur, moss or linen shines
+def _matt(pic, k):
+    a = np.asarray(pic).astype(float); a[..., 1] += (232 - a[..., 1]) * k; a[..., 2] *= 1 - k
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8))
+
+
+CLASSES = ("hero", "hunter", "druid", "monk", "mage")
+GRADE = {n: (lambda p, n=n: _painted(p, n)) for n in ("hunter", "druid", "monk", "mage", "bear", "wolf", "stag")} | {"w_staff": lambda p: _steel(p, 0.4), "w_axe": lambda p: _steel(p, 0.45)} | {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
          "w_hammer": lambda p: _steel(p, 0.2), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
 
 
@@ -386,16 +410,17 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     plain = who is None
     attr = {"POSITION": put(P.astype("f4"), "VEC3", 34962, True), "NORMAL": put((N / np.linalg.norm(N, axis=1, keepdims=True).clip(1e-6)).astype("f4"), "VEC3", 34962),
             "TEXCOORD_0": put(U.astype("f4"), "VEC2", 34962)} | ({} if plain else {"JOINTS_0": put(who.astype("u1"), "VEC4", 34962), "WEIGHTS_0": put(w.astype("f4"), "VEC4", 34962)})
-    if name == "hero":      # how much of each point is his head: a closed helm takes its place
+    if name in CLASSES:      # how much of each point is his head: a closed helm takes its place
         attr["TEXCOORD_1"] = put(np.c_[(w * (who == joints.index(next(i for i in joints if nm[i] == "DEF-head")))).sum(1), np.zeros(len(P))].astype("f4"), "VEC2", 34962)
     prims, o = [], 0
     for m, n in mats:
         prims.append({"attributes": attr, "indices": put(F[o:o + n].ravel().astype("u4"), "SCALAR", 34963)} | ({"material": m} if m is not None else {})); o += n
     ibm = None if plain else put(np.stack([np.linalg.inv(bind[i]).T.ravel() for i in joints]).astype("f4"), "MAT4")
     images = []; mt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("baseColorTexture", {}).get("index"); base = j["textures"][mt]["source"] if mt is not None else -1
+    rt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture", {}).get("index"); orm = j["textures"][rt]["source"] if rt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_wax(pic) if name == "wax_matriarch" else _lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _true if re.match(r"wr_(h_|s_|pad_|g_\w+_(head|shoulders)$)", name) else _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_wax(pic) if name == "wax_matriarch" else _lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _true if re.match(r"wr_(h_|s_|pad_|g_\w+_(head|shoulders)$)", name) else _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = _matt(pic, FUR[name]) if name in FUR and len(images) == orm else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}

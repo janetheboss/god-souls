@@ -788,7 +788,7 @@ func ride(who: Node2D, thing: Node3D, up: Variant, move: Variant = null) -> Node
 # --- whole blows ---------------------------------------------------------------------------------------------------
 static var _letters: Dictionary = {}   ## a letter -> [its solid mesh, how wide it is]
 static var _face: Font
-static var _figures: SystemFont        ## for numbers: Cinzel's 8 crosses itself and cannot be made solid (test_signs)
+static var _figures: SystemFont        ## for numbers: Cinzel's 8 crosses itself and cannot be made solid (test_menus)
 static var _inks: Dictionary = {}      ## a colour -> [face, edge]
 var _words: int = 0
 
@@ -920,7 +920,7 @@ func _piece(m: Mesh, mat: Material, at: Vector3, sc: Vector3, rot: Vector3 = Vec
 
 const LIE := Vector3(0, 0, PI * 0.5)   ## a tube's own up, laid back along -x
 
-## What a shot looks like, by what it is: "arrow", "bullet", "spear" (bone, as wide as w), "crest" (a travelling wall), "orb".
+## What a shot looks like, by what it is: "arrow", "bullet", "spear" (bone, as wide as w), "crest" (a travelling wall), "fireball", "shard" (of ice), "bolt" (of lightning), "orb".
 func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Variant) -> void:
 	var n := Node3D.new()
 	var u := U
@@ -942,6 +942,17 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(_piece(mesh("lance"), _mat("lance"), Vector3(-0.05, 0, 0), Vector3(w * u * 0.5, 1.9, w * u * 0.5), -LIE, Color(0.35, 0.95, 0.7) if col.s < 0.2 else col))
 			n.add_child(_piece(mesh("ribbon"), _mat("ribbon"), Vector3(-0.3, 0, 0), Vector3(w * u * 0.45, 1.7, w * u * 0.45), LIE, Color(0.35, 0.95, 0.7) if col.s < 0.2 else col))
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("k", 0.42)
+		"fireball":
+			n.add_child(_piece(mesh("rock"), _stuff(Color(0.2, 0.05, 0.02), 0.0), Vector3.ZERO, Vector3.ONE * 0.13))
+			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * 0.3, Vector3.ZERO, col))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.2, 0.95, 0.2), -LIE, col))
+		"shard":
+			n.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.75, 0.9, 1.0), 0.6), 0.35, 0.08, 0.1), Vector3(-0.05, 0, 0), Vector3(0.2, 0.7, 0.14), -LIE))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.5, 0, 0), Vector3(0.06, 0.8, 0.06), -LIE, col))
+		"bolt":
+			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3(0.24, 0.1, 0.1), Vector3.ZERO, col))
+			n.add_child(_piece(mesh("ball"), _stuff(col.lightened(0.7), 1.6), Vector3.ZERO, Vector3(0.12, 0.035, 0.035)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.7, 0, 0), Vector3(0.05, 1.5, 0.05), -LIE, col))
 		"crest":
 			for i in 3:
 				n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.22 * i, 0, 0), Vector3(w * u * 0.55, high(74.0 - 16.0 * i), w * u * 0.5 / sin(Stage.PITCH) * (1.0 - 0.12 * i)), Vector3.ZERO, col))
@@ -971,6 +982,13 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 				tail.position.x += now
 				last[0] = now
 		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
+		elif kind in ["fireball", "bolt"]:      # it burns, or crackles, all the way
+			last[0] += delta
+			if last[0] > 0.035:
+				last[0] = 0.0
+				var high_up: float = up.call(q) if up is Callable else up
+				if kind == "fireball": fire(q.global_position, high_up, 3, 20.0, col, 0.35)
+				else: sparks(q.global_position, high_up, 2, 26.0, col, -d, 0.2)
 		elif kind == "crest":
 			last[0] += delta
 			if last[0] > 0.05:   # it tears the floor as it goes
@@ -1005,6 +1023,78 @@ func circle(who: Node2D, n: int, r: float, col: Color, speed: float, alive: Call
 	ride(who, hub, 34.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
 		t.rotation.y -= speed * delta
 		if not alive.call(): t.queue_free())
+
+## What wanders off by itself (SkillField "orb"), r px about: a "wind", a rolling "stone", a heart of "ice". d: its way.
+func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void:
+	var n := Node3D.new()
+	var up := 0.0
+	match look:
+		"wind":
+			for i in 2:
+				n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(r * U * (0.85 - 0.25 * i), high(r * 1.7), r * U * (0.85 - 0.25 * i)), Vector3(0, i * 2.0, 0), col.lerp(Color(0.75, 0.72, 0.62), 0.45)))
+				(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("k", 0.9)
+		"stone":
+			up = r * 0.62
+			n.add_child(_piece(mesh("rock"), _stuff(Color(0.34, 0.31, 0.28), 0.0), Vector3.ZERO, Vector3.ONE * r * U * 0.66))
+		_:
+			up = 44.0
+			n.add_child(_piece(mesh("rock"), _stuff(col.lerp(Color(0.6, 0.85, 1.0), 0.5), 0.5, 0.08, 0.1), Vector3.ZERO, Vector3(0.24, 0.3, 0.24)))
+			n.add_child(_halo(0.62, col))
+			for i in 6:
+				var a := TAU * i / 6.0
+				n.add_child(_piece(mesh("spike"), _stuff(Color(0.7, 0.88, 1.0), 0.25, 0.08, 0.1), Vector3(cos(a), 0.0, sin(a)) * r * U * 0.55, Vector3(0.14, 0.55, 0.1), Vector3(PI * 0.5, 0, -a)))
+	var last := [0.0]
+	var f := who as SkillField
+	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var k := clampf(f._t / 0.15, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.2 - f._t) / 0.2, 0.01, 1.0)
+		t.scale = Vector3.ONE * k
+		if look == "stone": (t.get_child(0) as Node3D).rotate(Vector3(d.y, 0, -d.x).normalized(), delta * f.go.length() / maxf(r * 0.66, 1.0))
+		else: t.rotation.y -= delta * (9.0 if look == "wind" else 7.0)
+		last[0] -= delta
+		if last[0] > 0.0 or f._t > (f.s.dur as float): return
+		last[0] = 0.07
+		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * 0.5 * Vector2(1, 0.7)
+		if look == "wind":
+			rubble(at, 1, r * 0.8, 4.0)
+			smoke(at, 6.0, 2, r * 0.4, Color(0.45, 0.4, 0.33, 0.35), 0.7)
+		elif look == "stone":
+			rubble(q.global_position, 2, r * 0.9, 6.0)
+			smoke(q.global_position, 4.0, 2, r * 0.5, Color(0.4, 0.36, 0.32, 0.45), 0.8)
+		else:
+			spikes(at, 8.0, 1, 30.0, col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.5)
+			sparks(q.global_position, 44.0, 2, r, col, Vector2.ZERO, 0.3))
+
+## A serpent of fire out of the floor, with so many heads (SkillField "sentry").
+func serpent(who: Node2D, heads: int, col: Color) -> void:
+	var n := Node3D.new()
+	var hide := _stuff(Color(0.3, 0.07, 0.03), 0.12, 0.35, 0.2)
+	for h in heads:
+		var neck := Node3D.new()
+		neck.rotation.y = TAU * h / heads + 0.5
+		for i in 8: neck.add_child(_piece(mesh("rock"), hide, Vector3.ZERO, Vector3.ONE * (0.15 - 0.011 * i)))
+		neck.add_child(_piece(mesh("spike"), hide, Vector3.ZERO, Vector3(0.2, 0.36, 0.17), -LIE))
+		neck.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * 0.17, Vector3.ZERO, col))
+		n.add_child(neck)
+	cracks(who.global_position, 62.0, col, 12.0)
+	var last := [0.0]
+	ride(who, n, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var f := q as SkillField
+		t.scale = Vector3.ONE * clampf(f._t / 0.3, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.35 - f._t) / 0.3, 0.01, 1.0)
+		for h in t.get_child_count():
+			var neck := t.get_child(h) as Node3D
+			neck.rotation.y = lerp_angle(neck.rotation.y, turn(f._aim) + (h - (heads - 1) * 0.5) * 0.7, 0.12)
+			var sway := sin(f._t * 2.6 + h * 1.9) * 0.1
+			var at := Vector3.ZERO
+			for i in 8:      # up, back, and over towards the foe
+				var u := i / 7.0
+				at = Vector3(-0.22 * sin(PI * u) + 0.42 * u * u, 1.0 * u, sway * u)
+				(neck.get_child(i) as Node3D).position = at
+			(neck.get_child(8) as Node3D).position = at + Vector3(0.16, -0.02, 0)
+			(neck.get_child(9) as Node3D).position = at + Vector3(0.24, 0.0, 0)
+		last[0] -= delta
+		if last[0] <= 0.0:
+			last[0] = 0.12
+			fire(q.global_position, 5.0, 4, 34.0, col, 0.5))
 
 ## A swarm round someone: dark bodies with a glimmer of col.
 func swarm(who: Node2D, n: int, r: float, col: Color, alive: Callable) -> void:

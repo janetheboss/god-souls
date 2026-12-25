@@ -35,7 +35,7 @@ func _ready() -> void:
 			game.run.room.add_enemy(_enemy.get_item_text(_enemy.selected), game.run.player.global_position + Vector2(160, -80)))
 	_btn(v, "Grant random upgrade", func() -> void:
 		if game.run:
-			var c := RewardRoller.roll(game.run.rs.weapon_id, game.run.rs.relics, game.run.rng, 1)
+			var c := RewardRoller.roll(game.run.rs.cls, game.run.rs.relics, game.run.rng, 1)
 			if not c.is_empty(): game.run.rs.equip(c[0], game.run.player))
 	_btn(v, "Kill all enemies", func() -> void: if game.run and game.run.room: game.run.room.kill_all())
 	_btn(v, "Toggle god mode", func() -> void: if game.run: game.run.player.health.god = not game.run.player.health.god)

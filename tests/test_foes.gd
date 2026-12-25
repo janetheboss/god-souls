@@ -48,7 +48,7 @@ func _go() -> void:
 	var rc := RunController.new()
 	g.add_child(rc)
 	rc.auto_pick = true
-	rc.start(SaveService.defaults(), "sword", 7)
+	rc.start(SaveService.defaults(), "knight", 7)
 	await ticks(3)
 	rm = rc.room; p = rc.player; rm.packs.clear(); rm._strike_t = 99999.0; rm.full = true
 	p.controls_enabled = false

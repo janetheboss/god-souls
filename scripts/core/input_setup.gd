@@ -20,13 +20,11 @@ static func ensure() -> void:
 	_key("reload", KEY_X)
 	_key("interact", KEY_G)
 	_key("potion", KEY_D)
-	_key("ultimate", KEY_F)
-	_key("summon", KEY_C)
 	_key("debug", KEY_F1)
 	for i in 4:
 		_key("skill_%d" % (i + 1), [KEY_Q, KEY_W, KEY_E, KEY_R][i])
 	_key("inventory", KEY_I)
-	_key("next_weapon", KEY_TAB)
+	_key("next_class", KEY_TAB)
 	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0); _pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_pad_axis("move_up", JOY_AXIS_LEFT_Y, -1.0); _pad_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
 	_pad_axis("aim_left", JOY_AXIS_RIGHT_X, -1.0); _pad_axis("aim_right", JOY_AXIS_RIGHT_X, 1.0)
@@ -34,7 +32,6 @@ static func ensure() -> void:
 	_pad_axis("attack", JOY_AXIS_TRIGGER_RIGHT, 1.0); _pad_btn("attack", JOY_BUTTON_RIGHT_SHOULDER)
 	_pad_axis("potion", JOY_AXIS_TRIGGER_LEFT, 1.0); _pad_btn("potion", JOY_BUTTON_LEFT_SHOULDER)
 	_pad_btn("dash", JOY_BUTTON_A); _pad_btn("interact", JOY_BUTTON_X); _pad_btn("reload", JOY_BUTTON_Y); _pad_btn("pause", JOY_BUTTON_START)
-	_pad_btn("ultimate", JOY_BUTTON_B); _pad_btn("summon", JOY_BUTTON_DPAD_UP)
 	_pad_btn("skill_1", JOY_BUTTON_DPAD_LEFT); _pad_btn("skill_2", JOY_BUTTON_DPAD_RIGHT); _pad_btn("skill_3", JOY_BUTTON_DPAD_DOWN); _pad_btn("skill_4", JOY_BUTTON_RIGHT_STICK)
 	_pad_btn("inventory", JOY_BUTTON_BACK)
 	_pad_btn("ui_accept", JOY_BUTTON_A); _pad_btn("ui_cancel", JOY_BUTTON_B)   # the engine gives menus the cross but no buttons
