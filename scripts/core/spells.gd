@@ -1483,12 +1483,10 @@ static func gild(what: Node3D, col: Color, much: float) -> void:
 		gold.emission_energy_multiplier = much
 		n.material_override = gold
 
-static var _stands: Dictionary = {}
 ## One of the carved things (art/models/p_<id>.glb), `tall` units high, its foot at the origin.
 func statue(id: String, tall: float) -> Node3D:
-	if not _stands.has(id): _stands[id] = load("res://art/models/p_%s.glb" % id)
 	var hub := Node3D.new()
-	var m: Node3D = (_stands[id] as PackedScene).instantiate()
+	var m: Node3D = Puppets._of_his("p_" + id).instantiate()
 	hub.add_child(m)
 	var box := AABB()
 	for q in m.find_children("*", "MeshInstance3D", true, false): box = box.merge((q as MeshInstance3D).get_aabb())

@@ -86,6 +86,7 @@ func refresh() -> void:
 		if s.has("turns"): bodies.append(ClassData.FORMS[s.turns].body)
 		if s.get("shape", "") == "ride": bodies.append("horse")
 		if s.has("kind"): for k in s.get("kinds", [s.kind]): bodies.append(HelpersData.ALLIES[k].get("model", k))
+	if player.weapons.cls == "monk": bodies.append_array(["bell", "tiger", "turtle", "dragon", "wind", "fist", "palm", "lotus"].map(func(q: String) -> String: return "p_" + q))      # the carved things his spells call up
 	Puppets.soon(bodies)
 
 ## All that items and sets change about a spell, whatever order they are worn in: first what they add, then what they multiply (twice as many is

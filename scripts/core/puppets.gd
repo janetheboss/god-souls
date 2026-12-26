@@ -6,7 +6,7 @@ extends SubViewport
 
 const DIR := "res://art/models/"
 const CELL := 384                 ## one body's cell; a boss takes 2 x 2
-const SHEETS: Array[int] = [6, 8]      ## cells to a side: room for 36, and for 64 only once they are there (that stops the game for a moment): every pixel of it is painted again with every picture
+const SHEETS: Array[int] = [6, 8]      ## cells to a side: room for 36 in the lobby, for 64 in a run: every pixel of it is painted again with every picture
 const TILT := deg_to_rad(38.0)    ## how far down the eye looks. The floor is seen at 52: a little less shows more of the body
 const FILL := 0.46                ## a body's height in its cell: the rest is room for arms and blades
 
@@ -111,7 +111,11 @@ func _widen(to: int) -> void:
 	_cam.size = to          # one unit is one cell
 	for b in _live.values(): (b.node as Node3D).position = _spot(b.cell as Vector2i, b.span as int) - Vector3.UP * FILL * (b.span as int) * 0.5
 
-## A new floor: back to the smallest sheet that holds those who are here.
+## A run begins: as large as it gets, now that a floor is loading anyway. To grow in the middle of a fight stopped the game for a tenth of a second.
+static func crowd() -> void:
+	if is_instance_valid(_one) and _one._wide < SHEETS[-1]: _one._widen(SHEETS[-1])
+
+## Back in the lobby: the smallest sheet that holds those who are here.
 static func fit() -> void:
 	if not is_instance_valid(_one): return
 	var need := 1
@@ -140,16 +144,31 @@ func _take(span: int) -> Vector2i:
 ## The body of `who`, made on the first call. span 2: a boss.
 func body(who: Node, id: String, span: int = 1) -> Dictionary:
 	var key := who.get_instance_id()
-	if _live.has(key):
-		if _live[key].id == id: return _live[key]
-		_drop(key)               # another body from now on: another class, or the beast
+	var was: Dictionary = _live.get(key, {})
+	if not was.is_empty():
+		if was.id == id: return was
+		if was.others.has(id):
+			var b: Dictionary = was.others[id]
+			_aside(was)
+			was.others.erase(id)
+			b.cell = was.cell
+			b.yaw = was.yaw
+			b.clip = ""               # no movement of long ago melts into the next
+			if b.has("off_d"): b.off_t = b.off_d
+			(b.node as Node3D).visible = true
+			_live[key] = b
+			return b
+		if was.span != span:
+			_drop(key)
+			was = {}
 	var made := _model(id)
 	if made == null:              # a broken model: his painting serves
 		_known[id] = false
 		return {}
-	var c := _take(span)
+	var c: Vector2i = _take(span) if was.is_empty() else was.cell
 	if c.x < 0:
 		return {}
+	if not was.is_empty(): _aside(was)
 	var n: Node3D = made.instantiate()
 	add_child(n)
 	var box := AABB()
@@ -166,10 +185,16 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 	if not anim.has_animation("Walk"):
 		anim.add_animation_library("", _library() if id in BY_THE_HERO and not who is Ally else _plain())
 	anim.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	_live[key] = {"id": id, "who": who, "node": n, "anim": anim, "cell": c, "span": span, "seen": 0, "yaw": 0.0, "clip": "", "was": "", "mix": 0.0, "k": k, "own": own}
+	_live[key] = {"id": id, "who": who, "node": n, "anim": anim, "cell": c, "span": span, "seen": 0, "yaw": was.get("yaw", 0.0), "clip": "", "was": "", "mix": 0.0, "k": k, "own": own, "others": was.get("others", {})}
 	if not who.tree_exited.is_connected(_drop.bind(key)):   # let go while out of sight, and made again
 		who.tree_exited.connect(_drop.bind(key))
 	return _live[key]
+
+## Another body from now on: another class, or the beast. This one waits in the same place, unseen and dressed as it is: made anew at each change of shape,
+## which is each time a druid claws at someone, it stopped the game for two or three pictures.
+func _aside(b: Dictionary) -> void:
+	(b.node as Node3D).visible = false
+	b.others[b.id] = b
 
 ## The same without the fingers: more than half of all bones, and on a foe a few px high nobody sees them move.
 static var _bare: AnimationLibrary
@@ -381,8 +406,9 @@ func _drop(key: int) -> void:
 	_live.erase(key)
 	for i in (b.span as int) * (b.span as int):
 		_free.append((b.cell as Vector2i) + Vector2i(i % (b.span as int), i / (b.span as int)))
-	if is_instance_valid(b.node):
-		(b.node as Node).queue_free()
+	for o in [b] + b.others.values():
+		if is_instance_valid(o.node): (o.node as Node).queue_free()
+	b.others.clear()
 
 const MELT := 0.17          ## seconds one movement takes to melt into the next (b["melt"] for once)
 

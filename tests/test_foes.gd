@@ -137,6 +137,8 @@ func _go() -> void:
 	await ticks(8)
 	check(first == 1 and pk.members.size() == 5 and pk.members.all(func(m): return is_instance_valid(m) and m.asleep != pk.awake), "a pack of five comes one by one (%d, then %d)" % [first, pk.members.size()])
 	rm.packs.clear()
+	rm.kill_all()
+	await ticks(2)
 	# --- the figures' sheet has room for 36, grows for more and shrinks again; nobody ever stands in another's place
 	Puppets._known["cursed_sentinel"] = true
 	Puppets._known["gate_hound"] = true
@@ -160,6 +162,25 @@ func _go() -> void:
 	for w in there.slice(6): w.free()
 	Puppets.fit()
 	check(pp._wide == 6 and pp.size == Vector2i(2304, 2304) and pp._live.size() == 6 and fine.call(), "six of them left: small again (%d, %d bodies)" % [pp._wide, pp._live.size()])
+	# a change of shape: each body is made once, waits unseen in the same place, and goes with him
+	for id in ["druid", "bear", "wolf"]: Puppets._known[id] = true
+	var him := Node2D.new()
+	rm.add_child(him)
+	var free_ := pp._free.size()
+	var man: Dictionary = pp.body(him, "druid")
+	man.yaw = 1.5
+	var bear: Dictionary = pp.body(him, "bear")
+	var nodes := pp.get_child_count()
+	check(bear.node != man.node and bear.cell == man.cell and bear.yaw == 1.5 and not man.node.visible and bear.node.visible and pp._free.size() == free_ - 1, "he turns into a bear where he stands, looking the same way")
+	pp.body(him, "wolf")
+	for i in 6: pp.body(him, ["druid", "bear", "wolf"][i % 3])
+	var again := pp.body(him, "druid")
+	check(is_same(again.node, man.node) and again.node.visible and not bear.node.visible and pp.get_child_count() == nodes + 1 and pp._free.size() == free_ - 1 and fine.call(), "nine changes, three bodies (%d)" % (pp.get_child_count() - nodes + 2))
+	him.free()
+	await ticks(2)
+	check(pp._free.size() == free_ and not is_instance_valid(man.node) and not is_instance_valid(bear.node), "and all of them go with him")
+	Puppets.crowd()
+	check(pp._wide == 8 and fine.call(), "and a run begins with room for all (%d)" % pp._wide)
 	Puppets._known.clear()
 	# --- every foe can be drawn, and every floor's are known
 	check(FloorsData.FLOORS.all(func(f): return ((f.enemies as Array) + f.get("guests", [])).all(func(i): return EnemiesData.ENEMIES.has(i))), "every floor's foes exist")

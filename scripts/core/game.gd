@@ -120,6 +120,7 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 	run = RunController.new()
 	run.screens = screens
 	_swap(run)
+	Puppets.crowd()
 	run.finished.connect(_on_run_finished)
 	run.room_loaded.connect(func(r: Room) -> void:
 		audio.set_mood(r.def.theme as int)
