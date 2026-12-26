@@ -22,3 +22,17 @@ enhancement, item or set in two fights: a crowd of eight, and one great foe. `te
 pieces), the tornado's stacks × 3 and up to 20 × for Roundhouse Kick, Law of the Bell and Five Beasts; Explosive Strike's double damage and Seven Sides'
 half cooldown; Multishot's half cost and four companions; three knives instead of one, their cost given back; the +1 ring; the Dream amulet; the three
 places of the Altar of Powers. Massive damage is wanted: the weak are raised, only true outliers are lowered.
+
+## Whole floors, played by a bot (26 December 2026)
+
+Five classes, three sets each, seven stages of the game, one floor each time (`tests/sim_balance.gd`, reaction 0.8 of 1).
+
+| | Before | Now |
+|---|---|---|
+| A boss lives | 2-15 s | 10-40 s, so that all he can do is seen |
+| Life at its lowest in a rift | ~90% | 50-90%, and now and then a death |
+| The slowest class (knight) | the last everywhere | strikes a tenth harder; he is also the one hardest to kill |
+| Foes among themselves | fair (common 32-168 life, elites 288-353) | unchanged |
+
+What does it: a boss's share of the foes' life (`RiftData.DEEP_BOSS`, `RIFT_BOSS`, falling from 4.2 to 3.0 with the rift's level, because sets grow faster than he
+does) and how hard the deep hits (`DEEP_DMG`, `RIFT_DMG`). The first floor stays gentle.

@@ -46,15 +46,15 @@ static func item_mods(id: String, level: int, rank: int = 0) -> Dictionary:
 ## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run. Into the dungeon one may come with three
 ## legendaries and find a set by the fourth floor, so it climbs steepest there; into an enhanced rift he comes fully dressed (RIFT_*).
 const DEEP_HP: Array[float] = [0.9, 1.2, 1.9, 3.6, 5.6, 7.5, 9.5]
-const DEEP_DMG: Array[float] = [1.0, 1.1, 1.3, 1.7, 2.15, 2.55, 2.95]
-const DEEP_BOSS: Array[float] = [0.6, 0.75, 0.9, 1.2, 1.35, 1.4, 1.5]   ## and of that, a boss's share: before a set is whole it is one foe who takes longest
+const DEEP_DMG: Array[float] = [1.0, 1.2, 1.5, 2.0, 2.6, 3.1, 3.6]
+const DEEP_BOSS: Array[float] = [1.0, 1.4, 1.9, 2.8, 3.6, 4.2, 4.8]   ## and of that, a boss's share: long enough to see all he can do (docs/BALANCE.md)
 
 const RIFT_HP: Array[float] = [1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.3]
-const RIFT_DMG: Array[float] = [1.15, 1.25, 1.35, 1.5, 1.7, 1.9, 2.1]
+const RIFT_DMG: Array[float] = [1.25, 1.45, 1.65, 1.9, 2.1, 2.3, 2.5]
 const RIFT_BOSS: Array[float] = [1.0, 1.05, 1.1, 1.15, 1.2, 1.25, 1.3]
 
 static func boss_share(level: int, depth: int) -> float:
-	return (DEEP_BOSS if level == 0 else RIFT_BOSS)[mini(depth, FLOORS - 1)]
+	return (DEEP_BOSS if level == 0 else RIFT_BOSS)[mini(depth, FLOORS - 1)] * (1.0 if level == 0 else lerpf(4.2, 3.0, level / float(MAX_LEVEL)))      # sets grow faster than he does
 
 static func hp_mult(level: int, depth: int) -> float:
 	return (DEEP_HP if level == 0 else RIFT_HP)[mini(depth, FLOORS - 1)] * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.006 * level * level)

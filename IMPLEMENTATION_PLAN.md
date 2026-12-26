@@ -208,6 +208,16 @@ The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/S
 - [x] Their 13 sets retuned: all between 2,300 and 3,600 at level 50 (`tests/bench_sets.gd`)
 - [ ] Played by hand by the user
 
+## Balance, the lobby in 3D, and how the pets move (26 December 2026)
+
+The user: "balance out the whole game and make the altarts in the loby more 3d", then "make proper animtions for all sumkmons/pets".
+
+- [x] Every summon and pet moves like what it is (`tools/beast_moves.py`, `HelpersData.MOVES`, `Ally._act`): feet that hold the ground (two-bone IK), walk, trot, gallop, bite, paw strikes, leap, howl, sitting down; flight with a glide; eight legs in two groups. Blows are drawn back while the attack timer runs out, so no damage shifted. Arrivals and farewells of their own (`Fallen.part`). `tests/test_pets.gd`
+- [x] The lobby solid (`Shrines`, models by `tools/comfy/gen_lobby.py`): Altar of Powers, Altar of Paths, chest that opens, wager table with dice, rift gate, columns, braziers, round stones whose gold lights up; obstacles, clicks and ways (`Hub.SOLID`, `spots.box`, `around`). `tests/test_lobby.gd`
+- [x] One ruler for spells, enhancements, legendaries, pairs and sets (`tests/bench_any.gd`), targets in `docs/BALANCE.md`; all evened out, the user's own numbers untouched
+- [x] Classes, foes and bosses by whole floors, some 240 of them (`tests/sim_balance.gd`): bosses last 10 to 40 s instead of 2 to 15, the deep is dangerous, the first floor gentle (`RiftData`)
+- [ ] Played by hand by the user
+
 ## The sets and legendaries by the user's list (26 December 2026, docs/SETS_REWORK_PLAN.md)
 
 - [x] Monk: the old masters (1, 2, 3, 5 spirits, twice as many with the boots), the Monkey King's Grace (stacks with an icon, a tornado, up to 20 times the damage), Explosive Strike (marks that burst, spread, and go off with Strike of Seven Sides)

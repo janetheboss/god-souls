@@ -230,7 +230,7 @@ func _hunter() -> void:
 	var one: int = p.skills.made("thrown_knife").n
 	wear("knives", 6, [], [], four)
 	check(one == 1 and p.skills.made("thrown_knife").n == 3, "six: three knives instead of one")
-	check(worth("thrown_knife") >= 4.0 and worth("knife_fan") >= 5.0, "and both strike enormously hard (x%.0f, x%.0f)" % [worth("thrown_knife"), worth("knife_fan")])
+	check(worth("thrown_knife") >= 3.0 and worth("knife_fan") >= 5.0, "and both strike enormously hard (x%.0f, x%.0f)" % [worth("thrown_knife"), worth("knife_fan")])
 	check(p.weapons.weapon_id == "daggers" and rc.rs.relics.weapon == "g_knives_weapon", "he holds the set's own knives")
 	# 3: turrets
 	var stand := []

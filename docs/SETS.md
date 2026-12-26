@@ -138,7 +138,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Trousers of the Untamed** | Girdle | +10% move speed, +10% minion speed |
 | **Greaves of the Wild Stalker** | Boots | +10% dash distance, +10% minion speed |
 
-- **2 pieces:** +10% damage. Multishot: +220% damage, -50% cost
+- **2 pieces:** +10% damage. Multishot: +170% damage, -50% cost
 - **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +75% damage for each helper at your side (6 at most). Take 8% less damage for each helper at your side (6 at most)
 - **6 pieces:** +10% crit chance. Multishot: +5% damage for each point of Fury you have. Multishot: -50% cost. Cover of Night: -50% cooldown
 
@@ -170,7 +170,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Turret: +50% damage, -60% cooldown, 2 more may stand at once
 - **4 pieces:** +15% max health. Turret: +100% damage, 1 more may stand at once. Take 13% less damage for each turret standing (5 at most)
-- **6 pieces:** +10% crit chance. Turret: +60% damage, 1 more may stand at once. Deal 110% more damage for each turret standing (8 at most). When you use a strike: every turret of yours does the same
+- **6 pieces:** +10% crit chance. Turret: +60% damage, 1 more may stand at once. Deal 100% more damage for each turret standing (8 at most). When you use a strike: every turret of yours does the same
 
 ## The Knife in the Dark
 
@@ -185,7 +185,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Cover of Night: all four of its enhancements at once. When you use Cover of Night: deal 80% more damage for 12 s
 - **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
-- **6 pieces:** +10% crit chance. Knife Throw: +300% damage, 2 more shots. Fan of Knives: +1000% damage
+- **6 pieces:** +10% crit chance. Knife Throw: +220% damage, 2 more shots. Fan of Knives: +1000% damage
 
 # Monk
 
@@ -240,7 +240,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **The Question and the Answer** | Daggers | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. Masters of the Temple: +50% duration, 1 more spirit. Deal 15% more damage for each helper at your side (10 at most)
-- **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 5% less damage for each helper at your side (10 at most)
+- **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 6% less damage for each helper at your side (10 at most)
 - **6 pieces:** +10% crit chance. Masters of the Temple: 2 more spirits. Deal 120% more damage for each helper at your side (10 at most)
 
 ## Explosive Strike
@@ -255,7 +255,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Now and Then** | Daggers | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. Thousand Punches: every punch leaves the mark of Marked Strike: it explodes when you strike on, and when a marked foe dies it passes to four others
-- **4 pieces:** +15% max health. Bursting marks: +100% damage, and each passes to the 3 nearest foes. When you use Thousand Punches: take 40% less damage for 4 s
+- **4 pieces:** +15% max health. Bursting marks: +100% damage, and each passes to the 3 nearest foes. When you use Thousand Punches: take 50% less damage for 4 s
 - **6 pieces:** +10% crit chance. Strike of Seven Sides: -50% cooldown. When you use Strike of Seven Sides: every mark bursts at once. When you hit with Strike of Seven Sides: the mark on them bursts at once. Bursting marks: +300% damage
 
 # Mage
@@ -297,7 +297,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. You fight hand to hand: your plain blows are a blade of fire that strikes everyone before you. When you hit with a plain blow: 0.4 s off all cooldowns (every 0.25 s at most)
 - **4 pieces:** +15% max health. Take 10% less damage for each foe close by (5 at most). When you hit with a plain blow: healing 1% of your life (every 0.25 s at most). Death is refused once every 60 s: you rise with 60% of your life
-- **6 pieces:** +10% crit chance. +260% damage to foes within arm's reach. Your plain blows strike 1700% harder. Every 4th plain blow: a burst of fire (1200% damage)
+- **6 pieces:** +10% crit chance. +260% damage to foes within arm's reach. Your plain blows strike 2100% harder. Every 4th plain blow: a burst of fire (1200% damage)
 
 ## The Threefold Verdict
 
@@ -362,7 +362,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you use Rolling Stone: Storm Call goes off too, for nothing (50% of its damage). When you use Storm Call: Rolling Stone goes off too, for nothing
 - **4 pieces:** +15% max health. When you use a power spell: take 45% less damage for 6 s. Storm Call: -40% cooldown. Rolling Stone: -40% cooldown
-- **6 pieces:** +10% crit chance. Storm Call: +1300% damage. Rolling Stone: +1300% damage. Clashing Earth: +1300% damage
+- **6 pieces:** +10% crit chance. Storm Call: +900% damage. Rolling Stone: +900% damage. Clashing Earth: +900% damage
 
 ## Harvest of Jade Teeth
 
@@ -392,7 +392,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. The Great Hunt: wolves and ravens together, with all their blessings. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
 - **4 pieces:** +15% max health. Take 6% less damage for each helper at your side (10 at most)
-- **6 pieces:** +10% crit chance. Deal 20% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (10% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
+- **6 pieces:** +10% crit chance. Deal 24% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (10% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
 
 ## Skin of the Howling Moon
 

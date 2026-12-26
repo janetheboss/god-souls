@@ -7,7 +7,7 @@ extends RefCounted
 
 const ORDER: Array[String] = ["knight", "hunter", "monk", "mage", "druid"]
 const CLASSES: Dictionary = {
-	"knight": {"name": "Knight", "title": "The Oathbound", "color": Color(1.0, 0.82, 0.42), "body": "hero", "arm": "sword", "shield": true, "dps": 66.0, "pace": 0.86,
+	"knight": {"name": "Knight", "title": "The Oathbound", "color": Color(1.0, 0.82, 0.42), "body": "hero", "arm": "sword", "shield": true, "dps": 71.0, "pace": 0.86,
 		"mods": {"max_health": 0.3, "guard": 0.12, "move_speed": -0.08},
 		"lore": "He swore to a god who did not listen, and kept the oath anyway.",
 		"blurb": "Slow, heavy, hard to kill. Shield, hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.",
