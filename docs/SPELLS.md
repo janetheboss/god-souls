@@ -278,15 +278,15 @@ power spell, frost. 20 Fury, 2.5 s cooldown, 110% damage. Sixteen knives out of 
 | **Every Knife Knows a Name** | each knife finds somebody, and those who die of it burst |
 | **Coat of Knives** | for 6 s you wear the rest of them: 35% less harm, and whoever strikes you is cut |
 
-## The Watcher
+## Turret
 
-summoning spell, shadow. 25 Fury, 7 s cooldown, 42% damage. Set down an iron eye that shoots whatever it sees.
+summoning spell, shadow. 25 Fury, 7 s cooldown, 42% damage. Set down a little turret. It shoots whatever it sees.
 
 | Enhancement | What it changes |
 |---|---|
-| **Three-Eyed Watcher** | it shoots at three foes at once |
-| **Twin Watchers** | two may stand at once, and two can be set down at once |
-| **Cold Watcher** | it shoots faster and chills |
+| **Three Barrels** | it shoots at three foes at once |
+| **Twin Turrets** | two may stand at once, and two can be set down at once |
+| **Cold Turret** | it shoots faster and chills |
 | **It Follows You** | it rides along with you, and shoots faster |
 
 ## Running Fire
@@ -374,14 +374,14 @@ great spell, storm. 0 Power, 32 s cooldown, 220% damage. Seven strikes from seve
 
 ## Masters of the Temple
 
-summoning spell, shadow. 20 Power, 16 s cooldown. You bow, and two old masters answer. They fight beside you, and under their eyes you grow stronger.
+summoning spell, shadow. 20 Power, 16 s cooldown. You bow, and an old master answers. He fights beside you, and under his eyes you grow stronger.
 
 | Enhancement | What it changes |
 |---|---|
-| **Four Masters** | four masters |
-| **Masters of Iron** | while they stand, you take 22% less harm |
-| **Masters of Breath** | while they stand, your life comes back and Power 80% faster |
-| **Masters of the Fist** | while they stand, you deal 35% more damage |
+| **The First Master** | the founder of the temple himself: taller, his fists strike everyone around, and stun |
+| **Masters of Iron** | while he stands, you take 22% less harm |
+| **Masters of Breath** | while he stands, your life comes back and Power 80% faster |
+| **Masters of the Fist** | while he stands, you deal 35% more damage |
 
 ## Roundhouse Kick
 

@@ -64,6 +64,7 @@ func wear(now: Dictionary) -> void:
 	if hand != blade:
 		blade = hand
 		player.weapons._ready_arm()
+	if is_instance_valid(_swirl) and not powers.values().any(func(p: Dictionary) -> bool: return p.has("swirl")): _swirl.queue_free()
 	for id in _stacks.keys(): if not powers.values().any(func(p: Dictionary) -> bool: return p.get("stack", "") == id): _stacks.erase(id)
 	for k in powers:
 		var p: Dictionary = powers[k]
@@ -222,12 +223,10 @@ func _on_killed(t: Node2D, _src: String) -> void:
 		fire("elite", t)
 
 func _on_cast(s: Dictionary) -> void:
-	_cast_now = s
 	if s.tag == "great":
 		_r_at = _t
 	fire("cast", null, s)
 
-var _cast_now: Dictionary = {}
 func fire(what: String, t: Node2D, s: Dictionary = {}) -> void:
 	for k in powers.keys():
 		var p: Dictionary = powers.get(k, {})

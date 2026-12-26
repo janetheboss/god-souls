@@ -272,7 +272,7 @@ const SETS: Dictionary = {
 		[{"tune": {"spell": "storm_call", "mult": 11.0}}, {"tune": {"spell": "rolling_stone", "mult": 11.0}}, {"tune": {"spell": "clashing_earth", "mult": 11.0}}]],
 	"brood": [[{"tune": {"spell": "great_hunt", "all": true}}, {"on": "tick", "every": 4.0, "ally": ["spider", 14.0]}],
 		[{"while": "per", "per": "ally", "cap": 10, "mods": {"guard": 0.06}}],
-		[{"while": "per", "per": "ally", "cap": 10, "mods": {"might": 0.5}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.15}, {"on": "cast", "of": "great_hunt", "ally": ["loom_mother", 14.0]}]],
+		[{"while": "per", "per": "ally", "cap": 10, "mods": {"might": 0.42}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.15}, {"on": "cast", "of": "great_hunt", "ally": ["loom_mother", 14.0]}]],
 	"knives": [[{"tune": {"spell": "cover_of_night", "all": true}}, {"on": "cast", "of": "cover_of_night", "buff": {"might": 0.8}, "dur": 12.0}],
 		[{"while": "knife", "mods": {"guard": 0.4}}, {"on": "cast", "of": "thrown_knife", "refund": 1.0}, {"on": "cast", "of": "knife_fan", "refund": 1.0}],
 		[{"tune": {"spell": "thrown_knife", "mult": 8.0, "add": {"n": 2}, "set": {"spread": 18.0}}}, {"tune": {"spell": "knife_fan", "mult": 6.0}}]],

@@ -25,7 +25,7 @@ BACK = {
     "phoenix": "one large phoenix wing spread open made of burning orange feathers and embers",
     "verdict": "four large floating crystals in an arc, one red, one white, one blue, one violet, joined by thin silver light",
     "star": "a radiant silver starburst, eight long thin blades of white light around a small broken silver ring",
-    "storms": "a round swirling golden cloud ornament with two very long crossing pheasant feathers",
+    "storms": "two very long curved red and gold pheasant tail feathers in a wide v shape, joined at the bottom by one small golden cloud ornament",
     "faces": "a large ring of big dark wooden prayer beads around golden lotus petals",
     "names": "a fan of seven red paper firework rockets with burning fuses, joined at the bottom",
     "knives": "a fan of nine slender steel throwing knives joined at the bottom, crimson silk ribbons",

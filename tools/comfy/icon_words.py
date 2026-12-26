@@ -214,7 +214,7 @@ ITEMS = {
     "w_daggers_mixcoatl": "jagged black obsidian blades, hilts with turquoise mosaic and red feathers",
     "w_daggers_cailleach": "old grey stone blades with frost, silver hilts shaped like deer antlers",
     "g_faces_weapon": "short golden temple blades, one hilt an open palm, one hilt a closed fist, white silk",
-    "g_names_weapon": "short wide black iron blades with glowing orange cracks, burning fuse cords wound around the hilts, sparks",
+    "g_names_weapon": "short and wide, black iron blades with glowing orange lava cracks, hilts wrapped in burning fuse cord",
     "c_daggers_apep": "blades like huge serpent fangs, black cobra hilts with orange eyes, burning orange venom",
     # claws
     "w_claws_roc": "a giant eagle foot gauntlet with brown and gold feathers and hooked black talons",
@@ -312,7 +312,7 @@ ITEMS = {
     "g_storms_head": "a golden warrior helmet with two very long curved pheasant feathers and a red pompon, cloud shaped brow plate",
     "g_knives_head": "a black steel half mask with a long crimson silk veil and red eyes",
     "g_knives_shoulders": "black steel plates with crimson silk ribbons tied around them, seven red stitches",
-    "g_knives_torso": "black leather and steel covered with rows of small steel throwing knives, a crimson silk scarf at the collar, sleeveless",
+    "g_knives_torso": "black leather and steel plates, two crossing bandoliers full of small steel throwing knives, red silk sash",
     "g_knives_armr": "a black assassin bracer with a hidden blade sliding out under the wrist, crimson silk",
     "g_knives_legs": "soft black boots wrapped in crimson silk with a small knife in the shaft",
     "g_storms_shoulders": "big swirling golden clouds with red silk scarves",

@@ -137,6 +137,9 @@ func _monk() -> void:
 	p.global_position = was + Vector2(60, 0)
 	await frames(2)
 	check(p.legend._swirl.global_position.distance_to(p.global_position) < 2.0 and is_equal_approx(p.legend._swirl.s.mult, 20 * 0.15), "it goes where he goes; its blow is the 20 stacks' damage three times over")
+	for sl in rc.rs.relics.keys(): rc.rs.take_off(sl, p)
+	await frames(30)
+	check(not is_instance_valid(p.legend._swirl) and p.legend.stack("grace") == 0, "it is gone with the set")
 	# 3: the marks
 	wear("names", 0, [], [], ["hundred_fists", "seven_gates", "flying_kick", "crane_kick"])
 	await cast("hundred_fists")
