@@ -28,6 +28,13 @@ func buttons() -> Array:
 	return g.screens.find_children("*", "Button", true, false).filter(func(b): return not b.is_queued_for_deletion() and b.is_visible_in_tree())
 
 ## Presses the button whose text begins so. False when there is none, or it cannot be pressed.
+func term(what: String) -> bool:
+	var b: Button = buttons().filter(func(q): return q.has_meta("term") and q.get_meta("term") == what)[0]
+	if b.disabled: return false
+	b.pressed.emit()
+	await frames(2)
+	return true
+
 func click(starts: String, skip: int = 0) -> bool:
 	for b in buttons():
 		if (b.text as String).begins_with(starts):
@@ -116,7 +123,7 @@ func _init() -> void:
 			run._lay(l2)
 			await frames(3)
 			await press_e()
-			check(await click("Take it off, wear the new one", 1) and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
+			check(await click("Take it off", 1) and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
 			var shrine: Array = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
 			check(shrine.size() == 1, "there is a shrine")
 			p.global_position = shrine[0].pos
@@ -208,7 +215,7 @@ func _init() -> void:
 	check(g.save["class"] == "mage" and buttons().filter(func(b): return b.has_meta("spell")).size() == 16, "the mage steps forward with his twelve and his four")
 	buttons().filter(func(b): return b.has_meta("class") and b.get_meta("class") == "knight")[0].pressed.emit()
 	await frames(2)
-	check(await click("Close") and g.hub.player.weapons.cls == "knight" and g.hub.player.skills.bar[1] == free, "and it is a knight who stands in the lobby, with that spell in hand")
+	check(await click("Back") and g.hub.player.weapons.cls == "knight" and g.hub.player.skills.bar[1] == free, "and it is a knight who stands in the lobby, with that spell in hand")
 	g.hub.player.global_position = Vector2(890, 432)
 	await frames(3)
 	await press_e()
@@ -221,14 +228,14 @@ func _init() -> void:
 	var count: int = g.save.items[staked].lines.size()
 	check(await click("Reroll") and g.save.shards < 5000 and str(g.save.items[staked].lines) != line0 and str(SaveService.load_data().items[staked].lines) == str(g.save.items[staked].lines), "a reroll is paid, thrown and on disk at once")
 	check(await click("The Last Bet") and g.save.items[staked].sealed and absi(g.save.items[staked].lines.size() - count) == 1 and not await click("Reroll") and not await click("The Last Bet"), "the Last Bet seals it for good")
-	check(await click("Leave the table") and not g.screens.open, "and he walks away")
+	check(await click("Back") and not g.screens.open, "and he walks away")
 	g.hub.player.global_position = Vector2(640, 280)
 	await frames(3)
 	await press_e()
-	for t in ["Restless", "Glass", "Dry"]:
-		await click(t)
-	check(not await click("Crowned"), "three terms at most")
-	check(await click("ACCEPTED: Dry") and await click("Pound"), "a term can be put back and another taken")
+	for t in ["restless", "glass", "dry"]:
+		await term(t)
+	check(not await term("crowned"), "three terms at most")
+	check(await term("dry") and await term("mortal"), "a term can be put back and another taken")
 	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == 1 and g.save.keystones == 0, "the keystone opens level 1")
 	check(g.run.rs.terms == ["restless", "glass", "mortal"] and g.run.room.terms == g.run.rs.terms, "on the terms he accepted")
 	check(g.run.rs.relics.size() == wears.size() and g.run.rs.items.values().any(func(it): return it.uid == pick), "he goes down in all he wears")

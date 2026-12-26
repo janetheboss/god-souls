@@ -468,7 +468,7 @@ func _screens() -> void:
 	await process_frame
 	check(run.rs.relics.values().has("n_epic_ring") and Chest.worn(g.save, "knight").size() == run.rs.relics.size(), "and a press wears it (%s, saved %s)" % [run.rs.relics, Chest.worn(g.save, "knight")])
 	var pv := g.screens.get_viewport().get_visible_rect().size
-	var pc0 := g.screens._box.get_parent().get_parent() as Control
+	var pc0 := g.screens._box.get_parent() as Control
 	check(pc0.size.x * pc0.scale.x <= pv.x and pc0.size.y * pc0.scale.y <= pv.y and pc0.scale.x > 0.9, "the inventory fits the screen (%s at %.2f)" % [pc0.size, pc0.scale.x])
 	g.go_hub()
 	await process_frame
@@ -478,7 +478,7 @@ func _screens() -> void:
 		ui.tab = t
 		ui.show()
 		for i in 3: await process_frame
-		var pc := g.screens._box.get_parent().get_parent() as Control
+		var pc := g.screens._box.get_parent() as Control
 		check(pc.size.x * pc.scale.x <= view.x and pc.size.y * pc.scale.y <= view.y and pc.scale.x > 0.93, "%s fits the screen (%s at %.2f)" % [t, pc.size, pc.scale.x])
 	g.queue_free()
 	await process_frame

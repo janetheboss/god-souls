@@ -71,6 +71,37 @@ func _same_as_before() -> void:
 	check(wrong.values().all(func(n: int) -> bool: return n == 0), "counted and dressed as before: %s" % wrong)
 	check(ties > 20, "sets of equal number were among them (%d)" % ties)
 
+## The ring that lies at the altar is one piece more of the set he wears, and nothing else: five worn are six, all three steps of it at work; the ring is not
+## on his finger, not in his chest and not in his bag, and both ring fingers stay free.
+func _from_the_altar() -> void:
+	var g := Game.new()
+	root.add_child(g)
+	await process_frame
+	var bad := []
+	for sid in RelicsData.SETS.keys().filter(func(q: String) -> bool: return RelicsData.set_size(q) == 6):
+		var cls: String = RelicsData.SETS[sid].cls
+		for ring in [true, false]:
+			var save := SaveService.reset()
+			g.save = save
+			save["class"] = cls
+			save.shards = Cube.COST
+			save.items.clear()
+			save.worn[cls] = {}
+			for id in RelicsData.pieces(sid).slice(0, 5):
+				var u := Chest.put(save, ItemData.of(20, id))
+				Chest.wear(save, cls, u, Chest.free_slot(save, cls, u))
+			if ring and not Cube.unlock(save, cls, RelicsData.JOKER): bad.append("%s: not unlocked" % sid)
+			g.start_run()
+			var run := g.run
+			var his: Array = run.player.legend.powers.keys()
+			var steps := range(3).map(func(i: int) -> bool: return his.any(func(k: String) -> bool: return k.begins_with("%s:%d" % [sid, i])))
+			var ok: bool = run.rs.relics.size() == 5 and RelicsData.set_count(run.rs.seen(), sid) == (6 if ring else 5) and steps == [true, true, ring]
+			ok = ok and not run.rs.relics.values().has(RelicsData.JOKER) and not run.bag.any(func(it: Dictionary) -> bool: return it.id == RelicsData.JOKER) and not save.items.values().any(func(it: Dictionary) -> bool: return it.id == RelicsData.JOKER)
+			if not ok: bad.append("%s %s: %d worn, %d counted, steps %s" % [sid, "with" if ring else "without", run.rs.relics.size(), RelicsData.set_count(run.rs.seen(), sid), steps])
+	check(bad.is_empty(), "five worn and the ring at the altar make every great set whole, five alone do not %s" % [bad.slice(0, 4)])
+	g.queue_free()
+	await process_frame
+
 func _init() -> void:
 	SaveService.path = "user://test_combine_%d.json" % OS.get_process_id()
 	SaveService.reset()
@@ -94,6 +125,7 @@ func _init() -> void:
 	check(not RelicsData.pieces("faces").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "legs"), "no boots among the old masters' pieces: those are the legendary that doubles them")
 	check(not RelicsData.pieces("wildhunt").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "weapon"), "no weapon in the Wild Hunt: the bow goes with it")
 	_same_as_before()
+	await _from_the_altar()
 	var rc := RunController.new()
 	root.add_child(rc)
 	rc.auto_pick = true

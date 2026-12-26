@@ -27,6 +27,11 @@ P = {   # name: (prompt, w, h)
     "b_table": ("a demon's gambling table seen from the player's seat, clawed hands stacking gold coins and glowing shards, bone dice, candles, dark hall, wide panorama" + SCENE, 1536, 640),
     "b_shrine": ("a giant black stone demon hand rising from the ground with a golden flame over its claws, three small lights around it, ruined hall, wide panorama" + SCENE, 1536, 640),
     "b_pause": ("a resting knight with a crimson cape kneeling by a campfire in vast dark gothic ruins, sword planted in the ground, wide panorama" + SCENE, 1536, 640),
+    # tall ones behind a pane of a page; what is written stands on their dark lower half
+    "p_gate": ("a colossal gothic archway carved with horned skulls, a swirling rift of red light burning inside it, broken stairs leading up, a tiny lone knight standing before it, seen from far below, the lower half in deep black shadow" + SCENE, 832, 1152),
+    "p_powers": ("an ancient golden altar in a dark crypt niche, carved with winged beasts, a floating crown of amber light above it, hundreds of candles, incense smoke, symmetrical, seen straight on, the lower half in deep black shadow" + SCENE, 832, 1152),
+    "p_doll": ("an empty suit of dark plate armour standing in a gothic stone niche, seen straight on, symmetrical, full figure, faint cold light from above, very dark, almost black background" + SCENE, 832, 1152),
+    "p_forge": ("a demonic forge, a heavy black anvil with a sword breaking apart on it into flying glowing red crystal shards, embers, chains hanging from above, molten light, the lower half in deep black shadow" + SCENE, 832, 1152),
     "leather": ("flat surface of old dark brown leather embossed with faint gothic filigree, worn, very dark, even lighting, seamless texture, top down", 1024, 1024),
 }
 

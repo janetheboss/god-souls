@@ -17,8 +17,8 @@ func setup(has_save: bool, on_continue: Callable, on_new: Callable, on_settings:
 	sub.size = Vector2(1280, 30)
 	add_child(sub)
 	var box := VBoxContainer.new()
-	box.position = Vector2(830, 270)
-	box.custom_minimum_size = Vector2(300, 0)
+	box.position = Vector2(810, 270)
+	box.custom_minimum_size = Vector2(350, 0)
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
 	var items: Array = []
@@ -30,7 +30,7 @@ func setup(has_save: bool, on_continue: Callable, on_new: Callable, on_settings:
 	for it in items:
 		var b := Button.new()
 		b.text = (it as Array)[0] as String
-		b.custom_minimum_size = Vector2(300, 52)
+		b.custom_minimum_size = Vector2(350, 54)
 		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect((it as Array)[1] as Callable)
 		box.add_child(b)

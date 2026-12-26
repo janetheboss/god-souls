@@ -30,19 +30,79 @@ func point(c: Control, where: String) -> void:
 		else:
 			check(card == null or fixed, "%s: and off it again it goes" % where if not fixed else "%s: there it stays till he points at another" % where)
 
-## All of the open menu on the screen, and every text of it (and of the card over it) whole and inside its frame?
-func whole(where: String) -> void:
-	await frames(4)
+## What is wrong with the open menu (and the card over it): off the screen, a text that is not whole or not inside its own field, a button over a text.
+func wrong() -> Array:
 	var bad := []
-	for f in [g.screens._box.get_parent().get_parent(), g.screens._card]:
+	var page: Control = g.screens._box
+	while page.get_parent() is Control: page = page.get_parent()
+	for f in [page, g.screens._card]:
 		if f == null: continue
 		var fr: Rect2 = (f as Control).get_global_rect().grow(1.0)
 		if not root.get_visible_rect().grow(1.0).encloses(fr.grow(-1.0)): bad.append("off the screen: %s" % fr)
-		for l in (f as Control).find_children("*", "Label", true, false):
-			var p: Node = l
-			while p != f and not p is ScrollContainer: p = p.get_parent()
-			if l.is_visible_in_tree() and l.text != "" and p == f and not (fr.encloses(l.get_global_rect()) and l.get_line_count() <= l.get_visible_line_count()): bad.append(l.text.left(30))
-	check(bad.is_empty(), "%s: all its text is there, inside its frame %s" % [where, bad.slice(0, 3)])
+		for l in (f as Control).find_children("*", "Label", true, false) + (f as Control).find_children("*", "Button", true, false):
+			if not l.is_visible_in_tree() or l.text == "": continue
+			var p: Node = l.get_parent()
+			while p != f and not p is ScrollContainer and not p.has_meta("pane"): p = p.get_parent()
+			if p is ScrollContainer: continue
+			var mine: Rect2 = l.get_global_rect()
+			if not (p as Control).get_global_rect().grow(1.0).encloses(mine): bad.append("outside: " + l.text.left(30))
+			if l is Label and (not l.get_meta("fits", true) or l.get_line_count() > l.get_visible_line_count()): bad.append("cut: " + l.text.left(30))
+			if l.get_parent() is Panel:
+				if not (l.get_parent() as Control).get_global_rect().grow(1.0).encloses(mine): bad.append("over its field's edge: " + l.text.left(30))
+				for o in l.get_parent().get_children(): if l is Label and o is Button and (o as Button).get_global_rect().intersects(mine.grow(-0.5)): bad.append("%s over %s" % [o.text, l.text.left(20)])
+	return bad
+
+func whole(where: String) -> void:
+	await frames(4)
+	var bad := wrong()
+	check(bad.is_empty(), "%s: all its text is there, inside its own field %s" % [where, bad.slice(0, 3)])
+
+## Every field of the open page, where it lies and how large it is.
+func fields() -> Array:
+	return g.screens._box.find_children("*", "Panel", true, false).filter(func(c: Control) -> bool: return c.has_meta("pane") or c.has_meta("rune") or c.has_meta("place")).map(func(c: Control) -> Rect2: return c.get_global_rect())
+
+## However long a text is, no page and no field on it moves or changes its size: every spell of every class, every power of the altar, every item as a find.
+func steady() -> void:
+	var s := g.screens
+	var first := {}
+	var moved := []
+	var bad := []
+	var look := func(kind: String, what: String) -> void:
+		await frames(2)
+		if not first.has(kind): first[kind] = [s._main.get_global_rect(), fields()]
+		if s._main.get_global_rect() != first[kind][0] or fields() != first[kind][1]: moved.append("%s: %s" % [kind, what])
+		for w in wrong(): bad.append("%s: %s" % [what, w])
+	g.save.shards = 99999
+	for cls in ClassData.ORDER:
+		g.save["class"] = cls
+		for q in SkillsData.of(cls):
+			s.altar(g.save, s.close, q.id)
+			await look.call("spells", q.id)
+		s.altar(g.save, s.close, "", "armor")
+		await look.call("armour", cls)
+		for id in Cube.all_for(cls):
+			g.save.cube.own[id] = 1
+			g.save.cube.on[cls] = {Cube.place_of(id): id}
+			s.cube(g.save, s.close, "%s is unlocked for good." % RelicsData.get_def(id).name)
+			await look.call("powers", id)
+			s.power_box(Cube.place_of(id), id, 50.0).free()
+	check(moved.is_empty(), "no field moves or changes its size, whatever is chosen %s" % [moved.slice(0, 4)])
+	check(bad.is_empty(), "and every text fits into its field (%d do not) %s" % [bad.size(), bad.slice(0, 6)])
+	var cut := []
+	for id in RelicsData.all():
+		var it := ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2)
+		var rs := RunState.new()
+		rs.cube = [RelicsData.JOKER]
+		for other in RelicsData.all(): if RelicsData.get_def(other).kind == RelicsData.get_def(id).kind and other != id:
+			for sl in RelicsData.slots_for(RelicsData.get_def(id).kind):
+				rs.relics[sl] = other
+				rs.items[sl] = ItemData.roll(RandomNumberGenerator.new(), other, 150, 1, 2)
+			break
+		s.loot(it, rs, s.close, s.close, s.close, s.close)
+		await frames(1)
+		for w in wrong(): cut.append("%s: %s" % [id, w])
+	check(cut.is_empty(), "every item there is, primal and of the deepest rift, stands on the page of a find in full (%d do not) %s" % [cut.size(), cut.slice(0, 6)])
+	s.close()
 
 func esc() -> void:
 	for down in [true, false]:
@@ -82,6 +142,7 @@ func _init() -> void:
 	Engine.max_fps = capped
 	g.go_hub()
 	await frames(2)
+	await steady()
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))
 	for id in ["gate", "altar", "table", "chest", "cube", "ferryman", "keeper"]:
 		g._on_interact(id)

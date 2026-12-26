@@ -22,25 +22,47 @@ static func box(bg: Color, border: Color, bw: int = 2, margin: int = 10, radius:
 static func _art(name: String) -> Texture2D:
 	return WeaponArt._load("res://art/ui/frame/%s.png" % name)
 
-## The carved frame over dark leather. thin: for cards inside a screen. hue: what its gold leans to (an item's rarity).
-static func panel_box(content: float = 26.0, thin: bool = false, hue: Color = Color.WHITE) -> StyleBox:
+## The frame of a page or a question: carved corners, plain bars between them, dark leather within. thin: carved all round, for a small thing (the map).
+static func panel_box(content: float = 26.0, thin: bool = false) -> StyleBox:
 	var f := FrameBox.new()
 	f.tex = _art("panel")
 	f.cut = 128.0
 	f.rim = 66.0
-	f.k = 0.3 if thin else 0.5
+	f.k = 0.3 if thin else 0.36
+	f.bars = not thin
 	f.fill = _art("leather")
-	f.under = Color(0.9, 0.86, 0.86) if f.fill != null else Color(0.055, 0.044, 0.045, 0.98)
-	f.tint = hue
+	f.under = Color(0.62, 0.58, 0.6) if f.fill != null else Color(0.055, 0.044, 0.045, 0.98)
 	for side in 4: f.set_content_margin(side, maxf(content, 66.0 * f.k + 4.0))
 	return f
 
-## A sunken socket for an item or a skill; hue: the rarity's colour on its rim.
-static func slot_box(margin: float = 7.0, hue: Color = Color.WHITE) -> StyleBox:
-	var s := StyleBoxTexture.new()
-	s.texture = _art("slot")
-	s.modulate_color = hue
+## A calm dark field to read on. hue: of its line (an item's worth, a class); art: a painting behind it.
+static func pane_box(margin: float = 12.0, hue: Color = Color(0.34, 0.26, 0.16), art: Texture2D = null) -> PaneBox:
+	var p := PaneBox.new()
+	p.line = hue
+	p.art = art
+	for side in 4: p.set_content_margin(side, margin)
+	return p
+
+## A thin socket for an item or a spell; hue: its worth, on the rim. chosen: gold studs at its corners and light within.
+static func slot_box(margin: float = 4.0, hue: Color = Color(0.5, 0.42, 0.3), chosen: bool = false) -> SocketBox:
+	var s := SocketBox.new()
+	s.hue = hue
+	s.wide = 2.0
+	s.studs = chosen
+	if chosen: s.glow = Color(1.0, 0.78, 0.35, 0.5)
 	for side in 4: s.set_content_margin(side, margin)
+	return s
+
+## A quiet button's face. wide: of its rim.
+static func _face(hue: Color, top: Color, low: Color, glow: Color = Color(0, 0, 0, 0), wide: float = 1.5, x: float = 14.0, y: float = 7.0) -> SocketBox:
+	var s := SocketBox.new()
+	s.hue = hue
+	s.top = top
+	s.low = low
+	s.glow = glow
+	s.wide = wide
+	for side in [SIDE_LEFT, SIDE_RIGHT]: s.set_content_margin(side, x)
+	for side in [SIDE_TOP, SIDE_BOTTOM]: s.set_content_margin(side, y)
 	return s
 
 static func plaque(tint: Color, glow: Color = Color(0, 0, 0, 0)) -> StyleBox:
@@ -54,21 +76,6 @@ static func plaque(tint: Color, glow: Color = Color(0, 0, 0, 0)) -> StyleBox:
 	p.set_content_margin(SIDE_TOP, 9.0)
 	p.set_content_margin(SIDE_BOTTOM, 9.0)
 	return p
-
-## A plain rectangular button in a thin gold frame, for rows of them and for text of two lines (theme_type_variation = "PlateButton").
-static func plate(fill: Color, tint: Color) -> StyleBox:
-	var f := FrameBox.new()
-	f.tex = _art("panel")
-	f.cut = 128.0
-	f.rim = 66.0
-	f.k = 0.115
-	f.under = fill
-	f.tint = tint
-	f.set_content_margin(SIDE_LEFT, 14.0)
-	f.set_content_margin(SIDE_RIGHT, 14.0)
-	f.set_content_margin(SIDE_TOP, 9.0)
-	f.set_content_margin(SIDE_BOTTOM, 9.0)
-	return f
 
 static var _display: Font
 ## The carved capitals of titles, buttons and names.
@@ -101,15 +108,58 @@ static func get_theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color(0.5, 0.47, 0.45))
 	t.set_color("font_outline_color", "Button", Color(0.07, 0.01, 0.01, 0.9))
 	t.set_constant("outline_size", "Button", 5)
-	t.set_type_variation("PlateButton", "Button")
-	t.set_stylebox("normal", "PlateButton", plate(Color(0.2, 0.03, 0.03), Color(0.95, 0.9, 0.85)))
-	t.set_stylebox("hover", "PlateButton", plate(Color(0.42, 0.07, 0.04), Color(1.5, 1.35, 1.1)))
-	t.set_stylebox("pressed", "PlateButton", plate(Color(0.55, 0.16, 0.05), Color(1.7, 1.4, 1.0)))
-	t.set_stylebox("disabled", "PlateButton", plate(Color(0.07, 0.055, 0.06), Color(0.5, 0.5, 0.52)))
-	t.set_stylebox("focus", "PlateButton", plate(Color(1.0, 0.6, 0.2, 0.12), Color(1.7, 1.4, 1.0)))
+	# quiet buttons of dark iron: red is for what a page is there for. "PlateButton": what can be done beside that; "ChipButton": a filter, small, in the reading face;
+	# "TabButton": another leaf of the same page
+	for q in [["PlateButton", 1.5, 14.0, 7.0], ["ChipButton", 1.0, 9.0, 3.0], ["IconButton", 1.0, 2.0, 2.0]]:
+		var v: String = q[0]
+		t.set_type_variation(v, "Button")
+		t.set_stylebox("normal", v, _face(Color(0.42, 0.33, 0.21), Color(0.14, 0.108, 0.1), Color(0.072, 0.055, 0.056), Color(0, 0, 0, 0), q[1], q[2], q[3]))
+		t.set_stylebox("hover", v, _face(Color(0.78, 0.61, 0.34), Color(0.23, 0.155, 0.11), Color(0.125, 0.078, 0.06), Color(1.0, 0.6, 0.25, 0.12), q[1], q[2], q[3]))
+		for st in ["pressed", "hover_pressed"]: t.set_stylebox(st, v, _face(Color(0.96, 0.75, 0.38), Color(0.3, 0.19, 0.075), Color(0.17, 0.095, 0.045), Color(1.0, 0.7, 0.3, 0.3), q[1], q[2], q[3]))
+		t.set_stylebox("disabled", v, _face(Color(0.21, 0.18, 0.16), Color(0.068, 0.057, 0.058), Color(0.048, 0.041, 0.044), Color(0, 0, 0, 0), q[1], q[2], q[3]))
+		t.set_stylebox("focus", v, _face(Color(1.0, 0.8, 0.42), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(1.0, 0.7, 0.3, 0.35), 2.0, q[2], q[3]))
+		t.set_color("font_color", v, Color(0.87, 0.79, 0.65))
+		for st in ["font_pressed_color", "font_hover_pressed_color"]: t.set_color(st, v, Color(1.0, 0.89, 0.58))
+		t.set_color("font_disabled_color", v, Color(0.43, 0.4, 0.38))
+	t.set_font_size("font_size", "PlateButton", 15)
+	for v in ["ChipButton", "IconButton"]:
+		t.set_font("font", v, serif)
+		t.set_font_size("font_size", v, 14)
+		t.set_constant("outline_size", v, 0)
+	t.set_type_variation("TabButton", "Button")
+	for q in [["normal", Color(0.3, 0.23, 0.15), Color(0, 0, 0, 0)], ["hover", Color(0.7, 0.55, 0.32), Color(0.2, 0.13, 0.07, 0.35)], ["pressed", GOLD, Color(0.3, 0.17, 0.06, 0.55)], ["hover_pressed", GOLD, Color(0.3, 0.17, 0.06, 0.55)],
+			["disabled", Color(0.2, 0.17, 0.14), Color(0, 0, 0, 0)], ["focus", Color(1.0, 0.8, 0.42), Color(0.5, 0.3, 0.1, 0.3)]]:
+		var b := box(q[2], q[1], 0, 16, 0)
+		b.border_width_bottom = 2
+		b.content_margin_top = 7.0
+		b.content_margin_bottom = 7.0
+		t.set_stylebox(q[0], "TabButton", b)
+	t.set_font_size("font_size", "TabButton", 16)
+	t.set_color("font_color", "TabButton", Color(0.66, 0.58, 0.47))
+	for st in ["font_pressed_color", "font_hover_pressed_color"]: t.set_color(st, "TabButton", GOLD)
 	t.set_stylebox("panel", "PanelContainer", panel_box())
 	t.set_color("font_color", "TooltipLabel", INK)
-	t.set_stylebox("panel", "TooltipPanel", panel_box(16.0, true))
+	t.set_stylebox("panel", "TooltipPanel", pane_box(12.0))
+	# where one writes, and lists that open
+	var sunk := _face(Color(0.3, 0.24, 0.16), Color(0.025, 0.02, 0.022), Color(0.045, 0.036, 0.038), Color(0, 0, 0, 0), 1.0, 10.0, 5.0)
+	t.set_stylebox("normal", "LineEdit", sunk)
+	t.set_stylebox("read_only", "LineEdit", sunk)
+	t.set_stylebox("focus", "LineEdit", _face(Color(0.85, 0.66, 0.35), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(1.0, 0.7, 0.3, 0.18), 1.0, 10.0, 5.0))
+	t.set_font_size("font_size", "LineEdit", 16)
+	t.set_color("font_color", "LineEdit", INK)
+	t.set_color("font_placeholder_color", "LineEdit", Color(0.5, 0.46, 0.42))
+	t.set_color("caret_color", "LineEdit", GOLD)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]: t.set_stylebox(st, "OptionButton", t.get_stylebox(st, "PlateButton"))
+	t.set_font("font", "OptionButton", serif)
+	t.set_font_size("font_size", "OptionButton", 15)
+	t.set_color("font_color", "OptionButton", Color(0.87, 0.79, 0.65))
+	t.set_stylebox("panel", "PopupMenu", pane_box(8.0, Color(0.55, 0.43, 0.25)))
+	t.set_stylebox("hover", "PopupMenu", box(Color(0.3, 0.19, 0.075), Color(0.8, 0.62, 0.34), 1, 4, 2))
+	t.set_font_size("font_size", "PopupMenu", 16)
+	t.set_color("font_color", "PopupMenu", INK)
+	t.set_color("font_hover_color", "PopupMenu", Color(1.0, 0.89, 0.58))
+	t.set_stylebox("separator", "HSeparator", box(Color(0.42, 0.33, 0.2, 0.5), Color(0, 0, 0, 0), 0, 0, 0))
+	t.set_constant("separation", "HSeparator", 7)
 	t.set_color("font_color", "Label", INK)
 	# a groove of iron with a gem that slides in it
 	var groove := box(Color(0.03, 0.022, 0.024), Color(0.42, 0.32, 0.18), 1, 4, 3)
@@ -127,6 +177,52 @@ static func get_theme() -> Theme:
 		t.set_stylebox("grabber_pressed", bar, box(Color(0.7, 0.5, 0.25), GOLD, 1, 3, 3))
 	_theme = t
 	return t
+
+## What a part of a page is called: the carved capitals, and a line of gold that runs out beside them.
+static func head(text: String, size: int = 16) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_override("font", display())
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", GOLD)
+	h.add_child(l)
+	var run := Control.new()
+	run.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	run.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	run.draw.connect(func() -> void:
+		var y := run.size.y * 0.5 + 1.0
+		run.draw_polyline_colors(PackedVector2Array([Vector2(0, y), Vector2(run.size.x, y)]), PackedColorArray([Color(0.72, 0.56, 0.3, 0.85), Color(0.72, 0.56, 0.3, 0.0)]), 1.0)
+		run.draw_colored_polygon(PackedVector2Array([Vector2(-1, y), Vector2(3, y - 4), Vector2(7, y), Vector2(3, y + 4)]), GOLD.darkened(0.15)))
+	h.add_child(run)
+	return h
+
+const SMALLEST := 12
+## Words in a field of a fixed size: the field never grows with them, they are written smaller until they fit.
+static func fit(text: String, col: Color, size: int, field: Vector2, middle: bool = false, f: Font = null) -> Label:
+	var l := Label.new()
+	l.clip_text = true
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.custom_minimum_size = field
+	l.text = text
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER if middle else VERTICAL_ALIGNMENT_TOP
+	l.add_theme_color_override("font_color", col)
+	if f != null: l.add_theme_font_override("font", f)
+	else: f = get_theme().default_font
+	while size > SMALLEST and tall(text, f, size, field.x) > field.y: size -= 1
+	l.add_theme_font_size_override("font_size", size)
+	l.set_meta("fits", tall(text, f, size, field.x) <= field.y)
+	l.size = field
+	return l
+
+## How high these words stand in that width, with the space a Label leaves between its lines.
+static func tall(text: String, f: Font, size: int, width: float) -> float:
+	var p := TextParagraph.new()
+	p.width = width
+	p.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_ADAPTIVE
+	p.add_string(text, f, size)
+	return p.get_line_count() * (f.get_height(size) + 3.0) - 3.0
 
 ## A cut stone in a gold claw.
 static var _gems: Dictionary = {}
