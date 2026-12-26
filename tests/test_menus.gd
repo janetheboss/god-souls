@@ -103,6 +103,25 @@ func steady() -> void:
 		await frames(1)
 		for w in wrong(): cut.append("%s: %s" % [id, w])
 	check(cut.is_empty(), "every item there is, primal and of the deepest rift, stands on the page of a find in full (%d do not) %s" % [cut.size(), cut.slice(0, 6)])
+	# the narrowest place there is: two legendary rings (or arms) worn, each with its button, beside a find that has a whole set to tell
+	var tight := []
+	for kind in ["ring", "arm"]:
+		var great: Array = RelicsData.all().keys().filter(func(q: String) -> bool: return (RelicsData.get_def(q).kind as String).begins_with(kind) and Cube.may(q))
+		for i in great.size():
+			var cls: String = RelicsData.class_of(great[i]) if RelicsData.class_of(great[i]) != "" else "druid"
+			g.save["class"] = cls
+			var find: String = RelicsData.all().keys().filter(func(q: String) -> bool: return (RelicsData.get_def(q).kind as String).begins_with(kind) and RelicsData.get_def(q).set != "" and RelicsData.class_of(q) == cls)[0]
+			var rs := RunState.new()
+			rs.cls = cls
+			var on: Array = rs.slots_for(find)
+			for k in on.size():
+				rs.relics[on[k]] = great[(i + k) % great.size()]
+				rs.items[on[k]] = ItemData.roll(RandomNumberGenerator.new(), rs.relics[on[k]], 150, 1, 2)
+			s.loot(ItemData.roll(RandomNumberGenerator.new(), find, 150, 1, 2), rs, s.close, s.close, s.close, s.close)
+			await frames(1)
+			for w in wrong(): tight.append("%s beside %s: %s" % [great[i], find, w])
+			if s._box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("slot")).size() != (on.size() if on.size() > 1 else 0) and on.size() > 1: tight.append("%s: a button is missing" % great[i])
+	check(tight.is_empty(), "and what is worn beside it, in the narrowest field, in full with its button (%d do not) %s" % [tight.size(), tight.slice(0, 6)])
 	s.close()
 
 ## Every set, on the card of a primal piece of it in the chest and in the bag of a run: what each step does and which of his spells it means are read without

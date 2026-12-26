@@ -185,9 +185,12 @@ func _look(v: VBoxContainer) -> void:
 	var rs := state()
 	if rs.cube.is_empty(): return
 	side.add_child(UiTheme.head("From the altar"))
+	var gifts := VBoxContainer.new()
+	gifts.add_theme_constant_override("separation", 0)
+	side.add_child(gifts)
 	for id in rs.cube:
-		side.add_child(s._line(RelicsData.get_def(id).name as String, RelicsData.RARITY_COLOR.legendary, 16))
-		for q in LegendData.item_text(id): side.add_child(s._point(q, Color(0.88, 0.82, 0.73), 15))
+		gifts.add_child(s._line(RelicsData.get_def(id).name as String, RelicsData.RARITY_COLOR.legendary, 16))
+		for q in LegendData.of_item(id): gifts.add_child(s._words("◆ " + LegendData.brief(LegendData.marked(q)), Color(0.88, 0.82, 0.73), 14, (side.get_meta("field") as Vector2).x))      # its stone to the left tells the rest
 
 func _flip(a: Array, v: Variant) -> void:
 	if a.has(v): a.erase(v)

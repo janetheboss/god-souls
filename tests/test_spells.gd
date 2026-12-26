@@ -182,6 +182,12 @@ func _class(cls: String) -> void:
 	rc.queue_free()
 	await frames(2)
 
+## In what state they are now, as an item asks for it (LegendFx.is_so).
+func _note(foes: Array[Enemy], laid: Dictionary) -> void:
+	for e in foes:
+		if not is_instance_valid(e): continue
+		for q in [["burning", "burning"], ["poison", "poisoned"], ["held", "held"], ["marks", "marked"]]: if p.legend.is_so(e, q[1]): laid[q[0]] = true
+
 ## One spell at a field of foes; back comes everything that can be told apart: who was hurt how much, moved, held, and what it did for him.
 func _cast(cls: String, id: String, rune: int) -> Array:
 	var tree := GemData.fresh(cls)
@@ -245,8 +251,10 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var secs := minf((s.get("dur", 0.0) as float) + 1.5 + (s.get("wait", 0.0) as float), 6.0)
 	var beast := p.skills.form
 	var bears := {}      # what they are left with
+	var laid := {}
 	for i in int(secs * 60.0):
 		await physics_frame
+		_note(foes, laid)
 		if i % 20 == 5: for e in foes: for k in e.status: bears[k] = true
 		peak = maxf(peak, p.weapons.power)
 		most_far = maxf(most_far, p.global_position.distance_to(o))
@@ -268,6 +276,20 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	check(ok and not rock and not p.flying() and p.collision_layer == 1, "%s: hits %d of %d%s" % [name, hit, foes.size(), "" if ok and not rock else " (cast %s, paid %.1f of %.1f, twice %s, lent %s, helpers %d, rock %s)" % [done, paid, s.cost, twice, lent, them, rock]])
 	check(peak - p0 <= ((p.weapons.fuel.regen as float) + (lent.get("power_regen", 0.0) as float)) * secs * 1.05 + 0.5, "%s gives no Power back" % name)
 	var out := [s.get("saves"), s.get("answer"), s.get("grows"), s.get("leaves") if s.shape == "cry" else null, p.skills._gratis.keys(), p.skills._next, snappedf(cooled, 0.05), snappedf(paid, 0.5), bears.keys(), left, hurt, snappedf(moved, 4.0), snappedf(held, 10.0), snappedf(safe, 0.01), lent, snappedf(ward, 0.5), snappedf(paid, 0.1), snappedf(p.skills.cooldown(0), 0.01), snappedf(most_far, 5.0), them, kinds, s.get("dur", 0.0), snappedf(p.health.current, 1.0), foes.filter(func(e): return e.is_poisoned()).size(), foes.filter(func(e): return e.is_burning()).size(), foes.filter(func(e): return e.status.has("open")).map(func(e): return snappedf(e.status.open.t if e.status.open is Dictionary and e.status.open.has("t") else 0.0, 0.5)), s.get("hide", 0.0), s.get("open", 0.0)]
+	# what a card says of it (LegendData.means: burning comes from these, chill and stun from those) is what it does to them
+	const OF: Array = ["burning", "poison", "held", "marks"]
+	if OF.any(func(w: String) -> bool: return LegendData.means(w, s) and not laid.has(w)):      # it answers his blows, waits for a death to refuse, or for its mark to be struck
+		for i in 40:
+			if i % 10 == 0 and is_instance_valid(foes[0]): p.weapons._hit(foes[0], 1.0, p.global_position)
+			await physics_frame
+			_note(foes, laid)
+		p.skills.pop()
+		if s.has("saves"): p.skills.refuse_death()
+		for i in 12:
+			await physics_frame
+			_note(foes, laid)
+	var amiss: Array = OF.filter(func(w: String) -> bool: return LegendData.means(w, s) != laid.has(w)).map(func(w: String) -> String: return "%s: %s" % [w, "the card forgets it" if laid.has(w) else "the card promises it"])
+	check(amiss.is_empty(), "%s leaves on them what the cards say of it %s" % [name, amiss])
 	p.skills.clear()
 	p.helpers.clear_all()
 	for e in foes:

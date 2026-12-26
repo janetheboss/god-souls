@@ -11,6 +11,8 @@ var _back: Callable          ## what Esc does here: the same as this screen's ow
 var _box: VBoxContainer
 var _card: HBoxContainer     ## the item card at the mouse
 var owned: Dictionary = {}   ## what he has in his chest: id -> true. A set's card says of each piece whether he wears it, owns it or lacks it
+var _over: Control = null    ## what has a card and the mouse on it
+var _trail: Array = []        ## [milliseconds, place] of the mouse, of late
 var _side: Control = null    ## where the card of the item pointed at is shown, on screens that keep a place for it; else it floats beside the mouse
 var chest_ui: ChestUi = null ## kept, so that a search and a page are still there when he comes back
 
@@ -20,6 +22,8 @@ func _ready() -> void:
 
 func _input(e: InputEvent) -> void:
 	InputSetup.heard(e)
+	if e is InputEventMouseMotion: _trail.append([Time.get_ticks_msec(), e.position])
+	if _trail.size() > 200: _trail = _trail.slice(-100)      # one a picture, or a thousand a second
 	if open and InputSetup.pad and get_viewport().gui_get_focus_owner() == null:
 		_focus()
 	if is_instance_valid(_side) and e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
@@ -936,7 +940,7 @@ func _versus(row: HBoxContainer, copy: Dictionary, rs: RunState, head: String, o
 		var it := ItemData.of(rs.items.get(sl, 0), old)
 		var wide := 420.0 if worn.size() < 2 else (252.0 if much else 390.0)
 		var v := _pane(row, Vector2(wide, tall), "", _rim(it).lerp(Color(0.34, 0.26, 0.16), 0.55))
-		_tell(v, it, "You are wearing", WORN_HUE, null, wide - 28.0, tall - 24.0)
+		_tell(v, it, "You are wearing", WORN_HUE, null, wide - 28.0, tall - 24.0 - (54.0 if which else 0.0))
 		var sid: String = RelicsData.get_def(old).set
 		_down(v)
 		if sid != "" and old != id:
@@ -1039,20 +1043,61 @@ func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: V
 		if roomy: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		under.add_child(l)
 	var stats := facts if roomy else v
-	if it.sealed or it.get("wagered", false): stats.add_child(_line("Sealed by the Last Bet" if it.sealed else "Rerolled at the Wager Table", Color(1.0, 0.5, 0.36), 13))
-	for part in RelicsData.describe(ItemData.own(id, it)).split(", "):      # its own stats, then what was rolled on it
-		stats.add_child(_point(part.left(1).to_upper() + part.substr(1), STAT_BLUE, 14))
-	for ln in ItemData.describe(it):
-		stats.add_child(_point(("Demonic: " if ln[2] else "") + (ln[0] as String), roll_color(ln[1] as int, ln[2] as bool), 14))
-	for q in LegendData.of_item(id):
-		v.add_child(_words("◆ " + LegendData.marked(q), RelicsData.RARITY_COLOR.legendary, 15, wide if beside == null else wide * 0.37))
+	var broad := wide if beside == null else wide * 0.37
+	var f := UiTheme.get_theme().default_font
+	var under_it := 0.0      # how much of its place its stats take
+	if it.sealed or it.get("wagered", false):
+		stats.add_child(_line("Sealed by the Last Bet" if it.sealed else "Rerolled at the Wager Table", Color(1.0, 0.5, 0.36), 13))
+		under_it += f.get_height(13) + 3.0
+	var points: Array = Array(RelicsData.describe(ItemData.own(id, it)).split(", ")).map(func(t: String) -> Array: return [t.left(1).to_upper() + t.substr(1), STAT_BLUE])      # its own stats, then what was rolled on it
+	for q in points + ItemData.describe(it).map(func(ln: Array) -> Array: return [("Demonic: " if ln[2] else "") + (ln[0] as String), roll_color(ln[1] as int, ln[2] as bool)]):
+		stats.add_child(_point(q[0], q[1], 14))
+		under_it += UiTheme.tall(q[0], f, 14, broad - (112.0 if roomy else 16.0)) + (1.0 if roomy else 3.0)
+	left -= maxf(84.0 + f.get_height(17) + f.get_height(14), f.get_height(15) + 1.0 + under_it) if roomy else 88.0 + under_it
+	var tale := UiTheme.tall(d.myth as String, f, 13, broad) + 6.0 if d.myth != "" else 0.0
+	var told := true      # there is room for its tale too
+	if not LegendData.of_item(id).is_empty(): told = _power_says(v, id, 15, broad, left, tale)
 	if d.set != "":
 		if having == null: v.add_child(_line(RelicsData.SETS[d.set].name as String, col, 14))
-		else:
-			var many := (it.lines as Array).size() + RelicsData.describe(ItemData.own(id, it)).split(", ").size()
-			_set_says(beside if beside != null else v, d.set as String, id, having as Dictionary, wide if beside == null else wide * 0.63 - 20.0, left - (maxf(124.0, 22.0 + 17.5 * many) if beside == null else 23.0 + 17.0 * RelicsData.pieces(d.set as String).size()))
-	if d.myth != "": v.add_child(_line(d.myth as String, Color(0.72, 0.58, 0.4), 13))
+		else: _set_says(beside if beside != null else v, d.set as String, id, having as Dictionary, wide if beside == null else wide * 0.63 - 20.0, left if beside == null else tall - 50.0 - (18.0 if head != "" else 0.0) - 23.0 - 17.0 * RelicsData.pieces(d.set as String).size())
+	if d.myth != "" and told: v.add_child(_line(d.myth as String, Color(0.72, 0.58, 0.4), 13))
 	ClassData.fuel = fuel
+
+## What a legendary does, to the end: each of its powers, with the spells it is about; then which of his spells are meant wherever it speaks of a kind of them;
+## then every spell it names, explained: into a column of its own (spells) or under the rest, there only as many as fit, if the place cannot be scrolled.
+## tall: the room there is; the letters grow smaller until the first two are read whole. True: and there is still room for so much (tale).
+func _power_says(v: VBoxContainer, id: String, size: int, wide: float, tall: float, tale: float = 0.0, spells: VBoxContainer = null) -> bool:
+	var told: Array = LegendData.of_item(id).map(LegendData.marked)
+	var meant := _meant(told, _whose(RelicsData.class_of(id)))
+	var need := func(z: int) -> float: return told.reduce(func(a: float, t: String) -> float: return a + 3.0 + _words_tall("◆ " + t, z, wide), 0.0) + meant.reduce(func(a: float, t: String) -> float: return a + 3.0 + _words_tall(t, z - 1, wide), 0.0)
+	var room := tall - (tale if is_instance_valid(_side) else 0.0)
+	if need.call(UiTheme.SMALLEST + 2) > room: _in_one(meant)
+	while size > UiTheme.SMALLEST and need.call(size) > room: size -= 1
+	for t in told:
+		var says := _words("◆ " + t, RelicsData.RARITY_COLOR.legendary, size, wide)
+		says.set_meta("does", id)
+		v.add_child(says)
+	for t in meant:
+		var says := _words(t, Color(0.8, 0.76, 0.7), size - 1, wide)
+		says.set_meta("meant", t)
+		v.add_child(says)
+	var left := tall - (need.call(size) as float) - tale
+	var fits := left >= 0.0 or is_instance_valid(_side)
+	var to := v if spells == null else spells
+	var broad := wide if spells == null else spells.custom_minimum_size.x
+	var lent := _lent(id)
+	var head := UiTheme.head("Its spells" if _named(told).size() > 1 else "Its spell", 15)
+	to.add_child(head)
+	left -= 26.0
+	var many := 0
+	for sp in _named(told):
+		var s := SkillsData.find(sp)
+		left -= _row_tall(s, broad, sp in lent) + 3.0
+		if left < 0.0 and not is_instance_valid(_side): break
+		to.add_child(_spell_row(s, broad, sp in lent))
+		many += 1
+	if many == 0: head.free()
+	return fits
 
 ## A line of a card with a small stone before it.
 func _point(text: String, col: Color, size: int = 15) -> Control:
@@ -1113,6 +1158,15 @@ func _words(t: String, col: Color, size: int, wide: float, lit: bool = true) -> 
 		y += high + (APART if (laid[1] as String)[p.get_line_range(line).y - 1] == "\n" else 0)
 	return r
 
+## The same in a field that never grows: written smaller until they fit, and without the pictures where there is no room for them.
+func _fit_words(t: String, col: Color, size: int, field: Vector2) -> Control:
+	while size > UiTheme.SMALLEST and _words_tall(t, size, field.x) > field.y: size -= 1
+	if _words_tall(t, size, field.x) > field.y: return UiTheme.fit(LegendData.plain(t), col, 15, field)
+	var r := _words(t, col, size, field.x)
+	r.fit_content = false
+	r.size = field
+	return r
+
 ## Marked words as the engine lays them out: [the paragraph, its letters, one for a picture].
 static func _laid_out(t: String, size: int, wide: float) -> Array:
 	var p := TextParagraph.new()
@@ -1154,11 +1208,24 @@ func _spell_row(s: Dictionary, wide: float, whole: bool = false) -> Control:
 	v.add_theme_constant_override("separation", 0)
 	v.custom_minimum_size.x = wide - 56.0
 	h.add_child(v)
-	v.add_child(_line("%s" % s.name, (s.col as Color).lerp(Color.WHITE, 0.45), 16))
-	v.add_child(UiTheme.fit(_spell_facts(s), STAT_BLUE, 13, Vector2(wide - 56.0, 18)))
+	var called := HBoxContainer.new()
+	called.add_theme_constant_override("separation", 10)
+	v.add_child(called)
+	var facts := _spell_facts(s).split("    ")
+	for q in [[s.name, (s.col as Color).lerp(Color.WHITE, 0.45), 16], [facts[0].to_lower(), MUTED, 13]]:
+		var l := _line(q[0], q[1], q[2])
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.size_flags_vertical = Control.SIZE_SHRINK_END
+		called.add_child(l)
+	v.add_child(UiTheme.fit("    ".join(facts.slice(1)), STAT_BLUE, 13, Vector2(wide - 56.0, 18)))
 	v.add_child(_line(s.text as String, Color(0.86, 0.81, 0.73), 14))
 	for r in s.runes if whole else []: v.add_child(_words("⟦rune¦%s⟧: %s" % [r.name, r.say], Color(0.78, 0.74, 0.67), 13, wide - 56.0))
 	return h
+
+## How high that stands.
+static func _row_tall(s: Dictionary, wide: float, whole: bool) -> float:
+	var f := UiTheme.get_theme().default_font
+	return maxf(46.0, f.get_height(16) + 18.0 + UiTheme.tall(s.text as String, f, 14, wide - 56.0) + (s.runes.reduce(func(a: float, r: Dictionary) -> float: return a + _words_tall("⟦rune¦%s⟧: %s" % [r.name, r.say], 13, wide - 56.0), 0.0) if whole else 0.0))
 
 ## Its kind, what it costs or brings, its cooldown, its damage.
 static func _spell_facts(s: Dictionary) -> String:
@@ -1166,9 +1233,32 @@ static func _spell_facts(s: Dictionary) -> String:
 	return "%s    %s    Cooldown %s s%s" % [(SkillsData.TAG_SAY[s.tag] as String).left(1).to_upper() + (SkillsData.TAG_SAY[s.tag] as String).substr(1), ("Brings %d %s" % [s.gain, fuel]) if s.has("gain") else ("%s %d" % [fuel, s.cost]) if (s.cost as float) > 0.0 else "Costs nothing",
 		GemData.num(s.cd as float), "    Damage %d%%" % roundi((s.mult as float) * 100.0) if (s.get("mult", 0.0) as float) > 0.0 else ""]
 
-## Whose spells a set for everyone means: who stands in the lobby, or goes through the rift.
-func _whose(sid: String) -> String:
-	if RelicsData.SETS[sid].cls != "": return RelicsData.SETS[sid].cls
+## Which of a class's spells are meant wherever these marked texts speak of a kind of them: a line for each kind, with the enhancements it takes.
+func _meant(texts: Array, cls: String) -> Array:
+	var kinds: Array = []
+	for t in texts: for q in LegendData.parts(t): if LegendData.KINDS_OF.has(q[0]) and not q[0] in kinds: kinds.append(q[0])
+	return kinds.map(func(k: String) -> String:
+		var them := LegendData.stands_for(k, cls).map(func(q: Dictionary) -> String: return "⟦%s¦%s⟧%s" % [q.id, q.name, " (%s)" % ", ".join(q.by) if q.has("by") else ""])
+		if LegendData.besides(k, cls) != "": them.push_front(LegendData.besides(k, cls))
+		return "" if them.is_empty() else "⟦%s¦%s⟧: %s" % [k, LegendData.KINDS_OF[k], ", ".join(them)]).filter(func(t: String) -> bool: return t != "")
+
+## Those lines one after the other, where there is no room for each to begin anew.
+static func _in_one(lines: Array) -> void:
+	lines.assign([] if lines.is_empty() else ["    ".join(lines)])
+
+## The spells a legendary lends with all their enhancements.
+static func _lent(id: String) -> Array:
+	return LegendData.of_item(id).filter(func(q: Dictionary) -> bool: return q.has("tune") and q.tune.get("all", false)).map(func(q: Dictionary) -> String: return q.tune.spell)
+
+## The spells these texts name.
+static func _named(texts: Array) -> Array:
+	var its: Array = []
+	for t in texts: for q in LegendData.parts(t): if not SkillsData.find(q[0]).is_empty() and not q[0] in its: its.append(q[0])
+	return its
+
+## Whose spells something for everyone means: who stands in the lobby, or goes through the rift.
+func _whose(cls: String) -> String:
+	if cls != "": return cls
 	var g := get_parent() as Game
 	return "" if g == null else (g.run.rs.cls if g.run != null else g.save.get("class", "knight") as String)
 
@@ -1186,25 +1276,21 @@ func _set_says(v: VBoxContainer, sid: String, id: String, having: Dictionary, wi
 	title.set_meta("set", [have, size])
 	v.add_child(title)
 	var steps: Array = []
-	var kinds: Array = []
 	for i in size / 2:
 		var stat := RelicsData.describe(RelicsData.SETS[sid][["two", "four", "six"][i]] as Dictionary)
 		var does: Array = ([] if stat == "" else [stat.left(1).to_upper() + stat.substr(1)]) + LegendData.tier_marked(sid, i)
 		steps.append([(i + 1) * 2, does])
-		for t in does: for q in LegendData.parts(t): if LegendData.KINDS_OF.has(q[0]) and not q[0] in kinds: kinds.append(q[0])
-	var cls := _whose(sid)
-	var meant: Array = kinds.map(func(k: String) -> String:
-		var them := LegendData.stands_for(k, cls)
-		return "" if them.is_empty() else "⟦%s¦%s⟧: %s" % [k, LegendData.KINDS_OF[k], ", ".join(them.map(func(q: Dictionary) -> String: return "⟦%s¦%s⟧" % [q.id, q.name]))]).filter(func(t: String) -> bool: return t != "")
+	var meant := _meant(steps.reduce(func(a: Array, q: Array) -> Array: return a + q[1], []), _whose(RelicsData.SETS[sid].cls as String))
 	const PLACE := 34.0      # of the step's number
 	var letters := 15
 	var apart := "\n"      # each thing on a line of its own, unless that is more than there is room for
-	var need := func() -> float: return 26.0 + steps.reduce(func(a: float, q: Array) -> float: return a + 5.0 + _words_tall(apart.join(q[1]), letters, wide - PLACE), 0.0) + meant.reduce(func(a: float, t: String) -> float: return a + 4.0 + _words_tall(t, letters - 1, wide), 0.0)
-	while need.call() > tall and (letters > UiTheme.SMALLEST or apart == "\n"):
-		if letters > UiTheme.SMALLEST: letters -= 1
-		else:
-			apart = ".  "
-			letters = UiTheme.SMALLEST + 1
+	var need := func(z: int, by: String) -> float: return 26.0 + steps.reduce(func(a: float, q: Array) -> float: return a + 5.0 + _words_tall(by.join(q[1]), z, wide - PLACE), 0.0) + meant.reduce(func(a: float, t: String) -> float: return a + 4.0 + _words_tall(t, z - 1, wide), 0.0)      # told both: a lambda keeps what a number was when it was made
+	for way in 3:      # what is too much: first the things a step does stand one after the other, then the spells that are meant as well
+		if way == 1: apart = ".  "
+		if way == 2: _in_one(meant)
+		letters = 15
+		while need.call(letters, apart) > tall and letters > UiTheme.SMALLEST + (1 if way == 0 else 0): letters -= 1
+		if need.call(letters, apart) <= tall: break
 	for q in steps:
 		var on: bool = have >= (q[0] as int)
 		var h := HBoxContainer.new()
@@ -1244,14 +1330,12 @@ func _set_sheet(sid: String, rs: RunState, field: Vector2) -> Control:
 	v.custom_minimum_size.x = field.x
 	v.add_theme_constant_override("separation", 5)
 	var fuel := ClassData.fuel
-	ClassData.fuel = ClassData.fuel_of(_whose(sid))
+	ClassData.fuel = ClassData.fuel_of(_whose(RelicsData.SETS[sid].cls as String))
 	_set_says(v, sid, "", rs.seen(), field.x, field.y * 0.86)
 	ClassData.fuel = fuel
-	var its: Array = []
+	var its := _named(range(RelicsData.set_size(sid) / 2).reduce(func(a: Array, i: int) -> Array: return a + LegendData.tier_marked(sid, i), []))
 	var lent: Array = []
 	for t in LegendData.SETS.get(sid, []) + [LegendData.PAIRS.get(sid, [])]: for q in t: if q.has("tune") and q.tune.get("all", false): lent.append(q.tune.spell)
-	for i in RelicsData.set_size(sid) / 2:
-		for t in LegendData.tier_marked(sid, i): for q in LegendData.parts(t): if not SkillsData.find(q[0]).is_empty() and not q[0] in its: its.append(q[0])
 	if its.is_empty(): return v
 	var at := v.get_children().filter(func(n: Node) -> bool: return n.has_meta("step") or n.has_meta("meant") or n is HBoxContainer).size() + 1      # the spells before the list of pieces
 	var head := UiTheme.head("Its spells", 15)
@@ -1398,6 +1482,7 @@ func _card_on(c: Control, fill: Callable, beside: bool = false) -> void:
 				_side.add_child(n)
 			_card.free()
 			_card = null
+			_side.set_meta("shown", c)
 			(_side.get_parent() as ScrollContainer).scroll_vertical = 0
 			return
 		_unhover()
@@ -1410,11 +1495,35 @@ func _card_on(c: Control, fill: Callable, beside: bool = false) -> void:
 			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE   # it never comes between the mouse and the items
 		add_child(_card)
 		_place.call_deferred(c)
-	c.mouse_entered.connect(show_it)
+	c.mouse_entered.connect(func() -> void:
+		_over = c
+		if beside or not await _passes(c): show_it.call())
 	c.focus_entered.connect(show_it)
-	c.mouse_exited.connect(_unhover)
+	c.mouse_exited.connect(func() -> void:
+		if _over == c: _over = null
+		_unhover())
 	c.focus_exited.connect(_unhover)
 	c.tree_exiting.connect(_unhover)
+
+## The mouse goes from a thing to its card, to point at a spell there, and crosses others on its way: as long as it heads for the card, that one stays.
+## True: it has gone on, c was only crossed.
+func _passes(c: Control) -> bool:
+	var side := _side
+	if not is_instance_valid(side) or not side.has_meta("shown"): return false
+	await get_tree().process_frame      # the engine says what the mouse is on before it says how far it went
+	while true:
+		if not is_instance_valid(side) or side != _side or not is_instance_valid(c) or _over != c or not c.is_inside_tree(): return true      # or the page is another one by now
+		if not _heads_for((side.get_parent() as Control).get_global_rect()): return false
+		await get_tree().create_timer(0.05, true, false, true).timeout
+	return false
+
+func _heads_for(place: Rect2) -> bool:
+	const LATELY := 70
+	var now := Time.get_ticks_msec()
+	if _trail.size() < 2 or now - (_trail[-1][0] as int) > LATELY: return false      # it rests
+	var at: Vector2 = _trail[-1][1]
+	var from: Vector2 = _trail[mini(_trail.find_custom(func(q: Array) -> bool: return now - (q[0] as int) <= LATELY), _trail.size() - 2)][1]
+	return at.distance_to(from) > 5.0 and (at - from).normalized().dot((at.clamp(place.position, place.end) - at).normalized()) > 0.5      # within sixty degrees: a hand goes in curves
 
 func _unhover() -> void:
 	if is_instance_valid(_card):
@@ -1539,6 +1648,7 @@ func dismantle(save: Dictionary, on_done: Callable, altar: Callable = Callable()
 var _powers: Dictionary = {"place": "", "text": ""}
 func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	var cls: String = save["class"]
+	ClassData.fuel = ClassData.fuel_of(cls)
 	var again := func(what: String = "") -> void: cube(save, on_done, what)
 	var row := _page("The Altar of Powers", on_done, [["powers", "The Powers", true, again], ["break", "Dismantle", false, func() -> void: dismantle(save, on_done, again)]], [[SHARD, "%d shards" % save.shards]])
 	owned = Chest.ids(save)
@@ -1562,10 +1672,10 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		box.size = Vector2(78, 78)
 		plate.add_child(box)
 		for q in [[RelicsData.get_def(id).name if id != "" else "Empty", RelicsData.RARITY_COLOR.legendary if id != "" else MUTED, 17, Rect2(100, 6, 196, 24)], [Cube.PLACES[place][0], UiTheme.GOLD, 14, Rect2(296, 7, 58, 22)],
-				[". ".join(LegendData.item_text(id)) if id != "" else "Choose one on the right.", Color(0.85, 0.8, 0.73) if id != "" else MUTED, 15, Rect2(100, 31, 256, 66)]]:
-			var l := UiTheme.fit(q[0], q[1], q[2], (q[3] as Rect2).size)
+				[". ".join(LegendData.of_item(id).map(func(p: Dictionary) -> String: return LegendData.brief(LegendData.marked(p)))) if id != "" else "Choose one on the right.", Color(0.85, 0.8, 0.73) if id != "" else MUTED, 15, Rect2(100, 31, 256, 66)]]:
+			var l: Control = _fit_words(q[0], q[1], q[2], (q[3] as Rect2).size) if q[2] == 15 else UiTheme.fit(q[0], q[1], q[2], (q[3] as Rect2).size)
 			l.position = (q[3] as Rect2).position
-			if q[2] == 14: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			if q[2] == 14: (l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			plate.add_child(l)
 	left.add_child(UiTheme.fit("Only their power goes with you, for the whole run. They themselves stay here: not worn, not in your bag.", Color(0.88, 0.8, 0.66), 14, Vector2(364, 38)))
 	var right := _pane(row, Vector2(794, PAGE.y))
@@ -1595,20 +1705,20 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	many.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(many)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(766, 402)
+	scroll.custom_minimum_size = Vector2(766, 5 * 58 - 6)      # five rows hold every power of a class
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	right.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 11
+	grid.columns = 13
 	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 6)
 	scroll.add_child(grid)
-	var says := _reading(right, Vector2(766, 112))
+	var says := _reading(right, Vector2(766, 242))
 	says.add_child(UiTheme.fit(said if said != "" else "Point at a power to read it. Each costs %d shards, once and for good; press it to choose it or to put it back. Legendaries only: what a set does is won by wearing it." % Cube.COST, UiTheme.GOLD if said != "" else MUTED, 17, Vector2(740, 80), true))
 	for id in all:
 		var mine := Cube.has(save, id)
 		var chosen: bool = Cube.on(save, cls).values().has(id)
-		var b := _item_tile(ItemData.of(0, id), "Chosen" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 62.0)
+		var b := _item_tile(ItemData.of(0, id), "Chosen" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 52.0)
 		b.set_meta("power", id)
 		if not mine:
 			for st in ["icon_normal_color", "icon_hover_color", "icon_focus_color"]: b.add_theme_color_override(st, Color(0.34, 0.32, 0.34) if st == "icon_normal_color" else Color(0.62, 0.59, 0.59))
@@ -1648,26 +1758,52 @@ func _reading(v: Node, field: Vector2) -> VBoxContainer:
 	scroll.add_child(_side)
 	return _side
 
-## What a power is: no stats, only what it does. state: 0 locked, 1 unlocked, 2 chosen, 3 with him in this run. A press does the rest.
+## What a power is: no stats, only what it does, all of it. state: 0 locked, 1 unlocked, 2 chosen, 3 with him in this run. A press does the rest.
+## In a broad place the spells it is about stand beside it, else under it; without a place for cards it has a frame of its own.
 func _power_card(id: String, state: int, shards: int = 0) -> Control:
+	var gold: Color = RelicsData.RARITY_COLOR.legendary
+	var kept := is_instance_valid(_side)
+	var field: Vector2 = _side.get_meta("field") if kept else Vector2(430, 560)
+	var spells: VBoxContainer = null
+	if field.x > 640.0 and not _named(LegendData.of_item(id).map(LegendData.marked)).is_empty():
+		spells = VBoxContainer.new()
+		spells.custom_minimum_size.x = 420.0 if not _lent(id).is_empty() else 350.0
+		spells.add_theme_constant_override("separation", 3)
+	var wide := field.x - (spells.custom_minimum_size.x + 18.0 if spells != null else 0.0)
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 14)
 	var ic := TextureRect.new()
 	ic.texture = WeaponArt.relic_icon(id)
 	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	h.add_child(socket(ic, 78.0, RelicsData.RARITY_COLOR.legendary))
+	h.add_child(socket(ic, 78.0, gold))
 	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.custom_minimum_size.x = wide - 92.0
 	v.add_theme_constant_override("separation", 2)
 	h.add_child(v)
-	var nl := _line(RelicsData.get_def(id).name as String, RelicsData.RARITY_COLOR.legendary, 18)
-	nl.add_theme_font_override("font", UiTheme.display())
+	var nl := UiTheme.fit(RelicsData.get_def(id).name as String, gold, 18, Vector2(v.custom_minimum_size.x, 25), false, UiTheme.display())
 	v.add_child(nl)
 	v.add_child(_line("Power of a %s%s" % [ItemData.sort_of(ItemData.of(0, id)), "" if RelicsData.class_of(id) == "" else "  (%s)" % ClassData.get_def(RelicsData.class_of(id)).name], MUTED, 14))
-	for q in LegendData.item_text(id): v.add_child(_point(q, Color(1.0, 0.8, 0.55), 16))
-	v.add_child(_line("From the altar: its effect only. It is not worn and not in your bag." if state == 3 else ("Chosen. Press to put it back." if state == 2 else ("Unlocked. Press to choose it." if state == 1 else ("Press to unlock it for %d shards." % Cube.COST if shards >= Cube.COST else "Locked: %d shards, and you have %d." % [Cube.COST, shards]))),
-		Color(0.6, 0.9, 0.6) if state > 0 or shards >= Cube.COST else Color(1.0, 0.5, 0.4), 15))
-	return h
+	var now := _line("From the altar: its effect only. It is not worn and not in your bag." if state == 3 else ("Chosen. Press to put it back." if state == 2 else ("Unlocked. Press to choose it." if state == 1 else ("Press to unlock it for %d shards." % Cube.COST if shards >= Cube.COST else "Locked: %d shards, and you have %d." % [Cube.COST, shards]))),
+		Color(0.6, 0.9, 0.6) if state > 0 or shards >= Cube.COST else Color(1.0, 0.5, 0.4), 14)
+	v.add_child(now)
+	if field.x > 640.0 and spells == null:      # nothing beside it: all of it to the right of its picture
+		_power_says(v, id, 16, wide - 92.0, field.y - 70.0)
+		return h
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 3)
+	all.add_child(h)
+	_power_says(all, id, 16 if spells != null else 15, wide, field.y - 82.0, 0.0, spells)
+	if spells != null:
+		var two := HBoxContainer.new()
+		two.add_theme_constant_override("separation", 18)
+		two.add_child(all)
+		two.add_child(spells)
+		return two
+	if kept: return all
+	var pc := _card_box(gold)
+	pc.custom_minimum_size.x = field.x + 26.0
+	pc.get_child(0).add_child(all)
+	return pc
 
 ## A place of the altar, and the power that lies in it, "" for none: a round stone, so that nobody takes it for something worn.
 func power_box(place: String, id: String, side: float) -> Control:

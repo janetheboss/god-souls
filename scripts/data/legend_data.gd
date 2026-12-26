@@ -375,7 +375,11 @@ static func _mark(what: String, said: String) -> String:
 static var _marks: RegEx
 static func plain(t: String) -> String:
 	if _marks == null: _marks = RegEx.create_from_string("⟦[^¦⟧]*¦([^⟧]*)⟧")
-	return _marks.sub(RegEx.create_from_string("⟦aside¦[^⟧]*⟧").sub(t, "", true), "$1", true)
+	return _marks.sub(brief(t), "$1", true)
+
+## A marked text without its asides.
+static func brief(t: String) -> String:
+	return RegEx.create_from_string("⟦aside¦[^⟧]*⟧").sub(t, "", true)
 
 ## A marked text in its parts: ["", words] or [what is meant, how it is said].
 static func parts(t: String) -> Array:
@@ -388,22 +392,65 @@ static func parts(t: String) -> Array:
 			if end < bit.length() - 1: out.append(["", bit.substr(end + 1)])
 	return out
 
-## What a card calls the spells that a kind of them stands for.
+## What a card calls the spells that a kind of them stands for. el: whose blows are of that element, of: that count as it when used.
 const KINDS_OF: Dictionary = {"tag:strike": "Strikes", "tag:power": "Power spells", "tag:guard": "Guard spells", "tag:move": "Movement spells", "tag:summon": "Summoning spells", "tag:great": "Great spells",
-	"ally": "Helpers come from", "sentry": "Turrets come from", "shape": "Shapes come from", "marks": "Marks come from", "poison": "Poison comes from"}
-## The spells of a class that such a mark means.
+	"ally": "Helpers come from", "sentry": "Turrets come from", "marks": "Marks come from", "poison": "Poison comes from", "burning": "Burning comes from", "held": "Chill and stun come from",
+	"shape": "Shapes come from", "bear": "The bear comes from", "wolf": "The wolf comes from", "stag": "The stag comes from", "man": "Your own shape comes back with",
+	"el:fire": "Fire", "el:frost": "Frost", "el:storm": "Storm", "el:shadow": "Shadow", "el:arcane": "Arcane", "of:fire": "Fire", "of:frost": "Frost", "of:storm": "Storm", "of:shadow": "Shadow", "of:arcane": "Arcane",
+	"again": "Ready again at once instead", "fixed": "Not for"}
+## The spells of a class that such a mark means. One that needs an enhancement for it brings the names of those that will do ("by").
+static var _stand: Dictionary = {}      ## once made they stay
 static func stands_for(what: String, cls: String) -> Array:
 	if not KINDS_OF.has(what): return [SkillsData.find(what)] if not SkillsData.find(what).is_empty() else []
-	return SkillsData.of(cls).filter(func(s: Dictionary) -> bool:
-		match what:
-			"ally": return s.has("kind")
-			"sentry": return s.shape == "sentry"
-			"shape": return s.has("turns")
-			"marks": return s.get("sway", "") == "brand"
-			"poison": return s.has("venom") or s.get("sway", "") == "poison"
-		return SkillsData.meant(what, s))
+	if _stand.has(what + cls): return _stand[what + cls]
+	var out: Array = []
+	for s in SkillsData.of(cls):
+		var by: Array = [] if means(what, s) else range(SkillsData.RUNES).filter(func(k: int) -> bool: return means(what, SkillsData.with_rune(s, k))).map(func(k: int) -> String: return s.runes[k].name)
+		if means(what, s): out.append(s)
+		elif not by.is_empty(): out.append((s as Dictionary).merged({"by": by}))
+	_stand[what + cls] = out
+	return out
+
+## Is this spell, as he has it, one of those? The same as the game goes by: SkillRunner (cast, cool, again), LegendFx (is_so, swell), Ally.
+static func means(what: String, s: Dictionary) -> bool:
+	match what:
+		"ally": return s.has("kind")
+		"sentry": return s.shape == "sentry"
+		"shape": return s.has("turns")
+		"bear", "wolf", "stag": return s.get("turns", "") == what
+		"man": return not s.has("turns") and s.tag in ["strike", "power"]
+		"marks": return "burst" in lays(s)
+		"poison": return "poison" in lays(s) or "plague" in lays(s)
+		"burning": return "burn" in lays(s)
+		"held": return "chill" in lays(s) or "stun" in lays(s)
+		"again": return s.shape in SkillRunner.HIS
+		"fixed": return s.get("fixed", false)
+	if what.begins_with("of:"): return s.el == what.substr(3)
+	if what.begins_with("el:"): return SkillsData.find(s.id as String).el == what.substr(3) if s.has("kind") else s.el == what.substr(3) and _parts_of(s).any(func(q: Dictionary) -> bool: return (q.get("mult", 0.0) as float) > 0.0)
+	return SkillsData.meant(what, s)
+
+## What else but a spell does it, in words ("" for nothing).
+static func besides(what: String, cls: String) -> String:
+	if what == "burning": return "burn damage on your items"
+	if not what.begins_with("el:"): return ""
+	var arms := {}
+	for d in RelicsData.all().values(): if d.weapon != "" and SkillsData.PLAIN_EL.get(d.weapon, "") == what.substr(3) and RelicsData.class_of(d.id as String) == cls: arms[d.weapon] = true
+	return "" if arms.is_empty() else "plain blows (%s)" % ", ".join(arms.keys())
+
+## A spell, and what it brings along, leaves, answers with.
+static func _parts_of(s: Dictionary) -> Array:
+	return [s, (s.get("saves", {}) as Dictionary).get("burst", {})] + ["also", "leaves", "trail", "answer", "salvo"].map(func(k: String) -> Dictionary: return s.get(k, {}))
+
+## All it does to whom it strikes, itself or by those it calls up. A mark that can burst sets alight when it does; one that cannot is no mark to an item.
+static func lays(s: Dictionary) -> Array:
+	var whom: Dictionary = HelpersData.ALLIES.get(s.get("kind", ""), {})
+	var out := Array(" ".join((_parts_of(s) + [whom]).map(func(q: Dictionary) -> String: return q.get("sway", ""))).split(" ", false))
+	if whom.has("bombs") or "burst" in (s.get("brand", "") as String).split(" "): out.append_array(["burst", "burn"])
+	return out
 
 static func _cond(id: String) -> String:
+	for q in [["beast", "shape", "in the shape of a beast"], ["bear", "bear", "in the shape of the bear"], ["wolf", "wolf", "in the shape of the wolf"], ["stag", "stag", "in the shape of the stag"], ["man", "man", "in your own shape"]]:
+		if id == q[0]: return _mark(q[1], q[2])
 	return (COND[id] as String).replace("Power", ClassData.fuel.name as String).replace("a great spell", _mark("tag:great", "a great spell")).replace("Hallowed Ground", _mark("hallowed_ground", "Hallowed Ground"))
 
 static func _sec(v: float) -> String:
@@ -440,9 +487,10 @@ static func marked(p: Dictionary) -> String:
 	if p.has("blast"):
 		return _mark("marks", "Bursting marks") + ": +%s damage%s%s" % [_pc((p.blast as float) - 1.0), ", +%s area" % _pc((p.r as float) - 1.0) if p.has("r") else "", ", and each passes to the %d nearest foes" % p.pass_on if p.has("pass_on") else ""]
 	if p.has("wheel"):
-		return "Every %s s another element is with you: %s, in turn (a mage: %s). +%s damage of that element" % [_sec(p.every), ", ".join(SkillsData.ELEMENTS), ", ".join(SkillsData.MAGIC), _pc(p.wheel)]
+		var them := func(els: Array[String]) -> String: return ", ".join(els.map(func(e: String) -> String: return _mark("el:" + e, e)))
+		return "Every %s s another element is with you: %s, in turn (a mage: %s). +%s damage of that element" % [_sec(p.every), them.call(SkillsData.ELEMENTS), them.call(SkillsData.MAGIC), _pc(p.wheel)]
 	if p.has("vs"):
-		return "+%s damage to foes within arm's reach" % _pc(p.more) if p.vs == "near" else "+%s damage to %s foes" % [_pc(p.more), VS[p.vs] if p.vs != "poisoned" else _mark("poison", "poisoned")]
+		return "+%s damage to foes within arm's reach" % _pc(p.more) if p.vs == "near" else "+%s damage to %s foes" % [_pc(p.more), _mark({"poisoned": "poison", "marked": "marks"}.get(p.vs, p.vs), VS[p.vs]) if p.vs in ["poisoned", "marked", "burning", "held"] else VS[p.vs]]
 	if p.has("tune"):
 		return _tuned(p.tune as Dictionary)
 	if p.has("while"):
@@ -488,11 +536,11 @@ static func marked(p: Dictionary) -> String:
 	if p.has("power"):
 		does.append("%d %s" % [int(p.power), ClassData.fuel.name])
 	if p.has("cool"):
-		does.append("%s s off %s" % [_sec(p.cool[1]), "all cooldowns" if p.cool[0] == "*" else "the cooldown of " + _spell(p.cool[0])])
+		does.append("%s s off %s" % [_sec(p.cool[1]), "all cooldowns" + _mark("fixed", "") if p.cool[0] == "*" else "the cooldown of " + _spell(p.cool[0])])
 	if p.has("ally"):
 		does.append("%s at your side for %d s" % [HelpersData.ALLIES[p.ally[0]].name, int(p.ally[1])])
 	if p.get("recast", false):
-		does.append("it being ready again at once" if p.get("of", "") == "tag:move" else "it going off again for nothing")      # what moves him cannot be done for him (SkillRunner.again)
+		does.append("it being ready again at once" if p.get("of", "") == "tag:move" else "it going off again for nothing" + (_mark("again", "") if p.get("of", "*") == "*" else ""))      # what moves him cannot be done for him (SkillRunner.again)
 	if p.has("stack"):
 		var st: Dictionary = STACKS[p.stack]
 		does.append((st.counts as String).replace("shapes", _mark("shape", "shapes")) % _sec(p.stay) if st.has("of") else "a %s, %d at most, gone after %s s %s" % [st.one, p.max, _sec(p.stay), st.gone])
@@ -540,6 +588,7 @@ static func _list(names: Array) -> String:
 
 static func _per(what: String) -> String:
 	if what in ["ally", "sentry"]: return (PER[what] as String).replace("helper", _mark(what, "helper")).replace("turret", _mark(what, "turret"))
+	if what == "stack:element": return (STACKS.element.one as String) + "".join(SkillsData.MAGIC.map(func(e: String) -> String: return _mark("of:" + e, "")))
 	return (STACKS[what.substr(6)].one as String).replace("shape", _mark("shape", "shape")) if what.begins_with("stack:") else (PER[what] as String).replace("Power", ClassData.fuel.name as String)
 
 static func _cap(s: String) -> String:
