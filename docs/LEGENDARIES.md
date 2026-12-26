@@ -37,7 +37,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Sash of the Morrigan** | Girdle | +7% crit chance, heal 1.5% of damage dealt | When you take a healing orb: a burst of fire (1200% damage). When you take a healing orb: +60% damage for 12 s |
 | **Sandals of Theseus** | Boots | +8.8% move speed | When you dash: 1.2 s off all cooldowns |
 | **Shoe of Vidar** | Boots | +6.2% damage, dash cooldown -7.5% | Every 0.45 s near foes while you move: burning footprints, every half second (70% damage) |
-| **Greaves of Achilles** | Boots | -3.6% damage taken, +5% move speed | When you use a movement spell: 45% chance of it going off again for nothing |
+| **Greaves of Achilles** | Boots | -3.6% damage taken, +5% move speed | When you use a movement spell: 45% chance of it being ready again at once |
 
 # Knight
 
@@ -182,7 +182,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **The Labrys** | Axe | +10% attack speed, +4% crit chance | In the shape of the wolf: +40% attack speed, +20% crit chance, +50% critical damage |
 | **Oshe of Shango** | Axe | +10% damage, 8% chance on hit: lightning leaps to another foe | In your own shape: +80% spell damage. Storm Call: -40% cooldown |
 | **Axe of Xingtian** | Axe | +14.4% damage | Rolling Stone: +170% damage |
-| **Axe of Pangu** | Axe | +12% damage, +6% max health | Crushing Paws: +140% damage. Every 4th plain blow: an earthquake that stuns (400% damage) |
+| **Axe of Pangu** | Axe | +12% damage, +6% max health | Crushing Paws: +140% damage. Every 4th plain blow in the shape of the bear: an earthquake that stuns (400% damage) |
 | **Axe of Ukko** | Axe | +11% damage, 6% chance on hit: lightning leaps to another foe | Storm Call: +160% damage |
 | **Sagaris of the Amazons** | Axe | +9% attack speed, +6% damage | The Great Hunt: -40% cooldown, 2 more wolves |
 | **Hel, the Saint's Axe** | Axe | +13.2% damage | Child of the Whirlwind: +50% damage, 1 more at a time |

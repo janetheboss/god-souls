@@ -425,7 +425,7 @@ static func describe(p: Dictionary) -> String:
 	if p.has("need"):
 		head += " " + _cond(p.need)
 	if p.has("n"):
-		head = "Every %d%s %s" % [p.n, "rd" if int(p.n) == 3 else "th", ("plain blow" if p.get("by", "") == "plain" else "hit") if on == "hit" else "kill"]
+		head = "Every %d%s %s" % [p.n, "rd" if int(p.n) == 3 else "th", ("plain blow" if p.get("by", "") == "plain" else "hit") if on == "hit" else "kill"] + (" " + _cond(p.need) if p.has("need") else "")
 	if p.has("chance"):
 		out.append("%s chance of" % _pc(p.chance))
 	var does: Array[String] = []
@@ -452,7 +452,7 @@ static func describe(p: Dictionary) -> String:
 	if p.has("ally"):
 		does.append("%s at your side for %d s" % [HelpersData.ALLIES[p.ally[0]].name, int(p.ally[1])])
 	if p.get("recast", false):
-		does.append("it going off again for nothing")
+		does.append("it being ready again at once" if p.get("of", "") == "tag:move" else "it going off again for nothing")      # what moves him cannot be done for him (SkillRunner.again)
 	if p.has("stack"):
 		var st: Dictionary = STACKS[p.stack]
 		does.append((st.counts as String) % _sec(p.stay) if st.has("of") else "a %s, %d at most, gone after %s s %s" % [st.one, p.max, _sec(p.stay), st.gone])
