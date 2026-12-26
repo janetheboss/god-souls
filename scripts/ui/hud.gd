@@ -42,6 +42,7 @@ var run: RunController
 var _canvas: Control
 var _back: Control                 ## what the orbs lie in: sculptures and the bar
 var _orbs: Array[ShaderMaterial] = []
+var _fuel: Dictionary = {}
 var _t: float = 0.0
 var _hp_trail: float = 1.0
 var _boss_trail: float = 1.0
@@ -283,6 +284,7 @@ func _draw_hud() -> void:
 			continue
 		var why := sk.missing(i)
 		_slot(at, "skill_%d" % (i + 1), WeaponArt.skill_icon(s.id as String), "", minf((sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01) - ((s.get("charges", 1) as int) - 1), 1.0) if sk.charges(i) < 1 else 0.0, why == "")
+		if sk._gratis.has(s.id): _canvas.draw_rect(Rect2(at + Vector2(6, 6), Vector2(50, 50)), Color(1.0, 0.95, 0.6, 0.7 + 0.3 * sin(_t * 12.0)), false, 3.0)      # ready, and for nothing
 		if (s.get("charges", 1) as int) > 1: _text(at + Vector2(48, 20), str(sk.charges(i)), 16, Color(1, 0.95, 0.75), true)
 		if player.legend.hour() != "" and s.has("el"):   # the mantle turns: each ability shows its element, the one of the hour is lit
 			var ec: Color = SkillsData.EL_COL[s.el]
@@ -326,6 +328,15 @@ func _draw_hud() -> void:
 		_canvas.draw_arc(HP_C, ORB_R + 5.0, PI * 0.5 - PI * wk, PI * 0.5 + PI * wk, 48, Color(1.0, 0.82, 0.35, 0.9), 6.0)
 		_text(HP_C + Vector2(0, 24), "+%d" % ceili(player.health.ward), 14, Color(1.0, 0.85, 0.45), true)
 	_orb(1, w.power / WeaponController.POWER_MAX, 0.0, "%d" % int(w.power))
+	if w.fuel != _fuel:      # another class, another fire in the orb
+		_fuel = w.fuel
+		if _fuel.name != "Power":
+			_orbs[1].set_shader_parameter("deep", (_fuel.col as Color).darkened(0.82))
+			_orbs[1].set_shader_parameter("lit", _fuel.col)
+		else:
+			_orbs[1].set_shader_parameter("deep", Color(0.0, 0.02, 0.2))
+			_orbs[1].set_shader_parameter("lit", Color(0.1, 0.35, 1.0))
+	_text(POW_C + Vector2(0, 24), _fuel.name as String, 12, (_fuel.col as Color).lightened(0.35), true)
 	if w.reload_left > 0.0 or mag and w.ammo == 0:
 		_text(POW_C + Vector2(0, 26), "RELOADING" if w.reload_left > 0.0 else "[X] RELOAD", 12, Color(0.8, 0.88, 1.0), true, true)
 	if w.frenzy > 0:   # claws: the berserker's hit streak

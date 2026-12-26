@@ -169,7 +169,7 @@ func apply_mods() -> void:
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0)
+	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0)
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
@@ -185,6 +185,7 @@ func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
 		if _dash_stock <= 0:
 			return false
 		_dash_stock -= 1
+	if skills != null: skills._dismount()
 	_parried = false
 	_dash_dir = (dir if dir != Vector2.ZERO else facing).normalized()
 	_dash_left = stats.dash_time * (1.0 + mods.total("dash_dist"))
@@ -420,6 +421,7 @@ func _physics_process(delta: float) -> void:
 	if able:
 		if not _hush:
 			input = _steer(delta)
+		if skills.riding() and input == Vector2.ZERO: input = facing      # it does not stand still under him
 		if aim.length() > 4.0 and not is_dashing():
 			facing = aim.normalized()
 	if able and not _hush and Input.is_action_just_pressed("dash") and not is_dashing():
@@ -456,7 +458,7 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
 	if able and not is_dashing():
-		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty():
+		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty() and not skills.riding():
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not InputSetup.pad else null
 			if foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length():
 				weapons.press_primary(aim)
@@ -1321,9 +1323,10 @@ const MOVES3: Dictionary = {
 	"stag": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1]},
 }
 ## A spell's own move, before what its shape asks: [clip, where it starts, where it lands, where it is over].
-const BY_MOVE: Dictionary = {"flurry": ["Flurry", 0.0, 0.05, 0.44], "palm": ["Palm", 0.0, 0.1, 0.5], "kick": ["KickTurn", 0.0, 0.11, 0.44], "breath": ["Breath", 0.0, 0.04, 0.9], "pray": ["Pray", 0.0, 0.05, 1.3], "lotus": ["Lotus", 0.0, 0.05, 1.0], "quake": ["Slam", 0.5, 0.6, 1.0]}
+const BY_MOVE: Dictionary = {"flurry": ["Flurry", 0.0, 0.05, 0.44], "palm": ["Palm", 0.0, 0.1, 0.5], "kick": ["KickTurn", 0.0, 0.11, 0.44], "breath": ["Breath", 0.0, 0.04, 0.9], "pray": ["Pray", 0.0, 0.05, 1.3], "lotus": ["Lotus", 0.0, 0.05, 1.0], "quake": ["Slam", 0.5, 0.6, 1.0], "throw": ["KnifeThrow", 0.0, 0.08, 0.42]}
+const SADDLE := 46.0      ## how high he sits on the war horse
 const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0, "axe": 13.0, "staff": 5.0, "orb": 3.0}   ## px he leans into a blow (or back from a shot)
-const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
+const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "vow": ["Call", 0.2, 0.6, 1.4], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
 ## A hero's body (his own, or his double's) with his weapon, his colours and what he wears.
 func dress_body(pp: Puppets, b: Dictionary) -> void:
@@ -1366,6 +1369,17 @@ func _draw_solid() -> void:
 	elif shape == "leap" and weapons.anim > 0.0:
 		clip = "HammerOver"
 		t = lerpf(0.42, 0.85, 1.0 - weapons.anim)
+	elif skills != null and skills._flip_t > 0.0:        # head over heels: backwards, or forwards if that is where he looks
+		clip = "Roll"
+		var ahead := skills._flip_way.dot(facing) > 0.3
+		var k := 1.0 - skills._flip_t / SkillRunner.FLIP_S
+		t = lerpf(0.12, 0.78, k if ahead else 1.0 - k)
+		to = skills._flip_way if ahead else -skills._flip_way
+	elif skills != null and skills.riding():
+		clip = "Ride"
+		t = fposmod(_t, 0.4)
+		to = velocity if velocity.length() > 20.0 else facing
+		lift = SADDLE + 4.0 * sin(_t * 15.7)
 	elif shape == "whirl" and skills.whirling():
 		clip = "Spin"
 		to = Vector2.from_angle(_t * 17.0)
@@ -1420,7 +1434,7 @@ func _draw_solid() -> void:
 			t = _blow[2]
 			to = facing
 		var left := 1.0 - (_blow[4] as float) / 0.3
-		if left <= 0.0 or clip in ["Dash", "Leap", "Spin", "Death01", "KickFly"]: _blow = []
+		if left <= 0.0 or clip in ["Dash", "Leap", "Spin", "Death01", "KickFly", "Roll", "Ride"]: _blow = []
 		else: over = [_blow[0], minf((_blow[1] as float) + (_blow[3] as float) * (_blow[4] as float), _blow[2]), smoothstep(0.0, 1.0, left)]
 	_surge = _surge.lerp(surge, 1.0 - exp(-30.0 * _dt))
 	surge = _surge
@@ -1444,8 +1458,8 @@ func _draw_solid() -> void:
 		b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
-	if clip in ["Leap", "Dash", "Spin", "KickFly"]: b["wind"] = 1.25
-	var tall := HERO3_H * (TALL.get(who, 1.0) as float)
+	if clip in ["Leap", "Dash", "Spin", "KickFly", "Roll", "Ride"]: b["wind"] = 1.25
+	var tall := HERO3_H * (TALL.get(who, 1.0) as float) * (1.24 if who == "bear" and skills != null and skills._beast_hold > 0.0 else 1.0)      # the great bear
 	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
 		draw_arc(Vector2(0, -HERO3_H - 6.0), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)

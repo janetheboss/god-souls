@@ -103,7 +103,7 @@ func _exit_tree() -> void:
 	WeaponArt.fetch([], false)      # nothing left half made on another core
 
 func load_room() -> void:
-	player.skills.clear()
+	player.skills.clear(true)
 	if room != null and is_instance_valid(room):
 		sweep()
 		if player.get_parent() == room:

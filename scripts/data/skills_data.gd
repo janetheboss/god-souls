@@ -1,6 +1,6 @@
 class_name SkillsData
 extends RefCounted
-## Twelve spells for each class, his from the start; any four lie on Q W E R. SkillRunner plays them from a few shapes.
+## Twelve or thirteen spells for each class, his from the start; any four lie on Q W E R. SkillRunner plays them from a few shapes.
 ## tag: strike (cheap, again and again), move, power (every few seconds), guard, summon, great (rare and huge): what items speak of.
 ## mult: damage of one hit in SECONDS OF PLAIN BLOWS, so every class is measured alike. cost: Power. cd: seconds.
 ## coef: how much one hit counts for things that happen "on hit" (1 for a great blow, little for a tick). heavy: counts as a heavy attack.
@@ -8,6 +8,10 @@ extends RefCounted
 ## altar, one in use (merged over the spell, so it may even give it another shape), and what each says. Which keys a shape reads: READS (tests hold every enhancement and item to it).
 ## charges: how many casts can wait. gift, gift_s: stats he has for so many seconds after it. aura: stats he has while it lies on the bar. grace: seconds nothing hurts him.
 ## also / leaves: another shape that comes with it / where it ends, with its own mult.
+## What pays for the rest (FUEL in ClassData): gain: so much of it at once. next: his next spell that deals damage strikes so much harder. cools: seconds off all others.
+## frees: a hit makes that spell ready, and for nothing, once. fixed: nothing shortens its cooldown. turns (turns_s): struck as that beast, who he then stays (at least so long).
+## hold, venom: its stun and chill last, its poison bites, so many times as much. While a cry is upon him: answer: every blow that lands also sets this off (rest: seconds
+## between); salvo: this goes off by itself (every); grows: its mods grow by this each second; saves: death is refused once (life, grace; then mods for s, burst, all ready).
 
 const BAR := 4
 const RUNES := 4
@@ -37,136 +41,130 @@ static func elements(cls: String) -> Array[String]: return MAGIC if cls == "mage
 const PLAIN_EL: Dictionary = {"sword": "frost", "spear": "shadow", "hammer": "frost", "bow": "storm", "gun": "fire", "daggers": "shadow", "claws": "fire", "staff": "arcane", "orb": "fire", "axe": "frost"}
 const TAG_SAY: Dictionary = {"strike": "strike", "move": "movement spell", "power": "power spell", "guard": "guard spell", "summon": "summoning spell", "great": "great spell"}
 
-const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "say", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand"]
+const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "say", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand", "gain", "next", "cools", "frees", "fixed", "turns", "turns_s", "hold", "venom"]
 const READS: Dictionary = {
-	"whirl": ["r", "dur", "tick", "pull"], "wave": ["n", "spread", "w", "len", "speed", "look", "kb", "times"], "ray": ["n", "spread", "w", "len", "dur", "tick"], "volley": ["n", "spread", "speed", "pierce", "life", "look", "seek", "size", "shards"],
+	"whirl": ["r", "dur", "tick", "pull"], "wave": ["n", "spread", "w", "len", "speed", "look", "kb", "times"], "ray": ["n", "spread", "w", "len", "dur", "tick"], "volley": ["n", "spread", "speed", "pierce", "life", "look", "seek", "size", "shards", "leaves", "back", "once"],
 	"leap": ["dist", "r", "heal", "leaves"], "rush": ["dist", "w", "look", "leaves", "trail"], "blink": ["dist", "r", "leave", "leaves"], "nova": ["r", "kb", "heal", "wait", "times", "leaves"], "ring": ["r", "dur", "kb", "look"],
-	"cone": ["r", "arc", "kb", "look", "times", "gap", "leaves"], "pull": ["r", "heal", "look"], "smoke": ["r", "dur", "hide"], "chain": ["n", "r", "forks", "look"], "orbit": ["n", "r", "dur", "tick", "swarm", "look"],
-	"cry": ["r", "dur", "mods", "heal", "ward", "look", "leaves"], "spiral": ["n", "r", "dur", "size"], "strikes": ["n", "r", "hit_r", "free", "leaves"], "hunt": ["n", "dur", "kind", "mods", "heal"],
+	"cone": ["r", "arc", "kb", "look", "times", "gap", "leaves", "step"], "pull": ["r", "heal", "look"], "smoke": ["r", "dur", "hide"], "chain": ["n", "r", "forks", "look"], "orbit": ["n", "r", "dur", "tick", "swarm", "look"],
+	"cry": ["r", "dur", "mods", "heal", "ward", "look", "leaves", "hide", "answer", "salvo", "grows", "saves"], "spiral": ["n", "r", "dur", "size"], "strikes": ["n", "r", "hit_r", "free", "leaves"], "hunt": ["n", "dur", "kind", "mods", "heal"],
 	"field": ["r", "dur", "tick", "n", "kb", "pull", "row", "shelter", "mend", "round", "look"], "rain": ["r", "n", "dur", "hit_r", "below", "leaves", "round", "look", "hunts"], "sentry": ["dur", "rate", "r", "speed", "max", "heads", "round"],
-	"strafe": ["dur", "rate", "n", "r", "pierce"], "bomb": ["n", "spread", "speed", "r", "life", "size", "leaves"],
-	"orb": ["n", "spread", "speed", "dur", "r", "tick", "pull", "kb", "end", "end_r", "look", "round"], "form": ["form", "r", "mods", "leaves"]}
+	"strafe": ["dur", "rate", "n", "r", "pierce"], "bomb": ["n", "spread", "speed", "r", "life", "size", "leaves", "look", "seek", "aimed"], "flip": ["dist", "leaves"], "vow": ["mods", "saves"], "ride": ["dur", "speed", "r", "tick", "kb", "pull", "trail", "leaves"],
+	"orb": ["n", "spread", "speed", "dur", "r", "tick", "pull", "kb", "end", "end_r", "look", "round", "hunts"]}
 
 const SKILLS: Dictionary = {
 	"hunter": [
-		{"id": "splinter_volley", "tag": "strike", "el": "frost", "name": "Splinter Volley", "shape": "volley", "cost": 20, "cd": 0.3, "mult": 0.55, "coef": 0.3, "n": 9, "spread": 56.0, "speed": 980.0, "pierce": 1, "col": STEEL, "move": "shoot", "text": "Loose a fan of nine arrows.",
+		{"id": "splinter_volley", "tag": "strike", "el": "storm", "name": "Multishot", "shape": "volley", "cost": 20, "cd": 0.3, "mult": 1.2, "coef": 0.5, "n": 11, "spread": 62.0, "speed": 1050.0, "pierce": 1, "once": true, "col": STEEL, "move": "shoot", "text": "A whole volley at once: eleven arrows in a wide fan, and nobody in it is missed.",
 			"runes": [
-				{"name": "Fifteen", "n": 15, "pierce": 3, "spread": 80.0, "say": "fifteen arrows that pass through more"},
-				{"name": "One Great Arrow", "n": 1, "spread": 0.0, "size": 3.0, "pierce": 99, "mult": 3.4, "coef": 0.7, "say": "one arrow as long as a spear, through everyone"},
-				{"name": "They Find You", "seek": 7.0, "mult": 0.62, "say": "every arrow turns and finds somebody"},
-				{"name": "Burning Splinters", "el": "fire", "sway": "burn", "mult": 0.7, "col": FIRE, "say": "every arrow burns"}]},
-		{"id": "skewer", "tag": "strike", "el": "storm", "name": "Skewering Shot", "shape": "wave", "n": 1, "cost": 20, "cd": 0.35, "mult": 1.5, "coef": 0.6, "w": 60.0, "len": 820.0, "speed": 1350.0, "look": "spear", "col": STEEL, "move": "shoot", "text": "One great bolt through everything in a long line.",
+				{"name": "Arrows of Fire", "el": "fire", "sway": "burn", "mult": 1.3, "col": FIRE, "say": "they deal fire damage, and whoever they hit burns"},
+				{"name": "Arrows of Frost", "el": "frost", "sway": "chill", "mult": 1.35, "col": FROST, "say": "they deal frost damage, and whoever they hit is slowed"},
+				{"name": "Arrows of Powder", "el": "fire", "pierce": 0, "mult": 0.85, "col": Color(1.0, 0.72, 0.3), "leaves": {"shape": "nova", "mult": 0.4, "coef": 0.05, "r": 78.0}, "say": "every arrow explodes where it hits"},
+				{"name": "Arrows of Lightning", "mult": 1.0, "col": THUNDER, "leaves": {"shape": "chain", "mult": 0.35, "coef": 0.05, "n": 2, "r": 210.0}, "say": "lightning leaps from whoever they hit to two foes close by"}]},
+		{"id": "tumble", "tag": "move", "el": "fire", "name": "Back Flip", "shape": "flip", "cost": 24, "cd": 0.8, "mult": 0.0, "coef": 0.4, "dist": 270.0, "col": STEEL, "move": "shoot", "text": "Head over heels, the way you walk, or backwards out of reach if you stand. Nothing touches you in the air.",
 			"runes": [
-				{"name": "Three Bolts", "n": 3, "spread": 22.0, "mult": 0.95, "say": "three bolts instead of one"},
-				{"name": "Barbed Chain", "kb": -460.0, "mult": 1.65, "say": "it drags everyone it goes through back to you"},
-				{"name": "Powder Head", "el": "fire", "shape": "bomb", "speed": 1000.0, "r": 150.0, "life": 0.8, "size": 1.0, "sway": "burn", "mult": 1.7, "col": FIRE, "say": "it blows up in the first foe it meets"},
-				{"name": "Frozen Head", "el": "frost", "sway": "stun", "mult": 1.7, "col": FROST, "say": "a bolt of ice that freezes all in its way: they are stunned"}]},
-		{"id": "skipping_bolt", "tag": "strike", "el": "storm", "name": "Skipping Bolt", "shape": "chain", "cost": 18, "cd": 0.3, "mult": 1.1, "coef": 0.5, "n": 6, "r": 300.0, "col": STORM, "move": "shoot", "text": "A bolt that will not lie down: it leaps from foe to foe, six times.",
+				{"name": "Iron Landing", "cost": 0, "cd": 6.0, "gift": {"guard": 0.4}, "gift_s": 4.0, "col": HOLY, "say": "it costs no Fury and is ready every 6 s; for 4 s afterwards you take 40% less harm"},
+				{"name": "Light Feet", "cost": 9, "say": "it costs barely a third of the Fury"},
+				{"name": "Parting Gift", "sway": "stun", "col": FIRE, "leaves": {"shape": "nova", "wait": 0.35, "mult": 3.0, "r": 155.0, "kb": 160.0}, "say": "you leave a charge where you stood: it blows up and stuns whoever came after you"},
+				{"name": "Arrows in the Air", "el": "storm", "also": {"shape": "volley", "mult": 0.75, "coef": 0.2, "n": 8, "spread": 360.0, "speed": 900.0, "pierce": 0, "life": 0.8, "seek": 7.0, "look": "arrow"}, "say": "eight arrows as you turn over, and each finds somebody"}]},
+		{"id": "night_companions", "tag": "summon", "el": "shadow", "name": "Companion", "shape": "hunt", "cost": 15, "cd": 18.0, "mult": 0.0, "n": 1, "dur": 60.0, "kind": "fox", "col": LEAF, "move": "special", "text": "You whistle, and a fox comes out of the dark. It fights at your side for a minute, and whoever it bites takes more harm.",
 			"runes": [
-				{"name": "Eleven Skulls", "n": 11, "say": "eleven leaps"},
-				{"name": "It Splits", "forks": 3, "n": 4, "mult": 0.95, "say": "three bolts at once, four leaps each"},
-				{"name": "The Marked", "sway": "brand", "col": BLOOD, "say": "whoever it finds is marked for 6 s: everything strikes them 40% harder"},
-				{"name": "Cold Bolt", "el": "frost", "sway": "chill weak", "mult": 1.2, "col": FROST, "say": "it chills them and leaves them weak: they deal less and take more"}]},
-		{"id": "knife_fan", "tag": "strike", "el": "fire", "name": "Fan of Knives", "shape": "volley", "cost": 18, "cd": 0.3, "mult": 0.45, "coef": 0.25, "n": 9, "spread": 84.0, "speed": 1050.0, "pierce": 1, "life": 0.42, "look": "knife", "sway": "doom", "col": BLOOD, "move": "shoot", "text": "Nine knives out of nowhere. Those who die of the wounds burst.",
+				{"name": "The Crow", "kind": "pet_crow", "mods": {"crit": 0.12}, "col": SHADE, "say": "a crow: its feathers mark their prey, and you strike critically 12% more often"},
+				{"name": "The Wolf", "kind": "pet_wolf", "mods": {"damage": 0.22}, "col": STEEL, "say": "a wolf: it throws itself at them and bites hard, and you deal 22% more damage"},
+				{"name": "The Bat", "kind": "pet_bat", "mods": {"lifesteal": 0.02, "power_regen": 6.0}, "col": BLOOD, "say": "a bat: your blows heal you, and 6 Fury more comes back every second"},
+				{"name": "The Cat", "kind": "pet_cat", "mods": {"dodge": 0.15, "move_speed": 0.12}, "col": THUNDER, "say": "a black cat with quick claws: you dodge 15% of all blows and run 12% faster"}]},
+		{"id": "thrown_knife", "tag": "power", "el": "shadow", "name": "Knife Throw", "shape": "volley", "cost": 14, "cd": 4.0, "mult": 5.0, "coef": 0.8, "heavy": true, "n": 1, "spread": 0.0, "speed": 1250.0, "pierce": 0, "life": 0.75, "size": 2.0, "look": "knife", "col": STEEL, "move": "throw", "text": "One heavy knife, thrown hard.",
 			"runes": [
-				{"name": "The Whole Circle", "n": 18, "spread": 360.0, "say": "eighteen knives, all around you"},
-				{"name": "Three for the Heart", "n": 3, "spread": 12.0, "mult": 1.55, "pierce": 4, "life": 0.6, "size": 1.8, "say": "three heavy knives that go through everyone"},
-				{"name": "Dancing Knives", "shape": "orbit", "n": 7, "r": 115.0, "dur": 6.0, "tick": 0.35, "mult": 0.5, "coef": 0.12, "cost": 24, "cd": 3.0, "say": "they do not fly off: seven knives circle you for 6 s"},
-				{"name": "Poisoned Knives", "el": "shadow", "sway": "plague", "mult": 0.55, "col": VENOM, "say": "they leave a plague that spreads instead"}]},
-		{"id": "black_powder", "tag": "power", "el": "fire", "name": "Black Powder", "shape": "rain", "cost": 25, "cd": 5.0, "mult": 1.35, "coef": 0.4, "r": 120.0, "n": 5, "dur": 0.7, "hit_r": 92.0, "sway": "burn", "col": FIRE, "move": "shoot", "text": "Scatter five charges that go off one after another.",
+				{"name": "Quick Hands", "cd": 1.6, "say": "ready again in less than half the time"},
+				{"name": "Always Moving", "gift": {"move_speed": 0.45}, "gift_s": 4.0, "col": AIR, "say": "for 4 s after the throw you run 45% faster"},
+				{"name": "Between the Ribs", "mult": 9.0, "col": BLOOD, "say": "it strikes nearly twice as hard"},
+				{"name": "And Away", "frees": "tumble", "col": LEAF, "say": "when it hits somebody your next Back Flip is ready at once and costs nothing"}]},
+		{"id": "avatar_of_vengeance", "tag": "great", "el": "fire", "name": "Avatar of Vengeance", "shape": "cry", "cost": 0, "cd": 45.0, "mult": 0.0, "r": 220.0, "dur": 15.0, "sway": "stun", "look": "wings", "mods": {"damage": 0.5, "attack_speed": 0.15, "power_regen": 14.0}, "col": BLOOD, "move": "special", "text": "Black wings open on your back. For 15 s you are vengeance itself: faster, stronger, and Fury pours in.",
 			"runes": [
-				{"name": "The Whole Keg", "n": 9, "r": 180.0, "dur": 1.1, "say": "nine charges over a wider ground"},
-				{"name": "One Great Charge", "n": 1, "r": 4.0, "mult": 6.4, "hit_r": 200.0, "heavy": true, "say": "one charge that shakes the hall"},
-				{"name": "Flash Charges", "el": "storm", "sway": "stun", "col": THUNDER, "say": "they stun instead of burning"},
-				{"name": "Burning Oil", "n": 3, "leaves": {"shape": "field", "mult": 0.5, "coef": 0.06, "r": 100.0, "dur": 4.0, "tick": 0.5}, "say": "three charges, and wherever one goes off the floor burns on"}]},
-		{"id": "running_fire", "tag": "strike", "el": "storm", "name": "Running Fire", "shape": "strafe", "cost": 24, "cd": 0.4, "mult": 0.62, "coef": 0.3, "dur": 1.3, "rate": 0.11, "n": 1, "r": 430.0, "pierce": 0, "col": STEEL, "move": "shoot", "text": "Shoot as you run, at whoever is nearest. Hold to keep on.",
+				{"name": "Grenades", "answer": {"rest": 0.22, "shape": "bomb", "el": "fire", "sway": "burn", "mult": 1.3, "coef": 0.0, "n": 1, "spread": 0.0, "speed": 720.0, "r": 95.0, "life": 0.85, "size": 0.9, "look": "grenade"}, "col": FIRE, "say": "every time you deal damage you also throw a grenade at them"},
+				{"name": "Rockets", "salvo": {"every": 0.5, "shape": "bomb", "el": "fire", "mult": 0.95, "coef": 0.0, "n": 3, "spread": 80.0, "speed": 660.0, "r": 82.0, "life": 1.4, "seek": 7.0, "size": 0.9, "look": "rocket"}, "col": Color(1.0, 0.6, 0.25), "say": "rockets fly from your wings all the while, three at a time, and find somebody"},
+				{"name": "Wings of Iron", "mods": {"damage": 0.5, "attack_speed": 0.15, "power_regen": 14.0, "guard": 0.45, "max_health": 0.4}, "ward": 0.4, "col": STEEL, "say": "you also take 45% less harm, have 40% more life and a ward"},
+				{"name": "No Mercy", "mods": {"damage": 1.6, "attack_speed": 0.15, "power_regen": 14.0}, "say": "you deal 160% more damage instead of 50%"}]},
+		{"id": "laden_arrow", "tag": "power", "el": "storm", "name": "Laden Arrow", "shape": "bomb", "cost": 24, "cd": 3.0, "mult": 3.0, "coef": 0.4, "n": 1, "spread": 0.0, "speed": 1050.0, "r": 150.0, "life": 0.9, "size": 2.0, "aimed": true, "look": "arrow", "col": STEEL, "move": "shoot", "text": "An arrow with something heavy at its tip. It bursts where you point, over everyone there.",
 			"runes": [
-				{"name": "Two at a Time", "n": 2, "mult": 0.44, "say": "two arrows to the two nearest foes"},
-				{"name": "Burning Heads", "el": "fire", "sway": "burn", "mult": 0.72, "col": FIRE, "say": "every arrow burns"},
-				{"name": "Straight Through", "pierce": 4, "say": "the arrows go through four foes"},
-				{"name": "Like a Shadow", "gift": {"dodge": 0.35, "move_speed": 0.25}, "gift_s": 2.5, "say": "while you shoot you dodge 35% of all blows and run faster"}]},
-		{"id": "tumble", "tag": "move", "el": "fire", "name": "Tumble and Loose", "shape": "blink", "cost": 10, "cd": 2.5, "mult": 1.2, "dist": 260.0, "leave": true, "r": 125.0, "sway": "stun", "col": STEEL, "move": "shoot", "text": "Tumble to where you point, leaving a burst where you stood.",
+				{"name": "A Head of Venom", "el": "shadow", "sway": "poison", "mult": 2.4, "col": VENOM, "leaves": {"shape": "field", "mult": 0.4, "coef": 0.05, "r": 150.0, "dur": 5.0, "tick": 0.5}, "say": "it poisons them, and a cloud of venom stays for 5 s"},
+				{"name": "A Head of Ice", "el": "frost", "sway": "stun chill", "mult": 3.2, "col": FROST, "say": "it freezes them where they stand, and they are slow when they thaw"},
+				{"name": "A Head of Fire", "el": "fire", "sway": "burn", "mult": 2.8, "col": FIRE, "leaves": {"shape": "field", "mult": 0.55, "coef": 0.05, "r": 145.0, "dur": 5.0, "tick": 0.5}, "say": "it sets them alight, and the floor burns on for 5 s"},
+				{"name": "A Head of Thunder", "sway": "stun", "hold": 2.0, "mult": 2.8, "col": THUNDER, "say": "it stuns them, for twice as long as anything else does"}]},
+		{"id": "shadow_cloak", "tag": "guard", "el": "shadow", "name": "Shadow Cloak", "shape": "cry", "cost": 15, "cd": 18.0, "mult": 0.0, "r": 0.0, "dur": 10.0, "mods": {"guard": 0.15, "move_speed": 0.1}, "look": "cloak", "col": Color(0.45, 0.52, 0.85), "move": "special", "text": "A cloak of shadow falls about you. For 10 s you take 15% less harm and run 10% faster.",
 			"runes": [
-				{"name": "Twice", "charges": 2, "say": "two tumbles, one after the other"},
-				{"name": "Frozen Step", "el": "frost", "sway": "chill", "r": 200.0, "mult": 1.9, "col": FROST, "say": "a large burst of ice where you stood, that slows everyone"},
-				{"name": "Spilled Thorns", "el": "frost", "sway": "chill", "leaves": {"shape": "field", "mult": 0.4, "coef": 0.06, "r": 130.0, "dur": 5.0, "tick": 0.5}, "say": "iron thorns lie where you stood, and slow whoever follows"},
-				{"name": "Into the Thick", "leave": false, "mult": 2.9, "say": "the burst comes with you, and is far harder"}]},
-		{"id": "smoke_bomb", "tag": "guard", "el": "frost", "name": "Smoke Bomb", "shape": "smoke", "cost": 20, "cd": 7.0, "mult": 1.5, "r": 200.0, "dur": 3.0, "hide": 2.5, "sway": "chill", "col": Color(0.55, 0.6, 0.72), "move": "shoot", "text": "It breaks at your feet and you are gone. For 2.5 s nothing finds you, you run faster, and the blow you come back with strikes for 2.5 times as much.",
+				{"name": "Cloak of Mist", "mods": {"guard": 0.15, "move_speed": 0.1, "dodge": 0.4}, "col": AIR, "say": "you also dodge 40% of all blows"},
+				{"name": "Cloak of Plenty", "mods": {"guard": 0.15, "move_speed": 0.1, "cost_red": 0.35, "power_regen": 9.0}, "col": FIRE, "say": "your spells also cost 35% less, and 9 Fury more comes back every second"},
+				{"name": "Cloak of the Bat", "mods": {"guard": 0.15, "move_speed": 0.35, "lifesteal": 0.03}, "col": BLOOD, "say": "you run 35% faster, and your blows heal you"},
+				{"name": "The Headsman's Cloak", "mods": {"guard": 0.15, "move_speed": 0.1, "damage": 0.7}, "col": SHADE, "say": "you also deal 70% more damage"}]},
+		{"id": "triple_shot", "tag": "strike", "el": "storm", "name": "Triple Shot", "shape": "volley", "cost": 0, "cd": 0.6, "gain": 10.0, "mult": 0.33, "coef": 0.2, "n": 3, "spread": 13.0, "speed": 1200.0, "pierce": 0, "life": 0.28, "look": "arrow", "col": STEEL, "move": "shoot", "text": "Three arrows into whoever stands close. It costs nothing and brings 10 Fury.",
 			"runes": [
-				{"name": "Choking Smoke", "el": "shadow", "sway": "plague", "mult": 2.2, "col": VENOM, "say": "it carries a plague"},
-				{"name": "The Longer Night", "r": 270.0, "dur": 4.0, "hide": 4.0, "say": "a wider cloud, and you stay unseen for 4 s"},
-				{"name": "Flash Powder", "el": "storm", "sway": "stun", "mult": 2.1, "col": THUNDER, "say": "it stuns, and strikes harder"},
-				{"name": "Out of the Dark", "gift": {"crit": 0.35, "crit_dmg": 0.5}, "gift_s": 6.0, "say": "for 6 s you strike critically far more often, and harder"}]},
-		{"id": "iron_thorns", "tag": "power", "el": "frost", "name": "Iron Thorns", "shape": "field", "cost": 18, "cd": 6.0, "mult": 0.34, "coef": 0.12, "r": 150.0, "dur": 7.0, "tick": 0.5, "sway": "chill", "col": STEEL, "move": "shoot", "text": "Strew the floor with iron thorns. Whoever walks there is slowed and bleeds.",
+				{"name": "Blood Up", "gain": 18.0, "col": BLOOD, "say": "it brings 18 Fury"},
+				{"name": "The One After", "next": 0.6, "col": FIRE, "say": "the next spell of yours that deals damage deals 60% more"},
+				{"name": "Steady Breath", "cools": 0.5, "col": AIR, "say": "each takes half a second off the cooldowns of all your other spells"},
+				{"name": "Burning Points", "el": "fire", "sway": "burn", "mult": 0.4, "col": FIRE, "say": "they burn"}]},
+		{"id": "undying_rage", "tag": "guard", "el": "shadow", "name": "Undying Rage", "shape": "vow", "cost": 0, "cd": 90.0, "fixed": true, "mult": 0.0, "saves": {"life": 0.25, "grace": 4.0}, "col": BLOOD, "move": "special", "text": "You refuse to die. It lies upon you until death comes: then you stand again with a quarter of your life, and nothing can hurt you for 4 s. Ready every 90 s, whatever you wear.",
 			"runes": [
-				{"name": "Two Handfuls", "r": 225.0, "say": "a far wider ground"},
-				{"name": "Iron Jaws", "el": "storm", "sway": "stun", "r": 120.0, "mult": 0.5, "say": "they snap shut: whoever steps in is stunned"},
-				{"name": "Rusted Thorns", "el": "shadow", "sway": "poison", "mult": 0.5, "col": VENOM, "say": "they poison instead of slowing"},
-				{"name": "Out of Every Pocket", "round": true, "r": 140.0, "say": "they fall around you wherever you go"}]},
+				{"name": "Blood for Blood", "mods": {"damage": 0.4}, "saves": {"life": 0.25, "grace": 4.0, "mods": {"damage": 2.0}, "s": 8.0}, "say": "you deal 40% more damage while it lies upon you, and 200% more for 8 s when it saves you"},
+				{"name": "The Debt Falls Due", "mods": {"guard": 0.12}, "col": SHADE, "saves": {"life": 0.25, "grace": 4.0, "burst": {"shape": "nova", "mult": 32.0, "r": 430.0, "kb": 320.0, "sway": "stun", "heavy": true}}, "say": "you take 12% less harm while it lies upon you, and the death you refuse breaks out of you: an enormous blast that few outlive"},
+				{"name": "Drink Them Dry", "mods": {"lifesteal": 0.015}, "col": Color(1.0, 0.4, 0.45), "saves": {"life": 1.0, "grace": 4.0, "mods": {"lifesteal": 0.06, "attack_speed": 0.3}, "s": 10.0}, "say": "your blows heal you while it lies upon you, and you rise with all your life, drinking four times as deep for 10 s"},
+				{"name": "Never Again", "mods": {"power_regen": 5.0}, "col": FIRE, "saves": {"life": 0.25, "grace": 4.0, "all": true, "mods": {"power_regen": 45.0, "move_speed": 0.3, "attack_speed": 0.4}, "s": 10.0}, "say": "5 Fury more every second while it lies upon you, and when it saves you every spell is ready, your Fury is full, and for 10 s it hardly runs out"}]},
+		{"id": "cover_of_night", "tag": "guard", "el": "shadow", "name": "Cover of Night", "shape": "cry", "cost": 0, "cd": 16.0, "gain": 45.0, "mult": 0.0, "r": 0.0, "dur": 3.0, "hide": 1.5, "mods": {"move_speed": 0.15}, "look": "dark", "col": SHADE, "move": "special", "text": "The dark closes over you and gives you back 45 Fury. For a moment nobody sees you, and the blow you come back with strikes for 2.5 times as much.",
+			"runes": [
+				{"name": "Bottomless", "gain": 100.0, "cd": 20.0, "col": FIRE, "say": "it gives you all of your Fury back"},
+				{"name": "The Longer Night", "dur": 4.5, "hide": 4.5, "say": "nobody sees you for 4.5 s"},
+				{"name": "The Kind Dark", "heal": 0.25, "mods": {"move_speed": 0.15, "regen": 0.03}, "col": LEAF, "say": "it also heals a quarter of your life, and goes on healing while it lasts"},
+				{"name": "Night Breaks Out", "sway": "chill weak", "also": {"shape": "nova", "mult": 3.4, "r": 270.0}, "say": "it bursts out of you: whoever stands near is struck, slowed and left weak"}]},
+		{"id": "knife_fan", "tag": "power", "el": "frost", "name": "Fan of Knives", "shape": "volley", "cost": 20, "cd": 2.5, "mult": 1.1, "coef": 0.25, "n": 16, "spread": 360.0, "speed": 1000.0, "pierce": 2, "life": 0.36, "look": "knife", "col": STEEL, "move": "throw", "text": "Sixteen knives out of your sleeves, one to every side.",
+			"runes": [
+				{"name": "They Come Back", "back": true, "say": "they turn round in the air, fly back to you, and cut everyone a second time"},
+				{"name": "Dancing Knives", "shape": "orbit", "n": 7, "r": 115.0, "dur": 7.0, "tick": 0.35, "mult": 0.55, "coef": 0.12, "cd": 6.0, "say": "they do not fly off: seven knives circle you for 7 s"},
+				{"name": "Every Knife Knows a Name", "seek": 8.0, "life": 0.85, "pierce": 0, "mult": 1.6, "sway": "doom", "col": BLOOD, "say": "each knife finds somebody, and those who die of it burst"},
+				{"name": "Coat of Knives", "gift": {"guard": 0.35, "thorns": 1.6}, "gift_s": 6.0, "col": Color(0.6, 0.7, 0.85), "say": "for 6 s you wear the rest of them: 35% less harm, and whoever strikes you is cut"}]},
 		{"id": "watcher", "tag": "summon", "el": "shadow", "name": "The Watcher", "shape": "sentry", "heads": 1, "cost": 25, "cd": 7.0, "mult": 0.42, "coef": 0.2, "dur": 12.0, "rate": 0.4, "r": 460.0, "speed": 1100.0, "max": 1, "col": SHADE, "move": "shoot", "text": "Set down an iron eye that shoots whatever it sees.",
 			"runes": [
 				{"name": "Three-Eyed Watcher", "heads": 3, "mult": 0.27, "say": "it shoots at three foes at once"},
 				{"name": "Twin Watchers", "max": 2, "charges": 2, "say": "two may stand at once, and two can be set down at once"},
 				{"name": "Cold Watcher", "el": "frost", "rate": 0.3, "sway": "chill", "col": FROST, "say": "it shoots faster and chills"},
 				{"name": "It Follows You", "round": true, "rate": 0.34, "say": "it rides along with you, and shoots faster"}]},
-		{"id": "night_companions", "tag": "summon", "el": "shadow", "name": "Night Companions", "shape": "hunt", "cost": 20, "cd": 14.0, "mult": 0.0, "n": 2, "dur": 16.0, "kind": "crow", "col": SHADE, "move": "shoot", "text": "Two spirit crows fly with you and shoot feathers that mark their prey.",
+		{"id": "running_fire", "tag": "strike", "el": "storm", "name": "Running Fire", "shape": "strafe", "cost": 24, "cd": 0.4, "mult": 0.62, "coef": 0.3, "dur": 1.3, "rate": 0.11, "n": 1, "r": 430.0, "pierce": 0, "col": STEEL, "move": "shoot", "text": "Shoot as you run, at whoever is nearest. Hold to keep on.",
 			"runes": [
-				{"name": "Four Crows", "n": 4, "say": "four crows"},
-				{"name": "The Hounds", "kind": "hound", "col": STONE, "say": "two hounds instead, that charge and bite"},
-				{"name": "The Emerald Fox", "kind": "fox", "mods": {"crit": 0.15}, "col": LEAF, "say": "two foxes that curse, and +15% critical chance for you"},
-				{"name": "The Night Itself", "n": 5, "kind": "bat", "mods": {"dodge": 0.12}, "col": SHADE, "say": "five bats, and while they fly you dodge 12% of all blows"}]},
-		{"id": "arrow_storm", "tag": "great", "el": "storm", "name": "Arrow Storm", "shape": "rain", "cost": 0, "cd": 35.0, "mult": 0.8, "coef": 0.2, "r": 230.0, "n": 40, "dur": 3.4, "hit_r": 62.0, "col": STORM, "move": "shoot", "text": "Darken the sky over a place and let it fall.",
-			"runes": [
-				{"name": "Black Sky", "n": 60, "r": 280.0, "say": "a wider, denser storm"},
-				{"name": "Rain of Fire", "el": "fire", "sway": "burn", "mult": 1.15, "col": FIRE, "say": "burning arrows that strike harder"},
-				{"name": "Nailed Down", "el": "frost", "sway": "stun", "mult": 0.85, "say": "the arrows hold them where they stand: they are stunned"},
-				{"name": "It Follows", "round": true, "r": 210.0, "dur": 4.5, "n": 50, "say": "it falls around you, wherever you go"}]}],
+				{"name": "Two at a Time", "n": 2, "mult": 0.44, "say": "two arrows to the two nearest foes"},
+				{"name": "Burning Heads", "el": "fire", "sway": "burn", "mult": 0.72, "col": FIRE, "say": "every arrow burns"},
+				{"name": "Straight Through", "pierce": 4, "say": "the arrows go through four foes"},
+				{"name": "Like a Shadow", "gift": {"dodge": 0.35, "move_speed": 0.25}, "gift_s": 2.5, "say": "while you shoot you dodge 35% of all blows and run faster"}]}],
 	"druid": [
-		{"id": "bear_shape", "tag": "guard", "el": "frost", "name": "Shape of the Bear", "shape": "form", "cost": 0, "cd": 4.0, "mult": 2.4, "heavy": true, "form": "bear", "r": 170.0, "sway": "stun", "mods": {"max_health": 0.35, "guard": 0.2}, "col": STONE, "move": "special", "text": "Become the bear: slow, enormous blows that shake the ground, a third more life, a fifth less harm. Again: yourself.",
+		{"id": "cutting_gale", "tag": "strike", "el": "storm", "name": "Cutting Gale", "shape": "wave", "n": 1, "cost": 0, "cd": 0.6, "gain": 9.0, "mult": 0.85, "coef": 0.45, "w": 105.0, "len": 500.0, "speed": 900.0, "col": AIR, "move": "special", "text": "A blade of wind that cuts through all in its way. It costs nothing and brings 9 Spirit.",
 			"runes": [
-				{"name": "Old Hide", "mods": {"max_health": 0.55, "guard": 0.3}, "say": "more than half again your life, and 30% less harm"},
-				{"name": "Mauler", "mods": {"max_health": 0.35, "guard": 0.1, "damage": 0.45}, "say": "+45% damage as the bear, a little less hide"},
-				{"name": "Winter Bear", "mods": {"max_health": 0.35, "guard": 0.2, "thorn_chill": 1.0, "thorns": 1.2}, "col": FROST, "say": "whoever strikes the bear is struck back and chilled"},
-				{"name": "Earthshaker", "r": 200.0, "leaves": {"shape": "ring", "mult": 3.0, "r": 380.0, "dur": 0.6}, "say": "the change shakes the whole hall and stuns everyone in it"}]},
-		{"id": "wolf_shape", "tag": "move", "el": "shadow", "name": "Shape of the Wolf", "shape": "form", "cost": 0, "cd": 4.0, "mult": 1.4, "form": "wolf", "r": 130.0, "sway": "chill", "mods": {"move_speed": 0.25, "lifesteal": 0.02}, "col": FROST, "move": "special", "text": "Become the wolf: fast claws, fast feet, and every wound feeds you. Again: yourself.",
+				{"name": "Three Gales", "n": 3, "spread": 40.0, "mult": 0.65, "say": "three gales instead of one"},
+				{"name": "The Ring of Wind", "shape": "ring", "r": 240.0, "dur": 0.5, "kb": 260.0, "mult": 0.85, "look": "wind", "say": "it breaks out to every side and throws them back"},
+				{"name": "Winter Gale", "el": "frost", "sway": "chill", "w": 165.0, "len": 820.0, "col": FROST, "say": "wider, across the whole room, and it chills"},
+				{"name": "Following Wind", "gain": 15.0, "gift": {"move_speed": 0.2}, "gift_s": 3.0, "col": LEAF, "say": "it brings 15 Spirit, and carries you: you run 20% faster"}]},
+		{"id": "rending_claws", "tag": "strike", "el": "shadow", "name": "Rending Claws", "shape": "cone", "turns": "wolf", "cost": 20, "cd": 0.4, "mult": 0.6, "coef": 0.3, "r": 140.0, "arc": 120.0, "kb": 0.0, "times": 3, "gap": 0.1, "step": 70.0, "look": "claws", "col": Color(0.8, 0.88, 1.0), "move": "special", "text": "You are the wolf: you throw yourself at them and tear three times before they can turn.",
 			"runes": [
-				{"name": "Blood Scent", "mods": {"move_speed": 0.25, "lifesteal": 0.045}, "say": "you drink more than twice as much"},
-				{"name": "Lone Wolf", "mods": {"move_speed": 0.25, "lifesteal": 0.02, "attack_speed": 0.3}, "say": "+30% attack speed as the wolf"},
-				{"name": "Shadow Wolf", "mods": {"move_speed": 0.35, "lifesteal": 0.02, "crit": 0.12, "dodge": 0.15}, "col": SHADE, "say": "+12% critical chance, and 15% of all blows miss you"},
-				{"name": "The Howl", "r": 280.0, "sway": "stun weak", "say": "the change is a howl that stuns all around and leaves them weak"}]},
-		{"id": "stag_shape", "tag": "guard", "el": "storm", "name": "Shape of the Stag", "shape": "form", "cost": 0, "cd": 4.0, "mult": 1.6, "form": "stag", "r": 150.0, "sway": "burn", "mods": {"skill_dmg": 0.2, "power_gain": 0.3}, "col": LEAF, "move": "special", "text": "Become the stag: lightning leaps from your antlers, spells strike harder and Power comes faster. Again: yourself.",
+				{"name": "They Feed You", "gift": {"lifesteal": 0.035, "attack_speed": 0.2}, "gift_s": 4.0, "col": BLOOD, "say": "for 4 s afterwards every wound heals you, and you strike 20% faster"},
+				{"name": "Rotten Claws", "sway": "poison", "venom": 1.8, "col": VENOM, "say": "the wounds fester: a strong poison"},
+				{"name": "Storm in the Claws", "el": "storm", "col": THUNDER, "leaves": {"shape": "chain", "mult": 1.0, "coef": 0.2, "n": 4, "r": 240.0}, "say": "lightning leaps on from them through four more"},
+				{"name": "The Pounce", "shape": "leap", "dist": 400.0, "r": 145.0, "mult": 2.1, "coef": 0.5, "say": "you spring on them from across the room"}]},
+		{"id": "crushing_paws", "tag": "strike", "el": "frost", "name": "Crushing Paws", "shape": "nova", "turns": "bear", "cost": 25, "cd": 0.75, "mult": 1.45, "coef": 0.6, "heavy": true, "r": 168.0, "kb": 140.0, "col": STONE, "move": "quake", "text": "You are the bear: you rear up, and both paws come down on everyone around.",
 			"runes": [
-				{"name": "Crowned", "mods": {"skill_dmg": 0.45, "power_gain": 0.3}, "say": "spells strike 45% harder"},
-				{"name": "Spring in Him", "mods": {"skill_dmg": 0.2, "power_gain": 0.3, "regen": 0.015}, "say": "1.5% of your life comes back every second"},
-				{"name": "Storm in His Antlers", "mods": {"skill_dmg": 0.2, "power_gain": 0.3, "splash": 0.3}, "col": THUNDER, "say": "30% of every spell's damage leaps on to those beside"},
-				{"name": "Evergreen", "mods": {"skill_dmg": 0.2, "power_gain": 0.6, "special_cd": 0.2, "cost_red": 0.1}, "say": "all your spells are ready 20% sooner, cost less, and Power comes faster"}]},
-		{"id": "cutting_gale", "tag": "strike", "el": "frost", "name": "Cutting Gale", "shape": "wave", "n": 1, "cost": 18, "cd": 0.3, "mult": 1.2, "coef": 0.6, "w": 115.0, "len": 520.0, "speed": 900.0, "col": FROST, "move": "special", "text": "Claws of wind that go on without you.",
+				{"name": "Three Times", "times": 3, "mult": 0.7, "say": "the ground shakes three times"},
+				{"name": "Broken Ground", "leaves": {"shape": "field", "mult": 0.45, "coef": 0.06, "r": 165.0, "dur": 4.0, "tick": 0.5, "look": "earth"}, "say": "the floor goes on breaking under them for 4 s"},
+				{"name": "Stunning Weight", "sway": "stun", "say": "whoever it strikes is stunned"},
+				{"name": "Thick Hide", "sway": "weak", "gift": {"guard": 0.3}, "gift_s": 5.0, "say": "it leaves them weak, and for 5 s you take 30% less harm"}]},
+		{"id": "clashing_earth", "tag": "strike", "el": "frost", "name": "Clashing Earth", "shape": "rain", "cost": 20, "cd": 0.5, "mult": 2.2, "coef": 0.6, "heavy": true, "r": 4.0, "n": 1, "dur": 0.24, "hit_r": 98.0, "look": "slabs", "col": STONE, "move": "special", "text": "Two walls of earth stand up on either side of them, and clap shut.",
 			"runes": [
-				{"name": "Three Gales", "n": 3, "spread": 40.0, "mult": 0.85, "say": "three gales instead of one"},
-				{"name": "The Ring of Wind", "shape": "ring", "r": 260.0, "dur": 0.5, "kb": 260.0, "mult": 1.25, "look": "wind", "col": AIR, "say": "it breaks out to every side and throws them back"},
-				{"name": "Winter Gale", "sway": "chill", "w": 170.0, "len": 820.0, "col": FROST, "say": "wider, across the whole room, and it chills"},
-				{"name": "Burning Gale", "el": "fire", "sway": "burn", "mult": 1.6, "col": FIRE, "say": "a wind of flame that burns"}]},
-		{"id": "thorns_below", "tag": "strike", "el": "shadow", "name": "Thorns Below", "shape": "rain", "cost": 22, "cd": 0.8, "mult": 0.75, "coef": 0.3, "r": 95.0, "n": 5, "dur": 0.45, "hit_r": 66.0, "below": true, "sway": "poison", "col": VENOM, "move": "special", "text": "Thorns as thick as spears burst up where you point.",
-			"runes": [
-				{"name": "Thicket", "n": 9, "r": 150.0, "dur": 0.7, "say": "nine, over a wider ground"},
-				{"name": "Stone Thorns", "el": "frost", "sway": "stun", "mult": 0.85, "col": STONE, "say": "thorns of stone that stun"},
-				{"name": "Heartwood", "n": 1, "r": 4.0, "mult": 3.6, "hit_r": 105.0, "heavy": true, "say": "one trunk that goes through anything"},
-				{"name": "Walking Thorns", "round": true, "n": 8, "r": 140.0, "say": "eight, all around you"}]},
+				{"name": "It Goes on Shaking", "sway": "chill", "leaves": {"shape": "field", "mult": 0.45, "coef": 0.06, "r": 120.0, "dur": 3.5, "tick": 0.5, "look": "earth"}, "say": "the floor there heaves for 3.5 s more, and slows them"},
+				{"name": "Five Graves", "n": 5, "r": 190.0, "dur": 0.9, "hunts": true, "hit_r": 85.0, "mult": 1.05, "coef": 0.3, "say": "five times over, each on somebody"},
+				{"name": "Buried to the Knee", "sway": "stun", "say": "whoever stood there is stunned"},
+				{"name": "The Rift", "shape": "wave", "n": 1, "w": 120.0, "len": 700.0, "speed": 950.0, "look": "fissure", "mult": 2.0, "say": "the earth tears open in a long line instead"}]},
 		{"id": "whirlwind_child", "tag": "strike", "el": "storm", "name": "Child of the Whirlwind", "shape": "orb", "n": 1, "cost": 24, "cd": 0.7, "mult": 0.36, "coef": 0.15, "speed": 170.0, "dur": 3.2, "r": 84.0, "tick": 0.25, "pull": 120.0, "look": "wind", "col": FROST, "move": "special", "text": "A small storm that wanders off and drags them along.",
 			"runes": [
 				{"name": "Triplets", "n": 3, "spread": 60.0, "mult": 0.27, "say": "three of them"},
 				{"name": "Elder Storm", "r": 140.0, "mult": 0.44, "pull": 190.0, "cost": 30, "say": "a far wider storm that drags harder"},
-				{"name": "Firestorm", "el": "fire", "sway": "burn", "mult": 0.46, "col": FIRE, "say": "it burns all it touches"},
+				{"name": "It Goes After Them", "hunts": true, "speed": 240.0, "dur": 4.5, "say": "it follows whoever is nearest, for longer"},
 				{"name": "The Eye", "round": true, "r": 120.0, "dur": 5.0, "cd": 3.0, "say": "it stays with you: you walk in the eye of it"}]},
-		{"id": "savage_leap", "tag": "move", "el": "storm", "name": "Savage Leap", "shape": "leap", "cost": 8, "cd": 2.6, "mult": 1.5, "heavy": true, "dist": 380.0, "r": 120.0, "col": BLOOD, "move": "dash", "text": "Spring onto them from across the room.",
-			"runes": [
-				{"name": "Twice", "charges": 2, "say": "two leaps, one after the other"},
-				{"name": "Where You Land", "el": "shadow", "sway": "poison", "leaves": {"shape": "rain", "mult": 0.9, "coef": 0.2, "n": 8, "r": 130.0, "dur": 0.35, "hit_r": 64.0, "below": true}, "say": "thorns burst out of the floor where you land"},
-				{"name": "The Drinking Leap", "heal": 0.08, "sway": "stun", "say": "it stuns, and heals 8% of your life"},
-				{"name": "Fever", "gift": {"attack_speed": 0.35, "move_speed": 0.15}, "gift_s": 4.0, "say": "for 4 s afterwards you strike 35% faster"}]},
 		{"id": "storm_call", "tag": "power", "el": "storm", "name": "Storm Call", "shape": "rain", "cost": 25, "cd": 7.0, "mult": 1.3, "coef": 0.3, "r": 190.0, "n": 9, "dur": 2.2, "hit_r": 74.0, "look": "sky", "col": STORM, "move": "special", "text": "Nine bolts of lightning where you point.",
 			"runes": [
-				{"name": "Eye of the Storm", "round": true, "r": 230.0, "dur": 4.0, "n": 14, "say": "it breaks around you and goes where you go"},
+				{"name": "Hurricane", "round": true, "r": 230.0, "dur": 6.0, "n": 19, "say": "it breaks around you for 6 s and goes where you go"},
 				{"name": "It Hunts", "hunts": true, "r": 260.0, "say": "every bolt falls on somebody"},
 				{"name": "One Bolt", "n": 1, "r": 4.0, "dur": 0.5, "hit_r": 190.0, "mult": 7.5, "heavy": true, "sway": "stun", "say": "a single bolt as thick as an oak"},
 				{"name": "Stunning Bolts", "sway": "stun", "mult": 1.35, "say": "they stun"}]},
@@ -176,24 +174,42 @@ const SKILLS: Dictionary = {
 				{"name": "Three Stones", "n": 3, "spread": 46.0, "mult": 0.75, "say": "three smaller stones"},
 				{"name": "Burning Stone", "el": "fire", "sway": "burn", "mult": 1.35, "end": 2.6, "end_r": 165.0, "col": FIRE, "say": "it burns, and bursts at the end of its way"},
 				{"name": "Loose Scree", "charges": 3, "mult": 0.95, "say": "three of them, whenever you like"}]},
+		{"id": "rabid_bite", "tag": "power", "el": "shadow", "name": "Rabid Bite", "shape": "cone", "turns": "wolf", "cost": 20, "cd": 3.5, "mult": 1.8, "coef": 0.5, "r": 140.0, "arc": 115.0, "kb": 0.0, "step": 60.0, "sway": "plague", "venom": 2.6, "look": "claws", "col": VENOM, "move": "special", "text": "The wolf bites, and the bite is sick: a poison that passes from the dying to the living.",
+			"runes": [
+				{"name": "Black Fever", "venom": 5.2, "say": "the poison bites twice as hard"},
+				{"name": "Everyone Is Bitten", "shape": "nova", "r": 255.0, "mult": 1.6, "say": "you are among all of them at once: everyone around you is sick"},
+				{"name": "It Eats at Them", "sway": "plague weak chill", "say": "the sick are slow, weak, and take more harm"},
+				{"name": "Mad with It", "gift": {"attack_speed": 0.5, "damage": 0.2}, "gift_s": 6.0, "col": BLOOD, "say": "it is in you as well: for 6 s you strike 50% faster and 20% harder"}]},
+		{"id": "trample", "tag": "move", "el": "frost", "name": "Trampling Bear", "shape": "rush", "turns": "bear", "cost": 12, "cd": 4.0, "mult": 2.0, "coef": 0.5, "heavy": true, "dist": 370.0, "w": 115.0, "sway": "stun", "look": "air", "col": STONE, "move": "dash", "text": "You are the bear, and you do not go round them. Whoever you run over is stunned.",
+			"runes": [
+				{"name": "Twice", "charges": 2, "say": "two charges, one after the other"},
+				{"name": "Where You End", "leaves": {"shape": "nova", "mult": 2.6, "r": 195.0, "kb": 260.0}, "say": "the ground breaks where you come to a stand"},
+				{"name": "Torn Floor", "trail": {"shape": "field", "mult": 0.5, "coef": 0.06, "r": 64.0, "dur": 4.0, "tick": 0.5, "look": "earth"}, "say": "the floor goes on breaking behind you"},
+				{"name": "Nothing Stops You", "gift": {"guard": 0.35, "move_speed": 0.2}, "gift_s": 5.0, "say": "for 5 s afterwards you take 35% less harm and run 20% faster"}]},
+		{"id": "stone_bulwark", "tag": "guard", "el": "frost", "name": "Living Stone", "shape": "cry", "cost": 15, "cd": 14.0, "mult": 0.0, "r": 0.0, "dur": 6.0, "ward": 0.35, "mods": {"guard": 0.2}, "look": "rocks", "col": STONE, "move": "special", "text": "Stones get up out of the floor and turn about you: a ward worth 35% of your life, and for 6 s a fifth less harm.",
+			"runes": [
+				{"name": "It Bursts", "leaves": {"shape": "nova", "mult": 4.5, "r": 235.0, "kb": 220.0, "sway": "stun"}, "say": "when it is over the stones fly out: they strike and stun everyone around"},
+				{"name": "Howl of Blood", "el": "shadow", "turns": "wolf", "look": "", "heal": 0.3, "dur": 8.0, "ward": 0.1, "mods": {"attack_speed": 0.4, "crit": 0.12}, "col": BLOOD, "say": "you howl as the wolf instead: it heals 30% of your life, and for 8 s you strike 40% faster and critically more often"},
+				{"name": "Roar of the Old Bear", "turns": "bear", "look": "", "sway": "weak chill", "also": {"shape": "nova", "mult": 1.0, "r": 300.0}, "mods": {"guard": 0.45}, "col": Color(1.0, 0.8, 0.5), "say": "you roar as the bear instead: all around are slow and weak, and you take 45% less harm"},
+				{"name": "Cloak of Winds", "el": "storm", "look": "", "mods": {"guard": 0.3, "dodge": 0.15}, "also": {"shape": "field", "mult": 0.3, "coef": 0.04, "r": 165.0, "dur": 6.0, "tick": 0.4, "kb": 190.0, "round": true, "look": "gale"}, "col": AIR, "say": "winds turn about you instead: they throw back whoever comes near, and you take 30% less harm"}]},
 		{"id": "great_hunt", "tag": "summon", "el": "shadow", "name": "The Great Hunt", "shape": "hunt", "cost": 0, "cd": 26.0, "n": 3, "dur": 16.0, "mult": 0.0, "kind": "hound", "mods": {"attack_speed": 0.15}, "col": FROST, "move": "special", "text": "Three spirit wolves hunt at your side, and you hunt faster with them.",
 			"runes": [
 				{"name": "Six Wolves", "n": 6, "say": "six wolves"},
 				{"name": "The Dire Pack", "n": 2, "mods": {"attack_speed": 0.15, "minion_dmg": 1.4}, "say": "two wolves, each far stronger"},
-				{"name": "The Hunter Himself", "n": 2, "mods": {"attack_speed": 0.3, "move_speed": 0.15, "damage": 0.35}, "say": "two wolves, and you become the third"},
-				{"name": "Birds of the Wood", "n": 5, "kind": "crow", "col": FROST, "say": "five spirit crows instead, that shoot from the air and mark their prey"}]},
-		{"id": "locust_crown", "tag": "power", "el": "shadow", "name": "Locust Crown", "shape": "orbit", "cost": 25, "cd": 9.0, "mult": 0.32, "coef": 0.15, "n": 26, "r": 150.0, "dur": 7.0, "tick": 0.4, "sway": "plague", "swarm": true, "col": VENOM, "move": "special", "text": "A plague walks with you, and passes from the dying to the living.",
+				{"name": "Ravens of the Wood", "n": 5, "kind": "crow", "mods": {"crit": 0.12}, "say": "five spirit ravens instead: they mark their prey from the air, and you strike critically 12% more often"},
+				{"name": "The Strangling Vine", "shape": "rain", "cd": 12.0, "mult": 1.7, "coef": 0.2, "n": 14, "r": 330.0, "dur": 1.0, "hit_r": 72.0, "round": true, "hunts": true, "below": true, "sway": "stun poison", "venom": 2.0, "col": VENOM, "say": "the wood itself comes instead: vines break out under everyone near, hold them and poison them"}]},
+		{"id": "great_bear", "tag": "great", "el": "frost", "name": "The Great Bear", "shape": "cry", "turns": "bear", "turns_s": 12.0, "cost": 0, "cd": 45.0, "mult": 0.0, "r": 220.0, "dur": 12.0, "sway": "stun", "mods": {"damage": 0.7, "guard": 0.2, "attack_speed": 0.15}, "col": Color(1.0, 0.45, 0.25), "move": "special", "text": "For 12 s you are the oldest bear there is, a head taller than any other, and nothing turns you back.",
 			"runes": [
-				{"name": "The Wider Crown", "r": 210.0, "dur": 9.0, "say": "a wider swarm that stays longer"},
-				{"name": "Ravenous Crown", "mult": 0.42, "tick": 0.25, "say": "they bite far harder and far more often"},
-				{"name": "Send Them Out", "shape": "orb", "n": 1, "spread": 0.0, "speed": 120.0, "dur": 5.0, "r": 130.0, "tick": 0.35, "mult": 0.42, "look": "wind", "say": "the swarm flies out and wanders among them instead"},
-				{"name": "Winter Flies", "el": "frost", "sway": "chill weak", "mult": 0.36, "col": FROST, "say": "a swarm of ice that slows and leaves them weak"}]},
+				{"name": "It Grows", "grows": {"damage": 0.12}, "say": "with every second you deal 12% more damage"},
+				{"name": "Too Old to Die", "mods": {"damage": 0.5, "guard": 0.45, "attack_speed": 0.15}, "saves": {"life": 0.4, "grace": 2.0}, "col": STONE, "say": "you take 45% less harm, and once in that time death is refused: you rise with 40% of your life"},
+				{"name": "Every Blow an Earthquake", "answer": {"rest": 0.45, "shape": "nova", "mult": 1.9, "coef": 0.0, "r": 190.0}, "say": "the ground breaks under every blow you land"},
+				{"name": "Moon-Mad", "shape": "strikes", "turns": "wolf", "turns_s": 6.0, "cd": 34.0, "mult": 2.0, "heavy": true, "n": 11, "r": 460.0, "hit_r": 105.0, "col": Color(0.75, 0.85, 1.0), "say": "the wolf instead: you are gone, and eleven times you tear at them out of nowhere"}]},
 		{"id": "the_uprooting", "tag": "great", "el": "storm", "name": "The Uprooting", "shape": "rain", "cost": 0, "cd": 38.0, "mult": 1.15, "coef": 0.2, "r": 270.0, "n": 34, "dur": 6.0, "hit_r": 84.0, "round": true, "sway": "stun", "col": LEAF, "move": "special", "text": "Everything that grows and storms breaks loose around you, and walks with you.",
 			"runes": [
 				{"name": "Longer Fury", "dur": 9.0, "n": 50, "say": "half again as long"},
-				{"name": "Wildfire", "el": "fire", "sway": "burn", "mult": 1.6, "col": FIRE, "say": "it burns, and strikes harder"},
+				{"name": "The Crowned Stag", "turns": "stag", "turns_s": 10.0, "gift": {"skill_dmg": 0.5}, "gift_s": 10.0, "col": THUNDER, "say": "for 10 s you are the stag: lightning leaps from your antlers and your spells deal 50% more damage"},
 				{"name": "It Knows Them", "hunts": true, "mult": 1.05, "say": "everything that falls, falls on somebody"},
-				{"name": "The Forest Holds You", "gift": {"guard": 0.35, "regen": 0.02}, "gift_s": 6.0, "say": "while it lasts you take 35% less harm and your life comes back"}]}],
+				{"name": "All Turned to Stone", "el": "frost", "shape": "nova", "r": 620.0, "mult": 6.0, "hold": 3.5, "gift": {"crit_dmg": 0.8}, "gift_s": 6.0, "col": STONE, "say": "everyone in sight turns to stone for more than 4 s instead, and your critical blows strike far harder"}]}],
 	"monk": [
 		{"id": "open_palm", "tag": "strike", "el": "frost", "name": "Pushing Palm", "shape": "wave", "n": 1, "spread": 0.0, "cost": 16, "cd": 0.6, "mult": 1.7, "coef": 0.6, "w": 130.0, "len": 430.0, "speed": 900.0, "kb": 480.0, "look": "palm", "col": HOLY, "move": "palm", "text": "You push the air. It arrives as a hand, and throws back everyone it meets.",
 			"runes": [
@@ -341,60 +357,66 @@ const SKILLS: Dictionary = {
 				{"name": "Black Star", "shape": "orb", "speed": 190.0, "dur": 2.6, "r": 140.0, "tick": 0.22, "pull": 230.0, "mult": 0.55, "coef": 0.12, "end": 2.6, "end_r": 190.0, "look": "star", "cost": 30, "cd": 1.2, "say": "a small star that drags everyone in and bursts"},
 				{"name": "Pillar of Light", "w": 125.0, "mult": 0.75, "cost": 30, "say": "a ray three times as wide"}]}],
 	"knight": [
-		{"id": "shield_bash", "tag": "strike", "el": "storm", "name": "Shield Bash", "shape": "cone", "cost": 18, "cd": 0.5, "mult": 1.9, "heavy": true, "coef": 0.7, "r": 140.0, "arc": 110.0, "kb": 300.0, "col": HOLY, "move": "swing", "text": "The whole shield, in all their faces.",
+		{"id": "righteous_blow", "tag": "strike", "el": "storm", "name": "Righteous Blow", "shape": "cone", "cost": 0, "cd": 0.6, "gain": 9.0, "mult": 0.9, "coef": 0.5, "r": 135.0, "arc": 125.0, "kb": 0.0, "col": HOLY, "move": "swing", "text": "A blow with the oath behind it. It costs nothing and brings 9 Wrath.",
+			"runes": [
+				{"name": "The Burning Arc", "el": "fire", "sway": "burn", "r": 165.0, "arc": 210.0, "mult": 1.0, "col": FIRE, "say": "a wide arc of fire before you: whoever it reaches burns"},
+				{"name": "Chains of Light", "leaves": {"shape": "chain", "mult": 0.7, "coef": 0.15, "n": 3, "r": 260.0}, "say": "light leaps on from them through three more"},
+				{"name": "The Thrown Hammer", "shape": "volley", "n": 1, "spread": 0.0, "speed": 850.0, "pierce": 0, "life": 0.8, "size": 1.8, "look": "hammer", "mult": 1.0, "leaves": {"shape": "nova", "mult": 0.55, "coef": 0.08, "r": 85.0}, "say": "you throw a hammer of light instead, that bursts where it strikes"},
+				{"name": "Behind the Shield", "gain": 12.0, "gift": {"guard": 0.2}, "gift_s": 3.0, "col": STEEL, "say": "it brings 12 Wrath, and for 3 s you take 20% less harm"}]},
+		{"id": "shield_bash", "tag": "strike", "el": "storm", "name": "Shield Bash", "shape": "cone", "cost": 18, "cd": 0.5, "mult": 1.9, "heavy": true, "coef": 0.7, "r": 140.0, "arc": 110.0, "kb": 300.0, "step": 60.0, "col": HOLY, "move": "swing", "text": "You throw yourself behind the whole shield, into all their faces.",
 			"runes": [
 				{"name": "The Thrown Shield", "shape": "chain", "n": 6, "r": 320.0, "mult": 1.55, "coef": 0.4, "look": "shield", "say": "you throw it: it flies through six foes and back to your arm"},
 				{"name": "Ringing Skulls", "sway": "stun weak", "say": "it stuns them, and for 4 s they strike a third softer"},
 				{"name": "Wall of Iron", "shape": "wave", "n": 1, "w": 230.0, "len": 380.0, "speed": 760.0, "kb": 420.0, "mult": 1.8, "say": "the blow goes on without you, a wall that pushes everyone before it"},
 				{"name": "Burning Crest", "el": "fire", "sway": "burn", "mult": 1.9, "col": FIRE, "leaves": {"shape": "field", "mult": 0.45, "coef": 0.06, "r": 105.0, "dur": 3.0, "tick": 0.5}, "say": "it sets them alight, and the floor under them"}]},
-		{"id": "circling_bells", "tag": "strike", "el": "storm", "name": "Circling Bells", "shape": "spiral", "cost": 18, "cd": 0.35, "mult": 1.2, "coef": 0.4, "n": 1, "r": 300.0, "dur": 1.7, "size": 34.0, "col": HOLY, "move": "swing", "text": "A ringing hammer of light winds outward around you.",
+		{"id": "circling_bells", "tag": "strike", "el": "storm", "name": "Circling Bells", "shape": "spiral", "cost": 20, "cd": 0.35, "mult": 0.8, "coef": 0.4, "n": 1, "r": 300.0, "dur": 1.7, "size": 34.0, "col": HOLY, "move": "swing", "text": "A ringing hammer of light winds outward around you.",
 			"runes": [
-				{"name": "Three Bells", "n": 3, "mult": 0.8, "say": "three hammers at a time"},
-				{"name": "The Great Bell", "size": 62.0, "mult": 1.8, "heavy": true, "say": "one huge hammer that hits far harder"},
-				{"name": "Burning Bells", "el": "fire", "sway": "burn", "mult": 1.35, "r": 380.0, "dur": 2.2, "col": FIRE, "say": "it burns, and winds out much farther"},
-				{"name": "They Stay with You", "shape": "orbit", "n": 4, "r": 125.0, "dur": 7.0, "tick": 0.4, "mult": 0.7, "coef": 0.2, "cost": 24, "cd": 4.0, "look": "hammers", "say": "four hammers circle you for 7 s"}]},
-		{"id": "oath_wave", "tag": "power", "el": "storm", "name": "Oath Wave", "shape": "wave", "n": 1, "cost": 25, "cd": 5.0, "mult": 2.8, "heavy": true, "w": 120.0, "len": 640.0, "speed": 820.0, "sway": "stun", "col": HOLY, "move": "cut3", "text": "Break the ground with an oath: a wall of light stuns all it passes.",
+				{"name": "Three Bells", "n": 3, "mult": 0.5, "say": "three hammers at a time"},
+				{"name": "The Great Bell", "size": 62.0, "mult": 1.25, "heavy": true, "say": "one huge hammer that hits far harder"},
+				{"name": "Burning Bells", "el": "fire", "sway": "burn", "mult": 0.9, "r": 380.0, "dur": 2.2, "col": FIRE, "say": "it burns, and winds out much farther"},
+				{"name": "They Stay with You", "shape": "orbit", "n": 4, "r": 125.0, "dur": 7.0, "tick": 0.4, "mult": 0.5, "coef": 0.2, "cost": 24, "cd": 4.0, "look": "hammers", "say": "four hammers circle you for 7 s"}]},
+		{"id": "heaven_fist", "tag": "power", "el": "storm", "name": "Fist of Heaven", "shape": "rain", "cost": 22, "cd": 1.0, "mult": 2.6, "coef": 0.6, "heavy": true, "r": 4.0, "n": 1, "dur": 0.2, "hit_r": 105.0, "look": "sky", "leaves": {"shape": "volley", "mult": 0.5, "coef": 0.1, "n": 6, "spread": 360.0, "speed": 720.0, "pierce": 1, "life": 0.5, "look": "bolt"}, "col": HOLY, "move": "cut3", "text": "Heaven strikes where you point, and six bolts of light fly on from there.",
 			"runes": [
-				{"name": "Three Oaths", "n": 3, "spread": 44.0, "mult": 2.1, "say": "three walls instead of one"},
-				{"name": "Said Again", "times": 3, "mult": 1.6, "say": "three walls, one after another"},
-				{"name": "Heard by All", "shape": "ring", "r": 340.0, "dur": 0.6, "mult": 2.6, "say": "it runs outward from you to every side at once"},
-				{"name": "Burning Word", "el": "fire", "sway": "burn", "mult": 4.2, "col": FIRE, "say": "a wall of fire instead: far more damage, no stun"}]},
-		{"id": "reaping_circle", "tag": "strike", "el": "fire", "name": "Reaping Circle", "shape": "whirl", "cost": 20, "cd": 0.2, "mult": 0.32, "coef": 0.2, "r": 125.0, "dur": 1.1, "tick": 0.14, "col": STEEL, "move": "special", "text": "Spin with the blade out and walk through them. Hold to keep turning.",
+				{"name": "The Well of Light", "leaves": {"shape": "chain", "mult": 1.1, "coef": 0.2, "n": 6, "r": 300.0}, "say": "it leaps on from foe to foe instead, six times"},
+				{"name": "Storm Without End", "leaves": {"shape": "field", "mult": 0.5, "coef": 0.06, "r": 135.0, "dur": 5.0, "tick": 0.4, "look": "spark"}, "say": "a storm of light stays there for 5 s instead"},
+				{"name": "The Splitting Sky", "shape": "wave", "n": 1, "w": 130.0, "len": 700.0, "speed": 1000.0, "look": "fissure", "sway": "stun", "mult": 3.0, "say": "it runs along the floor in a long line and stuns all along it"},
+				{"name": "The Gaze of Heaven", "shape": "orb", "n": 1, "spread": 0.0, "hunts": true, "speed": 230.0, "dur": 6.0, "r": 92.0, "tick": 0.25, "mult": 0.62, "coef": 0.08, "cd": 6.0, "look": "heaven", "say": "a shaft of light comes down and stays: for 6 s it goes from one of them to the next"}]},
+		{"id": "reaping_circle", "tag": "strike", "el": "storm", "name": "Sweeping Blow", "shape": "cone", "cost": 18, "cd": 0.42, "mult": 1.6, "coef": 0.45, "r": 178.0, "arc": 210.0, "kb": 0.0, "col": HOLY, "move": "cut2", "text": "One long sweep that reaches everyone before you.",
 			"runes": [
-				{"name": "Red Harvest", "r": 165.0, "sway": "burn", "say": "a wider circle that sets them alight"},
-				{"name": "The Drawing Blade", "pull": 230.0, "say": "it drags everyone near into the blade"},
-				{"name": "Thrown Blade", "shape": "orb", "n": 1, "speed": 230.0, "dur": 2.2, "r": 92.0, "tick": 0.16, "mult": 0.42, "coef": 0.12, "cd": 0.8, "cost": 26, "look": "sword", "say": "the blade goes on turning without you, straight through them"},
-				{"name": "Heavy Blade", "tick": 0.24, "mult": 0.85, "heavy": true, "sway": "stun", "say": "slower turns, each a heavy blow that stuns"}]},
-		{"id": "iron_charge", "tag": "move", "el": "shadow", "name": "Iron Charge", "shape": "rush", "cost": 10, "cd": 4.0, "mult": 1.9, "heavy": true, "dist": 340.0, "w": 90.0, "col": HOLY, "move": "dash", "text": "Shield up and straight through the middle of them.",
+				{"name": "Blazing Sweep", "el": "fire", "sway": "burn", "mult": 1.9, "col": FIRE, "say": "it burns, and strikes harder"},
+				{"name": "Gathering Sweep", "kb": -1.0, "mult": 1.7, "say": "it hooks them, and drags them to your feet"},
+				{"name": "The Healing Sweep", "gift": {"lifesteal": 0.03}, "gift_s": 3.0, "col": LEAF, "say": "for 3 s afterwards your blows heal you"},
+				{"name": "The Reaping Circle", "shape": "whirl", "cost": 20, "cd": 0.2, "r": 130.0, "dur": 1.1, "tick": 0.14, "mult": 0.36, "coef": 0.2, "pull": 120.0, "col": STEEL, "say": "you do not stop: round and round through them, for as long as you hold it"}]},
+		{"id": "iron_charge", "tag": "move", "el": "storm", "name": "War Horse", "shape": "ride", "cost": 10, "cd": 9.0, "mult": 0.42, "coef": 0.12, "heavy": true, "dur": 2.2, "speed": 1.15, "r": 74.0, "tick": 0.12, "col": HOLY, "move": "swing", "text": "A horse of light comes up under you. For 2.2 s you ride twice as fast as you run, through all of them.",
 			"runes": [
-				{"name": "Twice", "charges": 2, "say": "two charges, one after the other"},
-				{"name": "Wake of Fire", "el": "fire", "sway": "burn", "col": FIRE, "trail": {"shape": "field", "mult": 0.5, "coef": 0.06, "r": 62.0, "dur": 4.0, "tick": 0.5}, "say": "the floor burns behind you"},
-				{"name": "Broad Shoulders", "w": 160.0, "sway": "stun", "say": "much wider, and it stuns"},
-				{"name": "Behind the Shield", "gift": {"guard": 0.4}, "gift_s": 5.0, "say": "for 5 s afterwards you take 40% less harm"}]},
+				{"name": "The Long Road", "cost": 0, "dur": 3.8, "say": "3.8 s, and it costs nothing"},
+				{"name": "Nightmare", "el": "fire", "sway": "burn", "col": FIRE, "trail": {"shape": "field", "mult": 0.45, "coef": 0.05, "r": 62.0, "dur": 3.0, "tick": 0.5}, "say": "its hooves set the floor alight"},
+				{"name": "Dragged Behind", "pull": 420.0, "mult": 0.5, "say": "chains at your saddle: whoever you pass is dragged along"},
+				{"name": "Spiked Barding", "mult": 1.1, "kb": 320.0, "sway": "stun", "col": STEEL, "say": "iron on its breast: it strikes far harder, stuns and throws them aside"}]},
 		{"id": "falling_star", "tag": "move", "el": "fire", "name": "Falling Star", "shape": "leap", "cost": 15, "cd": 5.5, "mult": 2.6, "heavy": true, "dist": 420.0, "r": 180.0, "sway": "burn", "col": FIRE, "move": "quake", "text": "Leap and strike like a burning stone from the sky.",
 			"runes": [
 				{"name": "Crater", "leaves": {"shape": "field", "mult": 0.6, "coef": 0.06, "r": 175.0, "dur": 5.0, "tick": 0.5}, "say": "the floor you land on burns for 5 s"},
 				{"name": "The Shock", "sway": "stun", "leaves": {"shape": "ring", "mult": 1.6, "r": 340.0, "dur": 0.55, "sway": "stun"}, "say": "a shock runs out from where you land and stuns all it passes"},
 				{"name": "Two Stars", "charges": 2, "say": "two leaps, one after the other"},
 				{"name": "Star of Mercy", "heal": 0.15, "gift": {"regen": 0.02}, "gift_s": 5.0, "say": "it heals 15% of your life, and 2% more every second for 5 s"}]},
-		{"id": "deep_pull", "tag": "power", "el": "shadow", "name": "The Deep Pull", "shape": "pull", "cost": 20, "cd": 6.0, "mult": 2.3, "heavy": true, "r": 330.0, "sway": "stun", "col": SHADE, "move": "slam", "text": "Your weight drags every foe around to your feet, then falls on them.",
+		{"id": "deep_pull", "tag": "power", "el": "storm", "name": "The Sentence", "shape": "nova", "cost": 22, "cd": 7.0, "mult": 5.0, "heavy": true, "wait": 1.6, "r": 235.0, "kb": 0.0, "col": HOLY, "move": "slam", "text": "You speak it. A breath later it is carried out on everyone around you.",
 			"runes": [
-				{"name": "A Hole in the World", "shape": "field", "r": 210.0, "dur": 3.0, "tick": 0.3, "pull": 270.0, "mult": 0.62, "coef": 0.15, "sway": "", "say": "it opens where you point, and goes on dragging them in for 3 s"},
-				{"name": "Crushing Weight", "mult": 4.2, "say": "it falls on them far harder"},
-				{"name": "Frozen Depth", "el": "frost", "sway": "chill weak", "mult": 2.6, "col": FROST, "say": "it chills instead of stunning, and leaves them weak: they deal less and take more"},
-				{"name": "It Feeds You", "heal": 0.12, "gift": {"damage": 0.25}, "gift_s": 6.0, "say": "it heals 12% of your life, and for 6 s you strike 25% harder"}]},
+				{"name": "Dragged to Judgment", "shape": "pull", "r": 345.0, "sway": "stun", "mult": 3.6, "col": SHADE, "say": "it drags every foe around to your feet at once, and falls on them there"},
+				{"name": "No Delay", "wait": 0.0, "mult": 3.5, "say": "it is carried out at once"},
+				{"name": "Mercy for One", "heal": 0.15, "gift": {"damage": 0.25}, "gift_s": 6.0, "col": LEAF, "say": "it heals 15% of your life, and for 6 s you strike 25% harder"},
+				{"name": "It Shatters", "r": 290.0, "kb": 420.0, "sway": "stun weak", "say": "farther, and whoever it throws back is stunned and weak"}]},
 		{"id": "hallowed_ground", "tag": "power", "el": "fire", "name": "Hallowed Ground", "shape": "field", "cost": 24, "cd": 9.0, "mult": 0.42, "coef": 0.12, "r": 175.0, "dur": 7.0, "tick": 0.5, "shelter": {"guard": 0.2}, "sway": "burn", "col": HOLY, "move": "slam", "text": "This floor is yours now. It burns them, and on it you take a fifth less harm.",
 			"runes": [
 				{"name": "Sanctuary", "shelter": {"guard": 0.45}, "say": "on it you take 45% less harm"},
 				{"name": "Altar", "mend": 0.018, "say": "on it 1.8% of your life comes back every half second"},
 				{"name": "Pyre", "mult": 0.85, "sway": "burn weak", "say": "it burns them twice as hot, and leaves them weak"},
 				{"name": "The Church Walks", "round": true, "r": 160.0, "cd": 11.0, "say": "it goes where you go"}]},
-		{"id": "iron_vow", "tag": "guard", "el": "frost", "name": "Iron Vow", "shape": "cry", "cost": 15, "cd": 16.0, "mult": 0.0, "r": 0.0, "dur": 6.0, "ward": 0.35, "aura": {"guard": 0.08}, "mods": {"guard": 0.45}, "col": STEEL, "move": "swing", "text": "As long as it lies on your bar you take 8% less harm. Say it aloud: a ward worth 35% of your life, and for 6 s nearly half the harm.",
+		{"id": "iron_vow", "tag": "guard", "el": "frost", "name": "Law of Iron", "shape": "cry", "cost": 15, "cd": 16.0, "mult": 0.0, "r": 0.0, "dur": 6.0, "ward": 0.35, "aura": {"guard": 0.08}, "mods": {"guard": 0.45}, "col": STEEL, "move": "swing", "text": "As long as it lies on your bar you take 8% less harm. Speak it aloud: a ward worth 35% of your life, and for 6 s nearly half the harm.",
 			"runes": [
-				{"name": "Vow of Blood", "aura": {"regen": 0.006}, "heal": 0.3, "col": BLOOD, "say": "your life comes back slowly all the time; sworn aloud, it also heals 30% at once"},
-				{"name": "Vow of Wrath", "aura": {"damage": 0.12}, "mods": {"guard": 0.35, "damage": 0.6}, "col": FIRE, "say": "12% more damage all the time; sworn aloud, 60%"},
-				{"name": "Vow of Thorns", "aura": {"thorns": 0.8}, "mods": {"guard": 0.45, "thorns": 2.4}, "col": STEEL, "say": "whoever strikes you is struck back; sworn aloud, four times as hard"},
-				{"name": "Vow of Haste", "aura": {"attack_speed": 0.1, "move_speed": 0.05}, "mods": {"guard": 0.35, "attack_speed": 0.4, "move_speed": 0.2}, "col": STORM, "say": "10% attack speed all the time; sworn aloud, 40%, and you run faster"}]},
+				{"name": "Law of Hope", "aura": {"regen": 0.006}, "heal": 0.3, "col": BLOOD, "say": "your life comes back slowly all the time; spoken aloud, it also heals 30% at once"},
+				{"name": "Law of Valor", "aura": {"attack_speed": 0.1, "crit": 0.05}, "mods": {"guard": 0.3, "attack_speed": 0.4, "crit": 0.18, "damage": 0.2}, "col": FIRE, "say": "10% attack speed all the time, and more critical blows; spoken aloud, 40%, and you strike a fifth harder"},
+				{"name": "Law of Thorns", "aura": {"thorns": 0.8}, "mods": {"guard": 0.45, "thorns": 2.4}, "col": STEEL, "say": "whoever strikes you is struck back; spoken aloud, four times as hard"},
+				{"name": "Law of Justice", "aura": {"guard": 0.15}, "mods": {"guard": 0.6, "max_health": 0.25}, "ward": 0.5, "col": STORM, "say": "15% less harm all the time; spoken aloud, 60%, a quarter more life and a greater ward"}]},
 		{"id": "old_guard", "tag": "summon", "el": "shadow", "name": "The Old Guard", "shape": "hunt", "cost": 20, "cd": 18.0, "mult": 0.0, "n": 3, "dur": 16.0, "kind": "soldier", "mods": {"guard": 0.08}, "col": HOLY, "move": "swing", "text": "Three who died for this cause get up again and stand before you.",
 			"runes": [
 				{"name": "Six Shields", "n": 6, "say": "six of them"},
@@ -407,18 +429,20 @@ const SKILLS: Dictionary = {
 				{"name": "Hail of Stones", "n": 18, "mult": 1.6, "hit_r": 101.0, "r": 290.0, "dur": 3.0, "say": "eighteen smaller stones over a wide ground"},
 				{"name": "Stones of the North", "el": "frost", "sway": "stun", "mult": 3.6, "col": FROST, "say": "stones of ice that stun"},
 				{"name": "It Walks with You", "round": true, "hunts": true, "n": 12, "mult": 2.0, "dur": 6.0, "r": 300.0, "hit_r": 110.0, "say": "for 6 s twelve stones fall around you, each on somebody"}]},
-		{"id": "oath_kept", "tag": "great", "el": "storm", "name": "The Oath Kept", "shape": "cry", "cost": 0, "cd": 40.0, "mult": 0.0, "r": 240.0, "dur": 13.0, "mods": {"damage": 0.7, "attack_speed": 0.3, "guard": 0.15}, "look": "halo", "sway": "stun", "col": HOLY, "move": "cut2", "text": "Every vow at once: for 13 s you strike harder and faster, and little touches you.",
+		{"id": "oath_kept", "tag": "great", "el": "storm", "name": "The Oath Kept", "shape": "cry", "cost": 0, "cd": 40.0, "mult": 0.0, "r": 240.0, "dur": 13.0, "mods": {"damage": 0.7, "attack_speed": 0.3, "guard": 0.15, "power_regen": 8.0}, "look": "halo", "sway": "stun", "col": HOLY, "move": "cut2", "text": "Every law at once: for 13 s you strike harder and faster, little touches you, and Wrath pours in.",
 			"runes": [
-				{"name": "Fury of Light", "mods": {"damage": 0.55, "attack_speed": 0.3, "guard": 0.15, "splash": 0.4}, "say": "40% of every spell's damage leaps on to those beside"},
-				{"name": "Iron Fury", "mods": {"damage": 0.55, "attack_speed": 0.2, "guard": 0.45, "max_health": 0.3}, "ward": 0.4, "say": "45% less harm, 30% more life and a ward while it lasts, a little less fury"},
-				{"name": "Swift Fury", "mods": {"damage": 0.5, "attack_speed": 0.6, "guard": 0.1, "move_speed": 0.3, "special_cd": 0.3}, "say": "far faster hands and feet, and all spells ready 30% sooner"},
-				{"name": "Red Fury", "mods": {"damage": 1.2, "attack_speed": 0.3, "lifesteal": 0.02}, "say": "+120% damage, and every blow heals you"}]}],
+				{"name": "Fury of Light", "mods": {"damage": 0.55, "attack_speed": 0.3, "guard": 0.15, "splash": 0.4, "power_regen": 8.0}, "say": "40% of every spell's damage leaps on to those beside"},
+				{"name": "Iron Fury", "mods": {"damage": 0.55, "attack_speed": 0.2, "guard": 0.45, "power_regen": 8.0}, "ward": 0.4, "saves": {"life": 0.4, "grace": 2.0}, "say": "45% less harm and a ward, and once in that time death is refused: you rise with 40% of your life"},
+				{"name": "Swift Fury", "mods": {"damage": 0.5, "attack_speed": 0.6, "guard": 0.1, "move_speed": 0.3, "special_cd": 0.3, "power_regen": 8.0}, "say": "far faster hands and feet, and all spells ready 30% sooner"},
+				{"name": "Red Fury", "mods": {"damage": 1.2, "attack_speed": 0.3, "lifesteal": 0.02, "power_regen": 8.0}, "say": "+120% damage, and every blow heals you"}]}],
 }
 
-## Spells that made way for others (25 December 2026): what was learned for one is learned for the other, on the bar, in a build, wherever it stands
+## Spells that made way for others (25 and 26 December 2026): what was learned for one is learned for the other, on the bar, in a build, wherever it stands
 ## in a save. One for one, so that no shard is lost.
 const NOW: Dictionary = {"three_heads": "elemental", "burning_wall": "magic_circle", "winters_heart": "thunder_strike", "white_silence": "spell_boost", "hungry_dark": "unmaking_ray",
-	"shadow_step": "flying_kick", "drawn_circle": "ground_strike", "walking_storm": "five_beasts", "seven_names": "seven_gates", "breath_of_dawn": "hundred_fists", "stillness": "temple_aura"}
+	"shadow_step": "flying_kick", "drawn_circle": "ground_strike", "walking_storm": "five_beasts", "seven_names": "seven_gates", "breath_of_dawn": "hundred_fists", "stillness": "temple_aura",
+	"skewer": "thrown_knife", "skipping_bolt": "triple_shot", "black_powder": "laden_arrow", "smoke_bomb": "cover_of_night", "iron_thorns": "shadow_cloak", "arrow_storm": "avatar_of_vengeance",      # 26 December: the hunter by the user's own list,
+	"bear_shape": "great_bear", "wolf_shape": "rending_claws", "stag_shape": "stone_bulwark", "thorns_below": "clashing_earth", "savage_leap": "trample", "locust_crown": "rabid_bite", "oath_wave": "heaven_fist"}      # and what the druid and the knight became
 static func now_called(id: String) -> String: return NOW.get(id, id)
 
 static func of(cls: String) -> Array:

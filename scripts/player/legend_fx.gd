@@ -87,6 +87,9 @@ func clocks() -> Array:
 		if p.has("shout"):
 			var on: bool = _buffs.has(k)
 			out.append([p.shout, Color(0.78, 0.35, 1.0), clampf(((_buffs[k][1] as float) - _t) / (p.dur as float) if on else 1.0 - (_every.get(k, 0.0) as float) / (p.every as float), 0.0, 1.0), on])
+	var sk := player.skills
+	if not sk._vow.is_empty(): out.append(["UNDYING", sk._vow.col, 1.0, true])
+	if sk._beast_hold > 0.0: out.append([(ClassData.FORMS[sk.form].name as String).to_upper(), ClassData.FORMS[sk.form].color, sk._beast_hold / 12.0, true])
 	return out
 
 func in_great() -> bool:
@@ -104,6 +107,7 @@ func holds(cond: String) -> bool:
 		"unhurt": return _t - _hurt_at > 4.0
 		"great": return in_great()
 		"beast": return player.skills.form != ""
+		"man": return player.skills.form == ""
 		"bear", "wolf", "stag": return player.skills.form == cond
 		"boss":
 			var rm := player.get_parent() as Room
@@ -239,6 +243,7 @@ func is_so(e: Enemy, state: String) -> bool:
 
 ## Health asks before he dies. True: he does not.
 func _refuse_death() -> bool:
+	if player.skills.refuse_death(): return true
 	for k in powers:
 		var p: Dictionary = powers[k]
 		if p.has("save") and _t >= (_rest.get(k, -1.0) as float):

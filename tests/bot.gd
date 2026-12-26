@@ -16,14 +16,16 @@ static func bar(cls: String, sid: String = "") -> Array:
 				for k in ["of", "play"]: if p.has(k): add.call(p[k])
 				if p.get("by", "plain") != "plain": add.call(p.by)
 				for k in ["while", "need"]:
-					if p.get(k, "") in ["bear", "wolf", "stag"]: add.call(p[k] + "_shape")
+					for s in SkillsData.of(cls): if s.has("turns") and s.turns == p.get(k, "") and s.tag == "strike": add.call(s.id)
 					if p.get(k, "") == "great": add.call("tag:great")
 				if p.get("per", "") == "ally" or p.get("mimic", "") == "ally": add.call("tag:summon")
 				if p.get("per", "") == "sentry": add.call("watcher")
-	# a shape first, then what stands by him, the great spell; last what he throws all the time
+	# what stands by him first, then the great spell; last what he throws all the time
 	out = out.slice(0, 4)
+	if out.size() < 4:
+		for s in SkillsData.of(cls): if s.has("gain") and s.tag == "strike" and not out.has(s.id): out.append(s.id)
 	for id in ClassData.get_def(cls).bar + SkillsData.of(cls).map(func(s): return s.id):
-		if out.size() < 4 and not out.has(id) and not (SkillsData.find(id).shape == "form" and out.any(func(o): return SkillsData.find(o).shape == "form")): out.append(id)
+		if out.size() < 4 and not out.has(id) and SkillsData.find(id).shape != "flip": out.append(id)
 	return out
 
 ## Casts the best that can be cast now. to: where the foe stands from him.
@@ -32,12 +34,15 @@ static func cast(p: Player, to: Vector2) -> bool:
 	var order := range(sk.bar.size())
 	var rank := func(i: int) -> int:
 		var s := sk.def(i)
-		return 0 if s.shape == "form" else 1 if s.shape in ["hunt", "sentry"] else 2 if s.tag == "great" else 3 if s.shape in ["cry", "smoke"] else 4 if s.tag == "power" else 5
+		return 6 if s.has("gain") and s.tag == "strike" else 1 if s.shape in ["hunt", "sentry"] else 2 if s.tag == "great" else 3 if s.shape in ["cry", "smoke", "vow"] else 4 if s.tag == "power" else 5
 	order.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
 	for i in order:
 		var s := sk.def(i)
 		if s.is_empty() or sk.missing(i) != "": continue
-		if s.shape == "form" and sk.form == s.form: continue
+		if s.shape in ["flip", "ride"]: continue
+		if s.shape == "vow" and not sk._vow.is_empty(): continue
+		if sk.form != "" and not s.has("turns") and s.tag in ["strike", "power"] and p.legend.powers.values().any(func(q): return q.get("while", "") == sk.form): continue      # he stays the beast his set is about
+		if s.has("gain") and s.tag == "strike" and p.weapons.power > 75.0: continue
 		if s.shape == "hunt" and sk._bands.has(s.id): continue
 		if s.shape == "sentry" and sk.sentries() >= int(s.get("max", 1)): continue
 		if s.shape in ["whirl", "strafe", "ray"] and sk.whirling(): continue

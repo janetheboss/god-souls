@@ -1,4 +1,4 @@
-"""The mage's elemental and the monk's five temple pillars, his golden hands and his lotus seat: painted, then (bodies3d.py's way) made solid by gen_3d.py.
+"""The hunter's cat and wolf, the knight's war horse, the mage's elemental and the monk's five temple pillars, his golden hands and his lotus seat: painted, then (bodies3d.py's way) made solid by gen_3d.py.
 Run (ComfyUI on 127.0.0.1:8188): python tools/comfy/gen_spirits.py paint|solid [name[:take] ...]   or: fist (the closed hand, out of the open one)   -> tools/_gen/spirits/, tools/_gen/m3d/
 The elemental then goes through tools/rig3d.py like every body; the pillars are copied to art/models/p_<name>.glb.
 """
@@ -17,6 +17,9 @@ SAY = {
     "turtle": "one massive stone statue of a giant tortoise with a mossy rocky carapace carrying a short thick carved stone pillar on its back, sturdy legs, plain flat grey background, front three quarter view, even soft studio light, highly detailed painterly realism",
     "wind": PILLAR.format("one slender serpentine cloud dragon with long whiskers and a flowing mane carved winding around it, swirling carved wind and cloud patterns, jade green and white, its elegant head raised above the top"),
     "palm": "one single giant golden open hand of a temple statue, palm facing the viewer, fingers straight up and close together, thumb slightly apart, mystic sigils engraved in the palm, ornate bracelet at the wrist, polished ancient gold with dark patina in the lines, cut off cleanly below the wrist, plain flat grey background, even soft studio light, highly detailed realistic sculpture",
+    "pet_cat": "one single sleek black panther cat with yellow glowing eyes, short glossy black fur, lean and muscular, long tail, standing on four legs, whole animal visible from nose to tail, front three quarter view, plain flat light grey background, even soft studio light, highly detailed realistic",
+    "pet_wolf": "one single big dark grey wolf, thick rough fur, bared fangs, amber eyes, a leather collar with iron studs, standing on four legs, whole animal visible from nose to tail, front three quarter view, plain flat light grey background, even soft studio light, highly detailed realistic",
+    "horse": "one single powerful armoured medieval war horse, ornate steel barding with gilded edges on head neck and chest, long mane, empty saddle, standing on four straight legs, whole animal visible, front three quarter view, plain flat light grey background, even soft studio light, highly detailed realistic",
     "lotus": "one single carved stone lotus flower throne, wide open, three rings of pointed curling petals around a flat round seat in the middle, pale rose marble with gilded petal edges, seen from slightly above, plain flat grey background, even soft studio light, highly detailed realistic sculpture",
 }
 
@@ -45,13 +48,14 @@ def fist(src, out):
     open(out, "wb").write(bytes(b)); print("fist", out)
 
 
+BODIES = ("elemental", "pet_cat", "pet_wolf", "horse")      # what walks: through tools/rig3d.py
 NO = "person, multiple views, two pillars, building, text, watermark, frame, blurry, cropped, cut off, colourful background, weapon, nude"
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True); names = sys.argv[2:] or list(SAY)
     if sys.argv[1] == "paint":
         for n in names:
             for t in range(3):
-                sdxl.t2i(os.path.join(OUT, f"{n}_{t}.png"), SAY[n], seed=7300 + 41 * list(SAY).index(n) + t, w=1024 if n in ("elemental", "turtle", "lotus") else 768, h=1024, neg=NO, style=""); print(n, t, flush=True)
+                sdxl.t2i(os.path.join(OUT, f"{n}_{t}.png"), SAY[n], seed=7300 + 41 * list(SAY).index(n) + t, w=1024 if n in BODIES + ("turtle", "lotus") else 768, h=1024, neg=NO, style=""); print(n, t, flush=True)
     elif sys.argv[1] == "fist":
         M = os.path.join(os.path.dirname(os.path.dirname(HERE)), "art", "models"); fist(os.path.join(M, "p_palm.glb"), os.path.join(M, "p_fist.glb"))
     else:
@@ -60,5 +64,5 @@ if __name__ == "__main__":
             n, t = a.split(":"); cut = os.path.join(OUT, f"cut_{n}.png"); sdxl.cut_file(os.path.join(OUT, f"{n}_{t}.png"), cut)
             p = np.asarray(Image.open(cut).convert("RGBA")).astype(float) / 255; p[..., :3] = .07 + .93 * p[..., :3] ** .72
             Image.fromarray((p * 255).clip(0, 255).astype("uint8")).save(cut)
-            try: gen_3d.make(n if n == "elemental" else "p_" + n, cut, 40000 if n == "elemental" else 9000 if n in ("palm", "lotus") else 16000)
+            try: gen_3d.make(n if n in BODIES else "p_" + n, cut, 40000 if n in BODIES else 9000 if n in ("palm", "lotus") else 16000)
             except BaseException as e: print("FAILED", n, repr(e)[:300], flush=True)

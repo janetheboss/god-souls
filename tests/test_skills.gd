@@ -42,7 +42,7 @@ func _lobby() -> void:
 		hub.save["class"] = w
 		hub.refresh_hero()
 		for s in SkillsData.of(w) + [{"id": "dash", "shape": "dash", "cost": 0}]:
-			if not s.shape in ["leap", "rush", "blink", "dash"]:
+			if not s.shape in ["leap", "rush", "blink", "dash", "flip", "ride"]:
 				continue
 			for way in [[Vector2(640, 260), Vector2.UP], [Vector2(640, 690), Vector2.DOWN], [Vector2(40, 480), Vector2.LEFT], [Vector2(1240, 480), Vector2.RIGHT]]:
 				for turn in [1.0, -1.0]:   # some step backwards
@@ -130,9 +130,9 @@ func _plain_blow() -> void:
 		return had - mark.health.current
 	var plain: float = cut.call()
 	mark.state = "tele"; mark.state_t = 5.0
-	p.skills.play(SkillsData.find("smoke_bomb"), Vector2.RIGHT, Vector2.ZERO)
+	p.skills.play(SkillsData.find("cover_of_night"), Vector2.RIGHT, Vector2.ZERO)
 	await frames(3)
-	check(p.skills.hidden() and mark.state == "move" and mark._target(p, 0.0) == null, "in the smoke he is gone: the foe drops its blow and finds nobody")
+	check(p.skills.hidden() and mark.state == "move" and mark._target(p, 0.0) == null, "in the dark he is gone: the foe drops its blow and finds nobody")
 	mark.status.clear()
 	check(is_equal_approx(cut.call(), plain * SkillRunner.AMBUSH), "the blow out of hiding strikes %.1f times as hard" % SkillRunner.AMBUSH)
 	await frames(6)
@@ -156,7 +156,7 @@ func _plain_blow() -> void:
 	rc.queue_free()
 	await frames(2)
 
-## The druid's three beasts: each fights in its own way and is its own body, his blows are his own again afterwards, and a wound stays a wound.
+## The druid's beasts come with the spell: each fights in its own way, a wound stays a wound, nature's magic or a while without a blow makes a man of him.
 func _shapes() -> void:
 	var rc := RunController.new()
 	root.add_child(rc)
@@ -166,23 +166,43 @@ func _shapes() -> void:
 	rc.start(save, "druid", 4)
 	var p := rc.player
 	p.controls_enabled = false
-	var arm := p.weapons.weapon_id
+	p.health.god = true
+	rc.room.packs.clear()
+	rc.room.kill_all()
 	var own := p.weapons.def.duplicate()
+	var arm := p.weapons.weapon_id
 	var life := p.health.max_health
-	for f in ["bear_shape", "wolf_shape", "stag_shape"]:
-		p.health.current = p.health.max_health * 0.5
-		p.skills.bar[0] = f
+	var go := func(id: String) -> bool:
+		p.skills.bar[0] = id
 		p.skills.cd.clear()
 		p.weapons.power = 100.0
-		p.skills.cast(0, Vector2.RIGHT * 100.0)
-		await frames(3)
-		check(p.skills.form == SkillsData.find(f).form and p.weapons.def.cooldown != own.cooldown and absf(p.health.current / p.health.max_health - 0.5) < 0.02 and p.weapons.weapon_id == arm, "%s: other blows, as hurt as he was" % f)
-	p.skills.cd.clear()
-	p.weapons.power = 100.0
-	p.skills.cast(0, Vector2.RIGHT * 100.0)
-	await frames(3)
-	check(p.skills.form == "" and p.weapons.def == own and is_equal_approx(p.health.max_health, life), "and himself again")
-	p.skills.change("bear", SkillsData.find("bear_shape"))
+		return p.skills.cast(0, Vector2.RIGHT * 100.0)
+	for q in [["crushing_paws", "bear"], ["rending_claws", "wolf"], ["trample", "bear"], ["rabid_bite", "wolf"]]:
+		p.health.current = p.health.max_health * 0.5
+		go.call(q[0])
+		await frames(20)
+		check(p.skills.form == q[1] and p.weapons.def.cooldown != own.cooldown and absf(p.health.current / p.health.max_health - 0.5) < 0.05 and p.weapons.weapon_id == arm, "%s: he is the %s, as hurt as he was" % q)
+	go.call("great_hunt")
+	await frames(2)
+	check(p.skills.form == "wolf", "calling the pack leaves him the wolf")
+	go.call("storm_call")
+	await frames(2)
+	check(p.skills.form == "" and p.weapons.def == own and is_equal_approx(p.health.max_health, life), "calling the storm makes a man of him")
+	go.call("crushing_paws")
+	await frames(int(SkillRunner.BEAST_S * 60.0) - 60)
+	var still := p.skills.form
+	await frames(90)
+	check(still == "bear" and p.skills.form == "", "and so do eight seconds without a blow")
+	go.call("great_bear")
+	await frames(2)
+	go.call("storm_call")
+	await frames(2)
+	check(p.skills.form == "bear", "nothing turns the great bear back")
+	await frames(11 * 60)
+	check(p.skills._beast_hold > 0.0, "for twelve seconds")
+	await frames(2 * 60 + int(SkillRunner.BEAST_S * 60.0))
+	check(p.skills.form == "", "then he is himself")
+	go.call("crushing_paws")
 	p.health.god = false
 	p.health.take_damage(1e9)
 	await frames(3)

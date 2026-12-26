@@ -83,8 +83,8 @@ func meant(who: String) -> Dictionary:
 
 func in_shape(need: String) -> void:
 	if need in ["bear", "wolf", "stag"] and p.skills.form != need:
-		p.skills.change(need, {})
-	if need == "beast" and p.skills.form == "": p.skills.change("bear", {})
+		p.skills.change(need)
+	if need == "beast" and p.skills.form == "": p.skills.change("bear")
 	if need == "great": p.legend._r_at = p.legend._t
 
 ## Does what the power waits for, once.
@@ -150,7 +150,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 				p.skills.bar[0] = id
 				p.weapons.power = 100.0
 				p.skills.cast(0, Vector2(90, 0))
-				await frames(int((minf(float(p.skills.def(0).get("dur", 0.3)), 5.0) + 1.0) * 60.0))
+				await frames(int((minf(float(p.skills.def(0).get("dur", 0.3)), 5.0) + 1.0 + float(p.skills.def(0).get("wait", 0.0))) * 60.0))
 				dealt.append(lost())
 			if dealt[1] < dealt[0] * (1.0 + (float(pw.tune.mult) - 1.0) * 0.5) or dealt[0] <= 0.0:
 				ok = false
@@ -340,7 +340,7 @@ func _band(cls: String) -> void:
 			var most := -1
 			for k in 4:
 				var n: int = SkillsData.spell(cls, spell).runes[k].get("n", 0)
-				if n > most and n > 0: most = n; tree.pick[spell] = k; tree.own = {"%s:%d" % [spell, k]: 1}
+				if n > most and n > 0 and not SkillsData.spell(cls, spell).runes[k].has("shape"): most = n; tree.pick[spell] = k; tree.own = {"%s:%d" % [spell, k]: 1}
 		p.skills.setup(cls, tree)
 		p.legend.wear(LegendData.worn(on))
 		p.skills.bar[0] = spell

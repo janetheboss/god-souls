@@ -19,6 +19,8 @@ var seek: float = 0.0   ## how fast it turns towards somebody ahead of it, radia
 var size: float = 1.0      ## how much larger than its kind it is drawn
 var nth: int = 0         ## and towards which of them
 var wave: float = 0.0   ## a skill's travelling wall this wide, drawn as a crescent
+var back: bool = false     ## at the end of its way it turns round and comes back, and strikes again
+var _long: float = 0.0
 var _hit_ids: Dictionary = {}
 var look: String = ""     ## in 3D: arrow, bullet, spear, crest or orb ("" = by itself)
 var _solid: bool = false
@@ -40,6 +42,7 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 
 func _physics_process(delta: float) -> void:
 	was = global_position
+	if _long <= 0.0: _long = life
 	if not _solid and Fx.solid(get_parent()):
 		_solid = true
 		var kind := look if look != "" else ("crest" if wave > 0.0 else "orb")
@@ -49,6 +52,12 @@ func _physics_process(delta: float) -> void:
 	lift = move_toward(lift, 0.0, 48.0 / LIFT_TIME * delta)
 	life -= delta
 	var room := get_parent() as Room
+	if life <= 0.0 and back:
+		back = false
+		life = _long * 1.15
+		vel = -vel
+		_hit_ids.clear()
+		return
 	if life <= 0.0 or (room != null and not room.bounds.grow(60.0).has_point(position)):
 		_end()
 		return

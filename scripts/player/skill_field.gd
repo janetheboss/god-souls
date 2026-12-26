@@ -40,7 +40,10 @@ func _solid() -> void:
 		"ring": sp.front(self, s.get("el", "") as String, c)
 		"rain":
 			for m in _marks:
-				if (s.hit_r as float) > 100.0 and not s.get("below", false) and s.get("look", "") != "sky":   # a stone or a sun
+				if s.get("look", "") == "slabs":      # two walls of earth, that clap shut as it lands
+					get_tree().create_timer(maxf((m[1] as float) - 0.2, 0.0), false).timeout.connect(func() -> void:
+						if Spells.ready() and is_instance_valid(self): Spells.now.slabs(global_position + (m[0] as Vector2), s.hit_r as float, go if go != Vector2.ZERO else Vector2.RIGHT, c, 0.2))
+				elif (s.hit_r as float) > 100.0 and not s.get("below", false) and s.get("look", "") != "sky":   # a stone or a sun
 					var sec := minf(m[1] as float, 0.75)
 					var at := global_position + (m[0] as Vector2)
 					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
@@ -125,6 +128,7 @@ func _physics_process(delta: float) -> void:
 							(t as Enemy).knockback(away.normalized() * minf(s.pull as float, away.length() * 5.0))
 		"orb":
 			var rm := get_parent() as Room
+			if s.get("hunts", false) and _nearest(460.0) != null: go = go.lerp((_nearest(460.0).global_position - global_position).normalized() * (s.speed as float), minf(5.0 * delta, 1.0))
 			var to := global_position + go * delta
 			if _t < (s.dur as float) and rm != null and rm.stops_shot(to): _t = s.dur as float      # rock ends its way
 			elif _t < (s.dur as float): global_position = to
@@ -172,6 +176,7 @@ func _physics_process(delta: float) -> void:
 					var sp := Fx.solid(get_parent())
 					var el: String = s.get("el", "")
 					if sp and s.get("look", "") == "sky": sp.skybolt(at, s.hit_r as float, s.col as Color)
+					elif sp and s.get("look", "") == "slabs": sp.impact(at, s.hit_r as float, s.col as Color, (s.n as int) > 1)
 					elif sp and big:
 						sp.impact(at, (s.hit_r as float) * 1.15, s.col as Color, false, el)
 						if el != "arcane": sp.fire(at, 12.0, 30, (s.hit_r as float) * 0.9, s.col as Color, 0.8)
@@ -179,15 +184,12 @@ func _physics_process(delta: float) -> void:
 						sp.spikes(at, (s.hit_r as float) * 0.6, 5, 78.0, Color(0.6, 0.55, 0.45).lerp(s.col as Color, 0.1), 0.0, 0.9)
 						sp.cracks(at, s.hit_r as float, s.col as Color, 1.4)
 						sp.smoke(at, 6.0, 4, 40.0, Color(0.2, 0.3, 0.26, 0.4), 0.8)
-					elif sp and s.get("id", "") == "arrow_storm":
-						for k in 3: sp.shaft(at + Vector2(runner.rng.randf_range(-1, 1), runner.rng.randf_range(-0.7, 0.7)) * (s.hit_r as float) * 0.8, s.col as Color)
-						sp.sparks(at, 6.0, 5, 40.0, s.col as Color)
 					elif s.get("below", false):   # out of the floor
 						for k in 3:
 							Fx.beam(get_parent(), at + Vector2((k - 1) * 16.0, 8.0), Vector2((k - 1) * 0.25, -1).normalized(), 70.0, 7.0, s.col as Color, 0.22)
 					else:
 						Fx.beam(get_parent(), at + Vector2(0, -260), Vector2.DOWN, 260.0, 14.0 if (s.hit_r as float) > 100.0 else 7.0, s.col as Color, 0.16)
-					if not (sp and (big or s.get("id", "") == "arrow_storm" or s.get("look", "") == "sky")):
+					if not (sp and (big or s.get("look", "") in ["sky", "slabs"])):
 						Fx.ring(get_parent(), at, s.hit_r as float, s.col as Color, 0.25)
 						Fx.burst(get_parent(), at, s.col as Color, 16 if big else 5, (s.hit_r as float) * 0.8)
 					Fx.shake(self, 12.0 if big else 2.0, 0.3 if big else 0.08)
@@ -235,9 +237,9 @@ func _nearest_few(n: int) -> Array:
 	foes.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.distance_squared_to(global_position) < b.global_position.distance_squared_to(global_position))
 	return range(n).map(func(i: int) -> Node2D: return foes[i % foes.size()]) if not foes.is_empty() else []
 
-func _nearest() -> Node2D:
+func _nearest(far: float = s.r as float) -> Node2D:
 	var best: Node2D = null
-	var bd := s.r as float
+	var bd := far
 	var rm := get_parent() as Room
 	for t in runner.player.weapons._targets():
 		var q := t.global_position.distance_to(global_position)

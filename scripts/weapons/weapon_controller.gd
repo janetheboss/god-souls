@@ -4,14 +4,14 @@ extends Node
 ## Damage timing: attacks resolve after def.windup via a small action queue.
 
 signal hit_landed(target: Node2D, amount: float, crit: bool)
-## Power (0-100) pays for skills: every swing or shot that lands fills it by its own weight, so fast weapons gain no faster.
+## Power (0-100; a class may call it something else: ClassData.FUEL) pays for skills: every swing or shot that lands fills it by its own weight, so fast weapons gain no faster.
 const POWER_MAX := 100.0
 const POWER_PER_S := 20.0      ## for a weapon that never misses
-const POWER_REGEN := 5.0
 const LEECH_PER_S := 0.05
 var _leech_left: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
+var fuel: Dictionary = ClassData.FUEL[""]      ## what it is called with him, and how it comes back
 ## Where the hit being dealt comes from: "" a plain blow, a spell's id, or "proc" (set off by an item or a set). Procs are
 ## told to nobody, so nothing they do can set off another; only what they kill counts.
 var source: String = ""
@@ -68,6 +68,8 @@ func is_heavy() -> bool:
 
 func equip(id: String, of: String = "") -> void:
 	cls = of
+	fuel = ClassData.fuel_of(of)
+	ClassData.fuel = fuel
 	form = ""
 	hold(id)
 
@@ -401,7 +403,7 @@ func _gain_power() -> void:
 	if _paid:
 		return
 	_paid = true
-	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.0 + _m("power_gain")) * power_share, POWER_MAX)
+	power = minf(power + clampf(POWER_PER_S * (def.cooldown as float), 1.5, 14.0) * (1.0 + _m("power_gain")) * power_share * (fuel.blows as float), POWER_MAX)
 
 func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
@@ -479,7 +481,7 @@ func _later(t: float, cb: Callable) -> void:
 func _process(delta: float) -> void:
 	anim = maxf(anim - delta / anim_dur, 0.0)
 	swing_t += delta
-	power = minf(power + POWER_REGEN * delta, POWER_MAX)
+	power = minf(power + ((fuel.regen as float) + _m("power_regen")) * delta, POWER_MAX)
 	var most := player.health.max_health * LEECH_PER_S
 	_leech_left = minf(_leech_left + most * delta, most)
 	_cd = maxf(_cd - delta, 0.0)

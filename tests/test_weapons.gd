@@ -77,7 +77,7 @@ func _init() -> void:
 	check(p.collision_mask == 8 and p.collision_layer == 0, "a dash passes everything but rock")
 	for i in 40: await physics_frame
 	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
-	# --- enhancements: 48 for every class, bought with shards, one of a spell's in use, all of them worth something for good
+	# --- enhancements: four for every spell of a class, bought with shards, one of a spell's in use, all of them worth something for good
 	for c in ClassData.ORDER:
 		var sv0 := SaveService.defaults()
 		sv0.shards = 1000000
@@ -89,7 +89,7 @@ func _init() -> void:
 				spent += price
 				all_ok = all_ok and price == GemData.COST[k] and GemData.buy(sv0, c, s.id, k) and SkillsData.rune_of(s.id, sv0.gems[c]) == k and not GemData.buy(sv0, c, s.id, k)
 		var m0 := GemData.mods_for(sv0.gems[c])
-		check(all_ok and sv0.shards == 1000000 - spent and is_equal_approx(m0.damage, 48 * (GemData.EACH.damage as float)) and (sv0.gems[c].own as Dictionary).size() == 48, "%s: 48 enhancements, each paid once (%d shards in all): %s" % [c, spent, GemData.describe(m0)])
+		check(all_ok and sv0.shards == 1000000 - spent and is_equal_approx(m0.damage, SkillsData.of(c).size() * 4 * (GemData.EACH.damage as float)) and (sv0.gems[c].own as Dictionary).size() == SkillsData.of(c).size() * 4, "%s: %d enhancements, each paid once (%d shards in all): %s" % [c, (sv0.gems[c].own as Dictionary).size(), spent, GemData.describe(m0)])
 		check(GemData.clean(c, JSON.parse_string(JSON.stringify(sv0.gems[c]))) == sv0.gems[c] and SaveService.validate(JSON.parse_string(JSON.stringify(sv0))).gems == sv0.gems, "%s: and all of it comes back out of the save" % c)
 	var gs := SaveService.defaults()
 	gs.shards = 460

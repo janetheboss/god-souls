@@ -1003,6 +1003,21 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(_piece(mesh("rock"), _stuff(Color(0.2, 0.05, 0.02), 0.0), Vector3.ZERO, Vector3.ONE * 0.13))
 			n.add_child(_piece(mesh("ball"), _mat("ball"), Vector3.ZERO, Vector3.ONE * 0.3, Vector3.ZERO, col))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.2, 0.95, 0.2), -LIE, col))
+		"hammer":
+			n.add_child(weapon("hammer", 0.8))
+			gild(n.get_child(0) as Node3D, col, 2.4)
+			(n.get_child(0) as Node3D).rotation = Vector3(0, 0, PI * 0.5)
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.16, 1.0, 0.16), -LIE, col))
+		"rocket":
+			var tin := _stuff(Color(0.3, 0.27, 0.28), 0.0, 0.35, 0.8)
+			n.add_child(_piece(mesh("rod"), tin, Vector3.ZERO, Vector3(0.07, 0.34, 0.07), LIE))
+			n.add_child(_piece(mesh("spike"), _stuff(col, 0.8, 0.3, 0.4), Vector3(0.22, 0, 0), Vector3(0.09, 0.16, 0.09), -LIE))
+			for i in 3: n.add_child(_piece(mesh("block"), tin, Vector3(-0.16, 0, 0), Vector3(0.12, 0.2, 0.02), Vector3(TAU * i / 3.0, 0, 0)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.11, 0.9, 0.11), -LIE, SkillsData.FIRE))
+		"grenade":
+			n.add_child(_piece(mesh("ball"), _stuff(Color(0.14, 0.12, 0.13), 0.0, 0.35, 0.8), Vector3.ZERO, Vector3.ONE * 0.13))
+			n.add_child(_piece(mesh("ball"), _stuff(col.lightened(0.3), 2.0), Vector3(0, 0.13, 0), Vector3.ONE * 0.045))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.35, 0.08, 0), Vector3(0.05, 0.6, 0.05), -LIE, col))
 		"shard":
 			n.add_child(_piece(mesh("spike"), _stuff(col.lerp(Color(0.75, 0.9, 1.0), 0.6), 0.35, 0.08, 0.1), Vector3(-0.05, 0, 0), Vector3(0.2, 0.7, 0.14), -LIE))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.5, 0, 0), Vector3(0.06, 0.8, 0.06), -LIE, col))
@@ -1067,15 +1082,19 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 					if c != tail: (c as Node3D).position.x += now - last[0]
 				tail.position.x += now
 				last[0] = now
-		if q is Projectile and (q as Projectile).seek > 0.0: t.rotation.y = turn((q as Projectile).vel)
+		if q is Projectile and ((q as Projectile).seek > 0.0 or kind == "knife"): t.rotation.y = turn((q as Projectile).vel)
 		if kind == "letter": (t.get_child(0) as Node3D).rotation.y += delta * 9.0
+		if kind == "hammer": (t.get_child(0) as Node3D).rotate_z(-delta * 19.0)
 		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
-		elif kind in ["fireball", "bolt", "lance"]:      # it burns, or crackles, all the way
+		elif kind in ["fireball", "bolt", "lance", "rocket"]:      # it burns, or crackles, all the way
 			last[0] += delta
 			if last[0] > 0.035:
 				last[0] = 0.0
 				var high_up: float = up.call(q) if up is Callable else up
-				if kind == "fireball": fire(q.global_position, high_up, 3, 20.0 * t.scale.x, col, 0.35)
+				if kind == "rocket":
+					fire(q.global_position, high_up, 2, 14.0, SkillsData.FIRE, 0.25)
+					smoke(q.global_position, high_up, 1, 18.0, Color(0.3, 0.28, 0.28, 0.4), 0.6)
+				elif kind == "fireball": fire(q.global_position, high_up, 3, 20.0 * t.scale.x, col, 0.35)
 				elif kind == "lance":
 					smoke(q.global_position, high_up, 2, 24.0 * t.scale.x, Color(0.75, 0.9, 1.0, 0.25), 0.7)
 					sparks(q.global_position, high_up, 2, 30.0, Color(0.85, 0.95, 1.0), -d, 0.4)
@@ -1167,6 +1186,11 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("a1", 6.2)
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("a2", -1.0)
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("k", 0.4)
+		"heaven":      # a shaft of light out of the sky (it is redrawn as it goes); on the floor only its rim
+			var rim := _piece(mesh("disc"), _mat("glyph", false), Vector3(0, 0.03, 0), flat(r), Vector3.ZERO, col)
+			rim.set_instance_shader_parameter("k", 0.3)
+			rim.set_instance_shader_parameter("a2", 1.4)
+			n.add_child(rim)
 		"stone":
 			up = r * 0.62
 			n.add_child(_piece(mesh("rock"), _stuff(Color(0.34, 0.31, 0.28), 0.0), Vector3.ZERO, Vector3.ONE * r * U * 0.66))
@@ -1213,6 +1237,11 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 		if last[0] > 0.0 or f._t > (f.s.dur as float): return
 		last[0] = 0.07
 		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * 0.5 * Vector2(1, 0.7)
+		if look == "heaven":
+			for i in 3: beam(q.global_position + Vector2((i - 1) * r * 0.22, 0), 0.0, q.global_position + Vector2((i - 1) * r * 0.22, 0), 640.0, r * [0.3, 0.55, 0.3][i], col, 0.16)
+			cracks(q.global_position, r * 0.7, col, 1.4)
+			sparks(at, 12.0, 6, r, col.lightened(0.3), Vector2.ZERO, 0.5)
+			return stage.spark(q.global_position, col, r * 3.0, 2.4, 0.14)
 		if look == "star": sparks(q.global_position, 44.0, 3, 60.0, col.lightened(0.3), Vector2.ZERO, 0.35)
 		elif look == "spark": for i in 3: puff("storm", q.global_position, 44.0, 46.0, col)
 		elif look == "sun":
@@ -1287,7 +1316,7 @@ func patch(who: Node2D, r: float, col: Color, how: String, sec: float, el: Strin
 			rim.scale = Vector3(1, maxf(on, 0.01), 1.0 / sin(Stage.PITCH))
 			t.scale = Vector3.ONE * (0.7 + 0.3 * on))
 		d.layers = 1
-	elif how == "hoop": pass      # only its rim burns
+	elif how in ["hoop", "gale"]: pass      # only its rim burns, or blows
 	else:
 		cracks(who.global_position, r, col, sec + 0.6)
 	var last := [0.0]
@@ -1313,6 +1342,18 @@ func _stir(q: Node2D, at: Vector2, r: float, col: Color, how: String) -> void:
 				m.position = Stage.at(from.lerp(c, k * k), 4.0 + 42.0 * k)
 				m.scale = Vector3.ONE * 0.05 * (1.0 - k))
 			stage.spark(c, col, r * 2.0, 2.2, 0.2)
+		"earth":
+			rubble(at, 3, r * 0.4, 6.0)
+			smoke(at, 5.0, 2, r * 0.35, Color(0.45, 0.4, 0.34, 0.4), 0.8)
+			if randf() < 0.35: spikes(at, 10.0, 2, 40.0, Color(0.42, 0.37, 0.32), 0.0, 0.7)
+		"spark":
+			puff("storm", at, 30.0, 60.0, col)
+			if randf() < 0.3: beam(at, 200.0, at, 0.0, 8.0, col, 0.16, 30.0)
+		"gale":
+			var a := q.global_position + Vector2.from_angle(randf() * TAU) * r * randf_range(0.6, 1.0)
+			smoke(a, 20.0, 3, 50.0, Color(0.82, 0.93, 0.95, 0.3), 0.6)
+			sparks(a, randf_range(12.0, 70.0), 4, 90.0, col, (a - q.global_position).orthogonal().normalized(), 0.45)
+			rubble(a, 1, 50.0, 4.0)
 		"ice":
 			spikes(at, 8.0, 1, 34.0, col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.6)
 		"rot":
@@ -1753,20 +1794,126 @@ func pillar(p: Vector2, r: float, col: Color, sec: float = 0.7) -> void:
 	sparks(p, 20.0, 26, r * 2.4, col, Vector2.ZERO, 0.6)
 	stage.spark(p, col, r * 6.0, 4.0, sec)
 
-## Arrows (or shafts of any kind) out of the sky, one a call, landing at p after sec and staying a moment.
-func shaft(p: Vector2, col: Color, sec: float = 0.16, bone: bool = false) -> void:
-	var from := Vector2(-90, -40)
-	var n := _put(mesh("rod"), _stuff(Color(0.3, 0.21, 0.15) if not bone else Color(0.9, 0.86, 0.75), 0.0), p, 420.0, sec + 0.7, func(m: MeshInstance3D, k: float) -> void:
-		var q := minf(k * (sec + 0.7) / sec, 1.0)
-		m.position = Stage.at(p + from * (1.0 - q), 420.0 * (1.0 - q) + 12.0)
-		m.transparency = smoothstep(0.75, 1.0, k)
-		if q >= 1.0 and m.get_child_count() > 0: (m.get_child(0) as Node3D).visible = false)   # it has landed: no more light behind it
-	var way := (Stage.at(p, 0.0) - Stage.at(p + from, 420.0)).normalized()
-	var x := way.cross(Vector3(0, 0, 1)).normalized()
-	n.basis = Basis(x * 0.01, -way * 0.36, x.cross(-way) * 0.01)
-	var t := _piece(mesh("tail"), _mat("tail"), Vector3(0, 1.9, 0), Vector3(2.0, 3.2, 2.0), Vector3(PI, 0, 0), col)
-	t.layers = OVER
-	n.add_child(t)
-	var fl := _piece(mesh("spike"), _stuff(Color(0.75, 0.2, 0.18), 0.0), Vector3(0, 0.3, 0), Vector3(9.0, 0.4, 9.0))
-	fl.layers = OVER
-	n.add_child(fl)
+# --- what lies about someone for a while ---------------------------------------------------------------------------
+## One frame for all of them: hub rides on who, grows in, and goes when on() says so. tick(delta) while it is there.
+func _worn(who: Node2D, hub: Node3D, up: float, on: Callable, tick: Callable, gone: Callable = Callable()) -> Node3D:
+	var t0 := [0.0]
+	return ride(who, hub, up, func(t: Node3D, q: Node2D, delta: float) -> void:
+		t0[0] = move_toward(t0[0], 1.0 if on.call() else 0.0, delta * 3.5)
+		if t0[0] <= 0.0 and not on.call():
+			if gone.is_valid(): gone.call(q)
+			return t.queue_free()
+		t.scale = Vector3.ONE * maxf(t0[0], 0.01)
+		tick.call(q, delta))
+
+## The avatar's: two great wings of black feathers, ember at their roots, and dark fire off his back.
+func wings(who: Node2D, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	var black := _stuff(Color(0.07, 0.045, 0.06), 0.0, 0.55, 0.1)
+	var ember := _stuff(col.lerp(Color(1.0, 0.25, 0.1), 0.5), 1.1, 0.4)
+	var both: Array[Node3D] = []
+	for side in [-1.0, 1.0]:
+		var wing := Node3D.new()
+		wing.position = Vector3(side * 0.08, 0, -0.05)
+		for i in 9:
+			var a := deg_to_rad(lerpf(82.0, -38.0, i / 8.0))
+			var long: float = [0.62, 0.86, 1.0, 1.02, 0.95, 0.82, 0.68, 0.54, 0.4][i]
+			wing.add_child(_piece(mesh("spike"), black, Vector3(cos(a) * side, sin(a), 0) * (0.14 + long * 0.5), Vector3(0.17, long, 0.03), Vector3(0, 0, a - PI * 0.5 if side > 0.0 else PI * 0.5 - a)))
+			if i % 2 == 0: wing.add_child(_piece(mesh("spike"), ember, Vector3(cos(a) * side, sin(a), 0.02) * (0.1 + long * 0.26), Vector3(0.06, long * 0.45, 0.03), Vector3(0, 0, a - PI * 0.5 if side > 0.0 else PI * 0.5 - a)))
+		hub.add_child(wing)
+		both.append(wing)
+	var c := [0.0, 0.0]
+	_worn(who, hub, 62.0, on, func(q: Node2D, delta: float) -> void:
+		c[0] += delta
+		for i in 2: both[i].rotation = Vector3(-0.3, (0.35 + 0.28 * sin(c[0] * 5.0)) * (1.0 if i == 0 else -1.0), 0)
+		c[1] -= delta
+		if c[1] > 0.0: return
+		c[1] = 0.06
+		smoke(q.global_position + Vector2(randf_range(-22, 22), 0), randf_range(20.0, 90.0), 2, 30.0, Color(0.05, 0.03, 0.05, 0.6), 0.8)
+		fire(q.global_position + Vector2(randf_range(-26, 26), 0), randf_range(6.0, 70.0), 2, 22.0, col, 0.5))
+	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1      # behind him
+	pillar(who.global_position, 60.0, col, 0.9)
+	impact(who.global_position, 170.0, col)
+
+## A cloak of shadow: its tatters turn about his legs, its smoke trails after him.
+func cloak(who: Node2D, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	var cloth := _stuff(Color(0.05, 0.05, 0.075).lerp(col, 0.12), 0.0, 0.9)
+	for i in 11:
+		var a := TAU * i / 11.0
+		hub.add_child(_piece(mesh("spike"), cloth, Vector3(cos(a) * 0.3, 0.32, sin(a) * 0.3), Vector3(0.2, 0.66, 0.04), Vector3(PI + sin(a) * 0.35, PI * 0.5 - a, cos(a) * 0.35)))
+	hub.add_child(Auras.band(self, 50.0, 4.0, col, 0.8, 7, 1.4))
+	var c := [0.0]
+	_worn(who, hub, 0.0, on, func(q: Node2D, delta: float) -> void:
+		hub.rotation.y += delta * 2.2
+		c[0] -= delta
+		if c[0] > 0.0: return
+		c[0] = 0.07
+		smoke(q.global_position + Vector2(randf_range(-20, 20), 4), randf_range(4.0, 60.0), 2, 26.0, Color(0.06, 0.06, 0.09, 0.55), 0.9)
+		sparks(q.global_position, randf_range(10.0, 80.0), 1, 30.0, col, Vector2.ZERO, 0.5))
+	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1
+	ring(who.global_position, 90.0, col, 0.35)
+
+## Night gathers where he stands: it closes in, and hangs about him.
+func dark(who: Node2D, col: Color, on: Callable) -> void:
+	inhale(who.global_position, 170.0, col, 0.35)
+	for i in 10: smoke(who.global_position + Vector2.from_angle(TAU * i / 10.0) * 44.0, 24.0, 3, 60.0, Color(0.03, 0.03, 0.05, 0.75), 1.5)
+	var c := [0.0]
+	_worn(who, Node3D.new(), 0.0, on, func(q: Node2D, delta: float) -> void:
+		c[0] -= delta
+		if c[0] > 0.0: return
+		c[0] = 0.08
+		smoke(q.global_position + Vector2(randf_range(-34, 34), randf_range(-8, 10)), randf_range(4.0, 80.0), 2, 40.0, Color(0.03, 0.03, 0.05, 0.6), 1.1)
+		sparks(q.global_position, 40.0, 1, 60.0, col, Vector2.ZERO, 0.6))
+
+## Stones out of the floor that turn about him like a wall, and fall when it is over.
+func rocks(who: Node2D, col: Color, on: Callable) -> void:
+	var hub := Node3D.new()
+	var stone := _stuff(Color(0.36, 0.31, 0.26).lerp(col, 0.12), 0.0)
+	for q in 2:
+		var row := Node3D.new()
+		row.position.y = high([24.0, 62.0][q])
+		for i in 7 - q:
+			var a := TAU * i / (7.0 - q)
+			row.add_child(_piece(mesh("rock"), stone, Vector3(cos(a), 0, sin(a)) * [52.0, 44.0][q] * U, Vector3(0.17, 0.2, 0.13) * randf_range(0.8, 1.25), Vector3(randf() * 3.0, randf() * 3.0, 0)))
+		hub.add_child(row)
+	rubble(who.global_position, 16, 90.0, 6.0)
+	ring(who.global_position, 100.0, col, 0.35)
+	_worn(who, hub, 0.0, on, func(q: Node2D, delta: float) -> void:
+		for i in 2: (hub.get_child(i) as Node3D).rotation.y += delta * [1.5, -1.9][i]
+		if randf() < delta * 7.0: rubble(q.global_position, 1, 60.0, 4.0),
+		func(q: Node2D) -> void: rubble(q.global_position, 18, 100.0, 7.0))
+
+## The oath not to die: a crown of red thorns turns about his feet until death has come for it.
+func vow(who: Node2D, col: Color, on: Callable) -> Node3D:
+	var hub := Node3D.new()
+	var thorn := _stuff(col.darkened(0.25), 0.9, 0.35)
+	for i in 10:
+		var a := TAU * i / 10.0
+		hub.add_child(_piece(mesh("spike"), thorn, Vector3(cos(a), 0.05, sin(a)) * 56.0 * U, Vector3(0.05, 0.2, 0.05), Vector3(sin(a) * 0.6, 0, -cos(a) * 0.6)))
+	hub.add_child(Auras.band(self, 56.0, 4.0, col, 0.9, 10, 1.6))
+	var out := _worn(who, hub, 1.0, on, func(q: Node2D, delta: float) -> void:
+		hub.rotation.y -= delta * 0.9
+		if randf() < delta * 5.0: sparks(q.global_position + Vector2.from_angle(randf() * TAU) * 50.0 * Vector2(1, 0.7), 6.0, 2, 40.0, col, Vector2.ZERO, 0.8))
+	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1
+	return out
+
+## Two walls of earth stand up on either side of p and clap together after sec.
+func slabs(p: Vector2, r: float, d: Vector2, col: Color, sec: float) -> void:
+	var side := d.orthogonal()
+	var stone := _stuff(Color(0.34, 0.28, 0.22).lerp(col, 0.1), 0.0)
+	var hub := Node3D.new()
+	for i in 2:
+		var wall_ := Node3D.new()
+		for q in 4: wall_.add_child(_piece(mesh("rock"), stone, Vector3((q - 1.5) * r * U * 0.46, high(r * (0.42 + 0.2 * (q % 2))), 0), Vector3(r * U * 0.36, high(r * (0.75 + 0.3 * (q % 2))), r * U * 0.24), Vector3(0, q * 1.3, 0.1)))
+		hub.add_child(wall_)
+	var long := sec + 0.5
+	_show(hub, long, func(n: Node3D, k: float) -> void:
+		var q := clampf(k * long / sec, 0.0, 1.0)
+		for i in 2:
+			var w := n.get_child(i) as Node3D
+			w.position = Stage.at(p + side * (1.0 if i == 0 else -1.0) * r * lerpf(1.25, 0.2, q * q), -high(r) * 40.0 * maxf(k - 0.75, 0.0) * 4.0)
+			w.rotation.y = turn(d)
+			w.scale = Vector3(1, clampf(q * 2.2, 0.01, 1.0) * (1.0 - smoothstep(0.7, 1.0, k)) + 0.01, 1))
+	cracks(p, r, col, 1.6)
+	rubble(p, 8, r, 5.0)

@@ -91,9 +91,9 @@ const STAT_TEXT: Dictionary = {"damage": "%s%% damage", "range": "%s%% reach", "
 	"special_cd": "spell cooldowns -%s%%", "potion_cd": "potion cooldown -%s%%", "potion_heal": "%s%% potion healing", "crit_dmg": "%s%% critical damage", "cost_red": "spells cost -%s%%", "lifesteal": "heal %s%% of damage dealt", "max_health": "%s%% max health", "move_speed": "%s%% move speed",
 	"dash_cd": "dash cooldown -%s%%", "burn": "%s burn damage/s", "pierce": "pierce +%s", "proj_count": "+%s projectile", "armor": "-%s%% damage taken",
 	"special_dmg": "%s%% damage of power and great spells", "dash_dist": "%s%% dash distance", "heal_recv": "%s%% healing received", "proj_speed": "%s%% projectile speed",
-	"skill_dmg": "%s%% spell damage", "power_gain": "%s%% Power gained", "regen": "%s%% of your life back every second", "guard": "take %s%% less damage", "might": "deal %s%% more damage", "dodge": "%s%% chance to dodge a blow whole", "splash": "%s%% of every spell's damage leaps to those beside"}
-const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed", "skill_dmg", "power_gain", "potion_heal", "crit_dmg"]
-const COUNTS: Array[String] = ["burn", "pierce", "proj_count"]
+	"skill_dmg": "%s%% spell damage", "power_gain": "%s%% Power gained", "power_regen": "%s Power every second", "regen": "%s%% of your life back every second", "guard": "take %s%% less damage", "might": "deal %s%% more damage", "dodge": "%s%% chance to dodge a blow whole", "splash": "%s%% of every spell's damage leaps to those beside"}
+const PLUS: Array[String] = ["damage", "range", "crit", "attack_speed", "max_health", "move_speed", "special_dmg", "dash_dist", "heal_recv", "proj_speed", "skill_dmg", "power_gain", "power_regen", "potion_heal", "crit_dmg"]
+const COUNTS: Array[String] = ["burn", "pierce", "proj_count", "power_regen"]
 
 static func num(v: float) -> String:
 	return String.num(v, 1).trim_suffix(".0")
@@ -102,6 +102,6 @@ static func describe(mods: Dictionary) -> String:
 	var parts: Array[String] = []
 	for k in mods:
 		var v: float = mods[k]
-		var s := (STAT_TEXT[k] as String) % num(v if k in COUNTS else v * 100.0)
+		var s := (STAT_TEXT[k] as String).replace("Power", ClassData.fuel.name as String) % num(v if k in COUNTS else v * 100.0)
 		parts.append("+" + s if k in PLUS else s)
 	return ", ".join(parts)

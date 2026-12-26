@@ -1,6 +1,6 @@
 class_name SkillRunner
 extends Node2D
-## The hero's spells (SkillsData), child of the Player: twelve he knows, four on the bar. Casting spends Power (WeaponController.power) and
+## The hero's spells (SkillsData), child of the Player: twelve or thirteen he knows, four on the bar. Casting spends Power (WeaponController.power) and
 ## starts a cooldown; each shape is a few lines here, and what stays on the ground is a SkillField owned by the room, so it dies with the floor.
 ## Items and sets use the same shapes through play() with "proc" set: those cost nothing, move nobody and set nothing else off.
 
@@ -17,8 +17,23 @@ var cd: Dictionary = {}            ## id -> seconds left
 var hop: float = 0.0               ## how high a leap lifts him now (Player draws it)
 var _aura: Dictionary = {}         ## the spell on the bar whose aura is about him
 var _aura_n: Node3D = null
+var _vow_n: Node3D = null
 var _made: Dictionary = {}         ## spell id -> it, as enhancements and items leave it: all twelve
 var form: String = ""              ## the shape of beast the druid is in
+var _beast_t: float = 0.0          ## seconds until he is himself again, if he strikes nobody
+var _beast_hold: float = 0.0       ## and seconds he cannot be anything else
+const BEAST_S := 8.0
+var _next: float = 0.0             ## how much harder his next spell strikes
+var _gratis: Dictionary = {}         ## spell id -> true: ready and for nothing, once
+var _vow: Dictionary = {}          ## the spell that will refuse his death; it goes with him from floor to floor
+var _flip_t: float = 0.0           ## a somersault: what is left of it
+var _flip_way: Vector2 = Vector2.ZERO
+const FLIP_S := 0.32
+var _ride: Dictionary = {}         ## he sits on the war horse
+var _ride_t: float = 0.0
+var _ride_n: int = 0
+var _answer_t: float = 0.0
+var _salvo_t: float = 0.0
 var _whirl: Dictionary = {}
 var _whirl_t: float = 0.0
 var _tick: float = 0.0
@@ -53,10 +68,12 @@ func refresh() -> void:
 	_made.clear()
 	for raw in SkillsData.of(player.weapons.cls):
 		var s := SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
-		var plain: float = s.get("mult", 0.0)
+		var worth := 1.0      # how much stronger his items make it, and all it brings along
 		for t in tunes:
-			if SkillsData.meant(t.spell as String, s): tune(s, t as Dictionary)
-		s["worth"] = (s.mult as float) / plain if plain > 0.0 else 1.0
+			if SkillsData.meant(t.spell as String, s):
+				tune(s, t as Dictionary)
+				worth *= t.get("mult", 1.0) as float
+		s["worth"] = worth
 		_made[s.id] = s
 	var all := {}      # what lies on the bar and has an aura lends it all the time
 	_aura = {}
@@ -77,24 +94,29 @@ static func tune(s: Dictionary, t: Dictionary) -> void:
 		if s.has(k): s[k] = s[k] + t.add[k]
 	s.merge(t.get("set", {}) as Dictionary, true)
 
-## Everything in the air ends: a new floor, a new weapon, death.
-func clear() -> void:
+## Everything in the air ends: a new floor (then he goes on, and what will refuse his death goes with him), a new weapon, death.
+func clear(on: bool = false) -> void:
 	_soon.clear()
-	_whirl = {}
-	_strafe = {}
-	_ray = {}
+	stop_whirl()
 	_orbits.clear()
+	_next = 0.0
+	_gratis.clear()
+	_flip_t = 0.0
+	_hide_t = 0.0
+	_beast_hold = 0.0
+	if not on: _end_vow()
 	hop = 0.0
 	_leap_t = 0.0
 	for id in _cries.keys(): _end_cry(id as String)
 	for id in _bands.keys(): _end_band(id as String)
 	change("")
 
-## Stunned: his turning stops.
+## Stunned: his turning stops, and he is off his horse.
 func stop_whirl() -> void:
 	_whirl = {}
 	_strafe = {}
 	_ray = {}
+	_dismount()
 
 func _end_cry(id: String) -> void:
 	_cries.erase(id)
@@ -114,21 +136,21 @@ func made(id: String) -> Dictionary:
 	return _made.get(id, {}) as Dictionary
 
 func cooldown(i: int) -> float:
-	return (def(i).cd as float) * (1.0 - player.mods.total("special_cd"))
+	return (def(i).cd as float) * (1.0 if def(i).get("fixed", false) else 1.0 - player.mods.total("special_cd"))
 
 ## How often it can be cast now: each cast adds one cooldown to what is left, and one of n may already be there again.
 func charges(i: int) -> int:
 	var s := def(i)
-	return maxi(0, (s.get("charges", 1) as int) - ceili((cd.get(s.id, 0.0) as float) / maxf(cooldown(i), 0.01) - 0.001))
+	return maxi(1 if _gratis.has(s.id) else 0, (s.get("charges", 1) as int) - ceili((cd.get(s.id, 0.0) as float) / maxf(cooldown(i), 0.01) - 0.001))
 
 ## Seconds off the cooldown of a spell, a tag's spells or ("*") all.
 func cool(who: String, sec: float) -> void:
 	for id in _made:
-		if SkillsData.meant(who, _made[id] as Dictionary):
+		if SkillsData.meant(who, _made[id] as Dictionary) and not _made[id].get("fixed", false):
 			cd[id] = maxf((cd.get(id, 0.0) as float) - sec, 0.0)
 
 func cost(i: int) -> float:
-	return (def(i).cost as float) * (1.0 - player.mods.total("cost_red"))
+	return 0.0 if _gratis.has(def(i).id) else (def(i).cost as float) * (1.0 - player.mods.total("cost_red"))
 
 ## "" when slot i can be cast now, else what is missing.
 func missing(i: int) -> String:
@@ -145,12 +167,27 @@ func cast(i: int, aim: Vector2) -> bool:
 	if player.health.is_dead() or player.stun_t > 0.0 or player.is_dashing() or player.flying() or missing(i) != "":
 		return false
 	var s := def(i)
-	if player.root_t > 0.0 and s.shape in ["leap", "rush", "blink", "strikes"]:
+	if player.root_t > 0.0 and s.shape in ["leap", "rush", "blink", "strikes", "flip", "ride"]:
 		return false
-	player.weapons.power -= cost(i)
-	cd[s.id] = (cd.get(s.id, 0.0) as float) + cooldown(i)
+	var w := player.weapons
+	w.power -= cost(i)
+	if not _gratis.erase(s.id): cd[s.id] = (cd.get(s.id, 0.0) as float) + cooldown(i)
 	var d := aim.normalized() if aim.length() > 2.0 else player.facing
 	player.facing = d
+	_dismount()
+	if s.has("turns"):      # he strikes it as the beast, and stays one
+		change(s.turns as String)
+		_beast_hold = maxf(_beast_hold, s.get("turns_s", 0.0) as float)
+	elif form != "" and _beast_hold <= 0.0 and s.tag in ["strike", "power"]: change("")      # nature's magic is done with a man's hands
+	if s.has("gain"): w.power = minf(w.power + (s.gain as float) * (1.0 + player.mods.total("power_gain")) * w.power_share, WeaponController.POWER_MAX)
+	if s.has("cools"):
+		for id in cd:
+			if id != s.id and not made(id).get("fixed", false): cd[id] = maxf((cd[id] as float) - (s.cools as float), 0.0)
+	if s.has("next"): _next = s.next
+	elif _next > 0.0 and (s.get("mult", 0.0) as float) > 0.0:      # the one that was made ready for
+		s = s.duplicate()
+		for k in ["mult", "worth"]: s[k] = (s[k] as float) * (1.0 + _next)
+		_next = 0.0
 	player.weapons.show_move(s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
 	play(s, d, aim)
 	if s.has("gift"):      # and for a while afterwards he has this
@@ -162,7 +199,7 @@ func cast(i: int, aim: Vector2) -> bool:
 	return true
 
 const LONG: Dictionary = {"breath": 0.8, "pray": 1.0, "lotus": 1.0}      ## moves that take their time (seconds)
-const HIS: Array[String] = ["leap", "rush", "blink", "strikes", "cry", "hunt", "smoke", "form"]      ## shapes that move or change him: nobody can do them for him
+const HIS: Array[String] = ["leap", "rush", "blink", "strikes", "cry", "hunt", "smoke", "flip", "ride", "vow"]      ## shapes that move or change him: nobody can do them for him
 ## A spell goes off once more for nothing (an item's gift). It tells nobody, so it cannot ask for another.
 func again(id: String) -> void:
 	var s := made(id)
@@ -234,17 +271,21 @@ func play(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		"hunt": _hunt(s)
 		"field", "rain", "sentry", "ring": _ground(s, d, aim)
 		"orb": _orb(s, d)
-		"bomb": _bomb(s, d)
+		"bomb": _bomb(s, d, aim)
 		"strafe": _strafe_start(s)
 		"ray": _ray_start(s, d)
-		"form": change("" if form == (s.form as String) else s.form as String, s)
+		"flip": _flip(s, d)
+		"ride": _ride_start(s)
+		"vow": _swear(s)
 	_sub(s, "also", _from(s), d)
 
 ## What a spell brings along ("also") or leaves where it ends ("leaves"): another shape, as much stronger as he has made the spell itself.
-func _sub(s: Dictionary, what: String, at: Vector2, d: Vector2) -> void:
+## but: whom it has already struck.
+func _sub(s: Dictionary, what: String, at: Vector2, d: Vector2, but: Node2D = null) -> void:
 	if not s.has(what): return
 	var o := {"at": at}
-	for k in ["id", "tag", "el", "col", "coef", "sway", "worth", "proc", "heavy"]:
+	if but != null: o["but"] = but
+	for k in ["id", "tag", "el", "col", "coef", "sway", "worth", "proc", "heavy", "hold", "venom"]:
 		if s.has(k): o[k] = s[k]
 	o.merge(s[what] as Dictionary, true)
 	o["mult"] = (s[what].mult as float) * (s.get("worth", 1.0) as float)
@@ -262,7 +303,7 @@ func _from(s: Dictionary) -> Vector2:
 
 ## He fights as he walks: nothing plants him.
 func whirling() -> bool:
-	return not _whirl.is_empty() or not _strafe.is_empty() or not _ray.is_empty()
+	return not _whirl.is_empty() or not _strafe.is_empty() or not _ray.is_empty() or not _ride.is_empty()
 
 # --- hitting -------------------------------------------------------------------------------------------------------
 func damage(s: Dictionary) -> float:
@@ -273,7 +314,11 @@ func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "spell") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool, s.get("el", "") as String)
 	if ok:
 		sway(t, s)
-		if not s.has("proc"): _splash(t, s)
+		if not s.has("proc"):
+			_splash(t, s)
+			if s.has("frees") and not _gratis.has(s.frees):
+				_gratis[s.frees] = true
+				Fx.ring(player.get_parent(), player.global_position, 46.0, s.col as Color, 0.25)
 	return ok
 
 var _splash_t: float = 0.0
@@ -296,7 +341,7 @@ func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 	var e := t as Enemy
 	if e == null or e.health.is_dead():
 		return
-	var v: float = SWAY[how]
+	var v: float = (SWAY[how] as float) * (s.get("hold" if how in ["stun", "chill"] else "venom" if how in ["poison", "plague"] else "", 1.0) as float)
 	var sec := player.weapons.second()
 	match how:
 		"burn": e.ignite(sec * v * player.legend.swell("fire"), 3.0)
@@ -317,8 +362,15 @@ func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 	if how in ["weak", "brand"] and Fx.solid(player.get_parent()) != null: Spells.now.brand(e, "mark" if how == "brand" else "weak", s.get("col", Color.WHITE) as Color)
 
 var _brand: Dictionary = {}      ## the spell that marked them
-## A marked foe is struck again.
+## A blow of his has landed: the beast stays, what answers his blows goes off, a marked foe is struck again.
 func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
+	_beast_t = BEAST_S
+	if _t >= _answer_t:
+		for id in _cries:
+			var a: Dictionary = _cries[id][0]
+			if a.has("answer") and not (id as String).begins_with("gift_"):
+				_answer_t = _t + (a.answer.rest as float)
+				_later(0.02, _fire.bind(a, "answer", t.global_position))
 	var e := t as Enemy
 	if e == null or _brand.is_empty(): return
 	if e.status.has("brand_feed"):
@@ -357,6 +409,13 @@ func _on_killed(t: Node2D, _src: String) -> void:
 		for o in player.weapons._targets():
 			if o != t and o is Enemy and o.global_position.distance_to(at) < 170.0:
 				sway(o, {"sway": "plague"})
+
+## What a spell upon him sends out by itself (its "answer", its "salvo") towards a place. It sets nothing further off.
+func _fire(s: Dictionary, what: String, at: Vector2) -> void:
+	var o := s.duplicate()
+	o["proc"] = true
+	var me := player.global_position
+	_sub(o, what, me, (at - me).normalized() if at.distance_to(me) > 4.0 else player.facing)
 
 func area(at: Vector2, r: float, s: Dictionary, kb: float = 0.0) -> int:
 	var n := 0
@@ -411,17 +470,22 @@ func _wave_once(s: Dictionary, d: Vector2) -> void:
 func _volley(s: Dictionary, d: Vector2) -> void:
 	var n: int = s.n
 	var spread := deg_to_rad(s.spread as float)
+	var all := {}      # once: whoever one of them has struck, the others pass by
 	for i in n:
 		var a := TAU * i / n if (s.spread as float) >= 360.0 else lerpf(-spread * 0.5, spread * 0.5, float(i) / maxi(n - 1, 1))
 		var p := Projectile.spawn(player.get_parent(), _from(s) + d.rotated(a) * 18.0, d.rotated(a) * (s.speed as float), 0.0, s.col as Color, false, s.pierce as int,
 			func(t: Node2D, _a: float) -> void:
-				if hit(t, s, player.global_position) and s.has("shards"): _shatter(s, t, d.rotated(a)))
+				if not hit(t, s, player.global_position): return
+				if s.has("shards"): _shatter(s, t, d.rotated(a))
+				_sub(s, "leaves", t.global_position, d.rotated(a), t))
 		p.lift = 40.0
 		p.size = s.get("size", 1.0)
 		p.radius *= p.size
 		p.life = s.get("life", 0.9)
+		p.back = s.get("back", false)
+		if s.get("once", false): p._hit_ids = all
 		p.seek = s.get("seek", 0.0)
-		p.nth = i
+		p.nth = i if spread < TAU - 0.01 else 0      # sent to every side, each takes who is nearest its way
 		p.look = s.get("look", "arrow" if player.weapons.weapon_id == "bow" else "orb")
 	if not s.has("proc"): Fx.shake(player, 4.0, 0.15)
 
@@ -514,6 +578,7 @@ func _cone(s: Dictionary, d: Vector2) -> void:
 	for i in s.get("times", 1) as int:      # a flurry: blow upon blow, wherever he has got to
 		if i == 0: _cone_once(s, d)
 		else: _later((s.get("gap", 0.05) as float) * i, _cone_once.bind(s, d))
+	if s.has("step") and not s.has("proc"): player.lunge(d, s.step as float)      # he throws himself into it
 	_sub(s, "leaves", _from(s) + d * (s.r as float) * 0.7, d)
 
 func _cone_once(s: Dictionary, d: Vector2) -> void:
@@ -524,6 +589,8 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 		Spells.now.fist(o, d.rotated(rng.randf_range(-0.5, 0.5) * deg_to_rad(s.arc as float) * 0.55), s.r as float, s.col as Color)
 	elif s.get("look", "") == "touch" and Fx.solid(player.get_parent()) != null:
 		for i in maxi(1, roundi((s.arc as float) / 90.0)): Spells.now.palm_print(o + d.rotated(TAU * i / maxi(1, roundi((s.arc as float) / 90.0)) if (s.arc as float) > 200.0 else 0.0) * (s.r as float) * 0.6, d, s.col as Color)
+	elif s.get("look", "") == "claws":      # three gashes side by side
+		for i in 3: Fx.slash(player.get_parent(), o + d.orthogonal() * (i - 1) * 17.0, d.rotated(rng.randf_range(-0.25, 0.25)), (s.r as float) * (0.82 + 0.09 * i), (s.arc as float) * 0.7, s.col as Color if i != 1 else Color.WHITE, 0.2)
 	elif s.get("look", "") == "kick" and Fx.solid(player.get_parent()) != null: Spells.now.sweep(o, d, s.r as float, s.arc as float, s.col as Color)
 	else:
 		Fx.slash(player.get_parent(), o, d, s.r as float, s.arc as float, s.col as Color, 0.22)
@@ -533,7 +600,9 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 	for t in player.weapons._targets():
 		if WeaponController.gap(t, o) <= (s.r as float) and (half >= PI or WeaponController.gap(t, o) < 10.0 or absf(d.angle_to(WeaponController.center_of(t) - o)) <= half + 0.2) and hit(t, s, o):
 			n += 1
-			if (s.get("kb", 0.0) as float) > 0.0 and t.has_method("knockback"): t.knockback((t.global_position - o).normalized() * (s.kb as float))
+			var kb: float = s.get("kb", 0.0)
+			if kb > 0.0 and t.has_method("knockback"): t.knockback((t.global_position - o).normalized() * kb)
+			elif kb < 0.0 and t is Enemy and not t is Boss: _draw_in(t as Enemy, o)
 	if n > 0: Fx.shake(player, 3.0, 0.1)
 
 func _spiral(s: Dictionary, d: Vector2) -> void:
@@ -611,8 +680,11 @@ func _smoke(s: Dictionary) -> void:
 	else: Fx.ring(player.get_parent(), at, s.r as float, s.col as Color, 0.4)
 	Fx.shake(player, 4.0, 0.15)
 	area(at, s.r as float, s)
-	if s.has("proc"): return
-	_hide_t = s.hide as float
+	if not s.has("proc"): vanish(s.hide as float)
+
+## Nobody finds him for so long, or until he strikes.
+func vanish(sec: float) -> void:
+	_hide_t = sec
 	_shown = false
 	for t in player.weapons._targets():
 		if t is Enemy: (t as Enemy).lose()
@@ -635,6 +707,10 @@ func _hunt(s: Dictionary) -> void:
 	if sp: sp.pillar(player.global_position, 40.0, s.col as Color, 0.6)
 	Fx.ring(player.get_parent(), player.global_position, 110.0, s.col as Color, 0.4)
 
+## To his feet: knockback slows by 1500 a second, so this lands it there, and walls stop it.
+func _draw_in(e: Enemy, at: Vector2) -> void:
+	e.knockback((at - e.global_position).normalized() * sqrt(3000.0 * maxf(at.distance_to(e.global_position) - 55.0, 0.0)))
+
 func _pull(s: Dictionary) -> void:
 	var at := _from(s)
 	var air: bool = s.get("look", "") == "breath" and Fx.solid(player.get_parent()) != null
@@ -643,7 +719,7 @@ func _pull(s: Dictionary) -> void:
 	for t in player.weapons._targets():
 		var away := t.global_position.distance_to(at)
 		if t is Enemy and not t is Boss and away <= (s.r as float) and away > 60.0:
-			(t as Enemy).knockback((at - t.global_position).normalized() * sqrt(3000.0 * (away - 55.0)))   # knockback slows by 1500 a second: this lands them at his feet, and walls stop them
+			_draw_in(t as Enemy, at)
 	_later(0.4, func() -> void:
 		var c: Vector2 = s.at if s.has("at") else player.global_position
 		if air: Spells.now.exhale(c, 165.0, s.col as Color)
@@ -653,13 +729,14 @@ func _pull(s: Dictionary) -> void:
 
 func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var done := {}
+	if s.has("but") and is_instance_valid(s.but): done[(s.but as Node2D).get_instance_id()] = true
 	for i in s.get("forks", 1) as int: _chain_once(s, d.rotated([0.0, 0.5, -0.5][i % 3]), aim, done)
 
 func _chain_once(s: Dictionary, d: Vector2, aim: Vector2, done: Dictionary) -> void:
 	var at := _from(s) + Vector2(0, -30)
 	var thrown: bool = s.get("look", "") == "shield" and Fx.solid(player.get_parent()) != null      # the thing itself flies from one to the next, and back
 	var way: Array[Vector2] = [at]
-	var look := _from(s) + d * clampf(aim.length(), 80.0, 420.0)
+	var look := _from(s) + d * clampf(aim.length(), 80.0, 420.0) if not s.has("but") else _from(s)
 	for i in s.n as int:
 		var best: Node2D = null
 		var bd := 260.0 if i == 0 else (s.r as float)
@@ -699,12 +776,15 @@ func _cry_start(s: Dictionary) -> void:
 	player.apply_mods()
 	player.health.heal(player.health.max_health * (s.get("heal", 0.0) as float))
 	if s.has("ward"): player.health.ward = maxf(player.health.ward, player.health.max_health * (s.ward as float))
+	if s.has("hide"): _later(0.04, vanish.bind(s.hide as float))      # what it brings along strikes first, and does not give him away
+	_salvo_t = 0.25
 	var r := maxf(s.get("r", 0.0) as float, 90.0)
 	var sp := Fx.solid(player.get_parent())
 	if sp and s.get("look", "") == "icemail": sp.icemail(player, s.col as Color, func() -> bool: return _cries.has(s.id))
 	elif sp and s.get("look", "") == "surge":
 		sp.pillar(player.global_position, 52.0, s.col as Color, 0.9)
 		sp.surge(player, s.get("el", "") as String, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") in ["wings", "cloak", "dark", "rocks"]: sp.call(s.look as String, player, s.col as Color, func() -> bool: return _cries.has(s.id))
 	elif sp and s.get("look", "") == "lotus": sp.lotus(player, s.col as Color, func() -> bool: return _cries.has(s.id))
 	elif sp and s.get("look", "") == "halo":
 		sp.pillar(player.global_position, 46.0, s.col as Color, 0.8)
@@ -719,24 +799,95 @@ func _cry_start(s: Dictionary) -> void:
 			sway(t, s)
 	Fx.shake(player, 7.0, 0.3)
 
-## The druid in another shape, or ("") himself again: how he strikes, what he is made of and how he looks change with it.
-func change(to: String, s: Dictionary = {}) -> void:
-	if to == form and s.is_empty(): return
+## The druid as a beast, or ("") himself again: how he strikes, what he is made of and how he looks change with it.
+func change(to: String) -> void:
+	_beast_t = BEAST_S
+	if to == form: return
 	form = to
 	player.weapons.shape(to)
-	player.mods.set_layer("form", s.get("mods", {}) as Dictionary if to != "" else {})
+	player.mods.set_layer("form", ClassData.FORMS[to].mods as Dictionary if to != "" else {})
 	var life := player.health.current / maxf(player.health.max_health, 1.0)
 	player.apply_mods()
 	player.health.current = player.health.max_health * life      # as hurt as he was
-	if s.is_empty(): return
-	var at := player.global_position
 	var sp := Fx.solid(player.get_parent())
 	if sp:
-		sp.pillar(at, 52.0, s.col as Color, 0.7)
-		sp.smoke(at, 24.0, 12, 60.0, (s.col as Color).darkened(0.6), 0.8)
-	_boom(at, s.r as float, s.col as Color)
-	area(at, s.r as float, s, 120.0)
-	_sub(s, "leaves", at, player.facing)
+		var c: Color = ClassData.FORMS[to].color if to != "" else SkillsData.LEAF
+		sp.smoke(player.global_position, 30.0, 9, 54.0, c.darkened(0.6), 0.6)
+		sp.sparks(player.global_position, 40.0, 16, 80.0, c, Vector2.ZERO, 0.4)
+
+## Head over heels, the way he goes, or back from where he looks if he stands. In the air nothing touches him.
+func _flip(s: Dictionary, d: Vector2) -> void:
+	var from := player.global_position
+	_flip_way = player.velocity.normalized() if player.velocity.length() > 60.0 else -d
+	player.fling(_reach(_flip_way, s.dist as float) - from, FLIP_S)
+	_flip_t = FLIP_S
+	Fx.burst(player.get_parent(), from, Color(0.5, 0.45, 0.4), 8, 40.0)
+	_sub(s, "leaves", from, d)
+
+## Up on the war horse: very fast, through all of them, wherever he points or steers. A spell, or his time, brings him down.
+func _ride_start(s: Dictionary) -> void:
+	_ride = s
+	_ride_t = s.dur as float
+	_tick = 0.0
+	_ride_n = 0
+	player.collision_layer = 0
+	player.collision_mask = 8
+	var sp := Fx.solid(player.get_parent())
+	if sp: sp.pillar(player.global_position, 50.0, s.col as Color, 0.5)
+
+func _dismount() -> void:
+	if _ride.is_empty(): return
+	_ride = {}
+	player.collision_layer = 1
+	player.collision_mask = 1
+	if Fx.solid(player.get_parent()) != null: Spells.now.sparks(player.global_position, 40.0, 30, 120.0, SkillsData.HOLY, Vector2.ZERO, 0.6)
+
+func riding() -> bool: return not _ride.is_empty()
+## How much faster than on his own feet.
+func gallop() -> float: return _ride.speed as float if riding() else 0.0
+
+## He swears not to die. It lies upon him until death comes, however long that is.
+func _swear(s: Dictionary) -> void:
+	_vow = s
+	player.mods.set_layer("vow", s.get("mods", {}) as Dictionary)
+	var sp := Fx.solid(player.get_parent())
+	if sp: sp.pillar(player.global_position, 50.0, s.col as Color, 0.9)
+	Fx.ring(player.get_parent(), player.global_position, 120.0, s.col as Color, 0.5)
+
+func _end_vow() -> void:
+	_vow = {}
+	player.mods.set_layer("vow", {})
+
+## Death has come (Health.saver, by way of LegendFx). True: it goes away again, and what the spell keeps for that moment is his.
+func refuse_death() -> bool:
+	var s := _vow
+	if s.is_empty():
+		for id in _cries:
+			if _cries[id][0].has("saves") and not (id as String).begins_with("gift_"):
+				s = _cries[id][0]
+				_cries[id][0] = s.duplicate()
+				_cries[id][0].erase("saves")      # once
+				break
+	else: _end_vow()
+	if s.is_empty(): return false
+	var w: Dictionary = s.saves
+	player.health.current = player.health.max_health * (w.life as float)
+	player.health.grace(w.grace as float)
+	if w.has("mods"):
+		_cries["gift_saved"] = [s, w.s as float]
+		player.mods.set_layer("cry_gift_saved", w.mods as Dictionary)
+	if w.get("all", false):
+		cool("*", 999.0)
+		player.weapons.power = WeaponController.POWER_MAX
+	var o := s.duplicate()
+	if w.has("burst"): o["leaves"] = w.burst
+	_sub(o, "leaves", player.global_position, player.facing)
+	Fx.popup(player.get_parent(), player.global_position + Vector2(0, -100), "NOT YET", s.col as Color, true)
+	var sp := Fx.solid(player.get_parent())
+	if sp:
+		sp.pillar(player.global_position, 60.0, s.col as Color, 1.2)
+		sp.impact(player.global_position, 150.0, s.col as Color)
+	return true
 
 ## A thing that wanders off and does its work as it goes (SkillField moves it).
 func _orb(s: Dictionary, d: Vector2) -> void:
@@ -747,7 +898,8 @@ func _orb(s: Dictionary, d: Vector2) -> void:
 		f.go = w * (s.speed as float)
 
 ## It flies, and bursts where it meets anyone, or rock, or the end of its way.
-func _bomb(s: Dictionary, d: Vector2) -> void:
+## aimed: over their heads, to where he pointed. seek: it turns towards somebody.
+func _bomb(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var n: int = s.get("n", 1)
 	for i in n:
 		var w := d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d
@@ -756,10 +908,15 @@ func _bomb(s: Dictionary, d: Vector2) -> void:
 		p.lift = 40.0
 		p.radius = 11.0 * p.size
 		p.life = s.life as float
-		p.look = "fireball"
+		if s.get("aimed", false):
+			p.life = minf(p.life, maxf(aim.length() - 20.0, 60.0) / (s.speed as float))
+			p.pierce = 999
+		p.seek = s.get("seek", 0.0)
+		p.nth = i
+		p.look = s.get("look", "fireball")
 		p.on_end = func(at: Vector2) -> void:
-			_boom(at, s.r as float, s.col as Color, (s.r as float) < 150.0, s.get("el", ""))
-			area(at, s.r as float, s, 60.0)
+			_boom(at, s.r as float, s.col as Color, (s.r as float) < 150.0 or s.has("proc"), s.get("el", ""))
+			area(at, s.r as float, s, 60.0 if not s.has("proc") else 0.0)
 			_sub(s, "leaves", at, w)
 
 func _strafe_start(s: Dictionary) -> void:
@@ -876,6 +1033,31 @@ func _physics_process(delta: float) -> void:
 	if _leap_t > 0.0:
 		_leap_t = maxf(_leap_t - delta, 0.0)
 		hop = sin(PI * (1.0 - _leap_t / _leap_d)) * 74.0
+	if _flip_t > 0.0:
+		_flip_t = maxf(_flip_t - delta, 0.0)
+		hop = sin(PI * (1.0 - _flip_t / FLIP_S)) * 46.0
+	if not _ride.is_empty():
+		_ride_t -= delta
+		_tick -= delta
+		if _tick <= 0.0:
+			_tick += _ride.tick as float
+			_ride_n += 1
+			area(player.global_position, _ride.r as float, _ride, _ride.get("kb", 0.0) as float)
+			if _ride.has("pull"):      # chained to his saddle
+				for t in player.weapons._targets():
+					var away := player.global_position - t.global_position
+					if t is Enemy and not t is Boss and away.length() < (_ride.r as float) * 2.4 and away.length() > 50.0: (t as Enemy).knockback(away.normalized() * minf(_ride.pull as float, away.length() * 7.0))
+			_sub(_ride, "trail", player.global_position, player.facing)
+			Fx.shake(player, 2.5, 0.08)
+		if _ride_t <= 0.0:
+			var ends := _ride
+			_dismount()
+			_sub(ends, "leaves", player.global_position, player.facing)
+	_hide_t = maxf(_hide_t - delta, 0.0)
+	_beast_hold = maxf(_beast_hold - delta, 0.0)
+	if form != "" and _beast_hold <= 0.0:
+		_beast_t -= delta
+		if _beast_t <= 0.0: change("")
 	if not _strafe.is_empty():
 		_strafe_t -= delta
 		_tick -= delta
@@ -918,18 +1100,48 @@ func _physics_process(delta: float) -> void:
 			area(player.global_position, (o[0].r as float) + (0.0 if o[0].get("swarm", false) else 26.0), o[0])
 		if o[1] <= 0.0:
 			_orbits.erase(k)
+	_salvo_t -= delta
 	for id in _cries.keys():
+		var on: Dictionary = _cries[id][0]
+		if not (id as String).begins_with("gift_"):
+			if on.has("salvo") and _salvo_t <= 0.0:
+				var foe := player.weapons._nearest_target(620.0)
+				if foe != null:
+					_salvo_t = on.salvo.every
+					_fire(on, "salvo", foe.global_position)
+			if on.has("grows"):      # stronger with every second
+				var secs := floorf((on.dur as float) - (_cries[id][1] as float))
+				var more := (on.mods as Dictionary).duplicate()
+				for k in on.grows: more[k] = (more.get(k, 0.0) as float) + (on.grows[k] as float) * secs
+				player.mods.set_layer("cry_" + (id as String), more)
 		_cries[id][1] -= delta
 		if _cries[id][1] <= 0.0:
 			var over: Dictionary = _cries[id][0]
 			_end_cry(id as String)
 			if not (id as String).begins_with("gift_"): _sub(over, "leaves", player.global_position, player.facing)
+	if _next > 0.0 and Fx.solid(player.get_parent()) != null and Engine.get_physics_frames() % 6 == 0: Spells.now.sparks(player.global_position, 46.0, 2, 34.0, SkillsData.FIRE, Vector2.ZERO, 0.35)
+	if not _vow.is_empty() and not is_instance_valid(_vow_n) and Fx.solid(player.get_parent()) != null:
+		_vow_n = Spells.now.vow(player, _vow.col as Color, func() -> bool: return not _vow.is_empty())
 	if not _aura.is_empty() and not is_instance_valid(_aura_n) and Fx.solid(player.get_parent()) != null:
 		var mine := _aura
 		_aura_n = Spells.now.aura(player, mine.col as Color, mine.get("el", "") as String, func() -> bool: return _aura == mine)
 	queue_redraw()
 
+var _horse: Node2D = null
+## The horse under him: drawn before him, so that he sits on it.
+func _saddle() -> void:
+	if _horse == null:
+		_horse = Node2D.new()
+		_horse.show_behind_parent = true
+		player.add_child(_horse)
+		_horse.draw.connect(func() -> void:
+			if not riding(): return
+			var to := player.velocity if player.velocity.length() > 20.0 else player.facing
+			Puppets.show_on(_horse, _horse, "horse", "Walk", _t * 1.5, to, 150.0, Vector2(0, 19.0 - 5.0 * absf(sin(_t * 15.7))), _t, Color(1.5, 1.35, 0.95, 0.94)))
+	_horse.queue_redraw()
+
 func _draw() -> void:
+	if riding() or _horse != null: _saddle()
 	for k in _orbits if Fx.solid(player.get_parent()) == null else {}:
 		var _orbit: Dictionary = _orbits[k][0]
 		var _orbit_t: float = _orbits[k][1]

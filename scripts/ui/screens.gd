@@ -470,12 +470,13 @@ func _small(text: String, on: bool, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	return b
 
-## The Altar of Paths: who goes down, which four of his twelve spells he takes, and how each is enhanced. spell: the one looked at;
+## The Altar of Paths: who goes down, which four of his spells he takes, and how each is enhanced. spell: the one looked at;
 ## tab "armor": the armourer's things instead.
 func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String = "") -> void:
 	var cls: String = save["class"]
 	var tree := GemData.of(save, cls)
 	var c := ClassData.get_def(cls)
+	ClassData.fuel = ClassData.fuel_of(cls)
 	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[0]
 	_panel("", 1236.0, on_done)
 	var top := HBoxContainer.new()
@@ -538,13 +539,13 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	bar.add_theme_constant_override("separation", 14)
 	left.add_child(bar)
 	for i in SkillsData.BAR: bar.add_child(_spell_tile(save, on_done, SkillsData.spell(cls, tree.bar[i] as String), tree, 84.0, "QWER"[i], tree.bar[i] == spell))
-	left.add_child(_line("The twelve he knows", UiTheme.GOLD, 17))
+	left.add_child(_line("All he knows", UiTheme.GOLD, 17))
 	var grid := GridContainer.new()
-	grid.columns = 6
-	grid.add_theme_constant_override("h_separation", 10)
+	grid.columns = 6 if SkillsData.of(cls).size() <= 12 else 7
+	grid.add_theme_constant_override("h_separation", 10 if grid.columns == 6 else 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	left.add_child(grid)
-	for s in SkillsData.of(cls): grid.add_child(_spell_tile(save, on_done, s as Dictionary, tree, 84.0, "", s.id == spell))
+	for s in SkillsData.of(cls): grid.add_child(_spell_tile(save, on_done, s as Dictionary, tree, 84.0 if grid.columns == 6 else 73.0, "", s.id == spell))
 	_spell_side(save, on_done, spell, row)
 	var many := (tree.own as Dictionary).size()
 	left.add_child(_line("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree)) if many > 0 else ". Each one learned also makes the class a little stronger for good."], MUTED, 14))
@@ -598,7 +599,7 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, row: HBoxConta
 	words.add_theme_constant_override("separation", 1)
 	head.add_child(words)
 	words.add_child(_line(raw.name as String, UiTheme.GOLD, 23))
-	words.add_child(_line("%s   Power %d   Cooldown %s s%s" % [(SkillsData.TAG_SAY[raw.tag] as String).left(1).to_upper() + (SkillsData.TAG_SAY[raw.tag] as String).substr(1), s.cost, GemData.num(s.cd as float), "   Damage %d%%" % roundi((s.mult as float) * 100.0) if (s.get("mult", 0.0) as float) > 0.0 else ""], STAT_BLUE, 14))
+	words.add_child(_line("%s   %s   Cooldown %s s%s" % [(SkillsData.TAG_SAY[raw.tag] as String).left(1).to_upper() + (SkillsData.TAG_SAY[raw.tag] as String).substr(1), ("Brings %d %s" % [s.gain, ClassData.fuel.name]) if s.has("gain") else ("%s %d" % [ClassData.fuel.name, s.cost]), GemData.num(s.cd as float), "   Damage %d%%" % roundi((s.mult as float) * 100.0) if (s.get("mult", 0.0) as float) > 0.0 else ""], STAT_BLUE, 14))
 	words.add_child(_line(raw.text as String, Color(0.88, 0.83, 0.75), 16))
 	var lay := HBoxContainer.new()
 	lay.add_theme_constant_override("separation", 8)
@@ -1280,7 +1281,7 @@ func _numbers(p: Player, columns: int = 4, most: int = 99) -> Control:
 	g.columns = columns
 	g.add_theme_constant_override("h_separation", 14)
 	for pair in ([["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard"))) * 100.0)],
-			["Critical chance", "%.0f%%" % (crit * 100.0)], ["Spell damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Attacks a second", "%.2f" % rate], ["Damage a hit", "%.0f" % hit], ["Power gained", "+%.0f%%" % (p.mods.total("power_gain") * 100.0)],
+			["Critical chance", "%.0f%%" % (crit * 100.0)], ["Spell damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Attacks a second", "%.2f" % rate], ["Damage a hit", "%.0f" % hit], ["%s gained" % ClassData.fuel.name, "+%.0f%%" % (p.mods.total("power_gain") * 100.0)],
 			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]] as Array).slice(0, most):
 		var a := _line(pair[0] as String, MUTED, 15)
 		a.custom_minimum_size = Vector2(130, 0)

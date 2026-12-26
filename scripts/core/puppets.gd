@@ -42,7 +42,7 @@ static func _of_his(name: String) -> PackedScene:
 	return _his[name] as PackedScene
 
 static func _model(id: String) -> PackedScene:
-	if not _kept.has(id): return _of_his(id) if id in BY_THE_HERO or ClassData.FORMS.has(id) or HelpersData.ALLIES.has(id) else load(DIR + id + ".glb") as PackedScene
+	if not _kept.has(id): return _of_his(id) if id in BY_THE_HERO or ClassData.FORMS.has(id) or HelpersData.ALLIES.has(id) or id == "horse" else load(DIR + id + ".glb") as PackedScene
 	if _kept[id] == null: _kept[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
 	return _kept[id] as PackedScene
 

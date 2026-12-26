@@ -1,7 +1,7 @@
 extends SceneTree
-## What the mage's and the monk's enhancements do beyond striking: charges that wait, marks that burst and spread, weakness, auras, dodging,
-## the element of a circle, spells that leap on, the elemental at his shoulder, the pillars.
-## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_twists.gd -- <mage|monk>
+## What enhancements do beyond striking: charges that wait, marks that burst and spread, weakness, auras, dodging,
+## the element of a circle, spells that leap on, the elemental at his shoulder, the pillars; Fury that comes and goes, free flips, refused deaths, beasts, a ride.
+## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_twists.gd -- <mage|monk|hunter|druid|knight>
 
 var fails := 0
 var rc: RunController
@@ -298,3 +298,383 @@ func _monk() -> void:
 		p.skills.cast(0, Vector2.RIGHT)
 		got.append([p.mods.total("guard"), p.mods.total("power_gain"), p.mods.total("damage"), p.mods.total("move_speed")])
 	check(range(4).all(func(k): return range(4).all(func(q): return got[k][k] >= got[q][k])), "earth is the hardest, spring the richest, fire the strongest, wind the fastest %s" % [got])
+
+func total(foes: Array) -> float: return foes.reduce(func(a: float, e: Enemy) -> float: return a + lost(e), 0.0)
+func things(shape: String) -> int: return rm.get_children().filter(func(c): return c is SkillField and c.s.shape == shape).size()
+
+func _hunter() -> void:
+	# Fury: its own name, quicker back by itself, less from a blow
+	check(p.weapons.fuel.name == "Fury" and p.weapons.fuel.regen > ClassData.FUEL[""].regen and p.weapons.fuel.blows < 1.0 and GemData.describe({"power_gain": 0.1}).contains("Fury"), "his strength is called Fury")
+	# the volley and its four elements
+	var said := []
+	for k in range(-1, 4):
+		var foes: Array[Enemy] = await lay("splinter_volley", k, 0)
+		for i in 9: foes.append(rm.add_enemy("cursed_sentinel", o + Vector2.RIGHT.rotated(deg_to_rad(-28 + 7 * i)) * (170.0 + 60.0 * (i % 2))))
+		for e in foes:
+			e.health.max_health = 1e7; e.health.current = 1e7; e.asleep = false; e.cd = 9999.0
+			e.def = e.def.duplicate(); e.def["speed"] = 0.0
+		await frames(2)
+		p.skills.cast(0, Vector2(200, 0))
+		await frames(30)
+		said.append([foes.filter(func(e): return lost(e) > 0.0).size(), foes.filter(func(e): return e.is_burning()).size(), foes.filter(func(e): return e.chill_t > 0.0).size(), snappedf(total(foes) / p.weapons.second(), 0.1)])
+	check(said[0][0] >= 6 and said[1][1] >= 6 and said[0][1] == 0 and said[2][2] >= 6 and said[3][0] >= 8 and said[4][0] >= 8, "the volley: many struck; fire burns, frost slows, powder and lightning reach those beside [struck, burning, slowed, worth] %s" % [said])
+	# the back flip
+	for walk in [Vector2.ZERO, Vector2(0, 200)]:
+		await lay("tumble", -1, 0)
+		p.velocity = walk
+		p.skills.cast(0, Vector2(200, 0))
+		await frames(4)
+		var safe := not p.health.take_damage(5.0)
+		await frames(24)
+		var went := p.global_position - o
+		check(went.length() > 200.0 and safe and (went.x < -190.0 if walk == Vector2.ZERO else went.y > 190.0), "the flip: %s, untouched in the air" % ["backwards from where he looks" if walk == Vector2.ZERO else "the way he walks"])
+	var prices := []
+	for k in range(-1, 2):
+		await lay("tumble", k, 0)
+		prices.append([p.skills.cost(0), p.skills.cooldown(0)])
+	check(prices[1][0] == 0.0 and prices[1][1] > prices[0][1] and prices[2][0] < prices[0][0] * 0.5 and prices[2][0] > 0.0, "one costs nothing and takes longer, one costs less %s" % [prices])
+	await lay("tumble", 0, 0)
+	p.skills.cast(0, Vector2(200, 0))
+	await frames(30)
+	check(p.mods.total("guard") >= 0.4, "and lands in iron")
+	var foes: Array[Enemy] = await lay("tumble", 2, 6, 90.0)
+	p.skills.cast(0, Vector2(200, 0))
+	await frames(10)
+	var early := total(foes)
+	await frames(30)
+	check(early == 0.0 and foes.all(func(e): return lost(e) > 0.0 and e.stun_t > 0.0), "the parting gift goes off behind him and stuns them")
+	foes = await lay("tumble", 3, 8, 200.0)
+	p.skills.cast(0, Vector2(200, 0))
+	await frames(50)
+	check(foes.filter(func(e): return lost(e) > 0.0).size() >= 6, "eight arrows out of the air find %d of eight" % foes.filter(func(e): return lost(e) > 0.0).size())
+	# the beasts at heel
+	var pets := []
+	for k in range(-1, 4):
+		foes = await lay("night_companions", k, 4, 160.0)
+		var before := p.mods._lent.duplicate()
+		p.skills.cast(0, Vector2.RIGHT)
+		await frames(4)
+		var it: Ally = p.helpers.allies[0]
+		await frames(260)
+		pets.append(it.kind)
+		check(p.helpers.allies.size() == 1 and total(foes) > p.weapons.second() * 1.5 and (k < 0 or p.mods._lent != before), "%s fights: %.1f seconds' worth in 4.3 s, and lends him %s" % [it.def.name, total(foes) / p.weapons.second(), p.skills.def(0).get("mods", {})])
+	check(pets == ["fox", "pet_crow", "pet_wolf", "pet_bat", "pet_cat"], "a fox; a crow, a wolf, a bat, a cat")
+	# the knife
+	foes = await lay("thrown_knife", 3, 1, 120.0)
+	p.skills.bar[1] = "tumble"
+	p.skills.refresh()
+	p.skills.cd["tumble"] = 50.0
+	var shut := p.skills.missing(1)
+	p.skills.cast(0, Vector2(120, 0))
+	await frames(20)
+	p.weapons.power = 0.0
+	var open_ := p.skills.missing(1) == "" and p.skills.cost(1) == 0.0
+	p.skills.cast(1, Vector2(100, 0))
+	await frames(2)
+	check(shut == "cooldown" and open_ and p.skills._flip_t > 0.0 and p.skills.cd["tumble"] > 45.0 and p.skills.missing(1) != "", "a knife that hits makes one flip ready, and free")
+	await frames(30)
+	await lay("thrown_knife", 1, 0)
+	var slow := p.move_speed()
+	p.skills.cast(0, Vector2(100, 0))
+	check(p.move_speed() > slow * 1.3, "the thrower runs faster")
+	# the avatar
+	var worth := []
+	for k in range(-1, 4):
+		foes = await lay("avatar_of_vengeance", k, 6, 130.0)
+		p.weapons.power = 0.0
+		p.skills.cast(0, Vector2.RIGHT)
+		await frames(3)
+		var fury := p.weapons.power
+		var was := total(foes)
+		p.weapons.rng.seed = 4
+		for i in 8:
+			p.weapons.hit_with(foes[0], 1.0, o, "", 1.0)
+			await frames(15)
+		worth.append([snappedf((total(foes) - was) / p.weapons.second(), 0.1), p.mods.total("guard"), p.mods.total("damage")])
+		check(p.weapons.power - fury > 35.0, "avatar %d: %.0f Fury in two seconds" % [k, p.weapons.power - fury])
+	check(worth[1][0] > worth[0][0] + 4.0 and worth[2][0] > worth[0][0] + 4.0 and worth[3][1] >= 0.45 and worth[4][2] >= 1.6, "grenades for his blows, rockets by themselves, iron, wrath [worth, guard, damage] %s" % [worth])
+	# the laden arrow bursts where he points, each head in its own way
+	var heads := []
+	for k in range(-1, 4):
+		foes = await lay("laden_arrow", k, 0)
+		for i in 5:
+			var e := rm.add_enemy("cursed_sentinel", o + Vector2(330, 0) + Vector2.from_angle(TAU * i / 5.0) * 95.0)
+			e.health.max_health = 1e7; e.health.current = 1e7; e.asleep = false; e.cd = 9999.0
+			e.def = e.def.duplicate(); e.def["speed"] = 0.0
+			foes.append(e)
+		await frames(2)
+		p.skills.cast(0, Vector2(330, 0))
+		await frames(28)
+		heads.append([foes.filter(func(e): return lost(e) > 0.0).size(), foes.any(func(e): return e.is_poisoned()), foes.any(func(e): return e.stun_t > 0.0 and e.chill_t > 0.0), foes.any(func(e): return e.is_burning()), snappedf(foes.map(func(e): return e.stun_t).max(), 0.1), things("field")])
+	check(heads.all(func(h): return h[0] == 5) and heads[1][1] and heads[1][5] == 1 and heads[2][2] and heads[3][3] and heads[3][5] == 1 and heads[4][4] > 2.0 and heads[2][4] < 1.4, "the laden arrow: venom, ice, fire, thunder [struck, poisoned, frozen, burning, stunned for, ground] %s" % [heads])
+	# the cloak
+	var cloaks := []
+	for k in 4:
+		await lay("shadow_cloak", k, 0)
+		p.skills.cast(0, Vector2.RIGHT)
+		cloaks.append([p.mods.total("dodge"), p.mods.total("cost_red"), p.mods.total("lifesteal"), p.mods.total("damage")])
+	check(range(4).all(func(k): return range(4).all(func(j): return cloaks[k][k] > cloaks[j][k] or j == k)), "four cloaks, four gifts %s" % [cloaks])
+	# the triple shot
+	var got := []
+	for k in range(-1, 4):
+		foes = await lay("triple_shot", k, 1, 70.0)
+		p.skills.bar[1] = "thrown_knife"
+		p.skills.refresh()
+		p.skills.cd["thrown_knife"] = 3.0
+		p.weapons.power = 10.0
+		p.skills.cast(0, Vector2(70, 0))
+		got.append([snappedf(p.weapons.power - 10.0, 0.1), p.skills._next, snappedf(p.skills.cd["thrown_knife"], 0.01)])
+		await frames(20)
+		check(lost(foes[0]) > 0.0 and (k != 3 or foes[0].is_burning()), "triple shot %d strikes who stands close" % k)
+	check(got[0][0] == 10.0 and got[1][0] == 18.0 and got[2][1] == 0.6 and got[3][2] < 2.6, "it brings Fury, more of it, readies the next, shortens the others %s" % [got])
+	foes = await lay("triple_shot", 1, 1, 100.0)
+	p.skills.bar[1] = "thrown_knife"
+	p.skills.refresh()
+	p.mods.set_layer("x", {"crit": -9.0})
+	p.skills.cast(1, Vector2(100, 0))
+	await frames(16)
+	var plain := lost(foes[0])
+	p.skills.cd.clear()
+	p.skills.cast(0, Vector2(100, 0))
+	await frames(24)
+	var mid := lost(foes[0])
+	p.skills.cast(1, Vector2(100, 0))
+	await frames(16)
+	check(is_equal_approx((lost(foes[0]) - mid) / plain, 1.6) and p.skills._next == 0.0, "the one after strikes %.2f times as hard, once" % ((lost(foes[0]) - mid) / plain))
+	p.mods.set_layer("x", {})
+	# death, refused
+	for k in range(-1, 4):
+		foes = await lay("undying_rage", k, 6, 200.0)
+		p.skills.cast(0, Vector2.RIGHT)
+		p.skills.cd["splinter_volley"] = 9.0
+		p.weapons.power = 5.0
+		var cd := p.skills.cooldown(0)
+		p.mods.set_layer("x", {"special_cd": 0.5})
+		var fixed := is_equal_approx(p.skills.cooldown(0), cd) and is_equal_approx(cd, 90.0)
+		p.mods.set_layer("x", {})
+		p.skills.cool("*", 50.0)
+		await frames(300)      # it waits for as long as it takes
+		p.health.ward = 0.0
+		p.health._iframes = 0.0
+		var had := total(foes)
+		p.health.take_damage(1e9)
+		var up := p.health.current / p.health.max_health
+		await frames(10)
+		var again := p.health.take_damage(1e9)
+		await frames(220)
+		var still := p.health.take_damage(1e9)
+		var worth_ := (total(foes) - had) / p.weapons.second()
+		var ok: bool = fixed and p.skills.cd["undying_rage"] > 80.0 and absf(up - (1.0 if k == 2 else 0.25)) < 0.02 and not again and not still and not p.health.is_dead() and p.skills._vow.is_empty()
+		match k:
+			0: ok = ok and p.mods.total("damage") >= 2.0
+			1: ok = ok and worth_ > 100.0
+			2: ok = ok and p.mods.total("lifesteal") >= 0.06
+			3: ok = ok and p.skills.cd["splinter_volley"] == 0.0 and p.weapons.power > 95.0
+		check(ok, "undying rage%s: he stands again at %.0f%%, four seconds untouched, its 90 s cannot be shortened" % ["" if k < 0 else " / " + (SkillsData.find("undying_rage").runes[k].name as String), up * 100.0])
+		p.health._iframes = 0.0
+		p.health.take_damage(1e9)
+		check(p.health.is_dead(), "and once only (%d: %.1f, god %s, vow %s)" % [k, p.health.current, p.health.god, p.skills._vow.size()])
+		p.reset_for_run()
+	await lay("undying_rage", -1, 0)
+	p.skills.cast(0, Vector2.RIGHT)
+	rc.jump(2)
+	await frames(20)
+	check(not p.skills._vow.is_empty() and p.skills.refuse_death(), "it goes with him to the next floor")
+	rm = rc.room
+	rm.packs.clear()
+	rm.kill_all()
+	rm._strike_t = 99999.0
+	rc.dropped = 99
+	o = rm.map.pos_of(rm.map.arena.get_center()) + Vector2(-60, 0)
+	# the dark
+	var dark := []
+	for k in range(-1, 4):
+		foes = await lay("cover_of_night", k, 6, 120.0)
+		p.weapons.power = 5.0
+		p.health.current = p.health.max_health * 0.4
+		p.skills.cast(0, Vector2.RIGHT)
+		var full := p.weapons.power
+		await frames(4)
+		var unseen := foes[0]._target(p, 0.0) == null
+		await frames(150)
+		dark.append([full, unseen, p.skills.hidden(), snappedf(p.health.current / p.health.max_health, 0.01), foes.all(func(e): return lost(e) > 0.0 and e.status.has("weak"))])
+	check(dark.all(func(d): return d[1]) and absf(dark[0][0] - 50.0) < 0.5 and dark[1][0] >= 100.0 and dark[2][2] and not dark[0][2] and dark[3][3] > 0.65 and dark[4][4], "the dark: 45 Fury and nobody sees him; all of it; longer; it heals; it breaks out %s" % [dark])
+	# the knives come back
+	var cuts := []
+	for k in [-1, 0]:
+		foes = await lay("knife_fan", k, 8, 150.0)
+		p.skills.cast(0, Vector2(100, 0))
+		await frames(80)
+		cuts.append(total(foes) / p.weapons.second())
+	check(cuts[1] > cuts[0] * 1.6, "knives that come back cut twice (%.1f, %.1f)" % cuts)
+
+func _druid() -> void:
+	check(p.weapons.fuel.name == "Spirit", "his strength is called Spirit")
+	# earth that claps shut, and what the graves find
+	var foes: Array[Enemy] = await lay("clashing_earth", 1, 6, 170.0)
+	p.skills.cast(0, Vector2(20, 0))
+	await frames(80)
+	check(foes.filter(func(e): return lost(e) > 0.0).size() >= 3, "five graves, each on somebody (%d)" % foes.filter(func(e): return lost(e) > 0.0).size())
+	# a tornado that goes after them
+	var far := []
+	for k in [-1, 2]:
+		foes = await lay("whirlwind_child", k, 0)
+		foes.append(rm.add_enemy("cursed_sentinel", o + Vector2(150, 190)))
+		foes[0].health.max_health = 1e7; foes[0].health.current = 1e7; foes[0].asleep = false; foes[0].cd = 9999.0
+		foes[0].def = foes[0].def.duplicate(); foes[0].def["speed"] = 0.0
+		await frames(2)
+		p.skills.cast(0, Vector2(200, 0))
+		await frames(200)
+		far.append(total(foes) / p.weapons.second())
+	check(far[1] > far[0] + 0.5, "it goes after whoever is near, wherever he stands (%.1f, %.1f)" % far)
+	# the sick
+	var sick := []
+	for k in [-1, 0]:
+		foes = await lay("rabid_bite", k, 3, 70.0)
+		p.skills.cast(0, foes[0].global_position - o)
+		await frames(6)
+		var bitten := foes.filter(func(e): return e.status.has("plague"))
+		sick.append(bitten[0].status.poison[0] if not bitten.is_empty() else 0.0)
+	check(sick[0] > 0.0 and is_equal_approx(sick[1] / sick[0], 2.0), "the black fever bites twice as hard")
+	# living stone: a ward, a howl, a roar, winds
+	var stones := []
+	for k in range(-1, 4):
+		foes = await lay("stone_bulwark", k, 6, 120.0)
+		p.health.current = p.health.max_health * 0.4
+		p.health.ward = 0.0
+		p.skills.cast(0, Vector2.RIGHT)
+		await frames(40)
+		stones.append([p.skills.form, p.health.ward > p.health.max_health * 0.2, p.health.current > p.health.max_health * 0.65, foes.all(func(e): return e.status.has("weak")), foes.map(func(e): return e.global_position.distance_to(p.global_position)).min() > 125.0])
+	check(stones[0] == ["", true, false, false, false] and stones[2][0] == "wolf" and stones[2][2] and stones[3][0] == "bear" and stones[3][3] and stones[4][4], "stone; the wolf's howl heals; the bear's roar weakens; winds throw back %s" % [stones])
+	foes = await lay("stone_bulwark", 0, 6, 120.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(340)
+	var calm := total(foes)
+	await frames(60)
+	check(calm == 0.0 and foes.all(func(e): return lost(e) > 0.0), "and the stones fly out at the end")
+	# the vine
+	foes = await lay("great_hunt", 3, 6, 200.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(80)
+	check(foes.filter(func(e): return e.is_poisoned()).size() >= 4, "vines under %d of six" % foes.filter(func(e): return e.is_poisoned()).size())
+	# the great bear
+	foes = await lay("great_bear", 0, 4, 60.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(30)
+	var young := p.mods.total("damage")
+	await frames(480)
+	check(p.mods.total("damage") > young + 0.8, "it grows: %.2f, %.2f" % [young, p.mods.total("damage")])
+	await lay("great_bear", 1, 0)
+	p.skills.cast(0, Vector2.RIGHT)
+	p.health._iframes = 0.0
+	p.health.ward = 0.0
+	p.health.take_damage(1e9)
+	var up := p.health.current / p.health.max_health
+	await frames(130)
+	p.health.take_damage(1e9)
+	check(absf(up - 0.4) < 0.02 and p.health.is_dead(), "too old to die: once")
+	p.reset_for_run()
+	foes = await lay("great_bear", 2, 6, 100.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(3)
+	p.weapons.hit_with(foes[0], 1.0, o, "", 1.0)
+	await frames(6)
+	check(foes.all(func(e): return lost(e) > p.weapons.second()), "one blow, and the ground breaks under all of them")
+	foes = await lay("great_bear", 3, 6, 120.0)
+	p.skills.cast(0, Vector2(100, 0))
+	await frames(100)
+	check(p.skills.form == "wolf" and foes.all(func(e): return lost(e) > 0.0), "moon-mad: the wolf tears at all of them")
+	foes = await lay("the_uprooting", 3, 6, 300.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(6)
+	check(foes.all(func(e): return e.stun_t > 3.5), "all turned to stone")
+	await lay("the_uprooting", 1, 0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(4)
+	check(p.skills.form == "stag" and p.mods.total("skill_dmg") >= 0.7, "the crowned stag: +%.0f%% spell damage" % (p.mods.total("skill_dmg") * 100.0))
+	# earth cast as the bear, for who wears the dragon
+	await lay("rolling_stone", -1, 0)
+	p.skills.change("bear")
+	p.skills.tunes = [{"spell": "rolling_stone", "set": {"turns": "bear"}}]
+	p.skills.refresh()
+	p.skills.cast(0, Vector2(100, 0))
+	await frames(2)
+	check(p.skills.form == "bear", "the dragon's stones do not end the bear")
+	p.skills.tunes = []
+
+func _knight() -> void:
+	check(p.weapons.fuel.name == "Wrath", "his strength is called Wrath")
+	# the generator, and how it reaches
+	var got := []
+	for k in range(-1, 4):
+		var foes: Array[Enemy] = await lay("righteous_blow", k, 8, 105.0)
+		p.weapons.power = 10.0
+		p.skills.cast(0, Vector2(100, 0))
+		var full := p.weapons.power
+		await frames(40)
+		got.append([snappedf(full - 10.0, 0.1), foes.filter(func(e): return lost(e) > 0.0).size(), foes.any(func(e): return e.is_burning())])
+	check(got[0][0] == 9.0 and got[4][0] == 12.0 and got[1][1] > got[0][1] and got[1][2] and got[2][1] > got[0][1], "it brings Wrath; an arc of fire; chains of light; more from behind the shield %s" % [got])
+	# the horse
+	for k in range(-1, 4):
+		var foes: Array[Enemy] = await lay("iron_charge", k, 0)
+		for i in 5:
+			var e := rm.add_enemy("cursed_sentinel", o + Vector2(120 + 60 * i, 12 * (i % 2)))
+			e.health.max_health = 1e7; e.health.current = 1e7; e.asleep = false; e.cd = 9999.0
+			e.def = e.def.duplicate(); e.def["speed"] = 0.0
+			foes.append(e)
+		await frames(2)
+		var quick := p.move_speed()
+		p.skills.cast(0, Vector2(300, 0))
+		p.controls_enabled = true      # it carries him where he looks
+		var most := 0.0
+		for i in 50:
+			p.facing = Vector2.RIGHT
+			p.velocity = Vector2.RIGHT * p.move_speed()
+			await physics_frame
+			most = maxf(most, p.move_speed())
+		p.controls_enabled = false
+		var struck := foes.filter(func(e): return lost(e) > 0.0)
+		var ok: bool = p.skills.riding() and most > quick * 1.9 and struck.size() >= 3
+		match k:
+			1: ok = ok and things("field") > 1
+			3: ok = ok and struck.any(func(e): return e.stun_t > 0.0 or e._stun_rest > 0.0)
+		await frames(int((p.skills.def(0).dur as float) * 60.0))
+		check(ok and not p.skills.riding() and p.collision_layer == 1, "the war horse %d: %d ridden down, twice as fast as he runs, and off it again" % [k, struck.size()])
+	await lay("iron_charge", 0, 0)
+	p.skills.cast(0, Vector2(300, 0))
+	await frames(5)
+	p.skills.bar[1] = "righteous_blow"
+	p.skills.cast(1, Vector2(100, 0))
+	check(not p.skills.riding(), "a spell brings him down from it")
+	# the sentence waits
+	var foes: Array[Enemy] = await lay("deep_pull", -1, 6, 150.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(80)
+	var early := total(foes)
+	await frames(30)
+	check(early == 0.0 and foes.all(func(e): return lost(e) > 0.0), "the sentence is carried out a breath later")
+	foes = await lay("reaping_circle", 1, 0)
+	for i in 3: foes.append(rm.add_enemy("cursed_sentinel", o + Vector2(160, -50 + 50 * i)))
+	for e in foes:
+		e.health.max_health = 1e7; e.health.current = 1e7; e.asleep = false; e.cd = 9999.0
+	await frames(2)
+	p.skills.cast(0, Vector2(100, 0))
+	await frames(30)
+	check(foes.all(func(e): return e.global_position.distance_to(o) < 125.0), "the gathering sweep drags them in")
+	# heaven looks for them
+	foes = await lay("heaven_fist", 3, 1, 200.0)
+	foes[0].global_position = o + Vector2(-150, 160)
+	p.skills.cast(0, Vector2(200, 0))
+	await frames(240)
+	check(total(foes) > p.weapons.second() * 2.0, "the gaze of heaven finds him behind his back")
+	# the laws, and an oath that keeps him
+	for k in range(-1, 4):
+		await lay("iron_vow", k, 0)
+		var a: Dictionary = p.skills.def(0).aura
+		check(a.keys().all(func(st): return p.mods.total(st) >= a[st] - 0.001), "%s: %s all the time" % ["the law of iron" if k < 0 else SkillsData.find("iron_vow").runes[k].name, a])
+	await lay("oath_kept", 1, 0)
+	p.skills.cast(0, Vector2.RIGHT)
+	p.health._iframes = 0.0
+	p.health.ward = 0.0
+	p.health.take_damage(1e9)
+	check(absf(p.health.current / p.health.max_health - 0.4) < 0.02, "the oath keeps him once")

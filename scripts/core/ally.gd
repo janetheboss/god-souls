@@ -246,7 +246,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	var model: String = player.look_body() if kind in ["double", "spirit"] and player != null else ("spider" if kind == "loom_mother" else "elemental" if def.ai == "stand" else kind)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
+	var model: String = player.look_body() if kind in ["double", "spirit"] and player != null else ("spider" if kind == "loom_mother" else "elemental" if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
