@@ -230,7 +230,7 @@ func _hunter() -> void:
 	var one: int = p.skills.made("thrown_knife").n
 	wear("knives", 6, [], [], four)
 	check(one == 1 and p.skills.made("thrown_knife").n == 3, "six: three knives instead of one")
-	check(worth("thrown_knife") >= 5.0 and worth("knife_fan") >= 5.0, "and both strike enormously hard (x%.0f, x%.0f)" % [worth("thrown_knife"), worth("knife_fan")])
+	check(worth("thrown_knife") >= 4.0 and worth("knife_fan") >= 5.0, "and both strike enormously hard (x%.0f, x%.0f)" % [worth("thrown_knife"), worth("knife_fan")])
 	check(p.weapons.weapon_id == "daggers" and rc.rs.relics.weapon == "g_knives_weapon", "he holds the set's own knives")
 	# 3: turrets
 	var stand := []
@@ -303,7 +303,7 @@ func _druid() -> void:
 		await cast(id)
 		await frames(20)
 	p.skills.cast_done.disconnect(spy)
-	check(first.size() == 5 and first[0] > 3.5 and is_equal_approx(first[1], 1.0) and first[2] > 3.5 and first[3] > 3.5 and is_equal_approx(first[4], 1.0), "the spell that changes his shape strikes four times as hard, the next like it does not %s" % [first])
+	check(first.size() == 5 and first[0] > 2.5 and is_equal_approx(first[1], 1.0) and first[2] > 2.5 and first[3] > 2.5 and is_equal_approx(first[4], 1.0), "the spell that changes his shape strikes three times as hard, the next like it does not %s" % [first])
 	check(p.legend.stack("shape") == 3 and p.legend.clocks().any(func(c): return c.size() > 4 and c[5] == "3"), "three shapes are still with him")
 	wear("dragon", 2, [], [], ["rolling_stone", "storm_call", "clashing_earth", "cutting_gale"])
 	await cast("rolling_stone")
@@ -318,7 +318,7 @@ func _druid() -> void:
 	await cast("great_hunt")
 	await frames(20)
 	check(p.helpers.of_kind("hound") >= 3 and p.helpers.of_kind("crow") >= 3 and p.helpers.of_kind("loom_mother") == 1 and p.helpers.allies.size() <= HelpersData.MOST, "wolves, ravens and the Loom Mother together (%d)" % p.helpers.allies.size())
-	check(p.weapons.second() > alone * 4.0, "and he is stronger for each (x%.1f)" % (p.weapons.second() / alone))
+	check(p.weapons.second() > alone * 2.5, "and he is stronger for each (x%.1f)" % (p.weapons.second() / alone))
 
 func _mage() -> void:
 	wear("verdict", 6, [], [], ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"])
@@ -333,7 +333,7 @@ func _mage() -> void:
 	check(p.weapons.def.kind == "arc" and p.moves() == Player.MOVES3.sword, "the battle mage strikes hand to hand")
 	wear("phoenix", 6, [], [], ["fireball", "thunderstep", "mail_of_frost", "spell_boost"])
 	var far := foe(p.global_position + Vector2(420, 0))
-	check(p.legend.against(foes[0]) >= p.legend.against(far) * 4.0, "and belongs in the middle of them")
+	check(p.legend.against(foes[0]) >= p.legend.against(far) * 3.0, "and belongs in the middle of them")
 	# the stand: another for each enhancement
 	var it := {}
 	for k in [-1, 0, 1, 2, 3]:

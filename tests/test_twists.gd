@@ -399,7 +399,7 @@ func _hunter() -> void:
 			await frames(15)
 		worth.append([snappedf((total(foes) - was) / p.weapons.second(), 0.1), p.mods.total("guard"), p.mods.total("damage")])
 		check(p.weapons.power - fury > 35.0, "avatar %d: %.0f Fury in two seconds" % [k, p.weapons.power - fury])
-	check(worth[1][0] > worth[0][0] + 4.0 and worth[2][0] > worth[0][0] + 4.0 and worth[3][1] >= 0.45 and worth[4][2] >= 1.6, "grenades for his blows, rockets by themselves, iron, wrath [worth, guard, damage] %s" % [worth])
+	check(worth[1][0] > worth[0][0] + 4.0 and worth[2][0] > worth[0][0] + 4.0 and worth[3][1] >= 0.45 and worth[4][2] >= 1.3, "grenades for his blows, rockets by themselves, iron, wrath [worth, guard, damage] %s" % [worth])
 	# the laden arrow bursts where he points, each head in its own way
 	var heads := []
 	for k in range(-1, 4):

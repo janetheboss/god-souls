@@ -24,7 +24,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Uchide no Kozuchi** | Hammer | +12% damage |
 | **Issun's Needle Ring** | Ring | +5% crit chance |
 
-- **2 pieces:** Circling Bells: +200% damage, 1 more hammer. When you hit with Circling Bells: 12% chance of a stunning shock (400% damage) (every 0.6 s at most)
+- **2 pieces:** Circling Bells: +100% damage, 1 more hammer. When you hit with Circling Bells: 12% chance of a stunning shock (400% damage) (every 0.6 s at most)
 
 ## Holy Corpse: Saint of the Dead
 
@@ -39,7 +39,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Hallowed Ground: -60% cooldown. Fist of Heaven: -60% cost
 - **4 pieces:** +15% max health. While you stand on your Hallowed Ground: take 30% less damage. When you hit with Hallowed Ground: healing 1.2% of your life (every 0.5 s at most)
-- **6 pieces:** +10% crit chance. Hallowed Ground: +400% damage. Fist of Heaven: +200% damage, 2 more strikes. While you stand on your Hallowed Ground: deal 100% more damage
+- **6 pieces:** +10% crit chance. Hallowed Ground: +500% damage. Fist of Heaven: +260% damage, 2 more strikes. While you stand on your Hallowed Ground: deal 160% more damage
 
 ## Berserker Armour
 
@@ -54,7 +54,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you hit with a plain blow: 0.4 s off the cooldown of The Oath Kept. When you use a great spell: +25% attack speed for 12 s
 - **4 pieces:** +15% max health. For 12 s after a great spell: take 40% less damage
-- **6 pieces:** +10% crit chance. For 12 s after a great spell: deal 1000% more damage. The Oath Kept: -40% cooldown
+- **6 pieces:** +10% crit chance. For 12 s after a great spell: deal 800% more damage. The Oath Kept: -40% cooldown
 
 ## Symphony of Destruction: The Metalhead
 
@@ -69,7 +69,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you use a spell: a note, 10 at most, gone after 8 s without a spell. Deal 10% more damage for each note (10 at most)
 - **4 pieces:** +15% max health. Take 4% less damage for each note (10 at most). When you use The Sentence: a ward worth 30% of your life
-- **6 pieces:** +10% crit chance. The Sentence uses up all your notes and strikes 400% harder for each. The Sentence: -60% cooldown. Deal 35% more damage for each note (10 at most)
+- **6 pieces:** +10% crit chance. The Sentence uses up all your notes and strikes 120% harder for each. The Sentence: -60% cooldown. Deal 35% more damage for each note (10 at most)
 
 ## Emperor of the Forsaken: Iron Revenant
 
@@ -84,7 +84,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. The Old Guard: +60% duration, 2 more shield-bearers
 - **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 70% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
+- **6 pieces:** +10% crit chance. Deal 110% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
 
 ## Reapers of the Red Waste
 
@@ -99,7 +99,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Sweeping Blow: -45% cost, +15% area
 - **4 pieces:** +15% max health. When you use Sweeping Blow: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Sweeping Blow: +1700% damage
+- **6 pieces:** +10% crit chance. Sweeping Blow: +2000% damage
 
 ## Choir of the Falling Bell
 
@@ -114,7 +114,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Circling Bells: -50% cost, 2 more hammers. When you hit with Circling Bells: 0.3 s off the cooldown of Falling Star
 - **4 pieces:** +15% max health. When you use Falling Star: Circling Bells goes off too, for nothing (200% of its damage). When you use Falling Star: take 45% less damage for 6 s
-- **6 pieces:** +10% crit chance. Circling Bells: +400% damage, +30% area. Falling Star: +400% damage
+- **6 pieces:** +10% crit chance. Circling Bells: +260% damage, +30% area. Falling Star: +900% damage
 
 # Demon Hunter
 
@@ -138,7 +138,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Trousers of the Untamed** | Girdle | +10% move speed, +10% minion speed |
 | **Greaves of the Wild Stalker** | Boots | +10% dash distance, +10% minion speed |
 
-- **2 pieces:** +10% damage. Multishot: +150% damage, -50% cost
+- **2 pieces:** +10% damage. Multishot: +220% damage, -50% cost
 - **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +75% damage for each helper at your side (6 at most). Take 8% less damage for each helper at your side (6 at most)
 - **6 pieces:** +10% crit chance. Multishot: +5% damage for each point of Fury you have. Multishot: -50% cost. Cover of Night: -50% cooldown
 
@@ -155,7 +155,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Running Fire: -55% cost. When you hit with a strike: 0.3 s off the cooldown of Avatar of Vengeance
 - **4 pieces:** +15% max health. When you use a strike: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Running Fire: +450% damage, 1 more shot at a time. Multishot: +400% damage. For 12 s after a great spell: deal 120% more damage
+- **6 pieces:** +10% crit chance. Running Fire: +650% damage, 1 more shot at a time. Multishot: +600% damage. For 12 s after a great spell: deal 120% more damage
 
 ## Wardens of the Iron Eye
 
@@ -169,8 +169,8 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **The Sleepless String** | Bow | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. Turret: +50% damage, -60% cooldown, 2 more may stand at once
-- **4 pieces:** +15% max health. Turret: +100% damage, 1 more may stand at once. Take 10% less damage for each turret standing (5 at most)
-- **6 pieces:** +10% crit chance. Turret: +60% damage, 1 more may stand at once. Deal 60% more damage for each turret standing (8 at most). When you use a strike: every turret of yours does the same
+- **4 pieces:** +15% max health. Turret: +100% damage, 1 more may stand at once. Take 13% less damage for each turret standing (5 at most)
+- **6 pieces:** +10% crit chance. Turret: +60% damage, 1 more may stand at once. Deal 110% more damage for each turret standing (8 at most). When you use a strike: every turret of yours does the same
 
 ## The Knife in the Dark
 
@@ -185,7 +185,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Cover of Night: all four of its enhancements at once. When you use Cover of Night: deal 80% more damage for 12 s
 - **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
-- **6 pieces:** +10% crit chance. Knife Throw: +700% damage, 2 more shots. Fan of Knives: +500% damage
+- **6 pieces:** +10% crit chance. Knife Throw: +300% damage, 2 more shots. Fan of Knives: +1000% damage
 
 # Monk
 
@@ -196,7 +196,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Fangs of Apep** | Daggers | +12% damage |
 | **Coil of Mehen** | Ring | +5% crit chance |
 
-- **2 pieces:** When you hit with Pushing Palm: poisoning the foe. +140% damage to poisoned foes. Pushing Palm: +160% damage
+- **2 pieces:** When you hit with Pushing Palm: poisoning the foe. +120% damage to poisoned foes. Pushing Palm: +120% damage
 
 ## Cyber Samurai: Storm of the Shattered Blade
 
@@ -211,7 +211,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Law of the Bell: -35% cooldown, +40% duration. While you move: +40% Power gained
 - **4 pieces:** +15% max health. When you use Law of the Bell: take 45% less damage for 9 s
-- **6 pieces:** +10% crit chance. Law of the Bell: +140% damage. When you use Law of the Bell: deal 220% more damage for 9 s. When you hit with Law of the Bell: 50% chance of lightning that leaps between five foes (600% damage) (every 0.8 s at most)
+- **6 pieces:** +10% crit chance. Law of the Bell: +400% damage. When you use Law of the Bell: deal 420% more damage for 9 s. When you hit with Law of the Bell: 50% chance of lightning that leaps between five foes (900% damage) (every 0.8 s at most)
 
 ## Monkey King's Grace
 
@@ -225,7 +225,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **The Thief and the Peach** | Daggers | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. On a critical hit: a stack of Grace, 20 at most, gone after 5 s without dealing damage. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +5% damage for each stack of Grace (20 at most)
-- **4 pieces:** +15% max health. Grace stays for 20 s. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +10% damage for each stack of Grace (20 at most). A tornado turns about you while you have Grace: twice a second each stack deals 15% damage to everyone around. Take 2% less damage for each stack of Grace (20 at most)
+- **4 pieces:** +15% max health. Grace stays for 20 s. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +10% damage for each stack of Grace (20 at most). A tornado turns about you while you have Grace: twice a second each stack deals 15% damage to everyone around. Take 3% less damage for each stack of Grace (20 at most)
 - **6 pieces:** +10% crit chance. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +80% damage for each stack of Grace (20 at most)
 
 ## Circle of the Old Masters
@@ -241,7 +241,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Masters of the Temple: +50% duration, 1 more spirit. Deal 15% more damage for each helper at your side (10 at most)
 - **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 5% less damage for each helper at your side (10 at most)
-- **6 pieces:** +10% crit chance. Masters of the Temple: 2 more spirits. Deal 100% more damage for each helper at your side (10 at most)
+- **6 pieces:** +10% crit chance. Masters of the Temple: 2 more spirits. Deal 120% more damage for each helper at your side (10 at most)
 
 ## Explosive Strike
 
@@ -267,7 +267,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Fire Lance of Nezha** | Staff | +12% damage |
 | **The Universe Ring** | Ring | +8% spell damage |
 
-- **2 pieces:** Ice Lance: +220% damage. When you use a power spell: Ice Lance goes off too, for nothing
+- **2 pieces:** Ice Lance: +180% damage. When you use a power spell: Ice Lance goes off too, for nothing
 
 ## Demon Sovereign: Master of the Forsaken
 
@@ -281,8 +281,8 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Robes of the Unholy Legion** | Girdle | +15% move speed, +10% minion speed |
 
 - **2 pieces:** +10% damage. Elemental: -40% cooldown, +50% duration, it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck
-- **4 pieces:** +15% max health. Take 35% less damage for each helper at your side (2 at most). Its great power comes 50% more often
-- **6 pieces:** +10% crit chance. Deal 500% more damage for each helper at your side (2 at most). When you use a strike: every helper of yours does the same (60% of its damage)
+- **4 pieces:** +15% max health. Take 50% less damage for each helper at your side (1 at most). Its great power comes 50% more often
+- **6 pieces:** +10% crit chance. Deal 1100% more damage for each helper at your side (1 at most). When you use a strike: every helper of yours does the same (90% of its damage)
 
 ## The Phoenix Ledger
 
@@ -297,7 +297,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. You fight hand to hand: your plain blows are a blade of fire that strikes everyone before you. When you hit with a plain blow: 0.4 s off all cooldowns (every 0.25 s at most)
 - **4 pieces:** +15% max health. Take 10% less damage for each foe close by (5 at most). When you hit with a plain blow: healing 1% of your life (every 0.25 s at most). Death is refused once every 60 s: you rise with 60% of your life
-- **6 pieces:** +10% crit chance. +400% damage to foes within arm's reach. Your plain blows strike 1700% harder. Every 4th plain blow: a burst of fire (1200% damage)
+- **6 pieces:** +10% crit chance. +260% damage to foes within arm's reach. Your plain blows strike 1700% harder. Every 4th plain blow: a burst of fire (1200% damage)
 
 ## The Threefold Verdict
 
@@ -312,7 +312,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you use a spell: its element counts for 8 s. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (100% damage)
 - **4 pieces:** +15% max health. Take 12% less damage for each element used in the last 8 s (4 at most)
-- **6 pieces:** +10% crit chance. Deal 280% more damage for each element used in the last 8 s (4 at most)
+- **6 pieces:** +10% crit chance. Deal 380% more damage for each element used in the last 8 s (4 at most)
 
 ## The Unshackled Star
 
@@ -327,7 +327,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you use a spell: a lit star, 7 at most, gone after 10 s without a spell. Deal 10% more damage for each lit star (7 at most)
 - **4 pieces:** +15% max health. Take 6% less damage for each lit star (7 at most)
-- **6 pieces:** +10% crit chance. When all seven are lit: all of them fall, each on somebody (2000% damage) and deal 200% more damage, spells cost -50%, take 40% less damage for 6 s
+- **6 pieces:** +10% crit chance. When all seven are lit: all of them fall, each on somebody (2000% damage) and deal 240% more damage, spells cost -50%, take 40% less damage for 6 s
 
 # Druid
 
@@ -338,7 +338,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Ame-no-Nuhoko** | Spear | +12% damage |
 | **Ring of Izanami** | Ring | +5% crit chance |
 
-- **2 pieces:** Cutting Gale: +220% damage, 2 more strikes. When a foe dies: 25% chance of a burst of frost (500% damage) (every 0.5 s at most)
+- **2 pieces:** Cutting Gale: +150% damage, 2 more strikes. When a foe dies: 25% chance of a burst of frost (500% damage) (every 0.5 s at most)
 
 ## The Lioness
 
@@ -362,7 +362,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you use Rolling Stone: Storm Call goes off too, for nothing (50% of its damage). When you use Storm Call: Rolling Stone goes off too, for nothing
 - **4 pieces:** +15% max health. When you use a power spell: take 45% less damage for 6 s. Storm Call: -40% cooldown. Rolling Stone: -40% cooldown
-- **6 pieces:** +10% crit chance. Storm Call: +1000% damage. Rolling Stone: +1000% damage. Clashing Earth: +1000% damage
+- **6 pieces:** +10% crit chance. Storm Call: +1300% damage. Rolling Stone: +1300% damage. Clashing Earth: +1300% damage
 
 ## Harvest of Jade Teeth
 
@@ -377,7 +377,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Rabid Bite: -50% cost, -60% cooldown. When you hit with a plain blow: 25% chance of poisoning the foe
 - **4 pieces:** +15% max health. When you use Rabid Bite: take 50% less damage for 4 s
-- **6 pieces:** +10% crit chance. +400% damage to poisoned foes. Rabid Bite: +400% damage, +200% poison. Rending Claws: +120% damage
+- **6 pieces:** +10% crit chance. +300% damage to poisoned foes. Rabid Bite: +400% damage, +200% poison. Rending Claws: +120% damage
 
 ## Brood of the Loom Mother
 
@@ -392,7 +392,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. The Great Hunt: wolves and ravens together, with all their blessings. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
 - **4 pieces:** +15% max health. Take 6% less damage for each helper at your side (10 at most)
-- **6 pieces:** +10% crit chance. Deal 42% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (15% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
+- **6 pieces:** +10% crit chance. Deal 20% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (10% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
 
 ## Skin of the Howling Moon
 
@@ -407,7 +407,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you change shape: both shapes count for 12 s. Deal 22% more damage for each shape you wore in the last 12 s (4 at most). Rending Claws: -50% cost. Crushing Paws: -50% cost
 - **4 pieces:** +15% max health. Take 13% less damage for each shape you wore in the last 12 s (4 at most). When you change shape: a ward worth 20% of your life and healing 6% of your life (every 1 s at most)
-- **6 pieces:** +10% crit chance. When you change shape: your next spell strikes 300% harder. When you change shape: a wave of starlight (400% damage) (every 0.5 s at most). Deal 22% more damage for each shape you wore in the last 12 s (4 at most)
+- **6 pieces:** +10% crit chance. When you change shape: your next spell strikes 200% harder. When you change shape: a wave of starlight (250% damage) (every 0.5 s at most). Deal 22% more damage for each shape you wore in the last 12 s (4 at most)
 
 # Pairs for every class
 
@@ -454,7 +454,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Feast** | Ring | +6% damage |
 | **Famine** | Ring | +8% spell damage |
 
-- **2 pieces:** When you hit with a plain blow: deal 90% more damage for 5 s. When you use a spell: deal 90% more damage for 5 s
+- **2 pieces:** When you hit with a plain blow: deal 50% more damage for 5 s. When you use a spell: deal 50% more damage for 5 s
 
 ## The Hundred Hands
 
@@ -463,7 +463,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Grip of Briareus** | Left Arm | +4% crit chance |
 | **Fist of Kottos** | Right Arm | +8% damage |
 
-- **2 pieces:** Every 5th plain blow: an earthquake that stuns (600% damage). When you hit with a plain blow: +8% attack speed for 4 s, up to 6 times
+- **2 pieces:** Every 5th plain blow: an earthquake that stuns (400% damage). When you hit with a plain blow: +8% attack speed for 4 s, up to 6 times
 
 ## The Drowned King
 
@@ -481,7 +481,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Shoes of the Eight-Legged Horse** | Boots | +10% dash distance |
 | **Bridle Ring of Sleipnir** | Ring | +5% crit chance |
 
-- **2 pieces:** When you dash: deal 160% more damage for 4 s. +1 dash charge
+- **2 pieces:** When you dash: deal 120% more damage for 4 s. +1 dash charge
 
 ## Koschei's Bargain
 

@@ -6,7 +6,7 @@ extends Node2D
 
 signal cast_done(s: Dictionary)
 
-const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 1.6, "stun": 1.3, "chill": 2.5, "weak": 4.0, "brand": 6.0}   ## seconds of blows (a second, or at death), or seconds
+const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 0.8, "stun": 1.3, "chill": 2.5, "weak": 4.0, "brand": 6.0}   ## seconds of blows (a second, or at death), or seconds
 const DOOM_R := 125.0
 
 var player: Player
@@ -414,7 +414,7 @@ func _burst(e: Enemy) -> void:
 	var how := player.legend.blast
 	_later(0.03, func() -> void:
 		_boom(at, 150.0 * (how.r as float), SkillsData.FIRE, false, "fire")
-		area(at, 150.0 * (how.r as float), {"mult": 3.0 * (s.get("worth", 1.0) as float) * (how.mult as float), "sway": "burn", "id": "burst", "el": "fire", "coef": 0.0, "heavy": true}, 160.0)
+		area(at, 150.0 * (how.r as float), {"mult": 1.8 * (s.get("worth", 1.0) as float) * (how.mult as float), "sway": "burn", "id": "burst", "el": "fire", "coef": 0.0, "heavy": true}, 160.0)
 		if int(how.pass_on) > 0: _pass_on(s, e, at, int(how.pass_on), 320.0))
 
 ## A mark goes from one foe to the n nearest that do not bear it.
@@ -492,6 +492,7 @@ func _wave(s: Dictionary, d: Vector2) -> void:
 
 func _wave_once(s: Dictionary, d: Vector2) -> void:
 	var n: int = s.get("n", 1)
+	var all := {}      # once: one of them is enough for each foe
 	for i in n:
 		var w := d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d
 		var o := _from(s)
@@ -500,6 +501,7 @@ func _wave_once(s: Dictionary, d: Vector2) -> void:
 				if hit(t, s, o) and s.has("kb") and t is Enemy and not t is Boss: (t as Enemy).knockback(w * (s.kb as float)))      # carried off with it, or (less than nothing) dragged back
 		p.radius = (s.w as float) * 0.5
 		p.wave = s.w as float
+		if s.get("once", false): p._hit_ids = all
 		p.look = s.get("look", "crest")
 		p.life = (s.len as float) / (s.speed as float)
 	if not s.has("proc"): Fx.shake(player, 5.0, 0.18)
@@ -733,7 +735,7 @@ func vanish(sec: float) -> void:
 func _hunt(s: Dictionary) -> void:
 	if _bands.has(s.id):
 		for a in _bands[s.id][1]:
-			if is_instance_valid(a): (a as Ally).queue_free()
+			if is_instance_valid(a): (a as Ally).leave()
 		_end_band(s.id as String)
 	var them: Array = []
 	var kinds: Array = s.get("kinds", [s.kind])      # one of each in turn
@@ -938,6 +940,7 @@ func refuse_death() -> bool:
 ## A thing that wanders off and does its work as it goes (SkillField moves it).
 func _orb(s: Dictionary, d: Vector2) -> void:
 	var n: int = s.get("n", 1)
+	var all := {}      # once: one of them is enough for each foe
 	for i in n:
 		var w := d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d
 		var f := SkillField.lay(player.get_parent(), self, s, _from(s) + w * 36.0)
@@ -947,6 +950,7 @@ func _orb(s: Dictionary, d: Vector2) -> void:
 ## aimed: over their heads, to where he pointed. seek: it turns towards somebody.
 func _bomb(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var n: int = s.get("n", 1)
+	var all := {}      # once: one of them is enough for each foe
 	for i in n:
 		var w := d.rotated(deg_to_rad((s.get("spread", 0.0) as float) * (float(i) / maxi(n - 1, 1) - 0.5))) if n > 1 else d
 		var p := Projectile.spawn(player.get_parent(), _from(s) + w * 20.0, w * (s.speed as float), 0.0, s.col as Color, false, 0)
