@@ -313,7 +313,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Hooves of the Seventh Circle** | Boots | +10% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. Elemental: -40% cooldown, +50% duration, it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck
-- **4 pieces:** +15% max health. Take 50% less damage for each helper at your side (1 at most). Its great power comes 50% more often
+- **4 pieces:** +15% max health. Take 50% less damage for each helper at your side (1 at most). The Elemental's great power comes 50% more often
 - **6 pieces:** +10% crit chance. Deal 1100% more damage for each helper at your side (1 at most). When you use a strike: every helper of yours does the same (90% of its damage)
 
 ## The Phoenix Ledger

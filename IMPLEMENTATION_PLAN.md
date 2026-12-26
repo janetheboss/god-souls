@@ -221,6 +221,7 @@ The user: "there is some lag in the game investigate that and fix it next after 
 - [x] What the altar gives is an effect and nothing else: with five pieces worn the ring there makes every great set whole (`tests/test_combine.gd`), and the inventory says so: "5 worn, and 1 from the altar"
 - [x] Every page is of one size and every text has a field that stays as it is; the words are written smaller until they fit (`Screens._page`, `_pane`, `UiTheme.fit`). `tests/test_menus.gd` looks at every spell, every power and every item there is
 - [x] A new face for all of them: calm panes (`PaneBox`), thin sockets (`SocketBox`), red only for what a page is there for, a painting of its own for gate, altar, forge and armoury (`tools/comfy/gen_ui.py`), the card of an item in a place of its own instead of over the others
+- [x] The user: "show on the set what it does fully for what spells". Every bonus marks the spells it means (`LegendData.marked`, `stands_for`), so a card shows them with their pictures (`Screens._words`), says which spells are meant by "a strike", "a great spell" or "a helper", and tells what a spell does when it is pointed at; the steps stand before the list of pieces and are read without scrolling. The set's name beside the hero opens its own sheet (`_set_sheet`). `tests/test_menus.gd` holds this for every set, in the chest and in a run
 - [ ] Played by hand by the user: does it still stutter anywhere, on his own screen and after an hour?
 
 ## A great set and a small one together (26 December 2026)

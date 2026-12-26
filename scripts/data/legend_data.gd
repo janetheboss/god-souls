@@ -367,8 +367,44 @@ static func worn(relics: Dictionary) -> Dictionary:
 static func _pc(v: float) -> String:
 	return GemData.num(absf(v) * 100.0) + "%"
 
+## The words name spells, kinds of spells and what is called up as marks: ⟦what it is¦how it is said⟧. A card shows their pictures and says which of his
+## spells are meant (stands_for); plain() leaves only the words, without what is said as an aside.
+static func _mark(what: String, said: String) -> String:
+	return "⟦%s¦%s⟧" % [what, said]
+
+static var _marks: RegEx
+static func plain(t: String) -> String:
+	if _marks == null: _marks = RegEx.create_from_string("⟦[^¦⟧]*¦([^⟧]*)⟧")
+	return _marks.sub(RegEx.create_from_string("⟦aside¦[^⟧]*⟧").sub(t, "", true), "$1", true)
+
+## A marked text in its parts: ["", words] or [what is meant, how it is said].
+static func parts(t: String) -> Array:
+	var out: Array = []
+	for bit in t.split("⟦", false):
+		var end := bit.find("⟧")
+		if end < 0: out.append(["", bit])
+		else:
+			out.append([bit.left(end).get_slice("¦", 0), bit.left(end).get_slice("¦", 1)])
+			if end < bit.length() - 1: out.append(["", bit.substr(end + 1)])
+	return out
+
+## What a card calls the spells that a kind of them stands for.
+const KINDS_OF: Dictionary = {"tag:strike": "Strikes", "tag:power": "Power spells", "tag:guard": "Guard spells", "tag:move": "Movement spells", "tag:summon": "Summoning spells", "tag:great": "Great spells",
+	"ally": "Helpers come from", "sentry": "Turrets come from", "shape": "Shapes come from", "marks": "Marks come from", "poison": "Poison comes from"}
+## The spells of a class that such a mark means.
+static func stands_for(what: String, cls: String) -> Array:
+	if not KINDS_OF.has(what): return [SkillsData.find(what)] if not SkillsData.find(what).is_empty() else []
+	return SkillsData.of(cls).filter(func(s: Dictionary) -> bool:
+		match what:
+			"ally": return s.has("kind")
+			"sentry": return s.shape == "sentry"
+			"shape": return s.has("turns")
+			"marks": return s.get("sway", "") == "brand"
+			"poison": return s.has("venom") or s.get("sway", "") == "poison"
+		return SkillsData.meant(what, s))
+
 static func _cond(id: String) -> String:
-	return (COND[id] as String).replace("Power", ClassData.fuel.name as String)
+	return (COND[id] as String).replace("Power", ClassData.fuel.name as String).replace("a great spell", _mark("tag:great", "a great spell")).replace("Hallowed Ground", _mark("hallowed_ground", "Hallowed Ground"))
 
 static func _sec(v: float) -> String:
 	return String.num(v, 2).trim_suffix(".0")
@@ -380,11 +416,15 @@ static func _stats(m: Dictionary) -> String:
 static func _spell(id: String) -> String:
 	if id == "*": return "every spell"
 	if id == "plain": return "a plain blow"
-	if id.begins_with("tag:"): return "a " + (SkillsData.TAG_SAY[id.substr(4)] as String)
-	return SkillsData.find(id).get("name", id)
+	if id.begins_with("tag:"): return _mark(id, "a " + (SkillsData.TAG_SAY[id.substr(4)] as String))
+	return _mark(id, SkillsData.find(id).get("name", id) as String)
 
 ## What one power does, in words.
 static func describe(p: Dictionary) -> String:
+	return plain(marked(p))
+
+## The same with the spells marked in it.
+static func marked(p: Dictionary) -> String:
 	var out: Array[String] = []
 	if p.has("save"):
 		return "Death is refused once every %d s: you rise with %s of your life" % [int(p.cd), _pc(p.save)]
@@ -398,11 +438,11 @@ static func describe(p: Dictionary) -> String:
 	if p.has("spend"): return "%s uses up all your %ss and strikes %s harder for each" % [_cap(_spell(p.of)), STACKS[p.spend].one, _pc(p.each)]
 	if p.has("swirl"): return "A tornado turns about you while you have %s: twice a second each stack deals %s damage to everyone around" % [_cap((STACKS[p.swirl].name as String).to_lower()), _pc(p.each)]
 	if p.has("blast"):
-		return "Bursting marks: +%s damage%s%s" % [_pc((p.blast as float) - 1.0), ", +%s area" % _pc((p.r as float) - 1.0) if p.has("r") else "", ", and each passes to the %d nearest foes" % p.pass_on if p.has("pass_on") else ""]
+		return _mark("marks", "Bursting marks") + ": +%s damage%s%s" % [_pc((p.blast as float) - 1.0), ", +%s area" % _pc((p.r as float) - 1.0) if p.has("r") else "", ", and each passes to the %d nearest foes" % p.pass_on if p.has("pass_on") else ""]
 	if p.has("wheel"):
 		return "Every %s s another element is with you: %s, in turn (a mage: %s). +%s damage of that element" % [_sec(p.every), ", ".join(SkillsData.ELEMENTS), ", ".join(SkillsData.MAGIC), _pc(p.wheel)]
 	if p.has("vs"):
-		return "+%s damage to foes within arm's reach" % _pc(p.more) if p.vs == "near" else "+%s damage to %s foes" % [_pc(p.more), VS[p.vs]]
+		return "+%s damage to foes within arm's reach" % _pc(p.more) if p.vs == "near" else "+%s damage to %s foes" % [_pc(p.more), VS[p.vs] if p.vs != "poisoned" else _mark("poison", "poisoned")]
 	if p.has("tune"):
 		return _tuned(p.tune as Dictionary)
 	if p.has("while"):
@@ -419,7 +459,7 @@ static func describe(p: Dictionary) -> String:
 		head = "Every %s s near foes" % _sec(p.every)
 	elif on == "full": head = STACKS[p.full].whole
 	else:
-		head = ON[on]
+		head = (ON[on] as String).replace("shape", _mark("shape", "shape"))
 	if p.has("by"):
 		head += " with %s" % _spell(p.by)
 	if p.has("need"):
@@ -436,7 +476,7 @@ static func describe(p: Dictionary) -> String:
 	if p.has("play"):
 		does.append("%s goes off too, for nothing%s" % [_spell(p.play), "" if is_equal_approx(p.mult, 1.0) else " (%s of its damage)" % _pc(p.mult)])
 	if p.has("mimic"):
-		does.append("every %s does the same%s" % [{"sentry": "turret of yours", "ally": "helper of yours"}[p.mimic], "" if is_equal_approx(p.mult, 1.0) else " (%s of its damage)" % _pc(p.mult)])
+		does.append("every %s does the same%s" % [_mark(p.mimic, {"sentry": "turret", "ally": "helper"}[p.mimic]) + " of yours", "" if is_equal_approx(p.mult, 1.0) else " (%s of its damage)" % _pc(p.mult)])
 	if p.has("sway"):
 		does.append({"burn": "setting the foe alight", "poison": "poisoning the foe", "plague": "a plague that spreads", "chill": "chilling the foe", "stun": "stunning the foe", "doom": "a Bursting Wound"}[p.sway])
 	if p.has("buff"):
@@ -455,10 +495,10 @@ static func describe(p: Dictionary) -> String:
 		does.append("it being ready again at once" if p.get("of", "") == "tag:move" else "it going off again for nothing")      # what moves him cannot be done for him (SkillRunner.again)
 	if p.has("stack"):
 		var st: Dictionary = STACKS[p.stack]
-		does.append((st.counts as String) % _sec(p.stay) if st.has("of") else "a %s, %d at most, gone after %s s %s" % [st.one, p.max, _sec(p.stay), st.gone])
+		does.append((st.counts as String).replace("shapes", _mark("shape", "shapes")) % _sec(p.stay) if st.has("of") else "a %s, %d at most, gone after %s s %s" % [st.one, p.max, _sec(p.stay), st.gone])
 	if p.has("next"): does.append("your next spell strikes %s harder" % _pc(p.next))
 	if p.has("refund"): does.append("you get %s back" % ("its cost" if is_equal_approx(p.refund, 1.0) else _pc(p.refund) + " of its cost"))
-	if p.has("pop"): does.append("every mark bursts at once" if on == "cast" else "the mark on them bursts at once")
+	if p.has("pop"): does.append(("every %s bursts at once" if on == "cast" else "the %s on them bursts at once") % _mark("marks", "mark"))
 	var txt := head + ": " + (" ".join(out) + " " if not out.is_empty() else "") + " and ".join(does)
 	if p.has("icd"):
 		txt += " (every %s s at most)" % _sec(p.icd)
@@ -474,7 +514,7 @@ const COUNT_OF: Dictionary = {"wave": ["strike", "strikes"], "spiral": ["hammer"
 static func _tuned(t: Dictionary) -> String:
 	var parts: Array[String] = []
 	var s := SkillsData.find(t.spell)
-	if t.get("all", false): parts.append("all four companions at once, with all their blessings" if s.has("kind") and s.kind == "fox" else "wolves and ravens together, with all their blessings" if s.has("kind") else "all four of its enhancements at once")
+	if t.get("all", false): parts.append("all four companions at once, with all their blessings" if s.has("kind") and s.kind == "fox" else "wolves and ravens together, with all their blessings" if s.has("kind") else "all four of its enhancements at once" + _mark("aside", " (%s)" % ", ".join((s.runes as Array).map(func(r: Dictionary) -> String: return r.name))))
 	var m: float = t.get("mult", 1.0)
 	if m != 1.0:
 		parts.append("%s%s damage" % ["+" if m > 1.0 else "-", _pc(m - 1.0)])
@@ -499,14 +539,20 @@ static func _list(names: Array) -> String:
 	return names[0] if names.size() == 1 else ", ".join(names.slice(0, -1)) + " and " + (names[-1] as String)
 
 static func _per(what: String) -> String:
-	return STACKS[what.substr(6)].one if what.begins_with("stack:") else (PER[what] as String).replace("Power", ClassData.fuel.name as String)
+	if what in ["ally", "sentry"]: return (PER[what] as String).replace("helper", _mark(what, "helper")).replace("turret", _mark(what, "turret"))
+	return (STACKS[what.substr(6)].one as String).replace("shape", _mark("shape", "shape")) if what.begins_with("stack:") else (PER[what] as String).replace("Power", ClassData.fuel.name as String)
 
 static func _cap(s: String) -> String:
-	return s.left(1).to_upper() + s.substr(1)
+	var at := s.find("¦") + 1 if s.begins_with("⟦") else 0
+	return s.left(at) + s.substr(at, 1).to_upper() + s.substr(at + 1)
 
 static func item_text(id: String) -> Array:
 	return of_item(id).map(func(p: Dictionary) -> String: return describe(p))
 
 static func tier_text(sid: String, tier: int) -> String:
-	var does: Array = PAIRS[sid] if PAIRS.has(sid) else (SETS[sid][tier] if SETS.has(sid) else [])
-	return ". ".join(does.map(func(p: Dictionary) -> String: return describe(p)))
+	return ". ".join(tier_marked(sid, tier).map(plain))
+
+## What a set's step does, one thing after the other, with the spells marked.
+static func tier_marked(sid: String, tier: int) -> Array:
+	return (PAIRS[sid] if PAIRS.has(sid) else (SETS[sid][tier] if SETS.has(sid) else []) as Array).map(func(p: Dictionary) -> String:
+		return marked(p).replace("Its great power", "The %s's great power" % _mark("elemental", "Elemental")))

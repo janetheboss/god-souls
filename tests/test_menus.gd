@@ -39,13 +39,14 @@ func wrong() -> Array:
 		if f == null: continue
 		var fr: Rect2 = (f as Control).get_global_rect().grow(1.0)
 		if not root.get_visible_rect().grow(1.0).encloses(fr.grow(-1.0)): bad.append("off the screen: %s" % fr)
-		for l in (f as Control).find_children("*", "Label", true, false) + (f as Control).find_children("*", "Button", true, false):
-			if not l.is_visible_in_tree() or l.text == "": continue
+		for l in (f as Control).find_children("*", "Label", true, false) + (f as Control).find_children("*", "Button", true, false) + (f as Control).find_children("*", "RichTextLabel", true, false):
+			if not l.is_visible_in_tree() or (l is RichTextLabel and l.get_parsed_text() == "") or (not l is RichTextLabel and l.text == ""): continue
 			var p: Node = l.get_parent()
 			while p != f and not p is ScrollContainer and not p.has_meta("pane"): p = p.get_parent()
 			if p is ScrollContainer: continue
 			var mine: Rect2 = l.get_global_rect()
-			if not (p as Control).get_global_rect().grow(1.0).encloses(mine): bad.append("outside: " + l.text.left(30))
+			if not (p as Control).get_global_rect().grow(1.0).encloses(mine): bad.append("outside: " + (l.text if not l is RichTextLabel else l.get_parsed_text()).left(30))
+			if l is RichTextLabel and l.get_content_height() > l.size.y + 1.0: bad.append("cut: " + l.get_parsed_text().left(30))
 			if l is Label and (not l.get_meta("fits", true) or l.get_line_count() > l.get_visible_line_count()): bad.append("cut: " + l.text.left(30))
 			if l.get_parent() is Panel:
 				if not (l.get_parent() as Control).get_global_rect().grow(1.0).encloses(mine): bad.append("over its field's edge: " + l.text.left(30))
@@ -104,6 +105,72 @@ func steady() -> void:
 	check(cut.is_empty(), "every item there is, primal and of the deepest rift, stands on the page of a find in full (%d do not) %s" % [cut.size(), cut.slice(0, 6)])
 	s.close()
 
+## Every set, on the card of a primal piece of it in the chest and in the bag of a run: what each step does and which of his spells it means are read without
+## scrolling, all of the spells it speaks of are named, and one that is pointed at says what it does.
+func sets_in_full() -> void:
+	var s := g.screens
+	var hidden := []
+	var unnamed := []
+	var all := 0
+	for sid in RelicsData.SETS:
+		var cls: String = RelicsData.SETS[sid].cls if RelicsData.SETS[sid].cls != "" else "druid"
+		g.save["class"] = cls
+		g.save.items.clear()
+		g.save.worn[cls] = {}
+		var last := ""
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(OS.get_environment("SEED"))
+		for id in RelicsData.pieces(sid):
+			last = Chest.put(g.save, ItemData.roll(rng, id, 150, 1, 2))
+			var sl := Chest.free_slot(g.save, cls, last)
+			if sl != "" and Chest.worn(g.save, cls).size() < 5: Chest.wear(g.save, cls, last, sl)
+		for down in [false, true]:      # in a run the page is lower
+			s.sheet(g.save, g.hub.player, s.close, null, [["Resume", s.close]] if down else [])
+			await frames(1)
+			for what in ["item", "set"]:
+				var on: Array = s._box.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.get_meta("item", "") == last if what == "item" else c.get_meta("of_set", ["", 0, 0])[0] == sid)
+				on[0].mouse_entered.emit()
+				await frames(3)
+				var place := (s._side.get_parent() as Control).get_global_rect().grow(1.0)
+				var says := s._side.find_children("*", "RichTextLabel", true, false)
+				all += says.size()
+				for r in says:
+					if (r.has_meta("step") or r.has_meta("meant")) and not place.encloses(r.get_global_rect()): hidden.append("%s, %s%s: %s, by %d px" % [sid, what, ", run" if down else "", r.get_parsed_text().left(24), r.get_global_rect().end.y - place.end.y])
+				if says.filter(func(r): return r.has_meta("step")).size() != RelicsData.set_size(sid) / 2: hidden.append("%s: not every step" % sid)
+				var words := " ".join(says.map(func(r): return r.get_parsed_text()))
+				for i in RelicsData.set_size(sid) / 2:
+					for t in LegendData.tier_marked(sid, i):
+						for q in LegendData.parts(t):
+							for spell in LegendData.stands_for(q[0], cls): if not words.replace("\u00a0", " ").contains(spell.name): unnamed.append("%s: %s" % [sid, spell.name])
+	check(hidden.is_empty(), "every set says in full what it does, in its place (%d texts) %s" % [all, hidden.slice(0, 6)])
+	check(unnamed.is_empty(), "and names every spell it means %s" % [unnamed.slice(0, 6)])
+	# the mouse on a spell within the words
+	g.save["class"] = "hunter"
+	g.save.items.clear()
+	g.save.worn["hunter"] = {}
+	var hood := Chest.put(g.save, ItemData.of(20, "g_knives_head"))
+	s.sheet(g.save, g.hub.player, s.close)
+	await frames(2)
+	s._box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("item", "") == hood)[0].mouse_entered.emit()
+	await frames(3)
+	var off := []      # each field lies on its line, and they are all there
+	for r in s._side.find_children("*", "RichTextLabel", true, false):
+		if absf(Screens._words_tall(r.get_meta("marked"), r.get_theme_font_size("normal_font_size"), r.size.x) - r.get_content_height()) > 1.5: off.append(r.get_parsed_text().left(20))
+	check(off.is_empty(), "the words lie where the engine lays them %s" % [off])
+	var spots: Array = s._side.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.has_meta("tells"))
+	check(spots.map(func(c: Control) -> String: return c.get_meta("tells")) == ["cover_of_night", "cover_of_night", "thrown_knife", "knife_fan", "thrown_knife", "knife_fan"], "a field over every spell named in it %s" % [spots.map(func(c: Control) -> String: return c.get_meta("tells"))])
+	var told := ""
+	for at in [spots[2].get_global_rect().get_center(), Vector2(2, 2)]:
+		var ev := InputEventMouseMotion.new()
+		ev.position = at
+		ev.global_position = at
+		root.push_input(ev, true)
+		await frames(3)
+		if at.x > 2.0: told = " ".join(s._card.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)) if s._card != null else ""
+	check(told.contains("Knife Throw") and told.contains("Fury 14") and told.contains(SkillsData.find("thrown_knife").text as String) and s._card == null, "the mouse on a spell in it tells what that spell does, and off it again it goes (%s)" % told.left(60))
+	g.save["class"] = "druid"
+	s.close()
+
 func esc() -> void:
 	for down in [true, false]:
 		var ev := InputEventKey.new()
@@ -143,6 +210,7 @@ func _init() -> void:
 	g.go_hub()
 	await frames(2)
 	await steady()
+	await sets_in_full()
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))
 	for id in ["gate", "altar", "table", "chest", "cube", "ferryman", "keeper"]:
 		g._on_interact(id)

@@ -7,8 +7,8 @@ extends RefCounted
 ## Screens (s) lends it its panel, tiles and cards; what is done is done by Chest.
 
 const COLS := 8
-const ROWS := 6
-const TILE := 54.0
+const ROWS := 7
+const TILE := 50.0
 const KINDS: Array = [["All", ""], ["Weapons", "weapon"], ["Helms", "head"], ["Shoulders", "shoulders"], ["Amulets", "amulet"], ["Armor", "torso"], ["Arms", "arm"], ["Rings", "ring"], ["Girdles", "pants"], ["Boots", "legs"]]
 
 var s: Screens
@@ -103,8 +103,8 @@ func _items(row: HBoxContainer) -> void:
 	var tall := Screens.PAGE.y - (Screens.FOOT if not _foot.is_empty() else 0.0)
 	if tab == "break": _marks(s._pane(row, Vector2(300, tall), "forge"))
 	else: _doll(s._pane(row, Vector2(300, tall), "doll"))
-	var v := s._pane(row, Vector2(492, tall))
-	v.add_theme_constant_override("separation", 10)
+	var v := s._pane(row, Vector2(456, tall))
+	v.add_theme_constant_override("separation", 8 if run == null else 6)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
 	v.add_child(top)
@@ -134,14 +134,14 @@ func _items(row: HBoxContainer) -> void:
 			var b := _chip(kinds, k[0] if k[1] == "" else "", want.kind == k[1], func() -> void: want.kind = k[1])
 			b.theme_type_variation = "IconButton"
 			b.set_meta("kind", k[1])
-			b.custom_minimum_size = Vector2(41, 40)
+			b.custom_minimum_size = Vector2(37, 36)
 			if k[1] == "": continue
 			b.icon = WeaponArt.relic_icon(Screens.SHAPES[{"arm": "arm_l", "ring": "ring_1"}.get(k[1], k[1])] as String)
 			b.expand_icon = true
 			b.add_theme_color_override("icon_normal_color", Color(0.72, 0.68, 0.64))
 			s._tip(b, k[0])
 		var worths := HBoxContainer.new()
-		worths.add_theme_constant_override("separation", 4)
+		worths.add_theme_constant_override("separation", 3)
 		v.add_child(worths)
 		if tab == "chest":
 			for r in RelicsData.RARITY_NAME:
@@ -152,8 +152,9 @@ func _items(row: HBoxContainer) -> void:
 			var twice := Chest.doubles(save).size()
 			for q in [["Everything", ""], ["Duplicates (%d)" % twice, "double"]] + ([["From the last run (%d)" % last.filter(func(u: String) -> bool: return (save.items as Dictionary).has(u)).size(), "last"]] if not last.is_empty() else []):
 				_chip(worths, q[0], only == q[1], func() -> void: only = q[1]).set_meta("only", q[1])
+	for b in v.find_children("*", "Button", true, false): if b.has_meta("rarity") or b.has_meta("rank") or b.has_meta("only"): b.add_theme_font_size_override("font_size", 13)      # one row of them, no wider than the grid
 	_list = VBoxContainer.new()
-	_list.custom_minimum_size = Vector2(464, 0)
+	_list.custom_minimum_size = Vector2(428, 0)
 	_list.add_theme_constant_override("separation", 7)
 	v.add_child(_list)
 	s._down(v)
@@ -161,8 +162,8 @@ func _items(row: HBoxContainer) -> void:
 	if words == "" and InputSetup.pad:
 		var w := InputSetup.word
 		words = "%s: wear, take off    %s    %s, %s: pages    %s" % [w.call("ui_accept"), "%s: dismantle it" % w.call("ui_other") if run == null else "", w.call("ui_prev"), w.call("ui_next"), "%s: %s" % [w.call("ui_tab"), "wardrobe" if tab == "chest" else "chest"] if run == null else ""]
-	v.add_child(UiTheme.fit(words, Color(1.0, 0.86, 0.55) if said != "" else Screens.MUTED, 15, Vector2(464, 42), true))
-	_look(s._pane(row, Vector2(380, tall)))
+	v.add_child(UiTheme.fit(words, Color(1.0, 0.86, 0.55) if said != "" else Screens.MUTED, 15, Vector2(428, 24), true))
+	_look(s._pane(row, Vector2(416, tall)))
 	fill()
 
 ## The place for the card of what he points at. Till he points at anything: his numbers, and what the altar's powers do for him.
@@ -258,7 +259,7 @@ func fill() -> void:
 	if all.is_empty():
 		grid.columns = 1
 		var none := s._line("Nothing here fits that." if not (save.items as Dictionary).is_empty() else "Empty. What you find in the rifts is yours to keep.", Screens.MUTED, 17)
-		none.custom_minimum_size = Vector2(450, 0)
+		none.custom_minimum_size = Vector2(420, 0)
 		grid.add_child(none)
 	var foot := s._leaves(page, pages, all.size(), func(by: int) -> void:
 		page += by
@@ -434,7 +435,8 @@ func _doll(v: VBoxContainer) -> void:
 		var l := UiTheme.fit("%s  %d/%d%s" % [RelicsData.SETS[sid].name, n, RelicsData.set_size(sid), "\n%d worn, and %d from the altar" % [worn, n - worn] if n > worn else ""], RelicsData.RARITY_COLOR.set, 15, Vector2(272, 40 if n > worn else 20))
 		l.set_meta("of_set", [sid, worn, n])
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		s._tip(l, "\n".join(Screens._set_lines(sid, n).map(func(q: Array) -> String: return q[0])))
+		l.focus_mode = Control.FOCUS_ALL
+		s._card_on(l, func() -> void: s._card.add_child(s._set_sheet(sid, rs, s._side.get_meta("field") as Vector2)))
 		v.add_child(l)
 
 ## Another class from now on.
