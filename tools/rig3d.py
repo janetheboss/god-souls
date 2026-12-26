@@ -537,7 +537,12 @@ def rig_free(name, marks):
     bind = {i: np.block([[np.eye(3), np.array(p)[:, None]], [np.zeros((1, 3)), np.ones((1, 1))]]) for i, p in enumerate(pos)}
     lib = {"nodes": [{"name": n, "children": [c for c in range(len(names)) if par[c] == i], "translation": (pos[i] - (pos[par[i]] if par[i] >= 0 else 0)).tolist()} for i, n in enumerate(names)]}
     anims = []
-    for clip, (sec, f) in free_clips(marks["kind"], bones, marks.get("flies", False)).items():
+    if marks.get("moves"):      # an animal with feet to set down, or wings that carry it
+        import beast_moves
+        ends = {ch.partition("@")[0]: go(at(line[-1])) for ch, line in marks["chains"].items()}
+        anims = beast_moves.clips(marks, names, par, pos, bones, ends, P2, who, w)
+        if not marks.get("flies"): print(name, "gait", beast_moves.gaits(marks, names, par, pos, bones, ends, P2[:, 1].max() - P2[:, 1].min()))      # HelpersData.MOVES
+    for clip, (sec, f) in ({} if anims else free_clips(marks["kind"], bones, marks.get("flies", False))).items():
         t = np.linspace(0, sec, round(sec * FPS) + 1); turns = {n: [] for n in names}; where = []
         for x in t:
             o, up, fwd, pitch, roll = f(x / sec)

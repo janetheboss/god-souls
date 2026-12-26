@@ -3,6 +3,7 @@ extends CharacterBody2D
 ## A summon or pet fighting for the hero: one class, driven by a HelpersData.ALLIES row.
 ## It has health (foes attack it, shots and blasts hit it), picks the nearest foe, moves, attacks, and dies or
 ## times out. ai: melee (walk up and strike), ranged (keep distance, shoot), charger (dash in, heavy hit), support (curse and drain).
+## What its body does meanwhile is read from the same numbers (_act, by HelpersData.MOVES): a blow is drawn back while _cd runs out, so nothing waits for it.
 
 signal gone(a: Ally)
 
@@ -19,11 +20,23 @@ var _target: Node2D = null
 var _dash_t: float = 0.0
 var _dash_dir: Vector2 = Vector2.ZERO
 var _hurt_flash: float = 0.0
+const COME_S := 0.5             ## so long it is on its way, and does nothing else
+var moves: Dictionary = {}
+var _n: int = 0                 ## blows struck: each is another movement
+var _pace: float = 2.9          ## its gait's own speed, in heights a second
+var _tall: float = 50.0
+var _feet: Vector2 = Vector2.ZERO      ## where it was drawn last, from its place
+var _tint: Color = Color.WHITE
+var _side: float = 1.0          ## from there it comes
+var _calm: float = 0.0          ## seconds without a foe, standing
+var _flinch: float = 0.0
 
 static func spawn(parent: Node, at: Vector2, kind_id: String, hero: Player, dur: float) -> Ally:
 	var a := Ally.new()
 	a.kind = kind_id
 	a.def = HelpersData.ALLIES[kind_id]
+	a.moves = HelpersData.moves(kind_id)
+	a._side = -1.0 if randf() < 0.5 else 1.0
 	a.player = hero
 	a.life = dur
 	a.position = at
@@ -47,11 +60,13 @@ func _ready() -> void:
 func _m(stat: String) -> float:
 	return player.mods.total(stat) if player != null else 0.0
 
-func hurt(amount: float, _from: Vector2) -> bool:
+func hurt(amount: float, from: Vector2) -> bool:
 	var rm := get_parent() as Room
 	if not health.take_damage(amount * (rm.threat if rm != null else 1.0)):
 		return false
 	_hurt_flash = 0.15
+	_flinch = 0.3
+	Puppets.struck(self, global_position - from, 0.8)
 	return true
 
 ## ALLIES gives its damage for a hero whose plain blows deal 14 a second; it grows with his.
@@ -60,8 +75,13 @@ func power(_at: Node2D = null) -> float:
 	return (def.dmg as float) * his * (1.0 + _m("minion_dmg"))
 
 func _die() -> void:
-	remove_from_group("ally")
 	Fx.burst(get_parent(), global_position, def.color as Color, 8, 30.0)
+	leave(true)
+
+## It is over for it: it falls, or (its time is up, or he calls others) takes its leave. What is seen of that is no helper any more.
+func leave(killed: bool = false) -> void:
+	remove_from_group("ally")
+	Fallen.part(self, killed)
 	gone.emit(self)
 	queue_free()
 
@@ -80,39 +100,43 @@ func _nearest_foe() -> Node2D:
 	return best
 
 func _process(delta: float) -> void:
-	_stride += delta * velocity.length() / 150.0
+	_stride += delta * velocity.length() / maxf(_tall * _pace, 1.0)
 	if Stage.smooth: queue_redraw()
 
 func _physics_process(delta: float) -> void:
 	was = global_position
 	_t += delta
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)
+	_flinch = maxf(_flinch - delta, 0.0)
 	if life > 0.0:
 		life -= delta
-		if life <= 0.0:
-			_die()
-			return
+		if life <= 0.0: return leave()
 	_cd -= delta
 	if def.ai == "stand": return _stand(delta)
+	if _t < COME_S: return
 	if _target == null or not is_instance_valid(_target) or not _target.is_in_group("enemy"):
 		_target = _nearest_foe()
 	var spd := (def.speed as float) * (1.0 + _m("minion_ms"))
 	if _target == null:   # no foe: follow the hero
-		var home := player.global_position + Vector2(cos(_t + get_instance_id()) * 60.0, -30.0 + sin(_t * 1.3) * 20.0)
-		velocity = (home - global_position).limit_length(spd) if home.distance_to(global_position) > 40.0 else Vector2.ZERO
+		var own := float(get_instance_id() % 628) * 0.01      # a place of its own beside him, where it sits down; what flies goes round him
+		var home := player.global_position + (Vector2(cos(_t + own) * 60.0, -30.0 + sin(_t * 1.3) * 20.0) if def.get("fly", false) else Vector2(cos(own) * 84.0, sin(own) * 52.0))
+		var far := home.distance_to(global_position)
+		velocity = (home - global_position).normalized() * minf(spd, far * 3.0) if far > (40.0 if def.get("fly", false) else 110.0 if _calm > 0.0 else 12.0) else Vector2.ZERO
 	else:
 		_fight(delta, spd)
 	for a in player.helpers.allies:      # they keep off each other's toes
 		if a == self or not is_instance_valid(a) or a.def.ai == "stand": continue
 		var off: Vector2 = global_position - (a as Ally).global_position
-		if off.length() < 64.0: velocity += (off.normalized() if off.length() > 1.0 else Vector2.from_angle(get_instance_id())) * (64.0 - off.length()) * 7.0
+		if off.length() < (64.0 if _calm <= 0.0 else 26.0): velocity += (off.normalized() if off.length() > 1.0 else Vector2.from_angle(get_instance_id())) * (64.0 - off.length()) * 7.0
 	if _dash_t > 0.0:
 		_dash_t -= delta
 		velocity = _dash_dir * spd * 3.0
+		if is_instance_valid(_target) and WeaponController.gap(_target, global_position) < 14.0: _dash_t = 0.0      # it lands before them, not in them
 	move_and_slide()
 	var rm := get_parent() as Room
 	if rm != null:
 		position = position.clamp(rm.bounds.position + Vector2(20, 60), rm.bounds.end - Vector2(20, 20))
+	_calm = _calm + delta if _target == null and velocity.length() < 12.0 else 0.0
 	if not Stage.smooth: queue_redraw()
 
 var _blows: int = 0      ## stand: how many it has still to strike
@@ -130,6 +154,7 @@ func _stand(delta: float) -> void:
 			if near.call(t) and t.global_position.distance_to(global_position) < bd:
 				bd = t.global_position.distance_to(global_position)
 				_target = t
+	_shown = maxf(_shown - delta, 0.0)
 	if def.has("gift"): _give(delta)
 	var to := home
 	if def.get("throws", false):
@@ -158,6 +183,7 @@ func _stand(delta: float) -> void:
 
 ## Its great power. "undo" waits for a blow (undo), the others go off by themselves once foes are near.
 var _gift_t: float = 1.5
+var _shown: float = 0.0      ## seconds it still stands there with its arms thrown up
 func gift_every() -> float: return (def.gift_s as float) / (1.0 + _m("stand"))
 
 func _give(delta: float) -> void:
@@ -165,6 +191,7 @@ func _give(delta: float) -> void:
 	if _gift_t > 0.0 or def.gift == "undo" or _target == null: return
 	if def.gift == "click" and not player.weapons._targets().any(func(t: Node2D) -> bool: return t is Enemy and (t as Enemy).status.has("brand_burst")): return
 	_gift_t = gift_every()
+	_shown = 0.95
 	var c: Color = def.color
 	var at := player.global_position
 	var sp := Fx.solid(get_parent())
@@ -186,6 +213,7 @@ func _give(delta: float) -> void:
 func undo(from: Vector2) -> bool:
 	if def.get("gift", "") != "undo" or _gift_t > 0.0: return false
 	_gift_t = gift_every()
+	_shown = 0.6
 	var c: Color = def.color
 	player.health.grace(0.35)
 	player.health.heal(player.health.max_health * 0.03)
@@ -201,8 +229,10 @@ func undo(from: Vector2) -> bool:
 var _beat: float = 0.0
 ## A bolt that finds its way.
 func _throw() -> void:
+	_n += 1
 	var d := (_target.global_position - global_position).normalized()
-	var p := Projectile.spawn(get_parent(), global_position + d * 16.0, d.rotated(randf_range(-0.7, 0.7)) * 640.0, power(), def.color as Color, false, 0, func(t: Node2D, amount: float) -> void: t.take_hit(amount, global_position))
+	var me := global_position
+	var p := Projectile.spawn(get_parent(), global_position + d * 16.0, d.rotated(randf_range(-0.7, 0.7)) * 640.0, power(), def.color as Color, false, 0, func(t: Node2D, amount: float) -> void: t.take_hit(amount, me))
 	p.lift = 60.0
 	p.seek = 8.0
 	p.life = 1.3
@@ -220,7 +250,7 @@ func _fight(_delta: float, spd: float) -> void:
 					_dash_t = 0.22   # the charge: a short burst at the foe
 					_dash_dir = to.normalized()
 			else:
-				velocity = Vector2.ZERO
+				velocity = -to.normalized() * spd * 0.45 if WeaponController.gap(_target, global_position) < 6.0 else Vector2.ZERO      # room to strike
 				if _cd <= 0.0:
 					_cd = rate
 					_strike(_target)
@@ -232,11 +262,12 @@ func _fight(_delta: float, spd: float) -> void:
 				_shoot(to.normalized())
 
 func _strike(t: Node2D) -> void:
+	_n += 1
 	if not t.has_method("take_hit") or not t.take_hit(power(t), global_position):
 		return
 	Fx.burst(get_parent(), t.global_position, def.color as Color, 4, 16.0)
 	if def.has("sway"): player.skills.sway(t, {"sway": def.sway, "col": def.color})
-	if def.has("bombs"): player.skills.sway(t, {"sway": "brand", "brand": "burst", "id": "stand", "worth": 2.0, "col": def.color})      # whoever it touches is one
+	if def.has("bombs"): player.skills.sway(t, {"sway": "brand", "brand": "burst", "id": "stand", "worth": 0.75, "col": def.color})      # whoever it touches is one
 	if def.has("mend"): player.health.heal(player.health.max_health * (def.mend as float))
 	var solid := Fx.solid(get_parent()) != null
 	if def.ai == "stand" and solid:
@@ -260,6 +291,7 @@ func _strike(t: Node2D) -> void:
 		(t as Enemy).add_status("curse", 0.10, 4.0)
 
 func _shoot(dir: Vector2) -> void:
+	_n += 1
 	var pierce: int = def.get("pierce", 0) as int
 	if def.ai == "support":   # Succubus: curses the foe (it takes more damage) and drains it, healing the summons around
 		if _target is Enemy:
@@ -271,11 +303,11 @@ func _shoot(dir: Vector2) -> void:
 				if al != null and al.global_position.distance_to(global_position) < 200.0:
 					al.health.heal(power() * 0.5)
 		return
+	var me := global_position      # the shot outlives whoever sent it: it takes along what it needs
+	var marks: bool = def.get("mark", false)
 	Projectile.spawn(get_parent(), global_position + dir * 10.0, dir * 520.0, power(), def.color as Color, false, pierce,
 		func(t: Node2D, amount: float) -> void:
-			if t.take_hit(amount, global_position):
-				if def.get("mark", false) and t is Enemy:
-					(t as Enemy).add_status("mark", 0.10, 3.0))
+			if t.take_hit(amount, me) and marks and t is Enemy: (t as Enemy).add_status("mark", 0.10, 3.0))
 	if def.get("hole", false) and _target != null and randf() < 0.35:   # Void Lord: a small black hole pulls foes and hurts them
 		_black_hole(_target.global_position)
 
@@ -295,7 +327,9 @@ func _draw() -> void:
 	var r: float = def.size as float
 	var bob := sin(_t * 6.0) * (4.0 if def.get("fly", false) else 1.5)
 	var lift := -r * (2.2 if def.get("fly", false) else 1.0)
-	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
+	draw_set_transform(Vector2(0, 3), 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, r * 1.15 * clampf(_t / 0.3, 0.2, 1.0), Color(0, 0, 0, 0.3))   # shadow
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
 	var model: String = player.look_body() if kind in ["double", "spirit", "abbot"] and player != null else ("spider" if kind == "loom_mother" else (kind if Puppets.has(kind) else "elemental") if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
@@ -303,31 +337,21 @@ func _draw() -> void:
 	var holds := crowd > 4 and (Engine.get_process_frames() + get_index()) % (3 if crowd > 7 else 2) != 0
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
-		var own: bool = it.get("own", false)
 		var twin := kind in ["double", "spirit", "abbot"] and player != null and not it.is_empty()
-		var close: bool = def.ai in ["melee", "charger"]
-		var blow: Array = (["Blow", 0.0, 0.55, 0.9] if close else ["Call", 0.0, 0.66, 1.1]) if own else (CreatureArt.SWORD if close else CreatureArt.BOLT)
-		var clip := "Idle"
-		var at := _t
 		if twin:
-			var moves: Dictionary = player.moves()
-			if not holds: player.dress_body(Puppets.one(self), it)
+			if not holds: player.dress_body(Puppets.one(self), it, moves.get("bare", false))
 			it["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.0)
-			clip = moves.idle
-			blow = moves.combo[int(_t / (def.rate as float)) % (moves.combo as Array).size()]
-		var to := velocity
 		if def.ai == "stand": return _draw_stand(it, bob)
-		var since := (def.rate as float) - _cd
-		if _target != null and is_instance_valid(_target) and since < 0.3:   # the blow has just landed: he follows it through
-			clip = blow[0]
-			at = lerpf(blow[2], blow[3], since / 0.3)
-			to = _target.global_position - global_position
-		elif velocity.length() > 10.0:
-			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
-			at = _stride
-		var tall := Player.HERO3_H * 0.96 * (def.get("tall", 1.0) as float) if twin else (r * 2.7 if model == "spider" else r * 3.9)
-		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.0, 1.6, 0.85, 0.44) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color), 1, holds).is_empty():
-			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
+		_tall = Player.HERO3_H * 0.96 * (def.get("tall", 1.0) as float) if twin else (r * 2.7 if model == "spider" else r * 3.9)
+		_tint = Color(1.9, 1.55, 0.9, 0.66) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color
+		_feet = Vector2(0, bob + (lift + r if fly else 4.0))
+		var act := _act()
+		var off := _arrive() if _t < COME_S else Vector2.ZERO
+		if act[0] == "Death01" and not it.is_empty(): it["at"] = act[1]      # it gets up: the fall runs backwards, and that is one movement
+		var col := Color(3, 3, 3) if _hurt_flash > 0.0 else _tint
+		col.a *= clampf(_t / 0.18, 0.0, 1.0)
+		if not Puppets.show_on(self, self, model, act[0], act[1], act[2], _tall, _feet + off, _t, col, 1, holds and _t > 1.0).is_empty():
+			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - _tall * 0.5), _tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right
 	if tex == null:
@@ -350,20 +374,115 @@ func _draw() -> void:
 	draw_circle(body + Vector2(r * 0.35 * look, -r * 0.2), r * 0.16, Color(1, 0.95, 0.7))   # eye
 	_draw_bars(body, r, c)
 
-## Tall as a man and a half, half seen, its feet off the floor: fists too fast to follow, or arms open while it waits.
+## What its body does now: [clip, moment, where it looks]. A blow is drawn back as _cd runs out (or as it comes up to them) and followed through after.
+func _act() -> Array:
+	var go := velocity.length()
+	var to := velocity if go > 10.0 else Vector2.ZERO
+	if _t < COME_S: return _coming()
+	var close: bool = def.ai in ["melee", "charger"]
+	var blows: Array = moves.get("cast", moves.blows) if not close else moves.blows
+	var idle: String = moves.get("idle", "Idle")
+	if kind == "double":
+		blows = player.moves().combo
+		idle = player.moves().idle
+	var rate := (def.rate as float) / (1.0 + _m("minion_as"))
+	if _target != null and is_instance_valid(_target):
+		var way := _target.global_position - global_position
+		var since := rate - _cd
+		var over := minf(rate * 0.45, 0.36)
+		if _n > 0 and since < over:
+			var b: Array = blows[(_n - 1) % blows.size()]
+			return [b[0], lerpf(b[2], b[3], since / over), way]
+		if _dash_t > 0.0 and moves.has("leap"): return [moves.leap, (0.22 - _dash_t) / 0.22 * 0.4, way]
+		var soon := maxf(_cd, (WeaponController.gap(_target, global_position) - (def.range as float)) / maxf(def.speed as float, 1.0)) if close else (_cd if way.length() < (def.range as float) else 9.0)
+		var wind := minf(rate * 0.5, 0.34)
+		if soon < wind:
+			var b: Array = blows[_n % blows.size()]
+			return [b[0], lerpf(b[1], b[2], 1.0 - pow(clampf(soon / wind, 0.0, 1.0), 1.6)), way]
+	if def.get("fly", false): return ["Run" if go > 60.0 else idle, _t + (get_instance_id() % 97) * 0.01, to]
+	if go > 12.0:
+		var gait: Array = moves.gait
+		var fast := go / maxf(_tall, 1.0)
+		var g: Array = gait[0] if fast < sqrt((gait[0][1] as float) * (gait[1][1] as float)) * 1.15 else gait[1] if fast < sqrt((gait[1][1] as float) * (gait[2][1] as float)) else gait[2]
+		_pace = g[1]
+		return [g[0], _stride, to]
+	if _flinch > 0.0: return ["Hit_Chest", 0.33 - _flinch, Vector2.ZERO]
+	if _calm > 2.2 and moves.get("sits", false): return ["Sit", _calm - 2.2, Vector2.ZERO]
+	return [idle, _t + (get_instance_id() % 97) * 0.03, Vector2.ZERO]
+
+## On its way: a beast bounds out of the dark, a bird swoops down, a spider lets itself down on its thread, the dead get up, a master steps out of the light.
+func _coming() -> Array:
+	var way := Vector2(-_side, 0.35)
+	match moves.come as String:
+		"rise": return ["Death01", lerpf(1.9, 0.0, smoothstep(0.0, 1.0, _t / COME_S)), way]
+		"descend": return ["NinjaJump_Idle", _t, way] if _t < 0.26 else ["NinjaJump_Land", (_t - 0.26) * 2.2, way]
+	return ["Come", _t * 1.35, way]
+
+## How far from its place it is still seen.
+func _arrive() -> Vector2:
+	var k := clampf(_t / 0.3, 0.0, 1.0)
+	match moves.come as String:
+		"bound": return Vector2(_side * 150.0 * (1.0 - k), -_tall * 0.55 * (1.0 - k * k))
+		"swoop":
+			k = smoothstep(0.0, 1.0, _t / 0.44)
+			return Vector2(_side * 210.0, -230.0) * (1.0 - k)
+		"drop":
+			var h := -290.0 * (1.0 - k * k)
+			draw_line(Vector2(0, _feet.y - 320.0), Vector2(0, _feet.y + h - _tall * 0.4), Color(0.9, 0.9, 1.0, 0.5 * (1.0 - smoothstep(0.35, COME_S, _t))), 1.2)
+			return Vector2(0, h)
+		"descend":
+			k = clampf(_t / 0.28, 0.0, 1.0)
+			return Vector2(0, -170.0 * (1.0 - k * k))
+	return Vector2.ZERO
+
+## Tall as a man and a half, half seen, its feet off the floor. It steps out of him with folded arms; fists too fast to follow and one last great
+## one; a crushing blow drawn back on the way there; its great power with both arms thrown up.
 func _draw_stand(it: Dictionary, bob: float) -> void:
-	var fights: bool = _blows > 0 or (def.get("throws", false) and _cd > (def.rate as float) * 0.4)
-	var to := _target.global_position - global_position if _target != null and is_instance_valid(_target) and velocity.length() < 900.0 else (velocity if velocity.length() > 60.0 and _target != null else player.facing)
+	var foe := _target != null and is_instance_valid(_target)
+	var go := velocity.length()
+	var to := _target.global_position - global_position if foe and go < 900.0 else (velocity if go > 60.0 and foe else player.facing)
 	var c := def.color as Color
-	var tint := Color(0.2 + c.r * 0.95, 0.2 + c.g * 0.95, 0.2 + c.b * 0.95, 0.84)
+	_tint = Color(1.12, 1.12, 1.16, 0.9) if Puppets.has(kind) else Color(0.2 + c.r * 0.95, 0.2 + c.g * 0.95, 0.2 + c.b * 0.95, 0.84)      # some have a body, and colours, of their own
 	it["wind"] = 0.5
-	var clip := "Breath" if def.has("wide") else "Flurry"
-	var at := fposmod(_t * 1.9, 0.25) if clip == "Flurry" else 0.42
-	if not fights:
-		clip = "Palm" if _target != null else "Idle"
-		at = 0.02 if _target != null else _t
-	if Puppets.has(kind): tint = Color(1.12, 1.12, 1.16, 0.9)      # it has a body, and colours, of its own
-	Puppets.show_on(self, self, kind if Puppets.has(kind) else "elemental", clip, at, to, Player.HERO3_H * 1.42, Vector2(0, bob - 22.0), _t, tint)
+	var rate := (def.rate as float) / (1.0 + _m("minion_as"))
+	var since := rate - _cd
+	var clip: String = moves.idle
+	var at := _t
+	if _shown > 0.0:
+		clip = "Call"
+		at = 0.25 + (0.95 - _shown) * 1.1
+	elif def.get("throws", false):
+		if foe:
+			var t: Array = (moves["throw"] as Array)[_n % 2 if since > rate * 0.5 else (_n + 1) % 2]
+			clip = t[0]
+			at = lerpf(t[1], t[2], since / rate * 2.0 - 1.0) if since > rate * 0.5 else lerpf(t[2], t[3], since / rate * 2.0)
+	elif def.has("wide"):      # one blow, as heavy as a wall
+		var b: Array = moves.crush
+		if _n > 0 and since < 0.4:
+			clip = b[0]
+			at = lerpf(b[2], b[3], since / 0.4)
+		elif foe and (_cd < 0.3 or _blows > 0):
+			clip = b[0]
+			at = lerpf(b[1], b[2], clampf(1.0 - _beat / 0.2, 0.0, 1.0) if _blows > 0 else 0.0)
+	elif _blows > 1:
+		clip = "Flurry"
+		at = fposmod(_t * 1.9, 0.25)
+	elif _n > 0 and since < 0.34 and foe:      # the last of them, thrown with all of its weight
+		var b: Array = moves.blows[0]
+		clip = b[0]
+		at = lerpf(b[2], b[3], since / 0.34)
+	elif go > 420.0 and foe:
+		clip = "Dash"
+		at = 0.12
+	elif foe:
+		clip = "Breath"
+		at = 0.42
+	var k := smoothstep(0.0, 1.0, _t / 0.38)
+	_tall = Player.HERO3_H * 1.42 * lerpf(0.55, 1.0, k)
+	_feet = Vector2(0, bob - 22.0)
+	var col := _tint
+	col.a *= k
+	Puppets.show_on(self, self, kind if Puppets.has(kind) else "elemental", clip, at, to, _tall, _feet + (player.global_position - global_position) * (1.0 - k), _t, col)
 	_draw_bars(Vector2(0, -60), 60.0, c)
 
 ## The time left (a summon's ring) and health above it once hurt.

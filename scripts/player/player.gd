@@ -1330,13 +1330,15 @@ const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "dagger
 const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "vow": ["Call", 0.2, 0.6, 1.4], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
 ## A hero's body (his own, or his double's) with his weapon, his colours and what he wears.
-func dress_body(pp: Puppets, b: Dictionary) -> void:
+## bare: his masters fight with their hands.
+func dress_body(pp: Puppets, b: Dictionary, bare: bool = false) -> void:
 	if weapons.form != "":      # a beast holds nothing and wears what grows on it
 		pp.arm(b, "none")
 		pp.wear(b, "", "", null)
 		pp.dye(b, {})
 		return
-	pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool)
+	if bare: pp.arm(b, "none")
+	else: pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool)
 	var sid := LookData.dressed(relics)
 	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if sid != "" and RelicsData.set_count(relics, sid) >= 4 else null))
 
