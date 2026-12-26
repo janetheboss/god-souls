@@ -231,6 +231,8 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var was := foes.map(func(e): return e.global_position)
 	var had := p.mods._lent.duplicate()
 	var paid := p.weapons.power
+	var els := {}      # of what element its blows are
+	for e in foes: e.health.damaged.connect(func(_much: float) -> void: if p.weapons.source != "": els[p.weapons.element] = true)
 	var done := p.skills.cast(0, Vector2(150, 0))
 	var had_power := paid
 	paid -= p.weapons.power
@@ -278,7 +280,8 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 	var out := [s.get("saves"), s.get("answer"), s.get("grows"), s.get("leaves") if s.shape == "cry" else null, p.skills._gratis.keys(), p.skills._next, snappedf(cooled, 0.05), snappedf(paid, 0.5), bears.keys(), left, hurt, snappedf(moved, 4.0), snappedf(held, 10.0), snappedf(safe, 0.01), lent, snappedf(ward, 0.5), snappedf(paid, 0.1), snappedf(p.skills.cooldown(0), 0.01), snappedf(most_far, 5.0), them, kinds, s.get("dur", 0.0), snappedf(p.health.current, 1.0), foes.filter(func(e): return e.is_poisoned()).size(), foes.filter(func(e): return e.is_burning()).size(), foes.filter(func(e): return e.status.has("open")).map(func(e): return snappedf(e.status.open.t if e.status.open is Dictionary and e.status.open.has("t") else 0.0, 0.5)), s.get("hide", 0.0), s.get("open", 0.0)]
 	# what a card says of it (LegendData.means: burning comes from these, chill and stun from those) is what it does to them
 	const OF: Array = ["burning", "poison", "held", "marks"]
-	if OF.any(func(w: String) -> bool: return LegendData.means(w, s) and not laid.has(w)):      # it answers his blows, waits for a death to refuse, or for its mark to be struck
+	var its: Array = SkillsData.EL_COL.keys().filter(func(e: String) -> bool: return LegendData.means("el:" + e, s)) if not s.has("kind") else els.keys()      # (whom he calls up strike by themselves: Ally.power)
+	if OF.any(func(w: String) -> bool: return LegendData.means(w, s) and not laid.has(w)) or its.any(func(e: String) -> bool: return not els.has(e)):      # it answers his blows, waits for a death to refuse, or for its mark to be struck
 		for i in 40:
 			if i % 10 == 0 and is_instance_valid(foes[0]): p.weapons._hit(foes[0], 1.0, p.global_position)
 			await physics_frame
@@ -289,6 +292,7 @@ func _cast(cls: String, id: String, rune: int) -> Array:
 			await physics_frame
 			_note(foes, laid)
 	var amiss: Array = OF.filter(func(w: String) -> bool: return LegendData.means(w, s) != laid.has(w)).map(func(w: String) -> String: return "%s: %s" % [w, "the card forgets it" if laid.has(w) else "the card promises it"])
+	if its.size() != els.size() or its.any(func(e: String) -> bool: return not els.has(e)): amiss.append("it strikes with %s, the card says %s" % [els.keys(), its])
 	check(amiss.is_empty(), "%s leaves on them what the cards say of it %s" % [name, amiss])
 	p.skills.clear()
 	p.helpers.clear_all()

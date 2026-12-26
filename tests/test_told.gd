@@ -52,7 +52,9 @@ func _init() -> void:
 	g.go_hub()
 	await frames(2)
 	for cls in all: await _class(cls)
-	if one.is_empty() or one[0] == ClassData.ORDER[0]: await _way()
+	if one.is_empty() or one[0] == ClassData.ORDER[0]:
+		await _way()
+		await _another()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
@@ -84,6 +86,31 @@ func _class(cls: String) -> void:
 			s.chest_ui.turn(1)
 			await frames(2)
 		check(seen == mine.size() and bad.is_empty(), "%s: and so does the thing itself, in the %s (%d) %s" % [cls, "bag of a run" if down else "chest", seen, bad.slice(0, 5)])
+	s.close()
+
+## Another one's build in the wardrobe: what is for everyone speaks of his spells there and of what feeds them, not of those of who stands before it.
+func _another() -> void:
+	var s := g.screens
+	g.save["class"] = "hunter"
+	g.save.items.clear()
+	g.save.worn["hunter"] = {}
+	for id in ["h_ariadne", "t_fleece"]: Chest.wear(g.save, "hunter", Chest.put(g.save, ItemData.of(3, id)), Chest.free_slot(g.save, "hunter", (g.save.items as Dictionary).keys()[-1]))
+	g.save.cube.own["s_talos"] = 1
+	g.save.cube.on["hunter"] = {"armor": "s_talos"}
+	Chest.save_build(g.save, "His")
+	g.save["class"] = "druid"
+	s.sheet(g.save, g.hub.player, s.close)
+	s.chest_ui.tab = "builds"
+	s.chest_ui.show()
+	await frames(2)
+	for q in [["h_ariadne", "Multishot", "Cutting Gale"], ["t_fleece", "60 Fury", "60 Spirit"], ["s_talos", "Fan of Knives", "Storm Call"]]:
+		var at: Array = tiles("hover").filter(func(c: Control) -> bool: return c.get_meta("hover") == q[0]) + tiles("altar").filter(func(c: Control) -> bool: return c.get_meta("altar")[1] == q[0])
+		at[0].mouse_entered.emit()
+		await frames(2)
+		var says := " ".join(s._card.find_children("*", "RichTextLabel", true, false).map(func(r: RichTextLabel) -> String: return r.get_parsed_text())).replace("\u00a0", " ")
+		check(says.contains(q[1]) and not says.contains(q[2]) and s._his == "", "a hunter's build, looked at by the druid: %s speaks of %s (%s)" % [RelicsData.get_def(q[0]).name, q[1], says.left(120)])
+		at[0].mouse_exited.emit()
+	s.chest_ui.tab = "chest"
 	s.close()
 
 ## The mouse, from here to there, so many pixels a second, in a curve as a hand draws it.
@@ -124,6 +151,7 @@ func _way() -> void:
 			await go(at, goal, speed)
 			await frames(12)
 			if not is_instance_valid(spots[0]) or s._card == null: lost.append("%s at %d" % [what, speed])
+			elif s._card.get_global_rect().intersects((s._side.get_parent() as Control).get_global_rect()): lost.append("%s: the spell's card lies over the text" % what)
 			await go(goal, Vector2(2, 2), 3000.0)
 	check(lost.is_empty(), "the mouse goes from a thing to a spell on its card, across all that lies between, and reads there what it does %s" % [lost])
 	# but where it stops, that one's card comes

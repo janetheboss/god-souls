@@ -11,6 +11,7 @@ var _back: Callable          ## what Esc does here: the same as this screen's ow
 var _box: VBoxContainer
 var _card: HBoxContainer     ## the item card at the mouse
 var owned: Dictionary = {}   ## what he has in his chest: id -> true. A set's card says of each piece whether he wears it, owns it or lacks it
+var _his: String = ""        ## whose things are pointed at, where that may be another than who stands there: a build in the wardrobe
 var _over: Control = null    ## what has a card and the mouse on it
 var _trail: Array = []        ## [milliseconds, place] of the mouse, of late
 var _side: Control = null    ## where the card of the item pointed at is shown, on screens that keep a place for it; else it floats beside the mouse
@@ -990,7 +991,7 @@ func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: V
 	var col := ItemData.color(it)
 	var rim := _rim(it)
 	var fuel := ClassData.fuel      # what it is called by whoever wears this, not by who looks at it
-	if RelicsData.class_of(id) != "": ClassData.fuel = ClassData.fuel_of(RelicsData.class_of(id))
+	ClassData.fuel = ClassData.fuel_of(_whose(RelicsData.class_of(id)))
 	v.add_theme_constant_override("separation", 3)
 	if head != "":
 		var h := _line(head, hue, 14)
@@ -1067,7 +1068,10 @@ func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: V
 ## then every spell it names, explained: into a column of its own (spells) or under the rest, there only as many as fit, if the place cannot be scrolled.
 ## tall: the room there is; the letters grow smaller until the first two are read whole. True: and there is still room for so much (tale).
 func _power_says(v: VBoxContainer, id: String, size: int, wide: float, tall: float, tale: float = 0.0, spells: VBoxContainer = null) -> bool:
+	var fuel := ClassData.fuel
+	ClassData.fuel = ClassData.fuel_of(_whose(RelicsData.class_of(id)))
 	var told: Array = LegendData.of_item(id).map(LegendData.marked)
+	ClassData.fuel = fuel
 	var meant := _meant(told, _whose(RelicsData.class_of(id)))
 	var need := func(z: int) -> float: return told.reduce(func(a: float, t: String) -> float: return a + 3.0 + _words_tall("◆ " + t, z, wide), 0.0) + meant.reduce(func(a: float, t: String) -> float: return a + 3.0 + _words_tall(t, z - 1, wide), 0.0)
 	var room := tall - (tale if is_instance_valid(_side) else 0.0)
@@ -1256,9 +1260,9 @@ static func _named(texts: Array) -> Array:
 	for t in texts: for q in LegendData.parts(t): if not SkillsData.find(q[0]).is_empty() and not q[0] in its: its.append(q[0])
 	return its
 
-## Whose spells something for everyone means: who stands in the lobby, or goes through the rift.
+## Whose spells something for everyone means: his whose build it is, who stands in the lobby, or goes through the rift.
 func _whose(cls: String) -> String:
-	if cls != "": return cls
+	if cls != "" or _his != "": return cls if cls != "" else _his
 	var g := get_parent() as Game
 	return "" if g == null else (g.run.rs.cls if g.run != null else g.save.get("class", "knight") as String)
 
@@ -1441,12 +1445,14 @@ func _hover(c: Control, it: Dictionary, rs: RunState = null, having: Dictionary 
 	var id: String = it.id
 	c.set_meta("hover", id)
 	_card_on(c, func() -> void:
+		_his = rs.cls if rs != null else ""
 		var on := rs != null and rs.items.values().any(func(o: Variant) -> bool: return is_same(o, it))
 		if rs != null and not on:
 			var there: Array = [rs.relics.find_key(id)] if RelicsData.great(id) and rs.relics.values().has(id) else rs.slots_for(id)
 			for sl in there:
 				if rs.relics.has(sl): _card.add_child(_laid(ItemData.of(rs.items.get(sl, 0), rs.relics[sl] as String), "You are wearing", WORN_HUE))
-		_card.add_child(_laid(it, "You are wearing this" if on else "", NEW_HUE, rs.seen() if rs != null else having)))
+		_card.add_child(_laid(it, "You are wearing this" if on else "", NEW_HUE, rs.seen() if rs != null else having))
+		_his = "")
 
 ## An item's card for beside the mouse, or without a frame for the place a page keeps for it.
 func _laid(it: Dictionary, head: String, hue: Color, having: Variant = null) -> Control:
@@ -1490,6 +1496,7 @@ func _card_on(c: Control, fill: Callable, beside: bool = false) -> void:
 		_card.theme = UiTheme.get_theme()
 		_card.add_theme_constant_override("separation", 6)
 		_card.z_index = 100
+		_card.set_meta("of", c)
 		fill.call()
 		for n in _card.find_children("*", "Control", true, false) + [_card]:
 			(n as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE   # it never comes between the mouse and the items
@@ -1501,9 +1508,9 @@ func _card_on(c: Control, fill: Callable, beside: bool = false) -> void:
 	c.focus_entered.connect(show_it)
 	c.mouse_exited.connect(func() -> void:
 		if _over == c: _over = null
-		_unhover())
-	c.focus_exited.connect(_unhover)
-	c.tree_exiting.connect(_unhover)
+		_unhover(c))
+	c.focus_exited.connect(_unhover.bind(c))
+	c.tree_exiting.connect(_unhover.bind(c))
 
 ## The mouse goes from a thing to its card, to point at a spell there, and crosses others on its way: as long as it heads for the card, that one stays.
 ## True: it has gone on, c was only crossed.
@@ -1511,9 +1518,9 @@ func _passes(c: Control) -> bool:
 	var side := _side
 	if not is_instance_valid(side) or not side.has_meta("shown"): return false
 	await get_tree().process_frame      # the engine says what the mouse is on before it says how far it went
-	while true:
+	for i in 8:
 		if not is_instance_valid(side) or side != _side or not is_instance_valid(c) or _over != c or not c.is_inside_tree(): return true      # or the page is another one by now
-		if not _heads_for((side.get_parent() as Control).get_global_rect()): return false
+		if i == 7 or not _heads_for((side.get_parent() as Control).get_global_rect()): return false      # a third of a second on one thing is no crossing
 		await get_tree().create_timer(0.05, true, false, true).timeout
 	return false
 
@@ -1525,12 +1532,14 @@ func _heads_for(place: Rect2) -> bool:
 	var from: Vector2 = _trail[mini(_trail.find_custom(func(q: Array) -> bool: return now - (q[0] as int) <= LATELY), _trail.size() - 2)][1]
 	return at.distance_to(from) > 5.0 and (at - from).normalized().dot((at.clamp(place.position, place.end) - at).normalized()) > 0.5      # within sixty degrees: a hand goes in curves
 
-func _unhover() -> void:
+## by: only if the card is that one's. (A card that goes takes the spells named on it along, and they must not close the next one.)
+func _unhover(by: Control = null) -> void:
+	if by != null and is_instance_valid(_card) and _card.get_meta("of", by) != by: return
 	if is_instance_valid(_card):
 		_card.queue_free()
 	_card = null
 
-## Beside the item, whichever side has room, and never off the screen.
+## Beside the item, whichever side has room, and never off the screen. A spell named in a text: beside all of that text, or above it where it is as broad as the page.
 func _place(c: Control) -> void:
 	if not is_instance_valid(_card) or not is_instance_valid(c):
 		return
@@ -1540,10 +1549,17 @@ func _place(c: Control) -> void:
 	if _card.size.y > view.y - 12.0:   # a whole set's text: a little smaller rather than cut off
 		_card.scale = Vector2.ONE * ((view.y - 12.0) / _card.size.y)
 	var sz := _card.size * _card.scale
-	var x := at.end.x + 10.0
+	var text: Node = c.get_parent() if c.has_meta("tells") else null
+	while text != null and not text is ScrollContainer and not text.has_meta("pane"): text = text.get_parent()
+	var field := (text as Control).get_global_rect() if text is Control else at
+	var x := field.end.x + 10.0
+	var y := at.position.y - 20.0
 	if x + sz.x > view.x - 6.0:
-		x = at.position.x - sz.x - 10.0
-	_card.position = Vector2(clampf(x, 6.0, maxf(view.x - sz.x - 6.0, 6.0)), clampf(at.position.y - 20.0, 6.0, maxf(view.y - sz.y - 6.0, 6.0)))
+		x = field.position.x - sz.x - 10.0
+	if text != null and field.size.x > 640.0:
+		x = at.position.x
+		y = field.position.y - sz.y - 6.0
+	_card.position = Vector2(clampf(x, 6.0, maxf(view.x - sz.x - 6.0, 6.0)), clampf(y, 6.0, maxf(view.y - sz.y - 6.0, 6.0)))
 
 func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var leave := func() -> void:
@@ -1805,8 +1821,8 @@ func _power_card(id: String, state: int, shards: int = 0) -> Control:
 	pc.get_child(0).add_child(all)
 	return pc
 
-## A place of the altar, and the power that lies in it, "" for none: a round stone, so that nobody takes it for something worn.
-func power_box(place: String, id: String, side: float) -> Control:
+## A place of the altar, and the power that lies in it, "" for none: a round stone, so that nobody takes it for something worn. cls: whose it is.
+func power_box(place: String, id: String, side: float, cls: String = "") -> Control:
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(side, side)
 	c.set_meta("altar", [place, id])
@@ -1824,7 +1840,10 @@ func power_box(place: String, id: String, side: float) -> Control:
 		c.draw_polygon(at, PackedColorArray([Color.WHITE if id != "" else Color(0.42, 0.38, 0.36, 0.6)]), PackedVector2Array(Array(at).map(func(p: Vector2) -> Vector2: return (p - m) / (r * 0.82) * 0.5 + Vector2(0.5, 0.5))), tex))
 	if id != "":
 		c.focus_mode = Control.FOCUS_ALL
-		_card_on(c, func() -> void: _card.add_child(_power_card(id, 3)))
+		_card_on(c, func() -> void:
+			_his = cls
+			_card.add_child(_power_card(id, 3))
+			_his = "")
 	return c
 
 ## The five, small: a press and it is that one's turn. then: what is shown anew. wide: how much room they have together.

@@ -563,7 +563,7 @@ func _build(i: int, b: Dictionary) -> Control:
 	var stones := VBoxContainer.new()
 	stones.add_theme_constant_override("separation", 1)
 	h.add_child(stones)
-	for place in Cube.PLACES: stones.add_child(s.power_box(place, (b.cube as Dictionary).get(place, ""), 31.0))
+	for place in Cube.PLACES: stones.add_child(s.power_box(place, (b.cube as Dictionary).get(place, ""), 31.0, b["class"] as String))
 	var spells := HBoxContainer.new()
 	spells.add_theme_constant_override("separation", 5)
 	spells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
