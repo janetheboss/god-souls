@@ -75,6 +75,7 @@ func _ready() -> void:
 	cm.blend_mode = CanvasItemMaterial.BLEND_MODE_PREMULT_ALPHA
 	tr.material = cm
 	cl.add_child(tr)
+	if not _warm: _warm_up()
 
 func _exit_tree() -> void:
 	if now == self:
@@ -93,7 +94,11 @@ func _process(delta: float) -> void:
 		e[1] += delta
 		var k: float = (e[1] as float) / (e[2] as float)
 		if k >= 1.0 or not is_instance_valid(e[0]):
-			if is_instance_valid(e[0]): (e[0] as Node).queue_free()
+			if e.size() > 4:      # a number: the next one is written on it
+				(e[0] as Node3D).visible = false
+				_blank.append(e[0])
+				_words -= 1
+			elif is_instance_valid(e[0]): (e[0] as Node).queue_free()
 			_live.remove_at(i)
 		else:
 			(e[3] as Callable).call(e[0], k)
@@ -290,16 +295,37 @@ void fragment() {
 }"""],
 }
 
+static var _shaders: Dictionary = {}
 static func _mat(kind: String, over: bool = true) -> ShaderMaterial:
-	if not _mats.has(kind):
-		var sh := Shader.new()
-		sh.code = HEAD % ((CODES[kind][0] as String) + ("" if "cull" in CODES[kind][0] else ", cull_disabled")) + (CODES[kind][1] as String)
+	var key := kind if over else kind + " below"
+	if not _mats.has(key):
+		if not _shaders.has(kind):
+			_shaders[kind] = Shader.new()
+			_shaders[kind].code = HEAD % ((CODES[kind][0] as String) + ("" if "cull" in CODES[kind][0] else ", cull_disabled")) + (CODES[kind][1] as String)
 		var m := ShaderMaterial.new()
-		m.shader = sh
+		m.shader = _shaders[kind]
 		m.set_shader_parameter("noise", noise())
 		m.render_priority = 0 if over else 1
-		_mats[kind] = m
-	return _mats[kind]
+		_mats[key] = m
+	return _mats[key]
+
+static var _warm: bool = false
+## Whatever is made at its first use stops the game right there: the first blow of all took a fifth of a second. So everything a fight will ask for is made
+## and drawn once while the lobby opens, too small to be seen: each effect in both shapes meshes come in, over the fighters and on the floor.
+func _warm_up() -> void:
+	_warm = true
+	var tiny := func(n: Node3D, _age: float) -> void: n.scale = Vector3.ONE * 0.0001
+	var all: Array = []
+	for kind in CODES: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
+	for glow in [0.0, 1.0]: for over in [true, false]: for m in ["rock", "spike", "star", "block"]: all.append([mesh(m), _stuff(Color.WHITE, glow), over])
+	for ch in "0123456789+-%!": all.append([_letter(ch)[0], _ink(Color.WHITE), true])
+	for q in all: _put(q[0], q[1], Vector2.ZERO, 0.0, 0.3, tiny, Color.WHITE, q[2])
+	for kind in ["spark", "smoke", "fire", "breath", "blood"]:
+		var g := _cloud(kind)
+		add_child(g)
+		g.restart()
+		_live.append([g, 0.0, 0.3, tiny])
+	for e in _live: (e[0] as Node3D).position = _eye.global_position - _eye.global_basis.z * 60.0      # before his eyes, or it would not be drawn
 
 static var _noise: ImageTexture
 static func noise() -> ImageTexture:
@@ -827,6 +853,7 @@ static var _face: Font
 static var _figures: SystemFont        ## for numbers: Cinzel's 8 crosses itself and cannot be made solid (test_menus)
 static var _inks: Dictionary = {}      ## a colour -> [face, edge]
 var _words: int = 0
+var _blank: Array[MeshInstance3D] = []      ## numbers that are gone, to be written anew: making them cost a millisecond each, and a blow can bring twenty
 
 static func _letter(ch: String) -> Array:
 	if not _letters.has(ch):
@@ -871,24 +898,29 @@ static func _ink(c: Color) -> StandardMaterial3D:
 func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
 	if _words > (70 if big else 45):
 		return
-	var hub := MeshInstance3D.new()      # no mesh of its own: it carries the letters
-	hub.layers = OVER
+	var hub: MeshInstance3D = _blank.pop_back() if not _blank.is_empty() else MeshInstance3D.new()      # no mesh of its own: it carries the letters
+	if hub.get_parent() == null: add_child(hub)
+	hub.visible = true
+	_words += 1
 	var x := 0.0
+	for ch in s: x -= (_letter(ch)[1] as float) * 0.5
+	var used := 0
 	for ch in s:
 		var l := _letter(ch)
 		if ch != " ":
-			var n := MeshInstance3D.new()
+			if used == hub.get_child_count():
+				var made := MeshInstance3D.new()
+				made.layers = OVER
+				made.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				hub.add_child(made)
+			var n: MeshInstance3D = hub.get_child(used)
 			n.mesh = l[0]
 			n.material_override = _ink(c)
-			n.layers = OVER
-			n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			n.position.x = x + (l[1] as float) * 0.5
-			hub.add_child(n)
+			n.visible = true
+			used += 1
 		x += l[1] as float
-	for n in hub.get_children(): (n as Node3D).position.x -= x * 0.5
-	add_child(hub)
-	_words += 1
-	hub.tree_exited.connect(func() -> void: _words -= 1)
+	for i in range(used, hub.get_child_count()): (hub.get_child(i) as Node3D).visible = false
 	var size := (33.0 if big else 21.0) * U
 	var side := randf_range(-1.0, 1.0)
 	var eye := stage.cam.global_basis
@@ -899,7 +931,7 @@ func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
 		m.position = Stage.at(at, 0.0) + eye.z * 25.0      # nearer than anything else: nothing hides it
 		m.basis = eye * Basis.from_euler(Vector3(-0.38 + 0.12 * k, 0.6 * side * (1.0 - k * 0.6), -0.07 * side)) * Basis.from_scale(Vector3.ONE * size * pop * (1.0 - gone))
 	step.call(hub, 0.0)
-	_live.append([hub, 0.0, 1.0 if big else 0.8, step])
+	_live.append([hub, 0.0, 1.0 if big else 0.8, step, true])
 
 ## Something heavy comes down here.
 func impact(p: Vector2, r: float, col: Color, small: bool = false, el: String = "") -> void:
@@ -1129,15 +1161,29 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 	return n
 
 ## One of his own weapons (art/models/w_*.glb: grip at the origin, point along +z), laid along +y about its middle, `long` from end to end.
+static var _arms: Dictionary = {}      ## a weapon -> [mesh, where it sits] of each of its parts, for one a unit long: a volley makes sixteen
 func weapon(id: String, long: float) -> Node3D:
+	if not _arms.has(id):
+		var w: Node3D = Puppets._of_his("w_" + id).instantiate()
+		var parts := w.find_children("*", "MeshInstance3D", true, false)
+		var box := AABB()
+		for m in parts: box = box.merge((m as MeshInstance3D).get_aabb())
+		var lie := Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE / maxf(box.size.z, 0.01))
+		_arms[id] = []
+		for m in parts:
+			var at: Transform3D = m.transform
+			var up: Node = m.get_parent()
+			while up != w:
+				at = (up as Node3D).transform * at
+				up = up.get_parent()
+			_arms[id].append([m.mesh, Transform3D(lie, -(lie * box.get_center())) * at])
+		w.free()
 	var hub := Node3D.new()
-	var w: Node3D = (load("res://art/models/w_%s.glb" % id) as PackedScene).instantiate()
-	hub.add_child(w)
-	var box := AABB()
-	for m in w.find_children("*", "MeshInstance3D", true, false): box = box.merge((m as MeshInstance3D).get_aabb())
-	var k := long / maxf(box.size.z, 0.01)
-	w.basis = Basis(Vector3.RIGHT, -PI * 0.5).scaled(Vector3.ONE * k)
-	w.position = -(w.basis * box.get_center())
+	for q in _arms[id]:
+		var n := MeshInstance3D.new()
+		n.mesh = q[0]
+		n.transform = (q[1] as Transform3D).scaled(Vector3.ONE * long)
+		hub.add_child(n)
 	return hub
 
 ## Blades (or whatever `make` gives) that circle someone, r px out.

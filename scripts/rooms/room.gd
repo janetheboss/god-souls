@@ -353,23 +353,23 @@ func fill_bar() -> void:
 	Fx.shake(self, 8.0, 0.4)
 	seal_broken.emit()
 
-func _spawn_pack(pk: Dictionary) -> void:
+## The next foe of a pack: they come one a step, still out of sight, for a whole pack at once held the game up.
+func _bring(pk: Dictionary) -> void:
 	pk.spawned = true
-	var at := map.pos_of(pk.cell as Vector2i)
-	var n := (pk.foes as Array).size()
-	for i in n:
-		var f: Dictionary = pk.foes[i]
-		var off := Vector2.ZERO if i == 0 else Vector2.RIGHT.rotated(TAU * i / n + _rng.randf()) * _rng.randf_range(50.0, 78.0)
-		var e := add_enemy(f.id as String, at + off, f.kind as String, f.powers as Array)
-		e.points = points_of(f.id as String, f.kind as String)
-		e.asleep = true
-		e.titled = i == 0
-		e.stirred.connect(func() -> void: _wake(pk))
-		e.died.connect(func(_x: Enemy) -> void:
-			for m in pk.members:
-				if is_instance_valid(m) and m != e and (m as Enemy).kit != null:
-					(m as Enemy).kit.mourn())
-		(pk.members as Array).append(e)
+	var i := (pk.members as Array).size()
+	if i >= (pk.foes as Array).size(): return
+	var f: Dictionary = pk.foes[i]
+	var off := Vector2.ZERO if i == 0 else Vector2.RIGHT.rotated(TAU * i / (pk.foes as Array).size() + _rng.randf()) * _rng.randf_range(50.0, 78.0)
+	var e := add_enemy(f.id as String, map.pos_of(pk.cell as Vector2i) + off, f.kind as String, f.powers as Array)
+	e.points = points_of(f.id as String, f.kind as String)
+	e.asleep = not pk.awake
+	e.titled = i == 0
+	e.stirred.connect(func() -> void: _wake(pk))
+	e.died.connect(func(_x: Enemy) -> void:
+		for m in pk.members:
+			if is_instance_valid(m) and m != e and (m as Enemy).kit != null:
+				(m as Enemy).kit.mourn())
+	(pk.members as Array).append(e)
 
 func _wake(pk: Dictionary) -> void:
 	if pk.awake:
@@ -432,6 +432,7 @@ func _physics_process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.2
 		_look_around()
+	for pk in packs: if pk.spawned: _bring(pk)
 	_spread_out()
 	_hazards(delta)
 	_strikes(delta)
@@ -465,7 +466,7 @@ func _look_around() -> void:
 	_flow = map.flow_from(c, 26, map.door if sealed() else Rect2i())
 	for pk in packs:
 		if not pk.spawned and map.pos_of(pk.cell as Vector2i).distance_to(player.global_position) < SPAWN_PX:
-			_spawn_pack(pk)
+			_bring(pk)
 		if pk.spawned and not pk.awake:
 			var d := _flow[map._i(pk.cell as Vector2i)]
 			if d >= 0 and d <= WAKE_CELLS:

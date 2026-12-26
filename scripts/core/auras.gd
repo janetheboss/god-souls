@@ -249,10 +249,12 @@ static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, a
 	var ice := Node3D.new()
 	var bone := Node3D.new()
 	for n in [stars, ice, bone]: hub.add_child(n)
-	for i in 5: stars.add_child(sp._piece(Spells.mesh("star"), Spells._stuff(Color(1.0, 0.74, 0.22), 0.7, 0.3, 0.2), Vector3.ZERO, Vector3.ONE))
-	for i in 9:
-		ice.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.5, 0.75, 1.0), 0.22, 0.15), Vector3.ZERO, Vector3.ONE))
-		bone.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.62, 0.57, 0.47), 0.0, 0.5), Vector3.ZERO, Vector3.ONE))
+	var make := func(k: int) -> void:      # each when it is first seen: a chilled pack had its stars and bones made too, and the game stopped for it
+		var n: Node3D = [stars, ice, bone][k]
+		if n.get_child_count() > 0: return
+		for i in [5, 9, 9][k]: n.add_child(sp._piece(Spells.mesh(["star", "spike", "spike"][k]), [Spells._stuff(Color(1.0, 0.74, 0.22), 0.7, 0.3, 0.2), Spells._stuff(Color(0.5, 0.75, 1.0), 0.22, 0.15), Spells._stuff(Color(0.62, 0.57, 0.47), 0.0, 0.5)][k], Vector3.ZERO, Vector3.ONE))
+		for m in n.get_children(): (m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_layer(n, true)
 	var fire: Array = [null]
 	var grown := [0.0, 0.0, 0.0]
 	var tt := [randf() * 9.0]
@@ -264,7 +266,9 @@ static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, a
 			return
 		tt[0] += delta
 		t.position = Stage.at(Stage.where(q) + Vector2(0, feet), 0.0)
-		for i in 3: grown[i] = move_toward(grown[i], 1.0 if (s[[0, 1, 3][i]] as float) > 0.0 else 0.0, delta * 7.0)
+		for i in 3:
+			grown[i] = move_toward(grown[i], 1.0 if (s[[0, 1, 3][i]] as float) > 0.0 else 0.0, delta * 7.0)
+			if grown[i] > 0.0: make.call(i)
 		stars.visible = grown[0] > 0.0
 		for i in 5 if stars.visible else 0:
 			var n := stars.get_child(i) as Node3D

@@ -127,6 +127,40 @@ func _go() -> void:
 	await until(e, "tele")
 	await ticks(90)
 	check(hazards().size() == 1 and hazards()[0].live(), "the doctor's flask leaves the ground bad for a while")
+	# --- a pack comes one foe a step, and those who come after it was woken are awake
+	rm.kill_all()
+	await ticks(2)
+	var pk := {"cell": rm.map.cell_of(p.global_position + Vector2(200, 0)), "foes": range(5).map(func(_i: int) -> Dictionary: return {"id": "cursed_sentinel", "kind": "", "powers": []}), "spawned": false, "awake": false, "members": []}
+	rm.packs = [pk]
+	rm._look_around()
+	var first: int = pk.members.size()
+	await ticks(8)
+	check(first == 1 and pk.members.size() == 5 and pk.members.all(func(m): return is_instance_valid(m) and m.asleep != pk.awake), "a pack of five comes one by one (%d, then %d)" % [first, pk.members.size()])
+	rm.packs.clear()
+	# --- the figures' sheet has room for 36, grows for more and shrinks again; nobody ever stands in another's place
+	Puppets._known["cursed_sentinel"] = true
+	Puppets._known["gate_hound"] = true
+	var pp := Puppets.one(rm)
+	var there: Array = []
+	var fine := func() -> bool:
+		var seen := {}
+		for b in pp._live.values():
+			for i in (b.span as int) * (b.span as int):
+				var c: Vector2i = (b.cell as Vector2i) + Vector2i(i % (b.span as int), i / (b.span as int))
+				if seen.has(c) or pp._free.has(c) or c.x >= pp._wide or c.y >= pp._wide: return false
+				seen[c] = true
+			if not Rect2(Vector2.ZERO, pp.size).encloses(pp.region(b)): return false
+		return seen.size() + pp._free.size() == pp._wide * pp._wide
+	for i in 34:
+		var who := Node2D.new()
+		rm.add_child(who)
+		there.append(who)
+		pp.body(who, "cursed_sentinel" if i % 2 else "gate_hound", 2 if i == 3 else 1)
+	check(pp._wide == 8 and pp.size == Vector2i(3072, 3072) and pp._live.size() == 34 and fine.call(), "33 and a boss: it has grown (%d, %d bodies)" % [pp._wide, pp._live.size()])
+	for w in there.slice(6): w.free()
+	Puppets.fit()
+	check(pp._wide == 6 and pp.size == Vector2i(2304, 2304) and pp._live.size() == 6 and fine.call(), "six of them left: small again (%d, %d bodies)" % [pp._wide, pp._live.size()])
+	Puppets._known.clear()
 	# --- every foe can be drawn, and every floor's are known
 	check(FloorsData.FLOORS.all(func(f): return ((f.enemies as Array) + f.get("guests", [])).all(func(i): return EnemiesData.ENEMIES.has(i))), "every floor's foes exist")
 	print("FAILURES: %d" % fails)

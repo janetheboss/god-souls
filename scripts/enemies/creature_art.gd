@@ -248,14 +248,17 @@ static func fit_to_hero(h: float, aspect: float) -> float:
 	return minf(h, HERO_PX * 1.8 / aspect)
 
 static var _anim_meta: Dictionary = {}
+static func _meta(id: String) -> Variant:
+	var dir := "res://art/enemies/anim/%s/" % id
+	if not _anim_meta.has(dir):
+		var f := FileAccess.open(dir + "meta.json", FileAccess.READ)
+		_anim_meta[dir] = JSON.parse_string(f.get_as_text()) if f != null else null
+	return _anim_meta[dir]
 
 ## The painted animation of this enemy (tools/install_foes.py): {"tex", "meta"} for what it is doing, or {} without one.
 static func _anim(e: Enemy, moving: bool) -> Dictionary:
 	var dir := "res://art/enemies/anim/%s/" % e.def_id
-	if not _anim_meta.has(dir):
-		var f := FileAccess.open(dir + "meta.json", FileAccess.READ)
-		_anim_meta[dir] = JSON.parse_string(f.get_as_text()) if f != null else null
-	var m = _anim_meta[dir]
+	var m = _meta(e.def_id)
 	if m == null:
 		return {}
 	var hit := int(m.hit)
@@ -444,8 +447,23 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	e._sprite_info = {"body": b, "scale": b.scale, "h": h, "w": h * 0.6, "feet": feet, "L": _L, "top_h": h}
 	return true
 
+static var _figs: Dictionary = {}      ## id -> how large its first painting is
+## How large it was painted, for a body in 3D to stand as tall: out of the picture's head alone, or a fight would stop to read paintings nobody sees.
+static func _figure(id: String) -> Vector2:
+	if not _figs.has(id):
+		var m = _meta(id)
+		_figs[id] = Vector2(m.fig[0], m.fig[1]) if m != null else Vector2.ZERO
+		for d in ["real/", "detail/", ""]:
+			var f := FileAccess.open("res://art/enemies/%s%s_0.png" % [d, id], FileAccess.READ) if _figs[id] == Vector2.ZERO else null
+			if f == null: continue
+			f.big_endian = true
+			f.seek(16)      # a png's width and height
+			_figs[id] = Vector2(f.get_32(), f.get_32())
+	return _figs[id]
+
 static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
-	var an := {} if e is Boss else _anim(e, moving)
+	var solid := Puppets.has(e.def_id) and _figure(e.def_id) != Vector2.ZERO
+	var an := {} if e is Boss or solid else _anim(e, moving)
 	var k := 0
 	if e.state == "tele" or e.state == "charge":
 		k = 2
@@ -453,10 +471,10 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 		k = 3
 	elif moving and sin(ph) > 0.0:
 		k = 1
-	var tex: Texture2D = an.tex if not an.is_empty() else WeaponArt.enemy(e.def_id, k)
-	if tex == null:
+	var tex: Texture2D = null if solid else an.tex if not an.is_empty() else WeaponArt.enemy(e.def_id, k)
+	if tex == null and not solid:
 		return false
-	var fig := Vector2(tex.get_size()) if an.is_empty() else Vector2(an.meta.fig[0], an.meta.fig[1])   # the figure's own size: a swing's canvas is larger
+	var fig := _figure(e.def_id) if solid else Vector2(tex.get_size()) if an.is_empty() else Vector2(an.meta.fig[0], an.meta.fig[1])   # the figure's own size: a swing's canvas is larger
 	var h := fig.y * ART_SCALE * ((e.hit_radius * 6.0 / 250.0) if e is Boss else (e.hit_radius / 15.0 * 1.1)) * clampf(e._age / 0.3, 0.0, 1.0)
 	if FIT.has(e.def_id) and not e is Boss:
 		var fit: Vector2 = (FIT[e.def_id] as Vector2) * 1.25
@@ -512,6 +530,10 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	if _solid(e, h, feet - bob, Vector2(0, -e.hop), col):
 		_elite_ring(e, feet)
 		return true
+	if solid:      # no room for his body: his painting after all
+		an = _anim(e, moving) if not e is Boss else {}
+		tex = an.tex if not an.is_empty() else WeaponArt.enemy(e.def_id, k)
+		if tex == null: return false
 	e.body_c = Vector2(0, feet - h * 0.5)
 	e.body_rx = maxf(w * 0.42, e.hit_radius)
 	e.body_ry = maxf(h * 0.46, e.hit_radius)

@@ -5,8 +5,8 @@ extends SubViewport
 ## sorting, outlines, warnings and hit tests know nothing of it. No model, or no screen: the painting is drawn as before.
 
 const DIR := "res://art/models/"
-const SIDE := 3072                ## the sheet
 const CELL := 384                 ## one body's cell; a boss takes 2 x 2
+const SHEETS: Array[int] = [6, 8]      ## cells to a side: room for 36, and for 64 only once they are there (that stops the game for a moment): every pixel of it is painted again with every picture
 const TILT := deg_to_rad(38.0)    ## how far down the eye looks. The floor is seen at 52: a little less shows more of the body
 const FILL := 0.46                ## a body's height in its cell: the rest is room for arms and blades
 
@@ -16,6 +16,7 @@ static var _known: Dictionary = {}
 var _cam: Camera3D
 var _live: Dictionary = {}        ## instance id of whose body it is -> {who, node, anim, cell, span, seen, yaw, clip}
 var _free: Array[Vector2i] = []   ## cells of the grid not taken
+var _wide: int = 0                ## cells to a side now
 var _lamp: DirectionalLight3D
 
 static func has(id: String) -> bool:
@@ -59,18 +60,13 @@ static func one(from: Node) -> Puppets:
 	return _one
 
 func _init() -> void:
-	size = Vector2i(SIDE, SIDE)
 	transparent_bg = true
 	own_world_3d = true
 	msaa_3d = Viewport.MSAA_4X
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	for y in SIDE / CELL:
-		for x in SIDE / CELL:
-			_free.append(Vector2i(x, y))
 	_cam = Camera3D.new()
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam.size = SIDE / float(CELL)          # one unit is one cell
 	_cam.rotation.x = -TILT
 	_cam.position = _cam.basis.z * 50.0
 	_cam.far = 100.0
@@ -92,6 +88,7 @@ func _init() -> void:
 	env.adjustment_contrast = 1.2
 	_cam.environment = env
 	add_child(_cam)
+	_widen(SHEETS[0])
 	_lamp = _light(Vector3(-38, 38, 0), Color(1.0, 0.93, 0.84), 1.9)   # the upper left, where every painting has its light
 	_light(Vector3(-24, -152, 0), Color(0.55, 0.72, 1.0), 2.4)         # and a cold edge from behind
 	_light(Vector3(-20, -30, 0), Color(1.0, 0.62, 0.36), 0.5)          # what the fires throw back from the right
@@ -104,9 +101,27 @@ func _light(deg: Vector3, col: Color, e: float) -> DirectionalLight3D:
 	add_child(l)
 	return l
 
+## The sheet gets so many cells to a side; who stands in it keeps his cell.
+func _widen(to: int) -> void:
+	for y in to:
+		for x in to: if x >= _wide or y >= _wide: _free.append(Vector2i(x, y))
+	_free.assign(_free.filter(func(c: Vector2i) -> bool: return c.x < to and c.y < to))
+	_wide = to
+	size = Vector2i.ONE * CELL * to
+	_cam.size = to          # one unit is one cell
+	for b in _live.values(): (b.node as Node3D).position = _spot(b.cell as Vector2i, b.span as int) - Vector3.UP * FILL * (b.span as int) * 0.5
+
+## A new floor: back to the smallest sheet that holds those who are here.
+static func fit() -> void:
+	if not is_instance_valid(_one): return
+	var need := 1
+	for b in _one._live.values(): need = maxi(need, maxi((b.cell as Vector2i).x, (b.cell as Vector2i).y) + (b.span as int))
+	var to: int = SHEETS.filter(func(n: int) -> bool: return n >= need)[0]
+	if to < _one._wide: _one._widen(to)
+
 ## Where in the sheet cell c's middle lies in the 3D world (on the plane the eye looks at).
 func _spot(c: Vector2i, span: int) -> Vector3:
-	var p := (Vector2(c) + Vector2.ONE * span * 0.5) - Vector2.ONE * (SIDE / float(CELL)) * 0.5
+	var p := (Vector2(c) + Vector2.ONE * span * 0.5) - Vector2.ONE * _wide * 0.5
 	return _cam.basis.x * p.x - _cam.basis.y * p.y
 
 func _take(span: int) -> Vector2i:
@@ -117,6 +132,9 @@ func _take(span: int) -> Vector2i:
 		if all:
 			for i in span * span: _free.erase(c + Vector2i(i % span, i / span))
 			return c
+	if _wide < SHEETS[-1]:
+		_widen(SHEETS[SHEETS.find(_wide) + 1])
+		return _take(span)
 	return Vector2i(-1, -1)
 
 ## The body of `who`, made on the first call. span 2: a boss.

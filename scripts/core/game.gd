@@ -47,6 +47,7 @@ static func pace(settings: Dictionary) -> void:
 	Engine.max_fps = 0 if settings.fps == 1 else calm(DisplayServer.screen_get_refresh_rate())
 
 func _swap(n: Node) -> void:
+	Puppets.fit()
 	if scene != null and is_instance_valid(scene):
 		scene.queue_free()
 	scene = n

@@ -120,9 +120,6 @@ func _sky(fd: Dictionary) -> void:
 	env.ambient_light_color = (fd.tint as Color).lerp(fd.accent as Color, 0.12)
 	env.ambient_light_energy = fd.get("ambient", 0.24)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.ssao_enabled = true
-	env.ssao_radius = 0.7
-	env.ssao_intensity = 2.6
 	env.glow_enabled = true
 	env.glow_intensity = 0.5
 	var we := WorldEnvironment.new()
