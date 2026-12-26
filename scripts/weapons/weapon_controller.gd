@@ -84,6 +84,7 @@ func shape(to: String) -> void:
 
 func _ready_arm() -> void:
 	def = WeaponsData.get_def(weapon_id, cls, form)
+	if form == "" and player != null and player.legend != null and player.legend.blade: def = WeaponsData.hand_to_hand(def, cls)
 	ammo = def.get("mag", 0) as int
 	reload_left = 0.0
 	_cd = 0.0
@@ -289,6 +290,8 @@ func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: floa
 				sp.smoke(at, 5.0, 4, 34.0, Color(0.42, 0.38, 0.34, 0.25), 0.5)
 	else:
 		Fx.slash(player.get_parent(), origin, d, rng_len, arc_deg, col)
+		if def.has("hand") and Fx.solid(player.get_parent()) != null:      # the blade is fire
+			for i in 3: Spells.now.fire(origin + d.rotated((i - 1) * 0.6) * rng_len * 0.7, 34.0, 7, 46.0, col, 0.45)
 	var half := deg_to_rad(arc_deg) * 0.5
 	for t in _targets():
 		var to := center_of(t) - origin
@@ -414,7 +417,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if player.helpers != null:
 		amount *= player.helpers.against(t)
 	if player.legend != null:
-		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else SkillsData.PLAIN_EL.get(weapon_id, "") as String)
+		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else def.get("el", SkillsData.PLAIN_EL.get(weapon_id, "")) as String)
 	var stab := t is Enemy and weapon_id == "daggers" and form == "" and (t as Enemy).is_behind(from)      # from behind with a blade
 	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
 	if ambush:   # out of the smoke
@@ -467,6 +470,7 @@ func _start_anim(dur: float) -> void:
 	_paid = false
 
 func _combo_color() -> Color:
+	if def.has("hand"): return def.color
 	if weapon_id == "daggers" and form_index == 0: return def.color
 	if weapon_id == "claws":   # bright steel, running red as the frenzy builds
 		return Color(0.95, 0.96, 1.0).lerp(Color(1.0, 0.2, 0.15), float(frenzy) / maxf(float(def.get("frenzy", {}).get("max", 1)), 1.0))

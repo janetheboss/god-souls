@@ -1271,6 +1271,26 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			sparks(q.global_position, 44.0, 2, r, col, Vector2.ZERO, 0.3))
 	if floor_ != null: floor_.layers = 1      # drawn with the floor, under who stands there
 
+## He walks in the eye of it: a wide funnel of wind about him, thin where he stands, with gold and stones carried round in it.
+func tornado(f: SkillField, r: float, col: Color) -> void:
+	var n := Node3D.new()
+	for i in 3:
+		var wide: float = r * U * [1.0, 0.72, 0.5][i]
+		n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(wide, high(r * [1.05, 1.35, 1.6][i]), wide), Vector3(0, i * 2.1, 0), [Color(0.72, 0.7, 0.62), col, Color(0.85, 0.85, 0.8)][i]))
+		(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("k", [0.62, 0.5, 0.4][i])
+	var last := [0.0]
+	ride(f, n, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		t.scale = Vector3.ONE * clampf(f._t / 0.4, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.35 - f._t) / 0.35, 0.01, 1.0)
+		for i in 3: (t.get_child(i) as Node3D).rotation.y -= delta * [6.0, 8.5, 11.0][i]
+		last[0] -= delta
+		if last[0] > 0.0: return
+		last[0] = 0.08
+		var a := randf() * TAU
+		var at := q.global_position + Vector2.from_angle(a) * r * 0.85 * Vector2(1, 0.72)
+		smoke(at, 8.0, 2, r * 0.3, Color(0.5, 0.46, 0.38, 0.3), 0.6)
+		sparks(at, randf_range(16.0, 110.0), 4, 110.0, col, Vector2.from_angle(a + PI * 0.5), 0.4)
+		if randf() < 0.4: rubble(at, 1, 60.0, 4.0))
+
 ## A thread of light from a star to whom it strikes.
 func lash(from: Vector2, to: Vector2, col: Color) -> void:
 	beam(from, 44.0, to, 24.0, 5.0, col, 0.2, 15.0)

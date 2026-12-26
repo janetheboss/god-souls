@@ -97,7 +97,8 @@ func trigger(pw: Dictionary) -> void:
 			if pw.on == "crit": p.mods.set_layer("test", {"crit": 0.75})
 			var by: String = pw.get("by", "")
 			for i in 12:
-				if by != "" and by != "plain": p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, meant(by).id as String, 1.0)
+				if pw.has("pop"): p.skills._sway(foes[i % 5], "brand", {"id": "x", "brand": "burst"})
+				if by != "" and by != "plain": p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, meant(by).id as String, 1.0 if not pw.has("pop") else 0.0)
 				else: p.weapons._hit(foes[i % 5], 1.0, p.global_position)
 		"kill", "elite":
 			for i in 13:
@@ -114,16 +115,96 @@ func trigger(pw: Dictionary) -> void:
 			p.health.current = p.health.max_health * 0.3
 			p.drink()
 		"orb": p.orb_taken.emit()
+		"change": p.skills.change("wolf" if p.skills.form != "wolf" else "bear")
+		"full":
+			for i in LegendData.SETS.values().reduce(func(a, s): return a + s[0] + s[1] + s[2], []).filter(func(q): return q.get("stack", "") == pw.full)[0].max: p.legend._add_stack({"stack": pw.full, "max": 7, "stay": 9.0})
 		"cast":
 			p.skills.bar[0] = meant(pw.get("of", "*")).id
 			p.skills.cd.erase(p.skills.bar[0])
 			p.weapons.power = 90.0
+			if pw.has("pop"): for e in foes: p.skills._sway(e, "brand", {"id": "x", "brand": "burst"})
 			for k in 40:
 				if p.skills.cast(0, Vector2(90, 0)): break
 				await physics_frame   # still in the air from the last one
 
+## Every word a power may use. One this test does not know is a power nobody has tried.
+const KNOWN: Array[String] = ["on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
+	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop"]
+
+## As many of what a power counts as there may be.
+func give(per: String, most: int) -> int:
+	match per:
+		"ally": for i in mini(most, 6): p.helpers.call_ally("hound", 9.0)
+		"sentry": for i in mini(most, 3): p.skills.play(p.skills.made("watcher").merged({"max": 5, "mult": 0.0}, true), Vector2.RIGHT, Vector2(80 + 20 * i, 0))
+		"fuel": p.weapons.power = 60.0
+		"near": for i in 12: p.legend._physics_process(1.0 / 60.0)
+		"burning":
+			for e in foes: e.ignite(1.0, 9.0)
+			p.legend._look = 0.0
+			p.legend._physics_process(0.0)
+		_: if per.begins_with("stack:"): p.legend._stacks[per.substr(6)] = [most, p.legend._t + 99.0, {}, 99.0]
+	return roundi(minf(p.legend.count(per), most))
+
+## The words that need no deed to set them off. True: it was one of them.
+func quiet_word(name: String, pw: Dictionary, cls: String, txt: String) -> bool:
+	if pw.has("keep"):
+		p.legend.wear({"k": pw, "s": {"on": "crit", "stack": pw.keep, "max": 5, "stay": 0.5}})
+		p.legend._do("s", p.legend.powers.s, null, {})
+		await frames(90)
+		check(p.legend.stack(pw.keep) == 1, "%s: %s" % [name, txt])
+	elif pw.has("lift"):
+		stage(pw, cls)
+		var n := give(pw.per, pw.cap)
+		for id in pw.lift:
+			var s := p.skills.made(id)
+			var with := p.skills.damage(s)
+			var l := p.legend._lifts
+			p.legend._lifts = []
+			var bare := p.skills.damage(s)
+			p.legend._lifts = l
+			check(n > 0 and bare > 0.0 and is_equal_approx(with / bare, 1.0 + n * (pw.each as float)), "%s: %s [%s, %d of them: x%.2f]" % [name, txt, id, n, with / maxf(bare, 0.001)])
+	elif pw.has("spend"):
+		stage(pw, cls)
+		p.legend._stacks[pw.spend] = [6, p.legend._t + 99.0, {}, 99.0]
+		var x := p.legend.spend(p.skills.made(pw.of))
+		check(is_equal_approx(x, 1.0 + 6.0 * (pw.each as float)) and p.legend.stack(pw.spend) == 0 and is_equal_approx(p.legend.spend(p.skills.made(pw.of)), 1.0), "%s: %s" % [name, txt])
+	elif pw.has("swirl"):
+		stage(pw, cls)
+		await frames(70)
+		var none := lost()
+		p.legend._stacks[pw.swirl] = [10, p.legend._t + 99.0, {}, 99.0]
+		p.global_position += Vector2(30, 0)
+		await frames(65)
+		var some := lost()
+		var there := is_instance_valid(p.legend._swirl) and p.legend._swirl.global_position.distance_to(p.global_position) < 5.0
+		p.legend._stacks.clear()
+		await frames(40)
+		check(none == 0.0 and there and some >= p.weapons.second() * (pw.each as float) * 10.0 * 2.0 * 5.0 * 0.9 and not is_instance_valid(p.legend._swirl), "%s: %s [%.0f]" % [name, txt, some])
+	elif pw.has("blast"):
+		var got := []
+		for with in [false, true]:
+			stage(pw if with else {}, cls)
+			var far := _foe(p.global_position + Vector2(320, 0))
+			p.skills._sway(foes[0], "brand", {"id": "x", "brand": "burst"})
+			p.skills.pop()
+			await frames(10)
+			got.append([lost(), foes.any(func(e): return e.status.has("brand_burst"))])
+		check(got[1][0] > got[0][0] * (pw.blast as float) * 0.95 and got[1][1] == pw.has("pass_on"), "%s: %s [%.0f, bare %.0f]" % [name, txt, got[1][0], got[0][0]])
+	elif pw.has("blade"):
+		stage(pw, cls)
+		p.weapons._cd = 0.0
+		p.weapons.press_primary(Vector2.RIGHT)
+		await frames(14)
+		check(p.weapons.def.kind == "arc" and foes.filter(func(e): return e.health.current < 1e7).size() >= 2, "%s: %s" % [name, txt])
+		p.legend.wear({})
+		check(p.weapons.def.kind == "projectile", "%s: and without it he shoots as before" % name)
+	elif pw.has("dream"): return true      # test_sets
+	else: return false
+	return true
+
 func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	var txt := LegendData.describe(pw)
+	for k in pw: if not KNOWN.has(k): check(false, "%s: nobody tries '%s'" % [name, k])
 	if txt.length() < 10 or txt.contains("{") or txt.contains("%s") or txt.contains(": ,") or txt.ends_with(": ") or txt.contains("  ") or txt.contains("_"):
 		check(false, "%s reads badly: %s" % [name, txt])
 	if pw.has("joker") or pw.has("wheel"):
@@ -131,11 +212,13 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	var ok := true
 	var why := ""
 	stage({}, cls)
+	if await quiet_word(name, pw, cls, txt): return
 	if pw.has("tune"):
 		var id: String = pw.tune.spell
 		var bare := p.skills.made(id).duplicate()
 		stage(pw, cls)
 		var now := p.skills.made(id)
+		if pw.tune.get("all", false) and str(bare) == str(now): ok = false; why = "nothing changed"
 		for k in (pw.tune.get("times", {}) as Dictionary).keys() + (pw.tune.get("add", {}) as Dictionary).keys() + (pw.tune.get("set", {}) as Dictionary).keys() + (["mult"] if pw.tune.has("mult") else []):
 			if str(bare.get(k)) == str(now.get(k)):
 				ok = false
@@ -179,8 +262,9 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 			"doomed": e.add_status("doom", 0.0, 3.0)
 			"dying": e.health.current = 1e6
 			"elite": e.elite = true
+			"marked": e.add_status("brand_burst", 0.0, 3.0)
 			"far": e.global_position.x += 400.0
-		if pw.vs == "whole": before = 1.0
+		if pw.vs in ["whole", "near"]: before = 1.0
 		check(is_equal_approx(p.legend.against(e), 1.0 + (pw.more as float)) and is_equal_approx(before, 1.0), "%s: %s" % [name, txt])
 		return
 	if pw.has("while"):
@@ -194,16 +278,13 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 			"rich": p.weapons.power = 95.0
 			"per":
 				match pw.per as String:
-					"ally":
-						for i in 2: p.helpers.call_ally("hound", 5.0)
-						want = 2.0
-					"sentry":
-						var s := p.skills.made("watcher").merged({"max": 2}, true)
-						for k in 2: p.skills.play(s, Vector2.RIGHT, Vector2(80, 0))
-						want = 2.0
 					"burning":
 						for e in foes: e.ignite(1.0, 9.0)
-						want = 5.0
+						want = minf(5.0, pw.cap)
+					"near": want = minf(5.0, pw.cap)
+					_: want = give(pw.per, pw.cap)
+			"knife": p.weapons.hold("daggers")
+			"ground": p.mods.set_layer("shelter", p.skills.made("hallowed_ground").shelter)
 		if pw["while"] == "unhurt": p.legend._hurt_at = -99.0
 		for i in 16:
 			if pw["while"] == "moving": p.velocity = Vector2(300, 0)
@@ -211,6 +292,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 		if pw["while"] == "moving":
 			p.velocity = Vector2(300, 0)
 			p.legend._physics_process(0.0)
+		if pw["while"] == "ground": p.mods.set_layer("shelter", {})
 		for k in pw.mods:
 			if not is_equal_approx(p.mods.layer("legend_k").get(k, 0.0) as float, (pw.mods[k] as float) * want):
 				ok = false
@@ -230,7 +312,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 				var a := p.helpers.call_ally("hound", 9.0)
 				a.def = a.def.duplicate()
 				a.def["dmg"] = 0.0
-		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0, "ready": false}
+		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0, "ready": false, "stack": 0, "next": 0.0, "popped": false, "back": false}
 		if tick: p.legend._every.clear()
 		for go in 1 if tick else (36 if pw.has("chance") else 2):
 			for id in them: p.skills.cd[id] = 50.0
@@ -239,6 +321,10 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 			var pow0 := 40.0
 			p.weapons.power = pow0
 			await trigger(pw)
+			if pw.has("stack"): seen.stack = maxi(seen.stack, p.legend.stack(pw.stack))
+			seen.next = maxf(seen.next, p.skills._next)
+			if go == 0: seen.popped = foes.any(func(e): return is_instance_valid(e) and not e.status.has("brand_burst"))
+			seen.back = seen.back or is_equal_approx(p.weapons.power, 90.0)
 			seen.power = maxf(seen.power, p.weapons.power - (90.0 if pw.on == "cast" else pow0))
 			for id in them: if not (pw.on == "cast" and id == p.skills.bar[0]): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.get(id, 0.0) as float))
 			seen.heal = maxf(seen.heal, p.health.current - hp)
@@ -265,6 +351,10 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	if pw.has("power") and b.power <= a.power: ok = false; why += " no Power"
 	if pw.has("cool") and b.cool <= a.cool: ok = false; why += " no cooldown (%s, bare %s)" % [b.cool, a.cool]
 	if pw.has("ally") and b.ally <= a.ally: ok = false; why += " no helper"
+	if pw.has("stack") and (b.stack < 1 or b.stack > int(pw.max)): ok = false; why += " %d stacks" % b.stack
+	if pw.has("next") and not is_equal_approx(b.next, pw.next): ok = false; why += " next %.2f" % b.next
+	if pw.has("refund") and (not b.back or a.back): ok = false; why += " nothing back"
+	if pw.has("pop") and (not b.popped or a.popped): ok = false; why += " no mark burst"
 	if pw.has("sway") and not b.sway: ok = false; why += " nothing left on the foe"
 	if pw.has("buff"):
 		for st in pw.buff:
@@ -324,7 +414,7 @@ func _class(cls: String) -> void:
 
 ## Those he calls make HIM stronger by his set, not themselves; the boots, the sets and the enhancement bring more of them.
 func _band(cls: String) -> void:
-	var how: Dictionary = {"monk": ["faces", "spirit_host", "l_league"], "hunter": ["wildhunt", "night_companions", "r_polycrates"], "druid": ["brood", "great_hunt", "s_veles"], "knight": ["revenant", "old_guard", "s_atlas"]}
+	var how: Dictionary = {"monk": ["faces", "spirit_host", "l_league"], "druid": ["brood", "great_hunt", "s_veles"], "knight": ["revenant", "old_guard", "s_atlas"]}
 	if not how.has(cls): return
 	var sid: String = how[cls][0]
 	var spell: String = how[cls][1]

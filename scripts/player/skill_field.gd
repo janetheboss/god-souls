@@ -34,6 +34,7 @@ func _solid() -> void:
 	var c: Color = s.col
 	match s.shape as String:
 		"field":
+			if s.get("look", "") == "tornado": return sp.tornado(self, s.r as float, c)
 			if (s.get("look", "") as String) in Spells.TOTEMS: return sp.totem(self, s.look as String, c)
 			var how: String = "hole" if s.has("pull") else ("ice" if s.get("sway", "") == "chill" else ("rot" if s.get("sway", "") in ["poison", "plague"] else "fire"))
 			sp.patch(self, s.r as float, c, s.get("look", how) as String, s.dur as float, s.get("el", "") as String)
@@ -109,7 +110,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	_tick -= delta
-	if s.get("round", false) and not s.has("proc"): global_position = runner.player.global_position
+	if s.get("round", false) and (not s.has("proc") or s.get("his", false)): global_position = runner.player.global_position
 	match s.shape as String:
 		"field":
 			if _tick <= 0.0 and _t < (s.dur as float):
@@ -203,7 +204,8 @@ func _physics_process(delta: float) -> void:
 					_tick = s.rate as float
 					var from := global_position
 					for t in _nearest_few(s.get("heads", 1) as int):
-						var p := Projectile.spawn(get_parent(), from + (t.global_position - from).normalized() * 20.0, (t.global_position - from).normalized() * (s.speed as float), 0.0, s.col as Color, false, 0,
+						var way: Vector2 = (t.global_position - from).normalized() if t.global_position != from else Vector2.RIGHT
+						var p := Projectile.spawn(get_parent(), from + way * minf(20.0, from.distance_to(t.global_position) * 0.5), way * (s.speed as float), 0.0, s.col as Color, false, 0,
 							func(hit_: Node2D, _a: float) -> void:
 								if is_instance_valid(runner): runner.hit(hit_, s, from))
 						p.lift = 34.0

@@ -112,6 +112,10 @@ func refresh(player: Player) -> void:
 	var powers := LegendData.worn(seen())
 	for id in cube:      # the same names as if it were worn: worn as well, it works once
 		for i in LegendData.of_item(id).size(): powers["%s/%d" % [id, i]] = LegendData.of_item(id)[i]
+	for k in powers:
+		if not powers[k].has("dream"): continue
+		var much := _dream(powers[k].dream as Array)
+		powers[k] = {"dream": powers[k].dream, "now": much, "mods": {"might": much}}
 	player.legend.wear(powers)
 	var life := player.health.current   # changing clothes heals nobody (a hero at full stays at full)
 	var whole := life >= player.health.max_health
@@ -120,6 +124,11 @@ func refresh(player: Player) -> void:
 	player.health.changed.emit(player.health.current, player.health.max_health)
 	player.relics = seen().duplicate()
 	player._dress()
+
+## What the Dream of Morpheus is worth now: each legendary he wears, by its rank; nothing while any set gives him anything.
+func _dream(each: Array) -> float:
+	if RelicsData.SETS.keys().any(func(sid: String) -> bool: return RelicsData.set_count(seen(), sid) >= 2): return 0.0
+	return relics.keys().reduce(func(a: float, sl: String) -> float: return a + ((each[ItemData.rank_of(items.get(sl, 0))] as float) if RelicsData.get_def(relics[sl] as String).rarity == "legendary" else 0.0), 0.0)
 
 func shard_total() -> int:
 	return shards

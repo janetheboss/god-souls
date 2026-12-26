@@ -191,7 +191,7 @@ func _strike(t: Node2D) -> void:
 		var d := (t.global_position - global_position).normalized()
 		Spells.now.fist(global_position + d * 6.0 + d.orthogonal() * randf_range(-22, 22), d, 62.0 if not def.has("wide") else 90.0, def.color as Color, 0.55)
 	if def.has("wide"):
-		if solid: Spells.now.impact(t.global_position, def.wide as float, def.color as Color, false, "frost")
+		if solid: Spells.now.impact(t.global_position, def.wide as float, def.color as Color, def.ai != "stand", "frost" if def.ai == "stand" else "")
 		for o in player.weapons._targets():
 			if o != t and WeaponController.gap(o, t.global_position) < (def.wide as float) and o.take_hit(power(o) * 0.7, global_position): player.skills.sway(o, {"sway": def.sway})
 	if def.has("leaps"):
@@ -246,11 +246,11 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	var model: String = player.look_body() if kind in ["double", "spirit"] and player != null else ("spider" if kind == "loom_mother" else "elemental" if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
+	var model: String = player.look_body() if kind in ["double", "spirit", "abbot"] and player != null else ("spider" if kind == "loom_mother" else "elemental" if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
-		var twin := kind in ["double", "spirit"] and player != null and not it.is_empty()
+		var twin := kind in ["double", "spirit", "abbot"] and player != null and not it.is_empty()
 		var close: bool = def.ai in ["melee", "charger"]
 		var blow: Array = (["Blow", 0.0, 0.55, 0.9] if close else ["Call", 0.0, 0.66, 1.1]) if own else (CreatureArt.SWORD if close else CreatureArt.BOLT)
 		var clip := "Idle"
@@ -271,8 +271,8 @@ func _draw() -> void:
 		elif velocity.length() > 10.0:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _stride
-		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if model == "spider" else r * 3.9)
-		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.2, 1.7, 0.75, 0.5) if kind == "spirit" else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color)).is_empty():
+		var tall := Player.HERO3_H * 0.96 * (def.get("tall", 1.0) as float) if twin else (r * 2.7 if model == "spider" else r * 3.9)
+		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.2, 1.7, 0.75, 0.5) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color)).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right

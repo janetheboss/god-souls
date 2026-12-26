@@ -14,6 +14,7 @@ const ALLIES: Dictionary = {
 	"bat": {"name": "Shadow Bat", "ai": "ranged", "hp": 35.0, "dmg": 5.0, "rate": 0.8, "speed": 300.0, "range": 280.0, "color": Color(0.4, 0.3, 0.6), "size": 10.0, "fly": true},
 	"hound": {"name": "Guardian Hound", "ai": "charger", "hp": 90.0, "dmg": 10.0, "rate": 1.2, "speed": 280.0, "range": 38.0, "color": Color(0.55, 0.4, 0.25), "size": 15.0, "knock": 260.0},
 	"spirit": {"name": "a spirit of an old master", "ai": "melee", "hp": 90.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 42.0, "color": Color(1.0, 0.86, 0.45), "size": 21.0},
+	"abbot": {"name": "the spirit of the first master", "ai": "melee", "hp": 200.0, "dmg": 20.0, "rate": 0.75, "speed": 320.0, "range": 50.0, "color": Color(1.0, 0.78, 0.35), "size": 25.0, "wide": 105.0, "sway": "stun", "tall": 1.28},
 	"elemental": {"name": "an elemental", "ai": "stand", "hp": 90.0, "dmg": 6.5, "blows": 6, "beat": 0.055, "rate": 0.75, "speed": 1100.0, "range": 280.0, "dur": 20.0, "color": Color(0.85, 0.88, 1.0), "size": 24.0, "el": "arcane"},
 	"elemental_fire": {"name": "a fire elemental", "ai": "stand", "hp": 90.0, "dmg": 8.0, "blows": 8, "beat": 0.05, "rate": 0.8, "speed": 1100.0, "range": 280.0, "dur": 20.0, "color": Color(1.0, 0.45, 0.12), "size": 24.0, "el": "fire", "sway": "burn"},
 	"elemental_frost": {"name": "an ice elemental", "ai": "stand", "hp": 90.0, "dmg": 34.0, "blows": 1, "beat": 0.2, "rate": 0.95, "speed": 900.0, "range": 280.0, "dur": 20.0, "color": Color(0.55, 0.85, 1.0), "size": 26.0, "el": "frost", "sway": "chill stun", "wide": 105.0, "knock": 160.0},

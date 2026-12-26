@@ -161,7 +161,7 @@ func look_body() -> String:
 
 ## How he moves with what he holds, or as the beast.
 func moves() -> Dictionary:
-	return MOVES3.get(weapons.form if weapons.form != "" else weapons.weapon_id, MOVES3.sword)
+	return MOVES3.get(weapons.form if weapons.form != "" else "sword" if weapons.def.has("hand") else weapons.weapon_id, MOVES3.sword)
 
 ## Re-derives health from mods (call after mods change). Raises current by the gain.
 func apply_mods() -> void:

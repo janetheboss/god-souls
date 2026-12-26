@@ -18,6 +18,13 @@ var _near: int = 0                 ## awake foes close by, counted a few times a
 var _burning: int = 0
 var _foe: Node2D = null            ## the nearest of them
 const GREAT_S := 12.0
+const NEAR := 190.0             ## what is within arm's reach
+var _stacks: Dictionary = {}       ## stack id (LegendData.STACKS) -> [how many, until, {what: until} where each thing counts once]
+var _stay: Dictionary = {}         ## stack id -> how long it stays, if something makes it stay longer
+var _lifts: Array = []             ## the powers that make a spell stronger for each of something
+var blast: Dictionary = {"mult": 1.0, "r": 1.0, "pass_on": 0}      ## how the marks burst (SkillRunner._burst)
+var blade: bool = false            ## he fights hand to hand with magic (WeaponController)
+var _swirl: SkillField = null      ## the tornado he stands in
 var _wheel: Dictionary = {}        ## the Mantle of Empedocles' power while he wears it
 var _was: String = ""              ## the element it last stood at
 
@@ -33,6 +40,9 @@ func _ready() -> void:
 	player.dashed.connect(func() -> void: fire("dash", null))
 	player.orb_taken.connect(func() -> void: fire("orb", null))
 	player.skills.cast_done.connect(_on_cast)
+	w.hit_landed.connect(func(_who: Node2D, _a: float, _c: bool) -> void:      # what is fed by striking stays as long as he strikes
+		for id in _stacks:
+			if LegendData.STACKS[id].get("fed", false): _stacks[id][1] = _t + (_stacks[id][3] as float))
 	player.health.saver = _refuse_death
 
 ## Everything now worn. What was counted for things still worn goes on; what came off is taken back.
@@ -44,8 +54,22 @@ func wear(now: Dictionary) -> void:
 	powers = now
 	var tunes: Array = []
 	_wheel = {}
+	_stay = {}
+	_lifts = []
+	blast = {"mult": 1.0, "r": 1.0, "pass_on": 0}
+	var hand := powers.values().any(func(p: Dictionary) -> bool: return p.has("blade"))
+	if hand != blade:
+		blade = hand
+		player.weapons._ready_arm()
+	for id in _stacks.keys(): if not powers.values().any(func(p: Dictionary) -> bool: return p.get("stack", "") == id): _stacks.erase(id)
 	for k in powers:
 		var p: Dictionary = powers[k]
+		if p.has("keep"): _stay[p.keep] = maxf(_stay.get(p.keep, 0.0) as float, p.stay as float)
+		if p.has("lift"): _lifts.append(p)
+		if p.has("blast"):
+			blast.mult = (blast.mult as float) * (p.blast as float)
+			blast.r = (blast.r as float) * (p.get("r", 1.0) as float)
+			blast.pass_on = int(blast.pass_on) + int(p.get("pass_on", 0))
 		if p.has("wheel"):
 			_wheel = p
 		if p.has("tune"):
@@ -60,6 +84,7 @@ func clear() -> void:
 		if not (powers[k].has("mods") and not powers[k].has("while")):
 			player.mods.set_layer("legend_" + k, {})
 	_buffs.clear()
+	_stacks.clear()
 	_count.clear()
 	_rest.clear()
 	_every.clear()
@@ -76,9 +101,73 @@ func swell(el: String) -> float:
 	if player.weapons.cls == "mage": el = SkillsData.KIN.get(el, el)
 	return (1.0 + (_wheel.wheel as float) if el != "" and el == hour() else 1.0) * (1.0 + player.mods.total("el_" + el))      # el_: the magic circle he stands in
 
-## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him].
+# --- stacks --------------------------------------------------------------------------------------------------------
+func stack(id: String) -> int:
+	return _stacks[id][0] if _stacks.has(id) else 0
+
+## One more of it (what: the thing that counts once, where each does), and it stays from now. Full: what waits for that goes off, and they are gone.
+func _add_stack(p: Dictionary, what: Array = []) -> void:
+	var id: String = p.stack
+	var stay := maxf(p.stay as float, _stay.get(id, 0.0) as float)
+	var most: int = p.max
+	if not _stacks.has(id): _stacks[id] = [0, 0.0, {}, stay]
+	var st: Array = _stacks[id]
+	st[1] = _t + stay
+	st[3] = stay
+	if what.is_empty(): st[0] = mini(int(st[0]) + 1, most)
+	else:
+		for w in what: st[2][w] = _t + stay
+		st[0] = mini((st[2] as Dictionary).size(), most)
+	if int(st[0]) < most: return
+	var waits := powers.keys().filter(func(k: String) -> bool: return powers[k].get("full", "") == id)
+	if waits.is_empty(): return
+	_stacks.erase(id)
+	for k in waits: _try(k, powers[k] as Dictionary, null, {})
+
+## How many there are now of what a power counts.
+func count(per: String) -> float:
+	if per.begins_with("stack:"): return stack(per.substr(6))
+	match per:
+		"ally": return player.helpers.allies.size()
+		"sentry": return player.skills.sentries()
+		"burning": return _burning
+		"near": return _near
+		"fuel": return player.weapons.power
+	return 0.0
+
+## How much harder this spell strikes for all he has of it now.
+func lift(s: Dictionary) -> float:
+	var more := 0.0
+	for p in _lifts:
+		if (p.lift as Array).any(func(who: String) -> bool: return SkillsData.meant(who, s)): more += minf(count(p.per as String), p.cap as float) * (p.each as float)
+	return 1.0 + more
+
+## What he has saved up goes into this one cast.
+func spend(s: Dictionary) -> float:
+	var much := 1.0
+	for k in powers:
+		var p: Dictionary = powers[k]
+		if p.has("spend") and SkillsData.meant(p.of as String, s) and stack(p.spend as String) > 0:
+			much *= 1.0 + (p.each as float) * stack(p.spend as String)
+			Fx.popup(player.get_parent(), player.global_position + Vector2(0, -110), "x%d" % roundi(much), LegendData.STACKS[p.spend].col as Color, true)
+			_stacks.erase(p.spend)
+	return much
+
+## The druid has another shape: he was the one, he is the other.
+func turned(was: String, now: String) -> void:
+	_shapes = [was if was != "" else "man", now if now != "" else "man"]
+	fire("change", null)
+var _shapes: Array = []
+
+## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him], and of stacks also [picture, how many].
 func clocks() -> Array:
 	var out: Array = []
+	for id in _stacks:
+		var row: Dictionary = LegendData.STACKS[id]
+		if stack(id) > 0: out.append([row.name, row.col, clampf(((_stacks[id][1] as float) - _t) / (_stacks[id][3] as float), 0.0, 1.0), true, row.icon, str(stack(id))])
+	for k in powers:
+		var much: float = powers[k].get("now", 0.0)
+		if powers[k].has("dream"): out.append(["DREAM" if much > 0.0 else "NO DREAM: A SET IS AT WORK", Color(0.7, 0.6, 1.0), 1.0, much > 0.0, "a_morpheus", "+%d%%" % roundi(much * 100.0) if much > 0.0 else ""])
 	if not _wheel.is_empty():
 		var every: float = _wheel.every
 		out.append([hour().to_upper(), SkillsData.EL_COL[hour()], 1.0 - fmod(_t, every) / every, true])
@@ -102,6 +191,8 @@ func holds(cond: String) -> bool:
 		"still": return player.velocity.length() < 20.0
 		"hurt": return h.current < h.max_health * 0.4
 		"whole": return h.current > h.max_health * 0.85
+		"knife": return player.weapons.weapon_id == "daggers"
+		"ground": return player.mods.layer("shelter") == player.skills.made("hallowed_ground").get("shelter", {}) and player.mods.layer("shelter") != {}
 		"crowd": return _near >= 4
 		"rich": return player.weapons.power >= 75.0
 		"unhurt": return _t - _hurt_at > 4.0
@@ -125,10 +216,12 @@ func _on_killed(t: Node2D, _src: String) -> void:
 		fire("elite", t)
 
 func _on_cast(s: Dictionary) -> void:
+	_cast_now = s
 	if s.tag == "great":
 		_r_at = _t
 	fire("cast", null, s)
 
+var _cast_now: Dictionary = {}
 func fire(what: String, t: Node2D, s: Dictionary = {}) -> void:
 	for k in powers.keys():
 		var p: Dictionary = powers.get(k, {})
@@ -172,6 +265,12 @@ func _do(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 		var i: int = _count.get(k, 0)
 		_count[k] = i + 1
 		_cast(p.cycle[i % (p.cycle as Array).size()] as String, p.mult as float, at, d)
+	if p.has("stack"):
+		var of: String = LegendData.STACKS[p.stack].get("of", "")
+		_add_stack(p, [] if of == "" else _shapes if of == "shape" else [s.get("el", "")] if s.get("el", "") != "" else [])
+	if p.has("next"): player.skills._next = maxf(player.skills._next, p.next as float)
+	if p.has("refund"): player.weapons.power = minf(player.weapons.power + player.skills.paid * (p.refund as float), WeaponController.POWER_MAX)
+	if p.has("pop"): player.skills.pop(t)
 	if p.has("play"):
 		player.skills.free_cast(p.play as String, p.mult as float)
 	if p.has("mimic"):
@@ -238,6 +337,8 @@ func is_so(e: Enemy, state: String) -> bool:
 		"dying": return e.health.current < e.health.max_health * 0.3
 		"elite": return e.elite or e is Boss
 		"doomed": return e.status.has("doom")
+		"near": return e.global_position.distance_to(player.global_position) < NEAR + e.hit_radius
+		"marked": return e.status.has("brand_burst")
 		"far": return e.global_position.distance_to(player.global_position) > 300.0
 	return false
 
@@ -284,16 +385,38 @@ func _physics_process(delta: float) -> void:
 		var p: Dictionary = powers[k]
 		if p.has("while"):
 			var n := 1.0 if p["while"] != "per" and holds(p["while"] as String) else 0.0
-			if p["while"] == "per":
-				n = minf({"ally": player.helpers.allies.size(), "sentry": player.skills.sentries(), "burning": _burning}[p.per], p.cap as float)
+			if p["while"] == "per": n = minf(count(p.per as String), p.cap as float)
 			_lend(k, p.mods as Dictionary, n)
 		elif p.get("on", "") == "tick" and _foe != null and is_instance_valid(_foe):
 			_every[k] = (_every.get(k, 0.0) as float) - delta
 			if (_every[k] as float) <= 0.0:
 				_every[k] = p.every as float
 				_try(k, p, null, {})
+	for id in _stacks.keys():
+		var st: Array = _stacks[id]
+		for w in st[2].keys():
+			if _t <= (st[2][w] as float): continue
+			st[2].erase(w)
+			st[0] = (st[2] as Dictionary).size()
+		if _t > (st[1] as float) or int(st[0]) <= 0: _stacks.erase(id)
+	_storm()
 	for k in _buffs.keys():
 		if _t > (_buffs[k][1] as float):
 			_buffs.erase(k)
 			if powers.has(k):
 				_lend(k, powers[k].buff as Dictionary, 0.0)
+
+## The tornado: as long as there are stacks it turns about him, each of them striking all around, twice a second.
+func _storm() -> void:
+	var w := {}
+	for k in powers: if powers[k].has("swirl"): w = powers[k]
+	var n := stack(w.swirl as String) if not w.is_empty() else 0
+	var up: bool = is_instance_valid(_swirl) and not _swirl.is_queued_for_deletion() and _swirl.get_parent() == player.get_parent()
+	if n <= 0:
+		if up and _swirl._t < (_swirl.s.dur as float): _swirl.s["dur"] = _swirl._t      # it dies down
+		_swirl = null
+		return
+	if not up:
+		_swirl = SkillField.lay(player.get_parent(), player.skills, {"id": "proc_swirl", "proc": true, "his": true, "round": true, "shape": "field", "look": "tornado", "el": "storm", "r": 215.0, "tick": 0.5, "dur": 9999.0, "coef": 0.0,
+			"mult": 0.0, "kb": 0.0, "col": LegendData.STACKS[w.swirl].col}, player.global_position)
+	_swirl.s["mult"] = (w.each as float) * n

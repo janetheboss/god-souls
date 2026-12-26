@@ -18,6 +18,7 @@ const SETS: Dictionary = {
 	"wildhunt": {"cloth": Color(0.2, 0.34, 0.14), "metal": Color(0.95, 0.76, 0.5), "mix": 0.85, "glow": Color(0.35, 0.9, 0.45)},
 	"tempest": {"cloth": Color(0.2, 0.22, 0.6), "metal": Color(0.85, 0.95, 1.3), "mix": 0.75, "glow": Color(0.5, 0.6, 1.0)},
 	"eye": {"cloth": Color(0.12, 0.3, 0.4), "metal": Color(1.1, 0.9, 0.62), "mix": 0.8, "glow": Color(0.55, 0.75, 0.9)},
+	"knives": {"cloth": Color(0.14, 0.1, 0.2), "metal": Color(0.62, 0.6, 0.78), "mix": 0.85, "glow": Color(0.6, 0.35, 0.9)},
 	"phoenix": {"cloth": Color(1.0, 0.45, 0.08), "metal": Color(0.8, 0.5, 0.36), "mix": 0.8, "glow": Color(1.0, 0.5, 0.1)},
 	"verdict": {"cloth": Color(0.4, 0.2, 0.62), "metal": Color(1.0, 0.95, 1.3), "mix": 0.7, "glow": Color(0.8, 0.6, 1.0)},
 	"star": {"cloth": Color(0.85, 0.88, 1.0), "metal": Color(1.35, 1.35, 1.5), "mix": 0.85, "glow": Color(0.95, 0.9, 1.0)},

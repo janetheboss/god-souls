@@ -53,6 +53,18 @@ const WEAPONS: Dictionary = {
 		"forms": ["Treefeller", "Ironbite", "Frostbite", "Sunbite", "Bloodbite", "Voidbite", "Worldbite", "Apex Bite"]},
 }
 
+## A mage's plain blows once he fights hand to hand: a blade of fire out of whatever he holds.
+const BLADE: Dictionary = {"kind": "arc", "damage": 20.0, "cooldown": 0.3, "range": 150.0, "arc": 150.0, "windup": 0.08, "combo": [1.0, 1.1, 1.7], "step": 14.0, "color": Color(1.0, 0.5, 0.15), "feel": {"shake": 5.0, "kb": 110.0}, "dash": {"mult": 1.5}, "el": "fire", "hand": true}
+static func hand_to_hand(d: Dictionary, cls: String) -> Dictionary:
+	var out := {}
+	for k in ["name", "family", "lore", "blurb", "forms", "unlock"]: if d.has(k): out[k] = d[k]
+	out.merge(BLADE)
+	var c := ClassData.get_def(cls)
+	var combo: Array = BLADE.combo
+	out["cooldown"] = (BLADE.cooldown as float) / (c.pace as float)
+	out["damage"] = (c.dps as float) * (out.cooldown as float) * combo.size() / combo.reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	return out
+
 ## An arm in the hands of a class: its blows worth the class's second, at the class's pace. form: "" or one of the druid's shapes.
 static func get_def(id: String, cls: String = "", form: String = "") -> Dictionary:
 	var raw: Dictionary = WEAPONS.get(id, {}) if form == "" else ClassData.FORMS[form]

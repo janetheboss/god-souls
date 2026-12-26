@@ -23,6 +23,7 @@ var form: String = ""              ## the shape of beast the druid is in
 var _beast_t: float = 0.0          ## seconds until he is himself again, if he strikes nobody
 var _beast_hold: float = 0.0       ## and seconds he cannot be anything else
 const BEAST_S := 8.0
+var paid: float = 0.0              ## what his last cast cost him
 var _next: float = 0.0             ## how much harder his next spell strikes
 var _gratis: Dictionary = {}         ## spell id -> true: ready and for nothing, once
 var _vow: Dictionary = {}          ## the spell that will refuse his death; it goes with him from floor to floor
@@ -67,13 +68,9 @@ func setup(cls: String, tree: Dictionary) -> void:
 func refresh() -> void:
 	_made.clear()
 	for raw in SkillsData.of(player.weapons.cls):
-		var s := SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
-		var worth := 1.0      # how much stronger his items make it, and all it brings along
-		for t in tunes:
-			if SkillsData.meant(t.spell as String, s):
-				tune(s, t as Dictionary)
-				worth *= t.get("mult", 1.0) as float
-		s["worth"] = worth
+		var mine := tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, raw as Dictionary))
+		var s := SkillsData.whole(raw as Dictionary) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
+		tune(s, mine)
 		_made[s.id] = s
 	var all := {}      # what lies on the bar and has an aura lends it all the time
 	_aura = {}
@@ -87,19 +84,26 @@ func refresh() -> void:
 		var s := made(id)
 		if s.has("turns"): bodies.append(ClassData.FORMS[s.turns].body)
 		if s.get("shape", "") == "ride": bodies.append("horse")
-		if s.has("kind"): bodies.append(HelpersData.ALLIES[s.kind].get("model", s.kind))
+		if s.has("kind"): for k in s.get("kinds", [s.kind]): bodies.append(HelpersData.ALLIES[k].get("model", k))
 	Puppets.soon(bodies)
 
-## times and add change only what the spell has.
-static func tune(s: Dictionary, t: Dictionary) -> void:
-	s["mult"] = (s.get("mult", 0.0) as float) * (t.get("mult", 1.0) as float)
-	for k in t.get("times", {}):
-		if s.has(k):
-			var v: float = (s[k] as float) * (t.times[k] as float)
-			s[k] = roundi(v) if s[k] is int and k == "n" else v
-	for k in t.get("add", {}):
-		if s.has(k): s[k] = s[k] + t.add[k]
-	s.merge(t.get("set", {}) as Dictionary, true)
+## All that items and sets change about a spell, whatever order they are worn in: first what they add, then what they multiply (twice as many is
+## twice all of them), then what they make of it. add and times change only what the spell has; one sway comes to another.
+static func tune(s: Dictionary, ts: Array) -> void:
+	s["worth"] = 1.0      # how much stronger they make it, and all it brings along
+	for t in ts:
+		for k in t.get("add", {}):
+			if s.has(k): s[k] = s[k] + t.add[k]
+	for t in ts:
+		for k in ["mult", "worth"]: s[k] = (s.get(k, 0.0) as float) * (t.get("mult", 1.0) as float)
+		for k in t.get("times", {}):
+			if s.has(k):
+				var v: float = (s[k] as float) * (t.times[k] as float)
+				s[k] = roundi(v) if s[k] is int and k == "n" else v
+	for t in ts:
+		var own: String = s.get("sway", "")
+		s.merge(t.get("set", {}) as Dictionary, true)
+		if own != "" and not own.contains(s.sway as String): s["sway"] = own + " " + (s.sway as String)
 
 ## Everything in the air ends: a new floor (then he goes on, and what will refuse his death goes with him), a new weapon, death.
 func clear(on: bool = false) -> void:
@@ -186,7 +190,8 @@ func cast(i: int, aim: Vector2) -> bool:
 	if player.root_t > 0.0 and s.shape in ["leap", "rush", "blink", "strikes", "flip", "ride"]:
 		return false
 	var w := player.weapons
-	w.power -= cost(i)
+	paid = cost(i)
+	w.power -= paid
 	if not _gratis.erase(s.id): cd[s.id] = (cd.get(s.id, 0.0) as float) + cooldown(i)
 	var d := aim.normalized() if aim.length() > 2.0 else player.facing
 	player.facing = d
@@ -204,6 +209,10 @@ func cast(i: int, aim: Vector2) -> bool:
 		s = s.duplicate()
 		for k in ["mult", "worth"]: s[k] = (s[k] as float) * (1.0 + _next)
 		_next = 0.0
+	var much := player.legend.spend(s)      # what was saved up for it goes into it
+	if much > 1.0:
+		s = s.duplicate()
+		for k in ["mult", "worth"]: s[k] = (s[k] as float) * much
 	player.weapons.show_move(s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
 	play(s, d, aim)
 	if s.has("gift"):      # and for a while afterwards he has this
@@ -324,7 +333,7 @@ func whirling() -> bool:
 # --- hitting -------------------------------------------------------------------------------------------------------
 func damage(s: Dictionary) -> float:
 	var great: float = player.mods.total("special_dmg") if s.get("tag", "") in ["power", "great"] else 0.0
-	return player.weapons.second() * (s.get("mult", 0.0) as float) * (1.0 + (0.0 if s.has("proc") else player.mods.total("skill_dmg") + great))
+	return player.weapons.second() * (s.get("mult", 0.0) as float) * player.legend.lift(s) * (1.0 + (0.0 if s.has("proc") else player.mods.total("skill_dmg") + great))
 
 func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "spell") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool, s.get("el", "") as String)
@@ -372,12 +381,12 @@ func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 			e.add_status("weak", 0.2, v)      # it strikes with a third less (Enemy._dmg), and takes a fifth more
 		"brand":      # whatever strikes him next strikes harder; the rest is the enhancement's (_on_landed, _on_killed)
 			e.add_status("mark", 0.4, v)
-			_brand = s
-			if s.has("brand"): e.add_status("brand_" + (s.brand as String), 0.0, v)
-			if s.get("brand", "") == "weak": e.add_status("weak", 0.0, v)
+			var marks := (s.get("brand", "") as String).split(" ", false)
+			if not marks.is_empty() or not e.has_meta("brand"): e.set_meta("brand", s)      # whose mark it is, foe by foe
+			for b in marks: e.add_status("brand_" + b, 0.0, v)
+			if marks.has("weak"): e.add_status("weak", 0.0, v)
 	if how in ["weak", "brand"] and Fx.solid(player.get_parent()) != null: Spells.now.brand(e, "mark" if how == "brand" else "weak", s.get("col", Color.WHITE) as Color)
 
-var _brand: Dictionary = {}      ## the spell that marked them
 ## A blow of his has landed: the beast stays, what answers his blows goes off, a marked foe is struck again.
 func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
 	_beast_t = BEAST_S
@@ -388,7 +397,7 @@ func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
 				_answer_t = _t + (a.answer.rest as float)
 				_later(0.02, _fire.bind(a, "answer", t.global_position))
 	var e := t as Enemy
-	if e == null or _brand.is_empty(): return
+	if e == null: return
 	if e.status.has("brand_feed"):
 		player.weapons.power = minf(player.weapons.power + 2.5 * player.weapons.coef, WeaponController.POWER_MAX)
 		player.health.heal(player.health.max_health * 0.005 * player.weapons.coef)
@@ -396,14 +405,29 @@ func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
 		e.status.brand_burst[0] = (e.status.brand_burst[0] as float) + player.weapons.coef
 		if (e.status.brand_burst[0] as float) >= 3.0: _burst(e)
 
+## legend.blast: how much harder his marks burst, how far, and to how many of the nearest they pass on.
 func _burst(e: Enemy) -> void:
-	e.status.erase("brand_burst")
-	e.status.erase("mark")
+	for k in ["brand_burst", "mark"]: e.status.erase(k)
 	var at := e.global_position
-	var s := _brand
+	var s: Dictionary = e.get_meta("brand", {})
+	var how := player.legend.blast
 	_later(0.03, func() -> void:
-		_boom(at, 150.0, SkillsData.FIRE, false, "fire")
-		area(at, 150.0, {"mult": 3.0 * (s.get("worth", 1.0) as float), "sway": "burn", "id": s.id, "el": "fire", "coef": 0.0, "heavy": true}, 160.0))
+		_boom(at, 150.0 * (how.r as float), SkillsData.FIRE, false, "fire")
+		area(at, 150.0 * (how.r as float), {"mult": 3.0 * (s.get("worth", 1.0) as float) * (how.mult as float), "sway": "burn", "id": "burst", "el": "fire", "coef": 0.0, "heavy": true}, 160.0)
+		if int(how.pass_on) > 0: _pass_on(s, e, at, int(how.pass_on), 320.0))
+
+## A mark goes from one foe to the n nearest that do not bear it.
+func _pass_on(s: Dictionary, from: Enemy, at: Vector2, n: int, far: float) -> void:
+	var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != from and o is Enemy and not (o as Enemy).health.is_dead() and not (o as Enemy).status.has("brand_burst") and o.global_position.distance_to(at) < far)
+	near.sort_custom(func(a: Node2D, b: Node2D) -> bool: return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
+	for o in near.slice(0, n):
+		sway(o, {"sway": "brand", "brand": s.get("brand", ""), "id": s.get("id", ""), "worth": s.get("worth", 1.0), "col": s.get("col", SkillsData.FIRE)})
+		if Fx.solid(player.get_parent()) != null: Spells.now.beam(at, 40.0, o.global_position, 40.0, 5.0, s.get("col", SkillsData.FIRE) as Color, 0.25, 12.0)
+
+## Every mark that can burst does, on this foe or (null) on everyone he can see. Those marked by it are not of this moment.
+func pop(who: Node2D = null) -> void:
+	var them := player.weapons._targets().filter(func(t: Node2D) -> bool: return t is Enemy and (t as Enemy).status.has("brand_burst") and (who == null or t == who) and t.global_position.distance_to(player.global_position) < 900.0)
+	for t in them: _burst(t as Enemy)
 
 ## A Bursting Wound bursts when its bearer dies; a plague passes to those nearby.
 func _on_killed(t: Node2D, _src: String) -> void:
@@ -416,11 +440,7 @@ func _on_killed(t: Node2D, _src: String) -> void:
 			_boom(at, DOOM_R, SkillsData.BLOOD)
 			area(at, DOOM_R, {"mult": SWAY.doom, "sway": "doom", "id": "wound", "el": "fire", "coef": 0.2}))
 	if e.status.has("brand_burst"): _burst(e)
-	if e.status.has("brand_spread"):
-		var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o is Enemy and o.global_position.distance_to(at) < 260.0)
-		for o in near.slice(0, 4):
-			sway(o, _brand)
-			if Fx.solid(player.get_parent()) != null: Spells.now.beam(at, 40.0, o.global_position, 40.0, 5.0, _brand.col as Color, 0.25, 12.0)
+	if e.status.has("brand_spread"): _pass_on(e.get_meta("brand", {}) as Dictionary, e, at, 4, 260.0)
 	if e.status.has("plague"):
 		for o in player.weapons._targets():
 			if o != t and o is Enemy and o.global_position.distance_to(at) < 170.0:
@@ -715,8 +735,9 @@ func _hunt(s: Dictionary) -> void:
 			if is_instance_valid(a): (a as Ally).queue_free()
 		_end_band(s.id as String)
 	var them: Array = []
+	var kinds: Array = s.get("kinds", [s.kind])      # one of each in turn
 	for i in s.n as int:
-		var a := player.helpers.call_ally(s.kind as String, s.dur as float)
+		var a := player.helpers.call_ally(kinds[i % kinds.size()] as String, s.dur as float)
 		if a != null: them.append(a)
 	_bands[s.id] = [s, them]
 	player.mods.set_layer("band_" + (s.id as String), s.get("mods", {}) as Dictionary)
@@ -822,6 +843,7 @@ func _cry_start(s: Dictionary) -> void:
 func change(to: String) -> void:
 	_beast_t = BEAST_S
 	if to == form: return
+	var was := form
 	form = to
 	player.weapons.shape(to)
 	player.mods.set_layer("form", ClassData.FORMS[to].mods as Dictionary if to != "" else {})
@@ -833,6 +855,7 @@ func change(to: String) -> void:
 		var c: Color = ClassData.FORMS[to].color if to != "" else SkillsData.LEAF
 		sp.smoke(player.global_position, 26.0, 12, 62.0, Color(0.2, 0.18, 0.16, 0.42), 0.6)
 		sp.sparks(player.global_position, 40.0, 16, 80.0, c, Vector2.ZERO, 0.4)
+	if player.legend != null: player.legend.turned(was, to)
 
 ## Head over heels, the way he goes, or back from where he looks if he stands. In the air nothing touches him.
 func _flip(s: Dictionary, d: Vector2) -> void:

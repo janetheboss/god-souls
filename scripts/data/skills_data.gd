@@ -119,11 +119,11 @@ const SKILLS: Dictionary = {
 				{"name": "Dancing Knives", "shape": "orbit", "n": 7, "r": 115.0, "dur": 7.0, "tick": 0.35, "mult": 0.55, "coef": 0.12, "cd": 6.0, "look": "dagger", "say": "they do not fly off: seven knives circle you for 7 s"},
 				{"name": "Every Knife Knows a Name", "seek": 8.0, "life": 0.85, "pierce": 0, "mult": 1.6, "sway": "doom", "col": BLOOD, "say": "each knife finds somebody, and those who die of it burst"},
 				{"name": "Coat of Knives", "gift": {"guard": 0.35, "thorns": 1.6}, "gift_s": 6.0, "col": Color(0.6, 0.7, 0.85), "say": "for 6 s you wear the rest of them: 35% less harm, and whoever strikes you is cut"}]},
-		{"id": "watcher", "tag": "summon", "el": "shadow", "name": "The Watcher", "shape": "sentry", "heads": 1, "cost": 25, "cd": 7.0, "mult": 0.42, "coef": 0.2, "dur": 12.0, "rate": 0.4, "r": 460.0, "speed": 1100.0, "max": 1, "col": SHADE, "move": "shoot", "text": "Set down an iron eye that shoots whatever it sees.",
+		{"id": "watcher", "tag": "summon", "el": "shadow", "name": "Turret", "shape": "sentry", "heads": 1, "cost": 25, "cd": 7.0, "mult": 0.42, "coef": 0.2, "dur": 12.0, "rate": 0.4, "r": 460.0, "speed": 1100.0, "max": 1, "col": SHADE, "move": "shoot", "text": "Set down a little turret. It shoots whatever it sees.",
 			"runes": [
-				{"name": "Three-Eyed Watcher", "heads": 3, "mult": 0.27, "say": "it shoots at three foes at once"},
-				{"name": "Twin Watchers", "max": 2, "charges": 2, "say": "two may stand at once, and two can be set down at once"},
-				{"name": "Cold Watcher", "el": "frost", "rate": 0.3, "sway": "chill", "col": FROST, "say": "it shoots faster and chills"},
+				{"name": "Three Barrels", "heads": 3, "mult": 0.27, "say": "it shoots at three foes at once"},
+				{"name": "Twin Turrets", "max": 2, "charges": 2, "say": "two may stand at once, and two can be set down at once"},
+				{"name": "Cold Turret", "el": "frost", "rate": 0.3, "sway": "chill", "col": FROST, "say": "it shoots faster and chills"},
 				{"name": "It Follows You", "round": true, "rate": 0.34, "say": "it rides along with you, and shoots faster"}]},
 		{"id": "running_fire", "tag": "strike", "el": "storm", "name": "Running Fire", "shape": "strafe", "cost": 24, "cd": 0.4, "mult": 0.62, "coef": 0.3, "dur": 1.3, "rate": 0.11, "n": 1, "r": 430.0, "pierce": 0, "col": STEEL, "move": "shoot", "text": "Shoot as you run, at whoever is nearest. Hold to keep on.",
 			"runes": [
@@ -247,12 +247,12 @@ const SKILLS: Dictionary = {
 				{"name": "The Last Blow", "leaves": {"shape": "nova", "mult": 10.0, "r": 260.0, "kb": 260.0}, "say": "the last one breaks the floor open: an enormous blast"},
 				{"name": "Out of Time", "el": "frost", "sway": "stun", "mult": 2.5, "col": FROST, "say": "whoever it strikes stands still, stunned"},
 				{"name": "Seven Shadows", "free": true, "cd": 22.0, "col": SHADE, "say": "your shadows do it for you while you go on fighting, and it is ready sooner"}]},
-		{"id": "spirit_host", "tag": "summon", "el": "shadow", "name": "Masters of the Temple", "shape": "hunt", "cost": 20, "cd": 16.0, "mult": 0.0, "n": 2, "dur": 18.0, "kind": "spirit", "mods": {"damage": 0.08}, "col": HOLY, "move": "pray", "text": "You bow, and two old masters answer. They fight beside you, and under their eyes you grow stronger.",
+		{"id": "spirit_host", "tag": "summon", "el": "shadow", "name": "Masters of the Temple", "shape": "hunt", "cost": 20, "cd": 16.0, "mult": 0.0, "n": 1, "dur": 18.0, "kind": "spirit", "mods": {"damage": 0.08}, "col": HOLY, "move": "pray", "text": "You bow, and an old master answers. He fights beside you, and under his eyes you grow stronger.",
 			"runes": [
-				{"name": "Four Masters", "n": 4, "say": "four masters"},
-				{"name": "Masters of Iron", "mods": {"damage": 0.08, "guard": 0.22}, "say": "while they stand, you take 22% less harm"},
-				{"name": "Masters of Breath", "mods": {"damage": 0.08, "power_gain": 0.8, "regen": 0.008}, "say": "while they stand, your life comes back and Power 80% faster"},
-				{"name": "Masters of the Fist", "mods": {"damage": 0.35}, "say": "while they stand, you deal 35% more damage"}]},
+				{"name": "The First Master", "kind": "abbot", "say": "the founder of the temple himself: taller, his fists strike everyone around, and stun"},
+				{"name": "Masters of Iron", "mods": {"damage": 0.08, "guard": 0.22}, "say": "while he stands, you take 22% less harm"},
+				{"name": "Masters of Breath", "mods": {"damage": 0.08, "power_gain": 0.8, "regen": 0.008}, "say": "while he stands, your life comes back and Power 80% faster"},
+				{"name": "Masters of the Fist", "mods": {"damage": 0.35}, "say": "while he stands, you deal 35% more damage"}]},
 		{"id": "crane_kick", "tag": "strike", "el": "storm", "name": "Roundhouse Kick", "shape": "cone", "cost": 18, "cd": 0.45, "mult": 2.1, "heavy": true, "coef": 0.7, "r": 160.0, "arc": 150.0, "kb": 260.0, "look": "kick", "col": AIR, "move": "kick", "text": "He turns on one heel, and the other clears the space before him.",
 			"runes": [
 				{"name": "Whirlwind Kick", "shape": "whirl", "r": 150.0, "dur": 1.2, "tick": 0.15, "mult": 0.42, "coef": 0.2, "heavy": false, "say": "round and round as you walk, for as long as you hold it"},
@@ -471,6 +471,31 @@ static func with_rune(s: Dictionary, k: int) -> Dictionary:
 	if k >= 0:
 		out.merge((s.runes as Array)[k] as Dictionary, true)
 		out["name"] = s.name
+	return out
+
+## A spell with all four of its enhancements at once (an item's or a set's gift): every number the best of them, all their blessings, all their
+## companions. One that would make another shape of it stays out.
+static func whole(s: Dictionary) -> Dictionary:
+	var out := s.duplicate()
+	var kinds: Array = []
+	for r in s.runes:
+		if r.has("shape"): continue
+		for k in r:
+			var v: Variant = r[k]
+			if k in ["name", "say", "col", "el"]: continue
+			elif k == "kind": kinds.append(v)
+			elif k == "sway":
+				for w in (v as String).split(" ", false):
+					if not (out.get(k, "") as String).contains(w): out[k] = ("%s %s" % [out.get(k, ""), w]).strip_edges()
+			elif k in ["mods", "aura", "gift"]:
+				out[k] = (out.get(k, {}) as Dictionary).duplicate()
+				for st in v: out[k][st] = maxf(out[k].get(st, 0.0) as float, v[st] as float)
+			elif not out.has(k) or not (v is float or v is int): out[k] = v
+			else: out[k] = minf(out[k], v) if k in ["cd", "cost"] else maxi(out[k], v) if out[k] is int and v is int else maxf(out[k], v)
+	if s.has("kind") and not kinds.is_empty():
+		if out.n as int > 1: kinds.push_front(s.kind)      # those it calls by itself come too
+		out["kinds"] = kinds
+		out["n"] = maxi(out.n as int, kinds.size())
 	return out
 
 ## Is this spell meant by `who`: its id, "tag:<its tag>" or "*"?

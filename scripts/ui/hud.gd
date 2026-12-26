@@ -173,6 +173,20 @@ static func sweep(c: Vector2, r: float, cool: float) -> PackedVector2Array:
 		pts.append(c + Vector2(cos(a), sin(a)) * r)
 	return pts
 
+## A stack he has, as a little picture: round it the time it still stays, on it how many.
+func _stack(at: Vector2, c: Array) -> void:
+	var col: Color = c[1]
+	var r := Rect2(at - Vector2(22, 22), Vector2(44, 44))
+	_canvas.draw_rect(r.grow(3.0), Color(0, 0, 0, 0.75))
+	var icon := WeaponArt.relic_icon(c[4] as String)
+	if icon != null: _canvas.draw_texture_rect(icon, r, false, Color.WHITE if c[3] else Color(0.4, 0.38, 0.42))
+	var long := (c[2] as float) * 4.0      # its four sides run out one after the other
+	var p := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
+	for i in 4:
+		_canvas.draw_line(p[i], p[i + 1], col.darkened(0.7), 3.0)
+		if long > i: _canvas.draw_line(p[i], (p[i] as Vector2).lerp(p[i + 1], minf(long - i, 1.0)), col, 3.0)
+	_text(at + Vector2(0, 21), c[5] as String, 14 if (c[5] as String).length() > 3 else 20, Color.WHITE.lerp(col, 0.25), true, true)
+
 const SOCKET := 62.0
 func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float, ready_glow: bool) -> void:
 	var s := SOCKET
@@ -309,15 +323,19 @@ func _draw_hud() -> void:
 	else:
 		line2 = "Shards %d" % (save.get("shards", 0) as int)
 	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [("%s, %s" % [ClassData.get_def(w.cls).name, ClassData.FORMS[w.form].name]) if w.form != "" else ClassData.get_def(w.cls).name, line2], 14, rc, true)
-	var cx := 0
+	var cx := 0.0
 	for c in player.legend.clocks():   # powers that keep time: a ring running down (or filling), lit while it is upon him
 		var cc: Color = c[1]
-		var cp := Vector2(BAR_POS.x + 20.0 + cx * 150.0, BAR_POS.y - 62.0)
+		var cp := Vector2(BAR_POS.x + 20.0 + cx, BAR_POS.y - 62.0)
+		if c.size() > 4:      # a stack: its picture, how many there are, and how long they stay
+			_stack(cp + Vector2(8, -6), c)
+			cx += 62.0
+			continue
 		_canvas.draw_circle(cp, 13.0, Color(0, 0, 0, 0.7))
 		_canvas.draw_circle(cp, 7.0, cc if c[3] else cc.darkened(0.7))
 		_canvas.draw_arc(cp, 11.0, -PI * 0.5, -PI * 0.5 + TAU * (c[2] as float), 28, cc if c[3] else cc.darkened(0.4), 3.0)
 		_text(cp + Vector2(19, 5), c[0] as String, 14, cc.lightened(0.3) if c[3] else Color(0.6, 0.56, 0.6))
-		cx += 1
+		cx += 150.0
 	_draw_streak()
 	_draw_feed()
 	# orbs

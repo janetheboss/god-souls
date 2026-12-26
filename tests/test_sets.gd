@@ -1,0 +1,259 @@
+extends SceneTree
+## The user's own numbers for the sets (docs/SETS_REWORK_PLAN.md), worn as a player wears them, one check each.
+## Run: godot --headless --fixed-fps 60 --path . -s tests/test_sets.gd -- <class>
+
+var fails := 0
+var rc: RunController
+var p: Player
+var rm: Room
+var foes: Array[Enemy] = []
+
+func check(ok: bool, what: String) -> void:
+	print(("PASS  " if ok else "FAIL  ") + what)
+	if not ok: fails += 1
+
+func frames(n: int) -> void:
+	for i in n: await physics_frame
+
+func _init() -> void:
+	var cls: String = OS.get_cmdline_user_args()[0]
+	SaveService.path = "user://test_sets_%s_save.json" % cls
+	SaveService.reset()
+	await process_frame
+	rc = RunController.new()
+	root.add_child(rc)
+	rc.auto_pick = true
+	rc.start(SaveService.defaults(), cls, 4)
+	rm = rc.room
+	p = rc.player
+	p.controls_enabled = false
+	rm.packs.clear()
+	rm.kill_all()
+	rm._strike_t = 99999.0
+	rc.dropped = 99
+	rc.set_process(false)
+	await frames(5)
+	await call("_" + cls)
+	await _ring(cls)
+	await _dream(cls)
+	rc.queue_free()
+	SaveService.reset()
+	print("FAILURES: %d" % fails)
+	quit(1 if fails > 0 else 0)
+
+## Wears the first n pieces of a set, and what else is named; cube: powers of the altar. bar: his four spells. runes: spell id -> enhancement.
+func wear(sid: String, n: int, more: Array = [], cube: Array = [], bar: Array = [], runes: Dictionary = {}, crowd: int = 5) -> void:
+	for q in rm.get_children(): if q is Projectile or q is SkillField or q is Ally or q is Enemy or q is Remains or q is Fx: q.free()
+	rm.enemies.clear()
+	rm.remains.clear()
+	foes.clear()
+	p.weapons._seen_at = Vector2i(-1, -1)
+	p.legend.wear({})
+	p.legend.clear()
+	p.helpers.clear_all()
+	p.skills.clear()
+	var tree := GemData.fresh(p.weapons.cls)
+	if not bar.is_empty(): tree.bar = bar
+	for id in runes:
+		tree.own["%s:%d" % [id, runes[id]]] = 1
+		tree.pick[id] = runes[id]
+	p.equip(rc.rs.cls, tree)
+	rc.rs.relics.clear()
+	rc.rs.items.clear()
+	rc.rs.cube = cube
+	rc.rs.refresh(p)
+	for id in RewardRoller.missing(sid, {}).slice(0, n) + more: check(rc.rs.equip(id, p, "", ItemData.of(0, id)), "puts on %s" % id) if not rc.rs.equip(id, p, "", ItemData.of(0, id)) and not rc.rs.relics.values().has(id) else null
+	p.skills.cd.clear()
+	p.weapons.power = 100.0
+	p.health.reset()
+	p.velocity = Vector2.ZERO
+	p._fling_t = 0.0
+	p._dash_left = 0.0
+	p.collision_mask = 1
+	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
+	p.facing = Vector2.RIGHT
+	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.helpers.rng]: s.seed = 5
+	for i in crowd: foe(p.global_position + Vector2.from_angle(i * TAU / maxi(crowd, 1)) * 85.0)
+
+func foe(at: Vector2, hp: float = 1e8) -> Enemy:
+	var e := rm.add_enemy("cursed_sentinel", at)
+	e.health.max_health = hp
+	e.health.current = hp
+	e.def = e.def.duplicate()
+	e.def["speed"] = 0.0
+	e.cd = 9999.0
+	foes.append(e)
+	return e
+
+func lost() -> float:
+	return foes.reduce(func(a: float, e) -> float: return a + (e.health.max_health - e.health.current if is_instance_valid(e) else 0.0), 0.0)
+
+## Casts a spell by its id, waiting out what holds him.
+func cast(id: String, aim: Vector2 = Vector2(80, 0)) -> bool:
+	for k in 60:
+		if p.skills.cast(p.skills.bar.find(id), aim): return true
+		await physics_frame
+	return false
+
+## How many times harder a spell of his strikes than it does by itself (his plain stats aside).
+func worth(id: String) -> float:
+	return p.legend.lift(p.skills.made(id)) * (p.skills.made(id).mult as float) / (SkillsData.find(id).mult as float)
+
+func _monk() -> void:
+	# 1: the spirits
+	var many := []
+	var hits := []
+	for w in [[0, [], []], [2, [], []], [4, [], []], [6, [], []], [6, ["l_league"], []], [6, [], ["l_league"]], [5, ["r_proteus"], []], [6, ["l_league"], ["r_proteus"]]]:
+		wear("faces", w[0], w[1], w[2], ["spirit_host", "crane_kick", "great_bell", "seven_gates"])
+		await cast("spirit_host")
+		await frames(12)
+		many.append(p.helpers.of_kind("spirit"))
+		hits.append(p.weapons.second())
+	check(many == [1, 2, 3, 5, 10, 10, 5, 10], "spirits: the spell 1, two pieces 2, four 3, six 5; with the boots 10, worn or from the altar; five pieces and the ring 5 %s" % [many])
+	check(hits[4] > hits[3] * 1.5 and hits[3] > hits[0] * 3.0, "and every one of them makes him stronger: %s" % [hits.map(func(h): return snappedf(h / hits[0], 0.01))])
+	check(RewardRoller.missing("faces", {}).size() == 6 and not RewardRoller.missing("faces", {}).any(func(id): return RelicsData.get_def(id).kind == "legs"), "six pieces, no boots among them")
+	# 2: the Monkey King
+	for w in [[2, 5.0, 2.0], [4, 20.0, 4.0], [6, 20.0, 20.0]]:
+		wear("storms", w[0], [], [], ["crane_kick", "great_bell", "five_beasts", "flying_kick"])
+		p.mods.set_layer("test", {"crit": 0.75})
+		for i in 60: p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, "crane_kick", 0.0)
+		check(p.legend.stack("grace") == 20, "%d pieces: every crit a stack, 20 at most (%d)" % [w[0], p.legend.stack("grace")])
+		for id in ["crane_kick", "great_bell", "five_beasts"]: check(is_equal_approx(worth(id), w[2]), "%d pieces, 20 stacks: %s x%.2f" % [w[0], id, worth(id)])
+		check(is_equal_approx(worth("flying_kick"), 1.0), "and no other spell")
+		p.mods.set_layer("test", {})
+		var shown := p.legend.clocks().filter(func(c): return c.size() > 4)
+		check(shown.size() == 1 and shown[0][5] == "20" and WeaponArt.relic_icon(shown[0][4]) != null, "a little icon shows it")
+		p.global_position += Vector2(900, 0)      # nobody near: he deals no damage
+		await frames(int((w[1] - 0.5) * 60.0))
+		var still := p.legend.stack("grace")
+		await frames(60)
+		check(still == 20 and p.legend.stack("grace") == 0, "without dealing damage they are gone after %d s" % w[1])
+	wear("storms", 4, [], [], ["crane_kick", "great_bell", "five_beasts", "flying_kick"])
+	p.legend._stacks["grace"] = [20, p.legend._t + 20.0, {}, 20.0]
+	var was := p.global_position
+	await frames(40)
+	var dealt := lost()
+	check(dealt > 0.0 and is_instance_valid(p.legend._swirl), "with four the tornado is there, he in the middle of it, and it strikes them (%.0f)" % dealt)
+	p.global_position = was + Vector2(60, 0)
+	await frames(2)
+	check(p.legend._swirl.global_position.distance_to(p.global_position) < 2.0 and is_equal_approx(p.legend._swirl.s.mult, 20 * 0.15), "it goes where he goes; its blow is the 20 stacks' damage three times over")
+	# 3: the marks
+	wear("names", 0, [], [], ["hundred_fists", "seven_gates", "flying_kick", "crane_kick"])
+	await cast("hundred_fists")
+	await frames(30)
+	check(not foes.any(func(e): return e.status.has("brand_burst")), "without the set his punches leave no mark")
+	wear("names", 2, [], [], ["hundred_fists", "seven_gates", "flying_kick", "crane_kick"], {"hundred_fists": 1})
+	await cast("hundred_fists")
+	await frames(5)
+	check(foes.any(func(e): return e.status.has("brand_burst") and e.status.has("brand_spread") and e.is_burning()), "two: Thousand Punches leaves the bursting, spreading mark, and Burning Fists still burn")
+	var dies := foe(p.global_position + Vector2(60, 10), 10.0)
+	for e in foes: e.status.clear()
+	p.skills.sway(dies, {"sway": "brand", "brand": "burst spread", "id": "hundred_fists"})
+	dies.take_hit(1e9, p.global_position)
+	await frames(8)
+	check(foes.filter(func(e): return is_instance_valid(e) and e.status.has("brand_burst")).size() == 4, "a marked foe dies: four others bear the mark")
+	var bang := []
+	for n in [2, 4]:
+		wear("names", n, [], [], ["hundred_fists", "seven_gates", "flying_kick", "crane_kick"])
+		foe(p.global_position + Vector2(200, 0))
+		p.skills.sway(foes[0], {"sway": "brand", "brand": "burst spread", "id": "hundred_fists"})
+		p.skills.pop()
+		await frames(6)
+		bang.append([lost() / p.weapons.second(), foes.filter(func(e): return e.status.has("brand_burst")).size()])
+	check(is_equal_approx(snappedf(bang[1][0] / bang[0][0], 0.1), 2.0) and bang[0][1] == 0 and bang[1][1] == 3, "four: twice the damage, and the mark passes to the nearest when they explode %s" % [bang])
+	wear("names", 0, [], [], ["seven_gates", "hundred_fists", "flying_kick", "crane_kick"])
+	var cd := p.skills.cooldown(0)
+	wear("names", 6, [], [], ["seven_gates", "hundred_fists", "flying_kick", "crane_kick"])
+	check(is_equal_approx(p.skills.cooldown(0) / (1.0 - p.mods.total("special_cd")), cd * 0.5), "six: Strike of Seven Sides is ready in half the time")
+	for e in foes: p.skills.sway(e, {"sway": "brand", "brand": "burst spread", "id": "hundred_fists"})
+	await cast("seven_gates")
+	var at_once := foes.filter(func(e): return e.status.has("brand_burst")).size()
+	check(at_once == 0, "and the moment it is cast every mark goes off")
+	await frames(70)
+	check(lost() > 0.0, "all of them alive to tell")
+
+func _hunter() -> void:
+	# 1: Multishot and the beasts
+	var four := ["splinter_volley", "night_companions", "cover_of_night", "tumble"]
+	var pays := []
+	for n in [0, 2, 6]:
+		wear("wildhunt", n, [], [], four)
+		pays.append(p.skills.made("splinter_volley").cost)
+	check(is_equal_approx(pays[1], pays[0] * 0.5) and pays[2] < pays[1] and is_equal_approx(pays[2], pays[0] * 0.25), "Multishot costs half with two, a quarter with six %s" % [pays])
+	wear("wildhunt", 2, [], [], four)
+	check(worth("splinter_volley") > 1.5, "and strikes harder with two (x%.1f)" % worth("splinter_volley"))
+	wear("wildhunt", 4, [], [], four)
+	var none := worth("splinter_volley")
+	await cast("night_companions")
+	await frames(10)
+	var kinds := p.helpers.allies.map(func(a): return a.kind)
+	kinds.sort()
+	check(kinds == ["pet_bat", "pet_cat", "pet_crow", "pet_wolf"], "four: one cast, all four companions %s" % [kinds])
+	var has := p.mods.layer("band_night_companions")
+	var want := {}
+	for r in SkillsData.find("night_companions").runes: for k in r.get("mods", {}): want[k] = maxf(want.get(k, 0.0), r.mods[k])
+	check(want.size() >= 6 and want.keys().all(func(k): return is_equal_approx(has.get(k, 0.0), want[k])), "and the blessings of all four enhancements %s" % [has])
+	check(worth("splinter_volley") >= none * 2.9, "each makes Multishot stronger (x%.1f, alone x%.1f)" % [worth("splinter_volley"), none])
+	wear("wildhunt", 6, [], [], four)
+	p.weapons.power = 0.0
+	var dry := worth("splinter_volley")
+	p.weapons.power = 100.0
+	check(worth("splinter_volley") > dry * 3.5, "six: stronger with every point of Fury he has (x%.1f, without any x%.1f)" % [worth("splinter_volley"), dry])
+	check(is_equal_approx(p.skills.made("cover_of_night").cd, SkillsData.find("cover_of_night").cd * 0.5) and SkillsData.find("cover_of_night").has("gain"), "and the spell that brings Fury back is ready in half the time")
+	check(not RewardRoller.missing("wildhunt", {}).any(func(id): return RelicsData.get_def(id).kind == "weapon"), "no weapon in the set, so the bow goes with it")
+	wear("wildhunt", 6, ["w_bow_odysseus"], [], four)
+	p.weapons.power = 0.0
+	check(worth("splinter_volley") > dry * 2.0, "the Bow of Odysseus: Multishot x%.1f more" % (worth("splinter_volley") / dry))
+	# 2: knives
+	four = ["cover_of_night", "thrown_knife", "knife_fan", "tumble"]
+	wear("knives", 2, [], [], four)
+	p.weapons.power = 0.0
+	p.health.current = p.health.max_health * 0.4
+	await cast("cover_of_night")
+	await frames(5)
+	check(p.weapons.power >= 99.0 and p.health.current > p.health.max_health * 0.6 and p.skills._hide_t > 4.0 and foes[0].chill_t > 0.0 and foes[0].status.has("weak") and lost() > 0.0, "two: the darkness has all four enhancements: full Fury, longer unseen, healing, and it breaks out of him")
+	check(p.mods.layer("legend_knives:0/1").get("might", 0.0) >= 0.5, "and he deals more damage")
+	var hurts := []
+	for arm in ["w_bow_odysseus", "w_daggers_skadi"]:
+		wear("knives", 4, [arm], [], four)
+		await frames(12)
+		hurts.append(p.mods.total("guard"))
+	check(hurts[1] > hurts[0] + 0.3 and RelicsData.class_of("w_daggers_skadi") == "hunter" and RelicsData.class_of("w_daggers_medea") == "monk", "four: tougher with knives in his hands %s" % [hurts])
+	for id in ["thrown_knife", "knife_fan"]:
+		p.weapons.power = 50.0
+		await cast(id)
+		check(is_equal_approx(p.weapons.power, 50.0) and p.skills.paid > 5.0, "%s gives its cost back" % id)
+	wear("knives", 4, [], [], four)
+	var one: int = p.skills.made("thrown_knife").n
+	wear("knives", 6, [], [], four)
+	check(one == 1 and p.skills.made("thrown_knife").n == 3, "six: three knives instead of one")
+	check(worth("thrown_knife") >= 5.0 and worth("knife_fan") >= 5.0, "and both strike enormously hard (x%.0f, x%.0f)" % [worth("thrown_knife"), worth("knife_fan")])
+	check(p.weapons.weapon_id == "daggers" and rc.rs.relics.weapon == "g_knives_weapon", "he holds the set's own knives")
+	# 3: turrets
+	var stand := []
+	for n in [0, 2, 4, 6]:
+		wear("eye", n, [], [], ["watcher", "splinter_volley", "tumble", "triple_shot"])
+		var alone := p.weapons.second()
+		for i in 7:
+			p.skills.cd.clear()
+			p.weapons.power = 100.0
+			await cast("watcher", Vector2(60 + 20 * i, 40))
+		await frames(12)
+		stand.append([p.skills.sentries(), snappedf(p.weapons.second() / alone, 0.1), snappedf(worth("watcher"), 0.1)])
+	check(stand[0][0] == 1 and stand[1][0] > 1 and stand[2][0] > stand[1][0] and stand[3][0] > stand[2][0], "more turrets with every step [standing, he, each]: %s" % [stand])
+	check(stand[3][1] > 2.0 and stand[3][2] > stand[2][2] and stand[1][2] > 1.0, "they strike harder, and he does for each that stands")
+
+## The Ring of Proteus: five pieces and the ring are six, worn or from the altar.
+func _ring(cls: String) -> void:
+	for sid in RelicsData.SETS:
+		if RelicsData.SETS[sid].cls != cls or RelicsData.set_size(sid) != 6: continue
+		wear(sid, 5)
+		var five := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
+		wear(sid, 5, ["r_proteus"])
+		var worn := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
+		wear(sid, 5, [], ["r_proteus"])
+		var altar := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
+		check(five == 0 and worn == LegendData.SETS[sid][2].size() and altar == worn, "%s: five pieces and the ring are the whole set" % RelicsData.SETS[sid].name)
+
+func _dream(_cls: String) -> void:
+	pass

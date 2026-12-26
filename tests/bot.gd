@@ -13,6 +13,7 @@ static func bar(cls: String, sid: String = "") -> Array:
 		for tier in LegendData.SETS[sid]:
 			for p in tier:
 				if p.has("tune"): add.call(p.tune.spell)
+				for id in p.get("lift", []): add.call(id)
 				for k in ["of", "play"]: if p.has(k): add.call(p[k])
 				if p.get("by", "plain") != "plain": add.call(p.by)
 				for k in ["while", "need"]:
@@ -36,9 +37,13 @@ static func cast(p: Player, to: Vector2) -> bool:
 		var s := sk.def(i)
 		return 6 if s.has("gain") and s.tag == "strike" else 1 if s.shape in ["hunt", "sentry"] else 2 if s.tag == "great" else 3 if s.shape in ["cry", "smoke", "vow"] else 4 if s.tag == "power" else 5
 	order.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
+	var turns := p.legend.powers.values().any(func(q): return q.get("on", "") == "change")      # his set lives on changing shape: first what he is not now
+	if turns: order.sort_custom(func(a: int, b: int) -> bool: return int(sk.def(a).get("turns", "") == sk.form) * 10 + rank.call(a) < int(sk.def(b).get("turns", "") == sk.form) * 10 + rank.call(b))
+	var saves := p.legend.powers.values().filter(func(q): return q.has("spend"))      # what is spent waits until there is enough of it
 	for i in order:
 		var s := sk.def(i)
 		if s.is_empty() or sk.missing(i) != "": continue
+		if saves.any(func(q): return SkillsData.meant(q.of, s) and p.legend.stack(q.spend) < 9): continue
 		if s.shape in ["flip", "ride"]: continue
 		if s.shape == "vow" and not sk._vow.is_empty(): continue
 		if sk.form != "" and not s.has("turns") and s.tag in ["strike", "power"] and p.legend.powers.values().any(func(q): return q.get("while", "") == sk.form): continue      # he stays the beast his set is about
