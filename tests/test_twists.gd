@@ -53,6 +53,7 @@ func lay(id: String, k: int, n: int = 6, r: float = 90.0, hp: float = 1e7) -> Ar
 	p.skills.cd.clear()
 	p.weapons.power = 100.0
 	p.health.current = p.health.max_health
+	for dice in [p.skills.rng, p.weapons.rng, p.helpers.rng, p.legend.rng]: dice.seed = 5
 	p.global_position = o
 	p.velocity = Vector2.ZERO
 	p.facing = Vector2.RIGHT
