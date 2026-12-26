@@ -16,7 +16,7 @@ static func begin(rm: Node, sec: float) -> TimeStop:
 	t._left = sec
 	rm.add_child(t)
 	for n in rm.get_children():
-		if n is Enemy or n is Hazard or n is Projectile and (n as Projectile).hostile:
+		if n is Enemy or n is Hazard or n is AoeZone or n is Projectile and (n as Projectile).hostile:
 			t._held.append(n)
 			(n as Node).process_mode = Node.PROCESS_MODE_DISABLED
 	var sp := Fx.solid(rm)
@@ -24,6 +24,9 @@ static func begin(rm: Node, sec: float) -> TimeStop:
 		t._env = sp.stage.env
 		t._env.adjustment_enabled = true
 	return t
+
+static func stands(rm: Node) -> bool:
+	return rm.get_children().any(func(n: Node) -> bool: return n is TimeStop and not n.is_queued_for_deletion())
 
 func _physics_process(delta: float) -> void:
 	_left -= delta

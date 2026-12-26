@@ -104,6 +104,8 @@ func _wearing() -> void:
 	check(Chest.wear(s, "monk", t1, "ring_1") and not Chest.wear(s, "monk", t2, "ring_2") and Chest.wear(s, "monk", t2, "ring_1") and Chest.free_slot(s, "monk", t1) == "", "of a legendary one is worn, a better copy only in its place")
 	var sword := _put(s, "n_epic_sword")
 	check(not Chest.wear(s, "monk", sword, "weapon") and not Chest.wear(s, "monk", t1, "head") and not Chest.wear(s, "monk", "99999", "head") and Chest.wear(s, "knight", sword, "weapon"), "not another class's arms, not a ring on the head, not what is not there")
+	var knife := Chest.put(s, ItemData.of(0, "w_daggers_skadi"))
+	check(Chest.wear(s, "hunter", knife, "weapon") and not Chest.wear(s, "monk", knife, "weapon"), "the hunter's knives are his, though other knives are the monk's")
 	check(Chest.wear(s, "knight", t2, "ring_2") and Chest.worn(s, "monk").ring_1 == t2, "one ring serves two classes")
 	# every slot, every class, and what he is with it on
 	for c in ClassData.ORDER:

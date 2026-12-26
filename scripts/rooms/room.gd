@@ -569,7 +569,7 @@ func _strikes(delta: float) -> void:
 	if state != "hunt" or not fd.has("strike") or not enemies.any(func(e) -> bool: return is_instance_valid(e) and not e.asleep and e.global_position.distance_to(player.global_position) < 700.0):
 		return
 	_strike_t -= delta
-	if _strike_t > 0.0:
+	if _strike_t > 0.0 or TimeStop.stands(self):
 		return
 	var st: Dictionary = fd.strike
 	_strike_t = (st.interval as float) * randf_range(0.85, 1.15)

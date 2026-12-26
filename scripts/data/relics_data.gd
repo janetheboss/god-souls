@@ -74,7 +74,7 @@ const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "d
 	"dash_charges": "+%d dash charge",
 	
 	"special_dmg": "+%d%% damage of power and great spells", "proj_speed": "+%d%% projectile speed", "free": "nothing chills you or holds you",
-	"stand": "its great power comes %d%% sooner", "might": "deal %d%% more damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
+	"stand": "its great power comes %d%% more often", "might": "deal %d%% more damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -157,7 +157,7 @@ const LIST: Array = [
 	["l_theseus", "Sandals of Theseus", "legendary", "legs", "", "", {"move_speed": 0.088}, "Greek: found beneath a stone"],
 	["l_ajax", "Greaves of Telamon", "legendary", "legs", "", "", {"armor": 0.04}, "Greek: the Argonaut's greaves"],
 	["l_league", "Seven-League Boots", "legendary", "legs", "", "", {"move_speed": 0.112}, "Folk tale: seven leagues a step"],
-	["l_bodhidharma", "Sandal of Bodhidharma", "legendary", "legs", "", "", {"move_speed": 0.08, "damage": 0.06}, "Chinese: three years dead, he walked home with the other one in his hand"],
+	["l_bodhidharma", "Shoes of Bodhidharma", "legendary", "legs", "", "", {"move_speed": 0.08, "damage": 0.06}, "Chinese: three years dead, he was seen walking home with one of them in his hand"],
 	["l_perseus", "Boots of Perseus", "legendary", "legs", "", "", {"dash_cd": 0.128}, "Greek: lent by the nymphs"],
 	["l_vidar", "Shoe of Vidar", "legendary", "legs", "", "", {"damage": 0.062, "dash_cd": 0.075}, "Norse: the shoe that tears the wolf's jaw"],
 	["l_hermod", "Spurs of Hermod", "legendary", "legs", "", "", {"move_speed": 0.062, "armor": 0.022}, "Norse: rode to Hel and back"],
