@@ -66,13 +66,36 @@ static func held_by(save: Dictionary, uid: String) -> Array:
 	for b in save.builds: if (b.worn as Dictionary).values().has(uid): out.append("part of \"%s\"" % b.name)
 	return out
 
+## All that is held back: uid -> true.
+static func kept(save: Dictionary) -> Dictionary:
+	var out := {}
+	for cls in save.worn: for u in (save.worn[cls] as Dictionary).values(): out[u] = true
+	for b in save.builds: for u in (b.worn as Dictionary).values(): out[u] = true
+	return out
+
+## What he has twice: of every kind of thing the best copy stays, and whatever is worn or part of a build. The rest of them, uids.
+static func doubles(save: Dictionary) -> Array:
+	var of := {}
+	for uid in save.items:
+		var id: String = save.items[uid].id
+		if not of.has(id): of[id] = []
+		(of[id] as Array).append(uid)
+	var held := kept(save)
+	var out: Array = []
+	for id in of:
+		var them: Array = of[id]
+		if them.size() < 2: continue
+		var worth := {}
+		for uid in them: worth[uid] = [ItemData.strength(save.items[uid] as Dictionary), ItemData.luck_of(save.items[uid]), int(held.has(uid))]
+		them.sort_custom(func(a: String, b: String) -> bool: return worth[a] > worth[b])
+		out.append_array(them.slice(1).filter(func(uid: String) -> bool: return not held.has(uid)))
+	return out
+
 ## Breaks them down for shards; what is worn or part of a build stays. [how many, shards].
 static func break_down(save: Dictionary, uids: Array) -> Array:
 	var n := 0
 	var sum := 0
-	var kept := {}
-	for cls in save.worn: for u in (save.worn[cls] as Dictionary).values(): kept[u] = true
-	for b in save.builds: for u in (b.worn as Dictionary).values(): kept[u] = true
+	var kept := kept(save)
 	for uid in uids:
 		if kept.has(uid) or not (save.items as Dictionary).has(uid): continue
 		sum += ItemData.shards(save.items[uid] as Dictionary)

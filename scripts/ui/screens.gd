@@ -720,7 +720,7 @@ func loot(item: Dictionary, rs: RunState, on_take: Callable, on_keep: Callable, 
 	var keep := _take(foot, "Keep it for the chest", func() -> void:
 		close()
 		on_keep.call())
-	_take(foot, "Break it down (+%d shards)" % ItemData.shards(item), func() -> void:
+	_take(foot, "Dismantle it (+%d shards)" % ItemData.shards(item), func() -> void:
 		close()
 		on_salvage.call())
 	_take(foot, "Leave it", leave)
@@ -1077,7 +1077,7 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
 		else:
 			dialogue(who, lines, on_done, i + 1))
 
-func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable) -> void:
+func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable, save: Dictionary = {}) -> void:
 	_panel("VICTORY" if victory else "DEFEATED", 860.0, on_done, "victory" if victory else "defeat", 330.0)
 	var lv: int = summary.level
 	_label(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + ("closed" if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), 20)
@@ -1085,8 +1085,14 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 		_label("A keystone is yours. Take it to the Rift Gate." if lv == 0 else ("Your keystone comes back, and level %d stands open." % (lv + 1) if lv < RiftData.MAX_LEVEL else "There is nothing deeper than this."), 17)
 	_label("Enemies slain: %d" % summary.kills)
 	_label("Shards banked: +%d" % gained)
-	if not (summary.found as Array).is_empty():
-		_kept(summary.found as Array)
+	var found: Array = (summary.found as Array).filter(func(it: Dictionary) -> bool: return save.is_empty() or (save.items as Dictionary).has(it.get("uid", "")))      # what he has taken apart since is gone
+	if not found.is_empty(): _kept(found)
+	if not found.is_empty() and not save.is_empty():
+		if chest_ui == null:
+			chest_ui = ChestUi.new()
+			chest_ui.s = self
+		chest_ui.last = found.map(func(it: Dictionary) -> String: return it.uid)
+		_button("Dismantle what you do not need", func() -> void: dismantle(save, func() -> void: end_screen(victory, summary, gained, on_done, save), Callable(), true))
 	_button("Return to hub", on_done)
 
 ## What this run put into the chest: how many of each worth, and the great ones to look at, best first.
@@ -1131,6 +1137,16 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		chest_ui.s = self
 	chest_ui.open(save, p, on_done, run, "", foot)
 
+## The page where things are taken apart, from somewhere else than the chest. altar: the way back to its powers. last: only what this run brought home.
+func dismantle(save: Dictionary, on_done: Callable, altar: Callable = Callable(), last: bool = false) -> void:
+	if chest_ui == null:
+		chest_ui = ChestUi.new()
+		chest_ui.s = self
+	chest_ui.open(save, null, on_done, null, "break")
+	chest_ui.altar = altar
+	if last: chest_ui.only = "last"
+	chest_ui.show()
+
 ## The Altar of Powers: to the left the three that will be with him, to the right every legendary power of his class, each to be unlocked for good
 ## with shards. Pressed: unlocked, chosen, or put back.
 var _powers: Dictionary = {"place": "", "text": ""}
@@ -1139,6 +1155,16 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	_panel("The Altar of Powers", 1190.0, on_done)
 	owned = Chest.ids(save)
 	var again := func(what: String = "") -> void: cube(save, on_done, what)
+	var tabs := HBoxContainer.new()
+	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
+	tabs.add_theme_constant_override("separation", 8)
+	_box.add_child(tabs)
+	for t in [["powers", "The Powers"], ["break", "Dismantle"]]:
+		var b := _plate(tabs, t[1], true, func() -> void: if t[0] == "break": dismantle(save, on_done, again))
+		b.set_meta("tab", t[0])
+		b.custom_minimum_size = Vector2(190, 0)
+		b.toggle_mode = true
+		b.button_pressed = t[0] == "powers"
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
 	_box.add_child(row)

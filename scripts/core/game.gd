@@ -137,7 +137,7 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	else:
 		st.deaths += 1
 	SaveService.save_data(save)
-	screens.end_screen(victory, summary, gained, go_hub)
+	screens.end_screen(victory, summary, gained, go_hub, save)
 
 func _open_sheet() -> void:
 	if run != null:

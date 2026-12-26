@@ -1,7 +1,8 @@
 class_name ChestUi
 extends RefCounted
 ## The Chest of the lobby with the Wardrobe beside it: to the left what he wears, to the right everything he owns, searched, sorted, page by page.
-## In a run it is the inventory (Esc, I): what he wears, what he has with him, and to the right the card of whatever he points at.
+## Its third page takes things apart for shards: he marks what may go (all he has twice, all of one worth, what is shown); the Altar of Powers and the end
+## of a run open that page too. In a run it is the inventory (Esc, I): what he wears, what he has with him, and to the right the card of whatever he points at.
 ## Screens (s) lends it its panel, tiles and cards; what is done is done by Chest.
 
 const COLS := 12
@@ -15,11 +16,14 @@ var save: Dictionary
 var p: Player
 var run: RunController = null     ## null in the lobby
 var done: Callable
-var tab: String = "chest"         ## or "builds"
+var tab: String = "chest"         ## or "builds", or "break": taking things apart
+var altar: Callable               ## the way back to the altar's powers, when it was opened from there
+var last: Array = []              ## uids of what the last run brought home
+var marked: Dictionary = {}       ## uid -> true: these may go
+var only: String = ""             ## on that page: "double", "last" or everything
 var want: Dictionary = {"text": "", "rarities": [], "ranks": [], "kind": "", "sort": 0, "mine": true}
 var builds_text: String = ""
 var page: int = 0
-var breaking: bool = false        ## a press breaks an item down instead of wearing it
 var said: String = ""             ## what just happened, in words
 var _sure: String = ""            ## what a second press on the same button does
 var _list: VBoxContainer          ## the part that is made anew as he types
@@ -32,9 +36,11 @@ func open(to_save: Dictionary, player: Player, on_done: Callable, in_run: RunCon
 	p = player
 	run = in_run
 	done = on_done
+	altar = Callable()
+	marked.clear()
+	only = ""
 	if at != "": tab = at
-	if run != null: tab = "chest"
-	breaking = false
+	elif tab == "break" or run != null: tab = "chest"
 	said = ""
 	page = 0
 	s.owned = Chest.ids(save)
@@ -44,7 +50,7 @@ func cols() -> int: return COLS if run == null else COLS_RUN
 
 ## The gamepad's shoulders turn the page, its Y changes between chest and wardrobe.
 func turn(by: int) -> void:
-	if tab != "chest" or page + by < 0 or page + by >= _pages: return
+	if tab == "builds" or page + by < 0 or page + by >= _pages: return
 	page += by
 	fill()
 	for b in _list.find_children("*", "Button", true, false):
@@ -52,7 +58,9 @@ func turn(by: int) -> void:
 
 func other_tab() -> void:
 	if run != null: return
-	tab = "builds" if tab == "chest" else "chest"
+	if altar.is_valid(): return altar.call()
+	tab = {"chest": "builds", "builds": "break", "break": "chest"}[tab]
+	marked.clear()
 	said = ""
 	show()
 
@@ -80,13 +88,15 @@ func show() -> void:
 	head.add_theme_constant_override("separation", 8)
 	s._box.add_child(head)
 	if run == null:
-		for t in [["chest", "The Chest"], ["builds", "The Wardrobe"]]:
+		for t in ([["chest", "The Chest"], ["builds", "The Wardrobe"], ["break", "Dismantle"]] if not altar.is_valid() else [["powers", "The Powers"], ["break", "Dismantle"]]):
 			var b := s._plate(head, t[1], true, func() -> void:
+				if t[0] == "powers": return altar.call()
 				tab = t[0]
+				marked.clear()
 				said = ""
 				show())
 			b.set_meta("tab", t[0])
-			b.custom_minimum_size = Vector2(190, 0)
+			b.custom_minimum_size = Vector2(150, 0)
 			b.toggle_mode = true
 			b.button_pressed = tab == t[0]
 			if tab == t[0]: b.add_theme_color_override("font_pressed_color", UiTheme.GOLD)
@@ -102,7 +112,7 @@ func show() -> void:
 	else: _items()
 	if InputSetup.pad:
 		var w := InputSetup.word
-		s._box.add_child(s._line("%s: wear, take off    %s    %s, %s: pages    %s" % [w.call("ui_accept"), "%s: break it down" % w.call("ui_other") if run == null else "", w.call("ui_prev"), w.call("ui_next"), "%s: %s" % [w.call("ui_tab"), "wardrobe" if tab == "chest" else "chest"] if run == null else ""], Screens.MUTED, 14))
+		s._box.add_child(s._line("%s: wear, take off    %s    %s, %s: pages    %s" % [w.call("ui_accept"), "%s: dismantle it" % w.call("ui_other") if run == null else "", w.call("ui_prev"), w.call("ui_next"), "%s: %s" % [w.call("ui_tab"), "wardrobe" if tab == "chest" else "chest"] if run == null else ""], Screens.MUTED, 14))
 	if _foot.is_empty(): return
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -121,7 +131,7 @@ func _items() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 20)
 	s._box.add_child(row)
-	row.add_child(_doll())
+	row.add_child(_doll() if tab != "break" else _marks())
 	var right := VBoxContainer.new()
 	right.add_theme_constant_override("separation", 6)
 	row.add_child(right)
@@ -154,6 +164,10 @@ func _items() -> void:
 		_chip(worths, RelicsData.RARITY_NAME[r], (want.rarities as Array).has(r), func() -> void: _flip(want.rarities as Array, r), RelicsData.RARITY_COLOR[r]).set_meta("rarity", r)
 	for i in [1, 2] if run == null else []:
 		_chip(worths, ItemData.RANKS[i].name, (want.ranks as Array).has(i), func() -> void: _flip(want.ranks as Array, i), ItemData.RANK_COLOR[i]).set_meta("rank", i)
+	if tab == "break":
+		var twice := Chest.doubles(save).size()
+		for q in [["Everything", ""], ["Duplicates (%d)" % twice, "double"]] + ([["From the last run (%d)" % last.filter(func(u: String) -> bool: return (save.items as Dictionary).has(u)).size(), "last"]] if not last.is_empty() else []):
+			_chip(worths, q[0], only == q[1], func() -> void: only = q[1]).set_meta("only", q[1])
 	_list = VBoxContainer.new()
 	_list.custom_minimum_size = Vector2(cols() * TILE - 5.0, 0)
 	_list.add_theme_constant_override("separation", 6)
@@ -217,6 +231,12 @@ func fill() -> void:
 	var rs := state()
 	var from: Variant = null if run == null else run.bag.map(func(it: Dictionary) -> String: return it.get("uid", ""))
 	var all := Chest.find(save, want.merged({"cls": cls() if want.mine else ""}, true) if run == null else {"text": want.text, "sort": want.sort}, from)
+	var held := Chest.kept(save) if tab == "break" else {}
+	var twice := {}
+	if tab == "break":
+		for u in Chest.doubles(save): twice[u] = true
+		if only == "double": all = all.filter(func(u: String) -> bool: return twice.has(u))
+		elif only == "last": all = all.filter(func(u: String) -> bool: return last.has(u))
 	var many_of := cols() * ROWS
 	var pages := maxi(ceili(all.size() / float(many_of)), 1)
 	_pages = pages
@@ -229,13 +249,16 @@ func fill() -> void:
 	for uid in all.slice(page * many_of, (page + 1) * many_of):
 		var it := Chest.get_item(save, uid)
 		var on := rs.items.values().any(func(o: Variant) -> bool: return is_same(o, it))
-		var b := s._item_tile(it, "Worn" if on else ("New" if it.get("new", false) else ("Lv %d" % it.level if int(it.level) > 0 else "")), on)
+		var goes := marked.has(uid)
+		var b := s._item_tile(it, "Goes" if goes else ("Worn" if on else ("Kept" if held.has(uid) else ("Twice" if twice.has(uid) else ("New" if it.get("new", false) else ("Lv %d" % it.level if int(it.level) > 0 else ""))))), on)
+		if goes: _cross(b)
+		elif held.has(uid): b.modulate = Color(0.55, 0.52, 0.52)
 		b.custom_minimum_size = Vector2.ONE * (TILE - 5.0)
 		s._hover(b, it, rs)
 		b.pressed.connect(press.bind(it))
 		b.mouse_exited.connect(func() -> void: it.erase("new"))
 		b.gui_input.connect(func(e: InputEvent) -> void:
-			if run == null and e.is_action_pressed("ui_other"): _break(it))
+			if run == null and tab == "chest" and e.is_action_pressed("ui_other"): _break(it))
 		grid.add_child(b)
 	if all.is_empty():
 		grid.columns = 1
@@ -255,37 +278,86 @@ func fill() -> void:
 	many.set_meta("count", all.size())
 	many.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(many)
-	if run != null: return
-	foot.add_child(_free(s._line("Break down all", Screens.MUTED, 14)))
+	if tab != "break": return
+	var here := all.filter(func(u: String) -> bool: return not held.has(u) and not marked.has(u))
+	var those := s._small("Mark all of these (%d)" % here.size(), not here.is_empty(), func() -> void: _mark(here))
+	those.set_meta("mark", "shown")
+	those.add_theme_font_size_override("font_size", 14)
+	foot.add_child(those)
+
+## A thing that is to go: crossed out.
+func _cross(b: Button) -> void:
+	b.modulate = Color(1.0, 0.55, 0.5)
+	b.set_meta("goes", true)
+	var x := Control.new()
+	x.set_anchors_preset(Control.PRESET_FULL_RECT)
+	x.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	x.draw.connect(func() -> void:
+		for q in [[Vector2(12, 12), x.size - Vector2(12, 22)], [Vector2(x.size.x - 12, 12), Vector2(12, x.size.y - 22)]]:
+			x.draw_line(q[0], q[1], Color(0, 0, 0, 0.7), 8.0, true)
+			x.draw_line(q[0], q[1], Color(0.95, 0.16, 0.1), 4.0, true))
+	b.add_child(x)
+
+func _mark(uids: Array, on: bool = true) -> void:
+	var held := Chest.kept(save)
+	for u in uids:
+		if on and not held.has(u): marked[u] = true
+		elif not on: marked.erase(u)
+	_sure = ""
+	said = ""
+	show()
+
+## To the left of that page: what can be marked at once, what the marked ones are worth, and the button that does it.
+func _marks() -> Control:
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(262, 0)
+	v.add_theme_constant_override("separation", 7)
+	v.add_child(s._line("Press what may go; press it again and it stays. What any class wears, and what is part of a build, is safe.", Color(0.86, 0.81, 0.72), 15))
+	var items: Dictionary = save.items
+	var held := Chest.kept(save)
+	var put := func(words: String, what: String, uids: Array, col: Color) -> void:
+		var left := uids.filter(func(u: String) -> bool: return not marked.has(u))
+		var b := s._small("%s (%d)" % [words, uids.size()], not left.is_empty(), func() -> void: _mark(uids))
+		b.set_meta("mark", what)
+		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_color_override("font_color", col)
+		v.add_child(b)
+	put.call("Mark duplicates", "double", Chest.doubles(save), UiTheme.GOLD)
 	for r in ["common", "rare", "epic"]:
-		var them := (save.items as Dictionary).keys().filter(func(u: String) -> bool: return RelicsData.get_def(save.items[u].id).rarity == r and Chest.held_by(save, u).is_empty())
-		var worth: int = them.reduce(func(a: int, u: String) -> int: return a + ItemData.shards(save.items[u] as Dictionary), 0)
-		var b := s._small("Sure? %d for %d shards" % [them.size(), worth] if _sure == r else "%s (%d)" % [RelicsData.RARITY_NAME[r], them.size()], not them.is_empty(), func() -> void:
-			if _sure != r:
-				_sure = r
-				fill()
-				return
-			_sure = ""
-			var got := Chest.break_down(save, them)
-			SaveService.save_data(save)
-			said = "%d %s items broken down: +%d shards" % [got[0], (RelicsData.RARITY_NAME[r] as String).to_lower(), got[1]]
-			show())
-		b.set_meta("break", r)
-		b.add_theme_font_size_override("font_size", 14)
-		b.add_theme_color_override("font_color", RelicsData.RARITY_COLOR[r] if _sure != r else Color(1.0, 0.45, 0.35))
-		foot.add_child(b)
-	var one := s._small("Press an item to break it" if breaking else "One by one", true, func() -> void:
-		breaking = not breaking
+		put.call("Mark all %s" % (RelicsData.RARITY_NAME[r] as String).to_lower(), r, items.keys().filter(func(u: String) -> bool: return RelicsData.get_def(items[u].id).rarity == r and not held.has(u)), RelicsData.RARITY_COLOR[r])
+	var none := s._small("Unmark all", not marked.is_empty(), func() -> void: _mark(marked.keys(), false))
+	none.set_meta("mark", "none")
+	none.add_theme_font_size_override("font_size", 15)
+	v.add_child(none)
+	v.add_child(HSeparator.new())
+	var worth: int = marked.keys().reduce(func(a: int, u: String) -> int: return a + ItemData.shards(items[u] as Dictionary), 0)
+	var great := marked.keys().filter(func(u: String) -> bool: return RelicsData.great(items[u].id as String)).size()
+	v.add_child(s._line("%d marked: +%d shards" % [marked.size(), worth], UiTheme.GOLD, 18))
+	if great > 0: v.add_child(s._line("%d of them legendary or of a set" % great, Color(1.0, 0.6, 0.35), 15))
+	var go := s._small("Sure? They are gone for good" if _sure == "melt" else "Dismantle them", not marked.is_empty(), func() -> void:
+		if _sure != "melt":
+			_sure = "melt"
+			return show()
 		_sure = ""
-		fill())
-	one.add_theme_font_size_override("font_size", 14)
-	if breaking: one.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
-	foot.add_child(one)
+		var got := Chest.break_down(save, marked.keys())
+		marked.clear()
+		SaveService.save_data(save)
+		said = "%d item%s dismantled: +%d shards" % [got[0], "" if got[0] == 1 else "s", got[1]]
+		show())
+	go.set_meta("melt", true)
+	go.custom_minimum_size = Vector2(0, 46)
+	if _sure == "melt": go.add_theme_color_override("font_color", Color(1.0, 0.45, 0.35))
+	v.add_child(go)
+	return v
 
 ## An item pressed: worn, taken off, or broken down. Where something is worn already he sees both and says.
 func press(it: Dictionary) -> void:
-	if breaking and run == null:
-		_break(it)
+	if tab == "break":
+		if Chest.kept(save).has(it.uid): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(Chest.held_by(save, it.uid as String))]
+		else:
+			_mark([it.uid], not marked.has(it.uid))
+			return
+		show()
 		return
 	var rs := state()
 	for sl in rs.items:
@@ -334,11 +406,11 @@ func _break(it: Dictionary) -> void:
 	if not held.is_empty(): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(held)]
 	elif RelicsData.great(it.id as String) and _sure != it.uid:
 		_sure = it.uid
-		said = "Break down %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)]
+		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)]
 	else:
 		_sure = ""
 		var name := ItemData.title(it)
-		said = "%s broken down: +%d shards" % [name, Chest.break_down(save, [it.uid])[1]]
+		said = "%s dismantled: +%d shards" % [name, Chest.break_down(save, [it.uid])[1]]
 		SaveService.save_data(save)
 	show()
 

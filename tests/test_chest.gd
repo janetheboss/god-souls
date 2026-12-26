@@ -127,6 +127,19 @@ func _wearing() -> void:
 	var had: int = s.shards
 	var got := Chest.break_down(s, [held, free, "no such"])
 	check(got[0] == 1 and s.shards == had + got[1] and s.items.has(held) and not s.items.has(free), "what is worn cannot be broken down, the rest gives shards")
+	# what he has twice: the best copy stays, and what is worn stays even if it is a poor one
+	var d := SaveService.defaults()
+	var poor := _put(d, "g_waste_head", 10)
+	var good := _put(d, "g_waste_head", 90, 2)
+	var mid := _put(d, "g_waste_head", 60, 1)
+	_put(d, "g_waste_torso", 10)
+	Chest.wear(d, "knight", poor, "head")
+	check(Chest.doubles(d) == [mid], "of three helms the best and the worn one stay, the third is a double %s" % [Chest.doubles(d)])
+	Chest.take_off(d, "knight", "head")
+	var two := Chest.doubles(d)
+	check(two.size() == 2 and not two.has(good), "taken off, two of them are doubles, and never the best")
+	Chest.break_down(d, two)
+	check(d.items.values().filter(func(it): return it.id == "g_waste_head").size() == 1 and d.items.has(good) and Chest.doubles(d).is_empty(), "and then he has each thing once")
 
 # --- saves ---------------------------------------------------------------------------------------------------------
 func _old_saves() -> void:
@@ -331,7 +344,7 @@ func _screens() -> void:
 	await process_frame
 	var ui := g.screens.chest_ui
 	var bs := func(m: String) -> Array: return g.screens._buttons().filter(func(b): return b.has_meta(m))
-	check(g.screens.open and bs.call("item").size() == ChestUi.COLS * ChestUi.ROWS and bs.call("class").size() == 5 and bs.call("tab").size() == 2, "the chest: a page full of items, five classes, chest and wardrobe")
+	check(g.screens.open and bs.call("item").size() == ChestUi.COLS * ChestUi.ROWS and bs.call("class").size() == 5 and bs.call("tab").size() == 3, "the chest: a page full of items, five classes; chest, wardrobe and dismantling")
 	var box: LineEdit = g.screens._box.find_children("*", "LineEdit", true, false)[0]
 	box.text = "andvar"
 	box.text_changed.emit("andvar")
@@ -347,12 +360,58 @@ func _screens() -> void:
 	check(bs.call("item").all(func(b): return RelicsData.get_def(g.save.items[b.get_meta("item")].id).rarity == "common"), "only commons")
 	var many: int = g.save.items.values().filter(func(it): return it.id == "n_common_ring").size()
 	var sh: int = g.save.shards
+	ui.want.rarities = []
+	ui.want.mine = false
+	bs.call("tab")[2].pressed.emit()
+	await process_frame
+	var mark := func(what: String) -> Array: return bs.call("mark").filter(func(b): return b.get_meta("mark") == what)
+	mark.call("common")[0].pressed.emit()
+	await process_frame
+	check(ui.marked.size() == many and not bs.call("goes").is_empty(), "all commons are marked, and crossed out (%d of %d)" % [ui.marked.size(), many])
+	var one: Button = bs.call("goes")[0]
+	var stays: String = one.get_meta("item")
+	one.pressed.emit()
+	await process_frame
+	check(ui.marked.size() == many - 1 and not ui.marked.has(stays), "pressed again, one of them stays")
+	var worn_uid: String = Chest.worn(g.save, "knight").values()[0]
+	ui.press(Chest.get_item(g.save, worn_uid))
+	await process_frame
+	check(not ui.marked.has(worn_uid) and ui.said.contains("stays"), "what is worn cannot be marked: %s" % ui.said)
 	for k in 2:
-		bs.call("break").filter(func(b): return b.get_meta("break") == "common")[0].pressed.emit()
+		bs.call("melt")[0].pressed.emit()
 		await process_frame
 		if k == 0: check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").size() == many, "the first press only asks")
-	check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").is_empty() and g.save.shards > sh, "the second breaks down all commons")
-	ui.want.rarities = []
+	check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").size() == 1 and g.save.items.has(stays) and g.save.shards > sh and ui.marked.is_empty(), "the second dismantles what was marked, and nothing else")
+	# from the altar the same page, and back to its powers; at the end of a run only what that run brought home
+	g.screens.cube(g.save, g.screens.close)
+	await process_frame
+	bs.call("tab").filter(func(b): return b.get_meta("tab") == "break")[0].pressed.emit()
+	await process_frame
+	var tabs_: Array = bs.call("tab").map(func(b): return b.get_meta("tab"))
+	check(ui.tab == "break" and bs.call("mark").size() >= 4 and tabs_ == ["powers", "break"], "the Altar of Powers opens it too (%s, %d marks, %s)" % [ui.tab, bs.call("mark").size(), tabs_])
+	bs.call("tab")[0].pressed.emit()
+	await process_frame
+	check(not bs.call("power").is_empty(), "and the way back leads to its powers")
+	var home := [ItemData.roll(rng, "n_rare_ring", 5), ItemData.roll(rng, "r_tyr", 5)]
+	for it in home: Chest.put(g.save, it)
+	g.screens.end_screen(true, {"level": 3, "floor": 6, "kills": 9, "shards": 5, "found": home}, 5, g.screens.close, g.save)
+	await process_frame
+	g.screens._buttons().filter(func(b): return b.text == "Dismantle what you do not need")[0].pressed.emit()
+	await process_frame
+	check(bs.call("item").map(func(b): return b.get_meta("item")) == [home[1].uid, home[0].uid] and ui.only == "last", "after a run: only what it brought home")
+	mark.call("shown")[0].pressed.emit()
+	await process_frame
+	check(ui.marked.size() == 2, "all of these are marked at once")
+	for k in 2:
+		bs.call("melt")[0].pressed.emit()
+		await process_frame
+	check(not g.save.items.has(home[0].uid) and not g.save.items.has(home[1].uid), "and gone")
+	g.screens._buttons().filter(func(b): return b.text == "Back")[0].pressed.emit()
+	await process_frame
+	check(g.screens._buttons().any(func(b): return b.text == "Return to hub") and bs.call("item").is_empty(), "back at the end of the run, which no longer shows them")
+	g.screens.sheet(g.save, g.hub.player, g.screens.close)
+	await process_frame
+	check(ui.tab == "chest", "the chest opens as the chest")
 	bs.call("tab")[1].pressed.emit()
 	await process_frame
 	(g.screens._box.find_children("*", "LineEdit", true, false).filter(func(e): return e.has_meta("name"))[0] as LineEdit).text = "Bells"
