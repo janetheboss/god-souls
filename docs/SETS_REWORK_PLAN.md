@@ -38,7 +38,7 @@ The user's words are binding; what they left open ("imagine 3 sets in the same w
 (4) their power comes half again as often, a third less harm; (6) five times as much more damage while the stand is there, and it strikes when he does.
 **The Unshackled Star** (`star`), first meant as the third, stays as a fourth: seven stars light above him, one for each spell, and then all of them fall.
 
-The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, Iron Revenant, Jade Teeth, Demon Sovereign) stay, brought up to the strength of the new.
+The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, Iron Revenant, Jade Teeth) stay, brought up to the strength of the new.
 
 ## Legendaries
 - **The Dream of Morpheus** (amulet, new): many stats; while no set bonus is at work, more damage for every legendary worn, far more for an ancient, enormously more for a primal.
