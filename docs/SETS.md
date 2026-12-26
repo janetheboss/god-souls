@@ -48,7 +48,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Helm of the Dread Beast** | Helm | +10% max health, +8% crit chance |
 | **Living Armour of Ruin** | Armor | -12% damage taken, +10% max health |
 | **Gauntlet of the Unbroken** | Left Arm | -8% damage taken, +10% damage |
-| **Fist of the Blood Beast** | Right Arm | +10% Power gained, +12% attack speed |
+| **Fist of the Blood Beast** | Right Arm | +10% Wrath gained, +12% attack speed |
 | **Legguards of Endless Suffering** | Girdle | +10% max health, +10% damage |
 | **Greaves of the Last Stand** | Boots | +8% healing received, +10% move speed |
 
@@ -109,7 +109,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Yoke of the Falling Bell** | Pauldrons | +15% spell damage, spell cooldowns -6% |
 | **Vestment of the Falling Bell** | Armor | -5% damage taken, +12% max health |
 | **Hand of the Ringer** | Right Arm | +12% attack speed, +6% crit chance |
-| **Cord of the Falling Bell** | Girdle | +10% max health, +12% Power gained |
+| **Cord of the Falling Bell** | Girdle | +10% max health, +12% Wrath gained |
 | **Clapper of the Last Hour** | Hammer | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. Circling Bells: -50% cost, 2 more hammers. When you hit with Circling Bells: 0.3 s off the cooldown of Falling Star
@@ -140,7 +140,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Multishot: +150% damage, -50% cost
 - **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +75% damage for each helper at your side (6 at most). Take 8% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Multishot: +5% damage for each point of Power you have. Multishot: -50% cost. Cover of Night: -50% cooldown
+- **6 pieces:** +10% crit chance. Multishot: +5% damage for each point of Fury you have. Multishot: -50% cost. Cover of Night: -50% cooldown
 
 ## Tempest of a Thousand Arrows
 
@@ -310,7 +310,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Robe of the Threefold Verdict** | Armor | -5% damage taken, +12% max health |
 | **The Third Witness** | Staff | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. When you use a spell: it counts for you for 8 s. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (100% damage)
+- **2 pieces:** +10% damage. When you use a spell: its element counts for 8 s. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (100% damage)
 - **4 pieces:** +15% max health. Take 12% less damage for each element used in the last 8 s (4 at most)
 - **6 pieces:** +10% crit chance. Deal 280% more damage for each element used in the last 8 s (4 at most)
 
@@ -387,7 +387,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Legs of the Loom Mother** | Pauldrons | +15% spell damage, spell cooldowns -6% |
 | **Cocoon of the Loom Mother** | Armor | -5% damage taken, +12% max health |
 | **Spinneret of the Loom Mother** | Left Arm | +12% attack speed, +8% damage |
-| **Egg Sac of the Loom Mother** | Girdle | +10% max health, +12% Power gained |
+| **Egg Sac of the Loom Mother** | Girdle | +10% max health, +12% Spirit gained |
 | **Fangs of the Loom Mother** | Elemental Claws | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. The Great Hunt: wolves and ravens together, with all their blessings. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
@@ -405,7 +405,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Hocks of the Howling Moon** | Boots | +10% move speed, +10% dash distance |
 | **Claws of the Howling Moon** | Elemental Claws | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. When you change shape: it counts for you for 12 s. Deal 22% more damage for each shape you wore in the last 12 s (4 at most). Rending Claws: -50% cost. Crushing Paws: -50% cost
+- **2 pieces:** +10% damage. When you change shape: both shapes count for 12 s. Deal 22% more damage for each shape you wore in the last 12 s (4 at most). Rending Claws: -50% cost. Crushing Paws: -50% cost
 - **4 pieces:** +15% max health. Take 13% less damage for each shape you wore in the last 12 s (4 at most). When you change shape: a ward worth 20% of your life and healing 6% of your life (every 1 s at most)
 - **6 pieces:** +10% crit chance. When you change shape: your next spell strikes 300% harder. When you change shape: a wave of starlight (400% damage) (every 0.5 s at most). Deal 22% more damage for each shape you wore in the last 12 s (4 at most)
 

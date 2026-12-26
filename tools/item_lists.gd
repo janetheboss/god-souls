@@ -16,6 +16,7 @@ func _init() -> void:
 	t = "# All sets\n\n" + HEAD
 	var kinds := ClassData.ORDER + [""]
 	for c in kinds:
+		ClassData.fuel = ClassData.fuel_of(c)
 		t += "\n# %s\n" % (ClassData.get_def(c).name if c != "" else "Pairs for every class")
 		for sid in RelicsData.SETS:
 			var st: Dictionary = RelicsData.SETS[sid]
@@ -28,6 +29,7 @@ func _init() -> void:
 	# --- legendaries
 	t = "# All legendaries\n\n" + HEAD
 	for c in [""] + ClassData.ORDER:
+		ClassData.fuel = ClassData.fuel_of(c)
 		t += "\n# %s\n\n| Name | Slot | Stats | Power |\n|---|---|---|---|\n" % ("For every class" if c == "" else ClassData.get_def(c).name)
 		for id in all:
 			if all[id].set != "" or RelicsData.class_of(id) != c: continue

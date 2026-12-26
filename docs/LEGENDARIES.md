@@ -56,7 +56,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Joyeuse Hilt** | Sword | +8.8% crit chance | Fist of Heaven: +50% damage, -50% cooldown, -60% cost |
 | **Shard of Gram** | Sword | +14.4% damage | War Horse: +200% damage, -40% cooldown, +50% duration |
 | **Caladbolg** | Sword | +16% reach | Fist of Heaven: +130% damage, +40% size of each |
-| **Kusanagi** | Sword | combo finishers loose a wind blade that cuts through foes for 70% damage | Righteous Blow: +120% damage, +50% Power from it. When you use a strike: a cutting gale (150% damage) |
+| **Kusanagi** | Sword | combo finishers loose a wind blade that cuts through foes for 70% damage | Righteous Blow: +120% damage, +50% Wrath from it. When you use a strike: a cutting gale (150% damage) |
 | **Durendal** | Sword | after you are hit, your next hit within 3 s deals +100% damage | When you use a movement spell: take 40% less damage for 5 s. Shield Bash: +80% damage, +40% area |
 | **Excalibur** | Sword | +12% damage, heal 2% of damage dealt | The Oath Kept: +50% duration, -35% cooldown. For 12 s after a great spell: +80% damage |
 | **Claiomh Solais** | Sword | +8% crit chance, crits fire a ray of light through every foe ahead for 60% damage | When you hit for 12 s after a great spell: 30% chance of a bolt of lightning (300% damage) (every 0.25 s at most) |
@@ -74,7 +74,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | Name | Slot | Stats | Power |
 |---|---|---|---|
 | **Ring of Polycrates** | Ring | 10% chance on hit to strike again | Companion: 1 more companion. +7% crit chance, +12% damage for each helper at your side (6 at most) |
-| **Ring of Atalanta** | Ring | +8% attack speed, +10% Power gained | With 75 Power or more: +60% damage. When you hit with a strike: 3 Power (every 0.4 s at most) |
+| **Ring of Atalanta** | Ring | +8% attack speed, +10% Fury gained | With 75 Fury or more: +60% damage. When you hit with a strike: 3 Fury (every 0.4 s at most) |
 | **Eye of Horus** | Amulet | +9.6% crit chance | Knife Throw: +160% damage. +80% damage to unhurt foes |
 | **Helm of Hades** | Helm | dash cooldown -10%, -3% damage taken | Cover of Night: +60% time unseen, -50% cooldown. When you use Cover of Night: +60% damage for 6 s |
 | **Mantle of Garuda** | Pauldrons | +8% damage, spell cooldowns -5% | Multishot: +120% damage. When you use Back Flip: +50% damage for 5 s |
@@ -93,7 +93,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Spark of Prometheus** | Gun | +13.2% damage | Laden Arrow: +200% damage |
 | **Bolt of Perun** | Gun | +11% attack speed | When you use a power spell: nine bolts of lightning, each (180% damage) |
 | **Fire of Agni** | Gun | +14.4% damage | Laden Arrow: +60% damage, -60% cooldown. When you hit with Laden Arrow: setting the foe alight |
-| **Thunderbird Feather** | Gun | +12.8% attack speed | Triple Shot: +120% damage, +80% spread, +50% Power from it, 2 more shots |
+| **Thunderbird Feather** | Gun | +12.8% attack speed | Triple Shot: +120% damage, +80% spread, +50% Fury from it, 2 more shots |
 | **Vajra** | Gun | every 6th hit detonates a thunderbolt: 120% damage to all foes within 90 | When you use a movement spell: a bolt of lightning (700% damage) |
 | **Keraunos** | Gun | hits charge the foe with static; the 5th charge discharges for 150% damage | Running Fire: +170% damage |
 | **Brahmastra** | Gun | +12% damage, +1 projectile | Fan of Knives: +170% damage |
@@ -172,7 +172,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Ring of Lycaon** | Ring | +6% crit chance, +6% attack speed | When you change shape: +40% crit chance, +30% attack speed for 5 s. Crushing Paws: +100% damage |
 | **Wadjet Charm** | Amulet | -4% damage taken | The Great Hunt: -40% cooldown. +3% crit chance, take 3% less damage for each helper at your side (10 at most) |
 | **Helm of Awe** | Helm | -4.5% damage taken | The Great Bear: +40% duration. In the shape of the bear: take 20% less damage, +40% damage |
-| **Mantle of Veles** | Pauldrons | +20% Power gained | The Great Hunt: 2 more wolves. +10% damage for each helper at your side (10 at most) |
+| **Mantle of Veles** | Pauldrons | +20% Spirit gained | The Great Hunt: 2 more wolves. +10% damage for each helper at your side (10 at most) |
 | **Mantle of Tlaloc** | Pauldrons | +14% spell damage, +6% max health | Clashing Earth: +120% damage. Child of the Whirlwind: +80% damage, 1 more at a time |
 | **Hide of the Erymanthian Boar** | Armor | -4% damage taken | Living Stone: +60% ward, -40% cooldown. Rolling Stone: +60% damage, 1 more at a time |
 | **Jarngreipr** | Bracers | 15% chance on hit: lightning leaps to another foe | Storm Call: +100% damage, 4 more strikes |
@@ -199,12 +199,12 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 | Slot | Can roll (lowest to highest at level 0) |
 |---|---|
-| Ring | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +2% attack speed to +6% attack speed; heal 0.4% of damage dealt to heal 1.2% of damage dealt; +10% critical damage to +30% critical damage; spells cost -2% to spells cost -6%; +6% Power gained to +16% Power gained; spell cooldowns -3% to spell cooldowns -8% |
-| Pauldrons | +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; +4% max health to +10% max health; -1% damage taken to -3% damage taken; spells cost -2% to spells cost -6%; +6% damage of power and great spells to +16% damage of power and great spells; +6% Power gained to +16% Power gained |
-| Amulet | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +4% max health to +10% max health; +5% spell damage to +14% spell damage; +10% critical damage to +30% critical damage; 2% chance on hit: lightning leaps to another foe to 6% chance on hit: lightning leaps to another foe; 2% chance on hit to strike again to 5% chance on hit to strike again; +6% Power gained to +16% Power gained |
-| Helm | +4% max health to +10% max health; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; -1% damage taken to -3% damage taken; +6% Power gained to +16% Power gained; +10% critical damage to +30% critical damage |
+| Ring | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +2% attack speed to +6% attack speed; heal 0.4% of damage dealt to heal 1.2% of damage dealt; +10% critical damage to +30% critical damage; spells cost -2% to spells cost -6%; +6% Spirit gained to +16% Spirit gained; spell cooldowns -3% to spell cooldowns -8% |
+| Pauldrons | +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; +4% max health to +10% max health; -1% damage taken to -3% damage taken; spells cost -2% to spells cost -6%; +6% damage of power and great spells to +16% damage of power and great spells; +6% Spirit gained to +16% Spirit gained |
+| Amulet | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +4% max health to +10% max health; +5% spell damage to +14% spell damage; +10% critical damage to +30% critical damage; 2% chance on hit: lightning leaps to another foe to 6% chance on hit: lightning leaps to another foe; 2% chance on hit to strike again to 5% chance on hit to strike again; +6% Spirit gained to +16% Spirit gained |
+| Helm | +4% max health to +10% max health; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; spell cooldowns -3% to spell cooldowns -8%; -1% damage taken to -3% damage taken; +6% Spirit gained to +16% Spirit gained; +10% critical damage to +30% critical damage |
 | Armor | +4% max health to +10% max health; -1% damage taken to -3% damage taken; +5% healing received to +14% healing received; heal 0.4% of damage dealt to heal 1.2% of damage dealt; slain foes burst for 5 damage to slain foes burst for 14 damage; +5% spell damage to +14% spell damage; +6% damage of power and great spells to +16% damage of power and great spells |
 | Bracers | +2% attack speed to +6% attack speed; +3% damage to +8% damage; +2% crit chance to +5% crit chance; +5% spell damage to +14% spell damage; 1 burn damage/s to 4 burn damage/s; +6% damage of power and great spells to +16% damage of power and great spells; +10% critical damage to +30% critical damage |
-| Girdle | +4% max health to +10% max health; +10% potion healing to +30% potion healing; -1% damage taken to -3% damage taken; potion cooldown -4% to potion cooldown -10%; +5% healing received to +14% healing received; +6% Power gained to +16% Power gained; spells cost -2% to spells cost -6% |
+| Girdle | +4% max health to +10% max health; +10% potion healing to +30% potion healing; -1% damage taken to -3% damage taken; potion cooldown -4% to potion cooldown -10%; +5% healing received to +14% healing received; +6% Spirit gained to +16% Spirit gained; spells cost -2% to spells cost -6% |
 | Boots | +2% move speed to +5% move speed; dash cooldown -3% to dash cooldown -8%; +5% dash distance to +15% dash distance; +4% max health to +10% max health; +2% attack speed to +6% attack speed; -1% damage taken to -3% damage taken; +5% healing received to +14% healing received |
 | Weapon | +3% damage to +8% damage; +2% crit chance to +5% crit chance; +2% attack speed to +6% attack speed; heal 0.4% of damage dealt to heal 1.2% of damage dealt; +5% spell damage to +14% spell damage; 1 burn damage/s to 4 burn damage/s; +6% damage of power and great spells to +16% damage of power and great spells; +10% critical damage to +30% critical damage |

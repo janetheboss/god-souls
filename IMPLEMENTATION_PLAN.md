@@ -214,7 +214,7 @@ The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/S
 - [x] Demon hunter: Multishot with four beasts at once and the Fury he has; knives (he can hold them now, four legendary ones of his own); turrets
 - [x] Knight: notes that The Sentence plays, flying hammers, ground that is his. Druid: changing shape, storm and stone, the wild pack. Mage: all four elements, the battle mage, four stands with great powers of their own (`TimeStop`, `Ally._give`)
 - [x] The words sets are written in: `stack`, `lift`, `spend`, `swirl`, `blast`, `pop`, `blade`, `dream` ... (`LegendData`); the HUD shows stacks (`Hud._stack`)
-- [x] 13 new legendaries, the Dream of Morpheus among them, and all others several times stronger; every one of them at the Altar of Powers
+- [x] 12 new legendaries, the Dream of Morpheus among them, and all others several times stronger; every one of them at the Altar of Powers
 - [x] All 22 sets between about 6,000 and 10,500 at level 50 (`tests/bench_sets.gd`); `tests/test_sets.gd` holds the user's numbers
 - [ ] Played by hand by the user
 

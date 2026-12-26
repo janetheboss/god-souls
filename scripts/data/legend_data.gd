@@ -58,8 +58,8 @@ const STACKS: Dictionary = {
 	"grace": {"name": "GRACE", "one": "stack of Grace", "icon": "g_storms_head", "col": Color(1.0, 0.8, 0.3), "fed": true, "gone": "without dealing damage"},
 	"note": {"name": "NOTES", "one": "note", "icon": "g_metal_head", "col": Color(0.85, 0.35, 0.95), "gone": "without a spell"},
 	"star": {"name": "STARS", "one": "lit star", "icon": "g_star_head", "col": Color(0.9, 0.85, 1.0), "gone": "without a spell", "whole": "When all seven are lit"},
-	"element": {"name": "ELEMENTS", "one": "element used in the last 8 s", "icon": "g_verdict_head", "col": Color(0.75, 0.6, 1.0), "of": "element"},
-	"shape": {"name": "SHAPES", "one": "shape you wore in the last 12 s", "icon": "g_moon_head", "col": Color(0.7, 0.82, 1.0), "of": "shape"},
+	"element": {"name": "ELEMENTS", "one": "element used in the last 8 s", "icon": "g_verdict_head", "col": Color(0.75, 0.6, 1.0), "of": "element", "counts": "its element counts for %s s"},
+	"shape": {"name": "SHAPES", "one": "shape you wore in the last 12 s", "icon": "g_moon_head", "col": Color(0.7, 0.82, 1.0), "of": "shape", "counts": "both shapes count for %s s"},
 }
 
 ## condition -> how a card says it
@@ -455,7 +455,7 @@ static func describe(p: Dictionary) -> String:
 		does.append("it going off again for nothing")
 	if p.has("stack"):
 		var st: Dictionary = STACKS[p.stack]
-		does.append("it counts for you for %s s" % _sec(p.stay) if st.has("of") else "a %s, %d at most, gone after %s s %s" % [st.one, p.max, _sec(p.stay), st.gone])
+		does.append((st.counts as String) % _sec(p.stay) if st.has("of") else "a %s, %d at most, gone after %s s %s" % [st.one, p.max, _sec(p.stay), st.gone])
 	if p.has("next"): does.append("your next spell strikes %s harder" % _pc(p.next))
 	if p.has("refund"): does.append("you get %s back" % ("its cost" if is_equal_approx(p.refund, 1.0) else _pc(p.refund) + " of its cost"))
 	if p.has("pop"): does.append("every mark bursts at once" if on == "cast" else "the mark on them bursts at once")
