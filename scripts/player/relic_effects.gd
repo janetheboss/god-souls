@@ -177,7 +177,7 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 	if _m("pair_thought") > 0.0:
 		if _t - _special_t <= 3.0:
 			bonus += _m("pair_thought"); tags.append("THOUGHT")
-		player.skills.cool("*", 0.15 * w.coef)
+		if _ready_once("thought", 0.25): player.skills.cool("*", 0.2 * w.coef)      # not for each of ten foes at once: beside a great set no great spell would ever end
 	if _m("pair_sunmoon") > 0.0 and player.velocity.length() < 10.0:
 		bonus += _m("pair_sunmoon"); tags.append("SOL")
 	if _m("pair_twins") > 0.0 and rng.randf() < _m("pair_twins"):

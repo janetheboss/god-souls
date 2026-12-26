@@ -111,7 +111,7 @@ func _monk() -> void:
 		hits.append(p.weapons.second())
 	check(many == [1, 2, 3, 5, 10, 10, 5, 10], "spirits: the spell 1, two pieces 2, four 3, six 5; with the boots 10, worn or from the altar; five pieces and the ring 5 %s" % [many])
 	check(hits[4] > hits[3] * 1.5 and hits[3] > hits[0] * 3.0, "and every one of them makes him stronger: %s" % [hits.map(func(h): return snappedf(h / hits[0], 0.01))])
-	check(RewardRoller.missing("faces", {}).size() == 6 and not RewardRoller.missing("faces", {}).any(func(id): return RelicsData.get_def(id).kind == "legs"), "six pieces, no boots among them")
+	check(RewardRoller.missing("faces", {}).size() == 8 and not RewardRoller.missing("faces", {}).any(func(id): return RelicsData.get_def(id).kind == "legs"), "eight pieces, any six of them enough, and no boots among them")
 	# 2: the Monkey King
 	for w in [[2, 5.0, 2.0], [4, 20.0, 4.0], [6, 20.0, 20.0]]:
 		wear("storms", w[0], [], [], ["crane_kick", "great_bell", "five_beasts", "flying_kick"])

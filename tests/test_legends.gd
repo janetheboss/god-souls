@@ -408,7 +408,7 @@ func _class(cls: String) -> void:
 	var sets := LegendData.SETS.keys().filter(func(sid): return RelicsData.SETS[sid].cls == cls)
 	check(sets.size() >= 3, "%s has three great sets at least %s" % [cls, sets])
 	for sid in sets:
-		check(all.values().filter(func(d): return d.set == sid).map(func(d): return d.kind).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() == 6, "%s: six pieces, each for another place" % RelicsData.SETS[sid].name)
+		check(all.values().filter(func(d): return d.set == sid).map(func(d): return d.kind).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() == 8, "%s: eight pieces, each for another place" % RelicsData.SETS[sid].name)
 		for tier in 3:
 			for pw in LegendData.SETS[sid][tier] as Array: await try_power("%s (%d)" % [sid, tier * 2 + 2], pw, cls)
 	for sid in LegendData.PAIRS:
@@ -431,7 +431,7 @@ func _band(cls: String) -> void:
 	for step in 4:
 		stage({}, cls)
 		var on := {}
-		if step >= 1: for id in RewardRoller.missing(sid, {}): on[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = id
+		if step >= 1: for id in RewardRoller.missing(sid, {}).slice(0, 6): on[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = id
 		if step >= 2: on[RelicsData.slots_for(RelicsData.get_def(item).kind)[-1] if not on.has(RelicsData.slots_for(RelicsData.get_def(item).kind)[-1]) else "extra"] = item
 		var tree := GemData.fresh(cls)
 		if step >= 3:
@@ -482,7 +482,7 @@ func _everyones() -> void:
 	# looks: every set dresses him, every helm and pauldron can be seen on him
 	for sid in LegendData.SETS:
 		var on := {}
-		for id in RewardRoller.missing(sid, {}): on[RelicsData.slots_for(all[id].kind)[0]] = id
+		for id in RewardRoller.missing(sid, {}).slice(0, 6): on[RelicsData.slots_for(all[id].kind)[0]] = id
 		check(LookData.dressed(on) == sid and LookData.SETS.has(sid) and WeaponArt.worn(LookData.worn(on, "head")) != null and WeaponArt.worn(LookData.worn(on, "shoulders")) != null and WeaponArt.worn("back_" + sid) != null, "%s dresses him: helm, pauldrons, back" % sid)
 	check(LookData.dressed({"head": "g_waste_head"}) == "" and LookData.worn({"head": "h_ajax"}, "head") == "h_ajax", "one piece dresses nobody; a legendary helm is worn as it is")
 	var unseen: Array = all.keys().filter(func(id): return all[id].kind in ["head", "shoulders"] and WeaponArt.worn(id) == null)

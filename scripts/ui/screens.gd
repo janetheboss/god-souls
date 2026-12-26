@@ -862,6 +862,8 @@ func _set_says(v: VBoxContainer, id: String, having: Dictionary) -> void:
 	var title := _line("%s  (%d/%d)" % [RelicsData.SETS[sid].name, have, size], green, 17)
 	title.set_meta("set", [have, size])
 	v.add_child(title)
+	var all_of := RelicsData.pieces(sid)
+	v.add_child(_line("Any %d of its %d pieces make it whole. The places left over are free for a small set." % [size, all_of.size()] if size > 2 else "A small set: it goes with any great one.", Color(0.66, 0.72, 0.62), 13))
 	var part := func(text: String, col: Color, size_: int, far: int) -> Label:
 		var m := MarginContainer.new()
 		m.add_theme_constant_override("margin_left", far)
@@ -870,13 +872,12 @@ func _set_says(v: VBoxContainer, id: String, having: Dictionary) -> void:
 		v.add_child(m)
 		return l
 	var real := 0
-	for pid in RelicsData.all():
+	for pid in all_of:
 		var d := RelicsData.get_def(pid)
-		if d.set != sid: continue
 		var his: bool = ids.has(pid) or pid == id
 		var kept: bool = not his and owned.has(pid)
 		real += int(his)
-		part.call("%s%s" % [d.name, "" if his else ("  (in your chest)" if kept else "  (missing: %s)" % (RelicsData.KIND_NAME[d.kind] as String).to_lower())], Color(0.8, 0.95, 0.76) if his else (Color(0.95, 0.8, 0.45) if kept else Color(0.47, 0.45, 0.44)), 14, 14).set_meta("piece", [pid, his, kept])
+		part.call("%s%s" % [d.name, "" if his else ("  (in your chest)" if kept else ("  (%s)" if have >= size else "  (missing: %s)") % (RelicsData.KIND_NAME[d.kind] as String).to_lower())], Color(0.8, 0.95, 0.76) if his else (Color(0.95, 0.8, 0.45) if kept else Color(0.47, 0.45, 0.44)), 14, 14).set_meta("piece", [pid, his, kept])
 	if have > real: part.call("%s: counts as one more" % RelicsData.get_def(RelicsData.JOKER).name, Color(0.8, 0.95, 0.76), 14, 14)
 	for i in size / 2:
 		var need := (i + 1) * 2

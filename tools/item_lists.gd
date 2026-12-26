@@ -13,7 +13,7 @@ func _init() -> void:
 			for r in s.runes: t += "| **%s** | %s |\n" % [r.name, r.say]
 	_write("SPELLS", t)
 	# --- sets
-	t = "# All sets\n\n" + HEAD
+	t = "# All sets\n\n" + HEAD + "\nA great set has eight pieces, each for another place, and **any six make it whole**. So a small set of two always fits beside it: leave out the two pieces that would sit in its places.\n"
 	var kinds := ClassData.ORDER + [""]
 	for c in kinds:
 		ClassData.fuel = ClassData.fuel_of(c)

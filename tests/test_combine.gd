@@ -1,0 +1,88 @@
+extends SceneTree
+## A whole great set and a small one at once, in every combination a class can wear: eight pieces to a great set, each for another place, any six make it
+## whole. Put on through the game's own rules; the powers of both must be at work.
+## Run: godot --headless --path . -s tests/test_combine.gd
+
+var fails := 0
+var checks := 0
+func check(ok: bool, what: String) -> void:
+	checks += 1
+	if not ok:
+		fails += 1
+		print("FAIL ", what)
+
+## Where these pieces can all go beside what is there: {slot: id}, {} when they cannot.
+func _place(ids: Array, on: Dictionary) -> Dictionary:
+	if ids.is_empty(): return on
+	for sl in RelicsData.slots_for(RelicsData.get_def(ids[0]).kind):
+		if on.has(sl): continue
+		var with := on.duplicate()
+		with[sl] = ids[0]
+		var all := _place(ids.slice(1), with)
+		if not all.is_empty(): return all
+	return {}
+
+## A small set first, then as many of the great one as find room.
+func _both(big: String, small: Array) -> Dictionary:
+	var on := {}
+	for s in small:
+		on = _place(RelicsData.pieces(s), on)
+		if on.is_empty(): return {}
+	for id in RelicsData.pieces(big):
+		var with := _place([id], on)
+		if not with.is_empty() and RelicsData.set_count(with, big) <= 6 and RelicsData.set_count(on, big) < 6: on = with
+	return on
+
+func _init() -> void:
+	SaveService.path = "user://test_combine_%d.json" % OS.get_process_id()
+	SaveService.reset()
+	await process_frame
+	var great := RelicsData.SETS.keys().filter(func(s: String) -> bool: return RelicsData.set_size(s) == 6)
+	var little := RelicsData.SETS.keys().filter(func(s: String) -> bool: return RelicsData.set_size(s) == 2)
+	for sid in great:
+		var ids := RelicsData.pieces(sid)
+		var places := {}
+		for id in ids: places[RelicsData.get_def(id).kind] = true
+		check(ids.size() == 8 and places.size() == 8, "%s: eight pieces, each for another place (%d, %d)" % [sid, ids.size(), places.size()])
+		for id in ids: check(ResourceLoader.exists("res://art/icons/relics/%s.png" % id), "%s has its picture" % id)
+		for a in 8:      # whichever two are left out
+			for b in range(a + 1, 8):
+				var six := {}
+				for i in 8: if i != a and i != b: six[RelicsData.slots_for(RelicsData.get_def(ids[i]).kind)[0]] = ids[i]
+				if RelicsData.set_count(six, sid) != 6: check(false, "%s is whole without %s and %s" % [sid, ids[a], ids[b]])
+		var whole := {}
+		for id in ids: whole[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = id
+		check(RelicsData.set_count(whole, sid) == 6, "%s: all eight count as six" % sid)
+	check(not RelicsData.pieces("faces").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "legs"), "no boots among the old masters' pieces: those are the legendary that doubles them")
+	check(not RelicsData.pieces("wildhunt").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "weapon"), "no weapon in the Wild Hunt: the bow goes with it")
+	var rc := RunController.new()
+	root.add_child(rc)
+	rc.auto_pick = true
+	var pairs := 0
+	var twos := 0
+	for cls in ClassData.ORDER:
+		rc.start(SaveService.defaults(), cls, 7)
+		await physics_frame
+		var p := rc.player
+		for big in great.filter(func(s: String) -> bool: return RelicsData.SETS[s].cls == cls):
+			var small := little.filter(func(s: String) -> bool: return RelicsData.SETS[s].cls in ["", cls])
+			for s in small:
+				var on := _both(big, [s])
+				rc.rs.relics.clear()
+				rc.rs.items.clear()
+				rc.rs.refresh(p)
+				var said := true
+				for sl in on: said = rc.rs.equip(on[sl], p, sl, ItemData.of(20, on[sl])) and said
+				var his: Array = p.legend.powers.keys()
+				check(said and RelicsData.set_count(rc.rs.relics, big) == 6 and RelicsData.set_count(rc.rs.relics, s) == 2, "%s: %s whole with %s (%s)" % [cls, big, s, rc.rs.relics])
+				check([0, 1, 2].all(func(i: int) -> bool: return his.any(func(k: String) -> bool: return k.begins_with("%s:%d" % [big, i]))) and (his.any(func(k: String) -> bool: return k.begins_with(s + ":")) or RelicsData.SETS[s].two.keys().all(func(k: String) -> bool: return RelicsData.set_mods(rc.rs.relics).has(k)) and not LegendData.PAIRS.has(s)), "%s: %s and %s are both at work" % [cls, big, s])
+				pairs += 1
+			for i in small.size():      # and two small ones beside it, where there is room
+				for j in range(i + 1, small.size()):
+					var on := _both(big, [small[i], small[j]])
+					twos += int(RelicsData.set_count(on, big) == 6 and RelicsData.set_count(on, small[i]) == 2 and RelicsData.set_count(on, small[j]) == 2)
+	rc.queue_free()
+	SaveService.reset()
+	print("%d great and small together, %d more with two small ones" % [pairs, twos])
+	print("%d checks\nFAILURES: %d" % [checks, fails])
+	quit(1 if fails > 0 else 0)

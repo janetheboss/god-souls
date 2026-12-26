@@ -84,9 +84,18 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 	var alone := p.weapons.second()      # the measure: a second of his blows with nothing on
 	_alone = alone
 	lives = float(j.get("hp", 14.0))
-	var on: Array = j.get("items", []).duplicate()
-	for sid in j.get("sets", {}): on.append_array(RewardRoller.missing(sid, {}).slice(0, int(j.sets[sid])))
-	for id in on: rc.rs.equip(id, p, "", {"id": id, "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
+	var places := {}      # a small set first: the great one finds six of its eight places beside it
+	var sets: Array = j.get("sets", {}).keys()
+	sets.sort_custom(func(a: String, b: String) -> bool: return RelicsData.set_size(a) < RelicsData.set_size(b))
+	for sid in sets:
+		var left := int(j.sets[sid])
+		for id in RelicsData.pieces(sid):
+			var free := RelicsData.slots_for(RelicsData.get_def(id).kind).filter(func(sl: String) -> bool: return not places.has(sl))
+			if left <= 0 or free.is_empty(): continue
+			places[free[0]] = id
+			left -= 1
+	for id in j.get("items", []): rc.rs.equip(id, p, "", {"id": id, "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
+	for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
 	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.helpers.rng]: s.seed = 7
 	seed(7)
 	p.skills.cd.clear()

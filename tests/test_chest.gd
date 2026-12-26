@@ -79,7 +79,7 @@ func _drops() -> void:
 		check(ok and kinds.size() == 9 and worth.common > worth.rare and worth.rare > worth.epic and worth.get("bosscommon", 0) == 0 and worth.bossepic > worth.eliteepic, "%s: only what he can wear falls, for every place, better from the greater" % c)
 	# a whole set worn: its pieces fall again, for a better copy
 	var whole := {}
-	for id in RewardRoller.missing("waste", {}):
+	for id in RewardRoller.missing("waste", {}).slice(0, 6):
 		whole[RelicsData.slots_for(RelicsData.get_def(id).kind).filter(func(sl): return not whole.has(sl))[0]] = id
 	var again := 0
 	for k in 1500: if whole.values().has(RewardRoller.roll("knight", whole, rng)): again += 1
@@ -87,7 +87,7 @@ func _drops() -> void:
 	var part := whole.duplicate()
 	part.erase("legs")
 	var need := RewardRoller.missing("waste", part)
-	check(range(60).all(func(_k): return RewardRoller.roll("knight", part, rng, true) in need), "one short of it, a set piece is the one missing")
+	check(range(60).all(func(_k): return RewardRoller.roll("knight", part, rng, true) in need), "one short of it, a set piece is one of those he lacks")
 
 # --- wearing -------------------------------------------------------------------------------------------------------
 func _put(save: Dictionary, id: String, lv: int = 0, rank: int = 0) -> String:
@@ -403,7 +403,7 @@ func _screens() -> void:
 	await process_frame
 	var pieces: Array = g.screens._side.find_children("*", "Label", true, false).filter(func(l): return l.has_meta("piece") and not l.is_queued_for_deletion()).map(func(l): return l.get_meta("piece"))
 	var said_: Array = words.call()
-	check(pieces.size() == 6 and pieces.filter(func(q): return q[1]).size() == 2 and pieces.filter(func(q): return q[2]).size() == 1 and said_.any(func(w): return w.begins_with("Set ")) and said_.any(func(w): return w.contains("missing:")), "the item pointed at, to the right: its rarity, two pieces worn, one in the chest, three missing")
+	check(pieces.size() == 8 and pieces.filter(func(q): return q[1]).size() == 2 and pieces.filter(func(q): return q[2]).size() == 1 and said_.any(func(w): return w.begins_with("Set ")) and said_.any(func(w): return w.contains("missing:")), "the item pointed at, to the right: its rarity, two pieces worn, one in the chest, three missing")
 	var ring: Button = bs.call("item").filter(func(b): return g.save.items[b.get_meta("item")].id == "n_epic_ring")[0]
 	ring.pressed.emit()
 	await process_frame

@@ -59,7 +59,7 @@ func _gear(save: Dictionary) -> void:
 		var rank := int(OS.get_environment("FULL"))
 		save.worn[cls] = {}
 		var sid: String = OS.get_environment("SET") if OS.get_environment("SET") != "" else RelicsData.SETS.keys().filter(func(q): return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) == 6)[0]
-		for id in RewardRoller.missing(sid, {}) + ids:
+		for id in RewardRoller.missing(sid, {}).slice(0, 6) + ids:
 			var u := Chest.put(save, ItemData.roll(rng, id, level, 1, rank))
 			var sl := Chest.free_slot(save, cls, u)
 			if sl != "": Chest.wear(save, cls, u, sl)
@@ -104,7 +104,7 @@ func _one_run() -> void:
 		run.jump(theme, true, boss_id)
 		run.player.health.reset()
 	if OS.get_environment("SET") != "" and OS.get_environment("FULL") == "":
-		for id in RewardRoller.missing(OS.get_environment("SET"), {}): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, level, 1))
+		for id in RewardRoller.missing(OS.get_environment("SET"), {}).slice(0, 6): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, level, 1))
 	var p: Player = run.player
 	p.controls_enabled = false
 	var dash_cd := 0.0

@@ -21,7 +21,7 @@ enhancement, item or set in two fights: a crowd of eight, and one great foe. `te
 **Not up for balancing, because the user set them:** 1 / 2 / 3 / 5 / 10 spirits; 20 Grace stacks gone after 5 s (20 s and three times as much with four
 pieces), the tornado's stacks × 3 and up to 20 × for Roundhouse Kick, Law of the Bell and Five Beasts; Explosive Strike's double damage and Seven Sides'
 half cooldown; Multishot's half cost and four companions; three knives instead of one, their cost given back; the +1 ring; the Dream amulet; the three
-places of the Altar of Powers. Massive damage is wanted: the weak are raised, only true outliers are lowered.
+places of the Altar of Powers; a whole great set and a small one must always fit together (six of eight pieces). Massive damage is wanted: the weak are raised, only true outliers are lowered.
 
 ## Whole floors, played by a bot (26 December 2026)
 

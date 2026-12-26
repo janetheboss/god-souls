@@ -208,6 +208,16 @@ The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/S
 - [x] Their 13 sets retuned: all between 2,300 and 3,600 at level 50 (`tests/bench_sets.gd`)
 - [ ] Played by hand by the user
 
+## A great set and a small one together (26 December 2026)
+
+The user: "make sets be able to be combined so the idea is 1 big set 6 items can work along side and be equipped with another one so you can have a full set and the peices that are are not equipped you can have the small set items".
+
+- [x] Every great set has eight pieces for eight different places, and any six make it whole (`RelicsData.pieces`, `set_size`, `set_count`): 44 new pieces with names, pictures and 3D shapes. Whichever two places a small set needs, they can be spared
+- [x] All 252 combinations a class can wear, put on through the game's own rules, both sets at work (`tests/test_combine.gd`); 473 more with two small sets beside the great one
+- [x] The user's rules hold: no boots among the old masters' pieces, no weapon in the Wild Hunt
+- [x] Measured together: a small set adds about 10 to 190 percent; Thought and Memory shortened cooldowns with every hit on every foe and does so four times a second now
+- [ ] Played by hand by the user
+
 ## Balance, the lobby in 3D, and how the pets move (26 December 2026)
 
 The user: "balance out the whole game and make the altarts in the loby more 3d", then "make proper animtions for all sumkmons/pets".
