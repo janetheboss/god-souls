@@ -119,7 +119,6 @@ static func shake(node: Node, amt: float, dur: float = 0.22) -> void:
 	var cam := node.get_viewport().get_camera_2d()
 	if cam == null:
 		return
-	if amt >= 5.0: InputSetup.rumble(amt / 16.0, dur)
 	if cam.has_meta("shake_tw"):
 		var old = cam.get_meta("shake_tw")
 		if old is Tween and (old as Tween).is_valid():

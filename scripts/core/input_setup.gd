@@ -34,10 +34,6 @@ static func heard(e: InputEvent) -> void:
 static func named(what: String) -> void:
 	sony = ["ps3", "ps4", "ps5", "playstation", "dualsense", "dualshock", "sony", "wireless controller"].any(func(w: String) -> bool: return what.to_lower().contains(w)) and not what.to_lower().contains("xbox")
 
-## It shakes in his hands. strength 0-1.
-static func rumble(strength: float, sec: float) -> void:
-	if pad: Input.start_joy_vibration(device, clampf(strength * 0.7, 0.0, 1.0), clampf(strength * strength, 0.0, 1.0), sec)
-
 static func ensure() -> void:
 	_key("move_left", KEY_LEFT); _key("move_right", KEY_RIGHT); _key("move_up", KEY_UP); _key("move_down", KEY_DOWN)
 	_key("dash", KEY_SPACE)
