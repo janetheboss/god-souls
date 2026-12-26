@@ -45,7 +45,7 @@ Power has a name for each: **Fury** (hunter: comes back by itself faster, plain 
 | 8 undying rage: death refused once every 90 s, back at 25% life, 4 s untouchable; "the enhances are the main part, they have to be strong" | **Undying Rage**. *Mine:* Blood for Blood (+40% damage while it is upon you, +200% for 8 s when it saves you), The Debt Falls Due (the death you refused breaks out of you: an enormous blast), Drink Them Dry (you rise with all your life, and drink), Never Again (everything is ready, Fury full and pouring for 10 s) |
 | 9 covers him in darkness, restores a flat amount of fury; "imagine the enhancements" | **Cover of Night**. *Mine:* Bottomless (all of it), The Longer Night (4 s unseen, the next blow 2.5 times as hard), It Heals, Night Breaks Out (it strikes, slows and weakens all around) |
 | 10 fan of knives; "imagine the enhancements" | **Fan of Knives**. *Mine:* They Come Back, Dancing Knives, Every Knife Knows a Name, Coat of Knives |
-| "think of 2 other abilities that deal dmg" | **The Watcher** (a turret) and **Running Fire** (shooting on the run), which he had and his sets are made of |
+| "think of 2 other abilities that deal dmg" | **The Watcher** (a turret; since the sets were reworked it is called **Turret**) and **Running Fire** (shooting on the run), which he had and his sets are made of |
 
 ## Druid (after Diablo 4: storm, earth, bear, wolf, companions; the beast comes with the spell)
 

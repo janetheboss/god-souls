@@ -74,7 +74,7 @@ const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "d
 	"dash_charges": "+%d dash charge",
 	
 	"special_dmg": "+%d%% damage of power and great spells", "proj_speed": "+%d%% projectile speed", "free": "nothing chills you or holds you",
-	"might": "deal %d%% more damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
+	"stand": "its great power comes %d%% sooner", "might": "deal %d%% more damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -82,10 +82,13 @@ const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps
 const LIST: Array = [
 	# --- rings
 	["r_tyr", "Band of Tyr", "legendary", "ring", "", "", {"damage": 0.088}, "Norse: sworn on the god who gave his hand"],
+	["r_olifant", "Ring of the Olifant", "legendary", "ring", "", "", {"damage": 0.07, "crit": 0.04}, "French: cut from the horn Roland blew too late"],
 	["r_freyja", "Ring of Freyja", "legendary", "ring", "", "", {"max_health": 0.11}, "Norse: the lady of the Vanir"],
+	["r_lycaon", "Ring of Lycaon", "legendary", "ring", "", "", {"crit": 0.06, "attack_speed": 0.06}, "Greek: he served a god the wrong meat, and howled ever after"],
 	["r_gyges", "Ring of Gyges", "legendary", "ring", "", "", {"dash_cd": 0.128}, "Greek: it hid its bearer from every eye"],
 	["r_fillet", "The Tightening Fillet", "legendary", "ring", "", "", {"crit": 0.08, "attack_speed": 0.05}, "Chinese: it closed on the Monkey King's brow whenever he disobeyed"],
 	["r_solomon", "Seal of Solomon", "legendary", "ring", "", "", {"crit": 0.08}, "Legend: the ring that bound demons"],
+	["r_apollonius", "Seventh Ring of Apollonius", "legendary", "ring", "", "", {"skill_dmg": 0.1, "special_cd": 0.04}, "Greek: he wore one for each planet, a day at a time"],
 	["r_andvari", "Andvaranaut", "legendary", "ring", "", "", {"lifesteal": 0.025}, "Norse: the dwarf's cursed gold ring"],
 	["r_polycrates", "Ring of Polycrates", "legendary", "ring", "", "", {"echo": 0.1}, "Greek: thrown to the sea, it came back"],
 	["r_atalanta", "Ring of Atalanta", "legendary", "ring", "", "", {"attack_speed": 0.08, "power_gain": 0.1}, "Greek: a bear raised her, and nobody outran her"],
@@ -94,6 +97,7 @@ const LIST: Array = [
 	["r_proteus", "Ring of Proteus", "legendary", "ring", "", "", {"damage": 0.06, "max_health": 0.06}, "Greek: the old man of the sea, who could be anything"],
 	# --- amulets
 	["a_khepri", "Scarab of Khepri", "legendary", "amulet", "", "", {"max_health": 0.132}, "Egyptian: the beetle that rolls the sun"],
+	["a_morpheus", "The Dream of Morpheus", "legendary", "amulet", "", "", {"damage": 0.15, "skill_dmg": 0.15, "crit": 0.08, "attack_speed": 0.08, "max_health": 0.15, "armor": 0.05}, "Greek: he can be anyone, to anyone, until morning"],
 	["a_wadjet", "Wadjet Charm", "legendary", "amulet", "", "", {"armor": 0.04}, "Egyptian: the cobra that guards the crown"],
 	["a_horus", "Eye of Horus", "legendary", "amulet", "", "", {"crit": 0.096}, "Egyptian: the eye torn out and made whole"],
 	["a_isis", "Ankh of Isis", "legendary", "amulet", "", "", {"lifesteal": 0.024}, "Egyptian: the key of life"],
@@ -119,6 +123,7 @@ const LIST: Array = [
 	["s_hanuman", "Shoulders of Hanuman", "legendary", "shoulders", "", "", {"special_cd": 0.08, "damage": 0.05}, "Indian: he leapt an ocean in one bound"],
 	["s_talos", "Shoulders of Talos", "legendary", "shoulders", "", "", {"armor": 0.048}, "Greek: the bronze giant who walked round Crete"],
 	["s_veles", "Mantle of Veles", "legendary", "shoulders", "", "", {"power_gain": 0.2}, "Slavic: lord of beasts and of the dead"],
+	["s_tlaloc", "Mantle of Tlaloc", "legendary", "shoulders", "", "", {"skill_dmg": 0.14, "max_health": 0.06}, "Aztec: he pours the rain out of clay jars, and sometimes the jar"],
 	["s_empedocles", "Mantle of Empedocles", "legendary", "shoulders", "", "", {"skill_dmg": 0.12, "crit": 0.05}, "Greek: he named the four elements, then stepped into the fire"],
 	# --- torso
 	["t_boar", "Hide of the Erymanthian Boar", "legendary", "torso", "", "", {"armor": 0.04}, "Greek: Heracles' fourth labour"],
@@ -431,9 +436,9 @@ const LIST: Array = [
 ## Sets: (2) a stat, (4) a power of their own, (6) a huge one. Pairs have only a (2). spirit: named on the card when a tier summons one.
 const SETS: Dictionary = {
 	# pairs: one bonus, at two. cls: whose it is ("" everyone's)
-	"thought": {"name": "Thought and Memory", "cls": "", "two": {"pair_thought": 0.6}, "four": {}, "six": {}, "color": Color(0.6, 0.7, 1.0)},
-	"sunmoon": {"name": "Sun and Moon", "cls": "", "two": {"pair_sunmoon": 0.5}, "four": {}, "six": {}, "color": Color(1.0, 0.9, 0.55)},
-	"twins": {"name": "The Dioscuri", "cls": "", "two": {"pair_twins": 0.25}, "four": {}, "six": {}, "color": Color(0.85, 0.85, 1.0)},
+	"thought": {"name": "Thought and Memory", "cls": "", "two": {"pair_thought": 1.2}, "four": {}, "six": {}, "color": Color(0.6, 0.7, 1.0)},
+	"sunmoon": {"name": "Sun and Moon", "cls": "", "two": {"pair_sunmoon": 1.0}, "four": {}, "six": {}, "color": Color(1.0, 0.9, 0.55)},
+	"twins": {"name": "The Dioscuri", "cls": "", "two": {"pair_twins": 0.4}, "four": {}, "six": {}, "color": Color(0.85, 0.85, 1.0)},
 	"road": {"name": "The Long Road", "cls": "", "two": {}, "four": {}, "six": {}, "color": Color(0.9, 0.75, 0.45)},
 	"feast": {"name": "Feast and Famine", "cls": "", "two": {}, "four": {}, "six": {}, "color": Color(0.95, 0.4, 0.25)},
 	"hands": {"name": "The Hundred Hands", "cls": "", "two": {}, "four": {}, "six": {}, "color": Color(0.85, 0.7, 0.5)},
@@ -450,11 +455,11 @@ const SETS: Dictionary = {
 	"lioness": {"name": "The Lioness", "cls": "druid", "two": {}, "four": {}, "six": {}, "color": Color(1.0, 0.6, 0.25)},
 	# the great sets: a little of everything, and what LegendData.SETS says
 	"holy": {"name": "Holy Corpse: Saint of the Dead", "cls": "knight", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["The Unburied", "Saint of the Spear", "Holy Corpse Reborn"], "color": Color(1.0, 0.82, 0.35)},
+		"names": ["Consecrated", "The Ground Remembers", "Holy Corpse Reborn"], "color": Color(1.0, 0.82, 0.35)},
 	"dragon": {"name": "Dragon Sovereign: King of the Jungle", "cls": "druid", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["Blood of the Dragon", "King of the Jungle", "Primal Dragon Ascension"], "color": Color(1.0, 0.45, 0.12)},
+		"names": ["Storm and Stone", "Scales", "Primal Dragon Ascension"], "color": Color(1.0, 0.45, 0.12)},
 	"demon": {"name": "Demon Sovereign: Master of the Forsaken", "cls": "mage", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["Pact of the Damned", "Legion of the Abyss", "Master of the Forsaken"], "color": Color(0.7, 0.3, 1.0)},
+		"names": ["Its True Name", "Its Great Power", "Two Bodies, One Will"], "color": Color(0.7, 0.3, 1.0)},
 	"berserker": {"name": "Berserker Armour", "cls": "knight", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
 		"names": ["Living Armour", "Blood-Fed Regeneration", "Dread Beast Unleashed"], "color": Color(1.0, 0.15, 0.12)},
 	"cyber": {"name": "Cyber Samurai: Storm of the Shattered Blade", "cls": "monk", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
@@ -476,11 +481,11 @@ const SETS: Dictionary = {
 	"knives": {"name": "The Knife in the Dark", "cls": "hunter", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
 		"names": ["Lights Out", "Up Close", "A Thousand Cuts"], "color": Color(0.62, 0.45, 0.85)},
 	"phoenix": {"name": "The Phoenix Ledger", "cls": "mage", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["Debt of Ash", "Interest", "Paid in Fire"], "color": Color(1.0, 0.5, 0.1)},
+		"names": ["The Burning Blade", "Interest", "Paid in Fire"], "color": Color(1.0, 0.5, 0.1)},
 	"verdict": {"name": "The Threefold Verdict", "cls": "mage", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["Water and Fire", "The Third Voice", "All Three Agree"], "color": Color(0.8, 0.6, 1.0)},
+		"names": ["Fire, Ice, Thunder", "The Fourth Voice", "All of Them Agree"], "color": Color(0.8, 0.6, 1.0)},
 	"star": {"name": "The Unshackled Star", "cls": "mage", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["The First Link", "The Last Link", "Let There Be"], "color": Color(0.95, 0.85, 1.0)},
+		"names": ["The First Light", "The Sixth Light", "All Seven Fall"], "color": Color(0.95, 0.85, 1.0)},
 	"storms": {"name": "Monkey King's Grace", "cls": "monk", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
 		"names": ["Mischief", "Havoc in Heaven", "Equal of the Sky"], "color": Color(1.0, 0.78, 0.25)},
 	"faces": {"name": "Circle of the Old Masters", "cls": "monk", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
@@ -492,7 +497,7 @@ const SETS: Dictionary = {
 	"brood": {"name": "Brood of the Loom Mother", "cls": "druid", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
 		"names": ["Eggs", "Thread", "The Loom Mother"], "color": Color(0.7, 0.5, 0.85)},
 	"moon": {"name": "Skin of the Howling Moon", "cls": "druid", "two": {"damage": 0.10}, "four": {"max_health": 0.15}, "six": {"crit": 0.10},
-		"names": ["Waxing", "Full", "It Does Not Wane"], "color": Color(0.7, 0.8, 1.0)},
+		"names": ["Whose Skin", "Whose Teeth", "All of Them at Once"], "color": Color(0.7, 0.8, 1.0)},
 }
 
 ## Shards for an item broken down (ItemData.shards: more for its level, far more for an ancient or a primal one).

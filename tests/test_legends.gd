@@ -129,7 +129,7 @@ func trigger(pw: Dictionary) -> void:
 
 ## Every word a power may use. One this test does not know is a power nobody has tried.
 const KNOWN: Array[String] = ["on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
-	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop"]
+	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop", "blows"]
 
 ## As many of what a power counts as there may be.
 func give(per: String, most: int) -> int:
@@ -198,6 +198,14 @@ func quiet_word(name: String, pw: Dictionary, cls: String, txt: String) -> bool:
 		check(p.weapons.def.kind == "arc" and foes.filter(func(e): return e.health.current < 1e7).size() >= 2, "%s: %s" % [name, txt])
 		p.legend.wear({})
 		check(p.weapons.def.kind == "projectile", "%s: and without it he shoots as before" % name)
+	elif pw.has("blows"):
+		var got := []
+		for with in [false, true]:
+			stage(pw if with else {}, cls)
+			p.weapons._hit(foes[0], 10.0, p.global_position)
+			p.weapons.hit_with(foes[1], 10.0, p.global_position, "fireball")
+			got.append([1e7 - foes[0].health.current, 1e7 - foes[1].health.current])
+		check(is_equal_approx(got[1][0], got[0][0] * (pw.blows as float)) and is_equal_approx(got[1][1], got[0][1]), "%s: %s" % [name, txt])
 	elif pw.has("dream"): return true      # test_sets
 	else: return false
 	return true
@@ -412,7 +420,7 @@ func _class(cls: String) -> void:
 		if mine.is_empty() and not place in ["legs", "boots"]: check(false, "%s has a legendary for %s" % [cls, place])
 	await _band(cls)
 
-## Those he calls make HIM stronger by his set, not themselves; the boots, the sets and the enhancement bring more of them.
+## Those he calls make HIM stronger by his set, not themselves (but the druid's set brings the Dire Pack's strength, as all of its enhancements); the boots, the sets and the enhancement bring more of them.
 func _band(cls: String) -> void:
 	var how: Dictionary = {"monk": ["faces", "spirit_host", "l_league"], "druid": ["brood", "great_hunt", "s_veles"], "knight": ["revenant", "old_guard", "s_atlas"]}
 	if not how.has(cls): return
@@ -443,7 +451,7 @@ func _band(cls: String) -> void:
 		got.append([p.helpers.allies.size(), p.weapons.second() / alone, a.power() / p.weapons.second()])
 	print("   %s: %s" % [spell, got.map(func(g): return "%d of them, he x%.2f, one of them %.3f of him" % g)])
 	check(got[1][1] > got[0][1] * 1.8 and got[2][0] > got[1][0] and got[3][0] >= got[2][0] and got[2][1] >= got[1][1], "%s: his set gives him their strength, and more of them more" % cls)
-	check(got.all(func(g): return g[0] <= HelpersData.MOST and g[2] <= got[0][2] * 1.05), "%s: and they themselves are what they were" % cls)
+	check(got.all(func(g): return g[0] <= HelpersData.MOST and g[2] <= got[0][2] * (2.45 if cls == "druid" else 1.05)), "%s: and they themselves are what they were" % cls)
 
 func _pair(sid: String) -> void:
 	var all := RelicsData.all()
@@ -537,8 +545,8 @@ func _new_ones() -> void:
 				p.weapons.hit_with(foes[0], 1000.0, p.global_position, s.id, 0.0, false, s.el)
 				dealt.append(lost() - was)
 			p.legend._wheel = LegendData.ITEMS.s_empedocles[0]
-			good = good and is_equal_approx(dealt[0] / dealt[1], 2.0 if s.el == el else 1.0)
-		check(good and SkillsData.MAGIC.has(el), "Mantle of Empedocles, %s: his spells of it deal twice as much, the others as before" % el)
+			good = good and is_equal_approx(dealt[0] / dealt[1], 1.0 + LegendData.ITEMS.s_empedocles[0].wheel if s.el == el else 1.0)
+		check(good and SkillsData.MAGIC.has(el), "Mantle of Empedocles, %s: his spells of it deal so much more, the others as before" % el)
 		await frames(300)
 	check(seen.size() == 4, "in twenty seconds it has been all four of the mage %s" % [seen.keys()])
 	check(p.legend.swell("shadow") == p.legend.swell("arcane"), "an item's void is arcane to him")

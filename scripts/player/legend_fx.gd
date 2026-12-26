@@ -23,7 +23,9 @@ var _stacks: Dictionary = {}       ## stack id (LegendData.STACKS) -> [how many,
 var _stay: Dictionary = {}         ## stack id -> how long it stays, if something makes it stay longer
 var _lifts: Array = []             ## the powers that make a spell stronger for each of something
 var blast: Dictionary = {"mult": 1.0, "r": 1.0, "pass_on": 0}      ## how the marks burst (SkillRunner._burst)
+var blows: float = 1.0             ## how much harder his plain blows strike
 var blade: bool = false            ## he fights hand to hand with magic (WeaponController)
+var _stars: Node3D = null
 var _swirl: SkillField = null      ## the tornado he stands in
 var _wheel: Dictionary = {}        ## the Mantle of Empedocles' power while he wears it
 var _was: String = ""              ## the element it last stood at
@@ -56,6 +58,7 @@ func wear(now: Dictionary) -> void:
 	_wheel = {}
 	_stay = {}
 	_lifts = []
+	blows = 1.0
 	blast = {"mult": 1.0, "r": 1.0, "pass_on": 0}
 	var hand := powers.values().any(func(p: Dictionary) -> bool: return p.has("blade"))
 	if hand != blade:
@@ -66,6 +69,7 @@ func wear(now: Dictionary) -> void:
 		var p: Dictionary = powers[k]
 		if p.has("keep"): _stay[p.keep] = maxf(_stay.get(p.keep, 0.0) as float, p.stay as float)
 		if p.has("lift"): _lifts.append(p)
+		if p.has("blows"): blows *= p.blows as float
 		if p.has("blast"):
 			blast.mult = (blast.mult as float) * (p.blast as float)
 			blast.r = (blast.r as float) * (p.get("r", 1.0) as float)
@@ -165,6 +169,8 @@ func clocks() -> Array:
 	for id in _stacks:
 		var row: Dictionary = LegendData.STACKS[id]
 		if stack(id) > 0: out.append([row.name, row.col, clampf(((_stacks[id][1] as float) - _t) / (_stacks[id][3] as float), 0.0, 1.0), true, row.icon, str(stack(id))])
+	for a in player.helpers.allies:
+		if is_instance_valid(a) and a.def.has("gift"): out.append([a.def.gift_name, a.def.color, 1.0 - clampf(a._gift_t / a.gift_every(), 0.0, 1.0), a._gift_t <= 0.0])
 	for k in powers:
 		var much: float = powers[k].get("now", 0.0)
 		if powers[k].has("dream"): out.append(["DREAM" if much > 0.0 else "NO DREAM: A SET IS AT WORK", Color(0.7, 0.6, 1.0), 1.0, much > 0.0, "a_morpheus", "+%d%%" % roundi(much * 100.0) if much > 0.0 else ""])
@@ -400,6 +406,7 @@ func _physics_process(delta: float) -> void:
 			st[0] = (st[2] as Dictionary).size()
 		if _t > (st[1] as float) or int(st[0]) <= 0: _stacks.erase(id)
 	_storm()
+	if stack("star") > 0 and not is_instance_valid(_stars) and Fx.solid(player.get_parent()) != null: _stars = Spells.now.stars(player, LegendData.STACKS.star.col, stack.bind("star"))
 	for k in _buffs.keys():
 		if _t > (_buffs[k][1] as float):
 			_buffs.erase(k)

@@ -22,6 +22,10 @@ func call_ally(kind: String, dur: float) -> Ally:
 func of_kind(kind: String) -> int:
 	return allies.filter(func(a: Ally) -> bool: return is_instance_valid(a) and a.kind == kind).size()
 
+## Does one of them undo the blow that is about to hurt him?
+func undone(from: Vector2) -> bool:
+	return allies.any(func(a: Ally) -> bool: return is_instance_valid(a) and a.undo(from))
+
 func clear_all() -> void:
 	for a in allies.duplicate():
 		if is_instance_valid(a): a.queue_free()

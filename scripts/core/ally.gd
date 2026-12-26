@@ -65,12 +65,15 @@ func _die() -> void:
 	gone.emit(self)
 	queue_free()
 
+## The nearest foe; one that others of them already fight counts as farther away, so that ten do not fall on one.
 func _nearest_foe() -> Node2D:
 	var best: Node2D = null
 	var bd := 900.0
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var n := e as Node2D
 		var d := n.global_position.distance_to(global_position)
+		if d >= 900.0: continue
+		for a in player.helpers.allies: if a != self and is_instance_valid(a) and is_instance_valid(a._target) and a._target == n: d = minf(d + 130.0, 890.0)
 		if d < bd:
 			bd = d
 			best = n
@@ -99,6 +102,10 @@ func _physics_process(delta: float) -> void:
 		velocity = (home - global_position).limit_length(spd) if home.distance_to(global_position) > 40.0 else Vector2.ZERO
 	else:
 		_fight(delta, spd)
+	for a in player.helpers.allies:      # they keep off each other's toes
+		if a == self or not is_instance_valid(a) or a.def.ai == "stand": continue
+		var off: Vector2 = global_position - (a as Ally).global_position
+		if off.length() < 64.0: velocity += (off.normalized() if off.length() > 1.0 else Vector2.from_angle(get_instance_id())) * (64.0 - off.length()) * 7.0
 	if _dash_t > 0.0:
 		_dash_t -= delta
 		velocity = _dash_dir * spd * 3.0
@@ -123,6 +130,7 @@ func _stand(delta: float) -> void:
 			if near.call(t) and t.global_position.distance_to(global_position) < bd:
 				bd = t.global_position.distance_to(global_position)
 				_target = t
+	if def.has("gift"): _give(delta)
 	var to := home
 	if def.get("throws", false):
 		if _target != null and _cd <= 0.0:
@@ -147,6 +155,48 @@ func _stand(delta: float) -> void:
 		_puff = 0.05
 		Spells.now.puff(def.el as String, global_position + Vector2(randf_range(-18, 18), 2), randf_range(14.0, 80.0), 24.0, def.color as Color)
 	if not Stage.smooth: queue_redraw()
+
+## Its great power. "undo" waits for a blow (undo), the others go off by themselves once foes are near.
+var _gift_t: float = 1.5
+func gift_every() -> float: return (def.gift_s as float) / (1.0 + _m("stand"))
+
+func _give(delta: float) -> void:
+	_gift_t = maxf(_gift_t - delta, 0.0)
+	if _gift_t > 0.0 or def.gift == "undo" or _target == null: return
+	if def.gift == "click" and not player.weapons._targets().any(func(t: Node2D) -> bool: return t is Enemy and (t as Enemy).status.has("brand_burst")): return
+	_gift_t = gift_every()
+	var c: Color = def.color
+	var at := player.global_position
+	var sp := Fx.solid(get_parent())
+	match def.gift as String:
+		"stop":
+			TimeStop.begin(get_parent(), 3.0)
+			_gift_t += 3.0
+		"click": player.skills.pop()
+		"skip":      # the page is turned: what they would have done to him did not happen, what he did to them did
+			player.health.grace(2.5)
+			player.skills.cool("*", 3.0)
+			player.skills.area(at, 440.0, {"mult": 12.0, "sway": "stun chill", "el": "frost", "proc": true, "coef": 0.0, "id": "stand"})
+			if sp != null: for t in player.weapons._targets(): if t.global_position.distance_to(at) < 440.0: sp.gate(t.global_position, 60.0, c)
+	Fx.ring(get_parent(), at, 460.0, c, 0.6)
+	Fx.popup(get_parent(), at + Vector2(0, -120), {"stop": "TIME STANDS STILL", "click": "CLICK", "skip": "THE PAGE IS TURNED"}[def.gift], c.lightened(0.3), true)
+	Fx.shake(player, 6.0, 0.25)
+
+## A blow is about to hurt him: it never did, and whoever struck it is struck. True: so it was.
+func undo(from: Vector2) -> bool:
+	if def.get("gift", "") != "undo" or _gift_t > 0.0: return false
+	_gift_t = gift_every()
+	var c: Color = def.color
+	player.health.grace(0.35)
+	player.health.heal(player.health.max_health * 0.03)
+	Fx.popup(get_parent(), player.global_position + Vector2(0, -110), "IT NEVER HAPPENED", c, true)
+	Fx.ring(get_parent(), player.global_position, 90.0, c, 0.4)
+	var best: Node2D = null
+	for t in player.weapons._targets(): if t.global_position.distance_to(from) < 260.0 and (best == null or t.global_position.distance_to(from) < best.global_position.distance_to(from)): best = t
+	if best != null:
+		if Fx.solid(get_parent()) != null: Spells.now.beam(player.global_position, 60.0, best.global_position, 40.0, 9.0, c, 0.3)
+		player.skills.hit(best, {"mult": 14.0, "sway": "stun weak", "el": "arcane", "proc": true, "coef": 0.0, "id": "stand"}, player.global_position)
+	return true
 
 var _beat: float = 0.0
 ## A bolt that finds its way.
@@ -186,6 +236,8 @@ func _strike(t: Node2D) -> void:
 		return
 	Fx.burst(get_parent(), t.global_position, def.color as Color, 4, 16.0)
 	if def.has("sway"): player.skills.sway(t, {"sway": def.sway, "col": def.color})
+	if def.has("bombs"): player.skills.sway(t, {"sway": "brand", "brand": "burst", "id": "stand", "worth": 2.0, "col": def.color})      # whoever it touches is one
+	if def.has("mend"): player.health.heal(player.health.max_health * (def.mend as float))
 	var solid := Fx.solid(get_parent()) != null
 	if def.ai == "stand" and solid:
 		var d := (t.global_position - global_position).normalized()
@@ -246,7 +298,7 @@ func _draw() -> void:
 	draw_circle(Vector2(0, 2), r * 0.9, Color(0, 0, 0, 0.3))   # shadow
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
-	var model: String = player.look_body() if kind in ["double", "spirit", "abbot"] and player != null else ("spider" if kind == "loom_mother" else "elemental" if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
+	var model: String = player.look_body() if kind in ["double", "spirit", "abbot"] and player != null else ("spider" if kind == "loom_mother" else (kind if Puppets.has(kind) else "elemental") if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
@@ -272,7 +324,7 @@ func _draw() -> void:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _stride
 		var tall := Player.HERO3_H * 0.96 * (def.get("tall", 1.0) as float) if twin else (r * 2.7 if model == "spider" else r * 3.9)
-		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.2, 1.7, 0.75, 0.5) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color)).is_empty():
+		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.0, 1.6, 0.85, 0.44) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color)).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right
@@ -308,7 +360,8 @@ func _draw_stand(it: Dictionary, bob: float) -> void:
 	if not fights:
 		clip = "Palm" if _target != null else "Idle"
 		at = 0.02 if _target != null else _t
-	Puppets.show_on(self, self, "elemental", clip, at, to, Player.HERO3_H * 1.42, Vector2(0, bob - 22.0), _t, tint)
+	if Puppets.has(kind): tint = Color(1.12, 1.12, 1.16, 0.9)      # it has a body, and colours, of its own
+	Puppets.show_on(self, self, kind if Puppets.has(kind) else "elemental", clip, at, to, Player.HERO3_H * 1.42, Vector2(0, bob - 22.0), _t, tint)
 	_draw_bars(Vector2(0, -60), 60.0, c)
 
 ## The time left (a summon's ring) and health above it once hurt.

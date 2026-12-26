@@ -21,7 +21,22 @@ The user's words are binding; what they left open ("imagine 3 sets in the same w
 |---|---|
 | Knight | **Symphony of Destruction** (`metal`): every spell is a note, up to ten; The Sentence plays them all at once. **Choir of the Falling Bell** (`bell`): flying hammers, more of them, and Falling Star throws them. **Holy Corpse** (`holy`): Hallowed Ground and Fist of Heaven: he fights from ground that is his |
 | Druid | **Skin of the Howling Moon** (`moon`): changing shape: each shape worn lately lends its strength, the blow after a change strikes far harder. **Dragon Sovereign** (`dragon`): storm and stone: each calls the other. **Brood of the Loom Mother** (`brood`): wolves, ravens and spiders together, who do as he does in any shape |
-| Mage | **The Threefold Verdict** (`verdict`): fire, ice, thunder and arcane, stronger with each one used. **The Phoenix Ledger** (`phoenix`): the battle mage: his blows are a blade of fire, he belongs in the middle of them. **The Unshackled Star** (`star`): seven stars light above him, one for each spell, and then all of them fall |
+| Mage | **The Threefold Verdict** (`verdict`): fire, ice, thunder and arcane, stronger with each one used. **The Phoenix Ledger** (`phoenix`): the battle mage: his blows are a blade of fire, he belongs in the middle of them. The third is the stand's, below |
+
+## The mage's third set: the stand (the user, while this was being built)
+"make the third set for the mage like a set for one that makes a special stand depending on the enhancement picked so he can be star platinum inspired and 3 more stands like gold experience requiem"
+
+**Demon Sovereign: Master of the Forsaken** (`demon`). With two pieces the Elemental comes as what it truly is, by the enhancement in use. Names and looks are our own; what they do is in the spirit of those the user named.
+
+| Enhancement | Stand | Great power |
+|---|---|---|
+| Thunder, or none | **Morning Star** (`stand_star`): a storm of fists | stops time for 3 s: foes, shots and hazards stand still and can be struck, the colour leaves the world (`TimeStop`) |
+| Arcane | **The Undoing Dawn** (`stand_dawn`): its blows heal him | a blow that would hurt him never happened, and whoever struck it is struck |
+| Fire | **The Quiet Fuse** (`stand_fuse`): whoever it touches is a bomb | all of them go off |
+| Ice | **The King Who Turns the Page** (`stand_king`): one crushing blow for all around | skips time: he cannot be hurt for 2.5 s, his spells are 3 s on, and all in sight have been struck |
+
+(4) their power comes half again as often, a third less harm; (6) five times as much more damage while the stand is there, and it strikes when he does.
+**The Unshackled Star** (`star`), first meant as the third, stays as a fourth: seven stars light above him, one for each spell, and then all of them fall.
 
 The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, Iron Revenant, Jade Teeth, Demon Sovereign) stay, brought up to the strength of the new.
 
@@ -32,5 +47,6 @@ The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, 
 - All of them can be unlocked at the Altar of Powers for shards, three at a time (weapon, armour, jewel), as before.
 
 ## How
-New words a power may use (`LegendData`): `stack` (STACKS: what is counted, how long it stays, its icon), `keep`, `lift` (a spell's damage grows per stack, helper, turret or Fury), `spend`, `swirl` (the tornado), on `full`, on `change`, `next`, `refund`, `pop` + `blast` (the marks), `dream`, `blade`. The HUD shows every stack with an icon and its number.
-Every set at six pieces within a factor of about 1.6 of the others (`tests/bench_sets.gd`, level 50); the deepest rifts grow so that 150 is still a mountain.
+New words a power may use (`LegendData`): `stack` (STACKS: what is counted, how long it stays, its icon), `keep`, `lift` (a spell's damage grows per stack, helper, turret or Fury), `spend`, `swirl` (the tornado), on `full`, on `change`, `next`, `refund`, `pop` + `blast` (the marks), `dream`, `blade`, `blows`; a tune may give a spell `all` of its enhancements or call a `stand`. The HUD shows every stack with an icon and its number.
+Every set at six pieces between about 6,000 and 10,500 in `tests/bench_sets.gd` at level 50 (they were 2,300 to 3,600). The user's numbers, one check each: `tests/test_sets.gd -- <class>`.
+Whole floors played by the bot, before and after: the dungeon's first floor 30-38 s and now 24-32 s; at rift 40 the last boss falls in 10-20 s instead of about 77; at rifts 40 to 150 a hero can still die. So the enemies stay as they were.

@@ -21,6 +21,8 @@ static func bar(cls: String, sid: String = "") -> Array:
 					if p.get(k, "") == "great": add.call("tag:great")
 				if p.get("per", "") == "ally" or p.get("mimic", "") == "ally": add.call("tag:summon")
 				if p.get("per", "") == "sentry": add.call("watcher")
+	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.get("stack", "") == "element"): out = ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"]
+	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.get("stack", "") == "shape"): out = ["rending_claws", "crushing_paws", "cutting_gale", "great_bear"]
 	# what stands by him first, then the great spell; last what he throws all the time
 	out = out.slice(0, 4)
 	if out.size() < 4:
@@ -39,6 +41,9 @@ static func cast(p: Player, to: Vector2) -> bool:
 	order.sort_custom(func(a: int, b: int) -> bool: return rank.call(a) < rank.call(b))
 	var turns := p.legend.powers.values().any(func(q): return q.get("on", "") == "change")      # his set lives on changing shape: first what he is not now
 	if turns: order.sort_custom(func(a: int, b: int) -> bool: return int(sk.def(a).get("turns", "") == sk.form) * 10 + rank.call(a) < int(sk.def(b).get("turns", "") == sk.form) * 10 + rank.call(b))
+	if p.legend.powers.values().any(func(q): return q.get("stack", "") == "element"):      # each element once, before one of them again
+		var had: Dictionary = p.legend._stacks.get("element", [0, 0, {}])[2]
+		order.sort_custom(func(a: int, b: int) -> bool: return had.get(sk.def(a).el, 0.0) < had.get(sk.def(b).el, 0.0))
 	var saves := p.legend.powers.values().filter(func(q): return q.has("spend"))      # what is spent waits until there is enough of it
 	for i in order:
 		var s := sk.def(i)

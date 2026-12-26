@@ -239,7 +239,7 @@ func _init() -> void:
 	rs.equip("p_gilgamesh", p)
 	rs.equip("l_achilles", p)
 	check(tiers.call() == 1, "breaking the set takes the (4) and (6) away (3 pieces keep the 2-piece bonus)")
-	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == 0.6, "a pair (two rings) gives its bonus only together")
+	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == RelicsData.SETS.thought.two.pair_thought, "a pair (two rings) gives its bonus only together")
 	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("berserker") == 6 and RelicsData.pool("hunter").has("c_huginn") and RelicsData.pool("mage").has("c_huginn"), "pairs have 2 pieces, most drop for every class; sets have 6")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
@@ -252,13 +252,13 @@ func _init() -> void:
 			var got := RewardRoller.roll(wid, {}, rng, i % 3 == 0)
 			if not RelicsData.class_of(got) in ["", wid] or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
 	for arm in ClassData.ARMS:
-		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == 8, "%s has 8 legendaries of its own" % arm)
+		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == (12 if arm == "daggers" else 8), "%s has its legendaries: eight, and four knives that are the hunter's" % arm)
 	for kind in ["ring", "amulet", "head", "shoulders", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
 			var d: Dictionary = RelicsData.get_def(id)
 			if (d.kind as String).trim_suffix("_l") == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
-		var many := 9 if kind in ["ring", "shoulders", "arm"] else 8
+		var many: int = {"ring": 14, "shoulders": 10, "arm": 9, "amulet": 9, "legs": 9}.get(kind, 8)
 		check(n2 == {"legendary": many}, "%s: %d legendaries" % [kind, many])
 	check(bad == 0, "rewards never offer another class's relics")
 	var worn2 := {"head": "g_waste_head", "torso": "g_waste_torso"}

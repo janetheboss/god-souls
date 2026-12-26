@@ -13,13 +13,18 @@ const ALLIES: Dictionary = {
 	"guardian": {"name": "Abyssal Guardian", "ai": "charger", "hp": 200.0, "dmg": 26.0, "rate": 1.4, "speed": 160.0, "range": 50.0, "dur": 12.0, "color": Color(0.2, 0.9, 0.5), "size": 24.0},
 	"bat": {"name": "Shadow Bat", "ai": "ranged", "hp": 35.0, "dmg": 5.0, "rate": 0.8, "speed": 300.0, "range": 280.0, "color": Color(0.4, 0.3, 0.6), "size": 10.0, "fly": true},
 	"hound": {"name": "Guardian Hound", "ai": "charger", "hp": 90.0, "dmg": 10.0, "rate": 1.2, "speed": 280.0, "range": 38.0, "color": Color(0.55, 0.4, 0.25), "size": 15.0, "knock": 260.0},
-	"spirit": {"name": "a spirit of an old master", "ai": "melee", "hp": 90.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 42.0, "color": Color(1.0, 0.86, 0.45), "size": 21.0},
+	"spirit": {"name": "a spirit of an old master", "ai": "melee", "hp": 90.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 42.0, "color": Color(1.0, 0.86, 0.45), "size": 21.0, "tall": 0.86},
 	"abbot": {"name": "the spirit of the first master", "ai": "melee", "hp": 200.0, "dmg": 20.0, "rate": 0.75, "speed": 320.0, "range": 50.0, "color": Color(1.0, 0.78, 0.35), "size": 25.0, "wide": 105.0, "sway": "stun", "tall": 1.28},
 	"elemental": {"name": "an elemental", "ai": "stand", "hp": 90.0, "dmg": 6.5, "blows": 6, "beat": 0.055, "rate": 0.75, "speed": 1100.0, "range": 280.0, "dur": 20.0, "color": Color(0.85, 0.88, 1.0), "size": 24.0, "el": "arcane"},
 	"elemental_fire": {"name": "a fire elemental", "ai": "stand", "hp": 90.0, "dmg": 8.0, "blows": 8, "beat": 0.05, "rate": 0.8, "speed": 1100.0, "range": 280.0, "dur": 20.0, "color": Color(1.0, 0.45, 0.12), "size": 24.0, "el": "fire", "sway": "burn"},
 	"elemental_frost": {"name": "an ice elemental", "ai": "stand", "hp": 90.0, "dmg": 34.0, "blows": 1, "beat": 0.2, "rate": 0.95, "speed": 900.0, "range": 280.0, "dur": 20.0, "color": Color(0.55, 0.85, 1.0), "size": 26.0, "el": "frost", "sway": "chill stun", "wide": 105.0, "knock": 160.0},
 	"elemental_arcane": {"name": "an arcane elemental", "ai": "stand", "hp": 90.0, "dmg": 12.0, "rate": 0.3, "speed": 900.0, "range": 480.0, "dur": 20.0, "color": Color(0.56, 0.36, 1.0), "size": 23.0, "el": "arcane", "throws": true},
 	"elemental_storm": {"name": "a thunder elemental", "ai": "stand", "hp": 90.0, "dmg": 4.0, "blows": 12, "beat": 0.035, "rate": 0.55, "speed": 1500.0, "range": 320.0, "dur": 20.0, "color": Color(1.0, 0.9, 0.35), "size": 24.0, "el": "storm", "leaps": 2},
+	# what the elemental truly is, once a set calls it by its name. gift: its great power, every gift_s seconds (Ally._give)
+	"stand_star": {"name": "Morning Star", "ai": "stand", "hp": 90.0, "dmg": 5.0, "blows": 22, "beat": 0.03, "rate": 0.5, "speed": 1700.0, "range": 340.0, "dur": 20.0, "color": Color(0.62, 0.5, 1.0), "size": 24.0, "el": "storm", "gift": "stop", "gift_s": 14.0, "gift_name": "TIME STOP"},
+	"stand_dawn": {"name": "the Undoing Dawn", "ai": "stand", "hp": 90.0, "dmg": 7.0, "blows": 12, "beat": 0.045, "rate": 0.6, "speed": 1300.0, "range": 320.0, "dur": 20.0, "color": Color(1.0, 0.84, 0.35), "size": 24.0, "el": "arcane", "mend": 0.0025, "gift": "undo", "gift_s": 3.0, "gift_name": "UNDO"},
+	"stand_fuse": {"name": "the Quiet Fuse", "ai": "stand", "hp": 90.0, "dmg": 9.0, "blows": 8, "beat": 0.05, "rate": 0.7, "speed": 1200.0, "range": 320.0, "dur": 20.0, "color": Color(1.0, 0.5, 0.2), "size": 24.0, "el": "fire", "bombs": true, "gift": "click", "gift_s": 6.0, "gift_name": "ALL BOMBS"},
+	"stand_king": {"name": "the King Who Turns the Page", "ai": "stand", "hp": 90.0, "dmg": 48.0, "blows": 1, "beat": 0.2, "rate": 0.85, "speed": 1100.0, "range": 320.0, "dur": 20.0, "color": Color(0.55, 0.85, 1.0), "size": 26.0, "el": "frost", "sway": "chill stun", "wide": 120.0, "knock": 160.0, "gift": "skip", "gift_s": 12.0, "gift_name": "SKIP TIME"},
 	"double": {"name": "a second you", "ai": "melee", "hp": 80.0, "dmg": 9.0, "rate": 0.5, "speed": 340.0, "range": 40.0, "color": Color(0.9, 0.75, 0.3), "size": 21.0},
 	"spider": {"name": "a child of the Loom Mother", "ai": "melee", "hp": 45.0, "dmg": 7.0, "rate": 0.6, "speed": 300.0, "range": 34.0, "color": Color(0.7, 0.5, 0.85), "size": 12.0, "curse": true},
 	"loom_mother": {"name": "The Loom Mother", "ai": "charger", "hp": 420.0, "dmg": 110.0, "rate": 0.9, "speed": 270.0, "range": 70.0, "color": Color(0.75, 0.45, 0.95), "size": 38.0, "curse": true, "knock": 120.0},
@@ -30,6 +35,8 @@ const ALLIES: Dictionary = {
 	"pet_cat": {"name": "a black cat", "model": "pet_cat", "ai": "melee", "hp": 150.0, "dmg": 6.0, "rate": 0.28, "speed": 440.0, "range": 38.0, "dur": 60.0, "color": Color(1.0, 0.8, 0.35), "size": 16.0, "tint": Color(0.6, 0.62, 0.8)},
 	"fox": {"name": "a fox", "ai": "melee", "hp": 60.0, "dmg": 8.0, "rate": 0.6, "speed": 300.0, "range": 34.0, "color": Color(0.3, 1.0, 0.55), "size": 12.0, "curse": true},
 }
+## the elemental as an enhancement makes it -> what it truly is
+const STANDS: Dictionary = {"elemental": "stand_star", "elemental_storm": "stand_star", "elemental_arcane": "stand_dawn", "elemental_fire": "stand_fuse", "elemental_frost": "stand_king"}
 ## Minions only distract ordinary foes, and only for a while: bosses always chase the hero.
 const AGGRO := {"range": 220.0, "max_s": 3.0, "rest_s": 2.0}
 const MOST := 14      ## at once: what the most a spell, its enhancement, a set and an item can call comes to

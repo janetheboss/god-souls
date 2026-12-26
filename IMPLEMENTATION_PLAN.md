@@ -208,6 +208,16 @@ The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/S
 - [x] Their 13 sets retuned: all between 2,300 and 3,600 at level 50 (`tests/bench_sets.gd`)
 - [ ] Played by hand by the user
 
+## The sets and legendaries by the user's list (26 December 2026, docs/SETS_REWORK_PLAN.md)
+
+- [x] Monk: the old masters (1, 2, 3, 5 spirits, twice as many with the boots), the Monkey King's Grace (stacks with an icon, a tornado, up to 20 times the damage), Explosive Strike (marks that burst, spread, and go off with Strike of Seven Sides)
+- [x] Demon hunter: Multishot with four beasts at once and the Fury he has; knives (he can hold them now, four legendary ones of his own); turrets
+- [x] Knight: notes that The Sentence plays, flying hammers, ground that is his. Druid: changing shape, storm and stone, the wild pack. Mage: all four elements, the battle mage, four stands with great powers of their own (`TimeStop`, `Ally._give`)
+- [x] The words sets are written in: `stack`, `lift`, `spend`, `swirl`, `blast`, `pop`, `blade`, `dream` ... (`LegendData`); the HUD shows stacks (`Hud._stack`)
+- [x] 13 new legendaries, the Dream of Morpheus among them, and all others several times stronger; every one of them at the Altar of Powers
+- [x] All 22 sets between about 6,000 and 10,500 at level 50 (`tests/bench_sets.gd`); `tests/test_sets.gd` holds the user's numbers
+- [ ] Played by hand by the user
+
 ## Items of his own, the chest, the altar of powers, controllers (25 December 2026)
 
 The user: "lets rework the items we will make it like in diablo 3 we will have a huge chest where we can store all of our items add random rare and common plus epic items only legenrady and set items keep special effects ... after dying or abandoning or winning a run thye will keep all items ... ancient legendary/set items that will be insanely good items and primal ... a warderobe where the player can save a set of items and ability loadout ... serach for the items", then "make the game playable via controller both via xbox and ps5 ... the item altar ... like the cube ... in the esc menu we will also see the the inventory".

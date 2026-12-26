@@ -71,6 +71,7 @@ func refresh() -> void:
 		var mine := tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, raw as Dictionary))
 		var s := SkillsData.whole(raw as Dictionary) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
 		tune(s, mine)
+		if mine.any(func(t: Dictionary) -> bool: return t.get("stand", false)): s["kind"] = HelpersData.STANDS.get(s.kind, s.kind)
 		_made[s.id] = s
 	var all := {}      # what lies on the bar and has an aura lends it all the time
 	_aura = {}

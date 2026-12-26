@@ -180,7 +180,7 @@ func _cube() -> void:
 	s.shards = Cube.COST * 4 + 10
 	for c in ClassData.ORDER:
 		var all := Cube.all_for(c)
-		check(all.size() == 51 and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.PLACES.keys().all(func(p): return all.any(func(id): return Cube.place_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some for each place" % [c, all.size()])
+		check(all.size() == {"knight": 53, "hunter": 57, "monk": 54, "mage": 53, "druid": 54}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.PLACES.keys().all(func(p): return all.any(func(id): return Cube.place_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some for each place" % [c, all.size()])
 	check(not Cube.unlock(s, "knight", "g_waste_head") and not Cube.unlock(s, "knight", "n_epic_ring") and s.shards == Cube.COST * 4 + 10, "no set piece, nothing plain")
 	check(Cube.unlock(s, "knight", "r_draupnir") and Cube.on(s, "knight") == {"jewel": "r_draupnir"} and s.shards == Cube.COST * 3 + 10 and not Cube.unlock(s, "knight", "r_draupnir"), "unlocked once, for shards, and chosen at once")
 	check(Cube.unlock(s, "knight", "r_andvari") and Cube.on(s, "knight").jewel == "r_draupnir", "a second jewel waits")
@@ -371,7 +371,7 @@ func _screens() -> void:
 	g._on_interact("cube")
 	await process_frame
 	var power := func(id: String) -> Button: return bs.call("power").filter(func(b): return b.get_meta("power") == id)[0]
-	check(bs.call("power").size() == 51, "the altar shows every power of the class")
+	check(bs.call("power").size() == Cube.all_for("knight").size(), "the altar shows every power of the class")
 	power.call("r_draupnir").pressed.emit()
 	await process_frame
 	check(g.save.shards == 500 and Cube.on(g.save, "knight").get("jewel", "") == "r_draupnir", "a press unlocks it")

@@ -418,6 +418,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 		amount *= player.helpers.against(t)
 	if player.legend != null:
 		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else def.get("el", SkillsData.PLAIN_EL.get(weapon_id, "")) as String)
+		if source == "": amount *= player.legend.blows
 	var stab := t is Enemy and weapon_id == "daggers" and form == "" and (t as Enemy).is_behind(from)      # from behind with a blade
 	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
 	if ambush:   # out of the smoke

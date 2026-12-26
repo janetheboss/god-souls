@@ -1276,7 +1276,7 @@ func tornado(f: SkillField, r: float, col: Color) -> void:
 	var n := Node3D.new()
 	for i in 3:
 		var wide: float = r * U * [1.0, 0.72, 0.5][i]
-		n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(wide, high(r * [1.05, 1.35, 1.6][i]), wide), Vector3(0, i * 2.1, 0), [Color(0.72, 0.7, 0.62), col, Color(0.85, 0.85, 0.8)][i]))
+		n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(wide, high(r * [0.7, 0.95, 1.2][i]), wide), Vector3(0, i * 2.1, 0), [Color(0.72, 0.7, 0.62), col, Color(0.85, 0.85, 0.8)][i]))
 		(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("k", [0.62, 0.5, 0.4][i])
 	var last := [0.0]
 	ride(f, n, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
@@ -1290,6 +1290,22 @@ func tornado(f: SkillField, r: float, col: Color) -> void:
 		smoke(at, 8.0, 2, r * 0.3, Color(0.5, 0.46, 0.38, 0.3), 0.6)
 		sparks(at, randf_range(16.0, 110.0), 4, 110.0, col, Vector2.from_angle(a + PI * 0.5), 0.4)
 		if randf() < 0.4: rubble(at, 1, 60.0, 4.0))
+
+## Seven stars in a ring over his head: so many of them burn as many() says, the rest are dark stones.
+func stars(who: Node2D, col: Color, many: Callable) -> Node3D:
+	var hub := Node3D.new()
+	for i in 7:
+		var one := Node3D.new()
+		one.position = Vector3(cos(TAU * i / 7.0) * 0.4, 0.06 * sin(i * 2.4), sin(TAU * i / 7.0) * 0.4)
+		one.add_child(_piece(mesh("chunk"), _stuff(Color(0.3, 0.28, 0.36), 0.1, 0.4), Vector3.ZERO, Vector3.ONE * 0.035))
+		one.add_child(_piece(mesh("chunk"), _stuff(col.lightened(0.5), 2.6, 0.2), Vector3.ZERO, Vector3.ONE * 0.05))
+		one.add_child(_halo(0.1, col))
+		hub.add_child(one)
+	return _worn(who, hub, 104.0, func() -> bool: return many.call() > 0, func(_q: Node2D, delta: float) -> void:
+		hub.rotation.y += delta * 1.1
+		for i in 7:
+			var lit: bool = i < (many.call() as int)
+			for k in 2: (hub.get_child(i).get_child(k + 1) as Node3D).visible = lit)
 
 ## A thread of light from a star to whom it strikes.
 func lash(from: Vector2, to: Vector2, col: Color) -> void:

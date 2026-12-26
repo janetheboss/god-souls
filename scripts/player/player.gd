@@ -239,6 +239,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 		health.grace(0.2)
 		return false
 	var rm := get_parent() as Room
+	if amount > 0.0 and health._iframes <= 0.0 and not health.invulnerable and helpers != null and helpers.undone(from): return false
 	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * (1.0 - minf(mods.total("armor"), 0.6)) * (1.0 - mods.total("guard")) * (1.0 - (weapons.toughness() if weapons != null else 0.0))):
 		return false
 	_hurt_flash = 0.2

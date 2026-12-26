@@ -243,6 +243,160 @@ func _hunter() -> void:
 	check(stand[0][0] == 1 and stand[1][0] > 1 and stand[2][0] > stand[1][0] and stand[3][0] > stand[2][0], "more turrets with every step [standing, he, each]: %s" % [stand])
 	check(stand[3][1] > 2.0 and stand[3][2] > stand[2][2] and stand[1][2] > 1.0, "they strike harder, and he does for each that stands")
 
+func _knight() -> void:
+	# every spell a note, The Sentence plays them all
+	var four := ["righteous_blow", "deep_pull", "heaven_fist", "iron_vow"]
+	wear("metal", 6, [], [], four)
+	for i in 12:
+		p.skills.cd.clear()
+		p.weapons.power = 100.0
+		await cast("righteous_blow")
+	check(p.legend.stack("note") == 10, "every spell is a note, ten at most (%d)" % p.legend.stack("note"))
+	await frames(40)
+	p.legend._stacks["note"] = [10, p.legend._t + 9.0, {}, 9.0]
+	var before := lost()
+	await cast("deep_pull")
+	check(p.legend.stack("note") <= 1, "The Sentence uses them all up")
+	await frames(130)
+	var full := lost() - before
+	p.legend._stacks.erase("note")
+	p.skills.cd.clear()
+	before = lost()
+	p.skills.cast(1, Vector2(60, 0))
+	await frames(130)
+	check(full > (lost() - before) * 8.0, "and strikes far harder for each (%.0f, without %.0f)" % [full, lost() - before])
+	# flying hammers
+	four = ["circling_bells", "falling_star", "righteous_blow", "iron_vow"]
+	var fly := []
+	for n in [0, 2, 4]:
+		wear("bell", n, [], [], four)
+		await cast("circling_bells")
+		fly.append(rm.get_children().filter(func(f): return f is SkillField and f.s.shape == "spiral").size())
+	check(fly[1] == fly[0] + 2, "two more hammers fly at a time %s" % [fly])
+	wear("bell", 4, [], [], four)
+	await cast("falling_star")
+	await frames(30)
+	check(rm.get_children().filter(func(f): return f is SkillField and f.s.shape == "spiral").size() == 3, "and they fly out where he lands")
+	# the ground that is his
+	four = ["hallowed_ground", "heaven_fist", "righteous_blow", "iron_vow"]
+	wear("holy", 6, [], [], four)
+	var off := [p.weapons.second(), p.mods.total("guard")]
+	await cast("hallowed_ground", Vector2(2.1, 0))
+	await frames(50)
+	check(p.legend.holds("ground") and p.weapons.second() > off[0] * 1.7 and p.mods.total("guard") > off[1] + 0.35, "on his ground he deals twice as much and takes half")
+	p.global_position += Vector2(420, 0)
+	await frames(50)
+	check(not p.legend.holds("ground") and is_equal_approx(p.weapons.second(), off[0]), "and off it he does not")
+
+func _druid() -> void:
+	var four := ["rending_claws", "crushing_paws", "cutting_gale", "great_bear"]
+	wear("moon", 6, [], [], four)
+	var first := []
+	var spy := func(s): first.append(s.mult / p.skills.made(s.id).mult)
+	p.skills.cast_done.connect(spy)
+	for id in ["rending_claws", "rending_claws", "crushing_paws", "cutting_gale", "cutting_gale"]:
+		p.weapons.power = 100.0
+		p.skills.cd.clear()
+		await cast(id)
+		await frames(20)
+	p.skills.cast_done.disconnect(spy)
+	check(first.size() == 5 and first[0] > 3.5 and is_equal_approx(first[1], 1.0) and first[2] > 3.5 and first[3] > 3.5 and is_equal_approx(first[4], 1.0), "the spell that changes his shape strikes four times as hard, the next like it does not %s" % [first])
+	check(p.legend.stack("shape") == 3 and p.legend.clocks().any(func(c): return c.size() > 4 and c[5] == "3"), "three shapes are still with him")
+	wear("dragon", 2, [], [], ["rolling_stone", "storm_call", "clashing_earth", "cutting_gale"])
+	await cast("rolling_stone")
+	await frames(3)
+	check(rm.get_children().any(func(f): return f is SkillField and f.s.shape == "rain"), "the stone calls the storm")
+	wear("dragon", 2, [], [], ["rolling_stone", "storm_call", "clashing_earth", "cutting_gale"])
+	await cast("storm_call")
+	await frames(3)
+	check(rm.get_children().any(func(f): return f is SkillField and f.s.shape == "orb"), "and the storm the stone")
+	wear("brood", 6, [], [], ["great_hunt", "rending_claws", "cutting_gale", "crushing_paws"])
+	var alone := p.weapons.second()
+	await cast("great_hunt")
+	await frames(20)
+	check(p.helpers.of_kind("hound") >= 3 and p.helpers.of_kind("crow") >= 3 and p.helpers.of_kind("loom_mother") == 1 and p.helpers.allies.size() <= HelpersData.MOST, "wolves, ravens and the Loom Mother together (%d)" % p.helpers.allies.size())
+	check(p.weapons.second() > alone * 4.0, "and he is stronger for each (x%.1f)" % (p.weapons.second() / alone))
+
+func _mage() -> void:
+	wear("verdict", 6, [], [], ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"])
+	var up := []
+	for id in ["fireball", "fireball", "ice_teeth", "leaping_light", "unmaking_ray"]:
+		p.weapons.power = 100.0
+		await cast(id)
+		await frames(12)
+		up.append([p.legend.stack("element"), snappedf(p.mods.total("might"), 0.01)])
+	check(up.map(func(u): return u[0]) == [1, 1, 2, 3, 4] and up[4][1] > up[2][1] and up[2][1] > up[0][1], "each element used lends its strength, one and the same only once %s" % [up])
+	wear("phoenix", 2, [], [], ["fireball", "thunderstep", "mail_of_frost", "spell_boost"])
+	check(p.weapons.def.kind == "arc" and p.moves() == Player.MOVES3.sword, "the battle mage strikes hand to hand")
+	wear("phoenix", 6, [], [], ["fireball", "thunderstep", "mail_of_frost", "spell_boost"])
+	var far := foe(p.global_position + Vector2(420, 0))
+	check(p.legend.against(foes[0]) >= p.legend.against(far) * 4.0, "and belongs in the middle of them")
+	# the stand: another for each enhancement
+	var it := {}
+	for k in [-1, 0, 1, 2, 3]:
+		wear("demon", 4, [], [], ["elemental", "fireball", "thunderstep", "spell_boost"], {"elemental": k} if k >= 0 else {})
+		await cast("elemental")
+		await frames(4)
+		var a: Ally = p.helpers.allies[0]
+		it[k] = a.kind
+		match a.def.gift as String:
+			"stop":
+				var shot := Projectile.spawn(rm, p.global_position + Vector2(-300, 0), Vector2(400, 0), 5.0, Color.RED, true)
+				a._gift_t = 0.0
+				await frames(3)
+				var where := shot.global_position
+				var hp := lost()
+				for e in foes: e.cd = 0.0
+				await frames(60)
+				check(foes.all(func(e): return e.process_mode == Node.PROCESS_MODE_DISABLED) and shot.global_position == where and lost() > hp, "%s: time stands still for them and their shots, and it goes on striking" % a.def.name)
+				var slain := foe(p.global_position + Vector2(0, 60), 10.0)
+				slain.process_mode = Node.PROCESS_MODE_DISABLED
+				rm.get_children().filter(func(n): return n is TimeStop)[0]._held.append(slain)
+				foes.erase(slain)
+				slain.take_hit(1e6, p.global_position)
+				await frames(150)
+				check(not is_instance_valid(slain) or slain.health.is_dead(), "who dies while it stands is dead")
+				check(foes.all(func(e): return e.process_mode == Node.PROCESS_MODE_INHERIT) and shot.global_position != where if is_instance_valid(shot) else true, "and then it goes on")
+			"undo":
+				a._gift_t = 0.0
+				var life := p.health.current
+				var got := lost()
+				check(not p.hurt(30.0, foes[0].global_position) and p.health.current >= life and lost() > got + p.weapons.second() * 10.0, "%s: the blow never happened, and who struck it is struck" % a.def.name)
+				p.health._iframes = 0.0
+				check(p.hurt(30.0, foes[0].global_position) and p.health.current < life, "but not two of them at once")
+			"click":
+				await frames(40)
+				var bombs := foes.filter(func(e): return e.status.has("brand_burst")).size()
+				check(bombs > 0, "%s: whoever it touches is a bomb (%d)" % [a.def.name, bombs])
+				var had := lost()
+				a._gift_t = 0.0
+				await frames(8)
+				check(lost() > had + p.weapons.second() * 5.0, "and they go off at once")
+			"skip":
+				p.skills.cd["spell_boost"] = 30.0
+				var before := lost()
+				a._gift_t = 0.0
+				await frames(3)
+				check(p.health._iframes > 2.0 and p.skills.cd.spell_boost < 27.5 and lost() > before + p.weapons.second() * 40.0, "%s: he cannot be hurt, his spells are three seconds on, and they have been struck" % a.def.name)
+	check(it == {-1: "stand_star", 0: "stand_fuse", 1: "stand_king", 2: "stand_dawn", 3: "stand_star"}, "a stand for every enhancement %s" % [it])
+	wear("demon", 0, [], [], ["elemental", "fireball", "thunderstep", "spell_boost"])
+	await cast("elemental")
+	await frames(3)
+	check(p.helpers.allies[0].kind == "elemental", "without the set it is the elemental it was")
+	wear("star", 6, [], [], ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"])
+	var seen := []
+	for i in 7:
+		p.skills.cd.clear()
+		p.weapons.power = 100.0
+		if i == 6: await frames(20)
+		var was := lost()
+		await cast("fireball")
+		seen.append(p.legend.stack("star"))
+		if i == 6:
+			await frames(110)
+			seen.append(lost() - was)
+	check(seen.slice(0, 7) == [1, 2, 3, 4, 5, 6, 0] and seen[7] > p.weapons.second() * 40.0, "seven spells light seven stars, and all of them fall %s" % [seen])
+
 ## The Ring of Proteus: five pieces and the ring are six, worn or from the altar.
 func _ring(cls: String) -> void:
 	for sid in RelicsData.SETS:
@@ -255,5 +409,30 @@ func _ring(cls: String) -> void:
 		var altar := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
 		check(five == 0 and worn == LegendData.SETS[sid][2].size() and altar == worn, "%s: five pieces and the ring are the whole set" % RelicsData.SETS[sid].name)
 
-func _dream(_cls: String) -> void:
-	pass
+## The Dream of Morpheus: worth more for every legendary, far more for ancient and primal ones; nothing beside a set.
+func _dream(cls: String) -> void:
+	var mine := RelicsData.all().keys().filter(func(id): return RelicsData.all()[id].set == "" and RelicsData.class_of(id) in ["", cls])
+	check(mine.all(func(id): return Cube.all_for(cls).has(id)) and mine.has("a_morpheus") and mine.has("r_proteus") and Cube.PLACES.size() == 3, "all %d legendaries can be unlocked at the altar with shards, three of them chosen" % mine.size())
+	var places := {}
+	for id in RelicsData.all():
+		var d := RelicsData.get_def(id)
+		if d.set != "" or id == "a_morpheus" or not RelicsData.class_of(id) in ["", cls]: continue
+		for sl in RelicsData.slots_for(d.kind): if not places.has(sl) and not places.values().has(id): places[sl] = id
+	places["amulet"] = "a_morpheus"
+	var got := []
+	for rank in 3:
+		wear("faces", 0)
+		for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "level": 0, "rank": rank, "lines": [], "sealed": false})
+		got.append(p.mods.layer(p.legend.powers.keys().filter(func(k): return p.legend.powers[k].has("dream")).map(func(k): return "legend_" + k)[0]).might)
+	var each: Array = LegendData.of_item("a_morpheus")[0].dream
+	check(places.size() == 11 and range(3).all(func(r): return is_equal_approx(got[r], 11.0 * each[r])), "the Dream: +%.0f%%, all ancient +%.0f%%, all primal +%.0f%%" % (got.map(func(g): return g * 100.0)))
+	check(p.mods.total("might") >= got[2] - 0.01, "and nothing cuts it short")
+	var sid: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]
+	var pcs := RewardRoller.missing(sid, {}).filter(func(id): return RelicsData.get_def(id).kind != "amulet")
+	rc.rs.equip(pcs[0], p)
+	var one: float = p.mods.total("might")
+	check(one > 0.0, "one piece of a set does not wake him")
+	rc.rs.equip(pcs[1], p)
+	check(p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now == 0.0, "two do: a set bonus is at work")
+	wear("faces", 0, [places.head, places.torso], ["a_morpheus"])
+	check(is_equal_approx(p.mods.total("might"), 2.0 * each[0]), "from the altar it counts what he wears, not itself")
