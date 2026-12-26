@@ -173,7 +173,7 @@ func missing(i: int) -> String:
 	var s := def(i)
 	if s.is_empty():
 		return "empty"
-	if charges(i) < 1:
+	if charges(i) < 1 or _vow.get("id", "") == s.id:      # what he has sworn need not be sworn again
 		return "cooldown"
 	if player.weapons.power < cost(i):
 		return "power"
@@ -837,7 +837,8 @@ func change(to: String) -> void:
 ## Head over heels, the way he goes, or back from where he looks if he stands. In the air nothing touches him.
 func _flip(s: Dictionary, d: Vector2) -> void:
 	var from := player.global_position
-	_flip_way = player.velocity.normalized() if player.velocity.length() > 60.0 else -d
+	_flip_way = Input.get_vector("move_left", "move_right", "move_up", "move_down").normalized()
+	if _flip_way == Vector2.ZERO: _flip_way = player.velocity.normalized() if player.velocity.length() > 60.0 else -d
 	player.fling(_reach(_flip_way, s.dist as float) - from, FLIP_S)
 	_flip_t = FLIP_S
 	Fx.burst(player.get_parent(), from, Color(0.5, 0.45, 0.4), 8, 40.0)
@@ -887,7 +888,9 @@ func refuse_death() -> bool:
 				_cries[id][0] = s.duplicate()
 				_cries[id][0].erase("saves")      # once
 				break
-	else: _end_vow()
+	else:
+		_end_vow()
+		cd[s.id] = s.cd      # its time runs from here, or two could be refused one after the other
 	if s.is_empty(): return false
 	var w: Dictionary = s.saves
 	player.health.current = player.health.max_health * (w.life as float)

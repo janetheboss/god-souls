@@ -377,7 +377,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
 - **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 22% more damage for each helper at your side (6 at most). When you use The Great Hunt: The Loom Mother at your side for 14 s
+- **6 pieces:** +10% crit chance. Deal 26% more damage for each helper at your side (5 at most). When you use The Great Hunt: The Loom Mother at your side for 14 s
 
 ## Skin of the Howling Moon
 

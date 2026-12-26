@@ -148,7 +148,12 @@ func _class(cls: String) -> void:
 				p.skills.cd.clear()
 				p.weapons.power = 100.0
 				p.skills.cast(0, Vector2.from_angle(rng.randf() * TAU) * 400.0)
-				await frames(26 if s.shape != "strikes" else 70)
+				if s.shape == "ride":      # as far as it will carry him, that way
+					var way := p.facing
+					for f in int((p.skills.def(0).dur as float) * 60.0) + 4:
+						if p.skills.riding(): p.velocity = way * p.move_speed()
+						await physics_frame
+				else: await frames(26 if s.shape != "strikes" else 70)
 				if rc.room.solid_at(p.global_position): stuck += 1
 	check(stuck == 0, "%s: leaps and steps never end in rock (%d)" % [cls, stuck])
 	p.skills.clear()

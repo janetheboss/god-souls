@@ -328,6 +328,12 @@ func _hunter() -> void:
 		await frames(24)
 		var went := p.global_position - o
 		check(went.length() > 200.0 and safe and (went.x < -190.0 if walk == Vector2.ZERO else went.y > 190.0), "the flip: %s, untouched in the air" % ["backwards from where he looks" if walk == Vector2.ZERO else "the way he walks"])
+	await lay("tumble", -1, 0)      # the stick already points there, but he has not moved yet
+	Input.action_press("move_right")
+	p.skills.cast(0, Vector2(200, 0))
+	Input.action_release("move_right")
+	await frames(28)
+	check(p.global_position.x - o.x > 190.0, "the flip: the way his keys or his stick say, though he stands")
 	var prices := []
 	for k in range(-1, 2):
 		await lay("tumble", k, 0)
@@ -475,6 +481,15 @@ func _hunter() -> void:
 		p.health.take_damage(1e9)
 		check(p.health.is_dead(), "and once only (%d: %.1f, god %s, vow %s)" % [k, p.health.current, p.health.god, p.skills._vow.size()])
 		p.reset_for_run()
+	await lay("undying_rage", -1, 0)
+	p.skills.cast(0, Vector2.RIGHT)
+	p.skills.cd["undying_rage"] = 0.0      # ninety seconds later
+	var sworn := p.skills.missing(0)
+	p.health._iframes = 0.0
+	p.health.ward = 0.0
+	p.health.take_damage(1e9)
+	check(sworn == "cooldown" and not p.health.is_dead() and p.skills.cd["undying_rage"] == 90.0 and not p.skills.cast(0, Vector2.RIGHT), "however late death comes, the next is refused 90 s after it, not before")
+	p.reset_for_run()
 	await lay("undying_rage", -1, 0)
 	p.skills.cast(0, Vector2.RIGHT)
 	rc.jump(2)

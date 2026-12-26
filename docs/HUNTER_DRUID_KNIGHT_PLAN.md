@@ -86,6 +86,6 @@ Power has a name for each: **Fury** (hunter: comes back by itself faster, plain 
 ## What was learned stays learned
 
 Old spells hand their enhancements to their successors (`SkillsData.NOW`), one for one: skewer -> thrown_knife, skipping_bolt -> triple_shot,
-black_powder -> laden_arrow, smoke_bomb -> cover_of_night, iron_thorns -> shadow_cloak, arrow_storm -> avatar_of_vengeance, bear_shape -> grizzly_rage,
-wolf_shape -> rending_claws, stag_shape -> stone_bulwark, thorns_below -> landslide, savage_leap -> trample, locust_crown -> rabid_bite,
+black_powder -> laden_arrow, smoke_bomb -> cover_of_night, iron_thorns -> shadow_cloak, arrow_storm -> avatar_of_vengeance, bear_shape -> great_bear,
+wolf_shape -> rending_claws, stag_shape -> stone_bulwark, thorns_below -> clashing_earth, savage_leap -> trample, locust_crown -> rabid_bite,
 oath_wave -> heaven_fist. Everything else keeps its id.

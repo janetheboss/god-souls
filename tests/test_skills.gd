@@ -56,7 +56,9 @@ func _lobby() -> void:
 					else:
 						p.skills.bar[0] = s.id
 						p.skills.cast(0, (way[1] as Vector2) * turn * 400.0)
-					await frames(30)
+					for f in 30 if s.shape != "ride" else 150:
+						if p.skills.riding(): p.velocity = (way[1] as Vector2) * turn * p.move_speed()
+						await physics_frame
 					if not Rect2(0, 200, 1280, 520).has_point(p.global_position): out.append([w, s.id, p.global_position])
 	check(out.is_empty(), "no skill or dash leaves the lobby %s" % [out.slice(0, 4)])
 	# the sheet: its numbers follow the choice

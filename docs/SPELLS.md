@@ -247,7 +247,7 @@ strike, storm. brings 10 Fury, 0.6 s cooldown, 33% damage. Three arrows into who
 
 ## Undying Rage
 
-guard spell, shadow. 0 Fury, 90 s cooldown. You refuse to die. It lies upon you until death comes: then you stand again with a quarter of your life, and nothing can hurt you for 4 s. Ready every 90 s, whatever you wear.
+guard spell, shadow. 0 Fury, 90 s cooldown. You refuse to die. It lies upon you until death comes: then you stand again with a quarter of your life, and nothing can hurt you for 4 s. Then 90 s must pass, and quicker spells do not shorten them.
 
 | Enhancement | What it changes |
 |---|---|
