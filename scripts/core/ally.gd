@@ -299,6 +299,8 @@ func _draw() -> void:
 	var body := Vector2(0, lift + bob)
 	var fly: bool = def.get("fly", false)
 	var model: String = player.look_body() if kind in ["double", "spirit", "abbot"] and player != null else ("spider" if kind == "loom_mother" else (kind if Puppets.has(kind) else "elemental") if def.ai == "stand" else def.get("model", kind) as String)   # a second him, or a master who looked like him: his body, his arms, whatever he wears now
+	var crowd := player.helpers.allies.size() if player != null else 1      # ten masters: each is posed every third frame, and glides on every one
+	var holds := crowd > 4 and (Engine.get_process_frames() + get_index()) % (3 if crowd > 7 else 2) != 0
 	if Puppets.has(model):
 		var it := Puppets.one(self).body(self, model)
 		var own: bool = it.get("own", false)
@@ -309,7 +311,7 @@ func _draw() -> void:
 		var at := _t
 		if twin:
 			var moves: Dictionary = player.moves()
-			player.dress_body(Puppets.one(self), it)
+			if not holds: player.dress_body(Puppets.one(self), it)
 			it["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.0)
 			clip = moves.idle
 			blow = moves.combo[int(_t / (def.rate as float)) % (moves.combo as Array).size()]
@@ -324,7 +326,7 @@ func _draw() -> void:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _stride
 		var tall := Player.HERO3_H * 0.96 * (def.get("tall", 1.0) as float) if twin else (r * 2.7 if model == "spider" else r * 3.9)
-		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.0, 1.6, 0.85, 0.44) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color)).is_empty():
+		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.0, 1.6, 0.85, 0.44) if kind in ["spirit", "abbot"] else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color), 1, holds).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right

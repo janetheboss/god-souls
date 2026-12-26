@@ -281,7 +281,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Robes of the Unholy Legion** | Girdle | +15% move speed, +10% minion speed |
 
 - **2 pieces:** +10% damage. Elemental: -40% cooldown, +50% duration, it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck
-- **4 pieces:** +15% max health. Take 35% less damage for each helper at your side (2 at most). Its great power comes 50% sooner
+- **4 pieces:** +15% max health. Take 35% less damage for each helper at your side (2 at most). Its great power comes 50% more often
 - **6 pieces:** +10% crit chance. Deal 500% more damage for each helper at your side (2 at most). When you use a strike: every helper of yours does the same (60% of its damage)
 
 ## The Phoenix Ledger

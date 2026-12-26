@@ -116,7 +116,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Gloves of Hermes** | Bracers | +11.2% attack speed | Thousand Punches: +50% damage, 4 more blows. Fist of the Five Beasts: +50% damage, 2 more blows |
 | **Sash of Oya** | Girdle | +6.2% move speed, dash cooldown -7.5% | Law of the Bell: +120% damage, +30% area, -40% cooldown |
 | **Seven-League Boots** | Boots | +11.2% move speed | Masters of the Temple: twice as many spirits |
-| **Sandal of Bodhidharma** | Boots | +8% move speed, +6% damage | Bursting marks: +60% damage, and each passes to the 2 nearest foes. When you hit with Thousand Punches: 0.8 s off the cooldown of Strike of Seven Sides |
+| **Shoes of Bodhidharma** | Boots | +8% move speed, +6% damage | Bursting marks: +60% damage, and each passes to the 2 nearest foes. When you hit with Thousand Punches: 0.8 s off the cooldown of Strike of Seven Sides |
 | **Knife of Medea** | Daggers | +13.2% damage | Marked Strike: -60% cooldown, -70% cost. Bursting marks: +80% damage |
 | **Fang of Loki** | Daggers | +11% attack speed | When you use a movement spell: a burst of void (500% damage) |
 | **Carnwennan** | Daggers | +9.6% crit chance | Flying Kick: +120% damage, -50% cooldown, +40% width |

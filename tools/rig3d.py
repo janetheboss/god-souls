@@ -323,7 +323,8 @@ def _gilt(pic):
     """polished gold and white silk: painted in full light, they would burn out in the game's"""
     a = np.asarray(pic).astype(float) / 255; g = a.mean(-1, keepdims=True); a = np.clip(g + (a - g) * 1.08, 0, 1) ** 1.55
     v = a.max(-1, keepdims=True); a = a * np.where(v > 0.36, (0.36 + (v - 0.36) * 0.3) / np.maximum(v, 0.36), 1.0)
-    return Image.fromarray((a * 255).astype("uint8"))
+    warm = np.clip((a[..., :1] - a[..., 2:] * 1.3) * 8, 0, 1); a = a * (1 - warm) + a * np.array([0.94, 1.2, 1.1]) * warm      # gold, not copper, under these lamps
+    return Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8"))
 
 
 GLOOM = ("wr_g_berserk_legs", "wr_m_heracles")      # painted all but black
