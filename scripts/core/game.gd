@@ -24,6 +24,7 @@ func _ready() -> void:
 	add_child(fx)
 	fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1)))
 	get_viewport().size_changed.connect(func() -> void: fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1))))
+	if DisplayServer.get_name() != "headless": pace(save.settings as Dictionary)
 	audio = Audio.new()
 	add_child(audio)
 	audio.apply_settings(save.settings as Dictionary)
@@ -36,6 +37,14 @@ func _ready() -> void:
 	add_child(debug)
 	if DisplayServer.get_name() != "headless": add_child(Pointer.new())
 	show_menu()
+
+## How many pictures a second: the screen's own rate, divided until it is 100 or below, so that each is shown equally long and the graphics card stays cool.
+## One that has to draw 144 of them runs hot, slows itself down, and the game stutters.
+static func calm(rate: float) -> int:
+	return roundi(rate / ceilf(rate / 100.0)) if rate > 0.0 else 60
+
+static func pace(settings: Dictionary) -> void:
+	Engine.max_fps = 0 if settings.fps == 1 else calm(DisplayServer.screen_get_refresh_rate())
 
 func _swap(n: Node) -> void:
 	if scene != null and is_instance_valid(scene):

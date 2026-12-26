@@ -355,9 +355,10 @@ static func boss(b: Boss, sp: Spells) -> void:
 static func hero(p: Player, sp: Spells) -> void:
 	var full: Array = []
 	var key := str(sp.get_instance_id())
+	var by := RelicsData.counts(p.relics)
 	if not (p.health != null and p.health.is_dead()):
 		for sid in RelicsData.SETS:
-			var n := RelicsData.set_count(p.relics, sid)
+			var n: int = by.get(sid, 0)
 			if n >= 4: key += "|%s%d" % [sid, 6 if n >= 6 else 4]
 			if n >= 6:
 				var on := p.legend.in_great()
@@ -378,7 +379,7 @@ static func hero(p: Player, sp: Spells) -> void:
 	sigil.scale.z = SQUASH
 	hub.add_child(sigil)
 	for sid in RelicsData.SETS:
-		var n := RelicsData.set_count(p.relics, sid)
+		var n: int = by.get(sid, 0)
 		if n < 4: continue
 		var c: Color = RelicsData.SETS[sid].color
 		sigil.add_child(band(sp, 34.0 + 6.0 * sigil.get_child_count(), 6.0, c, 1.0, 6))

@@ -5,7 +5,7 @@ extends RefCounted
 static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
-	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true},
+	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
 		"story": {}, "gifts": []}
 	_begin(d)
@@ -93,7 +93,7 @@ static func validate(raw: Variant) -> Dictionary:
 					(ar.equipped as Dictionary)[sl] = pid
 	d["armor"] = ar
 	if r.get("settings") is Dictionary:
-		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
+		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "fps": clampi(int((r["settings"] as Dictionary).get("fps", 0)), 0, 1), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
 	if r.get("stats") is Dictionary:
 		for k in (d["stats"] as Dictionary):
 			(d["stats"] as Dictionary)[k] = maxi(int((r["stats"] as Dictionary).get(k, 0)), 0)

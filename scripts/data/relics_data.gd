@@ -643,14 +643,18 @@ static func set_mods(equipped: Dictionary) -> Dictionary:
 ## Worn, it is one more piece of every great set of which he wears at least one. Not of a pair: one half would be the whole.
 const JOKER := "r_proteus"
 
+## How many pieces of each set are worn: {set: pieces}. Who wants to know it of every set asks this once: the hero's looks do so with every picture.
+static func counts(equipped: Dictionary) -> Dictionary:
+	var by: Dictionary = {}
+	for id in equipped.values():
+		var sid: String = get_def(id as String).get("set", "")
+		if sid != "": by[sid] = (by.get(sid, 0) as int) + 1
+	var more := equipped.values().has(JOKER)
+	for sid in by: by[sid] = mini((by[sid] as int) + int(more and set_size(sid) > 2), set_size(sid))      # a seventh piece adds nothing but itself
+	return by
+
 static func set_count(equipped: Dictionary, set_id: String) -> int:
-	var n := 0
-	for s in equipped:
-		if get_def(equipped[s] as String).get("set", "") == set_id:
-			n += 1
-	if n > 0 and set_size(set_id) > 2 and n < set_size(set_id) and equipped.values().has(JOKER):
-		n += 1
-	return mini(n, set_size(set_id))      # a seventh piece adds nothing but itself
+	return counts(equipped).get(set_id, 0) as int
 
 ## The form (0-7: art, name, aura) a weapon takes from the relic in its slot.
 static func form_of(id: String) -> int:

@@ -33,6 +33,44 @@ func _both(big: String, small: Array) -> Dictionary:
 		if not with.is_empty() and RelicsData.set_count(with, big) <= 6 and RelicsData.set_count(on, big) < 6: on = with
 	return on
 
+## Counting every set at once says the same as going through the whole outfit for each of them, and he is dressed the same, whatever he wears.
+func _same_as_before() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var ids: Array = RelicsData.all().keys()
+	var wrong := {"count": 0, "dressed": 0, "worn": 0}
+	var ties := 0
+	for turn in 400:
+		var mine: Array = [RelicsData.SETS.keys()[rng.randi() % RelicsData.SETS.size()], RelicsData.SETS.keys()[rng.randi() % RelicsData.SETS.size()]]
+		var on := {}
+		for sl in RelicsData.SLOTS:
+			var fit := ids.filter(func(id: String) -> bool: return sl in RelicsData.slots_for(RelicsData.get_def(id).kind) and (rng.randf() < 0.1 or RelicsData.get_def(id).set in mine))
+			if not fit.is_empty() and rng.randf() < 0.9: on[sl] = fit[rng.randi() % fit.size()]
+		if turn % 3 == 0: on["cube"] = RelicsData.JOKER
+		var best := ""
+		var most := LookData.NEED - 1
+		var by := {}
+		for sid in RelicsData.SETS:
+			var n := 0
+			for sl in on: n += int(RelicsData.get_def(on[sl]).get("set", "") == sid)
+			if n > 0 and RelicsData.set_size(sid) > 2 and n < RelicsData.set_size(sid) and on.values().has(RelicsData.JOKER): n += 1
+			by[sid] = mini(n, RelicsData.set_size(sid))
+			wrong.count += int(RelicsData.set_count(on, sid) != by[sid])
+		for sid in LookData.SETS:
+			ties += int((by[sid] as int) == most and best != "")
+			if (by[sid] as int) > most:
+				most = by[sid]
+				best = sid
+		wrong.dressed += int(LookData.dressed(on) != best)
+		for sl in ["head", "shoulders"]:
+			var it: String = on.get(sl, "")
+			if best != "":
+				var own := ids.filter(func(id: String) -> bool: return RelicsData.get_def(id).set == best and RelicsData.get_def(id).kind == sl)
+				it = own[0] if not own.is_empty() else LookData.PADS.get(best, "") if sl == "shoulders" else it
+			wrong.worn += int(LookData.worn(on, sl) != it)
+	check(wrong.values().all(func(n: int) -> bool: return n == 0), "counted and dressed as before: %s" % wrong)
+	check(ties > 20, "sets of equal number were among them (%d)" % ties)
+
 func _init() -> void:
 	SaveService.path = "user://test_combine_%d.json" % OS.get_process_id()
 	SaveService.reset()
@@ -55,6 +93,7 @@ func _init() -> void:
 		check(RelicsData.set_count(whole, sid) == 6, "%s: all eight count as six" % sid)
 	check(not RelicsData.pieces("faces").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "legs"), "no boots among the old masters' pieces: those are the legendary that doubles them")
 	check(not RelicsData.pieces("wildhunt").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "weapon"), "no weapon in the Wild Hunt: the bow goes with it")
+	_same_as_before()
 	var rc := RunController.new()
 	root.add_child(rc)
 	rc.auto_pick = true

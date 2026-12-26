@@ -210,6 +210,10 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 		if fx != null:
 			fx.set_size_level(int(v)))
 	_box.add_child(px)
+	_button("Pictures a second: %s" % ("as many as the screen can show" if save.settings.fps == 1 else "%d, smooth and cool" % Game.calm(DisplayServer.screen_get_refresh_rate())), func() -> void:
+		save.settings.fps = 1 - (save.settings.fps as int)
+		Game.pace(save.settings as Dictionary)
+		settings(save, on_back))
 	_button("Back", on_back)
 
 ## Esc. In a run it is the inventory, with these three ways on at its foot (ChestUi); elsewhere a small menu.

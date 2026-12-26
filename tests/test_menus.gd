@@ -65,6 +65,21 @@ func _init() -> void:
 	g._settings_from_menu()
 	await esc()
 	check(g.screens.open and g.screens.find_children("*", "TitleScreen", true, false).any(func(t): return not t.is_queued_for_deletion()), "settings from the title: back to the title")
+	# how many pictures a second: a whole part of the screen's rate and never above 100, unless the player wants them all
+	for r in [[-1.0, 60], [59.94, 60], [60.0, 60], [75.0, 75], [100.0, 100], [120.0, 60], [143.9, 72], [144.0, 72], [165.0, 83], [240.0, 80], [360.0, 90]]:
+		check(Game.calm(r[0]) == r[1], "a screen of %s Hz is given %d pictures (%d)" % [r[0], r[1], Game.calm(r[0])])
+	var capped := Engine.max_fps
+	Game.pace(g.save.settings)
+	check(Engine.max_fps == Game.calm(DisplayServer.screen_get_refresh_rate()), "calm unless told otherwise (%d)" % Engine.max_fps)
+	for want in [1, 0]:
+		g._settings_from_menu()
+		await frames(2)
+		(g.screens.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with("Pictures") and not b.is_queued_for_deletion())[0] as Button).pressed.emit()
+		await frames(2)
+		check(g.save.settings.fps == want and (Engine.max_fps == 0) == (want == 1), "the button in the settings turns it (%s, %d)" % [g.save.settings.fps, Engine.max_fps])
+		await esc()
+		check(SaveService.load_data().settings.fps == want, "and it is kept")
+	Engine.max_fps = capped
 	g.go_hub()
 	await frames(2)
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))

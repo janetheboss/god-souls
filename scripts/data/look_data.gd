@@ -48,8 +48,9 @@ const PADS: Dictionary = {"holy": "pad_holy", "dragon": "pad_dragon", "demon": "
 static func dressed(relics: Dictionary) -> String:
 	var best := ""
 	var most := NEED - 1
+	var by := RelicsData.counts(relics)
 	for sid in SETS:
-		var n := RelicsData.set_count(relics, sid)
+		var n: int = by.get(sid, 0)
 		if n > most:
 			most = n
 			best = sid
@@ -59,10 +60,12 @@ static func dressed(relics: Dictionary) -> String:
 static func worn(relics: Dictionary, slot: String) -> String:
 	var sid := dressed(relics)
 	if sid != "":
-		for id in RelicsData.all():
-			var d := RelicsData.get_def(id)
-			if d.set == sid and d.kind == slot:
-				return id
+		if not _piece.has(sid + slot):
+			_piece[sid + slot] = ""
+			for id in RelicsData.pieces(sid): if _piece[sid + slot] == "" and RelicsData.get_def(id).kind == slot: _piece[sid + slot] = id
+		if _piece[sid + slot] != "": return _piece[sid + slot]
 		if slot == "shoulders":
 			return PADS.get(sid, "")
 	return relics.get(slot, "") as String
+
+static var _piece: Dictionary = {}      ## set + slot -> its piece for that place, "" if it has none
