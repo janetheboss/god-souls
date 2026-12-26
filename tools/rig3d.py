@@ -319,6 +319,13 @@ def _hero(pic):
     return Image.fromarray((np.clip(out * (1 - red) + (l ** 1.15 * np.array([1.75, 0.22, 0.26])) * red, 0, 1) * 255).astype(np.uint8))
 
 
+def _gilt(pic):
+    """polished gold and white silk: painted in full light, they would burn out in the game's"""
+    a = np.asarray(pic).astype(float) / 255; g = a.mean(-1, keepdims=True); a = np.clip(g + (a - g) * 1.08, 0, 1) ** 1.55
+    v = a.max(-1, keepdims=True); a = a * np.where(v > 0.36, (0.36 + (v - 0.36) * 0.3) / np.maximum(v, 0.36), 1.0)
+    return Image.fromarray((a * 255).astype("uint8"))
+
+
 GLOOM = ("wr_g_berserk_legs", "wr_m_heracles")      # painted all but black
 
 
@@ -420,7 +427,7 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     rt = (j.get("materials") or [{}])[0].get("pbrMetallicRoughness", {}).get("metallicRoughnessTexture", {}).get("index"); orm = j["textures"][rt]["source"] if rt is not None else -1
     for im in j.get("images", []):
         v = j["bufferViews"][im["bufferView"]]; raw = np.frombuffer(b, np.uint8, v["byteLength"], v.get("byteOffset", 0))
-        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_wax(pic) if name == "wax_matriarch" else _lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _true if re.match(r"wr_(h_|s_|pad_|g_\w+_(head|shoulders)$)", name) else _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = _matt(pic, FUR[name]) if name in FUR and len(images) == orm else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
+        pic = Image.open(io.BytesIO(raw.tobytes())).convert("RGB"); pic = (_wax(pic) if name == "wax_matriarch" else _gilt(pic) if name in ("stand_star", "stand_dawn") else _lift(pic, 0.45) if name in GLOOM else GRADE.get(name, _true if re.match(r"wr_(h_|s_|pad_|g_\w+_(head|shoulders)$)", name) else _lift)(pic)) if len(images) == base else pic; pic = _cloth(j, b, base, pic, len(images)) if name in GRADE and len(images) != base else pic; pic = _matt(pic, FUR[name]) if name in FUR and len(images) == orm else pic; pic = pic.resize((256, 256), Image.LANCZOS) if name[:3] == "wr_" else pic; o_ = io.BytesIO(); pic.save(o_, "JPEG", quality=90); raw = o_.getvalue()   # a quarter of the size
         while len(buf) % 4: buf.append(0)
         views.append({"buffer": 0, "byteOffset": len(buf), "byteLength": len(raw)}); buf.extend(raw); images.append({"bufferView": len(views) - 1, "mimeType": "image/jpeg"})
     out = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nodes, "meshes": [{"primitives": prims}], "accessors": accs, "bufferViews": views}
