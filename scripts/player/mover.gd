@@ -47,6 +47,7 @@ func step(p: Player, delta: float, held: bool = false) -> Vector2:
 func towards(p: Player, to: Vector2) -> Vector2:
 	var from := p.global_position
 	var rm := p.get_parent() as Room
+	if p.get_parent() is Hub: return (p.get_parent() as Hub).around(from, to)
 	if rm == null or _open(rm.map, from, to):
 		return (to - from).normalized()
 	var c := rm.map.cell_of(to)

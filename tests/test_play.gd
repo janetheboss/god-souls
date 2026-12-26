@@ -146,7 +146,7 @@ func _init() -> void:
 	check(await click("Return to hub") and g.hub != null and not paused, "back in the lobby")
 	check(g.save.keystones == 1 and (g.save.stats as Dictionary).wins == 1, "with a keystone")
 	var s0_shards := 0
-	g.hub.player.global_position = Vector2(200, 400)
+	g.hub.player.global_position = Vector2(200, 468)
 	await frames(3)
 	await press_e()
 	g.save.shards = maxi(g.save.shards as int, Cube.COST)
@@ -155,7 +155,7 @@ func _init() -> void:
 	locked.pressed.emit()
 	await frames(2)
 	check(g.save.shards == fee - Cube.COST and Cube.on(g.save, "knight").size() == 1 and await click("Back"), "the left altar: a power unlocked with shards and chosen")
-	g.hub.player.global_position = Vector2(392, 390)
+	g.hub.player.global_position = Vector2(392, 432)
 	await frames(3)
 	await press_e()
 	g.screens.chest_ui.want.sort = 1
@@ -186,7 +186,7 @@ func _init() -> void:
 	Input.parse_input_event(tab.duplicate())
 	await frames(3)
 	check(not g.screens.open and not paused, "and I closes it")
-	g.hub.player.global_position = Vector2(1080, 390)
+	g.hub.player.global_position = Vector2(1080, 482)
 	await frames(3)
 	await press_e()
 	var of_spell := func(id: String) -> Button: return buttons().filter(func(b): return b.has_meta("spell") and b.get_meta("spell") == id)[-1]
@@ -209,7 +209,7 @@ func _init() -> void:
 	buttons().filter(func(b): return b.has_meta("class") and b.get_meta("class") == "knight")[0].pressed.emit()
 	await frames(2)
 	check(await click("Close") and g.hub.player.weapons.cls == "knight" and g.hub.player.skills.bar[1] == free, "and it is a knight who stands in the lobby, with that spell in hand")
-	g.hub.player.global_position = Vector2(890, 350)
+	g.hub.player.global_position = Vector2(890, 432)
 	await frames(3)
 	await press_e()
 	g.save.shards = 5000
