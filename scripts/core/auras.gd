@@ -832,26 +832,3 @@ static func pips(who: Node2D, sp: Spells, most: int, c: Color, r: float, up: flo
 			var a: float = tt[0] + TAU * i / maxf(tt[1], 1.0)
 			_orbit(m, a, r, up + 5.0 * sin(tt[0] * 1.7 + i * 2.1))
 			if teeth_: m.rotation = Vector3(0.0, -a, 0.35))
-
-## The great bell that hangs over the floor for a moment and rings (SkillRunner's "The Great Bell"). left: seconds it has.
-static func bell(at: Vector2, sp: Spells, c: Color, left: float) -> void:
-	var hub := Node3D.new()
-	var pr := PackedVector2Array([Vector2(0.31, 0.03), Vector2(0.41, 0.0), Vector2(0.37, 0.07), Vector2(0.28, 0.17), Vector2(0.23, 0.32), Vector2(0.21, 0.46), Vector2(0.18, 0.55), Vector2(0.1, 0.61), Vector2(0.0, 0.63)])
-	var body := Node3D.new()      # leaning away from the eye above: else one sees only a round lid
-	body.position = Vector3(0, 1.0, 0)
-	body.rotation.x = -0.8
-	hub.add_child(body)
-	body.add_child(sp._piece(Spells._turned(pr, 36), Spells._stuff(Color(0.62, 0.4, 0.13), 0.08, 0.35, 0.8), Vector3.ZERO, Vector3.ONE * 1.9))
-	var dark := Spells._stuff(Color(0.16, 0.1, 0.05), 0.0, 0.6, 0.5)
-	for q in [[0.08, 0.375], [0.13, 0.325], [0.44, 0.222], [0.48, 0.215]]:      # its rings
-		body.add_child(sp._piece(Spells._turned(PackedVector2Array([Vector2(0.0, -0.008), Vector2(1.0, -0.008), Vector2(1.03, 0.0), Vector2(1.0, 0.008), Vector2(0.0, 0.008)]), 36), dark, Vector3(0, (q[0] as float) * 1.9, 0), Vector3((q[1] as float) * 1.9, 1.9, (q[1] as float) * 1.9)))
-	body.add_child(sp._piece(Spells.mesh("ball"), dark, Vector3(0, 0.02, 0), Vector3.ONE * 0.17))
-	body.add_child(sp._piece(Spells.mesh("ball"), dark, Vector3(0, 1.24, 0), Vector3.ONE * 0.1))
-	hub.position = Stage.at(at)
-	sp.add_child(hub)
-	var tw := hub.create_tween()
-	tw.tween_property(hub, "scale", Vector3.ONE, 0.12).from(Vector3.ONE * 0.05)
-	tw.tween_property(hub, "rotation:z", 0.3, left * 0.5).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(hub, "rotation:z", -0.32, 0.22).set_trans(Tween.TRANS_BACK)
-	tw.tween_property(hub, "scale", Vector3.ONE * 0.01, 0.25)
-	tw.tween_callback(hub.queue_free)

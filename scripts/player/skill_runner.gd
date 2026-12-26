@@ -82,6 +82,13 @@ func refresh() -> void:
 		if not a.is_empty(): _aura = made(id)
 		for k in a: all[k] = (all.get(k, 0.0) as float) + (a[k] as float)
 	player.mods.set_layer("aura", all)
+	var bodies: Array = []
+	for id in bar:
+		var s := made(id)
+		if s.has("turns"): bodies.append(ClassData.FORMS[s.turns].body)
+		if s.get("shape", "") == "ride": bodies.append("horse")
+		if s.has("kind"): bodies.append(HelpersData.ALLIES[s.kind].get("model", s.kind))
+	Puppets.soon(bodies)
 
 ## times and add change only what the spell has.
 static func tune(s: Dictionary, t: Dictionary) -> void:
@@ -127,6 +134,15 @@ func _end_band(id: String) -> void:
 	_bands.erase(id)
 	player.mods.set_layer("band_" + id, {})
 	player.apply_mods()
+
+## How dark what lies about him makes him.
+func shade() -> Color:
+	for id in _cries:
+		match _cries[id][0].get("look", "") as String:
+			"cloak": return Color(0.42, 0.42, 0.62)
+			"wings": return Color(0.72, 0.46, 0.46)
+			"dark": return Color(0.3, 0.3, 0.42)
+	return Color.WHITE
 
 ## The spell on place i of the bar, and any of the twelve by its id.
 func def(i: int) -> Dictionary:
@@ -175,7 +191,7 @@ func cast(i: int, aim: Vector2) -> bool:
 	var d := aim.normalized() if aim.length() > 2.0 else player.facing
 	player.facing = d
 	_dismount()
-	if s.has("turns"):      # he strikes it as the beast, and stays one
+	if s.has("turns") and (_beast_hold <= 0.0 or s.has("turns_s")):      # he strikes it as the beast, and stays one (the great bear strikes everything as the bear)
 		change(s.turns as String)
 		_beast_hold = maxf(_beast_hold, s.get("turns_s", 0.0) as float)
 	elif form != "" and _beast_hold <= 0.0 and s.tag in ["strike", "power"]: change("")      # nature's magic is done with a man's hands
@@ -571,7 +587,10 @@ func _nova(s: Dictionary) -> void:
 		else:
 			if i == 0 and wait > 0.0:
 				Fx.ring(player.get_parent(), _from(s), s.r as float, s.col as Color, maxf(wait, 0.15))
-				if Fx.solid(player.get_parent()) != null: Auras.bell(_from(s), Spells.now, s.col as Color, wait)
+				if Fx.solid(player.get_parent()) != null:
+					if s.get("look", "") == "charge": Spells.now.charge(_from(s), wait, s.col as Color)
+					else: Spells.now.glyph(_from(s), s.r as float, (s.col as Color).darkened(0.5), wait + 0.2)
+					for k in 0 if s.has("look") else 4: _later(wait * k / 4.0, func() -> void: Spells.now.sparks(_from(s), 12.0, 8, 40.0, s.col as Color, Vector2.ZERO, 0.3))
 			_later(wait + 0.45 * i, go)
 
 func _cone(s: Dictionary, d: Vector2) -> void:
@@ -765,7 +784,7 @@ func _orbit_start(s: Dictionary) -> void:
 	if sp and not _orbits.has(s.id):
 		var id: String = s.id
 		var on := func() -> bool: return _orbits.has(id)
-		if s.get("look", "") == "hammers": sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on, "hammer")
+		if s.get("look", "") in ["hammer", "dagger"]: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on, s.look as String)
 		elif s.get("swarm", false): sp.swarm(player, (s.n as int) * 2, s.r as float, s.col as Color, on)
 		else: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on)
 	_orbits[s.id] = [s, s.dur as float, 0.0]
@@ -812,7 +831,7 @@ func change(to: String) -> void:
 	var sp := Fx.solid(player.get_parent())
 	if sp:
 		var c: Color = ClassData.FORMS[to].color if to != "" else SkillsData.LEAF
-		sp.smoke(player.global_position, 30.0, 9, 54.0, c.darkened(0.6), 0.6)
+		sp.smoke(player.global_position, 26.0, 12, 62.0, Color(0.2, 0.18, 0.16, 0.42), 0.6)
 		sp.sparks(player.global_position, 40.0, 16, 80.0, c, Vector2.ZERO, 0.4)
 
 ## Head over heels, the way he goes, or back from where he looks if he stands. In the air nothing touches him.

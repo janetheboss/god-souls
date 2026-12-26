@@ -94,7 +94,7 @@ func _init() -> void:
 	check(game.save.shards > 100 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "victory banks shards and gives a keystone")
 	check((game.save.items as Dictionary).size() > 60 and (game.save.worn.druid as Dictionary).size() == 11 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
 	check(game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == "common") and game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == "epic"), "common, rare and epic things among them")
-	check((game.save.gems.druid.own as Dictionary).size() == 24, "permanent progress kept after the run")
+	check((game.save.gems.druid.own as Dictionary).size() == SkillsData.of("druid").size() * 2, "permanent progress kept after the run")
 	(game.save.worn as Dictionary).clear()
 	(game.save.gems as Dictionary).clear()
 	# ---- death resets run-only state, keeps permanent

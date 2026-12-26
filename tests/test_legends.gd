@@ -352,7 +352,7 @@ func _band(cls: String) -> void:
 		var a: Ally = p.helpers.allies[0]
 		got.append([p.helpers.allies.size(), p.weapons.second() / alone, a.power() / p.weapons.second()])
 	print("   %s: %s" % [spell, got.map(func(g): return "%d of them, he x%.2f, one of them %.3f of him" % g)])
-	check(got[1][1] > got[0][1] * 2.0 and got[2][0] > got[1][0] and got[3][0] >= got[2][0] and got[2][1] >= got[1][1], "%s: his set gives him their strength, and more of them more" % cls)
+	check(got[1][1] > got[0][1] * 1.8 and got[2][0] > got[1][0] and got[3][0] >= got[2][0] and got[2][1] >= got[1][1], "%s: his set gives him their strength, and more of them more" % cls)
 	check(got.all(func(g): return g[0] <= HelpersData.MOST and g[2] <= got[0][2] * 1.05), "%s: and they themselves are what they were" % cls)
 
 func _pair(sid: String) -> void:

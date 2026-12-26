@@ -1311,7 +1311,7 @@ const MOVES3: Dictionary = {
 		"wave": ["SwordOver", 0.0, 0.1, 0.5], "rush": ["SwordR", 0.0, 0.1, 0.42]},
 	"spear": {"idle": "SpearIdle", "combo": [["SpearJab", 0.0, 0.1, 0.42], ["SpearLow", 0.0, 0.1, 0.42], ["SpearWheel", 0.0, 0.1, 0.46]], "corpse": ["Call", 0.2, 0.6, 1.1], "rain": ["Slam", 0.2, 0.6, 1.0], "wave": ["SpearJab", 0.0, 0.1, 0.42]},
 	"hammer": {"idle": "HammerIdle", "combo": [["HammerFall", 0.0, 0.25, 0.85], ["HammerRound", 0.0, 0.25, 0.85], ["HammerLeap", 0.0, 0.25, 0.85]], "spiral": ["HammerSide", 0.1, 0.42, 0.9], "pull": ["HammerOver", 0.1, 0.42, 0.9], "rain": ["Call", 0.2, 0.6, 1.1]},
-	"bow": {"idle": "BowIdle", "combo": [["BowLoose", 0.0, 0.0, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
+	"bow": {"idle": "BowIdle", "combo": [["BowLoose", 0.0, 0.0, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "bomb": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
 	"gun": {"idle": "GunAim", "combo": [["GunKick", 0.0, 0.0, 0.2]], "chain": ["GunKick", 0.0, 0.02, 0.2], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
 	"daggers": {"idle": "DaggerIdle", "combo": [["DagThroat", 0.0, 0.03, 0.2], ["DagBelly", 0.0, 0.03, 0.2], ["DagWheel", 0.0, 0.03, 0.2], ["DagBack", 0.0, 0.07, 0.26]], "volley": ["DagFan", 0.0, 0.08, 0.36], "strikes": ["DagBack", 0.0, 0.07, 0.2], "blink": ["DagBack", 0.03, 0.08, 0.26], "smoke": ["DagSmoke", 0.0, 0.1, 0.4]},
 	"claws": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44], "cone": ["ClawBoth", 0.0, 0.04, 0.3]},
@@ -1438,7 +1438,7 @@ func _draw_solid() -> void:
 		else: over = [_blow[0], minf((_blow[1] as float) + (_blow[3] as float) * (_blow[4] as float), _blow[2]), smoothstep(0.0, 1.0, left)]
 	_surge = _surge.lerp(surge, 1.0 - exp(-30.0 * _dt))
 	surge = _surge
-	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else (Color(0.42, 0.4, 0.62, 0.42) if skills != null and skills.hidden() else Color.WHITE)
+	var mod := Color(1.7, 0.75, 0.75) if _hurt_flash > 0.0 else (Color(0.42, 0.4, 0.62, 0.42) if skills != null and skills.hidden() else skills.shade() if skills != null else Color.WHITE)
 	var pp := Puppets.one(self)
 	var who := look_body()
 	var b := pp.body(self, who)

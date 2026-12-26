@@ -599,7 +599,7 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, row: HBoxConta
 	words.add_theme_constant_override("separation", 1)
 	head.add_child(words)
 	words.add_child(_line(raw.name as String, UiTheme.GOLD, 23))
-	words.add_child(_line("%s   %s   Cooldown %s s%s" % [(SkillsData.TAG_SAY[raw.tag] as String).left(1).to_upper() + (SkillsData.TAG_SAY[raw.tag] as String).substr(1), ("Brings %d %s" % [s.gain, ClassData.fuel.name]) if s.has("gain") else ("%s %d" % [ClassData.fuel.name, s.cost]), GemData.num(s.cd as float), "   Damage %d%%" % roundi((s.mult as float) * 100.0) if (s.get("mult", 0.0) as float) > 0.0 else ""], STAT_BLUE, 14))
+	words.add_child(_line("%s   %s   Cooldown %s s%s" % [(SkillsData.TAG_SAY[raw.tag] as String).left(1).to_upper() + (SkillsData.TAG_SAY[raw.tag] as String).substr(1), ("Brings %d %s" % [s.gain, ClassData.fuel.name]) if s.has("gain") else ("%s %d" % [ClassData.fuel.name, s.cost]) if (s.cost as float) > 0.0 else "Costs nothing", GemData.num(s.cd as float), "   Damage %d%%" % roundi((s.mult as float) * 100.0) if (s.get("mult", 0.0) as float) > 0.0 else ""], STAT_BLUE, 14))
 	words.add_child(_line(raw.text as String, Color(0.88, 0.83, 0.75), 16))
 	var lay := HBoxContainer.new()
 	lay.add_theme_constant_override("separation", 8)

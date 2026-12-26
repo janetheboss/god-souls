@@ -196,6 +196,18 @@ The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/S
 - [x] The sets and legendaries of mage and monk follow their new spells; all 21 sets within a band of each other at level 50 (`tests/bench_sets.gd`)
 - [ ] Played by hand by the user
 
+## The hunter by the user's own list, a druid and a knight closer to what they asked for (26 December 2026, docs/HUNTER_DRUID_KNIGHT_PLAN.md)
+
+- [x] Demon hunter: the user's eleven abilities and two more, enhancement order kept; Multishot in four elements, a back flip, four beasts at heel, a knife that frees the flip, an avatar with wings, grenades and rockets, a refused death every 90 s
+- [x] Power has a name for each: Fury, Spirit, Wrath (`ClassData.FUEL`); some attacks bring it instead of costing it (`gain`)
+- [x] Druid: the beast comes with the spell and stays until he works nature's magic or eight seconds pass without a blow; no spell is only a change of shape any more
+- [x] Knight: a war horse he rides through them, a law that is always about him, heaven's fist, a sentence that is carried out a breath later
+- [x] New kinds of spell (`flip`, `ride`, `vow`) and what may lie upon him (`answer`, `salvo`, `grows`, `saves`, `hide`), in `SkillRunner`; `tests/test_twists.gd -- hunter|druid|knight`
+- [x] A panther, a wolf and a war horse made here (`tools/comfy/gen_spirits.py`, `tools/rig3d.py`); two new moves (`KnifeThrow`, `Ride`); 19 icons
+- [x] Hiding ends by itself (it had lasted until he struck)
+- [x] Their 13 sets retuned: all between 2,300 and 3,600 at level 50 (`tests/bench_sets.gd`)
+- [ ] Played by hand by the user
+
 ## Items of his own, the chest, the altar of powers, controllers (25 December 2026)
 
 The user: "lets rework the items we will make it like in diablo 3 we will have a huge chest where we can store all of our items add random rare and common plus epic items only legenrady and set items keep special effects ... after dying or abandoning or winning a run thye will keep all items ... ancient legendary/set items that will be insanely good items and primal ... a warderobe where the player can save a set of items and ability loadout ... serach for the items", then "make the game playable via controller both via xbox and ps5 ... the item altar ... like the cube ... in the esc menu we will also see the the inventory".

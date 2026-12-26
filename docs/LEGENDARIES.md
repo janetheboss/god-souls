@@ -42,19 +42,19 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 | Name | Slot | Stats | Power |
 |---|---|---|---|
-| **Band of Tyr** | Ring | +8.8% damage | Iron Vow: +50% ward, -25% cooldown |
+| **Band of Tyr** | Ring | +8.8% damage | Law of Iron: +50% ward, -25% cooldown |
 | **Ankh of Isis** | Amulet | heal 2.4% of damage dealt | Hallowed Ground: +30% damage, +25% area, +40% duration |
 | **Helm of Ajax** | Helm | +11% max health | Shield Bash: +60% damage. When you use Shield Bash: -5% damage taken for 5 s, up to 4 times |
 | **Yoke of Atlas** | Pauldrons | +14% max health | The Old Guard: 2 more shield-bearers. With four foes close by: -18% damage taken |
 | **Breastplate of Achilles** | Armor | -4.8% damage taken | When you are struck: a burst of blood (250% damage) (every 0.5 s at most) |
-| **Vambrace of Hector** | Bracers | +8.8% attack speed | Oath Wave: -25% damage, 2 more strikes |
+| **Vambrace of Hector** | Bracers | +8.8% attack speed | Fist of Heaven: -25% damage, 2 more strikes |
 | **Kilt of Gilgamesh** | Girdle | +11% max health | Falling Star: -40% cooldown, +20% area |
-| **Greaves of Telamon** | Boots | -4% damage taken | The Deep Pull: +50% damage, -25% cooldown |
-| **Hrunting's Edge** | Sword | +13.2% damage | Reaping Circle: +60% damage |
-| **Joyeuse Hilt** | Sword | +8.8% crit chance | Oath Wave: -50% cooldown, -50% cost |
-| **Shard of Gram** | Sword | +14.4% damage | Iron Charge: +90% damage, -25% cooldown |
-| **Caladbolg** | Sword | +16% reach | Oath Wave: +50% damage, +50% width, +30% reach |
-| **Kusanagi** | Sword | combo finishers loose a wind blade that cuts through foes for 70% damage | When you use a strike: a cutting gale (100% damage) |
+| **Greaves of Telamon** | Boots | -4% damage taken | The Sentence: +50% damage, -25% cooldown |
+| **Hrunting's Edge** | Sword | +13.2% damage | Sweeping Blow: +60% damage |
+| **Joyeuse Hilt** | Sword | +8.8% crit chance | Fist of Heaven: -50% cooldown, -50% cost |
+| **Shard of Gram** | Sword | +14.4% damage | War Horse: +90% damage, -25% cooldown, +30% duration |
+| **Caladbolg** | Sword | +16% reach | Fist of Heaven: +50% damage, +40% size of each |
+| **Kusanagi** | Sword | combo finishers loose a wind blade that cuts through foes for 70% damage | Righteous Blow: +50% damage, +40% Power from it. When you use a strike: a cutting gale (60% damage) |
 | **Durendal** | Sword | after you are hit, your next hit within 3 s deals +100% damage | When you use a movement spell: take 30% less damage for 4 s. Shield Bash: +40% area |
 | **Excalibur** | Sword | +12% damage, heal 2% of damage dealt | The Oath Kept: +50% duration, -20% cooldown |
 | **Claiomh Solais** | Sword | +8% crit chance, crits fire a ray of light through every foe ahead for 60% damage | When you hit for 12 s after a great spell: 30% chance of a bolt of lightning (100% damage) (every 0.25 s at most) |
@@ -63,7 +63,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Sharur** | Hammer | +14.4% damage | Circling Bells: -20% damage, 1 more hammer |
 | **Head of the Vajra** | Hammer | spell cooldowns -16% | When you use a power spell: nine bolts of lightning, each (60% damage) |
 | **Mace of Bhima** | Hammer | combo finishers crack the ground: foes within 150 take 50% damage and are thrown back | Falling Star: +70% damage |
-| **Oni Kanabo** | Hammer | hits sunder: the foe takes +8% damage from you for 4 s, stacking 5 times | The Deep Pull: +80% damage |
+| **Oni Kanabo** | Hammer | hits sunder: the foe takes +8% damage from you for 4 s, stacking 5 times | The Sentence: +80% damage |
 | **Mjolnir** | Hammer | +12% damage, every spell but a strike calls down 3 lightning bolts on the nearest foes | Day of Stones: +30% duration, 4 more strikes |
 | **Axe of Perun** | Hammer | spell cooldowns -12%, +8% damage | Day of Stones: -35% cooldown, it stuns |
 
@@ -71,26 +71,26 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 | Name | Slot | Stats | Power |
 |---|---|---|---|
-| **Ring of Polycrates** | Ring | 10% chance on hit to strike again | Night Companions: 1 more companion. +7% crit chance for each helper at your side (6 at most) |
-| **Eye of Horus** | Amulet | +9.6% crit chance | Skewering Shot: +50% damage. +40% damage to unhurt foes |
-| **Helm of Hades** | Helm | dash cooldown -10%, -3% damage taken | Smoke Bomb: +60% time unseen, -35% cooldown |
-| **Mantle of Garuda** | Pauldrons | +8% damage, spell cooldowns -5% | When you use Tumble and Loose: +45% damage for 5 s |
-| **Shirt of Nessus** | Armor | 3.8 burn damage/s | Black Powder: 3 more strikes. +30% damage to burning foes |
-| **Sleeves of Arachne** | Bracers | 13% chance on hit to strike again | Iron Thorns: +80% damage, +35% area. +20% damage to chilled or stunned foes |
+| **Ring of Polycrates** | Ring | 10% chance on hit to strike again | Companion: 1 more companion. +7% crit chance for each helper at your side (6 at most) |
+| **Eye of Horus** | Amulet | +9.6% crit chance | Knife Throw: +50% damage. +40% damage to unhurt foes |
+| **Helm of Hades** | Helm | dash cooldown -10%, -3% damage taken | Cover of Night: +60% time unseen, -35% cooldown |
+| **Mantle of Garuda** | Pauldrons | +8% damage, spell cooldowns -5% | When you use Back Flip: +45% damage for 5 s |
+| **Shirt of Nessus** | Armor | 3.8 burn damage/s | Undying Rage: -30% cooldown. +30% damage to burning foes |
+| **Sleeves of Arachne** | Bracers | 13% chance on hit to strike again | Shadow Cloak: +50% duration, -25% cooldown. +20% damage to chilled or stunned foes |
 | **Belt of Orion** | Girdle | +8.8% move speed | Running Fire: -15% damage, 1 more shot at a time. While you move: +20% damage |
-| **Boots of Perseus** | Boots | dash cooldown -12.8% | +1 dash charge. Tumble and Loose: -40% cooldown |
-| **Bow of Odysseus** | Bow | +13.2% damage | Splinter Volley: +30% spread, 6 more shots |
+| **Boots of Perseus** | Boots | dash cooldown -12.8% | +1 dash charge. Back Flip: -50% cost |
+| **Bow of Odysseus** | Bow | +13.2% damage | Multishot: +35% damage, +30% spread, 6 more shots |
 | **Bow of Artemis** | Bow | pierce +1 | When you use a movement spell: +35% crit chance for 4 s |
-| **Bow of Heracles** | Bow | +14.4% damage | Skewering Shot: +60% damage |
+| **Bow of Heracles** | Bow | +14.4% damage | Laden Arrow: -20% damage, 2 more at a time |
 | **Fail-not** | Bow | pierce +1, +6.4% damage | The Watcher: -25% cooldown, 1 more may stand at once |
 | **Pinaka** | Bow | arrows that hit split into 2 shards that fly on for 40% damage | The Watcher: -45% time between shots |
-| **Sharanga** | Bow | crits mark the foe: it takes +40% damage from you for 4 s | Tumble and Loose: +120% damage, +30% area |
-| **Gandiva** | Bow | +1 projectile, +8% damage | Arrow Storm: +70% damage |
-| **Silver Bow of Apollo** | Bow | +10% damage, hits infect: 5 damage a second for 4 s; a foe that dies infected passes it on | Arrow Storm: +30% area, -25% cooldown, it spreads a plague |
-| **Spark of Prometheus** | Gun | +13.2% damage | Black Powder: +70% damage |
+| **Sharanga** | Bow | crits mark the foe: it takes +40% damage from you for 4 s | When you use Back Flip: twelve knives in every direction, each (80% damage) |
+| **Gandiva** | Bow | +1 projectile, +8% damage | Avatar of Vengeance: +50% duration. For 12 s after a great spell: +30% damage |
+| **Silver Bow of Apollo** | Bow | +10% damage, hits infect: 5 damage a second for 4 s; a foe that dies infected passes it on | Avatar of Vengeance: -35% cooldown. When you use Avatar of Vengeance: healing 25% of your life |
+| **Spark of Prometheus** | Gun | +13.2% damage | Laden Arrow: +70% damage |
 | **Bolt of Perun** | Gun | +11% attack speed | When you use a power spell: nine bolts of lightning, each (70% damage) |
-| **Fire of Agni** | Gun | +14.4% damage | Black Powder: -50% cooldown. Iron Thorns: it burns |
-| **Thunderbird Feather** | Gun | +12.8% attack speed | Skipping Bolt: 5 more leaps |
+| **Fire of Agni** | Gun | +14.4% damage | Laden Arrow: -50% cooldown. When you hit with Laden Arrow: setting the foe alight |
+| **Thunderbird Feather** | Gun | +12.8% attack speed | Triple Shot: +80% spread, +30% Power from it, 2 more shots |
 | **Vajra** | Gun | every 6th hit detonates a thunderbolt: 120% damage to all foes within 90 | When you use a movement spell: a bolt of lightning (250% damage) |
 | **Keraunos** | Gun | hits charge the foe with static; the 5th charge discharges for 150% damage | Running Fire: +60% damage |
 | **Brahmastra** | Gun | +12% damage, +1 projectile | Fan of Knives: +70% damage |
@@ -159,27 +159,27 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | Name | Slot | Stats | Power |
 |---|---|---|---|
 | **Ring of Freyja** | Ring | +11% max health | In the shape of a beast: +35% damage |
-| **Wadjet Charm** | Amulet | -4% damage taken | Thorns Below: 4 more strikes |
-| **Helm of Awe** | Helm | -4.5% damage taken | When you use Shape of the Bear: a stunning shock (150% damage). In the shape of the bear: -18% damage taken |
+| **Wadjet Charm** | Amulet | -4% damage taken | Living Stone: +50% ward, -30% cooldown |
+| **Helm of Awe** | Helm | -4.5% damage taken | The Great Bear: +40% duration. In the shape of the bear: -18% damage taken |
 | **Mantle of Veles** | Pauldrons | +20% Power gained | The Great Hunt: 2 more wolves. +5% damage for each helper at your side (8 at most) |
 | **Hide of the Erymanthian Boar** | Armor | -4% damage taken | Rolling Stone: -15% damage, 1 more at a time |
 | **Jarngreipr** | Bracers | 15% chance on hit: lightning leaps to another foe | Storm Call: +30% damage, 4 more strikes |
-| **Loincloth of Enkidu** | Girdle | heal 2.4% of damage dealt | Locust Crown: +30% area, +70% duration |
-| **Talaria** | Boots | +9% move speed, dash cooldown -10% | Savage Leap: -45% cooldown. When you use Savage Leap: Cutting Gale goes off too, for nothing |
-| **Parashu** | Axe | +13% damage | In the shape of the bear: +50% damage. In the shape of the wolf: +20% attack speed. In the shape of the stag: +40% Power gained |
+| **Loincloth of Enkidu** | Girdle | heal 2.4% of damage dealt | Rabid Bite: +80% poison, +30% area |
+| **Talaria** | Boots | +9% move speed, dash cooldown -10% | Trampling Bear: -45% cooldown. When you use Trampling Bear: Cutting Gale goes off too, for nothing (200% of its damage) |
+| **Parashu** | Axe | +13% damage | In the shape of the bear: +50% damage. In the shape of the wolf: +20% attack speed. In your own shape: +25% spell damage |
 | **The Labrys** | Axe | +10% attack speed, +4% crit chance | In the shape of the wolf: +35% attack speed, +12% crit chance |
-| **Oshe of Shango** | Axe | +10% damage, 8% chance on hit: lightning leaps to another foe | In the shape of the stag: +40% spell damage. Storm Call: -30% cooldown |
+| **Oshe of Shango** | Axe | +10% damage, 8% chance on hit: lightning leaps to another foe | In your own shape: +40% spell damage. Storm Call: -30% cooldown |
 | **Axe of Xingtian** | Axe | +14.4% damage | Rolling Stone: +70% damage |
-| **Axe of Pangu** | Axe | +12% damage, +6% max health | Every 4th plain blow: an earthquake that stuns (180% damage) |
+| **Axe of Pangu** | Axe | +12% damage, +6% max health | Crushing Paws: +50% damage. Every 4th plain blow: an earthquake that stuns (180% damage) |
 | **Axe of Ukko** | Axe | +11% damage, 6% chance on hit: lightning leaps to another foe | Storm Call: +60% damage |
 | **Sagaris of the Amazons** | Axe | +9% attack speed, +6% damage | The Great Hunt: -35% cooldown, 1 more wolf |
 | **Hel, the Saint's Axe** | Axe | +13.2% damage | Child of the Whirlwind: -15% damage, 1 more at a time |
 | **Ash of Pelion** | Spear | +17.6% reach | Cutting Gale: +60% damage |
 | **Pike of Ares** | Spear | +13.2% damage | The Uprooting: -35% cooldown |
-| **Areadbhar** | Spear | +14.4% damage | Thorns Below: +60% damage |
-| **Prong of Poseidon** | Spear | spell cooldowns -16% | When you use Savage Leap: nine bolts of lightning, each (80% damage) |
-| **Gae Bolg** | Spear | hits barb the foe: it bleeds 4 a second for 3 s, stacking 3 times | Thorns Below: +20% area, +30% size of each, it stuns |
-| **Spear of Lugh** | Spear | hits with the spear's tip (the far end of your reach) deal +35% damage | Savage Leap: +80% damage. When a foe dies: 15% chance of 9 s off the cooldown of Savage Leap |
+| **Areadbhar** | Spear | +14.4% damage | Clashing Earth: +60% damage |
+| **Prong of Poseidon** | Spear | spell cooldowns -16% | When you use Trampling Bear: nine bolts of lightning, each (80% damage) |
+| **Gae Bolg** | Spear | hits barb the foe: it bleeds 4 a second for 3 s, stacking 3 times | Clashing Earth: -20% damage, 2 more strikes, it stuns |
+| **Spear of Lugh** | Spear | hits with the spear's tip (the far end of your reach) deal +35% damage | Rending Claws: +60% damage. When a foe dies: 15% chance of 9 s off the cooldown of Trampling Bear |
 | **Gungnir** | Spear | +12% damage, every 4th hit hurls a spectral spear through the foes in its path for 80% damage | The Uprooting: +60% damage |
 | **Trishula** | Spear | +10% reach, +8% damage | Cutting Gale: -25% damage, 2 more strikes |
 

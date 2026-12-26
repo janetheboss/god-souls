@@ -24,9 +24,9 @@ const ALLIES: Dictionary = {
 	"loom_mother": {"name": "The Loom Mother", "ai": "charger", "hp": 420.0, "dmg": 110.0, "rate": 0.9, "speed": 270.0, "range": 70.0, "color": Color(0.75, 0.45, 0.95), "size": 38.0, "curse": true, "knock": 120.0},
 	"crow": {"name": "Spirit Crow", "ai": "ranged", "hp": 30.0, "dmg": 7.0, "rate": 1.0, "speed": 320.0, "range": 320.0, "color": Color(0.5, 0.8, 1.0), "size": 10.0, "fly": true, "pierce": 2, "mark": true},
 	"pet_crow": {"name": "a crow", "model": "crow", "ai": "ranged", "hp": 110.0, "dmg": 9.0, "rate": 0.75, "speed": 360.0, "range": 340.0, "dur": 60.0, "color": Color(0.65, 0.5, 1.0), "size": 14.0, "fly": true, "pierce": 2, "mark": true},
-	"pet_wolf": {"name": "a wolf", "model": "pet_wolf", "ai": "charger", "hp": 220.0, "dmg": 19.0, "rate": 0.95, "speed": 330.0, "range": 42.0, "dur": 60.0, "color": Color(0.62, 0.66, 0.75), "size": 20.0, "knock": 200.0},
+	"pet_wolf": {"name": "a wolf", "model": "pet_wolf", "ai": "charger", "hp": 220.0, "dmg": 19.0, "rate": 0.95, "speed": 330.0, "range": 42.0, "dur": 60.0, "color": Color(0.62, 0.66, 0.75), "size": 20.0, "tint": Color(0.42, 0.44, 0.5), "knock": 200.0},
 	"pet_bat": {"name": "a bat", "model": "bat", "ai": "ranged", "hp": 110.0, "dmg": 7.0, "rate": 0.55, "speed": 380.0, "range": 260.0, "dur": 60.0, "color": Color(0.95, 0.25, 0.3), "size": 14.0, "fly": true},
-	"pet_cat": {"name": "a black cat", "model": "pet_cat", "ai": "melee", "hp": 150.0, "dmg": 6.0, "rate": 0.28, "speed": 440.0, "range": 38.0, "dur": 60.0, "color": Color(1.0, 0.8, 0.35), "size": 16.0},
+	"pet_cat": {"name": "a black cat", "model": "pet_cat", "ai": "melee", "hp": 150.0, "dmg": 6.0, "rate": 0.28, "speed": 440.0, "range": 38.0, "dur": 60.0, "color": Color(1.0, 0.8, 0.35), "size": 16.0, "tint": Color(0.6, 0.62, 0.8)},
 	"fox": {"name": "a fox", "ai": "melee", "hp": 60.0, "dmg": 8.0, "rate": 0.6, "speed": 300.0, "range": 34.0, "color": Color(0.3, 1.0, 0.55), "size": 12.0, "curse": true},
 }
 ## Minions only distract ordinary foes, and only for a while: bosses always chase the hero.

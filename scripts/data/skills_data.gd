@@ -44,7 +44,7 @@ const TAG_SAY: Dictionary = {"strike": "strike", "move": "movement spell", "powe
 const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "say", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand", "gain", "next", "cools", "frees", "fixed", "turns", "turns_s", "hold", "venom"]
 const READS: Dictionary = {
 	"whirl": ["r", "dur", "tick", "pull"], "wave": ["n", "spread", "w", "len", "speed", "look", "kb", "times"], "ray": ["n", "spread", "w", "len", "dur", "tick"], "volley": ["n", "spread", "speed", "pierce", "life", "look", "seek", "size", "shards", "leaves", "back", "once"],
-	"leap": ["dist", "r", "heal", "leaves"], "rush": ["dist", "w", "look", "leaves", "trail"], "blink": ["dist", "r", "leave", "leaves"], "nova": ["r", "kb", "heal", "wait", "times", "leaves"], "ring": ["r", "dur", "kb", "look"],
+	"leap": ["dist", "r", "heal", "leaves"], "rush": ["dist", "w", "look", "leaves", "trail"], "blink": ["dist", "r", "leave", "leaves"], "nova": ["r", "kb", "heal", "wait", "times", "leaves", "look"], "ring": ["r", "dur", "kb", "look"],
 	"cone": ["r", "arc", "kb", "look", "times", "gap", "leaves", "step"], "pull": ["r", "heal", "look"], "smoke": ["r", "dur", "hide"], "chain": ["n", "r", "forks", "look"], "orbit": ["n", "r", "dur", "tick", "swarm", "look"],
 	"cry": ["r", "dur", "mods", "heal", "ward", "look", "leaves", "hide", "answer", "salvo", "grows", "saves"], "spiral": ["n", "r", "dur", "size"], "strikes": ["n", "r", "hit_r", "free", "leaves"], "hunt": ["n", "dur", "kind", "mods", "heal"],
 	"field": ["r", "dur", "tick", "n", "kb", "pull", "row", "shelter", "mend", "round", "look"], "rain": ["r", "n", "dur", "hit_r", "below", "leaves", "round", "look", "hunts"], "sentry": ["dur", "rate", "r", "speed", "max", "heads", "round"],
@@ -63,7 +63,7 @@ const SKILLS: Dictionary = {
 			"runes": [
 				{"name": "Iron Landing", "cost": 0, "cd": 6.0, "gift": {"guard": 0.4}, "gift_s": 4.0, "col": HOLY, "say": "it costs no Fury and is ready every 6 s; for 4 s afterwards you take 40% less harm"},
 				{"name": "Light Feet", "cost": 9, "say": "it costs barely a third of the Fury"},
-				{"name": "Parting Gift", "sway": "stun", "col": FIRE, "leaves": {"shape": "nova", "wait": 0.35, "mult": 3.0, "r": 155.0, "kb": 160.0}, "say": "you leave a charge where you stood: it blows up and stuns whoever came after you"},
+				{"name": "Parting Gift", "sway": "stun", "col": FIRE, "leaves": {"shape": "nova", "look": "charge", "wait": 0.35, "mult": 3.0, "r": 155.0, "kb": 160.0}, "say": "you leave a charge where you stood: it blows up and stuns whoever came after you"},
 				{"name": "Arrows in the Air", "el": "storm", "also": {"shape": "volley", "mult": 0.75, "coef": 0.2, "n": 8, "spread": 360.0, "speed": 900.0, "pierce": 0, "life": 0.8, "seek": 7.0, "look": "arrow"}, "say": "eight arrows as you turn over, and each finds somebody"}]},
 		{"id": "night_companions", "tag": "summon", "el": "shadow", "name": "Companion", "shape": "hunt", "cost": 15, "cd": 18.0, "mult": 0.0, "n": 1, "dur": 60.0, "kind": "fox", "col": LEAF, "move": "special", "text": "You whistle, and a fox comes out of the dark. It fights at your side for a minute, and whoever it bites takes more harm.",
 			"runes": [
@@ -116,7 +116,7 @@ const SKILLS: Dictionary = {
 		{"id": "knife_fan", "tag": "power", "el": "frost", "name": "Fan of Knives", "shape": "volley", "cost": 20, "cd": 2.5, "mult": 1.1, "coef": 0.25, "n": 16, "spread": 360.0, "speed": 1000.0, "pierce": 2, "life": 0.36, "look": "knife", "col": STEEL, "move": "throw", "text": "Sixteen knives out of your sleeves, one to every side.",
 			"runes": [
 				{"name": "They Come Back", "back": true, "say": "they turn round in the air, fly back to you, and cut everyone a second time"},
-				{"name": "Dancing Knives", "shape": "orbit", "n": 7, "r": 115.0, "dur": 7.0, "tick": 0.35, "mult": 0.55, "coef": 0.12, "cd": 6.0, "say": "they do not fly off: seven knives circle you for 7 s"},
+				{"name": "Dancing Knives", "shape": "orbit", "n": 7, "r": 115.0, "dur": 7.0, "tick": 0.35, "mult": 0.55, "coef": 0.12, "cd": 6.0, "look": "dagger", "say": "they do not fly off: seven knives circle you for 7 s"},
 				{"name": "Every Knife Knows a Name", "seek": 8.0, "life": 0.85, "pierce": 0, "mult": 1.6, "sway": "doom", "col": BLOOD, "say": "each knife finds somebody, and those who die of it burst"},
 				{"name": "Coat of Knives", "gift": {"guard": 0.35, "thorns": 1.6}, "gift_s": 6.0, "col": Color(0.6, 0.7, 0.85), "say": "for 6 s you wear the rest of them: 35% less harm, and whoever strikes you is cut"}]},
 		{"id": "watcher", "tag": "summon", "el": "shadow", "name": "The Watcher", "shape": "sentry", "heads": 1, "cost": 25, "cd": 7.0, "mult": 0.42, "coef": 0.2, "dur": 12.0, "rate": 0.4, "r": 460.0, "speed": 1100.0, "max": 1, "col": SHADE, "move": "shoot", "text": "Set down an iron eye that shoots whatever it sees.",
@@ -374,7 +374,7 @@ const SKILLS: Dictionary = {
 				{"name": "Three Bells", "n": 3, "mult": 0.5, "say": "three hammers at a time"},
 				{"name": "The Great Bell", "size": 62.0, "mult": 1.25, "heavy": true, "say": "one huge hammer that hits far harder"},
 				{"name": "Burning Bells", "el": "fire", "sway": "burn", "mult": 0.9, "r": 380.0, "dur": 2.2, "col": FIRE, "say": "it burns, and winds out much farther"},
-				{"name": "They Stay with You", "shape": "orbit", "n": 4, "r": 125.0, "dur": 7.0, "tick": 0.4, "mult": 0.5, "coef": 0.2, "cost": 24, "cd": 4.0, "look": "hammers", "say": "four hammers circle you for 7 s"}]},
+				{"name": "They Stay with You", "shape": "orbit", "n": 4, "r": 125.0, "dur": 7.0, "tick": 0.4, "mult": 0.5, "coef": 0.2, "cost": 24, "cd": 4.0, "look": "hammer", "say": "four hammers circle you for 7 s"}]},
 		{"id": "heaven_fist", "tag": "power", "el": "storm", "name": "Fist of Heaven", "shape": "rain", "cost": 22, "cd": 1.0, "mult": 2.6, "coef": 0.6, "heavy": true, "r": 4.0, "n": 1, "dur": 0.2, "hit_r": 105.0, "look": "sky", "leaves": {"shape": "volley", "mult": 0.5, "coef": 0.1, "n": 6, "spread": 360.0, "speed": 720.0, "pierce": 1, "life": 0.5, "look": "bolt"}, "col": HOLY, "move": "cut3", "text": "Heaven strikes where you point, and six bolts of light fly on from there.",
 			"runes": [
 				{"name": "The Well of Light", "leaves": {"shape": "chain", "mult": 1.1, "coef": 0.2, "n": 6, "r": 300.0}, "say": "it leaps on from foe to foe instead, six times"},

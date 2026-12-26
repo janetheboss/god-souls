@@ -38,8 +38,14 @@ static func expect(ids: Array) -> void:
 
 static var _his: Dictionary = {}   ## what he, his shapes and his helpers are made of and hold: read once, or every spirit he calls would stop the game to read it again
 static func _of_his(name: String) -> PackedScene:
-	if not _his.has(name): _his[name] = load(DIR + name + ".glb")
+	if _his.get(name) == null: _his[name] = ResourceLoader.load_threaded_get(DIR + name + ".glb") if _his.has(name) else load(DIR + name + ".glb")
 	return _his[name] as PackedScene
+## What the spells on his bar will need: fetched beside the game, before he calls for it.
+static func soon(ids: Array) -> void:
+	for id: String in ids:
+		if has(id) and not _his.has(id):
+			ResourceLoader.load_threaded_request(DIR + id + ".glb")
+			_his[id] = null
 
 static func _model(id: String) -> PackedScene:
 	if not _kept.has(id): return _of_his(id) if id in BY_THE_HERO or ClassData.FORMS.has(id) or HelpersData.ALLIES.has(id) or id == "horse" else load(DIR + id + ".glb") as PackedScene

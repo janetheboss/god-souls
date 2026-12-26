@@ -470,7 +470,7 @@ ABILITIES = {
     "shadow_cloak": "a hooded figure seen from behind wrapped in a long swirling cloak of black and deep blue shadow, blue light at its edges",
     "triple_shot": "three thick steel arrows side by side flying straight at the viewer out of the dark, white light on their points",
     "undying_rage": "a clenched bloody fist breaking up out of a grave, wreathed in blazing crimson light, broken red chains flying",
-    "cover_of_night": "a pair of glowing violet eyes in a thick cloud of black smoke, a crescent moon behind it",
+    "cover_of_night": "a thin crescent moon being swallowed by a huge rolling wave of black smoke, a tiny hooded silhouette standing before it, violet light",
     "rending_claws": "a savage black wolf head with bared fangs and a raised paw, three long white glowing claw slashes across the whole picture",
     "crushing_paws": "a gigantic brown bear standing upright bringing both paws down, the ground cracking and stones flying up in orange light",
     "clashing_earth": "two huge jagged walls of brown rock slamming together, dust and orange light bursting out between them",

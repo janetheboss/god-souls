@@ -243,7 +243,7 @@ const SETS: Dictionary = {
 		[{"while": "bear", "mods": {"might": 3.4}}, {"on": "hit", "by": "plain", "need": "bear", "n": 4, "play": "rolling_stone", "mult": 0.6}]],
 	"brood": [[{"on": "tick", "every": 4.0, "ally": ["spider", 14.0]}],
 		[{"while": "per", "per": "ally", "cap": 6, "mods": {"guard": 0.09}}],
-		[{"while": "per", "per": "ally", "cap": 8, "mods": {"might": 0.16}}, {"on": "cast", "of": "great_hunt", "ally": ["loom_mother", 14.0]}]],
+		[{"while": "per", "per": "ally", "cap": 5, "mods": {"might": 0.26}}, {"on": "cast", "of": "great_hunt", "ally": ["loom_mother", 14.0]}]],
 	# --- monk
 	"storms": [[{"mods": {"dash_charges": 1.0}}, {"tune": {"spell": "flying_kick", "times": {"cd": 0.5}}}],
 		[{"on": "cast", "of": "flying_kick", "buff": {"guard": 0.5}, "dur": 4.0, "power": 12.0}],

@@ -272,7 +272,7 @@ func _draw() -> void:
 			clip = "Walk" if own or velocity.length() < 90.0 else "Jog_Fwd"
 			at = _stride
 		var tall := Player.HERO3_H * 0.96 if twin else (r * 2.7 if model == "spider" else r * 3.9)
-		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.2, 1.7, 0.75, 0.5) if kind == "spirit" else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else Color.WHITE)).is_empty():
+		if not Puppets.show_on(self, self, model, clip, at, to, tall, Vector2(0, bob + (lift + r if fly else 4.0)), _t, Color(3, 3, 3) if _hurt_flash > 0.0 else (Color(2.2, 1.7, 0.75, 0.5) if kind == "spirit" else Color(1.4, 1.2, 0.85, 0.8) if twin else Color(0.75, 1.25, 1.9, 0.82) if kind == "hound" else def.get("tint", Color.WHITE) as Color)).is_empty():
 			_draw_bars(Vector2(0, (lift + r if fly else 4.0) - tall * 0.5), tall * 0.5, c)
 			return
 	var tex := WeaponArt._load("res://art/allies/real/%s.png" % model)   # tools/comfy/gen_foes.py, facing right

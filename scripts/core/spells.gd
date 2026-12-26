@@ -355,6 +355,8 @@ static func mesh(kind: String) -> Mesh:
 			m = _spike()
 		"crest":
 			m = _crest()
+		"wing":
+			m = _wing()
 		"wake":     # a cupped blade of force: over its top from the inside to the rim, and back under
 			var pr := PackedVector2Array()
 			for j in 7: pr.append(Vector2(0.38 + 0.62 * j / 6.0, 0.62 * pow(j / 6.0, 2.0)))
@@ -456,6 +458,16 @@ static func _turned(pr: PackedVector2Array, seg: int, fold: bool = false) -> Arr
 	return st.commit()
 
 ## Three bands winding up a tube, one wide and one high.
+## A raven's right wing, spread: from the shoulder up along the arm, and back over the tips of its feathers.
+static func _wing() -> ArrayMesh:
+	var rim := PackedVector2Array([Vector2(0, 0), Vector2(0.14, 0.34), Vector2(0.4, 0.66), Vector2(0.78, 0.86), Vector2(1.22, 0.9), Vector2(1.0, 0.7), Vector2(1.27, 0.58), Vector2(0.99, 0.5), Vector2(1.2, 0.28), Vector2(0.92, 0.3), Vector2(1.05, 0.02), Vector2(0.78, 0.12), Vector2(0.82, -0.18),
+		Vector2(0.6, -0.02), Vector2(0.56, -0.34), Vector2(0.4, -0.12), Vector2(0.32, -0.42), Vector2(0.2, -0.16), Vector2(0.1, -0.36)])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3(0, 0, 1))
+	for i in Geometry2D.triangulate_polygon(rim): st.add_vertex(Vector3(rim[i].x, rim[i].y, -0.12 * rim[i].x * rim[i].x))      # a little hollow
+	return st.commit()
+
 static func _ribbon() -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -1809,17 +1821,15 @@ func _worn(who: Node2D, hub: Node3D, up: float, on: Callable, tick: Callable, go
 ## The avatar's: two great wings of black feathers, ember at their roots, and dark fire off his back.
 func wings(who: Node2D, col: Color, on: Callable) -> void:
 	var hub := Node3D.new()
-	var black := _stuff(Color(0.07, 0.045, 0.06), 0.0, 0.55, 0.1)
-	var ember := _stuff(col.lerp(Color(1.0, 0.25, 0.1), 0.5), 1.1, 0.4)
+	var black := _stuff(Color(0.06, 0.035, 0.05), 0.0, 0.6).duplicate() as StandardMaterial3D
+	var ember := _stuff(col.lerp(Color(1.0, 0.25, 0.1), 0.4), 1.5, 0.5).duplicate() as StandardMaterial3D
+	for m in [black, ember]: (m as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
 	var both: Array[Node3D] = []
 	for side in [-1.0, 1.0]:
 		var wing := Node3D.new()
-		wing.position = Vector3(side * 0.08, 0, -0.05)
-		for i in 9:
-			var a := deg_to_rad(lerpf(82.0, -38.0, i / 8.0))
-			var long: float = [0.62, 0.86, 1.0, 1.02, 0.95, 0.82, 0.68, 0.54, 0.4][i]
-			wing.add_child(_piece(mesh("spike"), black, Vector3(cos(a) * side, sin(a), 0) * (0.14 + long * 0.5), Vector3(0.17, long, 0.03), Vector3(0, 0, a - PI * 0.5 if side > 0.0 else PI * 0.5 - a)))
-			if i % 2 == 0: wing.add_child(_piece(mesh("spike"), ember, Vector3(cos(a) * side, sin(a), 0.02) * (0.1 + long * 0.26), Vector3(0.06, long * 0.45, 0.03), Vector3(0, 0, a - PI * 0.5 if side > 0.0 else PI * 0.5 - a)))
+		wing.position = Vector3(side * 0.06, 0, -0.05)
+		wing.add_child(_piece(mesh("wing"), ember, Vector3(0, -0.012, -0.03), Vector3(side * 0.715, 0.72, 0.7)))      # it glows along its edge
+		wing.add_child(_piece(mesh("wing"), black, Vector3.ZERO, Vector3(side * 0.66, 0.66, 0.7)))
 		hub.add_child(wing)
 		both.append(wing)
 	var c := [0.0, 0.0]
@@ -1835,21 +1845,27 @@ func wings(who: Node2D, col: Color, on: Callable) -> void:
 	pillar(who.global_position, 60.0, col, 0.9)
 	impact(who.global_position, 170.0, col)
 
-## A cloak of shadow: its tatters turn about his legs, its smoke trails after him.
+## A charge on the floor, its fuse burning down for sec.
+func charge(p: Vector2, sec: float, col: Color) -> void:
+	var hub := Node3D.new()
+	hub.add_child(_piece(mesh("ball"), _stuff(Color(0.12, 0.1, 0.11), 0.0, 0.35, 0.8), Vector3(0, 0.13, 0), Vector3.ONE * 0.15))
+	hub.add_child(_halo(0.3, col))
+	_show(hub, sec, func(n: Node3D, k: float) -> void:
+		n.position = Stage.at(p, 0.0)
+		n.scale = Vector3.ONE * (1.0 + 0.25 * k + 0.12 * sin(k * k * 60.0))
+		sparks(p, 28.0, 2, 26.0, col, Vector2.ZERO, 0.25))
+
+## A cloak of shadow: it hangs about his shoulders, pools at his feet and trails after him (Player darkens him in it).
 func cloak(who: Node2D, col: Color, on: Callable) -> void:
 	var hub := Node3D.new()
-	var cloth := _stuff(Color(0.05, 0.05, 0.075).lerp(col, 0.12), 0.0, 0.9)
-	for i in 11:
-		var a := TAU * i / 11.0
-		hub.add_child(_piece(mesh("spike"), cloth, Vector3(cos(a) * 0.3, 0.32, sin(a) * 0.3), Vector3(0.2, 0.66, 0.04), Vector3(PI + sin(a) * 0.35, PI * 0.5 - a, cos(a) * 0.35)))
 	hub.add_child(Auras.band(self, 50.0, 4.0, col, 0.8, 7, 1.4))
 	var c := [0.0]
 	_worn(who, hub, 0.0, on, func(q: Node2D, delta: float) -> void:
 		hub.rotation.y += delta * 2.2
 		c[0] -= delta
 		if c[0] > 0.0: return
-		c[0] = 0.07
-		smoke(q.global_position + Vector2(randf_range(-20, 20), 4), randf_range(4.0, 60.0), 2, 26.0, Color(0.06, 0.06, 0.09, 0.55), 0.9)
+		c[0] = 0.05
+		for i in 2: smoke(q.global_position + Vector2(randf_range(-30, 30), randf_range(-6, 10)), randf_range(2.0, 34.0) if i == 0 else randf_range(30.0, 80.0), 3 - i, 34.0, Color(0.035, 0.035, 0.06, 0.62 - 0.25 * i), 0.9)
 		sparks(q.global_position, randf_range(10.0, 80.0), 1, 30.0, col, Vector2.ZERO, 0.5))
 	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1
 	ring(who.global_position, 90.0, col, 0.35)
@@ -1875,7 +1891,7 @@ func rocks(who: Node2D, col: Color, on: Callable) -> void:
 		row.position.y = high([24.0, 62.0][q])
 		for i in 7 - q:
 			var a := TAU * i / (7.0 - q)
-			row.add_child(_piece(mesh("rock"), stone, Vector3(cos(a), 0, sin(a)) * [52.0, 44.0][q] * U, Vector3(0.17, 0.2, 0.13) * randf_range(0.8, 1.25), Vector3(randf() * 3.0, randf() * 3.0, 0)))
+			row.add_child(_piece(mesh("rock"), stone, Vector3(cos(a), 0, sin(a)) * [56.0, 48.0][q] * U, Vector3(0.1, 0.125, 0.08) * randf_range(0.8, 1.3), Vector3(randf() * 3.0, randf() * 3.0, 0)))
 		hub.add_child(row)
 	rubble(who.global_position, 16, 90.0, 6.0)
 	ring(who.global_position, 100.0, col, 0.35)
@@ -1905,7 +1921,7 @@ func slabs(p: Vector2, r: float, d: Vector2, col: Color, sec: float) -> void:
 	var hub := Node3D.new()
 	for i in 2:
 		var wall_ := Node3D.new()
-		for q in 4: wall_.add_child(_piece(mesh("rock"), stone, Vector3((q - 1.5) * r * U * 0.46, high(r * (0.42 + 0.2 * (q % 2))), 0), Vector3(r * U * 0.36, high(r * (0.75 + 0.3 * (q % 2))), r * U * 0.24), Vector3(0, q * 1.3, 0.1)))
+		for q in 6: wall_.add_child(_piece(mesh("rock"), stone, Vector3((q - 2.5) * r * U * 0.32, high(r * (0.14 + 0.1 * (q % 2))), randf_range(-0.05, 0.05)), Vector3(r * U * 0.2, high(r * (0.34 + 0.16 * (q % 2))), r * U * 0.15), Vector3(randf_range(-0.15, 0.15), q * 1.3, randf_range(-0.2, 0.2))))
 		hub.add_child(wall_)
 	var long := sec + 0.5
 	_show(hub, long, func(n: Node3D, k: float) -> void:

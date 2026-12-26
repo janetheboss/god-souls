@@ -197,7 +197,10 @@ func _shapes() -> void:
 	await frames(2)
 	go.call("storm_call")
 	await frames(2)
-	check(p.skills.form == "bear", "nothing turns the great bear back")
+	var as_man := p.skills.form
+	go.call("rending_claws")
+	await frames(2)
+	check(as_man == "bear" and p.skills.form == "bear", "nothing turns the great bear back, or into a wolf")
 	await frames(11 * 60)
 	check(p.skills._beast_hold > 0.0, "for twelve seconds")
 	await frames(2 * 60 + int(SkillRunner.BEAST_S * 60.0))

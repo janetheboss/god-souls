@@ -1,16 +1,27 @@
 # All spells
 
-Written by tools/item_lists.gd from the game's data. Five classes, twelve spells each, four of them on the bar; each spell has four enhancements, one in use at a time. The first of a spell costs 150 shards, then 300, 600 and 1000. Damage is in seconds of plain blows: 100% is what a second of striking deals.
+Written by tools/item_lists.gd from the game's data. Five classes, twelve or thirteen spells each, four of them on the bar; each spell has four enhancements, one in use at a time. The first of a spell costs 150 shards, then 300, 600 and 1000. Damage is in seconds of plain blows: 100% is what a second of striking deals.
 
 # Knight, The Oathbound
 
-Slow, heavy, hard to kill. He walks into the middle of them, pulls the rest in, and rings bells of light.
+Slow, heavy, hard to kill. Shield, hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.
 
 Weapons: Sword and Hammer. Starts with: Mallet of Sucellus, Yoke of Atlas, Band of Tyr.
 
+## Righteous Blow
+
+strike, storm. brings 9 Wrath, 0.6 s cooldown, 90% damage. A blow with the oath behind it. It costs nothing and brings 9 Wrath.
+
+| Enhancement | What it changes |
+|---|---|
+| **The Burning Arc** | a wide arc of fire before you: whoever it reaches burns |
+| **Chains of Light** | light leaps on from them through three more |
+| **The Thrown Hammer** | you throw a hammer of light instead, that bursts where it strikes |
+| **Behind the Shield** | it brings 12 Wrath, and for 3 s you take 20% less harm |
+
 ## Shield Bash
 
-strike, storm. 18 Power, 0.5 s cooldown, 190% damage. The whole shield, in all their faces.
+strike, storm. 18 Wrath, 0.5 s cooldown, 190% damage. You throw yourself behind the whole shield, into all their faces.
 
 | Enhancement | What it changes |
 |---|---|
@@ -21,7 +32,7 @@ strike, storm. 18 Power, 0.5 s cooldown, 190% damage. The whole shield, in all t
 
 ## Circling Bells
 
-strike, storm. 18 Power, 0.3 s cooldown, 120% damage. A ringing hammer of light winds outward around you.
+strike, storm. 20 Wrath, 0.3 s cooldown, 80% damage. A ringing hammer of light winds outward around you.
 
 | Enhancement | What it changes |
 |---|---|
@@ -30,42 +41,42 @@ strike, storm. 18 Power, 0.3 s cooldown, 120% damage. A ringing hammer of light 
 | **Burning Bells** | it burns, and winds out much farther |
 | **They Stay with You** | four hammers circle you for 7 s |
 
-## Oath Wave
+## Fist of Heaven
 
-power spell, storm. 25 Power, 5 s cooldown, 280% damage. Break the ground with an oath: a wall of light stuns all it passes.
-
-| Enhancement | What it changes |
-|---|---|
-| **Three Oaths** | three walls instead of one |
-| **Said Again** | three walls, one after another |
-| **Heard by All** | it runs outward from you to every side at once |
-| **Burning Word** | a wall of fire instead: far more damage, no stun |
-
-## Reaping Circle
-
-strike, fire. 20 Power, 0.2 s cooldown, 32% damage. Spin with the blade out and walk through them. Hold to keep turning.
+power spell, storm. 22 Wrath, 1 s cooldown, 260% damage. Heaven strikes where you point, and six bolts of light fly on from there.
 
 | Enhancement | What it changes |
 |---|---|
-| **Red Harvest** | a wider circle that sets them alight |
-| **The Drawing Blade** | it drags everyone near into the blade |
-| **Thrown Blade** | the blade goes on turning without you, straight through them |
-| **Heavy Blade** | slower turns, each a heavy blow that stuns |
+| **The Well of Light** | it leaps on from foe to foe instead, six times |
+| **Storm Without End** | a storm of light stays there for 5 s instead |
+| **The Splitting Sky** | it runs along the floor in a long line and stuns all along it |
+| **The Gaze of Heaven** | a shaft of light comes down and stays: for 6 s it goes from one of them to the next |
 
-## Iron Charge
+## Sweeping Blow
 
-movement spell, shadow. 10 Power, 4 s cooldown, 190% damage. Shield up and straight through the middle of them.
+strike, storm. 18 Wrath, 0.4 s cooldown, 160% damage. One long sweep that reaches everyone before you.
 
 | Enhancement | What it changes |
 |---|---|
-| **Twice** | two charges, one after the other |
-| **Wake of Fire** | the floor burns behind you |
-| **Broad Shoulders** | much wider, and it stuns |
-| **Behind the Shield** | for 5 s afterwards you take 40% less harm |
+| **Blazing Sweep** | it burns, and strikes harder |
+| **Gathering Sweep** | it hooks them, and drags them to your feet |
+| **The Healing Sweep** | for 3 s afterwards your blows heal you |
+| **The Reaping Circle** | you do not stop: round and round through them, for as long as you hold it |
+
+## War Horse
+
+movement spell, storm. 10 Wrath, 9 s cooldown, 42% damage. A horse of light comes up under you. For 2.2 s you ride twice as fast as you run, through all of them.
+
+| Enhancement | What it changes |
+|---|---|
+| **The Long Road** | 3.8 s, and it costs nothing |
+| **Nightmare** | its hooves set the floor alight |
+| **Dragged Behind** | chains at your saddle: whoever you pass is dragged along |
+| **Spiked Barding** | iron on its breast: it strikes far harder, stuns and throws them aside |
 
 ## Falling Star
 
-movement spell, fire. 15 Power, 5.5 s cooldown, 260% damage. Leap and strike like a burning stone from the sky.
+movement spell, fire. 15 Wrath, 5.5 s cooldown, 260% damage. Leap and strike like a burning stone from the sky.
 
 | Enhancement | What it changes |
 |---|---|
@@ -74,20 +85,20 @@ movement spell, fire. 15 Power, 5.5 s cooldown, 260% damage. Leap and strike lik
 | **Two Stars** | two leaps, one after the other |
 | **Star of Mercy** | it heals 15% of your life, and 2% more every second for 5 s |
 
-## The Deep Pull
+## The Sentence
 
-power spell, shadow. 20 Power, 6 s cooldown, 230% damage. Your weight drags every foe around to your feet, then falls on them.
+power spell, storm. 22 Wrath, 7 s cooldown, 500% damage. You speak it. A breath later it is carried out on everyone around you.
 
 | Enhancement | What it changes |
 |---|---|
-| **A Hole in the World** | it opens where you point, and goes on dragging them in for 3 s |
-| **Crushing Weight** | it falls on them far harder |
-| **Frozen Depth** | it chills instead of stunning, and leaves them weak: they deal less and take more |
-| **It Feeds You** | it heals 12% of your life, and for 6 s you strike 25% harder |
+| **Dragged to Judgment** | it drags every foe around to your feet at once, and falls on them there |
+| **No Delay** | it is carried out at once |
+| **Mercy for One** | it heals 15% of your life, and for 6 s you strike 25% harder |
+| **It Shatters** | farther, and whoever it throws back is stunned and weak |
 
 ## Hallowed Ground
 
-power spell, fire. 24 Power, 9 s cooldown, 42% damage. This floor is yours now. It burns them, and on it you take a fifth less harm.
+power spell, fire. 24 Wrath, 9 s cooldown, 42% damage. This floor is yours now. It burns them, and on it you take a fifth less harm.
 
 | Enhancement | What it changes |
 |---|---|
@@ -96,20 +107,20 @@ power spell, fire. 24 Power, 9 s cooldown, 42% damage. This floor is yours now. 
 | **Pyre** | it burns them twice as hot, and leaves them weak |
 | **The Church Walks** | it goes where you go |
 
-## Iron Vow
+## Law of Iron
 
-guard spell, frost. 15 Power, 16 s cooldown. As long as it lies on your bar you take 8% less harm. Say it aloud: a ward worth 35% of your life, and for 6 s nearly half the harm.
+guard spell, frost. 15 Wrath, 16 s cooldown. As long as it lies on your bar you take 8% less harm. Speak it aloud: a ward worth 35% of your life, and for 6 s nearly half the harm.
 
 | Enhancement | What it changes |
 |---|---|
-| **Vow of Blood** | your life comes back slowly all the time; sworn aloud, it also heals 30% at once |
-| **Vow of Wrath** | 12% more damage all the time; sworn aloud, 60% |
-| **Vow of Thorns** | whoever strikes you is struck back; sworn aloud, four times as hard |
-| **Vow of Haste** | 10% attack speed all the time; sworn aloud, 40%, and you run faster |
+| **Law of Hope** | your life comes back slowly all the time; spoken aloud, it also heals 30% at once |
+| **Law of Valor** | 10% attack speed all the time, and more critical blows; spoken aloud, 40%, and you strike a fifth harder |
+| **Law of Thorns** | whoever strikes you is struck back; spoken aloud, four times as hard |
+| **Law of Justice** | 15% less harm all the time; spoken aloud, 60%, a quarter more life and a greater ward |
 
 ## The Old Guard
 
-summoning spell, shadow. 20 Power, 18 s cooldown. Three who died for this cause get up again and stand before you.
+summoning spell, shadow. 20 Wrath, 18 s cooldown. Three who died for this cause get up again and stand before you.
 
 | Enhancement | What it changes |
 |---|---|
@@ -120,7 +131,7 @@ summoning spell, shadow. 20 Power, 18 s cooldown. Three who died for this cause 
 
 ## Day of Stones
 
-great spell, fire. 0 Power, 38 s cooldown, 320% damage. Six great burning stones, called down one after another.
+great spell, fire. 0 Wrath, 38 s cooldown, 320% damage. Six great burning stones, called down one after another.
 
 | Enhancement | What it changes |
 |---|---|
@@ -131,123 +142,145 @@ great spell, fire. 0 Power, 38 s cooldown, 320% damage. Six great burning stones
 
 ## The Oath Kept
 
-great spell, storm. 0 Power, 40 s cooldown. Every vow at once: for 13 s you strike harder and faster, and little touches you.
+great spell, storm. 0 Wrath, 40 s cooldown. Every law at once: for 13 s you strike harder and faster, little touches you, and Wrath pours in.
 
 | Enhancement | What it changes |
 |---|---|
 | **Fury of Light** | 40% of every spell's damage leaps on to those beside |
-| **Iron Fury** | 45% less harm, 30% more life and a ward while it lasts, a little less fury |
+| **Iron Fury** | 45% less harm and a ward, and once in that time death is refused: you rise with 40% of your life |
 | **Swift Fury** | far faster hands and feet, and all spells ready 30% sooner |
 | **Red Fury** | +120% damage, and every blow heals you |
 
 # Demon Hunter, The Last of the Watch
 
-Kills from afar: arrows by the dozen, traps, powder, and iron eyes that watch her back.
+Kills from afar: arrows by the dozen, knives, a beast at heel and a cloak of shadow. Fury pays for it, and comes back fast.
 
 Weapons: Bow and Gun. Starts with: Bow of Odysseus, Sleeves of Arachne, Boots of Perseus.
 
-## Splinter Volley
+## Multishot
 
-strike, frost. 20 Power, 0.3 s cooldown, 55% damage. Loose a fan of nine arrows.
-
-| Enhancement | What it changes |
-|---|---|
-| **Fifteen** | fifteen arrows that pass through more |
-| **One Great Arrow** | one arrow as long as a spear, through everyone |
-| **They Find You** | every arrow turns and finds somebody |
-| **Burning Splinters** | every arrow burns |
-
-## Skewering Shot
-
-strike, storm. 20 Power, 0.3 s cooldown, 150% damage. One great bolt through everything in a long line.
+strike, storm. 20 Fury, 0.3 s cooldown, 120% damage. A whole volley at once: eleven arrows in a wide fan, and nobody in it is missed.
 
 | Enhancement | What it changes |
 |---|---|
-| **Three Bolts** | three bolts instead of one |
-| **Barbed Chain** | it drags everyone it goes through back to you |
-| **Powder Head** | it blows up in the first foe it meets |
-| **Frozen Head** | a bolt of ice that freezes all in its way: they are stunned |
+| **Arrows of Fire** | they deal fire damage, and whoever they hit burns |
+| **Arrows of Frost** | they deal frost damage, and whoever they hit is slowed |
+| **Arrows of Powder** | every arrow explodes where it hits |
+| **Arrows of Lightning** | lightning leaps from whoever they hit to two foes close by |
 
-## Skipping Bolt
+## Back Flip
 
-strike, storm. 18 Power, 0.3 s cooldown, 110% damage. A bolt that will not lie down: it leaps from foe to foe, six times.
+movement spell, fire. 24 Fury, 0.8 s cooldown. Head over heels, the way you walk, or backwards out of reach if you stand. Nothing touches you in the air.
 
 | Enhancement | What it changes |
 |---|---|
-| **Eleven Skulls** | eleven leaps |
-| **It Splits** | three bolts at once, four leaps each |
-| **The Marked** | whoever it finds is marked for 6 s: everything strikes them 40% harder |
-| **Cold Bolt** | it chills them and leaves them weak: they deal less and take more |
+| **Iron Landing** | it costs no Fury and is ready every 6 s; for 4 s afterwards you take 40% less harm |
+| **Light Feet** | it costs barely a third of the Fury |
+| **Parting Gift** | you leave a charge where you stood: it blows up and stuns whoever came after you |
+| **Arrows in the Air** | eight arrows as you turn over, and each finds somebody |
+
+## Companion
+
+summoning spell, shadow. 15 Fury, 18 s cooldown. You whistle, and a fox comes out of the dark. It fights at your side for a minute, and whoever it bites takes more harm.
+
+| Enhancement | What it changes |
+|---|---|
+| **The Crow** | a crow: its feathers mark their prey, and you strike critically 12% more often |
+| **The Wolf** | a wolf: it throws itself at them and bites hard, and you deal 22% more damage |
+| **The Bat** | a bat: your blows heal you, and 6 Fury more comes back every second |
+| **The Cat** | a black cat with quick claws: you dodge 15% of all blows and run 12% faster |
+
+## Knife Throw
+
+power spell, shadow. 14 Fury, 4 s cooldown, 500% damage. One heavy knife, thrown hard.
+
+| Enhancement | What it changes |
+|---|---|
+| **Quick Hands** | ready again in less than half the time |
+| **Always Moving** | for 4 s after the throw you run 45% faster |
+| **Between the Ribs** | it strikes nearly twice as hard |
+| **And Away** | when it hits somebody your next Back Flip is ready at once and costs nothing |
+
+## Avatar of Vengeance
+
+great spell, fire. 0 Fury, 45 s cooldown. Black wings open on your back. For 15 s you are vengeance itself: faster, stronger, and Fury pours in.
+
+| Enhancement | What it changes |
+|---|---|
+| **Grenades** | every time you deal damage you also throw a grenade at them |
+| **Rockets** | rockets fly from your wings all the while, three at a time, and find somebody |
+| **Wings of Iron** | you also take 45% less harm, have 40% more life and a ward |
+| **No Mercy** | you deal 160% more damage instead of 50% |
+
+## Laden Arrow
+
+power spell, storm. 24 Fury, 3 s cooldown, 300% damage. An arrow with something heavy at its tip. It bursts where you point, over everyone there.
+
+| Enhancement | What it changes |
+|---|---|
+| **A Head of Venom** | it poisons them, and a cloud of venom stays for 5 s |
+| **A Head of Ice** | it freezes them where they stand, and they are slow when they thaw |
+| **A Head of Fire** | it sets them alight, and the floor burns on for 5 s |
+| **A Head of Thunder** | it stuns them, for twice as long as anything else does |
+
+## Shadow Cloak
+
+guard spell, shadow. 15 Fury, 18 s cooldown. A cloak of shadow falls about you. For 10 s you take 15% less harm and run 10% faster.
+
+| Enhancement | What it changes |
+|---|---|
+| **Cloak of Mist** | you also dodge 40% of all blows |
+| **Cloak of Plenty** | your spells also cost 35% less, and 9 Fury more comes back every second |
+| **Cloak of the Bat** | you run 35% faster, and your blows heal you |
+| **The Headsman's Cloak** | you also deal 70% more damage |
+
+## Triple Shot
+
+strike, storm. brings 10 Fury, 0.6 s cooldown, 33% damage. Three arrows into whoever stands close. It costs nothing and brings 10 Fury.
+
+| Enhancement | What it changes |
+|---|---|
+| **Blood Up** | it brings 18 Fury |
+| **The One After** | the next spell of yours that deals damage deals 60% more |
+| **Steady Breath** | each takes half a second off the cooldowns of all your other spells |
+| **Burning Points** | they burn |
+
+## Undying Rage
+
+guard spell, shadow. 0 Fury, 90 s cooldown. You refuse to die. It lies upon you until death comes: then you stand again with a quarter of your life, and nothing can hurt you for 4 s. Ready every 90 s, whatever you wear.
+
+| Enhancement | What it changes |
+|---|---|
+| **Blood for Blood** | you deal 40% more damage while it lies upon you, and 200% more for 8 s when it saves you |
+| **The Debt Falls Due** | you take 12% less harm while it lies upon you, and the death you refuse breaks out of you: an enormous blast that few outlive |
+| **Drink Them Dry** | your blows heal you while it lies upon you, and you rise with all your life, drinking four times as deep for 10 s |
+| **Never Again** | 5 Fury more every second while it lies upon you, and when it saves you every spell is ready, your Fury is full, and for 10 s it hardly runs out |
+
+## Cover of Night
+
+guard spell, shadow. brings 45 Fury, 16 s cooldown. The dark closes over you and gives you back 45 Fury. For a moment nobody sees you, and the blow you come back with strikes for 2.5 times as much.
+
+| Enhancement | What it changes |
+|---|---|
+| **Bottomless** | it gives you all of your Fury back |
+| **The Longer Night** | nobody sees you for 4.5 s |
+| **The Kind Dark** | it also heals a quarter of your life, and goes on healing while it lasts |
+| **Night Breaks Out** | it bursts out of you: whoever stands near is struck, slowed and left weak |
 
 ## Fan of Knives
 
-strike, fire. 18 Power, 0.3 s cooldown, 45% damage. Nine knives out of nowhere. Those who die of the wounds burst.
+power spell, frost. 20 Fury, 2.5 s cooldown, 110% damage. Sixteen knives out of your sleeves, one to every side.
 
 | Enhancement | What it changes |
 |---|---|
-| **The Whole Circle** | eighteen knives, all around you |
-| **Three for the Heart** | three heavy knives that go through everyone |
-| **Dancing Knives** | they do not fly off: seven knives circle you for 6 s |
-| **Poisoned Knives** | they leave a plague that spreads instead |
-
-## Black Powder
-
-power spell, fire. 25 Power, 5 s cooldown, 135% damage. Scatter five charges that go off one after another.
-
-| Enhancement | What it changes |
-|---|---|
-| **The Whole Keg** | nine charges over a wider ground |
-| **One Great Charge** | one charge that shakes the hall |
-| **Flash Charges** | they stun instead of burning |
-| **Burning Oil** | three charges, and wherever one goes off the floor burns on |
-
-## Running Fire
-
-strike, storm. 24 Power, 0.4 s cooldown, 62% damage. Shoot as you run, at whoever is nearest. Hold to keep on.
-
-| Enhancement | What it changes |
-|---|---|
-| **Two at a Time** | two arrows to the two nearest foes |
-| **Burning Heads** | every arrow burns |
-| **Straight Through** | the arrows go through four foes |
-| **Like a Shadow** | while you shoot you dodge 35% of all blows and run faster |
-
-## Tumble and Loose
-
-movement spell, fire. 10 Power, 2.5 s cooldown, 120% damage. Tumble to where you point, leaving a burst where you stood.
-
-| Enhancement | What it changes |
-|---|---|
-| **Twice** | two tumbles, one after the other |
-| **Frozen Step** | a large burst of ice where you stood, that slows everyone |
-| **Spilled Thorns** | iron thorns lie where you stood, and slow whoever follows |
-| **Into the Thick** | the burst comes with you, and is far harder |
-
-## Smoke Bomb
-
-guard spell, frost. 20 Power, 7 s cooldown, 150% damage. It breaks at your feet and you are gone. For 2.5 s nothing finds you, you run faster, and the blow you come back with strikes for 2.5 times as much.
-
-| Enhancement | What it changes |
-|---|---|
-| **Choking Smoke** | it carries a plague |
-| **The Longer Night** | a wider cloud, and you stay unseen for 4 s |
-| **Flash Powder** | it stuns, and strikes harder |
-| **Out of the Dark** | for 6 s you strike critically far more often, and harder |
-
-## Iron Thorns
-
-power spell, frost. 18 Power, 6 s cooldown, 34% damage. Strew the floor with iron thorns. Whoever walks there is slowed and bleeds.
-
-| Enhancement | What it changes |
-|---|---|
-| **Two Handfuls** | a far wider ground |
-| **Iron Jaws** | they snap shut: whoever steps in is stunned |
-| **Rusted Thorns** | they poison instead of slowing |
-| **Out of Every Pocket** | they fall around you wherever you go |
+| **They Come Back** | they turn round in the air, fly back to you, and cut everyone a second time |
+| **Dancing Knives** | they do not fly off: seven knives circle you for 7 s |
+| **Every Knife Knows a Name** | each knife finds somebody, and those who die of it burst |
+| **Coat of Knives** | for 6 s you wear the rest of them: 35% less harm, and whoever strikes you is cut |
 
 ## The Watcher
 
-summoning spell, shadow. 25 Power, 7 s cooldown, 42% damage. Set down an iron eye that shoots whatever it sees.
+summoning spell, shadow. 25 Fury, 7 s cooldown, 42% damage. Set down an iron eye that shoots whatever it sees.
 
 | Enhancement | What it changes |
 |---|---|
@@ -256,27 +289,16 @@ summoning spell, shadow. 25 Power, 7 s cooldown, 42% damage. Set down an iron ey
 | **Cold Watcher** | it shoots faster and chills |
 | **It Follows You** | it rides along with you, and shoots faster |
 
-## Night Companions
+## Running Fire
 
-summoning spell, shadow. 20 Power, 14 s cooldown. Two spirit crows fly with you and shoot feathers that mark their prey.
-
-| Enhancement | What it changes |
-|---|---|
-| **Four Crows** | four crows |
-| **The Hounds** | two hounds instead, that charge and bite |
-| **The Emerald Fox** | two foxes that curse, and +15% critical chance for you |
-| **The Night Itself** | five bats, and while they fly you dodge 12% of all blows |
-
-## Arrow Storm
-
-great spell, storm. 0 Power, 35 s cooldown, 80% damage. Darken the sky over a place and let it fall.
+strike, storm. 24 Fury, 0.4 s cooldown, 62% damage. Shoot as you run, at whoever is nearest. Hold to keep on.
 
 | Enhancement | What it changes |
 |---|---|
-| **Black Sky** | a wider, denser storm |
-| **Rain of Fire** | burning arrows that strike harder |
-| **Nailed Down** | the arrows hold them where they stand: they are stunned |
-| **It Follows** | it falls around you, wherever you go |
+| **Two at a Time** | two arrows to the two nearest foes |
+| **Burning Heads** | every arrow burns |
+| **Straight Through** | the arrows go through four foes |
+| **Like a Shadow** | while you shoot you dodge 35% of all blows and run faster |
 
 # Monk, The Open Hand
 
@@ -556,101 +578,79 @@ strike, arcane. 22 Power, 0.4 s cooldown, 62% damage. A ray that goes through ev
 
 # Druid, The Many-Shaped
 
-Bear, wolf and stag: he changes his shape in the middle of a fight, and the storm, the stones and the pack come with him.
+Storm and stone answer him as a man; a blow of the bear or the wolf, and he is the beast. The pack comes with him.
 
 Weapons: Spear and Axe. Starts with: Parashu, Mantle of Veles, Talaria.
 
-## Shape of the Bear
-
-guard spell, frost. 0 Power, 4 s cooldown, 240% damage. Become the bear: slow, enormous blows that shake the ground, a third more life, a fifth less harm. Again: yourself.
-
-| Enhancement | What it changes |
-|---|---|
-| **Old Hide** | more than half again your life, and 30% less harm |
-| **Mauler** | +45% damage as the bear, a little less hide |
-| **Winter Bear** | whoever strikes the bear is struck back and chilled |
-| **Earthshaker** | the change shakes the whole hall and stuns everyone in it |
-
-## Shape of the Wolf
-
-movement spell, shadow. 0 Power, 4 s cooldown, 140% damage. Become the wolf: fast claws, fast feet, and every wound feeds you. Again: yourself.
-
-| Enhancement | What it changes |
-|---|---|
-| **Blood Scent** | you drink more than twice as much |
-| **Lone Wolf** | +30% attack speed as the wolf |
-| **Shadow Wolf** | +12% critical chance, and 15% of all blows miss you |
-| **The Howl** | the change is a howl that stuns all around and leaves them weak |
-
-## Shape of the Stag
-
-guard spell, storm. 0 Power, 4 s cooldown, 160% damage. Become the stag: lightning leaps from your antlers, spells strike harder and Power comes faster. Again: yourself.
-
-| Enhancement | What it changes |
-|---|---|
-| **Crowned** | spells strike 45% harder |
-| **Spring in Him** | 1.5% of your life comes back every second |
-| **Storm in His Antlers** | 30% of every spell's damage leaps on to those beside |
-| **Evergreen** | all your spells are ready 20% sooner, cost less, and Power comes faster |
-
 ## Cutting Gale
 
-strike, frost. 18 Power, 0.3 s cooldown, 120% damage. Claws of wind that go on without you.
+strike, storm. brings 9 Spirit, 0.6 s cooldown, 85% damage. A blade of wind that cuts through all in its way. It costs nothing and brings 9 Spirit.
 
 | Enhancement | What it changes |
 |---|---|
 | **Three Gales** | three gales instead of one |
 | **The Ring of Wind** | it breaks out to every side and throws them back |
 | **Winter Gale** | wider, across the whole room, and it chills |
-| **Burning Gale** | a wind of flame that burns |
+| **Following Wind** | it brings 15 Spirit, and carries you: you run 20% faster |
 
-## Thorns Below
+## Rending Claws
 
-strike, shadow. 22 Power, 0.8 s cooldown, 75% damage. Thorns as thick as spears burst up where you point.
+strike, shadow. 20 Spirit, 0.4 s cooldown, 60% damage. You are the wolf: you throw yourself at them and tear three times before they can turn.
 
 | Enhancement | What it changes |
 |---|---|
-| **Thicket** | nine, over a wider ground |
-| **Stone Thorns** | thorns of stone that stun |
-| **Heartwood** | one trunk that goes through anything |
-| **Walking Thorns** | eight, all around you |
+| **They Feed You** | for 4 s afterwards every wound heals you, and you strike 20% faster |
+| **Rotten Claws** | the wounds fester: a strong poison |
+| **Storm in the Claws** | lightning leaps on from them through four more |
+| **The Pounce** | you spring on them from across the room |
+
+## Crushing Paws
+
+strike, frost. 25 Spirit, 0.8 s cooldown, 145% damage. You are the bear: you rear up, and both paws come down on everyone around.
+
+| Enhancement | What it changes |
+|---|---|
+| **Three Times** | the ground shakes three times |
+| **Broken Ground** | the floor goes on breaking under them for 4 s |
+| **Stunning Weight** | whoever it strikes is stunned |
+| **Thick Hide** | it leaves them weak, and for 5 s you take 30% less harm |
+
+## Clashing Earth
+
+strike, frost. 20 Spirit, 0.5 s cooldown, 220% damage. Two walls of earth stand up on either side of them, and clap shut.
+
+| Enhancement | What it changes |
+|---|---|
+| **It Goes on Shaking** | the floor there heaves for 3.5 s more, and slows them |
+| **Five Graves** | five times over, each on somebody |
+| **Buried to the Knee** | whoever stood there is stunned |
+| **The Rift** | the earth tears open in a long line instead |
 
 ## Child of the Whirlwind
 
-strike, storm. 24 Power, 0.7 s cooldown, 36% damage. A small storm that wanders off and drags them along.
+strike, storm. 24 Spirit, 0.7 s cooldown, 36% damage. A small storm that wanders off and drags them along.
 
 | Enhancement | What it changes |
 |---|---|
 | **Triplets** | three of them |
 | **Elder Storm** | a far wider storm that drags harder |
-| **Firestorm** | it burns all it touches |
+| **It Goes After Them** | it follows whoever is nearest, for longer |
 | **The Eye** | it stays with you: you walk in the eye of it |
-
-## Savage Leap
-
-movement spell, storm. 8 Power, 2.6 s cooldown, 150% damage. Spring onto them from across the room.
-
-| Enhancement | What it changes |
-|---|---|
-| **Twice** | two leaps, one after the other |
-| **Where You Land** | thorns burst out of the floor where you land |
-| **The Drinking Leap** | it stuns, and heals 8% of your life |
-| **Fever** | for 4 s afterwards you strike 35% faster |
 
 ## Storm Call
 
-power spell, storm. 25 Power, 7 s cooldown, 130% damage. Nine bolts of lightning where you point.
+power spell, storm. 25 Spirit, 7 s cooldown, 130% damage. Nine bolts of lightning where you point.
 
 | Enhancement | What it changes |
 |---|---|
-| **Eye of the Storm** | it breaks around you and goes where you go |
+| **Hurricane** | it breaks around you for 6 s and goes where you go |
 | **It Hunts** | every bolt falls on somebody |
 | **One Bolt** | a single bolt as thick as an oak |
 | **Stunning Bolts** | they stun |
 
 ## Rolling Stone
 
-power spell, frost. 25 Power, 4.5 s cooldown, 110% damage. A boulder that rolls over everything and pushes the rest before it.
+power spell, frost. 25 Spirit, 4.5 s cooldown, 110% damage. A boulder that rolls over everything and pushes the rest before it.
 
 | Enhancement | What it changes |
 |---|---|
@@ -659,35 +659,68 @@ power spell, frost. 25 Power, 4.5 s cooldown, 110% damage. A boulder that rolls 
 | **Burning Stone** | it burns, and bursts at the end of its way |
 | **Loose Scree** | three of them, whenever you like |
 
+## Rabid Bite
+
+power spell, shadow. 20 Spirit, 3.5 s cooldown, 180% damage. The wolf bites, and the bite is sick: a poison that passes from the dying to the living.
+
+| Enhancement | What it changes |
+|---|---|
+| **Black Fever** | the poison bites twice as hard |
+| **Everyone Is Bitten** | you are among all of them at once: everyone around you is sick |
+| **It Eats at Them** | the sick are slow, weak, and take more harm |
+| **Mad with It** | it is in you as well: for 6 s you strike 50% faster and 20% harder |
+
+## Trampling Bear
+
+movement spell, frost. 12 Spirit, 4 s cooldown, 200% damage. You are the bear, and you do not go round them. Whoever you run over is stunned.
+
+| Enhancement | What it changes |
+|---|---|
+| **Twice** | two charges, one after the other |
+| **Where You End** | the ground breaks where you come to a stand |
+| **Torn Floor** | the floor goes on breaking behind you |
+| **Nothing Stops You** | for 5 s afterwards you take 35% less harm and run 20% faster |
+
+## Living Stone
+
+guard spell, frost. 15 Spirit, 14 s cooldown. Stones get up out of the floor and turn about you: a ward worth 35% of your life, and for 6 s a fifth less harm.
+
+| Enhancement | What it changes |
+|---|---|
+| **It Bursts** | when it is over the stones fly out: they strike and stun everyone around |
+| **Howl of Blood** | you howl as the wolf instead: it heals 30% of your life, and for 8 s you strike 40% faster and critically more often |
+| **Roar of the Old Bear** | you roar as the bear instead: all around are slow and weak, and you take 45% less harm |
+| **Cloak of Winds** | winds turn about you instead: they throw back whoever comes near, and you take 30% less harm |
+
 ## The Great Hunt
 
-summoning spell, shadow. 0 Power, 26 s cooldown. Three spirit wolves hunt at your side, and you hunt faster with them.
+summoning spell, shadow. 0 Spirit, 26 s cooldown. Three spirit wolves hunt at your side, and you hunt faster with them.
 
 | Enhancement | What it changes |
 |---|---|
 | **Six Wolves** | six wolves |
 | **The Dire Pack** | two wolves, each far stronger |
-| **The Hunter Himself** | two wolves, and you become the third |
-| **Birds of the Wood** | five spirit crows instead, that shoot from the air and mark their prey |
+| **Ravens of the Wood** | five spirit ravens instead: they mark their prey from the air, and you strike critically 12% more often |
+| **The Strangling Vine** | the wood itself comes instead: vines break out under everyone near, hold them and poison them |
 
-## Locust Crown
+## The Great Bear
 
-power spell, shadow. 25 Power, 9 s cooldown, 32% damage. A plague walks with you, and passes from the dying to the living.
+great spell, frost. 0 Spirit, 45 s cooldown. For 12 s you are the oldest bear there is, a head taller than any other, and nothing turns you back.
 
 | Enhancement | What it changes |
 |---|---|
-| **The Wider Crown** | a wider swarm that stays longer |
-| **Ravenous Crown** | they bite far harder and far more often |
-| **Send Them Out** | the swarm flies out and wanders among them instead |
-| **Winter Flies** | a swarm of ice that slows and leaves them weak |
+| **It Grows** | with every second you deal 12% more damage |
+| **Too Old to Die** | you take 45% less harm, and once in that time death is refused: you rise with 40% of your life |
+| **Every Blow an Earthquake** | the ground breaks under every blow you land |
+| **Moon-Mad** | the wolf instead: you are gone, and eleven times you tear at them out of nowhere |
 
 ## The Uprooting
 
-great spell, storm. 0 Power, 38 s cooldown, 115% damage. Everything that grows and storms breaks loose around you, and walks with you.
+great spell, storm. 0 Spirit, 38 s cooldown, 115% damage. Everything that grows and storms breaks loose around you, and walks with you.
 
 | Enhancement | What it changes |
 |---|---|
 | **Longer Fury** | half again as long |
-| **Wildfire** | it burns, and strikes harder |
+| **The Crowned Stag** | for 10 s you are the stag: lightning leaps from your antlers and your spells deal 50% more damage |
 | **It Knows Them** | everything that falls, falls on somebody |
-| **The Forest Holds You** | while it lasts you take 35% less harm and your life comes back |
+| **All Turned to Stone** | everyone in sight turns to stone for more than 4 s instead, and your critical blows strike far harder |

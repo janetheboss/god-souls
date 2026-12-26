@@ -15,7 +15,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Tyrfing** | Sword | +12% damage |
 | **Ring of Hervor** | Ring | +5% crit chance |
 
-- **2 pieces:** Iron Charge: +120% damage. When you use Iron Charge: deal 60% more damage for 5 s
+- **2 pieces:** War Horse: +120% damage. When you use War Horse: deal 60% more damage for 5 s
 
 ## The Wishing Mallet
 
@@ -67,9 +67,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Ring of Endless Noise** | Ring | +15% spell damage, +8% damage |
 | **Hammer of the Final Riff** | Hammer | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. When you use a power spell: a ward worth 18% of your life. The Deep Pull: -40% cooldown
+- **2 pieces:** +10% damage. When you use a power spell: a ward worth 18% of your life. The Sentence: -40% cooldown
 - **4 pieces:** +15% max health. When you use a power spell: take 40% less damage for 6 s
-- **6 pieces:** +10% crit chance. The Deep Pull: +450% damage. Oath Wave: +450% damage, -40% cooldown
+- **6 pieces:** +10% crit chance. The Sentence: +300% damage. Fist of Heaven: +280% damage, -40% cooldown
 
 ## Emperor of the Forsaken: Iron Revenant
 
@@ -84,7 +84,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. The Old Guard: +60% duration, 2 more shield-bearers
 - **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 51% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
+- **6 pieces:** +10% crit chance. Deal 23% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
 
 ## Reapers of the Red Waste
 
@@ -97,9 +97,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Tread of the Red Waste** | Boots | +10% move speed, +10% dash distance |
 | **The Endless Harvest** | Sword | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. Reaping Circle: -45% cost, +15% area
-- **4 pieces:** +15% max health. When you use Reaping Circle: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Reaping Circle: +1000% damage
+- **2 pieces:** +10% damage. Sweeping Blow: -45% cost, +15% area
+- **4 pieces:** +15% max health. When you use Sweeping Blow: take 50% less damage, +15% move speed for 3 s
+- **6 pieces:** +10% crit chance. Sweeping Blow: +600% damage
 
 ## Choir of the Falling Bell
 
@@ -114,7 +114,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. When you hit with Circling Bells: 0.35 s off the cooldown of Falling Star. Circling Bells: -30% cost
 - **4 pieces:** +15% max health. When you use Falling Star: take 45% less damage for 6 s
-- **6 pieces:** +10% crit chance. Circling Bells: +120% damage, 1 more hammer. Falling Star: +220% damage
+- **6 pieces:** +10% crit chance. Circling Bells: +120% damage, 1 more hammer. Falling Star: +110% damage
 
 # Demon Hunter
 
@@ -125,7 +125,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Kodanda** | Bow | +12% damage |
 | **Rama's Token** | Ring | +5% crit chance |
 
-- **2 pieces:** Tumble and Loose: -50% cooldown. When you use Tumble and Loose: deal 90% more damage for 5 s
+- **2 pieces:** Back Flip: -50% cost. When you use Back Flip: deal 90% more damage for 5 s
 
 ## Pact of the Wild Hunt
 
@@ -138,7 +138,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Trousers of the Untamed** | Girdle | +10% move speed, +10% minion speed |
 | **Greaves of the Wild Stalker** | Boots | +10% dash distance, +10% minion speed |
 
-- **2 pieces:** +10% damage. Night Companions: +80% duration, 2 more companions. Tumble and Loose: -40% cooldown
+- **2 pieces:** +10% damage. Companion: 3 more companions. Back Flip: -60% cost
 - **4 pieces:** +15% max health. Take 10% less damage for each helper at your side (6 at most)
 - **6 pieces:** +10% crit chance. Deal 88% more damage for each helper at your side (8 at most). When you hit with a strike: 15% chance of 1 s off all cooldowns (every 0.4 s at most)
 
@@ -153,9 +153,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Boots of the Wind Reaper** | Boots | +15% move speed, +10% dash distance |
 | **Bow of Absolute Chaos** | Bow | +20% damage, +10% damage of power and great spells |
 
-- **2 pieces:** +10% damage. Running Fire: -55% cost. When you hit with a strike: 0.3 s off the cooldown of Arrow Storm
+- **2 pieces:** +10% damage. Running Fire: -55% cost. When you hit with a strike: 0.3 s off the cooldown of Avatar of Vengeance
 - **4 pieces:** +15% max health. When you use a strike: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Running Fire: +350% damage, 1 more shot at a time. Splinter Volley: +350% damage. Arrow Storm: +110% damage
+- **6 pieces:** +10% crit chance. Running Fire: +130% damage, 1 more shot at a time. Multishot: +200% damage. For 12 s after a great spell: deal 60% more damage
 
 ## Wardens of the Iron Eye
 
@@ -169,8 +169,8 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **The Sleepless String** | Bow | +20% damage, +10% spell damage |
 
 - **2 pieces:** +10% damage. The Watcher: -60% cooldown, 2 more may stand at once
-- **4 pieces:** +15% max health. Take 13% less damage for each watcher or serpent standing (4 at most)
-- **6 pieces:** +10% crit chance. When you use a strike: every watcher and serpent of yours does the same. Deal 44% more damage for each watcher or serpent standing (5 at most)
+- **4 pieces:** +15% max health. Take 13% less damage for each watcher standing (4 at most)
+- **6 pieces:** +10% crit chance. When you use a strike: every watcher of yours does the same. Deal 44% more damage for each watcher standing (5 at most)
 
 # Monk
 
@@ -345,9 +345,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Greaves of the Dragon's Talon** | Boots | +12% move speed, +10% dash distance |
 | **Scales of the Primordial Hunt** | Girdle | +12% move speed, +15% dash distance |
 
-- **2 pieces:** +10% damage. Rolling Stone: -50% cooldown, it burns. In the shape of the bear: +25% attack speed
+- **2 pieces:** +10% damage. Rolling Stone: -50% cooldown, it burns, you cast it as the bear. In the shape of the bear: +25% attack speed
 - **4 pieces:** +15% max health. In the shape of the bear: take 25% less damage
-- **6 pieces:** +10% crit chance. In the shape of the bear: deal 260% more damage. Every 4th plain blow: Rolling Stone goes off too, for nothing (60% of its damage)
+- **6 pieces:** +10% crit chance. In the shape of the bear: deal 340% more damage. Every 4th plain blow: Rolling Stone goes off too, for nothing (60% of its damage)
 
 ## Harvest of Jade Teeth
 
@@ -360,9 +360,9 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Anklets of the Jade Teeth** | Boots | +10% move speed, +10% dash distance |
 | **Sickles of the Jade Teeth** | Elemental Claws | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. Thorns Below: -50% cost, -50% cooldown. When you hit with a plain blow: 25% chance of poisoning the foe
-- **4 pieces:** +15% max health. When you use Thorns Below: take 50% less damage for 4 s
-- **6 pieces:** +10% crit chance. +150% damage to poisoned foes. Thorns Below: +80% damage. Locust Crown: +80% damage
+- **2 pieces:** +10% damage. Rabid Bite: -50% cost, -60% cooldown. When you hit with a plain blow: 25% chance of poisoning the foe
+- **4 pieces:** +15% max health. When you use Rabid Bite: take 50% less damage for 4 s
+- **6 pieces:** +10% crit chance. +150% damage to poisoned foes. Rabid Bite: +150% damage, +100% poison. Rending Claws: +60% damage
 
 ## Brood of the Loom Mother
 
@@ -377,7 +377,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 
 - **2 pieces:** +10% damage. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
 - **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 37% more damage for each helper at your side (8 at most). When you use The Great Hunt: The Loom Mother at your side for 14 s
+- **6 pieces:** +10% crit chance. Deal 22% more damage for each helper at your side (6 at most). When you use The Great Hunt: The Loom Mother at your side for 14 s
 
 ## Skin of the Howling Moon
 
@@ -390,7 +390,7 @@ Common, rare and epic things have only stats: 1, 2 and 4 rolled ones. Everything
 | **Hocks of the Howling Moon** | Boots | +10% move speed, +10% dash distance |
 | **Claws of the Howling Moon** | Elemental Claws | +20% damage, +10% spell damage |
 
-- **2 pieces:** +10% damage. In the shape of the wolf: +30% attack speed. When a foe dies: 1 s off the cooldown of The Great Hunt
+- **2 pieces:** +10% damage. In the shape of the wolf: +30% attack speed. Rending Claws: -40% cost. When a foe dies: 1 s off the cooldown of The Great Hunt
 - **4 pieces:** +15% max health. In the shape of the wolf: take 45% less damage, heal 2% of damage dealt
 - **6 pieces:** +10% crit chance. In the shape of the wolf: deal 220% more damage. Every 8th plain blow: Cutting Gale goes off too, for nothing
 
