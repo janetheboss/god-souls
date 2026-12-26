@@ -102,19 +102,18 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 	var face := player.facing if player.facing != Vector2.ZERO else Vector2.RIGHT
 	var st := _st(t)
 	var bonus := 0.0
-	var tags: Array[String] = []
 	# sword
 	if _m("sp_windcut") > 0.0 and finisher and _ready_once("windcut", 0.2):
 		_shot(player.global_position + face * 30.0, face, amount * _m("sp_windcut"), Color(0.7, 1.0, 0.85), 99)
 	if _m("sp_riposte") > 0.0 and _riposte_t >= 0.0 and _t - _riposte_t <= 3.0:
-		bonus += _m("sp_riposte"); tags.append("RIPOSTE"); _riposte_t = -1.0
+		bonus += _m("sp_riposte"); _riposte_t = -1.0
 	if _m("sp_radiance") > 0.0 and crit and _ready_once("radiance", 0.25):
 		_ray(player.global_position, face, 420.0, 26.0, amount * _m("sp_radiance"), Color(1.0, 0.95, 0.6))
 	# spear
 	if _m("sp_barbs") > 0.0:
 		st.barbs = mini(st.barbs + 1, 3); st.barbs_t = _t + 3.0
 	if _m("sp_reach") > 0.0 and player.global_position.distance_to(at) >= w._reach(w.def.range) * 0.65:
-		bonus += _m("sp_reach"); tags.append("TIP")
+		bonus += _m("sp_reach")
 	if _m("sp_gungnir") > 0.0 and _hits % 4 == 0:
 		var o := _nearest(player.global_position, 600.0)
 		var gd := (o.global_position - player.global_position).normalized() if o != null else face
@@ -138,7 +137,7 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 			_shot(at + dd * 34.0, dd, amount * _m("sp_split"), Color(0.8, 1.0, 0.7), 0)
 	if _m("sp_mark") > 0.0:
 		if _t <= st.mark_t:
-			bonus += _m("sp_mark"); tags.append("MARKED")
+			bonus += _m("sp_mark")
 		if crit:
 			st.mark_t = _t + 4.0
 	if _m("sp_plague") > 0.0:
@@ -152,17 +151,17 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 		st.static += 1
 		if st.static >= 5:
 			st.static = 0
-			bonus += _m("sp_static"); tags.append("DISCHARGE")
+			bonus += _m("sp_static")
 			Fx.ring(par, at, 40.0, Color(0.6, 0.8, 1.0), 0.25)
 	# daggers
 	if _m("sp_execute") > 0.0 and _health_frac(t) < 0.25:
-		bonus += _m("sp_execute"); tags.append("EXECUTE")
+		bonus += _m("sp_execute")
 	if _m("sp_mistletoe") > 0.0:
 		var h = t.get("health")
 		if h is Health and h.current + amount >= h.max_health - 0.5:
-			bonus += _m("sp_mistletoe"); tags.append("MISTLETOE")
+			bonus += _m("sp_mistletoe")
 	if _m("sp_answer") > 0.0 and player.dash_since < 0.6 and _ready_once("answer", 0.7):
-		bonus += _m("sp_answer"); tags.append("ANSWER")
+		bonus += _m("sp_answer")
 		Fx.ring(par, at, 90.0, Color(0.95, 0.75, 1.0), 0.25)
 		_area(at, 90.0, amount * _m("sp_answer"), t)
 	# claws
@@ -172,18 +171,18 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 		_chain = _chain + 1 if t == _chain_t else 1
 		_chain_t = t
 		if _chain % 3 == 0:
-			bonus += _m("sp_maul"); tags.append("REND")
+			bonus += _m("sp_maul")
 	# sets and pairs
 	if _m("pair_thought") > 0.0:
 		if _t - _special_t <= 3.0:
-			bonus += _m("pair_thought"); tags.append("THOUGHT")
+			bonus += _m("pair_thought")
 		if _ready_once("thought", 0.25): player.skills.cool("*", 0.2 * w.coef)      # not for each of ten foes at once: beside a great set no great spell would ever end
 	if _m("pair_sunmoon") > 0.0 and player.velocity.length() < 10.0:
-		bonus += _m("pair_sunmoon"); tags.append("SOL")
+		bonus += _m("pair_sunmoon")
 	if _m("pair_twins") > 0.0 and rng.randf() < _m("pair_twins"):
-		bonus += 1.0; tags.append("TWIN")
+		bonus += 1.0
 	if bonus > 0.0 and is_instance_valid(t) and t.take_hit(amount * bonus, at):
-		Fx.popup(par, at + Vector2(14, -40), "%s %d" % [" ".join(tags), int(round(amount * bonus))], Color(1.0, 0.7, 0.3))
+		Fx.hurt(par, t, amount * bonus, Color(1.0, 0.7, 0.3))
 
 ## A foe died: Brahmastra-style bursts, the Chimera's fire, the plague passing on.
 func _on_kill(t: Node2D, at: Vector2) -> void:
@@ -241,7 +240,7 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 		var o := _nearest(at, 280.0, t)
 		if o != null and o.take_hit(amount * 0.6, at):
 			Fx.beam(par, at + Vector2(0, -20), (o.global_position - at).normalized(), at.distance_to(o.global_position), 4.0, Color(0.6, 0.85, 1.0), 0.18)
-			Fx.popup(par, o.global_position + Vector2(0, -30), str(int(round(amount * 0.6))), Color(0.6, 0.85, 1.0))
+			Fx.hurt(par, o, amount * 0.6, Color(0.6, 0.85, 1.0), 0)
 	if _m("echo") > 0.0 and rng.randf() < _m("echo") * odds:
 		var tid := t.get_instance_id()   # by id: the foe or the floor may be gone by then
 		var pid := par.get_instance_id()
@@ -250,7 +249,7 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 			var par2 := instance_from_id(pid) as Node
 			if t2 != null and par2 != null and t2.has_method("take_hit") and t2.take_hit(amount * 0.5, at):
 				Fx.slash(par2, t2.global_position, Vector2.RIGHT.rotated(rng.randf() * TAU), 30.0, 90.0, Color(0.9, 0.8, 1.0), 0.15)
-				Fx.popup(par2, t2.global_position + Vector2(10, -24), "ECHO %d" % int(round(amount * 0.5)), Color(0.85, 0.75, 1.0)))
+				Fx.hurt(par2, t2, amount * 0.5, Color(0.85, 0.75, 1.0), 0))
 
 func _nearest(from: Vector2, within: float, skip: Node2D = null) -> Node2D:
 	var best: Node2D = null
@@ -287,7 +286,7 @@ func _tick_specials(delta: float) -> void:
 			if _t <= (st.plague_t as float):
 				dps += _m("sp_plague")
 			if dps > 0.0 and (t as Node2D).take_hit(dps * 0.5 * _scale(), (t as Node2D).global_position):
-				Fx.popup(player.get_parent(), (t as Node2D).global_position + Vector2(-12, -34), str(int(round(dps * 0.5 * _scale()))), Color(0.8, 0.4, 0.4) if st.barbs > 0 else Color(0.6, 0.9, 0.3))
+				Fx.hurt(player.get_parent(), t as Node2D, dps * 0.5 * _scale(), Color(0.8, 0.4, 0.4) if st.barbs > 0 else Color(0.6, 0.9, 0.3), 0)
 	if _m("sp_chakra") > 0.0:
 		var cp := global_position + chakra_pos()
 		for e in get_tree().get_nodes_in_group("damageable"):

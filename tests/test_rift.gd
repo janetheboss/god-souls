@@ -323,20 +323,35 @@ func _wagers() -> void:
 	rng.seed = 3
 	var wins := 0
 	var bad := 0
+	var became := {}
 	var all: Array = RelicsData.all().keys() + RelicsData.plain().keys()
 	for id in all:
 		var it := ItemData.roll(rng, id, 20)
 		var n: int = it.lines.size()
-		for k in 12:
-			WagerData.restake(rng, id, it, k % n)
-			var st: Array = it.lines.map(func(l): return l[0])
-			if it.lines.size() != n or st.any(func(s): return st.count(s) > 1 or not ItemData.pool(id).has(s)): bad += 1
+		var at := WagerData.places(id, it)      # its fixed stats and the rolled ones: any of them can become anything, but nothing it has already
+		for k in at.size() * 2:
+			var others := at.filter(func(p): return not is_same(p, at[k % at.size()])).map(func(p): return WagerData.stat_at(it, p))
+			WagerData.restake(rng, id, it, at[k % at.size()])
+			var got := WagerData.stat_at(it, at[k % at.size()])
+			if it.lines.size() != n or others.has(got) or not ItemData.RANGE.has(got): bad += 1
+			became[got] = true
+		var st: Array = at.map(func(p): return WagerData.stat_at(it, p))
+		if st.any(func(s): return st.count(s) > 1) or ItemData.total(id, it).size() != at.size() or ItemData.own(id, it).size() != at.size() - n: bad += 1
 		if WagerData.last_bet(rng, id, it):
 			wins += 1
 			if it.lines.size() != n + 1 or it.lines[n][2] != 1: bad += 1
 		elif it.lines.size() != n - 1: bad += 1
 		if not it.sealed or WagerData.can_stake(it, 0) or ItemData.clean(id, it, false) != it: bad += 1
 	check(bad == 0, "every item can be staked and sealed, and survives the save (%d wrong)" % bad)
+	check(became.size() == ItemData.RANGE.size(), "a stat can become any of the %d there are (%d seen)" % [ItemData.RANGE.size(), became.size()])
+	# the boots of the Monkey King: move speed and dash distance
+	var boots := ItemData.roll(rng, "g_storms_legs", 90, 0, 1)
+	var before := ItemData.own("g_storms_legs", boots)
+	boots["made"] = {"dash_dist": ["damage", 100]}
+	var now := ItemData.own("g_storms_legs", boots)
+	var best := ItemData.value(["damage", 100, 0], boots)
+	check(before.has("dash_dist") and not now.has("dash_dist") and now.move_speed == before.move_speed and now.damage >= best and not WagerData.open_stats("g_storms_legs", boots, "move_speed").has("damage")
+		and WagerData.open_stats("g_storms_legs", boots, "dash_dist").has("damage"), "the Monkey King's boots: dash distance becomes %.1f%% damage (a rolled one %.1f%% at best), and move speed can become anything but that" % [now.damage * 100.0, best * 100.0])
 	check(absf(wins / float(all.size()) - 0.5) < 0.13, "the Last Bet is even odds (%d of %d won)" % [wins, all.size()])
 
 ## What the curve promises; how long foes last against real builds is the bot's to say (tests/sim_balance.gd: abilities, sets and

@@ -38,28 +38,37 @@ static func names(terms: Array) -> String:
 	return ", ".join(terms.map(func(t: String) -> String: return TERMS[t].name as String))
 
 # --- the Wager Table -----------------------------------------------------------------------------------------------
-const STAKE := 40                 ## shards, times the item level's shard bonus
-const LAST_BET := 4               ## the Last Bet costs this many stakes
+const STAKE := 15                 ## shards, times the item level's shard bonus (a stat can become any of 22, so a certain one takes many throws)
+const LAST_BET := 11              ## the Last Bet costs this many stakes
 const ODDS := 0.5                 ## that it adds a demonic line
 
 static func stake(_id: String, item: Dictionary) -> int:
 	return roundi(STAKE * RiftData.shard_mult(ItemData.level(item)))
 
-static func can_stake(item: Dictionary, i: int) -> bool:
-	return not item.sealed and i >= 0 and i < (item.lines as Array).size() and int(item.lines[i][2]) == 0
+## The places of an item's stats: the fixed ones, by the name of what stood there when it was made, then the rolled ones, by number.
+static func places(id: String, item: Dictionary) -> Array:
+	return (RelicsData.get_def(id).mods as Dictionary).keys() + range((item.lines as Array).size())
 
-## Stats a new line on this item could be: what its slot rolls and its other lines are not.
-static func open_stats(id: String, item: Dictionary, but: int = -1) -> Array:
-	var out := ItemData.pool(id).duplicate()
-	for i in (item.lines as Array).size():
-		if i != but:
-			out.erase(item.lines[i][0])
-	return out
+## What stands there now.
+static func stat_at(item: Dictionary, p: Variant) -> String:
+	return item.lines[p][0] if p is int else (item.get("made", {}) as Dictionary).get(p, [p])[0]
 
-## Line i thrown again: another stat, another quality, no way back. (A primal's stays perfect; only what it is changes.)
-static func restake(rng: RandomNumberGenerator, id: String, item: Dictionary, i: int) -> void:
-	var from := open_stats(id, item, i)
-	item.lines[i] = [from[rng.randi() % from.size()], 100 if ItemData.rank_of(item) == 2 else ItemData.quality(rng), 0]
+static func can_stake(item: Dictionary, p: Variant) -> bool:
+	return not item.sealed and (p is String or p >= 0 and p < (item.lines as Array).size() and int(item.lines[p][2]) == 0)
+
+## What a stat could become (but: the place that is thrown): anything there is, only nothing the item has already.
+static func open_stats(id: String, item: Dictionary, but: Variant = null) -> Array:
+	var has := places(id, item).filter(func(p: Variant) -> bool: return not is_same(p, but)).map(func(p: Variant) -> String: return stat_at(item, p))
+	return ItemData.RANGE.keys().filter(func(st: String) -> bool: return not st in has)
+
+## One stat thrown again: another one, another quality, no way back. (A primal's stays perfect; only what it is changes.)
+static func restake(rng: RandomNumberGenerator, id: String, item: Dictionary, p: Variant) -> void:
+	var from := open_stats(id, item, p)
+	var now := [from[rng.randi() % from.size()], 100 if ItemData.rank_of(item) == 2 else ItemData.quality(rng)]
+	if p is int: item.lines[p] = now + [0]
+	else:
+		if not item.has("made"): item["made"] = {}
+		item.made[p] = now
 	item["wagered"] = true
 
 ## Even odds: a demonic line, or one line gone. Sealed either way. True when he won.

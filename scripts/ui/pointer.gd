@@ -25,7 +25,10 @@ func _process(_delta: float) -> void:
 
 func on_foe() -> bool:
 	var g := get_parent() as Game
-	return g != null and g.run != null and not g.run.over and not g.screens.open and is_instance_valid(g.run.player) and g.run.player._foe_at(g.run.player.cursor()) != null
+	if g == null or g.run == null or not is_instance_valid(g.run.player): return false
+	var p := g.run.player
+	p.pointed = p._foe_at(p.cursor()) if not InputSetup.pad and not g.run.over and not g.screens.open else null
+	return p.pointed != null
 
 func _exit_tree() -> void:      # the system would keep the pictures longer than the engine lives
 	for shape in [Input.CURSOR_ARROW, Input.CURSOR_POINTING_HAND]: Input.set_custom_mouse_cursor(null, shape)

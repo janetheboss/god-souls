@@ -6,7 +6,9 @@ extends SubViewport
 
 const DIR := "res://art/models/"
 const CELL := 384                 ## one body's cell; a boss takes 2 x 2
-const SHEETS: Array[int] = [6, 8]      ## cells to a side: room for 36 in the lobby, for 64 in a run: every pixel of it is painted again with every picture
+const WIDE := 6                   ## cells to a side: room for 36, and every pixel of it is painted again with every picture
+const MORE := Vector2i(6, 4)      ## a second sheet for whoever comes on top of them: it is painted only while somebody stands in it
+const THERE := 100                ## its cells are counted from this row on
 const TILT := deg_to_rad(38.0)    ## how far down the eye looks. The floor is seen at 52: a little less shows more of the body
 const FILL := 0.46                ## a body's height in its cell: the rest is room for arms and blades
 
@@ -15,8 +17,9 @@ static var _known: Dictionary = {}
 
 var _cam: Camera3D
 var _live: Dictionary = {}        ## instance id of whose body it is -> {who, node, anim, cell, span, seen, yaw, clip}
-var _free: Array[Vector2i] = []   ## cells of the grid not taken
-var _wide: int = 0                ## cells to a side now
+var _free: Array[Vector2i] = []   ## cells of the grid not taken, the second sheet's last
+var _more: SubViewport
+var _cam_more: Camera3D
 var _lamp: DirectionalLight3D
 
 static func has(id: String) -> bool:
@@ -88,7 +91,24 @@ func _init() -> void:
 	env.adjustment_contrast = 1.2
 	_cam.environment = env
 	add_child(_cam)
-	_widen(SHEETS[0])
+	size = Vector2i.ONE * CELL * WIDE
+	_cam.size = WIDE          # one unit is one cell
+	_more = SubViewport.new()      # it looks at another part of the same world
+	_more.transparent_bg = true
+	_more.msaa_3d = msaa_3d
+	_more.size = MORE * CELL
+	_more.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_cam_more = Camera3D.new()
+	_cam_more.projection = Camera3D.PROJECTION_ORTHOGONAL
+	_cam_more.rotation = _cam.rotation
+	_cam_more.position = _cam.position + _cam.basis.x * AWAY
+	_cam_more.far = _cam.far
+	_cam_more.size = MORE.y
+	_cam_more.environment = env
+	_more.add_child(_cam_more)
+	add_child(_more)
+	for y in WIDE: for x in WIDE: _free.append(Vector2i(x, y))
+	for y in MORE.y: for x in MORE.x: _free.append(Vector2i(x, THERE + y))
 	_lamp = _light(Vector3(-38, 38, 0), Color(1.0, 0.93, 0.84), 1.9)   # the upper left, where every painting has its light
 	_light(Vector3(-24, -152, 0), Color(0.55, 0.72, 1.0), 2.4)         # and a cold edge from behind
 	_light(Vector3(-20, -30, 0), Color(1.0, 0.62, 0.36), 0.5)          # what the fires throw back from the right
@@ -101,32 +121,25 @@ func _light(deg: Vector3, col: Color, e: float) -> DirectionalLight3D:
 	add_child(l)
 	return l
 
-## The sheet gets so many cells to a side; who stands in it keeps his cell.
-func _widen(to: int) -> void:
-	for y in to:
-		for x in to: if x >= _wide or y >= _wide: _free.append(Vector2i(x, y))
-	_free.assign(_free.filter(func(c: Vector2i) -> bool: return c.x < to and c.y < to))
-	_wide = to
-	size = Vector2i.ONE * CELL * to
-	_cam.size = to          # one unit is one cell
-	for b in _live.values(): (b.node as Node3D).position = _spot(b.cell as Vector2i, b.span as int) - Vector3.UP * FILL * (b.span as int) * 0.5
+const AWAY := 60.0      ## units between what the one eye sees and the other
 
-## A run begins: as large as it gets, now that a floor is loading anyway. To grow in the middle of a fight stopped the game for a tenth of a second.
-static func crowd() -> void:
-	if is_instance_valid(_one) and _one._wide < SHEETS[-1]: _one._widen(SHEETS[-1])
+## The sheet he stands in.
+func sheet(b: Dictionary) -> Texture2D:
+	return (_more if (b.cell as Vector2i).y >= THERE else self as SubViewport).get_texture()
 
-## Back in the lobby: the smallest sheet that holds those who are here.
-static func fit() -> void:
-	if not is_instance_valid(_one): return
-	var need := 1
-	for b in _one._live.values(): need = maxi(need, maxi((b.cell as Vector2i).x, (b.cell as Vector2i).y) + (b.span as int))
-	var to: int = SHEETS.filter(func(n: int) -> bool: return n >= need)[0]
-	if to < _one._wide: _one._widen(to)
+## Past a hundred pictures a second the bodies are painted for every other one: they glide on with each, and their limbs still move some seventy times.
+## This sheet is half of what the graphics card has to do.
+var _rests: bool = false
+func _process(_d: float) -> void:
+	_rests = Engine.get_frames_per_second() > 100.0 and Engine.get_process_frames() % 2 == 1
+	render_target_update_mode = SubViewport.UPDATE_DISABLED if _rests else SubViewport.UPDATE_ONCE
+	_more.render_target_update_mode = render_target_update_mode if _live.values().any(func(b: Dictionary) -> bool: return (b.cell as Vector2i).y >= THERE) else SubViewport.UPDATE_DISABLED
 
 ## Where in the sheet cell c's middle lies in the 3D world (on the plane the eye looks at).
 func _spot(c: Vector2i, span: int) -> Vector3:
-	var p := (Vector2(c) + Vector2.ONE * span * 0.5) - Vector2.ONE * _wide * 0.5
-	return _cam.basis.x * p.x - _cam.basis.y * p.y
+	var there := c.y >= THERE
+	var p := Vector2(c.x, c.y - THERE if there else c.y) + Vector2.ONE * span * 0.5 - (Vector2(MORE) if there else Vector2.ONE * WIDE) * 0.5
+	return _cam.basis.x * (p.x + (AWAY if there else 0.0)) - _cam.basis.y * p.y
 
 func _take(span: int) -> Vector2i:
 	for c in _free:
@@ -136,9 +149,6 @@ func _take(span: int) -> Vector2i:
 		if all:
 			for i in span * span: _free.erase(c + Vector2i(i % span, i / span))
 			return c
-	if _wide < SHEETS[-1]:
-		_widen(SHEETS[SHEETS.find(_wide) + 1])
-		return _take(span)
 	return Vector2i(-1, -1)
 
 ## The body of `who`, made on the first call. span 2: a boss.
@@ -171,6 +181,7 @@ func body(who: Node, id: String, span: int = 1) -> Dictionary:
 	if not was.is_empty(): _aside(was)
 	var n: Node3D = made.instantiate()
 	add_child(n)
+	(_more if c.y >= THERE else self as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE      # painted with this very picture (_process), or he would be seen in the shape of who stood there before
 	var box := AABB()
 	for m in n.find_children("*", "MeshInstance3D", true, false):
 		box = box.merge((m as MeshInstance3D).get_aabb())
@@ -410,6 +421,10 @@ func _drop(key: int) -> void:
 		if is_instance_valid(o.node): (o.node as Node).queue_free()
 	b.others.clear()
 
+## Out of sight: his place is free for another. He is made again when he is back.
+static func leave(who: Node) -> void:
+	if is_instance_valid(_one): _one._drop(who.get_instance_id())
+
 const MELT := 0.17          ## seconds one movement takes to melt into the next (b["melt"] for once)
 
 ## The bones of it that matter for that: all but fingers and cloth.
@@ -553,7 +568,7 @@ static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: floa
 	var b := pp.body(who, id, span)
 	if b.is_empty():
 		return {}
-	if not hold or b.clip == "":      # hold: drawn as it last stood
+	if not (hold or pp._rests) or b.clip == "":      # hold: drawn as it last stood
 		var dt := clampf(now - (b.mix as float), 0.0, 0.1)
 		pp.pose(b, clip, t, to, dt)
 		pp.sway(b, b.get("wind", 0.0) as float, dt)
@@ -562,7 +577,7 @@ static func show_on(ci: CanvasItem, who: Node, id: String, clip: String, t: floa
 	var s := h / pp.tall(b)
 	var r := pp.region(b)
 	ci.draw_set_transform(feet_at, 0.0, Vector2.ONE)
-	ci.draw_texture_rect_region(pp.get_texture(), Rect2(-pp.feet(b) * s, r.size * s), r, col)
+	ci.draw_texture_rect_region(pp.sheet(b), Rect2(-pp.feet(b) * s, r.size * s), r, col)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	b.scale = s
 	return b
@@ -685,10 +700,11 @@ func sway(b: Dictionary, wind: float, dt: float) -> void:
 
 ## What of the sheet shows it, where its feet are in there and how many pixels tall it stands.
 func region(b: Dictionary) -> Rect2:
-	return Rect2(Vector2(b.cell as Vector2i) * CELL, Vector2.ONE * CELL * (b.span as int))
+	var c: Vector2i = b.cell
+	return Rect2(Vector2(c.x, c.y - THERE if c.y >= THERE else c.y) * CELL, Vector2.ONE * CELL * (b.span as int))
 
 func feet(b: Dictionary) -> Vector2:
-	var p := _cam.unproject_position((b.node as Node3D).position)
+	var p := (_cam_more if (b.cell as Vector2i).y >= THERE else _cam).unproject_position((b.node as Node3D).position)
 	return p - region(b).position
 
 ## Where a bone of it is on the screen, in px from its feet.

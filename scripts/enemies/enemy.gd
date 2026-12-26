@@ -58,6 +58,7 @@ var was: Vector2 = Vector2.ZERO  ## where it was a step ago (Stage.where)
 var struck_by: Vector2 = Vector2.ZERO   ## which way the last blow drove it, as long as it was hard (0-1)
 var _go: Vector2 = Vector2.ZERO  ## its own speed: it gathers it and loses it, never at once
 var hop: float = 0.0            ## how high it is now (CreatureArt draws it)
+var _flashed: float = -1.0
 var marks: Array = []           ## the Hazards of the blow it is making (FoeMoves)
 var aim: Vector2 = Vector2.ZERO
 var leap_v: Vector2 = Vector2.ZERO
@@ -149,7 +150,9 @@ func take_hit(amount: float, from: Vector2) -> bool:
 	if kit != null and not kit.struck():
 		Fx.popup(get_parent(), global_position + Vector2(0, -60), "Shielded", Color(0.7, 0.85, 1.0))
 		return false
-	_flash = 0.07
+	if _age - _flashed > 0.24:      # four times a second at most: under a hail of blows it was white all the time, and nothing of it to be seen
+		_flash = 0.07
+		_flashed = _age
 	var hard := clampf(amount / maxf(health.max_health, 1.0) * 5.0, 0.35, 1.0)
 	struck_by = (global_position - from).normalized() * hard
 	Puppets.struck(self, struck_by, (0.5 + hard) * (0.35 if self is Boss or firm() else 1.0))
@@ -260,7 +263,7 @@ func _physics_process(delta: float) -> void:
 			status.erase(k)
 	if health.is_dead():
 		return
-	if not _marked and (stun_t > 0.0 or chill_t > 0.0 or _burn_t > 0.0) and Fx.solid(get_parent()) != null:
+	if not _marked and (stun_t > 0.0 or chill_t > 0.0 or _burn_t > 0.0) and Fx.solid(get_parent()) != null and Stage.turn():
 		_marked = true
 		var top := float(_sprite_info.get("top_h", 90.0))
 		Auras.marks(self, Spells.now, hit_radius, float(_sprite_info.get("feet", hit_radius)), top, func() -> Array: return [stun_t, chill_t, _burn_t, 0.0], func() -> void: _marked = false)
@@ -456,7 +459,15 @@ func _end_attack() -> void:
 	state = "move"
 	cd = def.cd as float
 
+## Is it where the camera looks, or nearly? Who is not is not drawn, and takes no place among the bodies.
+func in_sight() -> bool:
+	var cam := get_viewport().get_camera_2d()
+	if cam == null or self is Boss: return true
+	var d := (global_position - cam.get_screen_center_position()).abs()
+	return d.x < 760.0 and d.y < 560.0
+
 func _draw() -> void:
+	if not in_sight(): return Puppets.leave(self)
 	var col: Color = def.get("color", Color.WHITE) as Color
 	if _flash > 0.0:
 		col = Color.WHITE
@@ -476,7 +487,7 @@ func _draw() -> void:
 	if self is Boss or (health.current >= health.max_health and not elite):
 		return   # bosses use the HUD bar; full-health normals stay clean
 	if not flat:
-		if not _barred:
+		if not _barred and Stage.turn():
 			_barred = true
 			Auras.bar(self, Spells.now)
 		return

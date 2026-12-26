@@ -24,7 +24,6 @@ func _ready() -> void:
 	add_child(fx)
 	fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1)))
 	get_viewport().size_changed.connect(func() -> void: fx.set_size_level(int((save.settings as Dictionary).get("pixel", 1))))
-	if DisplayServer.get_name() != "headless": pace(save.settings as Dictionary)
 	audio = Audio.new()
 	add_child(audio)
 	audio.apply_settings(save.settings as Dictionary)
@@ -35,7 +34,10 @@ func _ready() -> void:
 	debug = DebugMenu.new()
 	debug.game = self
 	add_child(debug)
-	if DisplayServer.get_name() != "headless": add_child(Pointer.new())
+	if DisplayServer.get_name() != "headless":
+		add_child(Pointer.new())
+		add_child(Pace.new())
+		pace(save.settings as Dictionary)
 	show_menu()
 
 ## How many pictures a second: the screen's own rate, divided until it is 100 or below, so that each is shown equally long and the graphics card stays cool.
@@ -43,11 +45,13 @@ func _ready() -> void:
 static func calm(rate: float) -> int:
 	return roundi(rate / ceilf(rate / 100.0)) if rate > 0.0 else 60
 
+## Pace holds it there, or at less where the computer cannot keep up.
 static func pace(settings: Dictionary) -> void:
-	Engine.max_fps = 0 if settings.fps == 1 else calm(DisplayServer.screen_get_refresh_rate())
+	var screen := DisplayServer.screen_get_refresh_rate()
+	Engine.max_fps = 0 if settings.fps == 1 else calm(screen)
+	if is_instance_valid(Pace.one): Pace.one.want(screen, settings.fps == 1)
 
 func _swap(n: Node) -> void:
-	Puppets.fit()
 	if scene != null and is_instance_valid(scene):
 		scene.queue_free()
 	scene = n
@@ -120,7 +124,6 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 	run = RunController.new()
 	run.screens = screens
 	_swap(run)
-	Puppets.crowd()
 	run.finished.connect(_on_run_finished)
 	run.room_loaded.connect(func(r: Room) -> void:
 		audio.set_mood(r.def.theme as int)

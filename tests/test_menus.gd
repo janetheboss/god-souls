@@ -103,6 +103,23 @@ func steady() -> void:
 		await frames(1)
 		for w in wrong(): cut.append("%s: %s" % [id, w])
 	check(cut.is_empty(), "every item there is, primal and of the deepest rift, stands on the page of a find in full (%d do not) %s" % [cut.size(), cut.slice(0, 6)])
+	# the wager table with all an item can have: every fixed stat there is, a primal's five rolled ones and one of the demon's; and each of the stats it can become
+	var full := []
+	var on_table: Array = RelicsData.all().keys().filter(func(q: String) -> bool: return q == "a_morpheus" or (RelicsData.get_def(q).mods as Dictionary).keys().any(func(st: String) -> bool: return not ItemData.RANGE.has(st)))
+	for k in on_table.size() + 4:
+		var id: String = on_table[k] if k < on_table.size() else "a_morpheus"
+		var it := ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2)
+		var fresh: Array = ItemData.RANGE.keys().filter(func(st: String) -> bool: return not WagerData.places(id, it).any(func(p: Variant) -> bool: return WagerData.stat_at(it, p) == st))
+		(it.lines as Array).append([fresh[0], 100, 1])
+		if k >= on_table.size():
+			it["made"] = {}
+			for st in RelicsData.get_def(id).mods: it.made[st] = [ItemData.RANGE.keys()[(k * 6 + it.made.size()) % ItemData.RANGE.size()], 100]
+		var uid := Chest.put(g.save, it)
+		s.wager_table(g.save, s.close, uid, [["%s  became  %s" % [ItemData.describe(it)[0][0], ItemData.describe(it)[1][0]], 1]])
+		await frames(2)
+		for w in wrong(): full.append("%s: %s" % [id, w])
+		g.save.items.erase(uid)
+	check(full.is_empty(), "the wager table holds every stat there is, up to twelve at once (%d do not) %s" % [full.size(), full.slice(0, 6)])
 	# the narrowest place there is: two legendary rings (or arms) worn, each with its button, beside a find that has a whole set to tell
 	var tight := []
 	for kind in ["ring", "arm"]:
@@ -215,6 +232,27 @@ func _init() -> void:
 	for r in [[-1.0, 60], [59.94, 60], [60.0, 60], [75.0, 75], [100.0, 100], [120.0, 60], [143.9, 72], [144.0, 72], [165.0, 83], [240.0, 80], [360.0, 90]]:
 		check(Game.calm(r[0]) == r[1], "a screen of %s Hz is given %d pictures (%d)" % [r[0], r[1], Game.calm(r[0])])
 	var capped := Engine.max_fps
+	# and where the computer cannot make so many evenly, the next whole part of it, until there has been time to spare for a while
+	var gov := Pace.new()
+	gov.want(144.0, true)
+	var took := [gov.part]
+	for q in [[0.3, 7.5, 1], [0.02, 6.0, 3], [0.3, 7.5, 2]]: for i in q[2]: gov.judge(q[0], q[1], 1.0)
+	took.append(gov.part)      # one bad second is none; two in a row are
+	for i in 40: gov.judge(0.0, 6.0, 1.0)
+	took.append(gov.part)      # 6 ms of work do not fit evenly into the 7 there would be
+	for i in 5: gov.judge(0.0, 3.5, 1.0)
+	took.append(gov.part)
+	for i in 2: gov.judge(0.4, 8.0, 1.0)
+	for i in 20: gov.judge(0.0, 3.5, 1.0)
+	took.append(gov.part)      # it did not hold: not tried again so soon
+	for i in 12: gov.judge(0.0, 3.5, 1.0)
+	took.append(gov.part)
+	check(took == [1, 2, 2, 1, 2, 1] and Engine.max_fps == 0, "144 pictures when they run evenly, 72 when they do not, and no wavering between the two %s" % [took])
+	for q in [[144.0, false, 2, 72], [60.0, false, 1, 0], [60.0, true, 1, 0], [120.0, true, 2, 60], [165.0, true, 2, 83]]:
+		gov.want(q[0], q[1])
+		for i in 60: gov.judge(0.5, 30.0, 1.0)
+		check(gov.part == q[2] and Engine.max_fps == q[3], "a screen of %d that is far too much: every %d. picture, %d a second" % [q[0], gov.part, Engine.max_fps if Engine.max_fps > 0 else roundi(q[0])])
+	gov.free()
 	Game.pace(g.save.settings)
 	check(Engine.max_fps == Game.calm(DisplayServer.screen_get_refresh_rate()), "calm unless told otherwise (%d)" % Engine.max_fps)
 	for want in [1, 0]:

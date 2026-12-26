@@ -55,6 +55,17 @@ func _ready() -> void:
 	env.glow_hdr_threshold = 0.85
 	_eye.environment = env
 	_vp.add_child(_eye)
+	for i in TALLY_MOST:      # so many numbers lie ready: to make them at the first great blow of a floor stopped the game
+		var hub := _bearer()
+		for k in 5:
+			var letter := MeshInstance3D.new()
+			letter.layers = OVER
+			letter.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			hub.add_child(letter)
+		hub.visible = false
+		_blank.append(hub)
+		_words -= 1
+	for ch in "0123456789.KM": _letter(ch, true)
 	var key := DirectionalLight3D.new()   # stones and ice in the air have a side in the light and one in the dark
 	key.rotation = Vector3(deg_to_rad(-40.0), deg_to_rad(-48.0), 0)
 	key.light_color = Color(1.0, 0.96, 0.9)
@@ -78,6 +89,7 @@ func _ready() -> void:
 	if not _warm: _warm_up()
 
 func _exit_tree() -> void:
+	for e in _live: e[3] = Callable()
 	if now == self:
 		now = null
 
@@ -89,6 +101,7 @@ func _process(delta: float) -> void:
 		_vp.size = sz
 	_eye.global_transform = stage.cam.global_transform
 	_eye.size = stage.cam.size
+	_clock += delta
 	for i in range(_live.size() - 1, -1, -1):
 		var e: Array = _live[i]
 		e[1] += delta
@@ -97,6 +110,7 @@ func _process(delta: float) -> void:
 			if e.size() > 4:      # a number: the next one is written on it
 				(e[0] as Node3D).visible = false
 				_blank.append(e[0])
+				e[3] = Callable()      # (what moves it knows it, and it would be kept for ever)
 				_words -= 1
 			elif is_instance_valid(e[0]): (e[0] as Node).queue_free()
 			_live.remove_at(i)
@@ -742,6 +756,7 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 	g.set_meta("till", Time.get_ticks_msec() + int(sec * 1100.0) + 60)
 	g.restart()
 
+static var _dusts: Dictionary = {}      ## kind -> [what each grain is, how it fades]: made once, for all clouds of that kind
 func _cloud(kind: String) -> GPUParticles3D:
 	var g := GPUParticles3D.new()
 	g.amount = 32
@@ -793,6 +808,9 @@ func _cloud(kind: String) -> GPUParticles3D:
 			fade.set_color(1, Color(0.22, 0.05, 0.03, 0.0))
 			fade.add_point(0.35, Color(0.95, 0.5, 0.3, 0.7))
 	quad.material = m
+	if _dusts.has(kind):
+		quad = _dusts[kind][0]
+		pm.color_ramp = _dusts[kind][1]
 	g.draw_pass_1 = quad
 	if kind == "blood":      # drops with a body, drawn out along their way
 		var drop := SphereMesh.new()
@@ -818,6 +836,7 @@ func _cloud(kind: String) -> GPUParticles3D:
 		pm.emission_sphere_radius = 0.08
 		pm.scale_min = 0.35
 		pm.scale_max = 1.5
+	elif not _dusts.has(kind): _dusts[kind] = [quad, ft]
 	g.process_material = pm
 	return g
 
@@ -855,14 +874,16 @@ static var _inks: Dictionary = {}      ## a colour -> [face, edge]
 var _words: int = 0
 var _blank: Array[MeshInstance3D] = []      ## numbers that are gone, to be written anew: making them cost a millisecond each, and a blow can bring twenty
 
-static func _letter(ch: String) -> Array:
-	if not _letters.has(ch):
+## number: with its K and M in the same hand as its figures.
+static func _letter(ch: String, number: bool = false) -> Array:
+	var key := ch + ("#" if number else "")
+	if not _letters.has(key):
 		if _face == null:
 			_face = UiTheme.display()
 			_figures = SystemFont.new()
 			_figures.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
 			_figures.font_weight = 800
-		var face: Font = _figures if ch in "0123456789" else _face
+		var face: Font = _figures if number or ch in "0123456789" else _face
 		var m := TextMesh.new()
 		m.text = ch
 		m.font = face
@@ -870,8 +891,8 @@ static func _letter(ch: String) -> Array:
 		m.pixel_size = 1.0 / 48.0      # one unit is the font's own size
 		m.depth = 0.34
 		m.curve_step = 1.5
-		_letters[ch] = [m, face.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x / 48.0]
-	return _letters[ch]
+		_letters[key] = [m, face.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, 48).x / 48.0]
+	return _letters[key]
 
 static func _ink(c: Color) -> StandardMaterial3D:
 	var key := c.to_html(false)
@@ -894,19 +915,21 @@ static func _ink(c: Color) -> StandardMaterial3D:
 		_inks[key] = m
 	return _inks[key]
 
-## A number (or a word) in solid letters: thrown up out of the blow, turning to face us. big: a critical one slams in and hangs.
-func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
-	if _words > (70 if big else 45):
-		return
+## An empty bearer of letters, and s written on one.
+func _bearer() -> MeshInstance3D:
 	var hub: MeshInstance3D = _blank.pop_back() if not _blank.is_empty() else MeshInstance3D.new()      # no mesh of its own: it carries the letters
 	if hub.get_parent() == null: add_child(hub)
 	hub.visible = true
 	_words += 1
+	return hub
+
+func _write(hub: MeshInstance3D, s: String, c: Color) -> void:
+	var number := s != "" and s[0] in "0123456789"
 	var x := 0.0
-	for ch in s: x -= (_letter(ch)[1] as float) * 0.5
+	for ch in s: x -= (_letter(ch, number)[1] as float) * 0.5
 	var used := 0
 	for ch in s:
-		var l := _letter(ch)
+		var l := _letter(ch, number)
 		if ch != " ":
 			if used == hub.get_child_count():
 				var made := MeshInstance3D.new()
@@ -921,7 +944,14 @@ func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
 			used += 1
 		x += l[1] as float
 	for i in range(used, hub.get_child_count()): (hub.get_child(i) as Node3D).visible = false
-	var size := (33.0 if big else 21.0) * U
+
+## A word in solid letters: thrown up, turning to face us. big: it slams in and hangs.
+func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
+	if _words > (70 if big else 45):
+		return
+	var hub := _bearer()
+	_write(hub, s, c)
+	var size := (26.0 if big else 19.0) * U
 	var side := randf_range(-1.0, 1.0)
 	var eye := stage.cam.global_basis
 	var step := func(m: MeshInstance3D, k: float) -> void:
@@ -932,6 +962,41 @@ func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
 		m.basis = eye * Basis.from_euler(Vector3(-0.38 + 0.12 * k, 0.6 * side * (1.0 - k * 0.6), -0.07 * side)) * Basis.from_scale(Vector3.ONE * size * pop * (1.0 - gone))
 	step.call(hub, 0.0)
 	_live.append([hub, 0.0, 1.0 if big else 0.8, step, true])
+
+const TALLY_SIZE: Array[float] = [13.0, 17.0, 23.0, 27.0]      ## px high, by rank
+const TALLY_MOST := 18      ## numbers at once; past that only the weighty ones are written
+var _tallies: Dictionary = {}      ## whom -> [its place in _live, the sum, rank, when it was last struck, when first, colour, where]
+var _clock: float = 0.0
+## Fx.hurt: the number over a foe's head.
+func tally(t: Node2D, much: float, c: Color, rank: int) -> void:
+	var up: Variant = t.get("body_ry")
+	var over := WeaponController.center_of(t) - Vector2(0, (up as float if up != null else 24.0) + 16.0)
+	var id := t.get_instance_id()
+	var n: Array = _tallies.get(id, [])
+	if not n.is_empty() and (n[0][1] as float) < (n[0][2] as float) and _clock - (n[3] as float) < (0.6 if rank == 0 else 0.35) and _clock - (n[4] as float) < 1.3:
+		n[1] = (n[1] as float) + much
+		n[3] = _clock
+		n[6] = over
+		if rank > int(n[2]):
+			n[2] = rank
+			n[5] = c
+		n[0][1] = minf(n[0][1] as float, 0.03)      # it lives on from here, with a small jolt
+		return _write(n[0][0], Fx.short(n[1]), n[5])
+	for k in _tallies.keys(): if (_tallies[k][0][1] as float) >= (_tallies[k][0][2] as float): _tallies.erase(k)
+	if _tallies.size() >= TALLY_MOST + 4 * rank: return
+	n = [[], much, rank, _clock, _clock, c, over]
+	var hub := _bearer()
+	_write(hub, Fx.short(much), c)
+	var side := randf_range(-1.0, 1.0)
+	var eye := stage.cam.global_basis
+	var step := func(m: MeshInstance3D, k: float) -> void:
+		var big: float = TALLY_SIZE[n[2]] * U * (1.0 + (0.5 if int(n[2]) > 1 else 0.28) * pow(maxf(1.0 - k * 6.0, 0.0), 2.0)) * (1.0 - smoothstep(0.75, 1.0, k))
+		m.position = Stage.at((n[6] as Vector2) + Vector2(side * 10.0, -24.0 * k), 0.0) + eye.z * 25.0      # nearer than anything else: nothing hides it
+		m.basis = eye * Basis.from_euler(Vector3(-0.25, 0.22 * side, 0.0)) * Basis.from_scale(Vector3.ONE * big)
+	step.call(hub, 0.0)
+	n[0] = [hub, 0.0, 0.85, step, true]
+	_live.append(n[0])
+	_tallies[id] = n
 
 ## Something heavy comes down here.
 func impact(p: Vector2, r: float, col: Color, small: bool = false, el: String = "") -> void:
@@ -1322,20 +1387,20 @@ func tornado(f: SkillField, r: float, col: Color) -> void:
 	var n := Node3D.new()
 	for i in 3:
 		var wide: float = r * U * [1.0, 0.72, 0.5][i]
-		n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(wide, high(r * [0.7, 0.95, 1.2][i]), wide), Vector3(0, i * 2.1, 0), [Color(0.72, 0.7, 0.62), col, Color(0.85, 0.85, 0.8)][i]))
-		(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("k", [0.62, 0.5, 0.4][i])
+		n.add_child(_piece(mesh("funnel"), _mat("funnel", false), Vector3.ZERO, Vector3(wide, high(r * [0.6, 0.8, 1.0][i]), wide), Vector3(0, i * 2.1, 0), [Color(0.42, 0.41, 0.37), col.darkened(0.4), Color(0.48, 0.48, 0.45)][i]))      # (brighter than this it glares)
+		(n.get_child(i) as MeshInstance3D).set_instance_shader_parameter("k", [0.42, 0.34, 0.26][i])
 	var last := [0.0]
 	ride(f, n, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 		t.scale = Vector3.ONE * clampf(f._t / 0.4, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.35 - f._t) / 0.35, 0.01, 1.0)
 		for i in 3: (t.get_child(i) as Node3D).rotation.y -= delta * [6.0, 8.5, 11.0][i]
 		last[0] -= delta
 		if last[0] > 0.0: return
-		last[0] = 0.08
+		last[0] = 0.16
 		var a := randf() * TAU
 		var at := q.global_position + Vector2.from_angle(a) * r * 0.85 * Vector2(1, 0.72)
-		smoke(at, 8.0, 2, r * 0.3, Color(0.5, 0.46, 0.38, 0.3), 0.6)
-		sparks(at, randf_range(16.0, 110.0), 4, 110.0, col, Vector2.from_angle(a + PI * 0.5), 0.4)
-		if randf() < 0.4: rubble(at, 1, 60.0, 4.0))
+		smoke(at, 8.0, 1, r * 0.3, Color(0.5, 0.46, 0.38, 0.22), 0.5)
+		sparks(at, randf_range(12.0, r * 0.6), 3, 80.0, col, Vector2.from_angle(a + PI * 0.5), 0.35)
+		if randf() < 0.3: rubble(at, 1, 45.0, 3.0))
 
 ## Seven stars in a ring over his head: so many of them burn as many() says, the rest are dark stones.
 func stars(who: Node2D, col: Color, many: Callable) -> Node3D:

@@ -34,7 +34,7 @@ func _solid() -> void:
 	var c: Color = s.col
 	match s.shape as String:
 		"field":
-			if s.get("look", "") == "tornado": return sp.tornado(self, s.r as float, c)
+			if s.get("look", "") == "tornado": return sp.tornado(self, (s.r as float) * 0.85, c)      # (it takes hold of whoever's side it touches)
 			if (s.get("look", "") as String) in Spells.TOTEMS: return sp.totem(self, s.look as String, c)
 			var how: String = "hole" if s.has("pull") else ("ice" if s.get("sway", "") == "chill" else ("rot" if s.get("sway", "") in ["poison", "plague"] else "fire"))
 			sp.patch(self, s.r as float, c, s.get("look", how) as String, s.dur as float, s.get("el", "") as String)

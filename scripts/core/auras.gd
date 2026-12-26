@@ -288,11 +288,11 @@ static func marks(who: Node2D, sp: Spells, r: float, feet: float, tall: float, a
 		var burns := (s[2] as float) > 0.0
 		if burns and fire[0] == null and _fires < 24:   # past this many the crowd is ablaze anyway
 			_fires += 1
-			fire[0] = breath(sp, "fire", Color(1.0, 0.42, 0.1, 0.75), maxf(r * 1.5, tall * 0.26), 18, 0.7)
+			fire[0] = breath(sp, "fire", Color(1.0, 0.42, 0.1, 0.3), maxf(r * 1.1, tall * 0.18), 9, 0.7)      # thin enough for whoever burns to be seen in it: a whole pack ablaze was one white spot
 			_layer(fire[0], true)
 			t.add_child(fire[0])
 			(fire[0] as Node3D).tree_exited.connect(func() -> void: _fires -= 1)
-			(fire[0] as Node3D).position = Vector3(0, Spells.high(tall * 0.42), 0)
+			(fire[0] as Node3D).position = Vector3(0, Spells.high(tall * 0.3), 0)
 		if fire[0] != null: (fire[0] as GPUParticles3D).emitting = burns)
 
 ## Under a boss: a cut band, mist of his colour crawling off it, and his light on the floor; a second band and more of it all with
@@ -524,6 +524,29 @@ static func feet(p: Player, sp: Spells) -> void:
 		t.position = Stage.at(Stage.where(q) + Vector2(0, 17.0), 0.0)
 		t.scale.z = SQUASH
 		(t.get_child(0).get_child(0) as MeshInstance3D).set_instance_shader_parameter("col", p.weapons.tier_color()))
+	_layer(hub, false)
+
+## The foe he means with a gamepad: a red ring about its feet with four teeth that point at it. It runs over to the next one.
+static func aimed(p: Player, sp: Spells) -> void:
+	var hub := Node3D.new()
+	var red := Color(1.0, 0.24, 0.12)
+	hub.add_child(band(sp, 30.0, 2.6, red, 1.0, 0, 1.5))
+	for i in 4:
+		var a := TAU * (i + 0.5) / 4.0
+		hub.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(red, 2.2, 0.4), Vector3(cos(a) * 43.0 * Spells.U, 0.05, sin(a) * 43.0 * Spells.U), Vector3(0.07, 0.17, 0.07), Vector3(0, -a, PI * 0.5)))
+	var at := [Vector2.INF, 0.0]
+	sp.ride(p, hub, 0.0, func(t: Node3D, _q: Node2D, d: float) -> void:
+		var e := p.aimed
+		var on: bool = is_instance_valid(e) and InputSetup.pad and not p.health.is_dead() and not e is TrainingDummy
+		at[1] = move_toward(at[1] as float, 1.0 if on else 0.0, d * 7.0)
+		t.visible = (at[1] as float) > 0.01
+		if not on: return
+		var to := Stage.where(e) + Vector2(0, 6.0)
+		at[0] = to if at[0] == Vector2.INF or not t.visible or (at[1] as float) < 0.2 else (at[0] as Vector2).lerp(to, 1.0 - exp(-22.0 * d))
+		t.position = Stage.at(at[0] as Vector2, 0.0)
+		var big := clampf((e.get("hit_radius") as float) / 20.0, 0.8, 3.0) * (1.0 + 0.05 * sin(Time.get_ticks_msec() * 0.008)) * (2.0 - (at[1] as float))
+		t.scale = Vector3(big, 1.0, big * SQUASH)
+		t.rotation.y = 0.0)
 	_layer(hub, false)
 
 ## Spilled life: a heavy wet drop that never quite holds its shape, beads circling it; it draws out as it flies to him.

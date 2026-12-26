@@ -44,6 +44,14 @@ static func where(n: Node2D) -> Vector2:
 static func seen(clock: float) -> float:
 	return maxf(clock + late(), 0.0)
 
+## What takes its time to make (a foe, what an elite wears, the bar over someone, the fire on him) is made one to a picture: true for whoever asks first.
+## A blow that struck fourteen brought fourteen bars at once, and the game stood still for it.
+static var _turn := -1
+static func turn() -> bool:
+	if _turn == Engine.get_process_frames(): return false
+	_turn = Engine.get_process_frames()
+	return true
+
 ## It is somewhere else at once: nothing is drawn between.
 static func jumped(n: Node2D) -> void:
 	n.set("was", n.global_position)

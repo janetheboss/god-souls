@@ -423,6 +423,6 @@ func _storm() -> void:
 		_swirl = null
 		return
 	if not up:
-		_swirl = SkillField.lay(player.get_parent(), player.skills, {"id": "proc_swirl", "proc": true, "his": true, "round": true, "shape": "field", "look": "tornado", "el": "storm", "r": 215.0, "tick": 0.5, "dur": 9999.0, "coef": 0.0,
+		_swirl = SkillField.lay(player.get_parent(), player.skills, {"id": "proc_swirl", "proc": true, "his": true, "round": true, "shape": "field", "look": "tornado", "el": "storm", "r": 145.0, "tick": 0.5, "dur": 9999.0, "coef": 0.0,
 			"mult": 0.0, "kb": 0.0, "col": LegendData.STACKS[w.swirl].col}, player.global_position)
 	_swirl.s["mult"] = (w.each as float) * n

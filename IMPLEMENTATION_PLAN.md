@@ -208,6 +208,18 @@ The lists, and what each line became: docs/MAGE_MONK_PLAN.md. All spells: docs/S
 - [x] Their 13 sets retuned: all between 2,300 and 3,600 at level 50 (`tests/bench_sets.gd`)
 - [ ] Played by hand by the user
 
+## Auto aim, free rerolls, and nothing that stops the game when a room is entered (27 December 2026)
+The user: a smaller tornado for the Monkey King, auto aim for the controller for every class, every stat rerolled into any other but none twice on an item, only what is worn
+and what lies in the chest on the wager table, no lag on entering a room, and the game easier to read.
+- [x] Monkey King: the tornado reaches 145 px instead of 215 and is drawn narrower, lower and thinner, with half the dust; its blows are as strong as they were, but it reaches fewer
+- [x] Auto aim (`Player._pad_aim`, `_ahead`, `_short`): with a gamepad he finds his foe by himself, whatever his class, stays with it, leads his shots, and in melee runs the last steps up to it; the right stick chooses another. The foe he means has a red ring (`Auras.aimed`) and a red edge (`Outline.meant`), with the mouse the one it points at. `tests/test_aim.gd -- <class>` plays every arm and every spell that way
+- [ ] Auto aim tried with a real controller by the user
+- [x] Rerolls (`WagerData.places`, `open_stats`): the fixed stats of an item can be thrown again as well as the rolled ones (`item.made`), each into any of the 22 there are, never into one the item has already; what a fixed stat becomes is as strong as it was. What only one item can do is thrown one by one, never with "Reroll all": it does not come back. A throw costs 15 instead of 40 (times the item's level), because a certain stat is about three times as rare as before; the Last Bet costs what it did
+- [x] The wager table shows what the chosen class wears and, below it, what lies in the chest and nobody wears
+- [x] Entering a room: what takes its time to make is made one to a picture (`Stage.turn`), the numbers of a floor lie ready, only foes in sight have a body (`Enemy.in_sight`), and the bodies' sheet holds 36 instead of 64, with a second one for crowds (`Puppets.MORE`). Past 100 pictures a second the sheet is painted for every other one, and `Pace` goes down to the next even rate (72 of 144) where the computer cannot keep up: the user's own setting ran the graphics card at 95 % and 86 degrees
+- [ ] The lag measured in a real window, before and after, at 1920 x 1080 with the user's setting (their game was running the whole time)
+- [x] Easier to read: one number over each foe that counts up ("10.4K") instead of a heap of them (`Fx.hurt`, `Spells.tally`); the hero's outline in gold over foes and fire alike (`Player._show_edge`); a struck foe flares up four times a second at most and no longer to white; fire on foes thin enough to see them in it; stronger letters in every text
+
 ## Lag, dismantling, and every menu anew (26 December 2026)
 
 The user: "there is some lag in the game investigate that and fix it next after each run in the altar for the weapos you can dismantle weapons and armor that you dont need or have duplicates for same with the chest"; "when you pick an ability or item and the text is long it breaks and changes the size of the fields make it so it does not do that and make the layout and design of all menus a lot better looking for the eye also the equipped items from the altar they are not in your inventory and do not equip to you they are in the altar and give you just the effect ... so when you have 5 set items it automaticly makes them 6".

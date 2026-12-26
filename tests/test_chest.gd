@@ -382,6 +382,47 @@ func _screens() -> void:
 		await process_frame
 		if k == 0: check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").size() == many, "the first press only asks")
 	check(g.save.items.values().filter(func(it): return it.id == "n_common_ring").size() == 1 and g.save.items.has(stays) and g.save.shards > sh and ui.marked.is_empty(), "the second dismantles what was marked, and nothing else")
+	# the wager table: what this class wears and what lies in the chest, nothing that somebody else wears; and a fixed stat rerolled with a press
+	var items: Dictionary = g.save.items
+	g.save["class"] = "monk"
+	g.save.worn["monk"] = {}
+	g.save.worn["druid"] = {}
+	var boots := Chest.put(g.save, ItemData.roll(rng, "g_storms_legs", 90, 0, 1))
+	var axe := Chest.put(g.save, ItemData.roll(rng, "w_axe_ukko", 90))
+	var lying := Chest.put(g.save, ItemData.roll(rng, "w_claws_roc", 90, 0, 2))
+	var bow := Chest.put(g.save, ItemData.roll(rng, "w_bow_apollo", 90, 0, 2))
+	Chest.wear(g.save, "monk", boots, "legs")
+	Chest.wear(g.save, "druid", axe, "weapon")
+	g.save.shards = 100000
+	g.hub.refresh_hero()
+	var ran: float = g.hub.player.mods.total("dash_dist")
+	g._on_interact("table")
+	await process_frame
+	var on_it := func(from: String) -> Array: return bs.call("from").filter(func(b): return b.get_meta("from") == from).map(func(b): return b.get_meta("item"))
+	check(on_it.call("worn") == [boots] and on_it.call("chest").has(lying) and not on_it.call("chest").has(boots) and not on_it.call("chest").has(axe) and not on_it.call("chest").has(bow), "the table: what the monk wears, and what he could wear out of the chest")
+	bs.call("class").filter(func(b): return b.get_meta("class") == "druid")[0].pressed.emit()
+	await process_frame
+	check(on_it.call("worn") == [axe] and not on_it.call("chest").has(boots), "the druid's face: what he wears")
+	bs.call("class").filter(func(b): return b.get_meta("class") == "monk")[0].pressed.emit()
+	await process_frame
+	g.screens._buttons().filter(func(b): return b.text == "Only mine")[0].pressed.emit()
+	await process_frame
+	check(on_it.call("chest").has(bow) and not on_it.call("chest").has(axe), "and everything that lies in the chest, if he wants to see it")
+	bs.call("from").filter(func(b): return b.get_meta("item") == boots)[0].pressed.emit()
+	await process_frame
+	var field := func(p: Variant) -> Control: return g.screens._box.find_children("*", "Panel", true, false).filter(func(c): return c.has_meta("stat") and is_same(c.get_meta("stat"), p))[0]
+	check(g.screens._box.find_children("*", "Panel", true, false).filter(func(c): return c.has_meta("stat")).size() == 2 + items[boots].lines.size(), "every stat of the boots can be rerolled, the fixed ones too")
+	var paid: int = g.save.shards
+	var speed: float = ItemData.own("g_storms_legs", items[boots]).move_speed
+	(field.call("dash_dist").find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	await process_frame
+	var kept_ := Chest.get_item(SaveService.load_data(), boots)
+	check(items[boots].made.has("dash_dist") and kept_.made == items[boots].made and g.save.shards == paid - WagerData.stake("", items[boots]) and ItemData.own("g_storms_legs", items[boots]).get("move_speed", 0.0) == speed, "dash distance rerolled: %s, paid and saved, move speed as it was" % ItemData.describe_own(items[boots])[1][0])
+	while items[boots].made.dash_dist[0] == "dash_dist" or items[boots].lines.any(func(l): return l[0] == "dash_dist"): for p in WagerData.places("g_storms_legs", items[boots]): if WagerData.stat_at(items[boots], p) == "dash_dist": WagerData.restake(rng, "g_storms_legs", items[boots], p)
+	g.screens._back.call()
+	await process_frame
+	check(ran > 0.1 and g.hub.player.mods.total("dash_dist") < ran - 0.1, "and he has it on at once: his dash is no longer longer (%.2f, before %.2f)" % [g.hub.player.mods.total("dash_dist"), ran])
+	g.save["class"] = "knight"
 	# from the altar the same page, and back to its powers; at the end of a run only what that run brought home
 	g.screens.cube(g.save, g.screens.close)
 	await process_frame

@@ -136,7 +136,7 @@ func _lead_camera(delta: float) -> void:
 	var rm := get_parent() as Room
 	if cam == null or rm == null:
 		return
-	var aim := (get_global_mouse_position() - global_position).limit_length(260.0)
+	var aim := (get_global_mouse_position() - global_position).limit_length(260.0) if not InputSetup.pad else facing * 200.0      # (a gamepad's pointer lies anywhere)
 	var here := Stage.where(self)
 	var want := here + aim * 0.14
 	var near := ZOOM
@@ -146,6 +146,28 @@ func _lead_camera(delta: float) -> void:
 		near = 1.0
 	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, 1.0 - exp(-2.5 * delta))
 	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, 1.0 - exp(-7.0 * delta))
+
+## His outline once more, over foes and fire alike: whatever goes on, one sees where he stands.
+var _edge: Node2D = null
+func _show_edge(pp: Puppets, b: Dictionary, feet: Vector2) -> void:
+	if _edge == null:
+		var over := CanvasLayer.new()
+		over.layer = 2      # the effects are on 1 (Spells)
+		over.follow_viewport_enabled = true
+		add_child(over)
+		_edge = Node2D.new()
+		_edge.material = Outline.his()
+		_edge.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		over.add_child(_edge)
+		_edge.draw.connect(func() -> void:
+			if _edge.has_meta("as"): _edge.draw_texture_rect_region.callv(_edge.get_meta("as")))
+	var r := pp.region(b)
+	var k: float = b.scale
+	_edge.position = Stage.where(self)
+	_edge.visible = visible      # (a layer of its own does not follow him in that)
+	_edge.modulate.a = 0.25 if skills.hidden() else 1.0
+	_edge.set_meta("as", [pp.sheet(b), Rect2(feet - pp.feet(b) * k, r.size * k), r])
+	_edge.queue_redraw()
 
 ## He is of this class from now on, with what is learned for it, and its own arm in his hands.
 func equip(cls: String, tree: Dictionary = {}) -> void:
@@ -321,28 +343,63 @@ func _foe_at(at: Vector2) -> Node2D:
 			best = t
 	return best
 
-## A stick points a way, not at a place: of the foes that way he means the one closest to it. No right stick: whoever is ahead of him, and when
-## he strikes or casts, whoever is nearest at all. Nobody there: just that way.
-const PAD_REACH := 560.0
+## A gamepad points a way, not at a place, so he finds his foe by himself, whatever his class: of those he sees the nearest, rather one before him than one
+## behind, rather one that is awake; and he stays with it until it falls, hides, or another is far nearer. The right stick chooses another: the one closest to
+## that way. Nobody there: just that way.
+const PAD_SIGHT := Vector2(560.0, 370.0)      ## from him to the edge of what the camera shows
+var aimed: Node2D = null                      ## the foe he means (Auras.aimed marks it)
+var pointed: Node2D = null                    ## the one the mouse is on (Pointer)
+func means(t: Node2D) -> bool: return t == (aimed if InputSetup.pad else pointed)
+var _closing: float = 0.0                     ## seconds he has been running up to it
 func _pad_aim(stick: Vector2) -> Vector2:
-	var go := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var go := _stick_way()
 	var way := stick if stick != Vector2.ZERO else (go if go != Vector2.ZERO else facing)
-	var acts := ["attack", "skill_1", "skill_2", "skill_3", "skill_4"].any(func(a: String) -> bool: return Input.is_action_pressed(a))
-	var wide := 0.4 if stick != Vector2.ZERO else (PI if acts or go == Vector2.ZERO else 0.7)
-	var best := Vector2.ZERO
+	var had: Node2D = aimed if is_instance_valid(aimed) else null
+	aimed = null
 	var least := INF
 	var rm := get_parent() as Room
 	for t in weapons._targets():
 		var to := WeaponController.center_of(t) - global_position
+		if absf(to.x) > PAD_SIGHT.x or absf(to.y) > PAD_SIGHT.y: continue
 		var l := maxf(to.length(), 1.0)
-		if l > PAD_REACH or t is Enemy and (t as Enemy).asleep: continue
 		var off := absf(way.angle_to(to))
-		if off > wide + 30.0 / l or rm != null and not rm.sees(global_position, t.global_position): continue
-		var v := l * (1.0 + off * (2.5 if stick != Vector2.ZERO else 0.6))
-		if v < least:
-			least = v
-			best = to
-	return best if best != Vector2.ZERO else way.normalized() * (120.0 + 240.0 * stick.length())
+		if stick != Vector2.ZERO and off > 0.5 + 30.0 / l: continue
+		var v := l * (1.0 + off * (2.5 if stick != Vector2.ZERO else (0.3 if go != Vector2.ZERO else 0.1))) * (2.0 if t is Enemy and (t as Enemy).asleep else (0.65 if t == had else 1.0))
+		if v >= least or rm != null and not rm.sees(global_position, t.global_position): continue
+		least = v
+		aimed = t
+	if aimed == null: return way.normalized() * (120.0 + 240.0 * stick.length())
+	var at := WeaponController.center_of(aimed) - global_position
+	return at if stick != Vector2.ZERO or go == Vector2.ZERO or _acts() or absf(go.angle_to(at)) < 0.7 else go.normalized() * 240.0      # he only runs: he looks where he goes
+
+func _stick_way() -> Vector2:
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
+
+## Does he strike or cast, or is he about to?
+func _acts() -> bool:
+	return _want >= 0 or ["attack", "skill_1", "skill_2", "skill_3", "skill_4"].any(func(a: String) -> bool: return Input.is_action_pressed(a))
+
+## Where the foe he means will be when it gets there: a shot by its speed, a stone by the time it falls.
+func _ahead(aim: Vector2, s: Dictionary) -> Vector2:
+	if not InputSetup.pad or not is_instance_valid(aimed) or not aimed is Enemy: return aim
+	var sec := 0.0
+	if s.get("kind", "") == "projectile" or s.get("shape", "") in ["volley", "bomb", "wave"]: sec = aim.length() / maxf(s.get("speed", 0.0) as float, 300.0)
+	elif s.get("shape", "") == "rain" and int(s.get("n", 9)) == 1: sec = s.dur
+	return aim + (aimed as Enemy).velocity * minf(sec, 0.7)
+
+## How far the blow goes that is wanted now; INF for all that flies, falls, or goes about him.
+func _blow_reach() -> float:
+	if _want >= 0:
+		var s := skills.def(_want)
+		return (s.r as float) * 0.8 if s.get("tag", "") in ["strike", "power"] and s.get("shape", "") in ["cone", "nova"] and (s.r as float) < 200.0 else INF
+	return weapons.arm_length() if weapons.def.kind != "projectile" and Input.is_action_pressed("attack") else INF
+
+## With a gamepad and the left stick at rest: the foe he means stands a few steps out of reach of that blow, so he runs up to it first.
+func _short() -> bool:
+	if not InputSetup.pad or _closing > 1.0 or not is_instance_valid(aimed) or _stick_way() != Vector2.ZERO or skills.riding() or skills.whirling(): return false
+	var far := _blow_reach()
+	var gap := WeaponController.gap(aimed, global_position)
+	return gap > far and gap < far + 260.0
 
 ## Mouse and keys -> the way he goes now. The left button on a foe out of reach runs him to it.
 func _steer(delta: float) -> Vector2:
@@ -351,7 +408,7 @@ func _steer(delta: float) -> Vector2:
 		mover.clear()
 		return input
 	if InputSetup.pad:   # its attack button points at nothing on the floor
-		return mover.step(self, delta)
+		return mover.towards(self, aimed.global_position) if _short() else mover.step(self, delta)
 	var at := cursor()
 	var par := get_parent()
 	for b in ["walk", "attack"]:
@@ -403,6 +460,7 @@ func _physics_process(delta: float) -> void:
 	if (_ringed == null or _ringed != Spells.now) and Fx.solid(get_parent()) != null:
 		_ringed = Spells.now
 		Auras.feet(self, Spells.now)
+		Auras.aimed(self, Spells.now)
 	if (_marked == null or _marked != Spells.now) and (stun_t > 0.0 or chill_t > 0.0 or root_t > 0.0) and Fx.solid(get_parent()) != null:
 		_marked = Spells.now
 		Auras.marks(self, Spells.now, 15.0, 17.0, HERO3_H, func() -> Array: return [stun_t, chill_t, 0.0, root_t], func() -> void: _marked = null)
@@ -418,6 +476,9 @@ func _physics_process(delta: float) -> void:
 	var aim := cursor() - global_position
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if stick != Vector2.ZERO or InputSetup.pad: aim = _pad_aim(stick)
+	else: aimed = null
+	if _short(): _closing += delta
+	elif _closing <= 1.0 or not _acts(): _closing = 0.0      # a second without getting there: he strikes from where he is, till the button is let go
 	var input := Vector2.ZERO
 	if able:
 		if not _hush:
@@ -461,8 +522,8 @@ func _physics_process(delta: float) -> void:
 	if able and not is_dashing():
 		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty() and not skills.riding():
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not InputSetup.pad else null
-			if foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length():
-				weapons.press_primary(aim)
+			if (foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
+				weapons.press_primary(_ahead(aim, weapons.def))
 		if Input.is_action_just_pressed("potion"):
 			drink()
 		if Input.is_action_just_pressed("reload"):
@@ -472,9 +533,10 @@ func _physics_process(delta: float) -> void:
 				_want = i
 				_want_t = 0.2
 		_want_t -= delta
-		if _want >= 0:
+		if _want >= 0 and _short(): _want_t = 0.2      # as soon as he is there
+		elif _want >= 0:
 			var way := Input.get_vector("move_left", "move_right", "move_up", "move_down") if InputSetup.pad and stick == Vector2.ZERO and skills.def(_want).get("tag", "") == "move" else Vector2.ZERO
-			if skills.cast(_want, aim if way == Vector2.ZERO else way.normalized() * 400.0):      # a leap goes where the left stick points, not at the nearest foe
+			if skills.cast(_want, _ahead(aim, skills.def(_want)) if way == Vector2.ZERO else way.normalized() * 400.0):      # a leap goes where the left stick points, not at the nearest foe
 				_want = -1
 				mover.clear()
 			elif _want_t <= 0.0:
@@ -1464,6 +1526,7 @@ func _draw_solid() -> void:
 	if clip in ["Leap", "Dash", "Spin", "KickFly", "Roll", "Ride"]: b["wind"] = 1.25
 	var tall := HERO3_H * (TALL.get(who, 1.0) as float) * (1.24 if who == "bear" and skills != null and skills._beast_hold > 0.0 else 1.0)      # the great bear
 	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
+	_show_edge(pp, b, Vector2(0, 17.0 - lift) + surge)
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
 		draw_arc(Vector2(0, -HERO3_H - 6.0), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)
 

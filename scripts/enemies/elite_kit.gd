@@ -83,7 +83,7 @@ func _physics_process(delta: float) -> void:
 	queue_redraw()
 	if _tag != null:
 		_tag.queue_redraw()
-	if not _bodied and Fx.solid(foe.get_parent()) != null:
+	if not _bodied and Fx.solid(foe.get_parent()) != null and Stage.turn():
 		_bodied = true
 		Auras.elite(self, Spells.now)
 	if foe.asleep or foe.health.is_dead() or foe.stun_t > 0.0:   # stunned: none of its powers either

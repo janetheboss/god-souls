@@ -426,7 +426,8 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 		t = b.stride
 	if to.length() < 5.0 and e.state != "tele":
 		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
-	if e.material != Outline.solid(): e.material = Outline.solid()
+	var edge := Outline.meant() if is_instance_valid(e._player) and e._player.means(e) else Outline.solid()
+	if e.material != edge: e.material = edge
 	b["over"] = over
 	b["melt"] = melt
 	b["turn"] = 9.0 if boss != null else 12.0
@@ -449,6 +450,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 
 static var _figs: Dictionary = {}      ## id -> how large its first painting is
 ## How large it was painted, for a body in 3D to stand as tall: out of the picture's head alone, or a fight would stop to read paintings nobody sees.
+const HIT := Color(1.8, 1.65, 1.5)      ## how bright a foe flares up under a blow
 static func _figure(id: String) -> Vector2:
 	if not _figs.has(id):
 		var m = _meta(id)
@@ -486,7 +488,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	var w := fig.x * h / fig.y
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob
-	var col := Color(3, 3, 3) if flash else Color.WHITE
+	var col := HIT if flash else Color.WHITE
 	# --- pose: anticipation (crouch + lean away) -> strike (surge + stretch) -> recover (slump); walking leans and squashes
 	var sx := 1.0
 	var sy := 1.0
@@ -645,14 +647,14 @@ static func _boss_rig(b: Boss) -> bool:
 	if b.phase >= 1:   # its second life: it burns from within
 		var gr := fig_h * 0.62 * (1.0 + 0.05 * sin(b._age * 5.0))
 		_ci.draw_texture_rect(WeaponArt.glow(), Rect2(Vector2(-gr, feet - fig_h * 0.55 - gr) + off, Vector2(gr, gr) * 2.0), false, Color(hue.r, hue.g, hue.b, 0.34))
-	var tint := Color(3, 3, 3) if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
+	var tint := HIT if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
 	if _solid(b, fig_h * clampf(b._age / 0.3, 0.0, 1.0), feet, Vector2(0, -b.hop) + (Vector2(0, -12.0 - 7.0 * sin(b._age * 1.9)) if meta.get("floats", false) else Vector2.ZERO), tint):
 		var pp := Puppets.one(b)
 		var it := pp.body(b, b.def_id, 2)
 		for im in b.images:   # likenesses: pale, of the same body
 			var r := pp.region(it)
 			var k: float = it.scale
-			_ci.draw_texture_rect_region(pp.get_texture(), Rect2(b.to_local(im[0] as Vector2) + Vector2(0, feet) - pp.feet(it) * k, r.size * k), r, Color(hue.r * 0.6 + 0.4, hue.g * 0.6 + 0.4, hue.b * 0.6 + 0.4, 0.6 * minf(im[1] as float, 1.0)))
+			_ci.draw_texture_rect_region(pp.sheet(it), Rect2(b.to_local(im[0] as Vector2) + Vector2(0, feet) - pp.feet(it) * k, r.size * k), r, Color(hue.r * 0.6 + 0.4, hue.g * 0.6 + 0.4, hue.b * 0.6 + 0.4, 0.6 * minf(im[1] as float, 1.0)))
 		return true
 	for im in b.images:   # likenesses: pale, a little out of step
 		_ci.draw_set_transform(b.to_local(im[0] as Vector2) + Vector2(0, feet), 0.0, Vector2(s * -_L, s))
@@ -662,7 +664,7 @@ static func _boss_rig(b: Boss) -> bool:
 		for i in [3, 2, 1]:
 			_ci.draw_set_transform(Vector2(0, feet) + off - v * 0.035 * i, lean, Vector2(s * _L * sx, s * sy))
 			_ci.draw_texture(tex, -anchor, Color(hue.r, hue.g, hue.b, 0.26 - 0.06 * i))
-	var col := Color(3, 3, 3) if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
+	var col := HIT if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
 	_ci.draw_set_transform(Vector2(0, feet) + off, lean, Vector2(s * _L * sx, s * sy))
 	_ci.draw_texture(tex, -anchor, col)
 	_ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

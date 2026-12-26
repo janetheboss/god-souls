@@ -1,7 +1,8 @@
 class_name ItemData
 extends RefCounted
 ## One item, a thing of its own: {"id": what it is (RelicsData), "uid": its name in the chest, "level": int, "rank": 0, 1 ancient, 2 primal,
-## "lines": [[stat, quality 0-100, demonic 0/1], ...], "sealed": bool, "wagered": true if its lines were thrown again, "new": true till looked at}.
+## "lines": [[stat, quality 0-100, demonic 0/1], ...], "sealed": bool, "wagered": true if its stats were thrown again, "new": true till looked at,
+## "made": {one of its fixed stats: [what the Wager Table has made of it, its quality]}}.
 ## The relic itself gives its fixed stats, set and power; the lines are this copy's own luck. Values are worked out from the quality every
 ## time, so ranges can be retuned without touching anyone's items. total() is the only place that adds it all up.
 
@@ -90,6 +91,12 @@ static func clean(id: String, v: Variant, old: bool) -> Dictionary:
 			if l is Array and (l as Array).size() == 3 and RANGE.has(l[0]) and (out.lines as Array).size() < lines_of(id, out.rank as int) + 1:
 				(out.lines as Array).append([str(l[0]), clampi(int(l[1]), 0, 100), clampi(int(l[2]), 0, 1)])
 	for k in ["wagered", "new"]: if it.get(k, false): out[k] = true
+	if it.get("made") is Dictionary:
+		for st in it.made:
+			var now: Variant = it.made[st]
+			if not (RelicsData.get_def(id).mods as Dictionary).has(st) or not now is Array or (now as Array).size() != 2 or not RANGE.has(now[0]): continue
+			if not out.has("made"): out["made"] = {}
+			out.made[str(st)] = [str(now[0]), clampi(int(now[1]), 0, 100)]
 	if old and not out.sealed:   # from before every item was legendary or of a set: the lines it is short of
 		var more := RandomNumberGenerator.new()
 		more.seed = hash(id) + 1
@@ -113,9 +120,20 @@ static func value(line: Array, it: Dictionary) -> float:
 	var r: Array = RANGE[line[0]]
 	return lerpf(r[0] as float, r[1] as float, int(line[1]) / 100.0) * strength(it) * (DEMON if int(line[2]) == 1 else 1.0)
 
-## The stats every copy of it has, at this one's level and rank.
+## Its fixed stats, at this one's level and rank; and what those have become that were thrown again at the Wager Table.
 static func own(id: String, it: Variant) -> Dictionary:
-	return RiftData.item_mods(id, level(it), rank_of(it))
+	var item := of(it, id)
+	var made: Dictionary = item.get("made", {})
+	var base := RiftData.item_mods(id, level(item), rank_of(item))
+	var out := {}
+	for st in base:
+		var now: String = made[st][0] if made.has(st) else st
+		out[now] = (out.get(now, 0.0) as float) + (value([now, made[st][1], 0], item) * worth(id, st) if made.has(st) else base[st] as float)
+	return out
+
+## How much stronger than a rolled one a fixed stat is: what becomes of it stays as strong. (Of a great thing never weaker than a rolled one.)
+static func worth(id: String, st: String) -> float:
+	return clampf((RelicsData.get_def(id).mods[st] as float) / (RANGE[st][1] as float), 1.0 if RelicsData.great(id) else 0.4, 2.5) if RANGE.has(st) else 1.5
 
 ## Everything this copy gives: the relic's own stats, and its lines.
 static func total(id: String, it: Variant) -> Dictionary:
@@ -127,7 +145,7 @@ static func total(id: String, it: Variant) -> Dictionary:
 
 ## How good the luck was, 0-100; and one number to compare two copies by.
 static func luck_of(it: Variant) -> int:
-	var ls: Array = of(it).lines
+	var ls: Array = of(it).lines + (of(it).get("made", {}) as Dictionary).values().map(func(l: Array) -> Array: return l + [0])
 	if ls.is_empty():
 		return 0
 	return roundi(ls.reduce(func(a: float, l: Array) -> float: return a + int(l[1]) + (100 if int(l[2]) == 1 else 0), 0.0) / ls.size())
@@ -156,10 +174,14 @@ static func shards(it: Dictionary) -> int:
 ## [text, quality, demonic] per line, with the range it was rolled from.
 static func describe(it: Variant) -> Array:
 	var item := of(it)
-	var out: Array = []
-	for l in item.lines as Array:
-		var lo := value([l[0], 0, l[2]], item)
-		var hi := value([l[0], 100, l[2]], item)
-		var k: float = 1.0 if l[0] in GemData.COUNTS or l[0] == "nova" else 100.0
-		out.append(["%s   [%s - %s]" % [RelicsData.describe({l[0]: value(l as Array, item)}), GemData.num(lo * k), GemData.num(hi * k)], int(l[1]), int(l[2]) == 1])
-	return out
+	return (item.lines as Array).map(func(l: Array) -> Array: return _told(l, item))
+
+## The same for its fixed stats; quality -1: as it was made.
+static func describe_own(it: Dictionary) -> Array:
+	var made: Dictionary = it.get("made", {})
+	var base := RiftData.item_mods(it.id as String, level(it), rank_of(it))
+	return base.keys().map(func(st: String) -> Array: return _told(made[st] + [0], it, worth(it.id as String, st)) if made.has(st) else [RelicsData.describe({st: base[st]}), -1, false])
+
+static func _told(l: Array, item: Dictionary, much: float = 1.0) -> Array:
+	var k: float = 1.0 if l[0] in GemData.COUNTS or l[0] == "nova" else 100.0
+	return ["%s   [%s - %s]" % [RelicsData.describe({l[0]: value(l, item) * much}), GemData.num(value([l[0], 0, l[2]], item) * much * k), GemData.num(value([l[0], 100, l[2]], item) * much * k)], int(l[1]), int(l[2]) == 1]

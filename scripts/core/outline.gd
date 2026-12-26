@@ -48,6 +48,7 @@ uniform vec2 lamp = vec2(-9999.0);
 uniform vec4 line_color : source_color = vec4(0.015, 0.008, 0.01, 0.85);
 uniform vec3 cold = vec3(0.62, 0.78, 1.0);
 uniform vec3 warm = vec3(1.0, 0.72, 0.4);
+uniform vec4 glow : source_color = vec4(0.0);    // an edge of its own for the one who is meant
 varying vec2 at;
 varying vec4 tint;
 void vertex() { at = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy; tint = COLOR; }
@@ -74,11 +75,33 @@ void fragment() {
 		k = mix(k, 1.0 - exp(-k * 1.5), smoothstep(0.35, 1.0, l));                       // steel and pale skin bend over before they burn out
 		vec3 whole = mix(line_color.rgb, k, smoothstep(0.35, 0.8, c.a));
 		COLOR = vec4(max(whole, vec3(0.0)), max(c.a, wide * line_color.a)) * tint;
+		if (glow.a > 0.0) {
+			float most = 0.0;      // only where the figure really ends: thin cloth is half to be seen through, and has no edge
+			for (int i = 0; i < 12; i++) { float an = float(i) * 0.5236; most = max(most, texture(TEXTURE, UV + (x * cos(an) + y * sin(an)) * 2.2).a); }
+			float line = smoothstep(0.6, 0.95, most) * (1.0 - smoothstep(0.25, 0.75, c.a)) * glow.a;
+			COLOR = vec4(mix(COLOR.rgb, glow.rgb, line), max(COLOR.a, line));
+		}
 	}
+}
+"""
+## Nothing but such an edge: the hero's, over foes and fire alike (Player._edge).
+const EDGE := """
+shader_type canvas_item;
+uniform vec4 glow : source_color = vec4(1.0, 0.84, 0.48, 0.95);
+varying float much;      // (in fragment() COLOR holds the picture already, and there is none where the edge lies)
+void vertex() { much = COLOR.a; }
+void fragment() {
+	vec2 x = dFdx(UV); vec2 y = dFdy(UV);
+	float most = 0.0; float own = 0.0;
+	for (int i = 0; i < 12; i++) { float an = float(i) * 0.5236; most = max(most, texture(TEXTURE, UV + (x * cos(an) + y * sin(an)) * 2.2).a); }
+	for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) own += texture(TEXTURE, UV + (x * float(i) + y * float(j)) * 0.34).a / 9.0;
+	COLOR = vec4(glow.rgb, glow.a * much * smoothstep(0.6, 0.95, most) * (1.0 - smoothstep(0.25, 0.75, own)));
 }
 """
 static var _mat: ShaderMaterial
 static var _solid: ShaderMaterial
+static var _his: ShaderMaterial
+static var _meant: ShaderMaterial
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
@@ -95,7 +118,21 @@ static func solid() -> ShaderMaterial:
 		_solid.shader.code = SOLID
 	return _solid
 
+## The foe he means (Player.means): with a red edge.
+static func meant() -> ShaderMaterial:
+	if _meant == null:
+		_meant = ShaderMaterial.new()
+		_meant.shader = solid().shader
+		_meant.set_shader_parameter("glow", Color(1.0, 0.16, 0.08, 1.0))
+	return _meant
+
+static func his() -> ShaderMaterial:
+	if _his == null:
+		_his = ShaderMaterial.new()
+		_his.shader = Shader.new()
+		_his.shader.code = EDGE
+	return _his
+
 ## Where the hero's light is now.
 static func light(at: Vector2) -> void:
-	material().set_shader_parameter("lamp", at)
-	solid().set_shader_parameter("lamp", at)
+	for m in [material(), solid(), meant()]: (m as ShaderMaterial).set_shader_parameter("lamp", at)

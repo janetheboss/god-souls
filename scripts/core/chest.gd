@@ -32,6 +32,18 @@ static func get_item(save: Dictionary, uid: Variant) -> Dictionary:
 static func worn(save: Dictionary, cls: String) -> Dictionary:
 	return (save.worn as Dictionary).get(cls, {}) as Dictionary
 
+## All of it at once, as in a run, with the altar's powers.
+static func state(save: Dictionary, cls: String) -> RunState:
+	var rs := RunState.new()
+	rs.cls = cls
+	for sl in worn(save, cls):
+		var it := get_item(save, worn(save, cls)[sl])
+		if it.is_empty(): continue
+		rs.relics[sl] = it.id
+		rs.items[sl] = it
+	rs.cube = Cube.on(save, cls).values()
+	return rs
+
 ## Can this class wear it there? on: what it wears already ({slot: uid}). Of a thing with a name one is enough.
 static func fits(save: Dictionary, cls: String, uid: String, slot: String, on: Dictionary) -> bool:
 	var it := get_item(save, uid)
@@ -188,7 +200,7 @@ static func find(save: Dictionary, want: Dictionary, from: Variant = null) -> Ar
 
 static var _says: Dictionary = {}      ## what the search reads of an item, by what it is and what was rolled on it
 static func text_of(it: Dictionary) -> String:
-	var key := "%s %s %s %s" % [it.id, it.lines, it.get("rank", 0), it.level]
+	var key := "%s %s %s %s %s" % [it.id, it.lines, it.get("made", ""), it.get("rank", 0), it.level]
 	if not _says.has(key):
 		if _says.size() > ROOM * 2: _says.clear()
 		var d := RelicsData.get_def(it.id as String)

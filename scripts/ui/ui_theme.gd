@@ -91,8 +91,11 @@ static func get_theme() -> Theme:
 	if _theme != null:
 		return _theme
 	var t := Theme.new()
-	var serif := SystemFont.new()
-	serif.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+	var thin := SystemFont.new()
+	thin.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+	var serif := FontVariation.new()      # its strokes are fine as hair: light on dark and small, they need more body to be read
+	serif.base_font = thin
+	serif.variation_embolden = 0.45
 	t.default_font = serif
 	t.default_font_size = 20
 	t.set_stylebox("normal", "Button", plaque(Color(0.86, 0.82, 0.8)))

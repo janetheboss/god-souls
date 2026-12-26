@@ -67,16 +67,7 @@ func cls() -> String:
 
 ## What this class wears now, as the cards want it.
 func state() -> RunState:
-	if run != null: return run.rs
-	var rs := RunState.new()
-	rs.cls = cls()
-	for sl in Chest.worn(save, rs.cls):
-		var it := Chest.get_item(save, Chest.worn(save, rs.cls)[sl])
-		if it.is_empty(): continue
-		rs.relics[sl] = it.id
-		rs.items[sl] = it
-	rs.cube = Cube.on(save, rs.cls).values()
-	return rs
+	return run.rs if run != null else Chest.state(save, cls())
 
 func show() -> void:
 	var tabs: Array = []

@@ -101,4 +101,4 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var pp := Puppets.one(self)
 	var r := pp.region(_b)
-	draw_texture_rect_region(pp.get_texture(), Rect2(-pp.feet(_b) * _s - Vector2(0, _high * (sin(PI * clampf(_t / AIR, 0.0, 1.0)) if _him == null else 1.0 - clampf(_t / 0.3, 0.0, 1.0) ** 2)), r.size * _s), r)
+	draw_texture_rect_region(pp.sheet(_b), Rect2(-pp.feet(_b) * _s - Vector2(0, _high * (sin(PI * clampf(_t / AIR, 0.0, 1.0)) if _him == null else 1.0 - clampf(_t / 0.3, 0.0, 1.0) ** 2)), r.size * _s), r)

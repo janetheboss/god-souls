@@ -49,7 +49,7 @@ var _rng := RandomNumberGenerator.new()
 
 const WALL_LAYER := 9             ## layers 1 and 4: a dash passes everything but layer 4
 const WAKE_CELLS := 7             ## steps at which a pack notices the hero
-const SPAWN_PX := 950.0
+const SPAWN_PX := 950.0           ## out of sight, and far enough to bring them one to a picture before he is there
 const LIT: Array = ["brazier", "crystal", "candelabra"]
 const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "rune": 62.0, "banner": 122.0, "crystal": 72.0, "tree": 176.0, "pot": 62.0, "root": 90.0, "candelabra": 92.0,
 	"6_rune": 40.0, "6_statue": 84.0, "7_rune": 96.0, "7_statue": 98.0,
@@ -432,7 +432,8 @@ func _physics_process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.2
 		_look_around()
-	for pk in packs: if pk.spawned: _bring(pk)
+	for pk in packs:
+		if pk.spawned and (pk.members as Array).size() < (pk.foes as Array).size() and Stage.turn(): _bring(pk)
 	_spread_out()
 	_hazards(delta)
 	_strikes(delta)

@@ -139,7 +139,7 @@ func _go() -> void:
 	rm.packs.clear()
 	rm.kill_all()
 	await ticks(2)
-	# --- the figures' sheet has room for 36, grows for more and shrinks again; nobody ever stands in another's place
+	# --- the figures' sheet has room for 36, a second one for 24 more; nobody ever stands in another's place, and each is seen in his own
 	Puppets._known["cursed_sentinel"] = true
 	Puppets._known["gate_hound"] = true
 	var pp := Puppets.one(rm)
@@ -149,19 +149,26 @@ func _go() -> void:
 		for b in pp._live.values():
 			for i in (b.span as int) * (b.span as int):
 				var c: Vector2i = (b.cell as Vector2i) + Vector2i(i % (b.span as int), i / (b.span as int))
-				if seen.has(c) or pp._free.has(c) or c.x >= pp._wide or c.y >= pp._wide: return false
+				if seen.has(c) or pp._free.has(c): return false
 				seen[c] = true
-			if not Rect2(Vector2.ZERO, pp.size).encloses(pp.region(b)): return false
-		return seen.size() + pp._free.size() == pp._wide * pp._wide
-	for i in 34:
+			var on: SubViewport = pp._more if (b.cell as Vector2i).y >= Puppets.THERE else pp as SubViewport
+			if not Rect2(Vector2.ZERO, on.size).encloses(pp.region(b)) or pp.sheet(b) != on.get_texture(): return false
+			(b.node as Node3D).position = pp._spot(b.cell as Vector2i, b.span as int) - Vector3.UP * Puppets.FILL * (b.span as int) * 0.5      # as pose() stands him
+			var at := pp.feet(b) / (Puppets.CELL * (b.span as int))      # his feet in his cell: the same place in every one
+			if absf(at.x - 0.5) > 0.01 or absf(at.y - (0.5 + Puppets.FILL * 0.5 * cos(Puppets.TILT))) > 0.01: return false
+		return seen.size() + pp._free.size() == 60
+	var none := pp._live.size()
+	for i in 45:
 		var who := Node2D.new()
 		rm.add_child(who)
 		there.append(who)
 		pp.body(who, "cursed_sentinel" if i % 2 else "gate_hound", 2 if i == 3 else 1)
-	check(pp._wide == 8 and pp.size == Vector2i(3072, 3072) and pp._live.size() == 34 and fine.call(), "33 and a boss: it has grown (%d, %d bodies)" % [pp._wide, pp._live.size()])
+	var second := pp._live.values().filter(func(b): return (b.cell as Vector2i).y >= Puppets.THERE).size()
+	pp._process(0.0)
+	check(pp.size == Vector2i(2304, 2304) and pp._live.size() == none + 45 and second >= 12 and fine.call() and (pp._rests or pp._more.render_target_update_mode != SubViewport.UPDATE_DISABLED), "44 and a boss: %d of them in the second sheet, each in his own cell" % second)
 	for w in there.slice(6): w.free()
-	Puppets.fit()
-	check(pp._wide == 6 and pp.size == Vector2i(2304, 2304) and pp._live.size() == 6 and fine.call(), "six of them left: small again (%d, %d bodies)" % [pp._wide, pp._live.size()])
+	pp._process(0.0)
+	check(pp._live.size() == none + 6 and fine.call() and pp._more.render_target_update_mode == SubViewport.UPDATE_DISABLED, "six of them left: the second one rests")
 	# a change of shape: each body is made once, waits unseen in the same place, and goes with him
 	for id in ["druid", "bear", "wolf"]: Puppets._known[id] = true
 	var him := Node2D.new()
@@ -179,8 +186,6 @@ func _go() -> void:
 	him.free()
 	await ticks(2)
 	check(pp._free.size() == free_ and not is_instance_valid(man.node) and not is_instance_valid(bear.node), "and all of them go with him")
-	Puppets.crowd()
-	check(pp._wide == 8 and fine.call(), "and a run begins with room for all (%d)" % pp._wide)
 	Puppets._known.clear()
 	# --- every foe can be drawn, and every floor's are known
 	check(FloorsData.FLOORS.all(func(f): return ((f.enemies as Array) + f.get("guests", [])).all(func(i): return EnemiesData.ENEMIES.has(i))), "every floor's foes exist")

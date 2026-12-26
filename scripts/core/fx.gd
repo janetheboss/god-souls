@@ -146,6 +146,22 @@ static func popup(parent: Node, pos: Vector2, s: String, c: Color, big: bool = f
 	var f := _make(parent, pos, "text", c, 0.9 if big else 0.7)
 	if f: f.txt = s; f.width = 28.0 if big else 16.0
 
+## What a foe suffers, as a number over its head: one for each foe. Blows that follow at once are added to it, so that it counts up and does not pile up.
+## rank: 0 a tick or an echo, 1 a blow, 2 a critical one, 3 from behind or out of hiding.
+static func hurt(parent: Node, t: Node2D, much: float, c: Color, rank: int = 1) -> void:
+	var sp := solid(parent)
+	if sp: sp.tally(t, much, c, rank)
+	else: popup(parent, WeaponController.center_of(t), short(much), c, rank > 1)
+
+## 4526, 10.4K, 104K, 1.04M: never more than four figures to read.
+static func short(n: float) -> String:
+	if n < 9999.5: return str(roundi(n))
+	var i := 0
+	while n >= 999.5 and i < 4:
+		n /= 1000.0
+		i += 1
+	return String.num(n, 2 if n < 9.995 else (1 if n < 99.95 else 0)) + ["", "K", "M", "B", "T"][i]
+
 ## Blood thrown along d: n drops within `wide` radians of it, falling as they fly.
 static func spray(parent: Node, pos: Vector2, d: Vector2, n: int, wide: float = 1.1) -> void:
 	var sp := solid(parent)

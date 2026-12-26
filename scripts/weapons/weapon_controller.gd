@@ -444,7 +444,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
-	Fx.popup(player.get_parent(), center_of(t), ("AMBUSH " if ambush else "BACKSTAB " if stab else "") + str(int(round(amount))), Color(1, 0.3, 0.32) if ambush else Color(1, 0.55, 0.9) if stab else (Color(1, 0.82, 0.2) if crit else Color.WHITE), crit)
+	Fx.hurt(player.get_parent(), t, amount, Color(1, 0.3, 0.32) if ambush else Color(1, 0.55, 0.9) if stab else (Color(1, 0.82, 0.2) if crit else Color.WHITE), 3 if ambush or stab else (2 if crit else (1 if coef > 0.25 else 0)))
 	if stab:
 		Fx.ring(player.get_parent(), t.global_position, 36.0, Color(1, 0.55, 0.9), 0.25)
 		Fx.shake(player, 2.5, 0.12)
