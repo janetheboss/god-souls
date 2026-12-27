@@ -81,6 +81,10 @@ func steady() -> void:
 			await look.call("spells", q.id)
 		s.altar(g.save, s.close, "", "armor")
 		await look.call("armour", cls)
+		g.save.paragon = {} if cls == "knight" else {"might": 1234, "max_health": 1050, "move_speed": 50, "power_gain": 7, "crit": 50, "special_cd": 49, "regen": 33, "shards": 50}
+		s.altar(g.save, s.close, "", "paragon")
+		await look.call("paragon", cls)
+		g.save.paragon = {}
 		for id in Cube.all_for(cls):
 			g.save.cube.own[id] = 1
 			g.save.cube.on[cls] = {Cube.place_of(id): id}

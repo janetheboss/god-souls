@@ -59,6 +59,7 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	var eq: Dictionary = (save.get("armor", {}) as Dictionary).get("equipped", {})
 	p.mods.add_all(ArmorData.total_mods(eq))
 	p.mods.add_all(StoryData.gift_mods(save))   # NPC gifts last every run
+	p.mods.add_all(ParagonData.mods(save))
 	p.set_gear(eq)
 	for sl in Chest.worn(save, w):
 		var it := Chest.get_item(save, Chest.worn(save, w)[sl])
@@ -145,7 +146,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 ## Only the enhanced rifts pay: the dungeon gives things and a keystone.
 func _pay(n: float) -> void:
 	if rs.level == 0: return
-	rs.shards += roundi(n * RiftData.shard_mult(rs.level) * WagerData.pays(rs.terms))
+	rs.shards += roundi(n * RiftData.shard_mult(rs.level) * WagerData.pays(rs.terms) * (1.0 + player.mods.total("shards")))
 
 ## Slaughter: kill on kill. Every tenth gives Power at once; when it ends it pays shards for its length.
 const STREAK_S := 3.0

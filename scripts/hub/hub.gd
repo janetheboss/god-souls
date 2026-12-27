@@ -37,7 +37,7 @@ const AT: Dictionary = {"gate": Vector2(1440, 197), "fire": Vector2(1440, 660), 
 ## What can be used: where he stands for it, what of the screen belongs to it (a click there means it), what it says, its colour.
 const PLACES: Dictionary = {
 	"gate": [Vector2(0, 60), Rect2(-120, -197, 240, 247), "The Rift Gate", Color(0.95, 0.2, 0.12)],
-	"altar": [Vector2(0, 80), Rect2(-118, -232, 236, 300), "The Altar of Paths: class, spells, enhancements", Color(0.95, 0.24, 0.2)],
+	"altar": [Vector2(0, 80), Rect2(-118, -232, 236, 300), "The Altar of Paths: class, spells, Paragon", Color(0.95, 0.24, 0.2)],
 	"cube": [Vector2(0, 72), Rect2(-108, -226, 216, 284), "The Altar of Powers: three powers for the run", Color(1.0, 0.55, 0.12)],
 	"chest": [Vector2(0, 58), Rect2(-74, -94, 148, 130), "The Chest and the Wardrobe", Color(1.0, 0.72, 0.28)],
 	"ferryman": [Vector2(76, 8), Rect2(-50, -130, 100, 150), "Ferryman: chest, sets, altar, wardrobe", Color(0.6, 0.66, 0.85)],

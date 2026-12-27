@@ -111,7 +111,7 @@ func _buttons() -> Array: return _stands().filter(func(c: Control) -> bool: retu
 
 ## What a thing on a page is, so that it is found again when the page is made anew.
 static func _who(c: Control) -> String:
-	for k in ["slot", "item", "place_on", "spell", "stat", "take", "power", "place", "recipe", "class", "tab", "only", "kind", "rarity", "rank", "term", "mark", "mine", "by"]:
+	for k in ["slot", "item", "place_on", "spell", "stat", "take", "power", "place", "recipe", "class", "tab", "only", "kind", "rarity", "rank", "term", "mark", "mine", "by", "point"]:
 		if c.has_meta(k): return "%s %s %s" % [k, c.get_meta(k), c.get_meta("from", "")]
 	return ""
 
@@ -887,12 +887,13 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	var c := ClassData.get_def(cls)
 	ClassData.fuel = ClassData.fuel_of(cls)
 	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[_place_on]
-	var tabs: Array = [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["armor", "Armour", tab != "", func() -> void: altar(save, on_done, spell, "armor")]] if run == null \
+	var tabs: Array = [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["paragon", "Paragon", tab == "paragon", func() -> void: altar(save, on_done, spell, "paragon")], ["armor", "Armour", tab == "armor", func() -> void: altar(save, on_done, spell, "armor")]] if run == null \
 		else [["chest", "Equipment", false, chest_ui.other_tab], ["spells", "Spells", true, func() -> void: altar(save, on_done, spell, "", run)]]
 	var row := _page("The Altar of Paths" if run == null else "Your spells", on_done, tabs, [[SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]] if run == null or run.rs.level > 0 else [])
 	if run != null:
 		is_sheet = true
 		_sheet_done = on_done
+	if tab == "paragon": return _paragon(save, row, func() -> void: altar(save, on_done, spell, tab))
 	var five := VBoxContainer.new()
 	five.add_theme_constant_override("separation", 11)
 	row.add_child(five)
@@ -1099,6 +1100,88 @@ func _stone(k: int, col: Color, lit: bool) -> Control:
 			if lit: c.draw_polyline(pts, Color(col, 0.35), 8.0, true)
 			c.draw_polyline(pts, g, 3.0, true))
 	return c
+
+## Paragon (ParagonData): to the left his level and what he is by it, to the right the four groups; every press is a point, or ten.
+const POINT_ART: Dictionary = {"might": "stat_damage", "crit_dmg": "pow_sp_execute", "dodge": "stat_dash_cd", "regen": "pow_sp_mistletoe", "splash": "stat_special_dmg",
+	"cost_red": "stat_skill_dmg", "shards": "rune_deep_pull_1"}
+func _paragon(save: Dictionary, row: HBoxContainer, again: Callable) -> void:
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p != null:      # he has it at once, and his numbers say so
+		var fresh := RunState.new()
+		fresh.cls = save["class"]
+		RunController.dress(p, save, fresh)
+	var level := ParagonData.level(save)
+	var v := _pane(row, Vector2(300, PAGE.y), "", Color(0.62, 0.47, 0.24))
+	v.add_child(UiTheme.head("Paragon level"))
+	var big := UiTheme.fit(str(level), UiTheme.GOLD, 58, Vector2(272, 72), true, UiTheme.display())
+	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(big)
+	v.add_child(UiTheme.fit("Points of raw strength, for all five classes at once. Each one makes the next a little dearer.", Color(0.84, 0.79, 0.71), 15, Vector2(272, 64)))
+	for many in [1, 10]: v.add_child(_fact("The next point" if many == 1 else "The next ten", str(ParagonData.price(save, many)), Vector2(272, 32), UiTheme.GOLD if (save.shards as int) >= ParagonData.price(save, many) else Color(1.0, 0.5, 0.4)))
+	v.add_child(UiTheme.head("Your numbers"))
+	if p != null: v.add_child(_numbers(p, 2, 6))
+	_down(v)
+	v.add_child(UiTheme.fit("Taking points back costs nothing: every shard returns.", MUTED, 14, Vector2(272, 40)))
+	var g := GridContainer.new()
+	g.columns = 2
+	for q in ["h_separation", "v_separation"]: g.add_theme_constant_override(q, 14)
+	row.add_child(g)
+	for group: String in ParagonData.GROUPS:
+		var f := _pane(g, Vector2(436, 290))
+		f.add_theme_constant_override("separation", 5)
+		var head := HBoxContainer.new()
+		head.custom_minimum_size = Vector2(408, 32)
+		f.add_child(head)
+		var n := 0
+		for r: Array in ParagonData.GROUPS[group]: n += ParagonData.points(save, r[0])
+		head.add_child(UiTheme.fit("%s   %d" % [group, n] if n > 0 else group, UiTheme.GOLD, 19, Vector2(290, 32), true, UiTheme.display()))
+		var back := _small("Take back", n > 0, func() -> void:
+			ParagonData.take_back(save, group)
+			SaveService.save_data(save)
+			again.call())
+		back.custom_minimum_size = Vector2(114, 30)
+		back.set_meta("point", "back " + group)
+		head.add_child(back)
+		for r: Array in ParagonData.GROUPS[group]: f.add_child(_point_row(save, r, p, again))
+
+func _point_row(save: Dictionary, r: Array, p: Player, again: Callable) -> Control:
+	var stat: String = r[0]
+	var has := ParagonData.points(save, stat)
+	var line := Panel.new()
+	line.custom_minimum_size = Vector2(408, 53)
+	var face := UiTheme.pane_box(0.0, Color(0.27, 0.21, 0.14))
+	face.corner = 0.0
+	line.add_theme_stylebox_override("panel", face)
+	var ic := TextureRect.new()
+	ic.texture = WeaponArt.tree_icon(POINT_ART.get(stat, "stat_" + stat))
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.position = Vector2(5, 5)
+	ic.size = Vector2(43, 43)
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line.add_child(ic)
+	var name := UiTheme.fit((r[1] as String).replace("Power", ClassData.fuel.name as String), UiTheme.INK, 17, Vector2(218, 24), true)
+	name.position = Vector2(57, 3)
+	line.add_child(name)
+	var each := func(k: int) -> String: return "+%s%%" % String.num((r[2] as float) * k * 100.0, 2)
+	var most: float = Modifiers.CAPS.get(stat, 0.0)
+	var full: bool = r[3] > 0 and most > 0.0 and p != null and p.mods.total(stat) >= most - 0.0001
+	var much := UiTheme.fit("%s     %s" % [each.call(has), ("%d of %d" % [has, r[3]] if r[3] > 0 else "%d points" % has)] if not full else "%s     more is not possible" % each.call(has), Color(1.0, 0.72, 0.36) if full else (STAT_BLUE if has > 0 else MUTED), 15, Vector2(218, 21), true)
+	much.position = Vector2(57, 27)
+	line.add_child(much)
+	for many in [1, 10]:
+		var n := maxi(ParagonData.room(save, stat, many), 1)
+		var b := _small("+%d" % many, ParagonData.room(save, stat, many) > 0 and (save.shards as int) >= ParagonData.price(save, n), func() -> void:
+			ParagonData.raise(save, stat, n)
+			SaveService.save_data(save)
+			again.call())
+		b.set_meta("point", "%s %d" % [stat, many])
+		if stat == "might" and many == 1: b.set_meta("first", true)
+		b.position = Vector2(282 if many == 1 else 342, 11)
+		b.size = Vector2(56 if many == 1 else 60, 31)
+		b.custom_minimum_size = b.size
+		_tip(b, "%s: %s for each point.%s" % [name.text, each.call(1), " You have %s%% in all; %s%% is the most there can be." % [String.num(p.mods.total(stat) * 100.0, 1), String.num(most * 100.0, 1)] if r[3] > 0 and most > 0.0 and p != null else ("" if r[3] > 0 else " There is no end to it, and it multiplies everything you wear.")])
+		line.add_child(b)
+	return line
 
 func _armor(save: Dictionary, v: VBoxContainer, again: Callable) -> void:
 	v.add_child(UiTheme.fit("Bought once, worn by all five of them, beside whatever they wear from the chest.", Color(0.84, 0.79, 0.71), 16, Vector2(958, 26)))
