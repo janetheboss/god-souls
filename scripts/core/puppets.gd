@@ -395,14 +395,14 @@ void fragment() {
 }"""
 ## What glows on them: a colour in their own paint
 const EMBER: Dictionary = {"cinder_hulk": "ff4a22", "ash_thrall": "ff7a20", "gate_hound": "ff5a18", "lava_hound": "ff7a18", "infernal_slime": "ff8a20", "spawnling": "ffc030", "seraph_knight": "50a8ff", "forge_cultist": "ff8020", "bramble_brute": "60ff50", "storm_wisp": "60b0ff",
-	"soul_leaper": "a040ff", "stitched_ogre": "ff2a18", "root_stalker": "60ff60", "tome_mimic": "ff8a28", "prism_watcher": "b060ff", "geode_golem": "a040f0", "lantern_ghoul": "e0f060", "plague_doctor": "80f030", "void_acolyte": "8030ff", "candle_monk": "ffc060",
+	"soul_leaper": "a040ff", "stitched_ogre": "ff2a18", "root_stalker": "60ff60", "tome_mimic": "ff8a28", "prism_watcher": "b060ff", "geode_golem": "a040f0", "lantern_ghoul": "e0f060", "plague_doctor": "80f030", "void_acolyte": "8030ff", "cursed_sentinel": "40ff60", "candle_monk": "ffc060",
 	"iron_scribe": "ff8a30", "soulforge_mage": "ffa040", "brood_bearer": "ff3020", "shade_stalker": "ff3030", "forge_titan": "ff7a20", "rime_colossus": "50b8ff", "thousand_eye": "c040ff", "sirocco": "ffb040", "geode_queen": "40e0f0", "lantern_jaw": "50f0ff",
 	"stitched_king": "ff2020", "bell_tyrant": "70ff70", "grand_organist": "ff3020", "heart_tree": "a0ff50", "god_king": "a050ff", "ossuary_giant": "ffb040"}
 ## A colour laid over the paint of some, to part them from each other at a glance
 const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.55, 1.28, 1.1), "throne_guard": Color(1.25, 1.1, 1.1), "rift_walker": Color(0.72, 0.42, 1.05), "infernal_slime": Color(1.1, 0.9, 0.8)}
 ## What some carry: [weapon (HOLDS), a shield as well]
-const ARMED: Dictionary = {"cursed_sentinel": ["sword", true], "astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false],
-	"headsman": ["axe", false], "god_king": ["sword", false], "storm_archon": ["sword", false], "forge_titan": ["hammer", false], "pale_huntress": ["spear", false]}
+const ARMED: Dictionary = {"astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false],
+	"gate_warden": ["hammer", false], "headsman": ["axe", false], "god_king": ["sword", false], "storm_archon": ["sword", false]}
 static var _foe: Shader
 func skin(b: Dictionary, e: Enemy) -> void:
 	if not b.has("skins"):

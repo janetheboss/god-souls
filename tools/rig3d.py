@@ -257,7 +257,7 @@ def rig(name, marks):
         for a_, b_, r_ in segs:
             t_ = np.clip((P - a_) @ (b_ - a_) / max((b_ - a_) @ (b_ - a_), 1e-9), 0, 1); on |= np.linalg.norm(P - a_ - t_[:, None] * (b_ - a_), axis=1) < r_
         who[on] = i_; w[on] = 0; w[on, 0] = 1
-        hand = "hand" in skin[i_]; far = np.linalg.norm(P[F].mean(1) - (J["fingers" + skin[i_][-1]] if hand else J[skin[i_]]), axis=1) > (0.09 if hand else 0.2) * tall      # wings and what is slung on his back may touch the coat near the spine
+        hand = "hand" in skin[i_]; far = np.linalg.norm(P[F].mean(1) - (J["fingers" + skin[i_][-1]] if hand else J[skin[i_]]), axis=1) > (0.09 if hand else 0.05 if "foot" in skin[i_] else 0.2) * tall      # wings and what is slung on his back may touch the coat near the spine
         keepf = ~(on[F].any(1) & ~on[F].all(1) & far); new, o_ = [], 0
         for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
         F, mats = F[keepf], new

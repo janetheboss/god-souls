@@ -306,13 +306,14 @@ void vertex() { p = VERTEX.xz; }
 float ln(float d, float w) { return smoothstep(w, w * 0.25, abs(d)); }
 void fragment() {
 	float r = length(p); if (r > 1.0) discard; float a0 = atan(p.y, p.x); float a = a0 + TIME * a2; float on = smoothstep(0.0, 0.14, k); float off = 1.0 - smoothstep(0.55, 1.0, k);
-	float g = ln(r - 0.95, 0.022) + ln(r - 0.74, 0.016) + ln(r - 0.40, 0.016);
+	float g = ln(r - 0.95, 0.012) + 0.6 * ln(r - 0.925, 0.006) + ln(r - 0.74, 0.009) + ln(r - 0.40, 0.009) + 0.7 * ln(r - 0.43, 0.005);
 	float cell = a * 3.819719; float u = fract(cell) - 0.5; float v = (r - 0.845) / 0.085; float h = fract(sin(mod(floor(cell), 24.0) * 91.7 + a1 * 13.0) * 437.5); float h2 = fract(h * 7.13);
-	float s = ln(u + 0.12, 0.08) * step(0.25, h) + ln(u * 0.8 + v * 0.28 * (h2 > 0.5 ? 1.0 : -1.0) - 0.04, 0.08) + ln(v - (h2 - 0.5) * 1.2, 0.18) * step(abs(u), 0.25) * step(h, 0.7);
+	float s = ln(u + 0.12, 0.055) * step(0.25, h) + ln(u * 0.8 + v * 0.28 * (h2 > 0.5 ? 1.0 : -1.0) - 0.04, 0.055) + ln(v - (h2 - 0.5) * 1.2, 0.13) * step(abs(u), 0.25) * step(h, 0.7);
 	g += clamp(s, 0.0, 1.0) * step(abs(v), 0.9);
-	float b = a0 - TIME * a2 * 0.7; for (int i = 0; i < 2; i++) { float m = mod(b + float(i) * 3.14159, 2.0944) - 1.0472; g += ln(cos(m) * r - 0.37, 0.016) * step(r, 0.75); }
-	float n = texture(noise, p * 0.8 + TIME * 0.1).r; float halo = exp(-r * r * 2.6) * 0.22;
-	ALBEDO = col.rgb * (0.9 + 0.9 * n) + vec3(0.4) * clamp(g, 0.0, 1.0) * n; ALPHA = clamp((g * (0.55 + 0.7 * n) + halo) * on * off, 0.0, 1.0);
+	float b = a0 - TIME * a2 * 0.7; for (int i = 0; i < 2; i++) { float m = mod(b + float(i) * 3.14159, 2.0944) - 1.0472; g += ln(cos(m) * r - 0.37, 0.008) * step(r, 0.75) + 0.5 * ln(cos(m) * r - 0.345, 0.004) * step(r, 0.72); }
+	float n = texture(noise, p * 0.8 + TIME * 0.1).r; float n2 = texture(noise, vec2(a0 * 0.6 - TIME * 0.05, r * 1.4 - TIME * 0.22)).r;       // light rises in it, and gathers along its rim
+	float halo = exp(-r * r * 2.6) * 0.12 + smoothstep(0.38, 0.95, n2) * 0.15 * smoothstep(0.98, 0.6, r) + exp(-pow((r - 0.95) * 11.0, 2.0)) * 0.25;
+	vec3 deep = pow(col.rgb, vec3(1.7)); ALBEDO = deep * (0.9 + 0.9 * n) + mix(deep, vec3(1.0), 0.35) * clamp(g, 0.0, 1.0) * (0.5 + n); ALPHA = clamp((g * (0.6 + 0.6 * n) + halo) * on * off, 0.0, 1.0);
 }"""],
 	# a ray that burns on and on along its tube: a1 1: the white thread of it, 0: the light wound round that. a2: how long it is
 	"ray": ["blend_add", """void fragment() {

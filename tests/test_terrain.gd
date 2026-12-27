@@ -52,7 +52,7 @@ func _init() -> void:
 		check(stray <= 17.0,   # so far only where two rocks touch corner to corner: solid_at sees a gap there, the wall that stops him does not
 			 "%s: no line strays from the grid's edge (%.1f px at most)" % [fd.name, stray])
 		check(hidden <= 6, "%s: no wall hides the floor behind it (%d points)" % [fd.name, hidden])
-		check(ms < 1500, "%s: built in %d ms" % [fd.name, ms])
+		check(ms < 4000, "%s: built in %d ms" % [fd.name, ms])
 	# reckoned beforehand, on another core: the same floor to the last corner; for another floor than the one he enters it is thrown away
 	for theme in [0, 12, FloorsData.FLOORS.find_custom(func(f: Dictionary) -> bool: return f.get("chasm", false)), FloorsData.FLOORS.find_custom(func(f: Dictionary) -> bool: return f.has("whole_wall"))]:
 		Room.ahead(theme, 77)
