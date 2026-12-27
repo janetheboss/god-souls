@@ -22,7 +22,6 @@ static func bar(cls: String, sid: String = "") -> Array:
 				if p.get("per", "") == "ally" or p.get("mimic", "") == "ally": add.call("tag:summon")
 				if p.get("per", "") == "sentry": add.call("watcher")
 	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.get("stack", "") == "element"): out = ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"]
-	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.get("stack", "") == "shape"): out = ["rending_claws", "crushing_paws", "cutting_gale", "great_bear"]
 	# what stands by him first, then the great spell; last what he throws all the time
 	out = out.slice(0, 4)
 	if out.size() < 4:

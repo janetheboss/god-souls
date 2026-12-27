@@ -76,10 +76,14 @@ func lost() -> float:
 ## The spell a power speaks of, or the first of its kind.
 func meant(who: String) -> Dictionary:
 	for s in SkillsData.of(p.weapons.cls):
-		if who == s.id or (who.begins_with("tag:") and s.tag == who.substr(4)): return s
+		if who != "*" and SkillsData.meant(who, s): return s
 	for s in SkillsData.of(p.weapons.cls):
 		if not s.shape in SkillRunner.HIS: return s
 	return {}
+
+## All it speaks of, as he has them now.
+func theirs(who: String) -> Array:
+	return SkillsData.of(p.weapons.cls).map(func(s: Dictionary) -> String: return s.id).filter(func(id: String) -> bool: return SkillsData.meant(who, p.skills.made(id)))
 
 func in_shape(need: String) -> void:
 	if need in ["bear", "wolf", "stag"] and p.skills.form != need:
@@ -145,6 +149,8 @@ func give(per: String, most: int) -> int:
 		_: if per.begins_with("stack:"): p.legend._stacks[per.substr(6)] = [most, p.legend._t + 99.0, {}, 99.0]
 	return roundi(minf(p.legend.count(per), most))
 
+func who_only_cries(s: Dictionary) -> bool: return (s.get("mult", 0.0) as float) <= 0.0
+
 ## The words that need no deed to set them off. True: it was one of them.
 func quiet_word(name: String, pw: Dictionary, cls: String, txt: String) -> bool:
 	if pw.has("keep"):
@@ -155,8 +161,11 @@ func quiet_word(name: String, pw: Dictionary, cls: String, txt: String) -> bool:
 	elif pw.has("lift"):
 		stage(pw, cls)
 		var n := give(pw.per, pw.cap)
-		for id in pw.lift:
+		var ids: Array = (pw.lift as Array).reduce(func(a: Array, who: String) -> Array: return a + theirs(who), [])
+		check(not ids.is_empty(), "%s: there are spells it means" % name)
+		for id: String in ids:
 			var s := p.skills.made(id)
+			if who_only_cries(s): continue
 			var with := p.skills.damage(s)
 			var l := p.legend._lifts
 			p.legend._lifts = []
@@ -221,6 +230,22 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	var why := ""
 	stage({}, cls)
 	if await quiet_word(name, pw, cls, txt): return
+	if pw.has("tune") and (pw.tune.spell as String).begins_with("form:"):      # a whole kind: each of them, and nobody else
+		var were := {}
+		for s in SkillsData.of(cls): were[s.id] = p.skills.made(s.id).duplicate()
+		var ids := theirs(pw.tune.spell)
+		stage(pw, cls)
+		for id: String in were:
+			var now := p.skills.made(id)
+			var must: Dictionary = (pw.tune.get("times", {}) as Dictionary).duplicate()
+			if pw.tune.has("mult"): must["mult"] = pw.tune.mult
+			for k in must:
+				var was: float = were[id].get(k, 0.0)
+				if not is_equal_approx(now.get(k, 0.0) as float, was * ((must[k] as float) if id in ids else 1.0)):
+					ok = false
+					why = "%s: %s is %s, was %s" % [id, k, now.get(k), was]
+		check(ok and ids.size() >= 2, "%s: %s%s" % [name, txt, "" if ok else "   <- " + why])
+		return
 	if pw.has("tune"):
 		var id: String = pw.tune.spell
 		var bare := p.skills.made(id).duplicate()
@@ -322,7 +347,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 				a.def["dmg"] = 0.0
 		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0, "ready": false, "stack": 0, "next": 0.0, "popped": false, "back": false}
 		if tick: p.legend._every.clear()
-		for go in 1 if tick else (36 if pw.has("chance") else 2):
+		for go in 1 if tick else (36 if pw.has("chance") else maxi(2, pw.get("n", 0) as int) if pw.on == "cast" else 2):
 			for id in them: p.skills.cd[id] = 50.0
 			var hp := p.health.max_health * 0.5
 			p.health.current = hp
@@ -341,6 +366,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 				if pw.get("need", "") == "moving":
 					p.velocity = Vector2(200, 0)
 				await physics_frame
+				if tick and pw.has("stack"): seen.stack = maxi(seen.stack, p.legend.stack(pw.stack))
 				seen.ward = maxf(seen.ward, p.health.ward)
 				seen.ally = maxi(seen.ally, p.helpers.allies.size())
 				seen.heal = maxf(seen.heal, p.health.current - hp)

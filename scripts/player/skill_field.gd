@@ -178,6 +178,10 @@ func _physics_process(delta: float) -> void:
 					var el: String = s.get("el", "")
 					if sp and s.get("look", "") == "sky": sp.skybolt(at, s.hit_r as float, s.col as Color)
 					elif sp and s.get("look", "") == "slabs": sp.impact(at, s.hit_r as float, s.col as Color, (s.n as int) > 1)
+					elif s.get("look", "") == "claws":      # teeth out of nowhere: three gashes, and breath in the moonlight
+						var way := Vector2.from_angle(runner.rng.randf() * TAU)
+						for i in 3: Fx.slash(get_parent(), at - way * (s.hit_r as float) * 0.5 + way.orthogonal() * (i - 1) * 20.0, way, (s.hit_r as float) * 1.25, 70.0, s.col as Color, 0.2)
+						if sp: sp.smoke(at, 30.0, 5, 46.0, Color(0.7, 0.8, 1.0, 0.3), 0.6)
 					elif sp and big:
 						sp.impact(at, (s.hit_r as float) * 1.15, s.col as Color, false, el)
 						if el != "arcane": sp.fire(at, 12.0, 30, (s.hit_r as float) * 0.9, s.col as Color, 0.8)
@@ -190,7 +194,7 @@ func _physics_process(delta: float) -> void:
 							Fx.beam(get_parent(), at + Vector2((k - 1) * 16.0, 8.0), Vector2((k - 1) * 0.25, -1).normalized(), 70.0, 7.0, s.col as Color, 0.22)
 					else:
 						Fx.beam(get_parent(), at + Vector2(0, -260), Vector2.DOWN, 260.0, 14.0 if (s.hit_r as float) > 100.0 else 7.0, s.col as Color, 0.16)
-					if not (sp and (big or s.get("look", "") in ["sky", "slabs"])):
+					if not (sp and (big or s.get("look", "") in ["sky", "slabs", "claws"])):
 						Fx.ring(get_parent(), at, s.hit_r as float, s.col as Color, 0.25)
 						Fx.burst(get_parent(), at, s.col as Color, 16 if big else 5, (s.hit_r as float) * 0.8)
 					Fx.shake(self, 12.0 if big else 2.0, 0.3 if big else 0.08)

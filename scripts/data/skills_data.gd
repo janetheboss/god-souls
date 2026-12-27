@@ -499,5 +499,10 @@ static func whole(s: Dictionary) -> Dictionary:
 	return out
 
 ## Is this spell meant by `who`: its id, "tag:<its tag>" or "*"?
+## Or all the druid does as one beast ("form:wolf", "form:bear"); "form:nature": his magic, all that strikes and is done as neither of them.
+const FORM_SAY: Dictionary = {"wolf": "wolf spell", "bear": "bear spell", "nature": "nature spell"}
 static func meant(who: String, s: Dictionary) -> bool:
+	if who.begins_with("form:"):
+		var beast: String = s.get("turns", "")
+		return beast == who.substr(5) if who != "form:nature" else not beast in ["wolf", "bear"] and (s.get("mult", 0.0) as float) > 0.0
 	return who == "*" or who == s.get("id", "") or (who.begins_with("tag:") and who.substr(4) == s.get("tag", ""))

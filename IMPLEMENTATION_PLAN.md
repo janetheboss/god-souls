@@ -224,6 +224,15 @@ and what lies in the chest on the wager table, no lag on entering a room, and th
 - [x] The camera stands farther off (1.0 instead of 1.22, with a boss 0.92 instead of 1.0): a fifth more to be seen to every side
 - [x] Easier to read: one number over each foe that counts up ("10.4K") instead of a heap of them (`Fx.hurt`, `Spells.tally`); the hero's outline in gold over foes and fire alike (`Player._show_edge`); a struck foe flares up four times a second at most and no longer to white; fire on foes thin enough to see them in it; stronger letters in every text
 
+## The druid's sets, and menus and altars that work as in Diablo 3 (27 December 2026)
+The user: the druid's sets anew, one that makes the wolf's spells strong, one for the bear's, one for a pure spell build; and "make how the menus and all altars work like in diablo 3".
+- [x] A power may mean a whole kind of spells: `form:wolf`, `form:bear`, `form:nature` (`SkillsData.meant`), an enhancement that makes another beast's of a spell counted; every card lists them by name
+- [x] **Skin of the Howling Moon** is the wolf's: his spells at half cost and half cooldown, each hit a scent of blood (20: +45% each, and faster), half the harm, the pack every 14th hit
+- [x] **Weight of the Mountain Bear** (before: Harvest of Jade Teeth, the pieces one has stay; new names and paintings) is the bear's: a stack of wrath for every second he is it (10: +150% each), half the harm, an earthquake with every fourth of his spells
+- [x] **Dragon Sovereign** is the caster's: nine times the damage for all he does as neither of them, storm and stone call each other, up to five different spells count
+- [x] Measured (`tests/bench_sets.gd`, rift 100): wolf 8900, bear 7900, caster 7850, the summoner's Loom Mother 7540 (raised); before all four lay between 4700 and 6900. The bear and the caster stand twice what the wolf does
+- [ ] Helm and shoulders of the bear in 3D (`wr_g_jade_*`: still the jade ones)
+
 ## Lag, dismantling, and every menu anew (26 December 2026)
 
 The user: "there is some lag in the game investigate that and fix it next after each run in the altar for the weapos you can dismantle weapons and armor that you dont need or have duplicates for same with the chest"; "when you pick an ability or item and the text is long it breaks and changes the size of the fields make it so it does not do that and make the layout and design of all menus a lot better looking for the eye also the equipped items from the altar they are not in your inventory and do not equip to you they are in the altar and give you just the effect ... so when you have 5 set items it automaticly makes them 6".

@@ -400,26 +400,26 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Grip of the Jungle King** | Right Arm | +12% attack speed, +6% crit chance |
 | **Throat Scale of the Old Wyrm** | Amulet | +10% damage, +6% crit chance |
 
-- **2 pieces:** +10% damage. When you use Rolling Stone: Storm Call goes off too, for nothing (50% of its damage). When you use Storm Call: Rolling Stone goes off too, for nothing
-- **4 pieces:** +15% max health. When you use a power spell: take 45% less damage for 6 s. Storm Call: -40% cooldown. Rolling Stone: -40% cooldown
-- **6 pieces:** +10% crit chance. Storm Call: +900% damage. Rolling Stone: +900% damage. Clashing Earth: +900% damage
+- **2 pieces:** +10% damage. When you use Rolling Stone: Storm Call goes off too, for nothing (50% of its damage). When you use Storm Call: Rolling Stone goes off too, for nothing. Cutting Gale: +100% Spirit from it
+- **4 pieces:** +15% max health. While you are neither wolf nor bear: take 45% less damage. Storm Call: -40% cooldown. Rolling Stone: -40% cooldown. The Uprooting: -40% cooldown
+- **6 pieces:** +10% crit chance. Every nature spell: +800% damage. When you use a nature spell: it counts for 8 s, each spell once. Deal 15% more damage for each different nature spell you used in the last 8 s (5 at most)
 
-## Harvest of Jade Teeth
+## Weight of the Mountain Bear
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Mask of the Jade Teeth** | Helm | +8% crit chance, +12% spell damage |
-| **Idols of the Jade Teeth** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Bones of the Jade Teeth** | Armor | -5% damage taken, +12% max health |
-| **The Jade Molar** | Amulet | +10% damage, +6% crit chance |
-| **Anklets of the Jade Teeth** | Boots | +10% move speed, +10% dash distance |
-| **Sickles of the Jade Teeth** | Elemental Claws | +20% damage, +10% spell damage |
-| **Harvester's Grip of the Jade Teeth** | Left Arm | +12% attack speed, +8% damage |
-| **Kilt of the Jade Teeth** | Girdle | +10% max health, +12% Spirit gained |
+| **Skull of the Mountain Bear** | Helm | +8% crit chance, +12% spell damage |
+| **Shoulders of the Mountain Bear** | Pauldrons | +15% spell damage, spell cooldowns -6% |
+| **Hide of the Mountain Bear** | Armor | -5% damage taken, +12% max health |
+| **Heart of the Mountain Bear** | Amulet | +10% damage, +6% crit chance |
+| **Treads of the Mountain Bear** | Boots | +10% move speed, +10% dash distance |
+| **Claws of the Mountain Bear** | Elemental Claws | +20% damage, +10% spell damage |
+| **Paw of the Mountain Bear** | Left Arm | +12% attack speed, +8% damage |
+| **Girdle of the Mountain Bear** | Girdle | +10% max health, +12% Spirit gained |
 
-- **2 pieces:** +10% damage. Rabid Bite: -50% cost, -60% cooldown. When you hit with a plain blow: 25% chance of poisoning the foe
-- **4 pieces:** +15% max health. When you use Rabid Bite: take 50% less damage for 4 s
-- **6 pieces:** +10% crit chance. +300% damage to poisoned foes. Rabid Bite: +400% damage, +200% poison. Rending Claws: +120% damage
+- **2 pieces:** +10% damage. Every bear spell: -50% cost, -50% cooldown. Every 1 s near foes in the shape of the bear: a stack of wrath, 10 at most, gone after 4 s with no foe near or in another shape. +3% max health for each stack of wrath (10 at most)
+- **4 pieces:** +15% max health. In the shape of the bear: take 50% less damage. When you are struck in the shape of the bear: a ward worth 20% of your life (every 4 s at most)
+- **6 pieces:** +10% crit chance. Every bear spell: +150% damage for each stack of wrath (10 at most). Every 4th bear spell: the mountain comes down: an earthquake all around that stuns (2000% damage)
 
 ## Brood of the Loom Mother
 
@@ -436,7 +436,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. The Great Hunt: wolves and ravens together, with all their blessings. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
 - **4 pieces:** +15% max health. Take 6% less damage for each helper at your side (10 at most)
-- **6 pieces:** +10% crit chance. Deal 24% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (10% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
+- **6 pieces:** +10% crit chance. Deal 50% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (10% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
 
 ## Skin of the Howling Moon
 
@@ -451,9 +451,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Tail of the Howling Moon** | Girdle | +10% max health, +12% Spirit gained |
 | **The Thirteenth Moon** | Amulet | +10% damage, +6% crit chance |
 
-- **2 pieces:** +10% damage. When you change shape: both shapes count for 12 s. Deal 22% more damage for each shape you wore in the last 12 s (4 at most). Rending Claws: -50% cost. Crushing Paws: -50% cost
-- **4 pieces:** +15% max health. Take 13% less damage for each shape you wore in the last 12 s (4 at most). When you change shape: a ward worth 20% of your life and healing 6% of your life (every 1 s at most)
-- **6 pieces:** +10% crit chance. When you change shape: your next spell strikes 200% harder. When you change shape: a wave of starlight (250% damage) (every 0.5 s at most). Deal 22% more damage for each shape you wore in the last 12 s (4 at most)
+- **2 pieces:** +10% damage. Every wolf spell: -50% cost, -50% cooldown. When you hit in the shape of the wolf: a scent of blood, 20 at most, gone after 6 s without dealing damage. +1.5% attack speed for each scent of blood (20 at most)
+- **4 pieces:** +15% max health. In the shape of the wolf: take 50% less damage, +15% move speed. When you hit in the shape of the wolf: healing 1.2% of your life (every 0.5 s at most)
+- **6 pieces:** +10% crit chance. Every wolf spell: +45% damage for each scent of blood (20 at most). Every 14th hit in the shape of the wolf: the pack comes out of the moonlight and tears at them nine times, each (600% damage)
 
 # Pairs for every class
 

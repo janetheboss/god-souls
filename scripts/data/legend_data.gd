@@ -50,6 +50,8 @@ const PROCS: Dictionary = {
 	"web": {"el": "frost", "shape": "field", "r": 170.0, "dur": 4.0, "tick": 0.5, "sway": "chill", "col": Color(0.85, 0.9, 0.95), "say": "a web that slows, every half second"},
 	"blades": {"el": "frost", "shape": "orbit", "n": 4, "r": 100.0, "dur": 6.0, "tick": 0.45, "col": Color(0.9, 0.93, 1.0), "say": "four circling blades for 6 s, every pass"},
 	"bells": {"el": "storm", "shape": "spiral", "n": 1, "r": 260.0, "dur": 1.6, "size": 32.0, "col": Color(1.0, 0.86, 0.45), "say": "a ringing hammer that winds outward"},
+	"pack": {"el": "shadow", "shape": "rain", "n": 9, "r": 460.0, "dur": 0.9, "hit_r": 80.0, "hunts": true, "look": "claws", "col": Color(0.78, 0.87, 1.0), "say": "the pack comes out of the moonlight and tears at them nine times, each"},
+	"mountain": {"el": "frost", "shape": "nova", "r": 300.0, "sway": "stun", "kb": 180.0, "heavy": true, "col": Color(0.85, 0.62, 0.36), "say": "the mountain comes down: an earthquake all around that stuns"},
 	"hole": {"el": "shadow", "shape": "field", "r": 150.0, "dur": 1.6, "tick": 0.3, "pull": 240.0, "col": Color(0.65, 0.35, 1.0), "say": "a hole that drags foes in, every third of a second"},
 }
 
@@ -59,13 +61,16 @@ const STACKS: Dictionary = {
 	"note": {"name": "NOTES", "one": "note", "icon": "g_metal_head", "col": Color(0.85, 0.35, 0.95), "gone": "without a spell"},
 	"star": {"name": "STARS", "one": "lit star", "icon": "g_star_head", "col": Color(0.9, 0.85, 1.0), "gone": "without a spell", "whole": "When all seven are lit"},
 	"element": {"name": "ELEMENTS", "one": "element used in the last 8 s", "icon": "g_verdict_head", "col": Color(0.75, 0.6, 1.0), "of": "element", "counts": "its element counts for %s s"},
+	"scent": {"name": "SCENT OF BLOOD", "one": "scent of blood", "icon": "g_moon_head", "col": Color(0.95, 0.35, 0.35), "fed": true, "gone": "without dealing damage"},
+	"wrath": {"name": "WRATH", "one": "stack of wrath", "icon": "g_jade_head", "col": Color(1.0, 0.65, 0.28), "gone": "with no foe near or in another shape"},
+	"nature": {"name": "NATURE", "one": "different nature spell you used in the last 8 s", "icon": "g_dragon_head", "col": Color(0.45, 0.95, 0.55), "of": "spell", "counts": "it counts for %s s, each spell once"},
 	"shape": {"name": "SHAPES", "one": "shape you wore in the last 12 s", "icon": "g_moon_head", "col": Color(0.7, 0.82, 1.0), "of": "shape", "counts": "both shapes count for %s s"},
 }
 
 ## condition -> how a card says it
 const COND: Dictionary = {"moving": "while you move", "still": "while you stand still", "hurt": "below 40% life", "whole": "above 85% life", "crowd": "with four foes close by",
 	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with knives in your hands", "ground": "while you stand on your Hallowed Ground",
-	"beast": "in the shape of a beast", "man": "in your own shape", "bear": "in the shape of the bear", "wolf": "in the shape of the wolf", "stag": "in the shape of the stag"}
+	"beast": "in the shape of a beast", "man": "in your own shape", "bear": "in the shape of the bear", "wolf": "in the shape of the wolf", "stag": "in the shape of the stag", "caster": "while you are neither wolf nor bear"}
 const VS: Dictionary = {"burning": "burning", "poisoned": "poisoned", "held": "chilled or stunned", "whole": "unhurt", "dying": "nearly dead", "elite": "elite", "doomed": "mortally wounded", "far": "distant", "near": "within arm's reach of you", "marked": "marked"}
 const PER: Dictionary = {"ally": "helper at your side", "sentry": "turret standing", "burning": "burning foe nearby", "near": "foe close by", "fuel": "point of Power you have"}
 const ON: Dictionary = {"hit": "When you hit", "crit": "On a critical hit", "kill": "When a foe dies", "elite": "When an elite dies", "hurt": "When you are struck", "dash": "When you dash", "potion": "When you drink a potion",
@@ -261,18 +266,18 @@ const SETS: Dictionary = {
 		[{"tune": {"spell": "night_companions", "all": true}}, {"lift": ["splinter_volley"], "per": "ally", "each": 0.75, "cap": 6}, {"while": "per", "per": "ally", "cap": 6, "mods": {"guard": 0.08}}],
 		[{"lift": ["splinter_volley"], "per": "fuel", "each": 0.05, "cap": 100}, {"tune": {"spell": "splinter_volley", "times": {"cost": 0.5}}}, {"tune": {"spell": "cover_of_night", "times": {"cd": 0.5}}}]],
 	# --- druid
-	"moon": [[{"on": "change", "stack": "shape", "max": 4, "stay": 12.0}, {"while": "per", "per": "stack:shape", "cap": 4, "mods": {"might": 0.22}}, {"tune": {"spell": "rending_claws", "times": {"cost": 0.5}}}, {"tune": {"spell": "crushing_paws", "times": {"cost": 0.5}}}],
-		[{"while": "per", "per": "stack:shape", "cap": 4, "mods": {"guard": 0.13}}, {"on": "change", "icd": 1.0, "heal": 0.06, "ward": 0.2}],
-		[{"on": "change", "next": 2.0}, {"on": "change", "icd": 0.5, "cast": "star", "mult": 2.5, "at": "me"}, {"while": "per", "per": "stack:shape", "cap": 4, "mods": {"might": 0.22}}]],
-	"jade": [[{"tune": {"spell": "rabid_bite", "times": {"cost": 0.5, "cd": 0.4}}}, {"on": "hit", "by": "plain", "chance": 0.25, "sway": "poison"}],
-		[{"on": "cast", "of": "rabid_bite", "buff": {"guard": 0.5}, "dur": 4.0}],
-		[{"vs": "poisoned", "more": 3.0}, {"tune": {"spell": "rabid_bite", "mult": 5.0, "times": {"venom": 3.0}}}, {"tune": {"spell": "rending_claws", "mult": 2.2}}]],
-	"dragon": [[{"on": "cast", "of": "rolling_stone", "play": "storm_call", "mult": 0.5}, {"on": "cast", "of": "storm_call", "play": "rolling_stone", "mult": 1.0}],
-		[{"on": "cast", "of": "tag:power", "buff": {"guard": 0.45}, "dur": 6.0}, {"tune": {"spell": "storm_call", "times": {"cd": 0.6}}}, {"tune": {"spell": "rolling_stone", "times": {"cd": 0.6}}}],
-		[{"tune": {"spell": "storm_call", "mult": 10.0}}, {"tune": {"spell": "rolling_stone", "mult": 10.0}}, {"tune": {"spell": "clashing_earth", "mult": 10.0}}]],
+	"moon": [[{"tune": {"spell": "form:wolf", "times": {"cost": 0.5, "cd": 0.5}}}, {"on": "hit", "need": "wolf", "stack": "scent", "max": 20, "stay": 6.0}, {"while": "per", "per": "stack:scent", "cap": 20, "mods": {"attack_speed": 0.015}}],
+		[{"while": "wolf", "mods": {"guard": 0.5, "move_speed": 0.15}}, {"on": "hit", "need": "wolf", "icd": 0.5, "heal": 0.012}],
+		[{"lift": ["form:wolf"], "per": "stack:scent", "each": 0.45, "cap": 20}, {"on": "hit", "need": "wolf", "n": 14, "cast": "pack", "mult": 6.0}]],
+	"jade": [[{"tune": {"spell": "form:bear", "times": {"cost": 0.5, "cd": 0.5}}}, {"on": "tick", "every": 1.0, "need": "bear", "stack": "wrath", "max": 10, "stay": 4.0}, {"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"max_health": 0.03}}],
+		[{"while": "bear", "mods": {"guard": 0.5}}, {"on": "hurt", "need": "bear", "icd": 4.0, "ward": 0.2}],
+		[{"lift": ["form:bear"], "per": "stack:wrath", "each": 1.5, "cap": 10}, {"on": "cast", "of": "form:bear", "n": 4, "cast": "mountain", "mult": 20.0}]],
+	"dragon": [[{"on": "cast", "of": "rolling_stone", "play": "storm_call", "mult": 0.5}, {"on": "cast", "of": "storm_call", "play": "rolling_stone", "mult": 1.0}, {"tune": {"spell": "cutting_gale", "times": {"gain": 2.0}}}],
+		[{"while": "caster", "mods": {"guard": 0.45}}, {"tune": {"spell": "storm_call", "times": {"cd": 0.6}}}, {"tune": {"spell": "rolling_stone", "times": {"cd": 0.6}}}, {"tune": {"spell": "the_uprooting", "times": {"cd": 0.6}}}],
+		[{"tune": {"spell": "form:nature", "mult": 9.0}}, {"on": "cast", "of": "form:nature", "stack": "nature", "max": 5, "stay": 8.0}, {"while": "per", "per": "stack:nature", "cap": 5, "mods": {"might": 0.15}}]],
 	"brood": [[{"tune": {"spell": "great_hunt", "all": true}}, {"on": "tick", "every": 4.0, "ally": ["spider", 14.0]}],
 		[{"while": "per", "per": "ally", "cap": 10, "mods": {"guard": 0.06}}],
-		[{"while": "per", "per": "ally", "cap": 10, "mods": {"might": 0.24}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.1}, {"on": "cast", "of": "great_hunt", "ally": ["loom_mother", 14.0]}]],
+		[{"while": "per", "per": "ally", "cap": 10, "mods": {"might": 0.5}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.1}, {"on": "cast", "of": "great_hunt", "ally": ["loom_mother", 14.0]}]],
 	"knives": [[{"tune": {"spell": "cover_of_night", "all": true}}, {"on": "cast", "of": "cover_of_night", "buff": {"might": 0.8}, "dur": 12.0}],
 		[{"while": "knife", "mods": {"guard": 0.4}}, {"on": "cast", "of": "thrown_knife", "refund": 1.0}, {"on": "cast", "of": "knife_fan", "refund": 1.0}],
 		[{"tune": {"spell": "thrown_knife", "mult": 3.2, "add": {"n": 2}, "set": {"spread": 18.0}}}, {"tune": {"spell": "knife_fan", "mult": 11.0}}]],
@@ -395,7 +400,7 @@ static func parts(t: String) -> Array:
 ## What a card calls the spells that a kind of them stands for. el: whose blows are of that element, of: that count as it when used.
 const KINDS_OF: Dictionary = {"tag:strike": "Strikes", "tag:power": "Power spells", "tag:guard": "Guard spells", "tag:move": "Movement spells", "tag:summon": "Summoning spells", "tag:great": "Great spells",
 	"ally": "Helpers come from", "sentry": "Turrets come from", "marks": "Marks come from", "poison": "Poison comes from", "burning": "Burning comes from", "held": "Chill and stun come from",
-	"shape": "Shapes come from", "bear": "The bear comes from", "wolf": "The wolf comes from", "stag": "The stag comes from", "man": "Your own shape comes back with",
+	"form:wolf": "Wolf spells", "form:bear": "Bear spells", "form:nature": "Nature spells", "shape": "Shapes come from", "bear": "The bear comes from", "wolf": "The wolf comes from", "stag": "The stag comes from", "man": "Your own shape comes back with",
 	"el:fire": "Fire", "el:frost": "Frost", "el:storm": "Storm", "el:shadow": "Shadow", "el:arcane": "Arcane", "of:fire": "Fire", "of:frost": "Frost", "of:storm": "Storm", "of:shadow": "Shadow", "of:arcane": "Arcane",
 	"again": "Ready again at once instead", "fixed": "Not for"}
 ## The spells of a class that such a mark means. One that needs an enhancement for it brings the names of those that will do ("by").
@@ -449,7 +454,7 @@ static func lays(s: Dictionary) -> Array:
 	return out
 
 static func _cond(id: String) -> String:
-	for q in [["beast", "shape", "in the shape of a beast"], ["bear", "bear", "in the shape of the bear"], ["wolf", "wolf", "in the shape of the wolf"], ["stag", "stag", "in the shape of the stag"], ["man", "man", "in your own shape"]]:
+	for q in [["beast", "shape", "in the shape of a beast"], ["bear", "bear", "in the shape of the bear"], ["wolf", "wolf", "in the shape of the wolf"], ["stag", "stag", "in the shape of the stag"], ["caster", "form:nature", "while you are neither wolf nor bear"], ["man", "man", "in your own shape"]]:
 		if id == q[0]: return _mark(q[1], q[2])
 	return (COND[id] as String).replace("Power", ClassData.fuel.name as String).replace("a great spell", _mark("tag:great", "a great spell")).replace("Hallowed Ground", _mark("hallowed_ground", "Hallowed Ground"))
 
@@ -464,7 +469,12 @@ static func _spell(id: String) -> String:
 	if id == "*": return "every spell"
 	if id == "plain": return "a plain blow"
 	if id.begins_with("tag:"): return _mark(id, "a " + (SkillsData.TAG_SAY[id.substr(4)] as String))
+	if id.begins_with("form:"): return _mark(id, "a " + (SkillsData.FORM_SAY[id.substr(5)] as String))
 	return _mark(id, SkillsData.find(id).get("name", id) as String)
+
+## All of them, where it is about what they are.
+static func _spells(id: String) -> String:
+	return _spell(id).replace("¦a ", "¦every ") if id.begins_with("form:") else _spell(id)
 
 ## What one power does, in words.
 static func describe(p: Dictionary) -> String:
@@ -481,7 +491,7 @@ static func marked(p: Dictionary) -> String:
 	if p.has("blows"): return "Your plain blows strike %s harder" % _pc((p.blows as float) - 1.0)
 	if p.has("blade"): return "You fight hand to hand: your plain blows are a blade of fire that strikes everyone before you"
 	if p.has("keep"): return "%s stays for %s s" % [_cap((STACKS[p.keep].name as String).to_lower()), _sec(p.stay)]
-	if p.has("lift"): return "%s: +%s damage for each %s%s" % [_cap(_list((p.lift as Array).map(_spell))), _pc(p.each), _per(p.per), "" if p.per == "fuel" else " (%d at most)" % p.cap]
+	if p.has("lift"): return "%s: +%s damage for each %s%s" % [_cap(_list((p.lift as Array).map(_spells))), _pc(p.each), _per(p.per), "" if p.per == "fuel" else " (%d at most)" % p.cap]
 	if p.has("spend"): return "%s uses up all your %ss and strikes %s harder for each" % [_cap(_spell(p.of)), STACKS[p.spend].one, _pc(p.each)]
 	if p.has("swirl"): return "A tornado turns about you while you have %s: twice a second each stack deals %s damage to everyone around" % [_cap((STACKS[p.swirl].name as String).to_lower()), _pc(p.each)]
 	if p.has("blast"):
@@ -513,7 +523,8 @@ static func marked(p: Dictionary) -> String:
 	if p.has("need"):
 		head += " " + _cond(p.need)
 	if p.has("n"):
-		head = "Every %d%s %s" % [p.n, "rd" if int(p.n) == 3 else "th", ("plain blow" if p.get("by", "") == "plain" else "hit") if on == "hit" else "kill"] + (" " + _cond(p.need) if p.has("need") else "")
+		var what: String = ("plain blow" if p.get("by", "") == "plain" else "hit") if on == "hit" else _spell(p.get("of", "*")).replace("¦a ", "¦") if on == "cast" else "kill"
+		head = "Every %d%s %s" % [p.n, "rd" if int(p.n) == 3 else "th", what] + (" " + _cond(p.need) if p.has("need") else "")
 	if p.has("chance"):
 		out.append("%s chance of" % _pc(p.chance))
 	var does: Array[String] = []
@@ -580,7 +591,7 @@ static func _tuned(t: Dictionary) -> String:
 	elif sw != null:
 		parts.append({"burn": "it burns", "poison": "it poisons", "plague": "it spreads a plague", "chill": "it chills", "stun": "it stuns", "doom": "it leaves Bursting Wounds"}[sw])
 	if (t.get("set", {}) as Dictionary).has("turns"): parts.append("you cast it as the %s" % t.set.turns)
-	return "%s: %s" % [_cap(_spell(t.spell)), ", ".join(parts)]
+	return "%s: %s" % [_cap(_spells(t.spell)), ", ".join(parts)]
 
 ## "a, b and c".
 static func _list(names: Array) -> String:

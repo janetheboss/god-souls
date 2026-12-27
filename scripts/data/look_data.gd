@@ -25,7 +25,7 @@ const SETS: Dictionary = {
 	"storms": {"cloth": Color(0.42, 0.06, 0.04), "metal": Color(1.4, 1.02, 0.42), "mix": 0.85, "glow": Color(1.0, 0.8, 0.3)},
 	"faces": {"cloth": Color(0.85, 0.55, 0.2), "metal": Color(1.15, 0.95, 0.6), "mix": 0.75, "glow": Color(1.0, 0.86, 0.45)},
 	"names": {"cloth": Color(0.72, 0.2, 0.05), "metal": Color(0.62, 0.5, 0.45), "mix": 0.85, "glow": Color(1.0, 0.45, 0.12)},
-	"jade": {"cloth": Color(0.1, 0.45, 0.32), "metal": Color(0.55, 1.2, 0.85), "mix": 0.85, "glow": Color(0.35, 0.9, 0.55)},
+	"jade": {"cloth": Color(0.34, 0.22, 0.13), "metal": Color(0.95, 0.82, 0.68), "mix": 0.85, "glow": Color(1.0, 0.65, 0.28)},
 	"brood": {"cloth": Color(0.62, 0.58, 0.68), "metal": Color(0.62, 0.48, 0.85), "mix": 0.85, "glow": Color(0.7, 0.5, 0.95)},
 	"moon": {"cloth": Color(0.45, 0.5, 0.6), "metal": Color(0.8, 0.95, 1.3), "mix": 0.8, "glow": Color(0.7, 0.8, 1.0)},
 }

@@ -292,19 +292,45 @@ func _knight() -> void:
 	check(not p.legend.holds("ground") and is_equal_approx(p.weapons.second(), off[0]), "and off it he does not")
 
 func _druid() -> void:
-	var four := ["rending_claws", "crushing_paws", "cutting_gale", "great_bear"]
-	wear("moon", 6, [], [], four)
-	var first := []
-	var spy := func(s): first.append(s.mult / p.skills.made(s.id).mult)
-	p.skills.cast_done.connect(spy)
-	for id in ["rending_claws", "rending_claws", "crushing_paws", "cutting_gale", "cutting_gale"]:
+	var one := func(id: String) -> void:      # each time out of their midst
 		p.weapons.power = 100.0
 		p.skills.cd.clear()
+		p.global_position = rm.map.pos_of(rm.map.arena.get_center())
 		await cast(id)
 		await frames(20)
-	p.skills.cast_done.disconnect(spy)
-	check(first.size() == 5 and first[0] > 2.5 and is_equal_approx(first[1], 1.0) and first[2] > 2.5 and first[3] > 2.5 and is_equal_approx(first[4], 1.0), "the spell that changes his shape strikes three times as hard, the next like it does not %s" % [first])
-	check(p.legend.stack("shape") == 3 and p.legend.clocks().any(func(c): return c.size() > 4 and c[5] == "3"), "three shapes are still with him")
+	# the wolf
+	wear("moon", 6, [], [], ["rending_claws", "rabid_bite", "crushing_paws", "cutting_gale"])
+	var raw := SkillsData.find("rabid_bite")
+	check(p.skills.made("rabid_bite").cost == raw.cost * 0.5 and p.skills.made("rabid_bite").cd == raw.cd * 0.5 and p.skills.made("crushing_paws").cost == SkillsData.find("crushing_paws").cost, "the wolf's spells cost half and are ready in half the time, the bear's are what they were")
+	var calm: float = p.mods.total("guard")
+	await one.call("rending_claws")
+	await one.call("rending_claws")
+	var scents := p.legend.stack("scent")
+	check(scents >= 6 and p.legend.lift(p.skills.made("rending_claws")) > 1.0 + scents * 0.4 and p.legend.lift(p.skills.made("crushing_paws")) == 1.0, "every hit as the wolf is a scent of blood, and his spells grow with it (%d, x%.1f)" % [scents, p.legend.lift(p.skills.made("rending_claws"))])
+	check(p.mods.total("guard") > calm + 0.45, "as the wolf he takes half")
+	var pack := false
+	for i in 12:
+		await one.call("rending_claws")
+		pack = pack or rm.get_children().any(func(f): return f is SkillField and f.s.id == "proc_pack")
+	check(pack and p.legend.stack("scent") == 20, "and the pack comes to help him")
+	await one.call("cutting_gale")
+	check(p.skills.form == "" and p.mods.total("guard") < calm + 0.1, "himself again he is without all that")
+	# the bear
+	wear("jade", 6, [], [], ["crushing_paws", "trample", "rending_claws", "cutting_gale"])
+	foe(p.global_position + Vector2(120, 0))
+	await one.call("crushing_paws")
+	await frames(190)
+	var wrath := p.legend.stack("wrath")
+	check(wrath >= 3 and wrath <= 5 and p.legend.lift(p.skills.made("crushing_paws")) >= 1.0 + wrath * 1.4 and p.legend.lift(p.skills.made("rending_claws")) == 1.0, "the longer he is the bear, the heavier his paws (%d, x%.1f)" % [wrath, p.legend.lift(p.skills.made("crushing_paws"))])
+	var far := foe(rm.map.pos_of(rm.map.arena.get_center()) + Vector2(265, 0))      # his paws do not reach there
+	for i in 2: await one.call("crushing_paws")
+	var spared := far.health.current == far.health.max_health
+	await one.call("crushing_paws")
+	check(spared and far.health.current < far.health.max_health and far.stun_t > 0.0, "with every fourth of his spells the mountain comes down")
+	await one.call("cutting_gale")
+	await frames(260)
+	check(p.legend.stack("wrath") == 0, "and his wrath is gone when he is somebody else")
+	# neither: storm and stone
 	wear("dragon", 2, [], [], ["rolling_stone", "storm_call", "clashing_earth", "cutting_gale"])
 	await cast("rolling_stone")
 	await frames(3)
@@ -313,6 +339,15 @@ func _druid() -> void:
 	await cast("storm_call")
 	await frames(3)
 	check(rm.get_children().any(func(f): return f is SkillField and f.s.shape == "orb"), "and the storm the stone")
+	wear("dragon", 6, [], [], ["clashing_earth", "whirlwind_child", "cutting_gale", "crushing_paws"])
+	var seen := []
+	for id in ["clashing_earth", "clashing_earth", "whirlwind_child", "cutting_gale"]:
+		await one.call(id)
+		seen.append(p.legend.stack("nature"))
+	check(seen == [1, 1, 2, 3] and is_equal_approx(p.skills.made("clashing_earth").mult, SkillsData.find("clashing_earth").mult * 9.0) and p.skills.made("crushing_paws").mult == SkillsData.find("crushing_paws").mult, "each different one of his spells counts once, and none of the bear's is stronger %s" % [seen])
+	var man := p.mods.total("guard")
+	await one.call("crushing_paws")
+	check(p.skills.form == "bear" and p.mods.total("guard") < man, "as a beast he is without the dragon's scales")
 	wear("brood", 6, [], [], ["great_hunt", "rending_claws", "cutting_gale", "crushing_paws"])
 	var alone := p.weapons.second()
 	await cast("great_hunt")

@@ -70,6 +70,7 @@ func refresh() -> void:
 	for raw in SkillsData.of(player.weapons.cls):
 		var mine := tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, raw as Dictionary))
 		var s := SkillsData.whole(raw as Dictionary) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
+		mine = tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, s))      # (an enhancement may make another beast's of it)
 		tune(s, mine)
 		if mine.any(func(t: Dictionary) -> bool: return t.get("stand", false)): s["kind"] = HelpersData.STANDS.get(s.kind, s.kind)
 		_made[s.id] = s
@@ -251,9 +252,10 @@ func mimic(s: Dictionary, who: String, share: float) -> void:
 	if s.shape in HIS: return
 	var them: Array = player.helpers.allies if who == "ally" else player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion())
 	for i in them.size():
-		var o: Node2D = them[i]
+		var which: int = (them[i] as Node2D).get_instance_id()
 		_later(0.1 + 0.05 * i, func() -> void:
-			if not is_instance_valid(o): return
+			var o := instance_from_id(which) as Node2D
+			if o == null: return
 			var foe: Node2D = null
 			var bd := 560.0
 			for t in player.weapons._targets():
@@ -413,10 +415,11 @@ func _burst(e: Enemy) -> void:
 	var at := e.global_position
 	var s: Dictionary = e.get_meta("brand", {})
 	var how := player.legend.blast
+	var who := e.get_instance_id()      # he may be gone by then
 	_later(0.03, func() -> void:
 		_boom(at, 150.0 * (how.r as float), SkillsData.FIRE, false, "fire")
 		area(at, 150.0 * (how.r as float), {"mult": 1.8 * (s.get("worth", 1.0) as float) * (how.mult as float), "sway": "burn", "id": "burst", "el": "fire", "coef": 0.0, "heavy": true}, 160.0)
-		if int(how.pass_on) > 0: _pass_on(s, e, at, int(how.pass_on), 320.0))
+		if int(how.pass_on) > 0: _pass_on(s, instance_from_id(who) as Enemy, at, int(how.pass_on), 320.0))
 
 ## A mark goes from one foe to the n nearest that do not bear it.
 func _pass_on(s: Dictionary, from: Enemy, at: Vector2, n: int, far: float) -> void:

@@ -20,7 +20,7 @@ The user's words are binding; what they left open ("imagine 3 sets in the same w
 | Class | Sets |
 |---|---|
 | Knight | **Symphony of Destruction** (`metal`): every spell is a note, up to ten; The Sentence plays them all at once. **Choir of the Falling Bell** (`bell`): flying hammers, more of them, and Falling Star throws them. **Holy Corpse** (`holy`): Hallowed Ground and Fist of Heaven: he fights from ground that is his |
-| Druid | **Skin of the Howling Moon** (`moon`): changing shape: each shape worn lately lends its strength, the blow after a change strikes far harder. **Dragon Sovereign** (`dragon`): storm and stone: each calls the other. **Brood of the Loom Mother** (`brood`): wolves, ravens and spiders together, who do as he does in any shape |
+| Druid (anew on 27 December 2026, the user: one set for the wolf's spells, one for the bear's, one for pure spells) | **Skin of the Howling Moon** (`moon`): the wolf: his spells cost half, every hit is a scent of blood that makes them stronger, and the pack comes to help. **Weight of the Mountain Bear** (`jade`): the bear: the longer he is it, the heavier his paws; every fourth of his spells brings the mountain down. **Dragon Sovereign** (`dragon`): neither: storm and stone, each calls the other, each different spell makes all of them stronger. **Brood of the Loom Mother** (`brood`): wolves, ravens and spiders together, who do as he does in any shape |
 | Mage | **The Threefold Verdict** (`verdict`): fire, ice, thunder and arcane, stronger with each one used. **The Phoenix Ledger** (`phoenix`): the battle mage: his blows are a blade of fire, he belongs in the middle of them. The third is the stand's, below |
 
 ## The mage's third set: the stand (the user, while this was being built)
@@ -38,7 +38,7 @@ The user's words are binding; what they left open ("imagine 3 sets in the same w
 (4) their power comes half again as often, a third less harm; (6) five times as much more damage while the stand is there, and it strikes when he does.
 **The Unshackled Star** (`star`), first meant as the third, stays as a fourth: seven stars light above him, one for each spell, and then all of them fall.
 
-The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, Iron Revenant, Jade Teeth) stay, brought up to the strength of the new.
+The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, Iron Revenant) stay, brought up to the strength of the new.
 
 ## Legendaries
 - **The Dream of Morpheus** (amulet, new): many stats; while no set bonus is at work, more damage for every legendary worn, far more for an ancient, enormously more for a primal.

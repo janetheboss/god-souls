@@ -206,6 +206,7 @@ func holds(cond: String) -> bool:
 		"great": return in_great()
 		"beast": return player.skills.form != ""
 		"man": return player.skills.form == ""
+		"caster": return player.skills.form in ["", "stag"]
 		"bear", "wolf", "stag": return player.skills.form == cond
 		"boss":
 			var rm := player.get_parent() as Room
@@ -272,7 +273,7 @@ func _do(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 		_cast(p.cycle[i % (p.cycle as Array).size()] as String, p.mult as float, at, d)
 	if p.has("stack"):
 		var of: String = LegendData.STACKS[p.stack].get("of", "")
-		_add_stack(p, [] if of == "" else _shapes if of == "shape" else [s.get("el", "")] if s.get("el", "") != "" else [])
+		_add_stack(p, [] if of == "" else _shapes if of == "shape" else [s.get("id", "")] if of == "spell" else [s.get("el", "")] if s.get("el", "") != "" else [])
 	if p.has("next"): player.skills._next = maxf(player.skills._next, p.next as float)
 	if p.has("refund"): player.weapons.power = minf(player.weapons.power + player.skills.paid * (p.refund as float), WeaponController.POWER_MAX)
 	if p.has("pop"): player.skills.pop(t)
