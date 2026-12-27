@@ -245,7 +245,10 @@ func _draw_rift(rm: Room) -> void:
 				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-big, 0), Vector2(0, -big * 0.24), Vector2(big, 0), Vector2(0, big * 0.24)]), Auras.HOLY)
 			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
-			dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
+			if t.has("mark"):      # a stone that helps, once he has seen where it stands
+				var m: Vector2 = o + (t.pos as Vector2) / RiftMap.CELL * k
+				for q in [[5.6, Color.BLACK], [4.2, t.mark]]: _canvas.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -q[0]), m + Vector2(q[0] * 0.7, 0), m + Vector2(0, q[0]), m + Vector2(-q[0] * 0.7, 0)]), q[1])
+			else: dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
 	var goal := rm.portal
 	if rm.full:
 		dot.call(goal, 4.0 + sin(_t * 5.0), Color(1.0, 0.3, 0.2) if rm.state != "cleared" else Color(0.6, 0.8, 1.0))

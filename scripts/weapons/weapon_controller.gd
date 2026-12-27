@@ -413,7 +413,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 		return false
 	var crit := rng.randf() < _m("crit")
 	last_heavy = _heavy_src if skill_hit else is_heavy()
-	var amount := dmg * (2.0 + _m("crit_dmg") if crit else 1.0)
+	var amount := dmg * (2.0 + _m("crit_dmg") if crit else 1.0) * (player.boons.times() if player.boons != null else 1.0)
 	if player.helpers != null:
 		amount *= player.helpers.against(t)
 	if player.legend != null:

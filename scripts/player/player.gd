@@ -14,6 +14,7 @@ var skills: SkillRunner   ## the four abilities on Q W E R
 var life_share: float = 1.0   ## what the demon's terms leave him of his life
 var _fling_t: float = 0.0  ## seconds of a skill's leap or rush left
 var legend: LegendFx      ## what worn legendaries and set tiers do
+var boons: Boons
 signal dashed
 signal orb_taken
 var helpers: Helpers      ## who fights at his side
@@ -92,6 +93,9 @@ func _ready() -> void:
 	legend = LegendFx.new()
 	legend.player = self
 	add_child(legend)
+	boons = Boons.new()
+	boons.player = self
+	add_child(boons)
 	_build_atmosphere()
 	weapons.hit_landed.connect(func(_t2: Node2D, _a: float, crit: bool) -> void:
 		if weapons.source == "" and _bite <= 0.0 and _held < 0.01 and weapons.def.kind != "projectile": _bite = (0.07 if weapons.is_heavy() else 0.04) * (1.25 if crit else 1.0))
@@ -436,6 +440,7 @@ func reset_for_run() -> void:
 	_stun_rest = 0.0
 	helpers.clear_all()
 	legend.clear()
+	boons.clear()
 	skills.clear()
 	_fling_t = 0.0
 	weapons.power = 50.0

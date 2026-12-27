@@ -100,6 +100,7 @@ func _build() -> void:
 	streams["drop"] = _synth(0.22, 880.0, 1175.0, 0, 0.05, 0.6, 0.45, 2.2)
 	streams["drop_epic"] = _synth(0.5, 587.0, 1175.0, 0, 0.08, 0.6, 0.6, 1.8)
 	streams["drop_great"] = _synth(1.5, 294.0, 1175.0, 0, 0.05, 0.6, 0.85, 1.3)
+	streams["boon"] = _synth(1.1, 220.0, 880.0, 0, 0.12, 0.6, 0.85, 1.2)
 	streams["slaughter"] = _synth(0.4, 98.0, 196.0, 2, 0.35, 0.25, 0.8, 1.6)
 	streams["reload"] = _synth(0.07, 900.0, 500.0, 1, 0.5, 0.6, 0.45, 3.0)
 

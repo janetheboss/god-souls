@@ -71,7 +71,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 
 ## ALLIES gives its damage for a hero whose plain blows deal 14 a second; it grows with his.
 func power(_at: Node2D = null) -> float:
-	var his := player.weapons.second() / 14.0 * player.legend.swell("shadow") if player != null and player.legend != null else 1.0
+	var his := player.weapons.second() / 14.0 * player.legend.swell("shadow") * player.boons.times() if player != null and player.legend != null else 1.0
 	return (def.dmg as float) * his * (1.0 + _m("minion_dmg"))
 
 func _die() -> void:

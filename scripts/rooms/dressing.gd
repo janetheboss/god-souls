@@ -113,6 +113,7 @@ static func furnish(r: Room) -> void:
 	d.stage = r.stage
 	d.rng.seed = hash([r.def.get("seed", 1), "look"])
 	d._used.append(r.shrine_at)
+	d._used.append_array(r.stones)
 	d._pillars()
 	d._along_back_walls()
 	d._along_sides()

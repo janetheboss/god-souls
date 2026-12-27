@@ -102,6 +102,7 @@ func _ready() -> void:
 	_plan_packs()
 	_build_hazards()
 	_build_shrine()
+	_build_stones()
 	_build_decor()
 	_build_seal()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
@@ -284,6 +285,27 @@ func _build_shrine() -> void:
 				light.visible = true
 				things.append(shrine))
 	things.append(shrine)
+
+## Two stones on the way, one early and one late, that help at a touch (Boons), each once. Not beside the shrine, and not in a pool.
+var stones: Array = []        ## where they stand
+func _build_stones() -> void:
+	var at := map.spots(_rng, 18.0, 7).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(shrine_at) > 420.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(90.0).has_point(p)))
+	var kinds := Boons.KINDS.keys()
+	for i in ([at.size() / 3, at.size() - 1] if at.size() > 1 else range(at.size())):
+		var p: Vector2 = at[i]
+		var kind: String = kinds.pop_at(_rng.randi() % kinds.size())
+		var k: Dictionary = Boons.KINDS[kind]
+		var n := Node2D.new()
+		n.position = p
+		add_child(n)
+		var lit := [true]
+		var light := TexLayer.light(self, p, 210.0, k.col as Color, 0.1 if Fx.solid(self) != null else 0.5)
+		if Fx.solid(self) != null: Auras.stone(n, Spells.now, k.col as Color, func() -> bool: return lit[0])
+		stones.append(p)
+		things.append({"pos": p, "label": "%s: %s, %d s" % [k.name, k.says, int(Boons.SEC)], "mark": k.col, "boon": kind, "act": func() -> void:
+			lit[0] = false
+			light.visible = false
+			player.boons.give(kind)})
 
 # --- packs ---------------------------------------------------------------------------------------------------------
 func _plan_packs() -> void:
