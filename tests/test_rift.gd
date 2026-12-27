@@ -331,7 +331,10 @@ func _wagers() -> void:
 		var at := WagerData.places(id, it)      # its fixed stats and the rolled ones: any of them can become anything, but nothing it has already
 		for k in at.size() * 2:
 			var others := at.filter(func(p): return not is_same(p, at[k % at.size()])).map(func(p): return WagerData.stat_at(it, p))
-			WagerData.restake(rng, id, it, at[k % at.size()])
+			WagerData.offer(rng, id, it, at[k % at.size()])
+			var thrown: Array = it.offer.new
+			if thrown[0][0] == thrown[1][0] or others.has(thrown[0][0]) or others.has(thrown[1][0]) or ItemData.clean(id, JSON.parse_string(JSON.stringify(it)), false) != it or at.any(func(p): return WagerData.can_stake(it, p)): bad += 1
+			WagerData.take(it, k % 2)
 			var got := WagerData.stat_at(it, at[k % at.size()])
 			if it.lines.size() != n or others.has(got) or not ItemData.RANGE.has(got): bad += 1
 			became[got] = true

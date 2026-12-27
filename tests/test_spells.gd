@@ -64,7 +64,10 @@ func _data() -> void:
 		var t: Dictionary = pair[1]
 		var s := SkillsData.find(t.spell)
 		if s.is_empty():
-			if not (t.spell as String).begins_with("tag:"): bad.append("%s: no spell %s" % [pair[0], t.spell])
+			if (t.spell as String).begins_with("form:"):      # a kind of the druid's spells: there are some, and what it changes they have
+				var them := SkillsData.of("druid").filter(func(q): return SkillsData.meant(t.spell, q))
+				if them.size() < 2 or (t.get("times", {}) as Dictionary).keys().any(func(k): return not them.any(func(q): return q.has(k))): bad.append("%s: %s means nothing" % [pair[0], t.spell])
+			elif not (t.spell as String).begins_with("tag:"): bad.append("%s: no spell %s" % [pair[0], t.spell])
 			continue
 		for part in ["times", "add", "set"]:
 			for k in t.get(part, {}):
@@ -80,7 +83,7 @@ func _data() -> void:
 		var c: String = RelicsData.SETS[sid].cls
 		for q in (LegendData.SETS[sid][0] + LegendData.SETS[sid][1] + LegendData.SETS[sid][2] if LegendData.SETS.has(sid) else LegendData.PAIRS[sid]):
 			for name in [q.get("of", ""), q.get("by", ""), q.get("play", ""), (q.get("tune", {}) as Dictionary).get("spell", "")]:
-				if name != "" and name != "plain" and not (name as String).begins_with("tag:") and SkillsData.spell(c, name).is_empty(): bad.append("%s: %s is not a spell of the %s" % [sid, name, c])
+				if name != "" and name != "plain" and not (name as String).begins_with("tag:") and not SkillsData.of(c).any(func(w): return SkillsData.meant(name, w)): bad.append("%s: %s is not a spell of the %s" % [sid, name, c])
 	for id in RelicsData.all():
 		var d := RelicsData.get_def(id)
 		if d.set == "" and LegendData.of_item(id).is_empty(): bad.append("%s has no power" % id)

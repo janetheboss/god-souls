@@ -118,6 +118,18 @@ func steady() -> void:
 		s.wager_table(g.save, s.close, uid, [["%s  became  %s" % [ItemData.describe(it)[0][0], ItemData.describe(it)[1][0]], 1]])
 		await frames(2)
 		for w in wrong(): full.append("%s: %s" % [id, w])
+		for p in WagerData.places(id, it).slice(0, 7):      # each of them chosen; and the three to choose from
+			if not WagerData.can_stake(it, p): continue
+			s._staked = p
+			s.wager_table(g.save, s.close, uid)
+			await frames(1)
+			for w in wrong(): full.append("%s, %s chosen: %s" % [id, p, w])
+			var rng := RandomNumberGenerator.new()
+			WagerData.offer(rng, id, it, p)
+			s.wager_table(g.save, s.close, uid)
+			await frames(1)
+			for w in wrong(): full.append("%s, for %s: %s" % [id, p, w])
+			WagerData.take(it, -1)
 		g.save.items.erase(uid)
 	check(full.is_empty(), "the wager table holds every stat there is, up to twelve at once (%d do not) %s" % [full.size(), full.slice(0, 6)])
 	# the narrowest place there is: two legendary rings (or arms) worn, each with its button, beside a find that has a whole set to tell

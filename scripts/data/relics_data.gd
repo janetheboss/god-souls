@@ -612,6 +612,12 @@ static func slots_for(kind: String) -> Array[String]:
 			out.append(s)
 	return out
 
+## A stat's name alone, without a number.
+const SHORT: Dictionary = {"lifesteal": "life from damage dealt", "burn": "burn damage", "armor": "less damage taken", "cost_red": "cheaper spells", "thunder": "lightning on hit", "echo": "a second strike",
+	"nova": "foes that burst", "special_cd": "spell cooldowns", "dash_cd": "dash cooldown", "potion_cd": "potion cooldown"}
+static func stat_name(st: String) -> String:
+	return SHORT[st] if SHORT.has(st) else (GemData.STAT_TEXT[st] as String).replace("%s%% ", "").replace("Power", ClassData.fuel.name as String)
+
 static func describe(mods: Dictionary) -> String:
 	var parts: Array[String] = []
 	for k in mods:

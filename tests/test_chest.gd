@@ -6,6 +6,11 @@ extends SceneTree
 var fails := 0
 var rng := RandomNumberGenerator.new()
 
+## Thrown for, and the first of the new ones taken.
+func throw(rng: RandomNumberGenerator, id: String, it: Dictionary, p: Variant) -> void:
+	WagerData.offer(rng, id, it, p)
+	WagerData.take(it, 0)
+
 func check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 	if not ok:
@@ -52,10 +57,10 @@ func _items() -> void:
 	var primal := ItemData.roll(rng, "r_tyr", 10, 0, 2)
 	check(primal.lines.size() == 5 and primal.lines.all(func(l): return l[1] == 100) and ItemData.roll(rng, "r_tyr", 10, 0, 1).lines.size() == 4 and ItemData.luck_of(primal) == 100, "an ancient has four rolled stats, a primal five and all perfect")
 	for sl in ItemData.POOL: if (ItemData.POOL[sl] as Array).size() < 7: check(false, "%s has too few stats to roll" % sl)
-	WagerData.restake(rng, "r_tyr", primal, 2)
+	throw(rng, "r_tyr", primal, 2)
 	check(primal.lines[2][1] == 100, "a primal's stat rerolled is perfect again")
 	var p2 := ItemData.roll(rng, "l_vidar", 10, 0, 2)
-	for k in 5: WagerData.restake(rng, "l_vidar", p2, k)
+	for k in 5: throw(rng, "l_vidar", p2, k)
 	WagerData.last_bet(rng, "l_vidar", p2)
 	check(p2.lines.size() in [4, 6] and p2.sealed, "five stats rerolled and the Last Bet made on a primal's boots")
 	# how often
@@ -353,7 +358,48 @@ func _screens() -> void:
 	bs.call("item")[0].pressed.emit()
 	await process_frame
 	check(Chest.worn(g.save, "knight").has("ring_1") and Chest.get_item(g.save, Chest.worn(g.save, "knight").get("ring_1", "")).get("id", "") in ["r_tyr", "r_andvari"], "a press wears it")
+	# what a card promises is what happens; and looking changes nothing. The right button puts on and takes off at once, and takes nothing apart
 	ui.want.text = ""
+	ui.show()
+	await process_frame
+	var hero_ := g.hub.player
+	var how_he_is := func() -> Array: return [str(hero_.mods._layers), hero_.weapons.weapon_id, hero_.health.max_health]
+	var before_: Array = how_he_is.call()
+	var told_ := 0
+	var wrong_ := []
+	for b in bs.call("item").slice(0, 40):
+		var it := Chest.get_item(g.save, b.get_meta("item"))
+		if ui.state().items.values().any(func(o): return is_same(o, it)): continue
+		b.mouse_entered.emit()
+		await process_frame
+		var row: Array = g.screens._box.find_children("*", "HBoxContainer", true, false).filter(func(c): return c.has_meta("gains") and not c.is_queued_for_deletion())
+		if row.size() != 1: wrong_.append("%s: %d rows" % [it.id, row.size()])
+		told_ += 1
+	check(told_ > 20 and wrong_.is_empty() and how_he_is.call() == before_, "every card says what wearing it changes (%d), and he is the same as before %s" % [told_, wrong_.slice(0, 4)])
+	var right := func(b: Control) -> void:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_RIGHT
+		e.pressed = true
+		b.gui_input.emit(e)
+	var bare: Array = bs.call("item").filter(func(b): return RelicsData.get_def(g.save.items[b.get_meta("item")].id).kind in ["head", "torso", "weapon"] and not g.save.worn.knight.values().has(b.get_meta("item")))
+	var missed := []
+	var count_: int = g.save.items.size()
+	for b in bare.slice(0, 6).map(func(b): return b.get_meta("item")):
+		var was_ := RunState.numbers(hero_.mods)
+		var it := Chest.get_item(g.save, b)
+		var says_ := ui.state().would(it)
+		right.call(bs.call("item").filter(func(q): return q.get_meta("item") == b)[0])
+		await process_frame
+		var now_ := RunState.numbers(hero_.mods)
+		if not g.save.worn.knight.values().has(b) or g.screens._title != "The Chest": missed.append("%s not worn at once" % it.id)
+		for i in 3: if not is_equal_approx((now_[i] as float) / (was_[i] as float) - 1.0, says_[i]): missed.append("%s: %d says %.3f, is %.3f" % [it.id, i, says_[i], now_[i] / was_[i] - 1.0])
+	check(bare.size() >= 3 and missed.is_empty() and g.save.items.size() == count_, "the right button puts it on at once, and it is as the card said %s" % [missed.slice(0, 4)])
+	var on_: String = g.save.worn.knight.get("head", g.save.worn.knight.values()[0])
+	right.call(bs.call("item").filter(func(q): return q.get_meta("item") == on_)[0])
+	await process_frame
+	check(not g.save.worn.knight.values().has(on_) and g.save.items.has(on_), "and takes it off again")
+	var arrows: Array = bs.call("better")
+	check(not arrows.is_empty() and arrows.all(func(b): return ui.state().wants(g.save.items[b.get_meta("item")].id, g.save.items[b.get_meta("item")])), "a green arrow where he would be better off (%d)" % arrows.size())
 	ui.want.rarities = ["common"]
 	ui.show()
 	await process_frame
@@ -410,15 +456,36 @@ func _screens() -> void:
 	check(on_it.call("chest").has(bow) and not on_it.call("chest").has(axe), "and everything that lies in the chest, if he wants to see it")
 	bs.call("from").filter(func(b): return b.get_meta("item") == boots)[0].pressed.emit()
 	await process_frame
-	var field := func(p: Variant) -> Control: return g.screens._box.find_children("*", "Panel", true, false).filter(func(c): return c.has_meta("stat") and is_same(c.get_meta("stat"), p))[0]
-	check(g.screens._box.find_children("*", "Panel", true, false).filter(func(c): return c.has_meta("stat")).size() == 2 + items[boots].lines.size(), "every stat of the boots can be rerolled, the fixed ones too")
+	var stat := func(p: Variant) -> Button: return bs.call("stat").filter(func(b): return is_same(b.get_meta("stat"), p))[0]
+	check(bs.call("stat").size() == 2 + items[boots].lines.size() and bs.call("stat").all(func(b): return not b.disabled) and bs.call("pay").is_empty() and bs.call("take").is_empty(), "every stat of the boots can be replaced, the fixed ones too")
 	var paid: int = g.save.shards
 	var speed: float = ItemData.own("g_storms_legs", items[boots]).move_speed
-	(field.call("dash_dist").find_children("*", "Button", true, false)[0] as Button).pressed.emit()
+	stat.call("dash_dist").pressed.emit()
+	await process_frame
+	check(bs.call("pay").size() == 1 and g.save.shards == paid, "a stat pressed is only chosen, and nothing is paid yet")
+	bs.call("pay")[0].pressed.emit()
 	await process_frame
 	var kept_ := Chest.get_item(SaveService.load_data(), boots)
-	check(items[boots].made.has("dash_dist") and kept_.made == items[boots].made and g.save.shards == paid - WagerData.stake("", items[boots]) and ItemData.own("g_storms_legs", items[boots]).get("move_speed", 0.0) == speed, "dash distance rerolled: %s, paid and saved, move speed as it was" % ItemData.describe_own(items[boots])[1][0])
-	while items[boots].made.dash_dist[0] == "dash_dist" or items[boots].lines.any(func(l): return l[0] == "dash_dist"): for p in WagerData.places("g_storms_legs", items[boots]): if WagerData.stat_at(items[boots], p) == "dash_dist": WagerData.restake(rng, "g_storms_legs", items[boots], p)
+	check(g.save.shards == paid - WagerData.stake("", items[boots]) and items[boots].offer.at == "dash_dist" and kept_.offer == items[boots].offer and not items[boots].has("made"), "paid: two others are thrown, on disk at once, and the boots are still what they were")
+	check(bs.call("take").map(func(b): return b.get_meta("take")) == [-1, 0, 1] and bs.call("stat").all(func(b): return b.disabled) and bs.call("pay").is_empty() and not g.screens._buttons().any(func(b): return b.text.begins_with("The Last Bet")), "three to choose from, as it was first of all, and nothing else can be wagered until he has")
+	bs.call("from").filter(func(b): return b.get_meta("item") == lying)[0].pressed.emit()
+	await process_frame
+	bs.call("from").filter(func(b): return b.get_meta("item") == boots)[0].pressed.emit()
+	await process_frame
+	check(bs.call("take").size() == 3 and g.save.shards == paid - WagerData.stake("", items[boots]), "he looks at something else and comes back: they still lie there")
+	bs.call("take")[0].pressed.emit()
+	await process_frame
+	check(not items[boots].has("offer") and not items[boots].has("made") and not items[boots].has("wagered") and not Chest.get_item(SaveService.load_data(), boots).has("offer"), "kept as it was")
+	stat.call("dash_dist").pressed.emit()
+	await process_frame
+	bs.call("pay")[0].pressed.emit()
+	await process_frame
+	var second: Array = items[boots].offer.new[1]
+	bs.call("take")[2].pressed.emit()
+	await process_frame
+	kept_ = Chest.get_item(SaveService.load_data(), boots)
+	check(items[boots].made.dash_dist == second and kept_.made == items[boots].made and g.save.shards == paid - 2 * WagerData.stake("", items[boots]) and (second[0] == "move_speed" or ItemData.own("g_storms_legs", items[boots]).get("move_speed", 0.0) == speed), "the second of the new ones taken: %s, saved, move speed as it was" % ItemData.describe_own(items[boots])[1][0])
+	while items[boots].made.dash_dist[0] == "dash_dist" or items[boots].lines.any(func(l): return l[0] == "dash_dist"): for p in WagerData.places("g_storms_legs", items[boots]): if WagerData.stat_at(items[boots], p) == "dash_dist": throw(rng, "g_storms_legs", items[boots], p)
 	g.screens._back.call()
 	await process_frame
 	check(ran > 0.1 and g.hub.player.mods.total("dash_dist") < ran - 0.1, "and he has it on at once: his dash is no longer longer (%.2f, before %.2f)" % [g.hub.player.mods.total("dash_dist"), ran])

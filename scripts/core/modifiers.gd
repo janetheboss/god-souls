@@ -37,6 +37,14 @@ func set_layer(key: String, mods: Dictionary) -> void:
 		for st in _layers[k]:
 			_lent[st] = (_lent.get(st, 0.0) as float) + (_layers[k][st] as float)
 
+## The same once more, to try something on.
+func copy() -> Modifiers:
+	var m := Modifiers.new()
+	m.values = values.duplicate()
+	m._layers = _layers.duplicate(true)
+	m._lent = _lent.duplicate()
+	return m
+
 func layer(key: String) -> Dictionary:
 	return _layers.get(key, {})
 

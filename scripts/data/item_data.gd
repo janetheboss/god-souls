@@ -2,7 +2,8 @@ class_name ItemData
 extends RefCounted
 ## One item, a thing of its own: {"id": what it is (RelicsData), "uid": its name in the chest, "level": int, "rank": 0, 1 ancient, 2 primal,
 ## "lines": [[stat, quality 0-100, demonic 0/1], ...], "sealed": bool, "wagered": true if its stats were thrown again, "new": true till looked at,
-## "made": {one of its fixed stats: [what the Wager Table has made of it, its quality]}}.
+## "made": {one of its fixed stats: [what the Wager Table has made of it, its quality]},
+## "offer": {"at": the place, "new": [[stat, quality], ...]} what has been thrown for it there and waits to be chosen}.
 ## The relic itself gives its fixed stats, set and power; the lines are this copy's own luck. Values are worked out from the quality every
 ## time, so ranges can be retuned without touching anyone's items. total() is the only place that adds it all up.
 
@@ -97,6 +98,12 @@ static func clean(id: String, v: Variant, old: bool) -> Dictionary:
 			if not (RelicsData.get_def(id).mods as Dictionary).has(st) or not now is Array or (now as Array).size() != 2 or not RANGE.has(now[0]): continue
 			if not out.has("made"): out["made"] = {}
 			out.made[str(st)] = [str(now[0]), clampi(int(now[1]), 0, 100)]
+	if it.get("offer") is Dictionary and not out.sealed:      # paid for, and not yet chosen
+		var at: Variant = it.offer.get("at")
+		if at is float: at = int(at)
+		var thrown: Array = (it.offer.get("new", []) if it.offer.get("new") is Array else []).filter(func(l: Variant) -> bool: return l is Array and (l as Array).size() == 2 and RANGE.has(l[0])).map(func(l: Array) -> Array: return [str(l[0]), clampi(int(l[1]), 0, 100)])
+		if thrown.size() == WagerData.THROWN and (at is String and (RelicsData.get_def(id).mods as Dictionary).has(at) or at is int and at >= 0 and at < (out.lines as Array).size() and int(out.lines[at][2]) == 0):
+			out["offer"] = {"at": at, "new": thrown}
 	if old and not out.sealed:   # from before every item was legendary or of a set: the lines it is short of
 		var more := RandomNumberGenerator.new()
 		more.seed = hash(id) + 1
@@ -181,6 +188,10 @@ static func describe_own(it: Dictionary) -> Array:
 	var made: Dictionary = it.get("made", {})
 	var base := RiftData.item_mods(it.id as String, level(it), rank_of(it))
 	return base.keys().map(func(st: String) -> Array: return _told(made[st] + [0], it, worth(it.id as String, st)) if made.has(st) else [RelicsData.describe({st: base[st]}), -1, false])
+
+## What a line would say in that place of it (WagerData.places).
+static func says_at(it: Dictionary, p: Variant, l: Array) -> Array:
+	return _told(l, it, 1.0 if p is int else worth(it.id as String, p as String))
 
 static func _told(l: Array, item: Dictionary, much: float = 1.0) -> Array:
 	var k: float = 1.0 if l[0] in GemData.COUNTS or l[0] == "nova" else 100.0

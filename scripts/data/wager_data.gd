@@ -38,8 +38,9 @@ static func names(terms: Array) -> String:
 	return ", ".join(terms.map(func(t: String) -> String: return TERMS[t].name as String))
 
 # --- the Wager Table -----------------------------------------------------------------------------------------------
-const STAKE := 15                 ## shards, times the item level's shard bonus (a stat can become any of 22, so a certain one takes many throws)
-const LAST_BET := 11              ## the Last Bet costs this many stakes
+const STAKE := 30                 ## shards, times the item level's shard bonus: for one stat, two others thrown, and what it was can be kept
+const LAST_BET := 6               ## the Last Bet costs this many stakes
+const THROWN := 2                 ## how many others he may choose from
 const ODDS := 0.5                 ## that it adds a demonic line
 
 static func stake(_id: String, item: Dictionary) -> int:
@@ -54,21 +55,30 @@ static func stat_at(item: Dictionary, p: Variant) -> String:
 	return item.lines[p][0] if p is int else (item.get("made", {}) as Dictionary).get(p, [p])[0]
 
 static func can_stake(item: Dictionary, p: Variant) -> bool:
-	return not item.sealed and (p is String or p >= 0 and p < (item.lines as Array).size() and int(item.lines[p][2]) == 0)
+	return not item.sealed and not item.has("offer") and (p is String or p >= 0 and p < (item.lines as Array).size() and int(item.lines[p][2]) == 0)
 
 ## What a stat could become (but: the place that is thrown): anything there is, only nothing the item has already.
 static func open_stats(id: String, item: Dictionary, but: Variant = null) -> Array:
 	var has := places(id, item).filter(func(p: Variant) -> bool: return not is_same(p, but)).map(func(p: Variant) -> String: return stat_at(item, p))
 	return ItemData.RANGE.keys().filter(func(st: String) -> bool: return not st in has)
 
-## One stat thrown again: another one, another quality, no way back. (A primal's stays perfect; only what it is changes.)
-static func restake(rng: RandomNumberGenerator, id: String, item: Dictionary, p: Variant) -> void:
+## Paid: others are thrown for that place, each a different stat. They lie with the item until he takes one, or keeps what it was: nothing is lost by leaving, and
+## nothing won. (A primal's stats stay perfect; only which they are changes.)
+static func offer(rng: RandomNumberGenerator, id: String, item: Dictionary, p: Variant) -> void:
 	var from := open_stats(id, item, p)
-	var now := [from[rng.randi() % from.size()], 100 if ItemData.rank_of(item) == 2 else ItemData.quality(rng)]
-	if p is int: item.lines[p] = now + [0]
+	var out: Array = []
+	for i in THROWN: out.append([from.pop_at(rng.randi() % from.size()), 100 if ItemData.rank_of(item) == 2 else ItemData.quality(rng)])
+	item["offer"] = {"at": p, "new": out}
+
+## k: which of them he takes; -1: it stays as it was.
+static func take(item: Dictionary, k: int) -> void:
+	var o: Dictionary = item.offer
+	item.erase("offer")
+	if k < 0: return
+	if o.at is int: item.lines[o.at] = (o.new[k] as Array) + [0]
 	else:
 		if not item.has("made"): item["made"] = {}
-		item.made[p] = now
+		item.made[o.at] = o.new[k]
 	item["wagered"] = true
 
 ## Even odds: a demonic line, or one line gone. Sealed either way. True when he won.

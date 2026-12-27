@@ -67,7 +67,10 @@ func cls() -> String:
 
 ## What this class wears now, as the cards want it.
 func state() -> RunState:
-	return run.rs if run != null else Chest.state(save, cls())
+	if run != null: return run.rs
+	var rs := Chest.state(save, cls())
+	rs.hero = p      # the lobby's hero wears what this class wears
+	return rs
 
 func show() -> void:
 	var tabs: Array = []
@@ -153,6 +156,7 @@ func _items(row: HBoxContainer) -> void:
 	if words == "" and InputSetup.pad:
 		var w := InputSetup.word
 		words = "%s: wear, take off    %s    %s, %s: pages    %s" % [w.call("ui_accept"), "%s: dismantle it" % w.call("ui_other") if run == null else "", w.call("ui_prev"), w.call("ui_next"), "%s: %s" % [w.call("ui_tab"), "wardrobe" if tab == "chest" else "chest"] if run == null else ""]
+	if words == "" and tab == "chest": words = "Left click: compare, then choose.  Right click: put it on at once."
 	v.add_child(UiTheme.fit(words, Color(1.0, 0.86, 0.55) if said != "" else Screens.MUTED, 15, Vector2(428, 24), true))
 	_look(s._pane(row, Vector2(416, tall)))
 	fill()
@@ -244,11 +248,14 @@ func fill() -> void:
 		var b := s._item_tile(it, "Goes" if goes else ("Worn" if on else ("Kept" if held.has(uid) else ("Twice" if twice.has(uid) else ("New" if it.get("new", false) else (str(int(it.level)) if int(it.level) > 0 else ""))))), on, TILE)
 		if goes: _cross(b)
 		elif held.has(uid): b.modulate = Color(0.55, 0.52, 0.52)
+		if tab == "chest" and not on and rs.wants(it.id as String, it): _better(b)
 		s._hover(b, it, rs)
 		b.pressed.connect(press.bind(it))
 		b.mouse_exited.connect(func() -> void: it.erase("new"))
 		b.gui_input.connect(func(e: InputEvent) -> void:
-			if run == null and tab == "chest" and e.is_action_pressed("ui_other"): _break(it))
+			if e is InputEventMouseButton:      # the right button does it at once: on with it, or off
+				if e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: press(it, true)
+			elif run == null and tab == "chest" and e.is_action_pressed("ui_other"): _break(it))
 		grid.add_child(b)
 	if all.is_empty():
 		grid.columns = 1
@@ -331,8 +338,17 @@ func _marks(v: VBoxContainer) -> void:
 	go.custom_minimum_size = Vector2(272, 46)
 	if _sure == "melt": go.add_theme_color_override("font_color", Color(1.0, 0.75, 0.4))
 
-## An item pressed: worn, taken off, or broken down. Where something is worn already he sees both and says.
-func press(it: Dictionary) -> void:
+## A green arrow: he would be better off with it on.
+func _better(b: Button) -> void:
+	b.set_meta("better", true)
+	b.draw.connect(func() -> void:
+		var m := Vector2(b.size.x - 11.0, 11.0)
+		for q in [[8.0, Color(0, 0, 0, 0.85)], [5.6, Color(0.35, 0.95, 0.35)]]:
+			var r: float = q[0]
+			b.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -r), m + Vector2(r, r * 0.75), m + Vector2(-r, r * 0.75)]), q[1]))
+
+## An item pressed: worn, taken off, or broken down. Where something is worn already he sees both and says; at_once: he has said so already.
+func press(it: Dictionary, at_once: bool = false) -> void:
 	if tab == "break":
 		if Chest.kept(save).has(it.uid): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(Chest.held_by(save, it.uid as String))]
 		else:
@@ -350,7 +366,8 @@ func press(it: Dictionary) -> void:
 		said = "Only the %s can wear %s." % [ClassData.get_def(RelicsData.class_of(id)).name, ItemData.title(it)]
 		show()
 		return
-	if RelicsData.great(id) and rs.relics.values().has(id) or rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl)):
+	if at_once: _wear(it, rs.relics.find_key(id) if RelicsData.great(id) and rs.relics.values().has(id) else rs.auto_slot(id))
+	elif RelicsData.great(id) and rs.relics.values().has(id) or rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl)):
 		s.swap(it, rs, func(sl: String) -> void: _wear(it, sl), show)
 		s.is_sheet = true
 		s._sheet_done = done
@@ -409,7 +426,7 @@ func _doll(v: VBoxContainer) -> void:
 		box.set_meta("slot", sl)
 		if rs.relics.has(sl):
 			box.gui_input.connect(func(e: InputEvent) -> void:
-				if e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT: _take_off(sl))
+				if e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: _take_off(sl))
 		grid.add_child(box)
 	v.add_child(UiTheme.head("From the altar", 15))
 	var stones := HBoxContainer.new()

@@ -98,12 +98,39 @@ func take_off(slot: String, player: Player) -> void:
 	items.erase(slot)
 	refresh(player)
 
+## All the stats these things give: each its own, and what the sets among them add. altar: the powers that go with him.
+static func stats_of(on: Dictionary, of: Dictionary, altar: Array) -> Dictionary:
+	var out := RelicsData.set_mods(on.merged({"cube": RelicsData.JOKER}) if altar.has(RelicsData.JOKER) and not on.values().has(RelicsData.JOKER) else on)
+	for s in on:
+		var m := ItemData.total(on[s] as String, of.get(s, 0))
+		for k in m: out[k] = (out.get(k, 0.0) as float) + (m[k] as float)
+	return out
+
+## What he is, in three numbers: how hard his spells strike, how much he withstands, how well he heals.
+static func numbers(m: Modifiers) -> Array:
+	return [(1.0 + m.total("damage")) * (1.0 + m.total("might")) * (1.0 + m.total("attack_speed") * 0.5) * (1.0 + m.total("crit") * (1.0 + m.total("crit_dmg"))) * (1.0 + m.total("skill_dmg")),
+		(1.0 + m.total("max_health")) / ((1.0 - minf(m.total("armor"), 0.6)) * (1.0 - m.total("guard"))),
+		(1.0 + m.total("heal_recv")) * (1.0 + 10.0 * m.total("lifesteal") + 0.3 * m.total("potion_heal") + 0.3 * m.total("potion_cd"))]
+
+## What would change in those three with this on, as shares ("" where it would go, else that slot). He puts nothing on for it: it is worked out on a copy of his
+## stats. Stats only: what a legendary or a set does beyond them, its card says. [] with nobody there to compare with.
+var hero: Player = null
+func would(copy: Dictionary, slot: String = "") -> Array:
+	var id: String = copy.id
+	if not is_instance_valid(hero) or not RelicsData.class_of(id) in ["", cls]: return []
+	if slot == "": slot = relics.find_key(id) if RelicsData.great(id) and relics.values().has(id) else auto_slot(id)
+	if slot == "": return []
+	var on := relics.merged({slot: id}, true)
+	var of := items.merged({slot: copy}, true)
+	var m := hero.mods.copy()
+	m.set_layer("relics", stats_of(on, of, cube))
+	var now := numbers(hero.mods)
+	var then := numbers(m)
+	return range(3).map(func(i: int) -> float: return (then[i] as float) / (now[i] as float) - 1.0)
+
 func refresh(player: Player) -> void:
-	_applied = RelicsData.set_mods(seen())
-	for s in relics:
-		var m := ItemData.total(relics[s] as String, items.get(s, 0))
-		for k in m:
-			_applied[k] = (_applied.get(k, 0.0) as float) + (m[k] as float)
+	hero = player
+	_applied = stats_of(relics, items, cube)
 	player.mods.set_layer("relics", _applied)
 	player.weapons.form_index = form_index()
 	var held := RelicsData.get_def(relics.get("weapon", "") as String)

@@ -441,87 +441,127 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
 
-## The Wager Table: one of the things his class wears, or one that lies in the chest, and shards to throw its stats again. Whatever the throw gives is saved at once.
-## said: what the last throw did, [text, 1 better / -1 worse] each.
-var _wager: Dictionary = {"text": "", "page": 0, "mine": true}
-func wager_table(save: Dictionary, on_done: Callable, uid: String = "", said: Array = []) -> void:
+# --- altars: to the left what the altar does, to the right always the same: his things ---------------------------------
+const WORK := Vector2(546.0, 594.0)
+const BAG := Vector2(640.0, 594.0)
+const DOLL: Array[String] = ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", ""]      ## as it hangs on him, three beside each other
+var _shelf: Dictionary = {"text": "", "page": 0, "mine": true}
+## What he wears, and what lies in the chest and nobody wears. A press and it goes onto the altar. on: the one that lies there; fits: does this altar take it
+## (what it does not take is dark); lay: what a press does; again: the page anew, for another class or other things.
+func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable, again: Callable) -> void:
 	var items: Dictionary = save.items
 	var cls: String = save["class"]
-	ClassData.fuel = ClassData.fuel_of(cls)
-	owned = Chest.ids(save)
 	var his := Chest.state(save, cls)
-	var row := _page("The Wager Table", on_done, [], [[SHARD, "%d shards" % save.shards]])
-	var left := _pane(row, Vector2(492, PAGE.y))
-	left.add_child(_faces(save, func(_said: String) -> void:
-		_wager.page = 0
-		wager_table(save, on_done), 464.0))
-	var lay := func(into: Node, uids: Array, rows: int) -> void:
-		var grid := GridContainer.new()
-		grid.columns = 8
-		grid.custom_minimum_size = Vector2(464, rows * 59 - 5)
-		for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 5)
-		into.add_child(grid)
-		for u in uids:
-			var it: Dictionary = items[u]
-			var b := _item_tile(it, "Here" if u == uid else ("Sealed" if it.sealed else ""), u == uid)
-			b.set_meta("from", "worn" if into == left else "chest")
-			_hover(b, it, null, his.seen())
-			b.pressed.connect(func() -> void: wager_table(save, on_done, u))
-			grid.add_child(b)
-	left.add_child(UiTheme.head("The %s is wearing" % ClassData.get_def(cls).name))
-	var on := Chest.worn(save, cls)
-	lay.call(left, RelicsData.SLOTS.filter(func(sl: String) -> bool: return items.has(on.get(sl, ""))).map(func(sl: String) -> String: return on[sl]), 2)
-	left.add_child(UiTheme.head("In your chest"))
+	var v := _pane(row, BAG)
+	v.add_theme_constant_override("separation", 8)
+	v.add_child(_faces(save, func(_said: String) -> void:
+		_shelf.page = 0
+		again.call(), 612.0))
+	var two := HBoxContainer.new()
+	two.add_theme_constant_override("separation", 16)
+	v.add_child(two)
+	var put := func(u: String, from: String) -> Button:
+		var it: Dictionary = items[u]
+		var b := _item_tile(it, "Here" if u == on else ("Sealed" if it.sealed else ("Choose" if it.has("offer") else "")), u == on)
+		b.set_meta("from", from)
+		b.disabled = not fits.call(it)
+		if b.disabled: b.modulate = Color(0.46, 0.44, 0.45)
+		_hover(b, it, null, his.seen())
+		b.pressed.connect(lay.bind(u))
+		return b
+	var him := VBoxContainer.new()
+	him.custom_minimum_size = Vector2(172, 0)
+	two.add_child(him)
+	him.add_child(UiTheme.head("Worn", 17))
+	var doll := GridContainer.new()
+	doll.columns = 3
+	him.add_child(doll)
+	for sl in DOLL:
+		var u: String = Chest.worn(save, cls).get(sl, "")
+		if items.has(u):
+			doll.add_child(put.call(u, "worn"))
+			continue
+		var bare := _slot_box(his, sl, true)
+		bare.custom_minimum_size = Vector2(54, 54)
+		doll.add_child(bare)
+	var lies := VBoxContainer.new()
+	lies.custom_minimum_size = Vector2(424, 0)
+	lies.add_theme_constant_override("separation", 8)
+	two.add_child(lies)
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
-	left.add_child(bar)
+	lies.add_child(bar)
 	var find := LineEdit.new()
-	find.placeholder_text = "Search: a name, a stat, a set"
-	find.text = _wager.text
+	find.placeholder_text = "In your chest: a name, a stat, a set"
+	find.text = _shelf.text
 	find.clear_button_enabled = true
 	find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	find.focus_mode = Control.FOCUS_ALL if not InputSetup.pad else Control.FOCUS_NONE
 	bar.add_child(find)
 	var shelf := VBoxContainer.new()
-	shelf.add_theme_constant_override("separation", 6)
-	left.add_child(shelf)
+	shelf.add_theme_constant_override("separation", 8)
+	lies.add_child(shelf)
 	var taken := {}      # worn by somebody: it does not lie in the chest
 	for c in save.worn: for u in (save.worn[c] as Dictionary).values(): taken[u] = true
-	const LOT := 32      # 8 beside each other, 4 rows
+	const LOT := 49      # 7 beside each other, 7 rows
 	var fill := func(self_: Callable) -> void:
 		for c in shelf.get_children():
 			shelf.remove_child(c)
 			c.queue_free()
-		var all := Chest.find(save, {"text": _wager.text, "sort": 1, "cls": cls if _wager.mine else ""}).filter(func(u: String) -> bool: return not taken.has(u))
+		var all := Chest.find(save, {"text": _shelf.text, "sort": 1, "cls": cls if _shelf.mine else ""}).filter(func(u: String) -> bool: return not taken.has(u))
+		all = all.filter(func(u: String) -> bool: return fits.call(items[u])) + all.filter(func(u: String) -> bool: return not fits.call(items[u]))      # what it takes first
 		var pages := maxi(ceili(all.size() / float(LOT)), 1)
-		_wager.page = clampi(_wager.page as int, 0, pages - 1)
-		lay.call(shelf, all.slice((_wager.page as int) * LOT, ((_wager.page as int) + 1) * LOT), 4)
-		shelf.add_child(_leaves(_wager.page as int, pages, all.size(), func(by: int) -> void:
-			_wager.page += by
+		_shelf.page = clampi(_shelf.page as int, 0, pages - 1)
+		var grid := GridContainer.new()
+		grid.columns = 7
+		grid.custom_minimum_size = Vector2(408, 408)
+		for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 5)
+		shelf.add_child(grid)
+		for u in all.slice((_shelf.page as int) * LOT, ((_shelf.page as int) + 1) * LOT): grid.add_child(put.call(u, "chest"))
+		shelf.add_child(_leaves(_shelf.page as int, pages, all.size(), func(by: int) -> void:
+			_shelf.page += by
 			self_.call(self_)))
+	for g in ["h_separation", "v_separation"]: doll.add_theme_constant_override(g, 5)
 	var mine := _small("Only mine", true, func() -> void:
-		_wager.mine = not _wager.mine
-		_wager.page = 0
-		wager_table(save, on_done, uid, said))
+		_shelf.mine = not _shelf.mine
+		_shelf.page = 0
+		again.call())
 	mine.theme_type_variation = "ChipButton"
 	mine.toggle_mode = true
-	mine.button_pressed = _wager.mine
+	mine.button_pressed = _shelf.mine
 	mine.custom_minimum_size = Vector2(92, 32)
 	_tip(mine, "Only what the %s can wear, or everything in the chest" % ClassData.get_def(cls).name)
 	bar.add_child(mine)
 	find.text_changed.connect(func(x: String) -> void:
-		_wager.text = x
-		_wager.page = 0
+		_shelf.text = x
+		_shelf.page = 0
 		fill.call(fill))
 	fill.call(fill)
-	var right := _pane(row, Vector2(694, PAGE.y))
-	if items.has(uid): return _stakes(save, uid, right, said, on_done)
-	var pic := _painting("table", 300.0)
-	pic.custom_minimum_size = Vector2(666, 300)
-	right.add_child(pic)
-	right.add_child(UiTheme.head("How the demon plays", 19))
-	for ln in ["1.  Choose something you wear, or something from your chest.", "2.  Pay shards to reroll a stat. It can become any stat there is, but none the item already has.", "3.  It can come out better or worse, and there is no going back.", "4.  A primal item's stats stay perfect: only which stat it is changes."] if not items.is_empty() else ["Nothing in your chest yet. Bring something back from the rifts."]:
-		right.add_child(UiTheme.fit(ln, Color(0.88, 0.83, 0.75), 17, Vector2(666, 44)))
+
+## The Wager Table, where one stat becomes another: a thing is put on it, one of its stats chosen and paid for; the demon throws two others, and of the three he
+## takes the one he likes, what it was among them. All of it is saved at once. said: what just happened, [text, 1 better / -1 worse] each.
+var _staked: Variant = null      ## the stat that is meant (WagerData.places)
+var _pay_next: bool = false      ## it was chosen this moment: the gamepad goes on to the button that pays
+func wager_table(save: Dictionary, on_done: Callable, uid: String = "", said: Array = []) -> void:
+	ClassData.fuel = ClassData.fuel_of(save["class"] as String)
+	owned = Chest.ids(save)
+	var row := _page("The Wager Table", on_done, [], [[SHARD, "%d shards" % save.shards]])
+	var left := _pane(row, WORK)
+	var next: Control = null
+	if (save.items as Dictionary).has(uid): next = _stakes(save, uid, left, said, on_done)
+	else:
+		var pic := _painting("table", 236.0)
+		pic.custom_minimum_size = Vector2(518, 236)
+		left.add_child(pic)
+		left.add_child(UiTheme.head("How the demon plays", 19))
+		for ln in ["1.  Press something you wear, or something from your chest: it goes onto the table.", "2.  Choose one of its stats and pay. The demon throws two others for it.",
+				"3.  Take one of the two, or keep what it was. It can be any stat there is, but none the item already has.", "4.  A primal item's stats stay perfect: only which stat it is changes."]:
+			left.add_child(UiTheme.fit(ln, Color(0.88, 0.83, 0.75), 17, Vector2(518, 50)))
+	_bag(row, save, uid, func(_it: Dictionary) -> bool: return true, func(u: String) -> void:
+		_staked = null
+		wager_table(save, on_done, u), func() -> void: wager_table(save, on_done))
+	_pay_next = false
+	if next != null and InputSetup.pad: next.grab_focus.call_deferred()
 
 ## The foot of a page of items: back, which one it is, on, and how many there are.
 func _leaves(page: int, pages: int, many: int, turn: Callable) -> HBoxContainer:
@@ -541,32 +581,28 @@ func _leaves(page: int, pages: int, many: int, turn: Callable) -> HBoxContainer:
 	for b in h.get_children(): if b is Button: b.custom_minimum_size = Vector2(44, 30)
 	return h
 
-func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_done: Callable) -> void:
+## The thing on the table: what it is, all its stats to choose from, and under them what can be done now. Returned: where a gamepad goes on.
+func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_done: Callable) -> Control:
 	var item: Dictionary = save.items[uid]
 	var id: String = item.id
 	var cost := WagerData.stake(id, item)
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
+	var again := func(news: Array = []) -> void: wager_table(save, on_done, uid, news)
 	# paid, thrown and on disk before he sees it: nothing to undo by quitting
-	var settle := func(price: int, throw: Callable) -> void:
-		if (save.shards as int) < price:
-			return
+	var pay := func(price: int, what: Callable) -> void:
+		if (save.shards as int) < price: return
 		save.shards = (save.shards as int) - price
-		var news: Array = throw.call()
+		var news: Array = what.call()
 		SaveService.save_data(save)
-		wager_table(save, on_done, uid, news)
-	var at := WagerData.places(id, item)      # its fixed stats, then the rolled ones
-	var tells := func() -> Array: return ItemData.describe_own(item) + ItemData.describe(item)      # each in words, in the same order
-	var again := func(which: Array) -> Array:      # these thrown again, and how each came out
-		var out := []
-		for p in which:
-			var i := at.find_custom(func(q: Variant) -> bool: return is_same(q, p))
-			var was: Array = tells.call()[i]
-			WagerData.restake(rng, id, item, p)
-			var now: Array = tells.call()[i]
-			out.append(["%s  became  %s" % [(was[0] as String).get_slice("   [", 0), (now[0] as String).get_slice("   [", 0)], signi(int(now[1]) - int(was[1])) if int(was[1]) >= 0 else 0])
-		return out
-	var open := at.filter(func(p: Variant) -> bool: return WagerData.can_stake(item, p))
+		again.call(news)
+	var bare := func(told: Array) -> String: return (told[0] as String).get_slice("   [", 0)
+	var at := WagerData.places(id, item)      # its fixed stats, then the rolled ones, and each in words, in the same order
+	var tells: Array = ItemData.describe_own(item) + ItemData.describe(item)
+	var offer: Dictionary = item.get("offer", {})
+	if not offer.is_empty(): _staked = offer.at
+	var chosen := at.find_custom(func(p: Variant) -> bool: return is_same(p, _staked))
+	var next: Control = null
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 14)
 	v.add_child(head)
@@ -577,86 +613,118 @@ func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_do
 	var nm := VBoxContainer.new()
 	nm.add_theme_constant_override("separation", 1)
 	head.add_child(nm)
-	var called := UiTheme.fit(ItemData.title(item), ItemData.color(item).lerp(Color.WHITE, 0.15), 20, Vector2(574, 29))
-	nm.add_child(called)
-	nm.add_child(UiTheme.fit("%s      Level %d      Luck %d%%%s" % [ItemData.sort_of(item), item.level, ItemData.luck_of(item), "      Sealed" if item.sealed else ""], MUTED if ItemData.rank_of(item) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(item)], 15, Vector2(574, 21)))
-	nm.add_child(UiTheme.fit("Any stat can become any other, but never one it already has.", MUTED, 15, Vector2(574, 21)))
+	nm.add_child(UiTheme.fit(ItemData.title(item), ItemData.color(item).lerp(Color.WHITE, 0.15), 20, Vector2(426, 29)))
+	nm.add_child(UiTheme.fit("%s      Level %d      Luck %d%%%s" % [ItemData.sort_of(item), item.level, ItemData.luck_of(item), "      Sealed" if item.sealed else ""], MUTED if ItemData.rank_of(item) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(item)], 15, Vector2(426, 21)))
+	nm.add_child(UiTheme.fit("Its last bet is made: it cannot be wagered again." if item.sealed else ("Choose one of the three." if not offer.is_empty() else "Press the stat you want to replace."), Color(1.0, 0.86, 0.55), 15, Vector2(426, 21)))
 	var rows := ceili(at.size() / 2.0)
-	var high := 52.0 if rows < 5 else 46.0
+	var high := 50.0 if rows < 5 else 44.0
+	var between := 6 if rows < 5 else 4
 	var grid := GridContainer.new()
 	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 6)
-	grid.add_theme_constant_override("v_separation", 6 if rows < 5 else 3)
+	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, between)
 	v.add_child(grid)
-	var now_: Array = tells.call()
 	for i in at.size():
-		var told: Array = now_[i]
-		var fixed: bool = int(told[1]) < 0
-		var plate := Panel.new()
-		plate.set_meta("stat", at[i])
-		plate.custom_minimum_size = Vector2(330, high)
-		var face := UiTheme.pane_box(0.0, Color(0.27, 0.21, 0.14))
-		face.corner = 0.0
-		plate.add_theme_stylebox_override("panel", face)
-		grid.add_child(plate)
-		var words := (told[0] as String).get_slice("   [", 0)
-		var says := UiTheme.fit(("Demonic: " if told[2] else "") + words.left(1).to_upper() + words.substr(1), STAT_BLUE if fixed else roll_color(told[1] as int, told[2] as bool), 16, Vector2(216, high - (4.0 if fixed else 11.0)), true)
-		says.position = Vector2(11, 2)
-		plate.add_child(says)
-		var can := UiTheme.fit("as made" if fixed else (told[0] as String).get_slice("   [", 1).trim_suffix("]"), MUTED, 12, Vector2(92, 15))
-		can.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		can.position = Vector2(233, high - 16.0)
-		plate.add_child(can)
-		if not fixed:
-			var good := Control.new()      # how good the throw was
-			good.position = Vector2(11, high - 9.0)
-			good.size = Vector2(216, 5)
-			good.draw.connect(func() -> void: UiTheme.bar(good, Rect2(0, 0, 216, 5), int(told[1]) / 100.0, roll_color(told[1] as int, told[2] as bool)))
-			plate.add_child(good)
-		if not WagerData.can_stake(item, at[i]): continue
-		var b := _small("Reroll: %d" % cost, (save.shards as int) >= cost, func() -> void: settle.call(cost, again.bind([at[i]])))
-		b.theme_type_variation = "ChipButton"
-		b.position = Vector2(233, 2.0 if rows > 4 else 5.0)
-		b.set_deferred("size", Vector2(92, 27))      # once it knows its style, else it is as high as an ordinary button
-		plate.add_child(b)
-		_tip(b, ("" if ItemData.RANGE.has(WagerData.stat_at(item, at[i])) else "Only this item can do that: once rerolled it never comes back.\n") + "It can become: " + ", ".join(WagerData.open_stats(id, item, at[i]).map(func(st: String) -> String: return RelicsData.describe({st: ItemData.value([st, 50, 0], item) * (ItemData.worth(id, at[i]) if at[i] is String else 1.0)}))))
-	var most := open.filter(func(p: Variant) -> bool: return ItemData.RANGE.has(WagerData.stat_at(item, p)))      # all but what only this item can do: that never comes back
-	if most.size() > 1:
-		_plate(v, "Reroll all %d stats: %d shards" % [most.size(), cost * most.size()], (save.shards as int) >= cost * most.size(), func() -> void: settle.call(cost * most.size(), again.bind(most)))
+		var b := _stat_tile(tells[i], Vector2(256, high), i == chosen)
+		b.set_meta("stat", at[i])
+		b.disabled = not WagerData.can_stake(item, at[i])
+		if tells[i][2]: _tip(b, "Demonic: it cannot be replaced")
+		b.pressed.connect(func() -> void:
+			_staked = at[i]
+			_pay_next = true
+			again.call())
+		grid.add_child(b)
+		if next == null and not b.disabled or i == chosen: next = b
+	var left := v.size.y - 78.0 - rows * high - (rows - 1) * between - 12.0
+	var may_bet: bool = not item.sealed and offer.is_empty()
+	var field := VBoxContainer.new()
+	field.custom_minimum_size = Vector2(518, left - (72.0 if may_bet else 0.0))
+	field.add_theme_constant_override("separation", 5)
+	v.add_child(field)
+	if not offer.is_empty():
+		field.add_child(UiTheme.head("As it was, or one of the new ones?"))
+		for k in range(-1, WagerData.THROWN):
+			var line: Array = tells[chosen] if k < 0 else ItemData.says_at(item, offer.at, (offer.new[k] as Array) + [0])
+			var b := _stat_tile(line, Vector2(518, 44), false, "As it was" if k < 0 else "New")
+			b.set_meta("take", k)
+			b.pressed.connect(func() -> void:
+				var was: String = bare.call(tells[chosen])
+				WagerData.take(item, k)
+				SaveService.save_data(save)
+				again.call([["%s stays as it was." % was, 0]] if k < 0 else [["%s  became  %s" % [was, bare.call(line)], 0]]))
+			field.add_child(b)
+			if k < 0: next = b
+		return next
+	for s in said: field.add_child(UiTheme.fit(s[0], Color(0.45, 0.95, 0.4) if s[1] > 0 else (Color(1.0, 0.42, 0.36) if s[1] < 0 else UiTheme.GOLD), 16, Vector2(518, 23)))
+	if chosen >= 0 and WagerData.can_stake(item, at[chosen]):
+		var others := WagerData.open_stats(id, item, at[chosen])
+		var its_own: bool = not ItemData.RANGE.has(WagerData.stat_at(item, at[chosen]))
+		field.add_child(UiTheme.fit(("Only this item can do that: once replaced it never comes back. " if its_own else "") + "It can become: " + ", ".join(others.map(func(st: String) -> String: return RelicsData.stat_name(st))),
+			Color(1.0, 0.72, 0.5) if its_own else Color(0.82, 0.77, 0.7), 14, Vector2(518, minf(left - (72.0 if may_bet else 0.0) - 48.0 - 28.0 * said.size(), 66.0))))
+		var go := _take(field, "Replace it: %d shards" % cost, func() -> void: pay.call(cost, func() -> Array:
+			WagerData.offer(rng, id, item, at[chosen])
+			return []))
+		go.disabled = (save.shards as int) < cost
+		go.set_meta("pay", true)
+		go.custom_minimum_size = Vector2(300, 42)
+		_tip(go, "What it can become, from the worst throw to the best:\n" + "\n".join(others.map(func(st: String) -> String: return "%s   [%s" % [RelicsData.stat_name(st), (ItemData.says_at(item, at[chosen], [st, 50, 0])[0] as String).get_slice("   [", 1)])))
+		if _pay_next and not go.disabled: next = go
+	if not may_bet: return next
 	_down(v)
-	# what the last throw did, always in the same place, however much it is
-	var news := ScrollContainer.new()
-	news.custom_minimum_size = Vector2(666, 44 if rows > 4 else 74)
-	news.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	v.add_child(news)
-	var lines := VBoxContainer.new()
-	lines.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lines.add_theme_constant_override("separation", 0)
-	news.add_child(lines)
-	for s in said: lines.add_child(_line(("" if (s[0] as String).begins_with("The") or s[1] == 0 else ("Better roll:  " if s[1] > 0 else "Worse roll:  ")) + (s[0] as String), Color(0.45, 0.95, 0.4) if s[1] > 0 else (Color(1.0, 0.42, 0.32) if s[1] < 0 else UiTheme.GOLD), 16))
-	if item.sealed:
-		v.add_child(_line("Its last bet is made: it cannot be wagered again.", MUTED, 16))
-		return
 	var last := cost * WagerData.LAST_BET
 	var bet := Panel.new()
-	bet.custom_minimum_size = Vector2(666, 76)
+	bet.custom_minimum_size = Vector2(518, 66)
 	var blood := UiTheme.pane_box(0.0, Color(0.7, 0.2, 0.13))
 	blood.top = Color(0.2, 0.035, 0.03, 0.95)
 	blood.low = Color(0.1, 0.018, 0.018, 0.95)
 	bet.add_theme_stylebox_override("panel", blood)
 	v.add_child(bet)
-	for q in [["Win (50%): one more stat, twice as strong", Color(0.45, 0.95, 0.4), 16, 7.0], ["Lose (50%): one of its stats is gone", Color(1.0, 0.5, 0.4), 16, 28.0], ["Once for each item: win or lose, it is sealed.", Color(0.72, 0.62, 0.56), 14, 50.0]]:
-		var l := UiTheme.fit(q[0], q[1], q[2], Vector2(390, 22))
-		l.position = Vector2(14, q[3])
+	for q in [["Win (50%): one more stat, twice as strong", Color(0.45, 0.95, 0.4), 15, 4.0], ["Lose (50%): one of its stats is gone", Color(1.0, 0.5, 0.4), 15, 23.0], ["Once for each item: win or lose, it is sealed.", Color(0.72, 0.6, 0.55), 13, 43.0]]:
+		var l := UiTheme.fit(q[0], q[1], q[2], Vector2(306, 20))
+		l.position = Vector2(12, q[3])
 		bet.add_child(l)
-	var throw := _small("The Last Bet: %d shards" % last, (save.shards as int) >= last, func() -> void: settle.call(last, func() -> Array:
+	var throw := _small("The Last Bet: %d" % last, (save.shards as int) >= last, func() -> void: pay.call(last, func() -> Array:
 		var had: Array = (item.lines as Array).duplicate()
+		_staked = null
 		if WagerData.last_bet(rng, id, item): return [["The demon pays: " + _says(item.lines[-1], item), 1]]
 		var gone := had.filter(func(l: Array) -> bool: return not (item.lines as Array).has(l))
 		return [["The demon takes " + (_says(gone[0], item) if not gone.is_empty() else "nothing: there was nothing left"), -1]]))
-	throw.position = Vector2(420, 18)
-	throw.size = Vector2(232, 40)
+	throw.position = Vector2(326, 14)
+	throw.size = Vector2(180, 38)
 	bet.add_child(throw)
+	return next
+
+## A stat one can press: what it says, how good its throw was, and between what it lies. told: as ItemData.describe gives it; before: a word in front of it.
+func _stat_tile(told: Array, field: Vector2, on: bool, before: String = "") -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = field
+	_tile(b, Color(0.95, 0.74, 0.36) if on else Color(0.42, 0.33, 0.2), on)
+	var fixed: bool = int(told[1]) < 0
+	var words := (told[0] as String).get_slice("   [", 0)
+	var hue := STAT_BLUE if fixed else roll_color(told[1] as int, told[2] as bool)
+	var from := 12.0
+	if before != "":
+		var l := UiTheme.fit(before, MUTED if before == "As it was" else UiTheme.GOLD, 15, Vector2(82, field.y), true)
+		l.position = Vector2(12, 0)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(l)
+		from = 100.0
+	var says := UiTheme.fit(("Demonic: " if told[2] else "") + words.left(1).to_upper() + words.substr(1), hue, 16, Vector2(field.x - from - 12.0, field.y - 13.0), true)
+	says.position = Vector2(from, 1)
+	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(says)
+	var can := UiTheme.fit("as made" if fixed else (told[0] as String).get_slice("   [", 1).trim_suffix("]"), MUTED, 12, Vector2(84, 15))
+	can.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	can.position = Vector2(field.x - 96.0, field.y - 16.0)
+	can.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(can)
+	if fixed: return b
+	var good := Control.new()
+	good.position = Vector2(from, field.y - 10.0)
+	good.size = Vector2(field.x - from - 104.0, 4)
+	good.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	good.draw.connect(func() -> void: UiTheme.bar(good, Rect2(Vector2.ZERO, good.size), int(told[1]) / 100.0, hue))
+	b.add_child(good)
+	return b
 
 ## A rolled line in words, at its item's level.
 static func _says(line: Array, item: Dictionary) -> String:
@@ -983,16 +1051,21 @@ func _versus(row: HBoxContainer, copy: Dictionary, rs: RunState, head: String, o
 		var it := ItemData.of(rs.items.get(sl, 0), old)
 		var wide := 420.0 if worn.size() < 2 else (252.0 if much else 390.0)
 		var v := _pane(row, Vector2(wide, tall), "", _rim(it).lerp(Color(0.34, 0.26, 0.16), 0.55))
-		_tell(v, it, "You are wearing", WORN_HUE, null, wide - 28.0, tall - 24.0 - (54.0 if which else 0.0))
+		_tell(v, it, "You are wearing", WORN_HUE, null, wide - 28.0, tall - 24.0 - (54.0 + 66.0 if which else 0.0))
 		var sid: String = RelicsData.get_def(old).set
 		_down(v)
 		if sid != "" and old != id:
 			var without := rs.seen().duplicate()
 			without.erase(sl)
 			v.add_child(_line("%s: %d/%d now, %d/%d without it" % [RelicsData.SETS[sid].name, RelicsData.set_count(rs.seen(), sid), RelicsData.set_size(sid), RelicsData.set_count(without, sid), RelicsData.set_size(sid)], RelicsData.RARITY_COLOR.set, 15))
-		if which: _take(v, "Take it off", func() -> void: on_slot.call(sl)).set_meta("slot", sl)
+		if which:
+			var g := rs.would(copy, sl)
+			if not g.is_empty():
+				for q in range(3).map(func(i: int) -> Array: return [["Damage", "Toughness", "Healing"][i], snappedf((g[i] as float) * 100.0, 0.1)]):
+					v.add_child(_line("%s %s%s%% with the new one" % [q[0], "+" if q[1] >= 0.0 else "", GemData.num(q[1])], Color(0.45, 0.95, 0.4) if q[1] > 0.0 else (Color(1.0, 0.45, 0.38) if q[1] < 0.0 else MUTED), 13))
+			_take(v, "Take it off", func() -> void: on_slot.call(sl)).set_meta("slot", sl)
 	var room := (766.0 if worn.size() < 2 else 668.0) if much else (420.0 if worn.size() < 2 else 390.0)
-	_tell(_pane(row, Vector2(room, tall), "", _rim(copy)), copy, head, NEW_HUE, rs.seen(), room - 28.0, tall - 24.0)
+	_tell(_pane(row, Vector2(room, tall), "", _rim(copy)), copy, head, NEW_HUE, rs.seen(), room - 28.0, tall - 24.0, rs.would(copy) if not which else [])
 	if not which:
 		var to: String = slots[0]
 		_take(_foot, "Wear it" if worn.size() < slots.size() else "Wear the new one", func() -> void: on_slot.call(to)).set_meta("slot", to)
@@ -1000,6 +1073,19 @@ func _versus(row: HBoxContainer, copy: Dictionary, rs: RunState, head: String, o
 ## What a set gives at its step i (0: two pieces, 1: four, 2: six).
 static func _tier_says(sid: String, i: int) -> String:
 	return ". ".join([RelicsData.describe(RelicsData.SETS[sid][["two", "four", "six"][i]] as Dictionary), LegendData.tier_text(sid, i)].filter(func(t: String) -> bool: return t != ""))
+
+## What he would gain and lose by putting it on (RunState.would), in one line.
+func _gains(much: Array) -> Control:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", 14)
+	h.set_meta("gains", much)
+	for i in 3:
+		var pc := snappedf((much[i] as float) * 100.0, 0.1)
+		var l := _line("%s %s%s%%" % [["Damage", "Toughness", "Healing"][i], "+" if pc >= 0.0 else "", GemData.num(pc)], Color(0.45, 0.95, 0.4) if pc > 0.0 else (Color(1.0, 0.45, 0.38) if pc < 0.0 else MUTED), 14)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		h.add_child(l)
+	return h
 
 ## An empty item card in a frame of that hue; its first child takes the lines.
 func _card_box(hue: Color) -> PanelContainer:
@@ -1017,16 +1103,16 @@ static func _rim(it: Dictionary) -> Color:
 	return ItemData.RANK_COLOR[ItemData.rank_of(it)] if ItemData.rank_of(it) > 0 else ItemData.color(it)
 
 ## An item's card, to lie anywhere.
-func _brief(it: Dictionary, head: String, hue: Color, having: Variant = null) -> PanelContainer:
+func _brief(it: Dictionary, head: String, hue: Color, having: Variant = null, gains: Array = []) -> PanelContainer:
 	var pc := _card_box(_rim(it))
 	if having != null and RelicsData.get_def(it.id as String).set != "": pc.custom_minimum_size.x = 540.0
-	_tell(pc.get_child(0) as VBoxContainer, it, head, hue, having, pc.custom_minimum_size.x - 26.0, 640.0)
+	_tell(pc.get_child(0) as VBoxContainer, it, head, hue, having, pc.custom_minimum_size.x - 26.0, 640.0, gains)
 	return pc
 
 ## An item: its name on a plate, its picture beside what it is and its stats, its power, its set, its tale.
 ## having: what he has already (any key -> what it is), to count the set by; null: the set is only named. wide: the room there is; with enough of it the set
 ## stands beside the item, not under it. tall: how high the place is, for the set's letters to be as large as it allows.
-func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: Variant = null, wide: float = 344.0, tall: float = 520.0) -> void:
+func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: Variant = null, wide: float = 344.0, tall: float = 520.0, gains: Array = []) -> void:
 	var id: String = it.id
 	var d := RelicsData.get_def(id)
 	var rank := ItemData.rank_of(it)
@@ -1046,6 +1132,9 @@ func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: V
 	var nl := UiTheme.fit(ItemData.title(it), col.lerp(Color.WHITE, 0.18), 19, Vector2(wide - 20.0, 24.0 if wide > 340.0 else 40.0), true, UiTheme.display())
 	nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	plate.add_child(nl)
+	if not gains.is_empty():
+		v.add_child(_gains(gains))
+		tall -= 21.0
 	var beside: VBoxContainer = null
 	var left := tall - 50.0 - (18.0 if head != "" else 0.0)
 	if wide >= 640.0 and d.set != "" and having != null:
@@ -1493,15 +1582,15 @@ func _hover(c: Control, it: Dictionary, rs: RunState = null, having: Dictionary 
 			var there: Array = [rs.relics.find_key(id)] if RelicsData.great(id) and rs.relics.values().has(id) else rs.slots_for(id)
 			for sl in there:
 				if rs.relics.has(sl): _card.add_child(_laid(ItemData.of(rs.items.get(sl, 0), rs.relics[sl] as String), "You are wearing", WORN_HUE))
-		_card.add_child(_laid(it, "You are wearing this" if on else "", NEW_HUE, rs.seen() if rs != null else having))
+		_card.add_child(_laid(it, "You are wearing this" if on else "", NEW_HUE, rs.seen() if rs != null else having, rs.would(it) if rs != null and not on else []))
 		_his = "")
 
 ## An item's card for beside the mouse, or without a frame for the place a page keeps for it.
-func _laid(it: Dictionary, head: String, hue: Color, having: Variant = null) -> Control:
-	if not is_instance_valid(_side): return _brief(it, head, hue, having)
+func _laid(it: Dictionary, head: String, hue: Color, having: Variant = null, gains: Array = []) -> Control:
+	if not is_instance_valid(_side): return _brief(it, head, hue, having, gains)
 	var v := VBoxContainer.new()
 	var field: Vector2 = _side.get_meta("field")
-	_tell(v, it, head, hue, having, field.x, field.y)
+	_tell(v, it, head, hue, having, field.x, field.y, gains)
 	return v
 
 ## A few lines in the same kind of card, wrapped (the engine's own tooltip runs off the screen).
@@ -1925,6 +2014,11 @@ func _numbers(p: Player, columns: int = 4, most: int = 99) -> Control:
 	var g := GridContainer.new()
 	g.columns = columns
 	g.add_theme_constant_override("h_separation", 14)
+	var three := RunState.numbers(p.mods)
+	for i in 3:
+		g.add_child(UiTheme.fit(["Damage", "Toughness", "Healing"][i], UiTheme.GOLD, 17, Vector2(130, 24), true))
+		g.add_child(UiTheme.fit([Fx.short((three[0] as float) * w.second() / (1.0 + p.mods.total("damage")) / (1.0 + p.mods.total("might")) / (1.0 + p.mods.total("attack_speed") * 0.5)), Fx.short((three[1] as float) * p.health.max_health / (1.0 + p.mods.total("max_health"))),
+			"%.0f%%" % ((three[2] as float) * 100.0)][i], Color(1.0, 0.95, 0.85), 19, Vector2(90, 24), true))
 	for pair in ([["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard"))) * 100.0)],
 			["Critical chance", "%.0f%%" % (crit * 100.0)], ["Spell damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Attacks a second", "%.2f" % rate], ["Damage a hit", "%.0f" % hit], ["%s gained" % ClassData.fuel.name, "+%.0f%%" % (p.mods.total("power_gain") * 100.0)],
 			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]] as Array).slice(0, most):
