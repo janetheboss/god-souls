@@ -35,6 +35,9 @@ func _init() -> void:
 	var b: Boss = rc.room.boss
 	var p: Player = rc.player
 	check(b != null and b.def_id == "gate_warden", "floor 1 boss is the Warden")
+	if b.kit != null:      # an elite's powers, rolled anew each time: their hazards are not what is tested here
+		b.kit.queue_free()
+		b.kit = null
 	b.get_parent().child_entered_tree.connect(_on_spawn)
 	b.def = b.def.duplicate(true)   # his own old attacks here; the signatures are in test_bosses.gd
 	for ph in b.def.phases: ph.patterns = ph.patterns.filter(func(q): return not BossMoves.MOVES.has(q.t))

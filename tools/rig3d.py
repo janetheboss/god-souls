@@ -171,7 +171,8 @@ def rig(name, marks):
     joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
     if marks.get("cut"):         # [x0, y0, x1, y1] of the front view: the ground he was painted on, a root between his feet
-        x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]); a, b_, c, d = marks["cut"]; keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); F, mats = only(F, mats, keepf)
+        x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1])
+        for a, b_, c, d in (marks["cut"] if isinstance(marks["cut"][0], list) else [marks["cut"]]): keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); F, mats = only(F, mats, keepf)
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
         P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
         turned = lambda v: [1 - v[0]] + list(v[1:])

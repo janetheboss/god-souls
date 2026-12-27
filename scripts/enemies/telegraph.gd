@@ -11,9 +11,10 @@ static func hue(c: Color) -> Color:
 	return Color(1.0, 0.16, 0.07).lerp(Color(c.r, c.g, c.b), 0.22)
 
 ## The shape of a blow, burnt into the floor (Spells.warn). False without a stage: then it is drawn here.
-static func _burnt(e: Enemy, shape: int, at: Vector2, d: Vector2, a: float, b: float, k: float, which: int = 0) -> bool:
+static func _burnt(e: Enemy, shape: int, at: Vector2, d: Vector2, a: float, b: float, k: float, which: int = 0, loud: float = 1.0) -> bool:
 	var sp := Fx.solid(e.get_parent())
-	if sp != null: sp.warn(e, which, shape, Stage.where(e) + at, d, a, b, k, hue(e.def.get("color", RED) as Color))
+	var c := hue(e.def.get("color", RED) as Color)
+	if sp != null: sp.warn(e, which, shape, Stage.where(e) + at, d, a, b, k, Color(c.r, c.g, c.b, loud))
 	return sp != null
 
 static func _sector(c: CanvasItem, ang: float, half: float, r: float, fill: Color, edge: Color) -> void:
@@ -82,7 +83,7 @@ static func draw(e: Enemy) -> void:
 			if Fx.solid(e.get_parent()) != null:
 				var q := 0
 				for a in e.fan():
-					_burnt(e, 2, dir * e.hit_radius, dir.rotated(a), 460.0, 13.0, k, q)
+					_burnt(e, 2, dir * e.hit_radius, dir.rotated(a), 430.0, 9.0, k, q, 0.6)
 					q += 1
 				return
 			for a in e.fan():
@@ -103,7 +104,10 @@ static func draw(e: Enemy) -> void:
 			if _burnt(e, 2, dir * e.hit_radius, dir, 640.0, 15.0, k): return
 			e.draw_line(dir * e.hit_radius, dir * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.4 * k), 1.0 + 3.0 * k)
 		"call", "mend":
+			var one := 0
 			for x in e.errand:
+				one += 1
+				if x is Vector2 and _burnt(e, 0, (x as Vector2) - Stage.where(e), dir, 26.0, 0.0, k, one, 0.8): continue
 				var at := e.to_local(x as Vector2 if x is Vector2 else (Stage.where(x as Node2D) if is_instance_valid(x) else e.global_position))
 				e.draw_arc(at, 14.0 + 12.0 * (1.0 - k), 0.0, TAU, 18, Color(0.8, 0.5, 1.0, 0.5 + 0.5 * k) if x is Vector2 else Color(0.5, 1.0, 0.5, 0.5 + 0.5 * k), 2.5)
 		"lobber":
@@ -172,7 +176,9 @@ static func overlay(e: Enemy) -> void:
 		return
 	var top := -(float(e._sprite_info.get("top_h", e._sprite_info.get("h", e.hit_radius * 4.0))) - float(e._sprite_info.get("feet", e.hit_radius))) - 30.0   # top_h: a figure on a taller canvas
 	if not (e is Boss):
-		_marker(e, Vector2(0, top), e.tele_k())
+		e.draw_set_transform(Vector2(0, top + 6.0), 0.0, Vector2.ONE * 0.66)
+		_marker(e, Vector2.ZERO, e.tele_k())
+		e.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	var b := e as Boss
 	if b._pending.is_empty():

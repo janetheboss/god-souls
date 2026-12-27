@@ -163,6 +163,8 @@ func _class(cls: String) -> void:
 	p.skills.clear()
 	rc.room.packs.clear()      # nobody else within reach: a shot that strikes another is not counted
 	rc.room.kill_all()
+	for h in p.helpers.allies.duplicate(): h.queue_free()      # nor do his own help
+	p.helpers.allies.clear()
 	await frames(60)
 	# Power comes from blows, with every arm
 	var arms := {}      # his own, and those of his sets
