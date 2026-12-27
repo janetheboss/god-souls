@@ -78,12 +78,12 @@ ever felt what he had found. So now (`TierData`):
   that. The common foes' life grows with its 0.7th power, all harm from once to three times (a whole ancient set withstands two to five times what a bare hero does).
 - **The gate says which fits him**: from what he dealt to the last elites and bosses (`RunController._measure`, `TierData.fits`), no higher than his toughness allows. The
   same measure opens the enhanced rifts as deep as he could have the first boss down in 12 s (`RiftData.fits`).
-- **Higher pays**: up to three more things a floor, ancient ones up to three times as often (0.02 to 0.06), a keystone with the third and the fifth boss, one or two for closing.
-- **A dungeon waits**: it is written down at the start of each floor. **He rises again**: three times in a dungeon; in a rift always, for 5, 10 ... 30 s of the clock.
+- **Higher pays**: up to three more things a floor, ancient ones up to half again as often (0.02 to 0.03: they shall stay rare), a keystone with the third and the fifth boss, one or two for closing.
+- **A dungeon waits**: it is written down at the start of each floor, and from the moment its guardian falls it is the next one; falls and keystones stay as they are. **He rises again**: three times in a dungeon; in a rift always, for 5, 10 ... 30 s of the clock.
 - **The Debtor** is on about every fifth floor: four things, beside what the floor has to give. **The unknown** costs 450 to 700 shards times the level's bonus.
 
 One player's classes, each at the tier that fits (bot, whole dungeon): druid 10 min (Torch), knight about 9 (Inferno), monk 6 (Inferno), mage 5½ (Hellfire), hunter 4 (Inferno); bosses 2-49 s,
 nobody fell. Before, all of them needed 8 to 12 minutes and the druid fell on the fifth floor.
 
-**Sets**, worth = damage x sqrt(toughness), all worn whole at level 50 (`tools/_gen/setbench.sh`): from 0.71-1.58 of the middle one before to about 0.8-1.35. Raised: Wild Hunt, Mountain
+**Sets**, worth = damage x sqrt(toughness), all worn whole at level 50 (`tools/_gen/setbench.sh`): from 0.71-1.58 of the middle one before to 0.80-1.32 (the battle mage shows 0.66, but the bench does not count what he heals himself for). Raised: Wild Hunt, Mountain
 Bear, Explosive Strike (Seven Sides), Old Masters (what he withstands), Unshackled Star, Threefold Verdict, Berserker, Symphony. Lowered a little: Loom Mother, Revenant.

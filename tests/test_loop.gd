@@ -15,6 +15,7 @@ func button(says: String) -> Button:
 ## His floor, without anybody on it.
 func quiet() -> void:
 	g.run.auto_pick = true
+	g.run.dropped = 99      # (who is cleared away here might leave something, and he would put it on)
 	g.run.room.packs.clear()
 	g.run.room.kill_all()
 	g.run.room._strike_t = 9999.0
@@ -26,7 +27,7 @@ func _init() -> void:
 	# what a damaged save may hold of a dungeon he left
 	for raw in [null, 5, {}, {"plan": []}, {"cls": "mage", "plan": [1, 2, 3, 4, 5, 6, 7]}, {"cls": "nobody", "plan": range(7).map(func(i): return {"theme": i, "boss": "gate_warden", "seed": 1})}]:
 		if SaveService.validate({"version": 8, "down": raw}).has("down"): check(false, "no dungeon out of %s" % [raw])
-	check(SaveService.validate({"version": 8, "tier": 99}).tier == 9 and SaveService.validate({"version": 8, "tier": "x"}).tier == -1 and SaveService.validate({}).tier == -1, "the tier is one of ten, or none yet")
+	check(SaveService.validate({"version": 8, "tier": {"mage": 99, "knight": "x", "druid": 2, "nobody": 3}}).tier == {"mage": 9, "druid": 2} and SaveService.validate({"version": 8, "tier": 4}).tier == {} and SaveService.validate({}).tier == {}, "each class has its tier, one of ten, or none yet")
 	g = Game.new()
 	root.add_child(g)
 	await frames(3)
@@ -42,7 +43,7 @@ func _init() -> void:
 	button("Begin the dungeon").pressed.emit()
 	await frames(3)
 	var run := g.run
-	check(run.rs.tier == 4 and g.save.tier == 4 and is_equal_approx(run.room.deals.boss, TierData.asks(4)), "he goes down where he chose to (%s)" % TierData.NAMES[run.rs.tier])
+	check(run.rs.tier == 4 and g.save.tier == {"knight": 4} and is_equal_approx(run.room.deals.boss, TierData.asks(4)), "he goes down where he chose to (%s)" % TierData.NAMES[run.rs.tier])
 	check(is_equal_approx(run.room.threat, RiftData.dmg_mult(0, 0) * TierData.threat(4)) and is_equal_approx(run.room.hp_scale, RiftData.hp_mult(0, 0) * TierData.horde(4)), "and everything there is as hard as that")
 	# some floors down, with a blessing and a find
 	quiet()
@@ -51,12 +52,19 @@ func _init() -> void:
 	for i in 3: run._advance()
 	await frames(3)
 	quiet()
-	run.rs.falls = 1
+	run.player.health.take_damage(1e9)
+	await steps(130)
 	var plan := run.plan.duplicate(true)
 	check(g.save.has("down") and g.save.down.floor == 3 and SaveService.load_data().get("down", {}).get("floor", 0) == 3, "it is written down at the start of each floor")
-	run._advance()      # (the fifth, and what is written counts his fall)
-	await frames(2)
-	g.leave_run()
+	check(g.save.down.falls == 1 and SaveService.load_data().down.falls == 1, "a fall is written down at once: leaving does not undo it")
+	run.rs.paid = true
+	run.room.fill_bar()      # its guardian falls: from now on the next floor waits
+	run.room.state = "cleared"
+	run._on_cleared()
+	check(g.save.down.floor == 4 and not g.save.down.paid, "the guardian down, it goes on from the next floor")
+	g.screens.pause(g.screens.close, g.screens.close, g.leave_run, run, g.save)
+	await frames(3)
+	button("Back to the town").pressed.emit()
 	await frames(4)
 	check(g.hub != null and g.run == null and g.save.has("down") and g.save.stats.runs == 1, "he goes back to the town, and it waits")
 	g.save = SaveService.load_data()      # and the game may be closed meanwhile
@@ -66,7 +74,27 @@ func _init() -> void:
 	g._on_interact("gate")
 	await frames(3)
 	check(button("Go on: floor 5 of 7, Blaze") != null and button("Begin it anew") != null, "the gate knows where he was")
-	button("Go on").pressed.emit()
+	button("Begin it anew").pressed.emit()
+	await frames(3)
+	check(g.run == null and button("Sure? The other is lost") != null, "beginning anew asks first")
+	button(">").pressed.emit()
+	await frames(3)
+	check(button("Begin it anew") != null and button("Sure?") == null, "and the question is gone with whatever else he does")
+	g.screens.close()
+	# a rift in between leaves it alone
+	g.save["class"] = "druid"
+	g.save.keystones = 1
+	g.start_run(1)
+	await frames(2)
+	g.run.auto_pick = true
+	g.run.finish(true)
+	await frames(3)
+	check(g.save.has("down") and g.save.down.floor == 4, "a rift in between, and it still waits")
+	g.save.keystones = 0
+	g.screens.end_screen(true, {"level": 1, "floor": 6, "kills": 1, "shards": 0, "found": [], "time": 950.0, "late": true}, 0, g.screens.close, g.save, func(l, t, q, on) -> void: g.start_run(l, t, q, on))
+	await frames(3)
+	check(button("On in the dungeon: floor 5") != null, "and the way on leads there")
+	button("On in the dungeon").pressed.emit()
 	await frames(3)
 	run = g.run
 	check(run.rs.floor_i == 4 and run.rs.tier == 4 and run.rs.falls == 1 and run.rs.cls == "knight" and run.player.boons.blessed == {"might": 1} and run.found.size() == 1 and run.found[0].id == "r_tyr"
@@ -102,7 +130,7 @@ func _init() -> void:
 		after.append(g.save.keystones - had)
 		if f < 6: run._advance()
 		await steps(2)
-	check(after == [0, 0, 1, 1, 2, 2, 3], "a keystone with the third and the fifth guardian, and one for closing it %s" % [after])
+	check(after == [0, 0, 1, 1, 2, 2, 3] and not g.save.has("down"), "a keystone with the third and the fifth guardian, and one for closing it %s" % [after])
 	await frames(3)
 	# straight on
 	check(button("Into a rift") != null and button("To the town") != null, "from its end a way leads straight into a rift")
@@ -141,6 +169,7 @@ func _init() -> void:
 	await frames(3)
 	check(g.run.rs.level == 8 and g.run.rs.terms == ["glass"], "on the same terms")
 	check(Game.opened(g.save.merged({"deals": {"knight": {"elite": 4e5, "boss": 4e5, "of": RiftData.guess(Chest.state(g.save, "knight").seen()).elite}}}, true)) > 8, "who deals far more than his levels ask finds deeper ones open")
+	await _strength()
 	await _debtor()
 	await _blind()
 	SaveService.reset()
@@ -226,3 +255,46 @@ func _blind() -> void:
 		await frames(3)
 	check(g.save.items.size() == n + 2 and SaveService.load_data().items.size() == n + 2 and g.save.shards == 100000 - 2 * WagerData.blind_price(g.save, "ring"), "two presses at the table, two rings in the chest")
 	g.screens._back.call()
+
+## Far below his strength everything falls at once: that says nothing against him. And at the gate no thumb slips.
+func _strength() -> void:
+	g.go_hub()
+	await frames(2)
+	g.save["class"] = "mage"
+	g.save.erase("down")
+	var of: float = RiftData.guess(Chest.state(g.save, "mage").seen()).elite
+	g.save.deals["mage"] = {"elite": 4e5, "boss": 4e5, "of": of}
+	var open := Game.opened(g.save)
+	g.start_run(0, [], 0)
+	await frames(2)
+	quiet()
+	for i in 6: g.run.room.add_enemy("cursed_sentinel", g.run.player.global_position + Vector2(300, 0), "leader").health.take_damage(1e9)
+	await steps(3)
+	check(g.save.deals.mage.elite == 4e5 and Game.opened(g.save) == open and open > 8, "leaders of Candle fallen at one blow close no rift to him (level %d, now %d, %s)" % [open, Game.opened(g.save), g.save.deals.mage])
+	var slow := g.run.room.add_enemy("cursed_sentinel", g.run.player.global_position + Vector2(300, 0), "leader")
+	slow.health.max_health = 1e6
+	slow.health.current = 1e6
+	for i in 40:
+		slow.health.take_damage(2.5e4 + 1.0, true)
+		await steps(8)
+	check(g.save.deals.mage.elite < 4e5, "but a long fight counts, whatever comes of it (%.0f)" % g.save.deals.mage.elite)
+	g.go_hub()
+	await frames(2)
+	g.save.erase("down")
+	g.save.keystones = 1
+	InputSetup.pad = true
+	for q in [[">", 9], ["<", 0]]:
+		g.screens.rift_gate(g.save, func(_a = 0, _b = [], _c = 0, _d = false) -> void: fails += 100, g.screens.close, -1, [], 5)
+		await frames(3)
+		button(q[0]).grab_focus()
+		for i in 14:
+			for down in [true, false]:
+				var e := InputEventJoypadButton.new()
+				e.button_index = JOY_BUTTON_A
+				e.pressed = down
+				Input.parse_input_event(e)
+				await frames(2)
+		var on := root.gui_get_focus_owner() as Button
+		var ticked := g.screens._buttons().filter(func(b): return b.has_meta("term") and b.button_pressed)
+		check(on != null and on.text == q[0] and ticked.is_empty() and g.screens.open and g.screens.find_children("*", "Label", true, false).any(func(l): return l.text == TierData.NAMES[q[1]]), "A pressed on and on at '%s': %s, and the thumb still stands there" % [q[0], TierData.NAMES[q[1]]])
+	g.screens.close()

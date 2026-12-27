@@ -145,7 +145,7 @@ func _init() -> void:
 			check(run.rs.floor_i == f + 1 and run.room != rm and p.get_parent() == run.room and p.boons.blessed.size() == 1, "the portal leads to floor %d, and the blessing comes along" % (f + 2))
 	check(run.over and g.screens.open, "the last portal ends the run")
 	check(await click("To the town") and g.hub != null and not paused, "back in the lobby")
-	check(g.save.keystones == 2 + TierData.keys(g.save.tier) and (g.save.stats as Dictionary).wins == 1, "with its keystones")
+	check(g.save.keystones == 2 + TierData.keys(g.save.tier.knight) and (g.save.stats as Dictionary).wins == 1, "with its keystones")
 	var s0_shards := 0
 	g.hub.player.global_position = _at("cube")
 	await frames(3)
@@ -253,7 +253,7 @@ func _init() -> void:
 		await term(t)
 	check(not await term("crowned"), "three terms at most")
 	check(await term("dry") and await term("mortal"), "a term can be put back and another taken")
-	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == Game.opened(g.save) and g.save.keystones == 1 + TierData.keys(g.save.tier), "a keystone opens the deepest level that stands open to him (%d)" % g.run.rs.level)
+	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == Game.opened(g.save) and g.save.keystones == 1 + TierData.keys(g.save.tier.knight), "a keystone opens the deepest level that stands open to him (%d)" % g.run.rs.level)
 	check(g.run.rs.terms == ["restless", "glass", "mortal"] and g.run.room.terms == g.run.rs.terms, "on the terms he accepted")
 	check(g.run.rs.relics.size() == wears.size() and g.run.rs.items.values().any(func(it): return it.uid == pick), "he goes down in all he wears")
 	var disk := SaveService.load_data()

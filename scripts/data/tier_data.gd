@@ -20,7 +20,7 @@ static func threat(t: int) -> float: return pow(HARDEST, t / (NAMES.size() - 1.0
 
 ## What it gives beside: more things on a floor, better odds of an ancient one (as so many of the demon's terms), keystones for closing it.
 static func more(t: int) -> int: return t / 3
-static func luck(t: int) -> int: return roundi(t * 0.9)
+static func luck(t: int) -> int: return t / 4      # (ancient ones shall stay rare: about one in a dungeon that burns high)
 static func keys(t: int) -> int: return 2 if t >= 5 else 1
 
 ## Where somebody belongs who deals so much (RunState.deals) and can take so much (RunState.numbers, his toughness).

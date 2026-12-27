@@ -473,8 +473,10 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var worn := Chest.state(save, cls)
 	var deals := RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(worn.seen()))
 	var best_tier := TierData.fits(deals, RunState.numbers(_as_worn(save, cls))[1])
-	var at := clampi(tier if tier >= 0 else (save.get("tier", -1) as int if (save.get("tier", -1) as int) >= 0 else best_tier), 0, TierData.NAMES.size() - 1)
+	var at := clampi(tier if tier >= 0 else (save.get("tier", {}) as Dictionary).get(cls, best_tier) as int, 0, TierData.NAMES.size() - 1)
 	var again := func(l: int, t: Array, q: int = at) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top), t, q)
+	var sure := _sure_of == "anew"      # asked just now, and gone with whatever else he does
+	_sure_of = ""
 	var row := _page("The Rift Gate", on_back, [], [[KEY, "%d keystone%s" % [keys, "" if keys == 1 else "s"]]])
 	var left := _pane(row, Vector2(380, PAGE.y), "gate")
 	_down(left)
@@ -489,7 +491,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 			called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			tiers.add_child(called)
 			continue
-		var step := _small("<" if by < 0 else ">", at + by >= 0 and at + by < TierData.NAMES.size(), func() -> void: again.call(lv, terms, at + by))
+		var step := _point_press("<" if by < 0 else ">", at + by >= 0 and at + by < TierData.NAMES.size(), func() -> void: again.call(lv, terms, at + by))
 		step.custom_minimum_size = Vector2(50, 36)
 		step.set_meta("point", "tier %d" % by)
 		tiers.add_child(step)
@@ -508,7 +510,12 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	for q in [["A leader lasts you about %s, a guardian %s." % [_about(lasts.call("leader")), _about(lasts.call("boss"))], Color(1.0, 0.66, 0.5), 40.0], [fits_him, Color(0.55, 1.0, 0.6) if at == best_tier else Color(1.0, 0.82, 0.45), 21.0],
 			["Up to %d things a floor, ancient ones %s, and %d keystones: with the third and fifth guardian, and for closing it." % [RiftData.MAX_ITEMS + TierData.more(at), "as ever" if TierData.luck(at) == 0 else "%d%% more often" % (25 * TierData.luck(at)), TierData.KEY_FLOORS.size() + TierData.keys(at)], MUTED, 58.0]]:
 		left.add_child(UiTheme.fit(q[0], q[1], 15, Vector2(352, q[2])))
-	var down := _button("Begin the dungeon" if not save.has("down") else "Begin it anew", func() -> void: on_enter.call(0, [], at), left)
+	var waits: bool = save.has("down")
+	var down := _button("Begin the dungeon" if not waits else ("Sure? The other is lost" if sure else "Begin it anew"), func() -> void:
+		if not waits or sure: return on_enter.call(0, [], at)
+		_sure_of = "anew"
+		again.call(lv, terms), left)
+	down.set_meta("point", "anew")
 	if save.has("down"):
 		var goes_on := _button("Go on: floor %d of %d, %s" % [(save.down.floor as int) + 1, RiftData.FLOORS, TierData.NAMES[save.down.tier]], func() -> void: on_enter.call(0, [], -1, true), left)
 		left.move_child(goes_on, down.get_index())
@@ -2086,8 +2093,8 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	if next.is_valid() and not save.is_empty():      # what he will most likely want now, without a walk through the town
 		var keys_: int = save.keystones
 		var to := mini(lv + 1, Game.opened(save)) if victory and not late else lv
-		var go: Array = ["Next: rift level %d" % to, to] if lv > 0 and keys_ > 0 else (["Into a rift: level %d" % Game.opened(save), Game.opened(save)] if lv == 0 and victory and keys_ > 0 else ["The dungeon again", 0])
-		var b := _button(go[0] as String, func() -> void: next.call(go[1], summary.get("terms", []) if lv > 0 and go[1] > 0 else [], summary.get("tier", -1) if lv == 0 else -1), _foot)
+		var go: Array = ["Next: rift level %d" % to, to] if lv > 0 and keys_ > 0 else (["Into a rift: level %d" % Game.opened(save), Game.opened(save)] if lv == 0 and victory and keys_ > 0 else ["The dungeon again" if not save.has("down") else "On in the dungeon: floor %d" % ((save.down.floor as int) + 1), 0])
+		var b := _button(go[0] as String, func() -> void: next.call(go[1], summary.get("terms", []) if lv > 0 and go[1] > 0 else [], summary.get("tier", -1) if lv == 0 else -1, go[1] == 0 and save.has("down")), _foot)
 		b.custom_minimum_size = Vector2(300, 46)
 		b.set_meta("first", true)
 	_button("To the town", on_done, _foot)
@@ -2245,7 +2252,7 @@ func _altar_tabs(save: Dictionary, on_done: Callable, at: String) -> Array:
 ## The altar as a cube: to the left what it can do and what lies in it, to the right his things, dark what it does not take. uid: what lies in it; came_out: it is what
 ## came out this moment. The first press on the button asks, the second does it, and it is on disk before he sees it.
 var _recipe: String = "reforge"
-var _sure_of: String = ""
+var _sure_of: String = ""      ## what a second press does: on the altar, at the gate
 func transmute(save: Dictionary, on_done: Callable, uid: String = "", came_out: bool = false) -> void:
 	var cls: String = save["class"]
 	ClassData.fuel = ClassData.fuel_of(cls)

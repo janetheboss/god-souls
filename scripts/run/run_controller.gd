@@ -58,6 +58,7 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		rs.kills = from.kills
 		rs.falls = from.falls
 		rs.keys = from.keys
+		rs.paid = from.paid
 		plan = (from.plan as Array).duplicate(true)
 		for uid in from.found:
 			if (save.items as Dictionary).has(uid): found.append(save.items[uid])
@@ -67,9 +68,21 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		player.health.reset()
 	load_room()
 
+## What has happened since then and stays so, whether he leaves or not: his falls, the keystones, what he found, a Debtor who has paid. Is the guardian down, he goes
+## on from the next floor.
+func _note() -> void:
+	if save_ref == null or rs.level > 0 or not save_ref.has("down") or over: return
+	if room != null and room.state == "cleared" and not last_floor() and save_ref.down.floor == rs.floor_i:
+		save_ref["down"] = kept()
+		save_ref.down.floor = rs.floor_i + 1
+		save_ref.down.paid = false
+	save_ref.down.merge({"falls": rs.falls, "keys": rs.keys, "found": found.map(func(it: Dictionary) -> String: return it.get("uid", ""))}, true)
+	if save_ref.down.floor == rs.floor_i: save_ref.down.paid = rs.paid
+	_write()
+
 ## The dungeon as it is at the start of this floor, for the save: he may leave it, and go on from here.
 func kept() -> Dictionary:
-	return {"cls": rs.cls, "tier": rs.tier, "floor": rs.floor_i, "kills": rs.kills, "falls": rs.falls, "keys": rs.keys, "blessed": player.boons.blessed.duplicate(),
+	return {"paid": rs.paid, "cls": rs.cls, "tier": rs.tier, "floor": rs.floor_i, "kills": rs.kills, "falls": rs.falls, "keys": rs.keys, "blessed": player.boons.blessed.duplicate(),
 		"found": found.map(func(it: Dictionary) -> String: return it.get("uid", "")), "plan": plan.map(func(f: Dictionary) -> Dictionary: return {"theme": f.theme, "boss": f.boss, "level": 0, "depth": f.depth, "seed": f.seed})}
 
 ## The hero as his save has him: class, what is learned for it, armour, NPC gifts and the relics he chose for it.
@@ -133,7 +146,7 @@ func load_room() -> void:
 	fl["terms"] = rs.terms
 	fl["tier"] = rs.tier
 	room.deals = TierData.deals(rs.tier)
-	if rs.level == 0 and rs.floor_i > 0 and save_ref != null:
+	if rs.level == 0 and save_ref != null:
 		save_ref["down"] = kept()
 		_write()
 	room.setup(fl, player)
@@ -142,6 +155,10 @@ func load_room() -> void:
 	room.cleared.connect(_on_cleared)
 	room.exit_entered.connect(_leave)
 	room.enemy_died.connect(_on_enemy_died)
+	if room.debtor != null and rs.paid:      # he was here before, and has met him
+		room.enemies.erase(room.debtor)
+		room.debtor.free()
+		room.debtor = null
 	if room.debtor != null: room.debtor.spilled.connect(_spill)
 	room_loaded.emit(room)
 	player.skills.unpack(called)
@@ -200,7 +217,9 @@ func _tick_clock(delta: float) -> void:
 func _measure(e: Enemy) -> void:
 	if e.health == null or e.health.taken <= 0.0: return
 	var k := "boss" if e is Boss else "elite"
-	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, e.health.taken / maxf(e.health.fought, 1.0), 0.6), 200.0)
+	var much := e.health.taken / maxf(e.health.fought, 1.0)
+	if e.health.fought < 3.0 and much < (rs.deals[k] as float): return      # it fell too soon to say how much he could: he plays far below his strength
+	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, much, 0.6), 200.0)
 	rs.deals["of"] = RiftData.guess(rs.seen()).elite
 	if save_ref != null and save_ref.has("deals"): save_ref.deals[rs.cls] = rs.deals.duplicate()
 
@@ -243,11 +262,13 @@ func _on_enemy_died(e: Enemy) -> void:
 ## in an enhanced rift, as ever; in the dungeon now and then a keystone.
 const OWES := 220.0
 func _spill(at: Vector2) -> void:
+	rs.paid = true
 	_drop(at)
 	dropped -= 1
 	_pay(OWES * 0.2)
 
 func _settle(e: Enemy) -> void:
+	rs.paid = true
 	for i in 2: _drop(e.global_position, i == 0)
 	dropped -= 2
 	_pay(OWES)
@@ -262,6 +283,7 @@ func _give_key(at: Vector2) -> void:
 	rs.keys += 1
 	if save_ref != null: save_ref.keystones = (save_ref.keystones as int) + 1
 	_write()
+	_note()
 	Fx.popup(room, at + Vector2(0, -150), "A keystone", Color(0.45, 0.7, 1.0), true)
 	Fx.ring(room, at, 150.0, Color(0.35, 0.6, 1.0), 0.6)
 
@@ -311,6 +333,7 @@ func keep(copy: Dictionary) -> void:
 		copy["new"] = true
 		Chest.put(save_ref, copy)
 		_write()
+		_note()
 	picked.emit(copy)
 
 ## Puts on something he has with him. slot "" = the automatic choice (an empty slot, else the weaker of a pair).
@@ -380,6 +403,7 @@ func last_floor() -> bool:
 	return rs.floor_i >= RiftData.FLOORS - 1
 
 func _on_cleared() -> void:
+	_note()
 	if last_floor() and (screens == null or auto_pick):
 		finish(true)
 
@@ -395,6 +419,7 @@ func _advance() -> void:
 		finish(true)
 		return
 	rs.floor_i += 1
+	rs.paid = false
 	player.health.heal(player.health.max_health * 0.3)
 	load_room()
 
@@ -409,6 +434,7 @@ func _on_player_died() -> void:
 	rs.falls += 1
 	end_streak()
 	if save_ref != null: save_ref.stats.deaths = (save_ref.stats.deaths as int) + 1
+	_note()
 	if rs.level == 0 and rs.falls > TierData.RISES:
 		get_tree().create_timer(1.0).timeout.connect(finish.bind(false))   # forgotten with the run, if he leaves it first
 		return
@@ -443,7 +469,7 @@ func finish(victory: bool) -> void:
 		return
 	end_streak()
 	sweep()
-	if save_ref != null: save_ref.erase("down")
+	if save_ref != null and rs.level == 0: save_ref.erase("down")      # (a rift leaves the dungeon alone that waits for him)
 	_write()
 	over = true
 	finished.emit(victory, {"tier": rs.tier, "falls": rs.falls, "keys": rs.keys, "left": not victory and not player.health.is_dead(), "victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,

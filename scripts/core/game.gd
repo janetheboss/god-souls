@@ -187,7 +187,7 @@ func start_run(level: int = 0, terms: Array = [], tier: int = -1, on: bool = fal
 		audio.set_mood(r.def.theme as int)
 		r.seal_broken.connect(func() -> void: audio.set_mood(r.def.theme as int, true)))
 	run.start(save, save["class"] as String, -1, level, terms, tier, from)
-	if level == 0: save.tier = run.rs.tier
+	if level == 0: save.tier[save["class"]] = run.rs.tier
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)
@@ -208,7 +208,7 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	st.best_floor = maxi(st.best_floor as int, (summary.floor as int) + (1 if victory else 0))
 	if victory: st.wins += 1      # (how often he fell, RunController has counted)
 	SaveService.save_data(save)
-	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save, func(l: int, terms: Array, tier: int) -> void: behind(start_run.bind(l, terms, tier)))
+	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save, func(l: int, terms: Array, tier: int, on: bool) -> void: behind(start_run.bind(l, terms, tier, on)))
 
 ## Back to the town. A dungeon waits for him at the start of this floor; an enhanced rift does not: he gets of its shards what falling out of it would leave him.
 func leave_run() -> void:

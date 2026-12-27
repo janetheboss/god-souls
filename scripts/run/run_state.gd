@@ -8,6 +8,7 @@ var terms: Array = []          ## the demon's terms accepted for this rift (Wage
 var tier: int = 0              ## how hard the dungeon burns (TierData); 0 in an enhanced rift
 var falls: int = 0             ## how often he has fallen in this run
 var keys: int = 0              ## keystones it has already given him
+var paid: bool = false         ## the Debtor of this floor has lost something to him: he is here only once
 var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
 var clock: float = 0.0             ## seconds spent of an enhanced rift's time (RiftData.TIME)

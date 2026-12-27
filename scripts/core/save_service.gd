@@ -7,7 +7,7 @@ static var path: String = "user://demons_wager_save.json"
 static func defaults() -> Dictionary:
 	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
-		"story": {}, "gifts": [], "taught": [], "paragon": {}, "tier": -1}
+		"story": {}, "gifts": [], "taught": [], "paragon": {}, "tier": {}}
 	_begin(d)
 	return d
 
@@ -109,7 +109,7 @@ static func validate(raw: Variant) -> Dictionary:
 				(d["story"] as Dictionary)[npc] = clampi(int((r["story"] as Dictionary)[npc]), 0, (StoryData.CONVOS[npc] as Array).size())
 	if r.get("taught") is Array: for c in ClassData.ORDER: if (r["taught"] as Array).has(c): (d["taught"] as Array).append(c)
 	d["paragon"] = ParagonData.clean(r.get("paragon"))
-	d["tier"] = TierData.clean(r.get("tier"))
+	if r.get("tier") is Dictionary: for c in ClassData.ORDER: if TierData.clean(r["tier"].get(c)) >= 0: d["tier"][c] = TierData.clean(r["tier"].get(c))
 	var down := _down(r.get("down"))
 	if not down.is_empty(): d["down"] = down
 	if r.get("gifts") is Array:
@@ -127,7 +127,7 @@ static func _down(raw: Variant) -> Dictionary:
 		plan.append({"theme": int(f.theme), "boss": str(f.boss), "level": 0, "depth": plan.size(), "seed": int(f.get("seed", 1))})
 	var blessed := {}
 	if raw.get("blessed") is Dictionary: for k in raw.blessed: if Boons.BLESSINGS.has(k): blessed[k] = clampi(int(raw.blessed[k]), 0, RiftData.FLOORS)
-	return {"cls": str(raw.cls), "tier": maxi(TierData.clean(raw.get("tier")), 0), "floor": clampi(int(raw.get("floor", 1)), 1, RiftData.FLOORS - 1), "kills": maxi(int(raw.get("kills", 0)), 0), "falls": clampi(int(raw.get("falls", 0)), 0, TierData.RISES),
+	return {"cls": str(raw.cls), "tier": maxi(TierData.clean(raw.get("tier")), 0), "paid": raw.get("paid") == true, "floor": clampi(int(raw.get("floor", 0)), 0, RiftData.FLOORS - 1), "kills": maxi(int(raw.get("kills", 0)), 0), "falls": clampi(int(raw.get("falls", 0)), 0, TierData.RISES),
 		"keys": clampi(int(raw.get("keys", 0)), 0, 9), "blessed": blessed, "found": (raw.found as Array).map(func(u: Variant) -> String: return str(u)) if raw.get("found") is Array else [], "plan": plan}
 
 ## What was common, rare or epic is no more (version 8). Where it was worn, or part of a build, lies a legendary of the same kind and level now, under the same uid;
