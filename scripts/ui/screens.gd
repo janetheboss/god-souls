@@ -55,9 +55,11 @@ func _buttons() -> Array:
 	return out
 
 func _unhandled_input(e: InputEvent) -> void:
-	if is_sheet and e.is_action_pressed("inventory"):
+	if is_sheet and (e.is_action_pressed("inventory") or e.is_action_pressed("spells")):
 		get_viewport().set_input_as_handled()   # or Game would open it again at once
-		_sheet_done.call()
+		var to := "spells" if e.is_action_pressed("spells") else "chest"
+		if chest_ui.run != null and chest_ui.tab != to: chest_ui.other_tab()      # the other half of it
+		else: _sheet_done.call()
 	elif is_sheet and chest_ui != null and InputSetup.pad and ["ui_prev", "ui_next", "ui_tab"].any(func(a: String) -> bool: return e.is_action_pressed(a)):
 		get_viewport().set_input_as_handled()
 		if e.is_action_pressed("ui_tab"): chest_ui.other_tab()
@@ -478,6 +480,8 @@ func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable
 		if b.disabled: b.modulate = Color(0.46, 0.44, 0.45)
 		_hover(b, it, null, his.seen())
 		b.pressed.connect(lay.bind(u))
+		b.gui_input.connect(func(e: InputEvent) -> void:      # either button
+			if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT and not b.disabled: lay.call(u))
 		return b
 	var him := VBoxContainer.new()
 	him.custom_minimum_size = Vector2(172, 0)
@@ -1826,11 +1830,11 @@ func _kept(found: Array, v: VBoxContainer) -> void:
 
 ## The chest and the wardrobe in the lobby; in a rift what he wears and what he has with him.
 ## foot: [words, what it does] for more buttons below (the pause menu).
-func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = null, foot: Array = []) -> void:
+func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = null, foot: Array = [], at: String = "") -> void:
 	if chest_ui == null:
 		chest_ui = ChestUi.new()
 		chest_ui.s = self
-	chest_ui.open(save, p, on_done, run, "", foot)
+	chest_ui.open(save, p, on_done, run, at, foot)
 
 ## The page where things are taken apart, from somewhere else than the chest. altar: the way back to its powers. last: only what this run brought home.
 func dismantle(save: Dictionary, on_done: Callable, altar: Callable = Callable(), last: bool = false) -> void:

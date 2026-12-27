@@ -46,6 +46,7 @@ static func ensure() -> void:
 	for i in 4:
 		_key("skill_%d" % (i + 1), [KEY_Q, KEY_W, KEY_E, KEY_R][i])
 	_key("inventory", KEY_I)
+	_key("spells", KEY_S)
 	_key("next_class", KEY_TAB)
 	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0); _pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_pad_axis("move_up", JOY_AXIS_LEFT_Y, -1.0); _pad_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)

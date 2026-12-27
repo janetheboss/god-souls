@@ -194,6 +194,15 @@ func _init() -> void:
 	Input.parse_input_event(tab.duplicate())
 	await frames(3)
 	check(not g.screens.open and not paused, "and I closes it")
+	var s_key := InputEventKey.new()
+	s_key.physical_keycode = KEY_S
+	s_key.keycode = KEY_S
+	s_key.pressed = true
+	Input.parse_input_event(s_key)
+	await frames(3)
+	check(g.screens._title == "The Altar of Paths", "S opens the spells")
+	g.screens._back.call()
+	await frames(2)
 	g.hub.player.global_position = Vector2(1080, 482)
 	await frames(3)
 	await press_e()

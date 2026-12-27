@@ -77,7 +77,7 @@ func _init() -> void:
 	await frames(20)
 	check(p.velocity.length() < 20.0 and not p.mover.active, "and he stops")
 	var stood := p.global_position
-	for k in [KEY_W, KEY_A, KEY_S]:
+	for k in [KEY_W, KEY_A]:      # (S opens his spells)
 		await key(k, 6)
 	check(p.global_position.distance_to(stood) < 60.0 or p.skills.cd.size() > 0, "the old walking keys walk no more")
 	await click(MOUSE_BUTTON_RIGHT, Vector2(875, 480))

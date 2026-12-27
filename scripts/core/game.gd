@@ -182,9 +182,9 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	SaveService.save_data(save)
 	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save)
 
-func _open_sheet() -> void:
+func _open_sheet(at: String = "") -> void:
 	if run != null:
-		screens.sheet(save, run.player, screens.close, run)
+		screens.sheet(save, run.player, screens.close, run, [], at)
 	elif hub != null:
 		screens.sheet(save, hub.player, func() -> void:
 			screens.close()
@@ -194,6 +194,10 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("inventory") and (hub != null or (run != null and not run.over)):
 		if not screens.open:
 			_open_sheet()   # Screens closes it again: this node stands still while a screen is open
+		return
+	if e.is_action_pressed("spells") and not screens.open and (hub != null or (run != null and not run.over)):      # wherever he stands
+		if run != null: _open_sheet("spells")
+		else: _on_interact("altar")
 		return
 	if e.is_action_pressed("pause") and not screens.open and (hub != null or run != null):
 		screens.pause(screens.close, func() -> void:
