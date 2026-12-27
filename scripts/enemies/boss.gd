@@ -296,7 +296,7 @@ func slam_point(pat: Dictionary, dir: Vector2 = tele_dir) -> Vector2:
 	return at.clamp(arena.position + Vector2(30, 30), arena.end - Vector2(30, 30))
 
 func _draw() -> void:
-	if gone_t > 0.0:
+	if gone_t > 0.0 or is_queued_for_deletion():
 		return
 	var pulse := 0.5 + 0.5 * sin(_age * 3.0)
 	if Fx.solid(get_parent()) != null:

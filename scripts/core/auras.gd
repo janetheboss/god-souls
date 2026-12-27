@@ -603,19 +603,37 @@ static func loot(l: Loot, sp: Spells, c: Color) -> void:
 static var _shapes: Dictionary = {}   ## item id -> [model, tint] (art/models/loot.json, tools/match_loot.py)
 static var _steel: Dictionary = {}    ## tinted skins, shared by like items
 
-## The item itself, one unit tall about its middle, or null when there is no model for it.
-static func thing(id: String) -> Node3D:
+const MODEL := "res://art/models/%s.glb"
+static var _models: Dictionary = {}   ## their models, kept: read from the disk for every item that fell, each held the game up for 5 ms, a new one for up to 99
+static func _rows() -> Dictionary:
 	if _shapes.is_empty():
 		_shapes = JSON.parse_string(FileAccess.get_file_as_string("res://art/models/loot.json"))
-	var row: Array = _shapes.get(id, [])
+	return _shapes
+
+## All of them are read on other cores, once, while he is in the lobby.
+static func fetch() -> void:
+	if DisplayServer.get_name() == "headless": return
+	for row: Array in _rows().values():
+		if _models.has(row[0]) or not ResourceLoader.exists(MODEL % row[0]): continue
+		_models[row[0]] = null
+		ResourceLoader.load_threaded_request(MODEL % row[0])
+
+static func _model(name: String) -> PackedScene:
+	if _models.get(name) == null:
+		_models[name] = ResourceLoader.load_threaded_get(MODEL % name) if _models.has(name) else load(MODEL % name)
+	return _models[name]
+
+## The item itself, one unit tall about its middle, or null when there is no model for it.
+static func thing(id: String) -> Node3D:
+	var row: Array = _rows().get(id, [])
 	if not row.is_empty() and row[0] == "w_orb":
 		var glass := Node3D.new()
 		glass.add_child(Puppets.ball(Color.html(row[1])))
 		return glass
-	if row.is_empty() or not ResourceLoader.exists("res://art/models/%s.glb" % row[0]):
+	if row.is_empty() or not ResourceLoader.exists(MODEL % row[0]):
 		return null
 	var hub := Node3D.new()
-	var it: Node3D = (load("res://art/models/%s.glb" % row[0]) as PackedScene).instantiate()
+	var it: Node3D = _model(row[0]).instantiate()
 	hub.add_child(it)
 	var box := AABB()
 	for m in it.find_children("*", "MeshInstance3D", true, false):

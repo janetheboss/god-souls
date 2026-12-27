@@ -48,6 +48,7 @@ func _init() -> void:
 	var themes := {}
 	var guards := {}
 	var sealed_ok := true
+	var reckoned_ok := true
 	for f in RiftData.FLOORS:
 		await frames(5)
 		var room := run.room
@@ -79,8 +80,11 @@ func _init() -> void:
 		check(room.exit_open and run.dropped <= RiftData.MAX_ITEMS and run.dropped >= 1, "floor %d: boss dead, portal open, %d items" % [f + 1, run.dropped])
 		if f < RiftData.FLOORS - 1:
 			var gate: Dictionary = room.things.filter(func(t): return (t.label as String).contains("portal"))[0]
+			var job := Room._next
 			room.use(gate)
+			reckoned_ok = reckoned_ok and job.has("got") and is_same(run.room.map, job.got[0]) and run.rs.floor_i == f + 1
 	check(sealed_ok, "no boss before the bar is full")
+	check(reckoned_ok, "every floor is the one that was reckoned while he still fought on the one before")
 	check(themes.size() == RiftData.FLOORS and guards.size() == RiftData.FLOORS, "every floor of a run is a different place with a different boss")
 	var again := 0
 	var dice := RandomNumberGenerator.new()
@@ -103,6 +107,9 @@ func _init() -> void:
 	await frames(2)
 	game.start_run()
 	await frames(2)
+	var other := Room._next
+	game.run.jump(3)
+	check(not is_same(game.run.room.map, other.got[0]) and game.run.room.map.grid == RiftMap.generate(FloorsData.get_floor(3).layout, game.run.room.def.seed).grid, "sent to another floor than that, he is there")
 	game.run.rs.shards = 40
 	game.run.rs.equip("r_tyr", game.run.player)   # worn for this run only: not taken as an item
 	game.run.player.health.take_damage(9999.0)

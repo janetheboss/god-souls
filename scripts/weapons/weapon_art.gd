@@ -29,8 +29,8 @@ static func _load(path: String) -> Texture2D:
 		return _cache[path] as Texture2D
 	var tex: Texture2D = null
 	if FileAccess.file_exists(path):
-		var img := _take(path)
-		if img == null: img = _open(path)
+		tex = _take(path)
+		var img := _open(path) if tex == null else null
 		if img != null:
 			tex = ImageTexture.create_from_image(img)
 			if path.begins_with("res://art/hero/"):   # its name in anchors.json
@@ -80,16 +80,17 @@ static func world(name: String) -> Texture2D:
 static func bump(name: String, deep: float) -> Texture2D:
 	var key := "%s~%.1f" % [name, deep]
 	if not _cache.has(key):
-		var im := _take(key)
-		if im == null and DisplayServer.get_name() != "headless":
-			im = _own_relief(name)
+		_cache[key] = _take(key)
+		if _cache[key] == null and DisplayServer.get_name() != "headless":
+			var im := _own_relief(name)
 			var t := world(name) if im == null else null
 			if t != null: im = _relief(t.get_image(), deep)
-		_cache[key] = ImageTexture.create_from_image(im) if im != null else null
+			if im != null: _cache[key] = ImageTexture.create_from_image(im)
 	return _cache[key] as Texture2D
 
-## The same for any painting.
+## The same for any painting; one that was made ready brings its own.
 static func bump_of(tex: Texture2D, deep: float) -> Texture2D:
+	if tex.has_meta("relief"): return tex.get_meta("relief") as Texture2D
 	var key := "%d~%.1f" % [tex.get_instance_id(), deep]
 	if not _cache.has(key): _cache[key] = ImageTexture.create_from_image(_relief(tex.get_image(), deep))
 	return _cache[key] as Texture2D
@@ -112,38 +113,45 @@ static func _open(path: String) -> Image:
 	if img != null: img.generate_mipmaps()   # clean minification when a sprite is drawn smaller than its source
 	return img
 
-# Pictures made ready on the other cores: a whole floor's at once, and the next floor's while this one is fought on.
-static var _made: Dictionary = {}      ## path or relief's key -> Image, waiting to be asked for
+# Pictures made ready on the other cores: a whole floor's at once, and the next floor's while this one is fought on. They are laid on the graphics card from
+# there too: done here it held the game up for 5 to 15 ms each.
+static var _made: Dictionary = {}      ## path or relief's key -> the picture, waiting to be asked for
 static var _lock := Mutex.new()
 static var _tasks: Array[int] = []
 
-static func _take(key: String) -> Image:
+static func _take(key: String) -> Texture2D:
 	_lock.lock()
-	var im: Image = _made.get(key)
+	var t: Texture2D = _made.get(key)
 	_made.erase(key)
 	_lock.unlock()
-	return im
+	return t
 
-## jobs: [world painting, how deep its relief is cut (0: none)] each. now: wait for them.
+## jobs: [a world painting's name or any picture's path, how deep its relief is cut (0: none)] each. now: wait for them.
 static func fetch(jobs: Array, now: bool) -> void:
 	if DisplayServer.get_name() == "headless": return
 	for id in _tasks: WorkerThreadPool.wait_for_group_task_completion(id)     # what was begun before is done first, nothing twice
 	_tasks.clear()
 	var todo: Array = []
 	for j: Array in jobs:
-		var path := "res://art/world/%s.png" % j[0]
-		if not FileAccess.file_exists(path): path = "res://art/world/%s.jpg" % j[0]
+		var path := j[0] as String
+		if not path.begins_with("res://"):
+			path = "res://art/world/%s.png" % j[0]
+			if not FileAccess.file_exists(path): path = "res://art/world/%s.jpg" % j[0]
 		if FileAccess.file_exists(path) and not _cache.has(path) and not _made.has(path) and not todo.any(func(t: Array) -> bool: return t[0] == path): todo.append([path, j[0], j[1]])
 	if todo.is_empty(): return
 	var id := WorkerThreadPool.add_group_task(func(i: int) -> void:
 		var im := _open(todo[i][0])
-		var cut: Image = null
-		if im != null and todo[i][2] > 0.0:
-			cut = _own_relief(todo[i][1])
-			if cut == null: cut = _relief(im, todo[i][2])
+		if im == null: return
+		var tex := ImageTexture.create_from_image(im)
+		var cut: ImageTexture = null
+		if todo[i][2] > 0.0:
+			var own := _own_relief(todo[i][1])
+			cut = ImageTexture.create_from_image(own if own != null else _relief(im, todo[i][2]))
+		var by_path: bool = todo[i][0] == todo[i][1]
+		if cut != null and by_path: tex.set_meta("relief", cut)
 		_lock.lock()
-		_made[todo[i][0]] = im
-		if cut != null: _made["%s~%.1f" % [todo[i][1], todo[i][2]]] = cut
+		_made[todo[i][0]] = tex
+		if cut != null and not by_path: _made["%s~%.1f" % [todo[i][1], todo[i][2]]] = cut
 		_lock.unlock(), todo.size(), -1, true, "a floor's pictures")
 	if now: WorkerThreadPool.wait_for_group_task_completion(id)
 	else: _tasks.append(id)

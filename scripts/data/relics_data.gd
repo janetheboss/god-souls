@@ -596,11 +596,14 @@ static func class_of(id: String) -> String:
 	return LegendData.MADE_FOR.get(id, ClassData.ARMS.get(d.weapon, ""))
 
 ## What can fall for a class of what has a name: what is everyone's, and its own.
+static var _pools: Dictionary = {}
 static func pool(cls: String) -> Array[String]:
-	var out: Array[String] = []
-	for id in all():
-		if class_of(id as String) in ["", cls]: out.append(id as String)
-	return out
+	if not _pools.has(cls):
+		var out: Array[String] = []
+		for id in all():
+			if class_of(id as String) in ["", cls]: out.append(id as String)
+		_pools[cls] = out
+	return _pools[cls]
 
 static func slots_for(kind: String) -> Array[String]:
 	var out: Array[String] = []

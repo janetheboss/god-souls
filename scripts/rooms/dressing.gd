@@ -104,6 +104,7 @@ var _used: Array[Vector2] = []
 var _litter: Dictionary = {}      ## painting -> [Transform3D]
 
 static func furnish(r: Room) -> void:
+	WeaponArt.fetch(pictures(r.fd), true)
 	var d := Dressing.new()
 	d.room = r
 	d.map = r.map
@@ -119,6 +120,19 @@ static func furnish(r: Room) -> void:
 	d._seals()
 	d._air()
 	d._lay()
+
+## The pictures all that is made of, for WeaponArt.fetch.
+static func pictures(d: Dictionary) -> Array:
+	var art := d.art as int
+	var out: Array = [["hazard_%d" % art, 0.0]]
+	for k: String in (d.props as Array) + ["column"]:
+		var what := "brazier_cold" if k == "brazier" else k
+		for at in ["res://art/props/real/f%d_%s.png" % [art, what], "res://art/props/real/%s.png" % what, "res://art/props/%s.png" % what]:
+			if FileAccess.file_exists(at):
+				out.append([at, 4.0])
+				break
+	for n in 6: out.append(["res://art/decals/real/f%d_%d.png" % [art, n], 0.0])
+	return out
 
 static func mat(kind: String, code: String, with: Dictionary) -> ShaderMaterial:
 	if not _sh.has(kind):

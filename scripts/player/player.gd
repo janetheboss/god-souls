@@ -129,7 +129,8 @@ func _build_atmosphere() -> void:
 	layer.add_child(v)
 	add_child(layer)
 
-const ZOOM := 1.22   ## close on the hunt; the boss's arena is seen whole
+const ZOOM := 1.0    ## (the user found 1.22 too close)
+const BOSS_ZOOM := 0.92   ## the boss's arena is seen whole
 ## The camera follows the hero, leaning toward where he aims (Camera2D's limits keep it on the map).
 func _lead_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
@@ -143,7 +144,7 @@ func _lead_camera(delta: float) -> void:
 	if rm.state == "sealed_in":   # the boss fight: hold the whole arena in view
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
 		want = mid + (here - mid) * 0.1 + aim * 0.09
-		near = 1.0
+		near = BOSS_ZOOM
 	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, 1.0 - exp(-2.5 * delta))
 	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, 1.0 - exp(-7.0 * delta))
 
@@ -346,7 +347,7 @@ func _foe_at(at: Vector2) -> Node2D:
 ## A gamepad points a way, not at a place, so he finds his foe by himself, whatever his class: of those he sees the nearest, rather one before him than one
 ## behind, rather one that is awake; and he stays with it until it falls, hides, or another is far nearer. The right stick chooses another: the one closest to
 ## that way. Nobody there: just that way.
-const PAD_SIGHT := Vector2(560.0, 370.0)      ## from him to the edge of what the camera shows
+const PAD_SIGHT := Vector2(650.0, 400.0)      ## from him to the edge of what the camera shows
 var aimed: Node2D = null                      ## the foe he means (Auras.aimed marks it)
 var pointed: Node2D = null                    ## the one the mouse is on (Pointer)
 func means(t: Node2D) -> bool: return t == (aimed if InputSetup.pad else pointed)

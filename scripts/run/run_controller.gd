@@ -12,6 +12,7 @@ var player: Player
 var room: Room
 var screens: Screens = null       ## null => items are taken without asking (tests / headless)
 var auto_pick: bool = false
+var veil: Callable                ## Game.behind
 var rng := RandomNumberGenerator.new()
 var over: bool = false
 var streak: int = 0               ## Slaughter: kills with no pause between them
@@ -101,6 +102,7 @@ func _exit_tree() -> void:
 	sweep()      # he walks away from it: what lies there is his all the same
 	if _unsaved >= 0.0: _write()
 	WeaponArt.fetch([], false)      # nothing left half made on another core
+	Room.joined()
 
 func load_room() -> void:
 	player.skills.clear(true)
@@ -118,7 +120,7 @@ func load_room() -> void:
 	room.shrine_used = _event
 	add_child(room)
 	room.cleared.connect(_on_cleared)
-	room.exit_entered.connect(_advance)
+	room.exit_entered.connect(_leave)
 	room.enemy_died.connect(_on_enemy_died)
 	room_loaded.emit(room)
 	# the next floor's pictures, and all who live here and there, are made ready while he fights
@@ -128,7 +130,8 @@ func load_room() -> void:
 	if rs.floor_i + 1 < plan.size():
 		var to: Dictionary = plan[rs.floor_i + 1]
 		var next := FloorsData.get_floor(to.theme as int)
-		WeaponArt.fetch(Terrain.pictures(next), false)
+		WeaponArt.fetch(Terrain.pictures(next) + Dressing.pictures(next), false)
+		Room.ahead(to.theme as int, to.seed as int)
 		for id in (next.enemies as Array) + (next.get("guests", []) as Array) + [to.boss]: met[id] = true
 	for s in SkillsData.of(rs.cls):      # whom he may call, and what he may become
 		for k in ["kind", "form"]: if s.has(k): met[s[k]] = true
@@ -321,6 +324,11 @@ func last_floor() -> bool:
 func _on_cleared() -> void:
 	if last_floor() and (screens == null or auto_pick):
 		finish(true)
+
+## Through the portal: the next floor is made while it is dark.
+func _leave() -> void:
+	if veil.is_valid() and not over and not last_floor(): veil.call(_advance)
+	else: _advance()
 
 func _advance() -> void:
 	if over:

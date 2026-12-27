@@ -321,6 +321,7 @@ func _black_hole(at: Vector2) -> void:
 				n.knockback((at - n.global_position).normalized() * 220.0)
 
 func _draw() -> void:
+	if is_queued_for_deletion(): return      # (as with foes)
 	var c: Color = def.color as Color
 	if _hurt_flash > 0.0:
 		c = Color.WHITE

@@ -172,8 +172,15 @@ static func pictures(d: Dictionary) -> Array:
 	var art := d.art as int
 	return [["ground_%d_a" % art, 5.0], ["ground_%d_b" % art, 5.0], ["face_%d" % art, 6.0], ["roof_%d" % art, 6.0]]
 
-static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null) -> Node3D:
+static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null, laid: Terrain = null) -> Node3D:
 	WeaponArt.fetch(pictures(floor_def), true)
+	var t := laid if laid != null else lay(m, floor_def)
+	var root := t._make()
+	if stage != null: stage.floor_of(t._ground, floor_def.get("floor_bright", 0.95))
+	return root
+
+## All that is only numbers. It runs on another core (Room.ahead): no picture, no node, nothing that others share may be touched from here on.
+static func lay(m: RiftMap, floor_def: Dictionary) -> Terrain:
 	var t := Terrain.new()
 	t.map = m
 	t.fd = floor_def
@@ -182,9 +189,10 @@ static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null) -> Nod
 	t._wob.seed = m.w * 7 + m.start.y
 	t._wob.frequency = 0.011
 	t._trace()
-	var root := t._make()
-	if stage != null: stage.floor_of(t._ground, floor_def.get("floor_bright", 0.95))
-	return root
+	for line: Dictionary in t._lines: t._wall(line)
+	if t.chasm: t._isles()
+	else: t._tops()
+	return t
 
 # --- the line between floor and rock -------------------------------------------------------------------------------
 func _corners(x: int, y: int) -> Array[Vector2i]:
@@ -279,9 +287,6 @@ func _bin(kind: String, p: Vector2) -> Dictionary:
 	return _bits[key]
 
 func _make() -> Node3D:
-	for k in _lines.size(): _wall(_lines[k])
-	if chasm: _isles()
-	else: _tops()
 	var root := Node3D.new()
 	root.name = "Terrain"
 	var art := fd.art as int
@@ -578,8 +583,8 @@ func _wall(line: Dictionary) -> void:
 		var d := at[(i + 1) % n] - at[i]
 		long[i + 1] = long[i] + Vector2(d.x, d.y / sin(Stage.PITCH)).length()
 	var full := WALL / cos(Stage.PITCH)
-	var tex := _pic("face_%d" % fd.art) if fd.get("whole_wall", false) else null
-	var wide := full * tex.get_width() / tex.get_height() if tex != null else fd.get("cliff", 430.0) as float
+	var whole: float = fd.get("whole_wall", 0.0)       # its painting shows the wall from foot to crown: so many times as wide as high
+	var wide := full * whole if whole > 0.0 else fd.get("cliff", 430.0) as float
 	wide = long[n] / maxf(roundf(long[n] / wide), 1.0)      # it meets itself without a seam
 	var P := func(i: int, r: int) -> Vector3:
 		var s := _step(line, i, r)
@@ -608,7 +613,7 @@ func _wall(line: Dictionary) -> void:
 				b.v.append(here)
 				b.n.append(out)
 				b.t.append_array([-along.x, -along.y, -along.z, 1.0])
-				b.uv.append(Vector2(-long[i] / wide, (-s.y / cos(Stage.PITCH)) / wide if tex == null else 1.0 - s.y / (WALL * 1.02)))
+				b.uv.append(Vector2(-long[i] / wide, (-s.y / cos(Stage.PITCH)) / wide if whole <= 0.0 else 1.0 - s.y / (WALL * 1.02)))
 				b.uv2.append(Vector2(long[i], maxf(-s.y, 0.0)))
 				var lift := s.y / WALL
 				b.c.append(Color(lerpf(0.42, 1.0, smoothstep(0.0, 0.3, lift)) if not chasm else 1.0, 0, 0))

@@ -82,7 +82,7 @@ const FLOORS: Array = [
 		"hazard": {"name": "Stomach acid", "dps": 7.0, "slow": 0.65, "color": Color(1.0, 0.45, 0.2)},
 		"strike": {"name": "Spurting veins", "interval": 6.0, "count": 3, "radius": 56.0, "dmg": 14.0, "delay": 1.1, "aim": 0.6},
 		"props": ["column", "root", "pot", "statue", "brazier", "rune"]},
-	{"name": "The Endless Library", "layout": "stacks", "art": 16, "floor_bright": 1.1, "wall_bright": 2.4, "much": 0.3, "whole_wall": true, "wood": true, "rug": Color(0.22, 0.05, 0.06), "tag": "Every book was once someone", "boss": "blind_archivist", "elite": "iron_scribe",
+	{"name": "The Endless Library", "layout": "stacks", "art": 16, "floor_bright": 1.1, "wall_bright": 2.4, "much": 0.3, "whole_wall": 1412.0 / 640.0, "wood": true, "rug": Color(0.22, 0.05, 0.06), "tag": "Every book was once someone", "boss": "blind_archivist", "elite": "iron_scribe",
 		"enemies": ["candle_monk", "ink_wraith", "tome_mimic", "iron_scribe", "cursed_sentinel"],
 		"accent": Color(1.0, 0.72, 0.35), "tint": Color(1.0, 0.94, 0.86), "particle": Color(1.0, 0.8, 0.45), "gravity": -6.0, "wet": 0.3, "ambient": 0.28,
 		"hazard": {"name": "Spilled ink", "dps": 4.0, "slow": 0.5, "color": Color(0.3, 0.4, 0.8)},
@@ -92,7 +92,7 @@ const FLOORS: Array = [
 
 ## Those whose pictures are in the game.
 static func ready_ones() -> Array:
-	return range(FLOORS.size()).filter(func(i: int) -> bool: return WeaponArt.world("face_%d" % FLOORS[i].art) != null)
+	return range(FLOORS.size()).filter(func(i: int) -> bool: return WeaponArt.has_world("face_%d" % FLOORS[i].art))      # (only whether it is there: to read them all took a third of a second)
 
 static func get_floor(i: int) -> Dictionary:
 	return FLOORS[clampi(i, 0, FLOORS.size() - 1)] as Dictionary

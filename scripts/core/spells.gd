@@ -66,6 +66,22 @@ func _ready() -> void:
 		_blank.append(hub)
 		_words -= 1
 	for ch in "0123456789.KM": _letter(ch, true)
+	for kind: String in READY:      # and so many clouds and blots: the first pack that fell on a floor stopped the game for a tenth of a second
+		_pools[kind] = []
+		for i in READY[kind]:
+			var g := _cloud(kind)
+			g.emitting = false
+			g.set_meta("till", 0)
+			add_child(g)
+			_pools[kind].append(g)
+	for i in SPLATS:
+		var m := MeshInstance3D.new()
+		m.mesh = mesh("disc")
+		m.material_override = _mat("splat", false)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.visible = false
+		add_child(m)
+		_splats.append([m, 1.0])
 	var key := DirectionalLight3D.new()   # stones and ice in the air have a side in the light and one in the dark
 	key.rotation = Vector3(deg_to_rad(-40.0), deg_to_rad(-48.0), 0)
 	key.light_color = Color(1.0, 0.96, 0.9)
@@ -691,6 +707,8 @@ func sparks(p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2 = Ve
 func smoke(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 1.0) -> void:
 	_emit("smoke", p, up, n, r, col, Vector2.ZERO, sec)
 
+const READY: Dictionary = {"blood": 14, "spark": 16, "smoke": 10, "fire": 6}
+const SPLATS := 40
 var _splats: Array = []           ## [node, age]: the oldest makes room for the newest
 var _next_splat: int = 0
 
@@ -698,18 +716,9 @@ var _next_splat: int = 0
 func blood(p: Vector2, up: float, d: Vector2, n: int, wide: float) -> void:
 	_emit("blood", p, up, n * 2, 95.0, Color(0.42, 0.012, 0.02), d if wide < 3.0 else Vector2.ZERO, 0.55)
 	var big := clampf(15.0 + n * 2.2, 22.0, 60.0) * randf_range(0.8, 1.2)
-	var m: MeshInstance3D
-	if _splats.size() < 40:
-		m = MeshInstance3D.new()
-		m.mesh = mesh("disc")
-		m.material_override = _mat("splat", false)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(m)
-		_splats.append([m, 0.0])
-	else:
-		_next_splat = (_next_splat + 1) % 40
-		m = _splats[_next_splat][0]
-		_splats[_next_splat][1] = 0.0
+	_next_splat = (_next_splat + 1) % SPLATS
+	var m: MeshInstance3D = _splats[_next_splat][0]
+	_splats[_next_splat][1] = 0.0
 	m.visible = true
 	m.position = Stage.at(p + (d * randf_range(20.0, 60.0) if wide < 3.0 else Vector2(randf_range(-8, 8), randf_range(-6, 6))), 0.35 + 0.01 * (_next_splat % 20))
 	m.rotation.y = randf() * TAU

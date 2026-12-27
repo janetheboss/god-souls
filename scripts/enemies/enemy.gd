@@ -467,6 +467,7 @@ func in_sight() -> bool:
 	return d.x < 760.0 and d.y < 560.0
 
 func _draw() -> void:
+	if is_queued_for_deletion(): return      # it has fallen, and Fallen has its body: another would be made for this one picture
 	if not in_sight(): return Puppets.leave(self)
 	var col: Color = def.get("color", Color.WHITE) as Color
 	if _flash > 0.0:

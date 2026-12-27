@@ -64,17 +64,41 @@ func setup(room_def: Dictionary, p: Player) -> void:
 	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "threat")
 	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp")
 
+# What of a floor is only numbers (its map, the walls nobody passes, the shape of its rock) is reckoned on another core while he still fights on the one before:
+# done when he steps through the portal it held the game up for a fifth of a second.
+static var _next: Dictionary = {}         ## {of: [theme, seed], task, got}
+static func ahead(theme: int, sd: int) -> void:
+	joined()
+	var job := {"of": [theme, sd]}
+	job["task"] = WorkerThreadPool.add_task(func() -> void: job["got"] = reckon(theme, sd), false, "the next floor")
+	_next = job
+
+static func reckon(theme: int, sd: int) -> Array:
+	var d := FloorsData.get_floor(theme)
+	var m := RiftMap.generate(d.layout as String, sd)
+	return [m, m.wall_polygons(), Terrain.lay(m, d)]
+
+## What was reckoned, finished. Nothing of it is left running or kept.
+static func joined() -> Dictionary:
+	var was := _next
+	_next = {}
+	if was.has("task"): WorkerThreadPool.wait_for_task_completion(was.task as int)
+	return was
+
 func _ready() -> void:
 	_rng.seed = def.get("seed", 1) as int
-	map = RiftMap.generate(fd.layout as String, def.get("seed", 1) as int)
+	var of := [def.theme as int, def.get("seed", 1) as int]
+	var was := joined()
+	var got: Array = was.got if was.get("of") == of else reckon(of[0], of[1])
+	map = got[0]
 	bounds = Rect2(0, 0, map.w * RiftMap.CELL, map.h * RiftMap.CELL)
 	entry = map.pos_of(map.start)
 	var ar := arena_rect()
 	portal = ar.get_center()
 	y_sort_enabled = true   # who stands nearer hides who stands behind: foes, the hero, pillars
-	stage = Stage.make(map, fd)
+	stage = Stage.make(map, fd, got[2])
 	add_child(stage)
-	_build_walls()
+	_build_walls(got[1])
 	_plan_packs()
 	_build_hazards()
 	_build_shrine()
@@ -111,11 +135,11 @@ func arena_rect() -> Rect2:
 	return map.world_rect(map.arena)
 
 # --- building ------------------------------------------------------------------------------------------------------
-func _build_walls() -> void:
+func _build_walls(polygons: Array) -> void:
 	var b := StaticBody2D.new()
 	b.collision_layer = WALL_LAYER
 	b.collision_mask = 0
-	for poly in map.wall_polygons():
+	for poly: PackedVector2Array in polygons:
 		var sh := ConvexPolygonShape2D.new()
 		sh.points = poly
 		var c := CollisionShape2D.new()

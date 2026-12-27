@@ -43,6 +43,18 @@ func _init() -> void:
 			 "%s: no line strays from the grid's edge (%.1f px at most)" % [fd.name, stray])
 		check(hidden <= 6, "%s: no wall hides the floor behind it (%d points)" % [fd.name, hidden])
 		check(ms < 1500, "%s: built in %d ms" % [fd.name, ms])
+	# reckoned beforehand, on another core: the same floor to the last corner; for another floor than the one he enters it is thrown away
+	for theme in [0, 12, FloorsData.FLOORS.find_custom(func(f: Dictionary) -> bool: return f.get("chasm", false)), FloorsData.FLOORS.find_custom(func(f: Dictionary) -> bool: return f.has("whole_wall"))]:
+		Room.ahead(theme, 77)
+		var was := Room.joined()
+		var now := Room.reckon(theme, 77)
+		check(was.of == [theme, 77] and was.got[0].grid == now[0].grid and was.got[1] == now[1] and not now[1].is_empty() and was.got[2]._bits == now[2]._bits and not now[2]._bits.is_empty() and Room._next.is_empty(),
+			"%s: reckoned beforehand it is the same (%d walls, %d pieces)" % [FloorsData.get_floor(theme).name, now[1].size(), now[2]._bits.size()])
+	check(RiftMap.generate("cave", 77).grid != RiftMap.generate("cave", 78).grid, "and another number makes another floor")
+	for f in FloorsData.FLOORS:
+		if not f.has("whole_wall"): continue
+		var face := WeaponArt.world("face_%d" % f.art)
+		check(absf((f.whole_wall as float) - float(face.get_width()) / face.get_height()) < 0.01, "%s: its walls are as wide as they are painted" % f.name)
 	var h := {"rect": Rect2(100, 100, 120, 60)}
 	check(Room.burns(h, Vector2(160, 130)) and Room.burns(h, Vector2(216, 130)) and not Room.burns(h, Vector2(102, 102)) and not Room.burns(h, Vector2(230, 130)), "a pool hurts inside its bank and not at the corners of its box")
 	print("FAILURES: %d" % fails)

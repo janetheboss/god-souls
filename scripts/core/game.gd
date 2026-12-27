@@ -59,12 +59,38 @@ func _swap(n: Node) -> void:
 		add_child(n)
 		move_child(n, 0)
 
+## It grows dark, then what takes a moment is done where nobody sees the picture stand still, then it grows light again. Without a screen: at once.
+const DARK := 0.14
+const LIGHT := 0.3
+var _veil: CanvasLayer = null
+func behind(work: Callable, say: String = "") -> void:
+	if DisplayServer.get_name() == "headless":
+		work.call()
+		return
+	if _veil != null: return      # a second press while it grows dark: once is enough
+	var over := Veil.new(say)
+	_veil = over
+	add_child(over)
+	get_tree().paused = true
+	await over.to(1.0, DARK)
+	get_tree().paused = false
+	work.call()
+	var calm := 0
+	for i in 40:      # the first pictures of a place take the longest: until three in a row come as they should
+		var t := Time.get_ticks_msec()
+		await get_tree().process_frame
+		calm = calm + 1 if Time.get_ticks_msec() - t < 34 else 0
+		if calm == 3: break
+	_veil = null
+	await over.to(0.0, LIGHT)
+	over.queue_free()
+
 func show_menu() -> void:
 	hub = null
 	run = null
 	_swap(null)
 	hud.visible = false
-	screens.main_menu(SaveService.exists(), go_hub, _new_game, _settings_from_menu, func() -> void: get_tree().quit())
+	screens.main_menu(SaveService.exists(), behind.bind(go_hub, "Loading"), behind.bind(_new_game, "Loading"), _settings_from_menu, func() -> void: get_tree().quit())
 
 func _new_game() -> void:
 	save = SaveService.reset()
@@ -80,6 +106,8 @@ func go_hub() -> void:
 	screens.close()
 	run = null
 	audio.set_mood(0)
+	Auras.fetch()
+	WeaponArt.fetch(RelicsData.plain().keys().map(func(id: String) -> Array: return ["res://art/icons/relics/%s.png" % id, 0.0]), false)      # what he finds all the time
 	hub = Hub.new()
 	hub.save = save
 	_swap(hub)
@@ -91,7 +119,7 @@ func go_hub() -> void:
 func _on_interact(id: String) -> void:
 	match id:
 		"gate":
-			screens.rift_gate(save, start_run, screens.close)
+			screens.rift_gate(save, func(level: int = 0, terms: Array = []) -> void: behind(start_run.bind(level, terms)), screens.close)
 		"altar":
 			screens.altar(save, func() -> void:
 				screens.close()
@@ -123,6 +151,7 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 	hub = null
 	run = RunController.new()
 	run.screens = screens
+	run.veil = behind
 	_swap(run)
 	run.finished.connect(_on_run_finished)
 	run.room_loaded.connect(func(r: Room) -> void:
@@ -151,7 +180,7 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	else:
 		st.deaths += 1
 	SaveService.save_data(save)
-	screens.end_screen(victory, summary, gained, go_hub, save)
+	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save)
 
 func _open_sheet() -> void:
 	if run != null:
@@ -170,4 +199,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		screens.pause(screens.close, func() -> void:
 			screens.settings(save, func() -> void:
 				SaveService.save_data(save)
-				screens.close()), go_hub if run != null else show_menu, run, save)
+				screens.close()), behind.bind(go_hub) if run != null else show_menu, run, save)

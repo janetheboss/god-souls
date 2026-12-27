@@ -107,9 +107,9 @@ func cloth(tex: Texture2D, r: Rect2) -> void:
 	mi.position = at(r.get_center(), 0.4)
 	add_child(mi)
 
-static func make(map: RiftMap, fd: Dictionary) -> Stage:
+static func make(map: RiftMap, fd: Dictionary, laid: Terrain = null) -> Stage:
 	var s := Stage.new()
-	s.add_child(Terrain.build(map, fd, s))
+	s.add_child(Terrain.build(map, fd, s, laid))
 	s._sky(fd)
 	return s
 
