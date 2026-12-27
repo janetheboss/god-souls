@@ -183,6 +183,7 @@ func clocks() -> Array:
 		if p.has("shout"):
 			var on: bool = _buffs.has(k)
 			out.append([p.shout, Color(0.78, 0.35, 1.0), clampf(((_buffs[k][1] as float) - _t) / (p.dur as float) if on else 1.0 - (_every.get(k, 0.0) as float) / (p.every as float), 0.0, 1.0), on])
+	for k in player.boons.blessed: out.append([Boons.BLESSINGS[k].word, Boons.BLESSINGS[k].col, 1.0, true, Boons.BLESSINGS[k].icon, "%+d%%" % roundi((player.boons.worth(k) - 1.0) * 100.0)])
 	for k in player.boons.left: out.append([Boons.KINDS[k].word, Boons.KINDS[k].col, (player.boons.left[k] as float) / Boons.SEC, true])
 	var sk := player.skills
 	if not sk._vow.is_empty(): out.append(["UNDYING", sk._vow.col, 1.0, true])

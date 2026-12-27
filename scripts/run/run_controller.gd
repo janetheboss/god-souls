@@ -4,13 +4,13 @@ extends Node2D
 ## what the hero uses (loot, shrine, portal), ends on death or when the last boss falls.
 
 signal finished(victory: bool, summary: Dictionary)
-signal picked(item: Dictionary, shards: int)      ## it is in the chest now; shards > 0: it was broken down instead
+signal picked(item: Dictionary)      ## it is in his inventory, and in the chest
 signal room_loaded(room: Room)
 
 var rs := RunState.new()
 var player: Player
 var room: Room
-var screens: Screens = null       ## null => items are taken without asking (tests / headless)
+var screens: Screens = null       ## null => what falls is his at once, and the tree gives what it likes (tests / headless)
 var auto_pick: bool = false
 var veil: Callable                ## Game.behind
 var rng := RandomNumberGenerator.new()
@@ -214,26 +214,23 @@ func _fall(copy: Dictionary, from: Vector2, special: bool) -> void:
 		return
 	_lay(Loot.drop(room, copy.id as String, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0)), special))
 
-## A click looks at it; looking and walking on leaves it where it is.
+## It lies there until he passes: then it is in his inventory, without a question. What he wears he decides there.
+const PICK_R := 90.0
+const SHOWN := 0.9       ## so long it lies there at least: he shall see what fell
 func _lay(l: Loot) -> void:
-	room.things.append({"pos": l.position, "id": l.id, "loot": l, "label": "%s  (%s)" % [ItemData.title(l.item), ItemData.sort_of(l.item)], "act": func() -> void:
-		screens.owned = Chest.ids(save_ref) if save_ref != null else {}
-		screens.loot(l.item, rs, func(slot: String) -> void:
-			keep(l.item)
-			wear(l.item, slot)
-			l.queue_free(),
-			func() -> void:
-				keep(l.item)
-				l.queue_free(),
-			func() -> void:
-				salvage(l.item)
-				l.queue_free(),
-			func() -> void: _lay(l))})
+	room.things.append({"pos": l.position, "id": l.id, "loot": l, "label": "%s  (%s)" % [ItemData.title(l.item), ItemData.sort_of(l.item)], "act": _pick_up.bind(l)})
 
-func salvage(copy: Dictionary) -> void:
-	var had := rs.shards
-	rs.shards += ItemData.shards(copy)
-	if rs.shards > had: picked.emit(copy, rs.shards - had)
+func _pick_up(l: Loot) -> void:
+	room.things = room.things.filter(func(t: Dictionary) -> bool: return not t.has("loot") or not is_same(t.loot, l))
+	keep(l.item)
+	Sfx.play("loot")
+	Fx.burst(room, l.position, l._hue(), 10, 46.0)
+	l.queue_free()
+
+func _physics_process(_delta: float) -> void:
+	if room == null or over or player.health.is_dead() or Engine.get_physics_frames() % 4 != 0: return
+	for t in room.things.duplicate():
+		if t.has("loot") and is_instance_valid(t.loot) and (t.loot as Loot)._t > SHOWN and (t.pos as Vector2).distance_to(player.global_position) < PICK_R: _pick_up(t.loot as Loot)
 
 ## It is his: in the chest from this moment, whatever becomes of him, and at hand for the rest of the run.
 func keep(copy: Dictionary) -> void:
@@ -243,7 +240,7 @@ func keep(copy: Dictionary) -> void:
 		copy["new"] = true
 		Chest.put(save_ref, copy)
 		_write()
-	picked.emit(copy, 0)
+	picked.emit(copy)
 
 ## Puts on something he has with him. slot "" = the automatic choice (an empty slot, else the weaker of a pair).
 func wear(copy: Dictionary, slot: String = "") -> bool:
@@ -292,26 +289,20 @@ func take_item(id: String, copy: Variant, slot: String = "") -> void:
 	keep(it)
 	wear(it, slot)
 
+## The Burning Tree, once a floor: a thing, or a blessing for the whole run; which one, chance decides.
 func _event(leave: Callable = Callable()) -> void:
 	if screens == null or auto_pick:
-		event_choice("heal")
+		event_choice("blessing")
 		return
-	screens.event([{"id": "heal", "label": "Drink from the shrine: heal 40%"},
-		{"id": "wager", "label": "Wager: lose 20% health, a piece of a set falls"},
-		{"id": "shards", "label": "Take the offering: +25 shards"} if rs.level > 0 else {"id": "wrath", "label": "Take the offering: triple damage for %d s" % int(Boons.SEC)}], event_choice, leave)
+	screens.event([{"id": "item", "label": "Take a thing: a legendary, or a piece of a set"},
+		{"id": "blessing", "label": "Take a blessing for this run: damage, speed, life or quicker spells. Chance decides."}], event_choice, leave)
 
 func event_choice(id: String) -> void:
 	match id:
-		"heal":
-			player.health.heal(player.health.max_health * 0.4)
-		"shards":
-			_pay(25)
-		"wrath":
-			player.boons.give("wrath")
-		"wager":
-			player.health.take_damage(player.health.max_health * 0.2, true)
-			if not player.health.is_dead() and dropped < RiftData.MAX_ITEMS:
-				_drop(player.global_position, true)
+		"item":
+			_drop(player.global_position + Vector2(0, 110), rng.randf() < 0.5)
+			dropped -= 1      # on top of what the floor has to give
+		"blessing": player.boons.bless(Boons.BLESSINGS.keys()[rng.randi() % Boons.BLESSINGS.size()] as String)
 
 # --- the way down --------------------------------------------------------------------------------------------------
 func last_floor() -> bool:

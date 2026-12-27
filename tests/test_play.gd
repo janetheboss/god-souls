@@ -1,6 +1,6 @@
 extends SceneTree
 ## The way a player goes, with the real key and the real buttons: E at the lobby gate, the dungeon, loot (leave it, look again,
-## take, replace, break down), the shrine, portals, the end screen, and back in the lobby what was won. Nothing is auto-picked.
+## lying, walked over, taken along), the Burning Tree, portals, the end screen, and back in the lobby what was won. Nothing is auto-picked.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_play.gd
 
 var fails := 0
@@ -77,61 +77,50 @@ func _init() -> void:
 		await frames(2)
 		for l in _loot(rm):   # what the foes at the entrance left
 			l.queue_free()
-		rm.things = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
+		rm.things = rm.things.filter(func(t): return (t.label as String).contains("Burning Tree"))
 		await frames(1)
 		if f == 0:   # everything loot can do
 			var mine := func(id: String) -> Array: return (g.save.items as Dictionary).values().filter(func(it): return it.id == id)
 			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)      # what he came down with would only stand in the way of what is found
-			run._drop(p.global_position + Vector2(40, 0))
-			var l: Loot = _loot(rm)[0]
-			p.global_position = l.position
-			await frames(3)
-			await press_e()
-			check(g.screens.open and paused, "E at an item opens its card and stops the game")
-			check(await click("Leave it") and not g.screens.open and not paused and _loot(rm).size() == 1, "left lying, it stays")
-			await press_e()
-			took = l.id
-			var own0: int = mine.call(took).size()
-			check(g.screens.open and await click("Wear it"), "looked at again and taken")
-			check(run.rs.relics.values().has(took) and mine.call(took).size() == 1 + own0 and Chest.worn(g.save, "knight").values().has(mine.call(took)[-1].uid) and _loot(rm).is_empty(), "it is worn, in the chest and gone from the ground")
-			run._drop(p.global_position)
-			p.global_position = _loot(rm)[0].position
-			await frames(3)
+			run.bag.clear()
 			var chest0: int = g.save.items.size()
-			await press_e()
-			var on0: Dictionary = run.rs.relics.duplicate()
-			check(await click("Keep it for the chest") and g.save.items.size() == chest0 + 1 and run.rs.relics == on0 and _loot(rm).is_empty(), "kept for the chest: his, and not worn")
-			var s0 := run.rs.shards
-			run._drop(p.global_position)
-			p.global_position = _loot(rm)[0].position
+			var lay := func(id: String, at: Vector2) -> Loot:
+				var it := Loot.drop(rm, id, ItemData.roll(run.rng, id, 0), at, at)
+				run._lay(it)
+				return it
+			var far: Loot = lay.call("l_theseus", p.global_position + Vector2(260, 0))
+			lay.call("l_theseus", p.global_position)
+			lay.call("r_draupnir", p.global_position + Vector2(30, 0))
+			await frames(20)
+			check(_loot(rm).size() == 3 and run.bag.is_empty(), "what falls lies there for a moment, to be seen")
+			await frames(70)
+			check(run.bag.size() == 2 and g.save.items.size() == chest0 + 2 and mine.call("l_theseus").size() >= 1 and _loot(rm) == [far], "what he stands by is his: in the inventory and in the chest")
+			check(not g.screens.open and not paused and run.rs.relics.is_empty(), "no window asks, and nothing is put on")
+			check(g.hud._feed.size() >= 2 and g.hud._feed[-1][0].id in ["l_theseus", "r_draupnir"], "the side of the screen says what it was")
+			p.global_position = far.position
+			await frames(8)
+			check(run.bag.size() == 3 and _loot(rm).is_empty(), "walked over, the third is his too, and a second one of a kind counts as well")
+			took = "r_draupnir"
+			var tree: Array = rm.things.filter(func(t): return (t.label as String).contains("Burning Tree"))
+			check(tree.size() == 1, "there is a Burning Tree")
+			p.global_position = tree[0].pos
 			await frames(3)
 			await press_e()
-			check(not await click("Dismantle it") and await click("Keep it for the chest") and run.rs.shards == s0 and _loot(rm).is_empty(), "in the dungeon nothing can be dismantled: he keeps it")
-			# the same item again: another one, beside the first
-			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)
-			var had: int = mine.call("l_theseus").size()      # (one may have fallen before)
-			for q in [90, 95]:
-				run._lay(Loot.drop(rm, "l_theseus", {"level": 0, "rank": 0, "lines": [["max_health", q, 0]], "sealed": false}, p.global_position, p.global_position))
-				await frames(3)
-				await press_e()
-				var cards: int = g.screens._box.find_children("*", "TextureRect", true, false).filter(func(w): return w.has_meta("icon")).size()
-				check(buttons().filter(func(b): return (b.text as String).begins_with("Wear")).size() == 1 and cards == (1 if q == 90 else 2), "nothing worn there: one card and nothing else" if q == 90 else "his own beside the new one")
-				check(await click("Wear") and run.rs.items.legs.lines == [["max_health", q, 0]], "the one he chose is worn")
-			check(mine.call("l_theseus").size() == had + 2, "and both are his")
-			run.rs.equip("r_tyr", p)
-			run.rs.equip("r_andvari", p)
-			var l2 := Loot.drop(rm, "r_draupnir", 0, p.global_position, p.global_position)
-			run._lay(l2)
-			await frames(3)
-			await press_e()
-			check(await click("Take it off", 1) and run.rs.relics.ring_2 == "r_draupnir" and run.rs.relics.ring_1 == "r_tyr", "a third ring replaces the one chosen")
-			var shrine: Array = rm.things.filter(func(t): return (t.label as String).contains("shrine"))
-			check(shrine.size() == 1, "there is a shrine")
-			p.global_position = shrine[0].pos
-			s0 = run.rs.shards
-			await frames(3)
-			await press_e()
-			check(await click("Take the offering") and run.rs.shards == s0 and p.boons.left.has("wrath") and rm.things.filter(func(t): return (t.label as String).contains("shrine")).is_empty(), "the shrine answers once")
+			check(g.screens.open and buttons().size() == 3, "it offers a thing, a blessing, or to wait")
+			run.dropped = 2
+			check(await click("Take a thing") and run.dropped == 2 and rm.things.filter(func(t): return (t.label as String).contains("Burning Tree")).is_empty(), "it answers once, on top of what the floor has to give")
+			await frames(90)
+			check(_loot(rm).size() + run.bag.size() == 4 and p.boons.blessed.is_empty(), "a thing it was")
+			# each blessing is worth what it says, whatever he wears
+			var was := [p.boons.times(), p.move_speed(), p.health.max_health, p.skills.cooldown(0), p.weapons._basic_cd()]
+			p.health.current = 1.0
+			for k in Boons.BLESSINGS: for _i in 2: p.boons.bless(k)
+			var now := [p.boons.times(), p.move_speed(), p.health.max_health, p.skills.cooldown(0), p.weapons._basic_cd()]
+			check(range(5).all(func(i: int) -> bool: return is_equal_approx(now[i], was[i] * [1.4, 1.3, 1.5, 0.7225, 1.0 / 1.3][i])), "the blessings, twice each %s %s" % [was, now])
+			check(p.health.current == p.health.max_health and p.legend.clocks().filter(func(c): return c.size() > 4 and (c[4] as String).begins_with("stat_")).size() == 4, "life comes back with it, and all four are on the screen")
+			p.boons.blessed.clear()
+			run.event_choice("blessing")
+			check(p.boons.blessed.size() == 1, "chance picks one")
 		run.dropped = 0        # what this test threw down itself, and luck at the entrance, must not use up the boss's share
 		rm.fill_bar()
 		for i in 60:
@@ -149,7 +138,7 @@ func _init() -> void:
 		await press_e()
 		await frames(3)
 		if f < RiftData.FLOORS - 1:
-			check(run.rs.floor_i == f + 1 and run.room != rm and p.get_parent() == run.room, "the portal leads to floor %d" % (f + 2))
+			check(run.rs.floor_i == f + 1 and run.room != rm and p.get_parent() == run.room and p.boons.blessed.size() == 1, "the portal leads to floor %d, and the blessing comes along" % (f + 2))
 	check(run.over and g.screens.open, "the last portal ends the run")
 	check(await click("Return to hub") and g.hub != null and not paused, "back in the lobby")
 	check(g.save.keystones == 1 and (g.save.stats as Dictionary).wins == 1, "with a keystone")

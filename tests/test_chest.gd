@@ -367,8 +367,7 @@ func _runs() -> void:
 	for i in 40: await physics_frame
 	r2.sweep()
 	var n2: int = g2.save.items.size()
-	r2._fall(ItemData.roll(rng, "r_gyges", 0), r2.player.global_position, false)
-	r2._fall(ItemData.roll(rng, "r_draupnir", 0), r2.player.global_position, false)
+	for q in ["r_gyges", "r_draupnir"]: r2._lay(Loot.drop(r2.room, q, ItemData.roll(rng, q, 0), r2.player.global_position, r2.player.global_position + Vector2(400, 0)))
 	for i in 90: await process_frame
 	check(g2.save.items.size() == n2 and r2.room.things.filter(func(t): return t.has("loot")).size() == 2 and not g2.screens.open, "he passes: they wait for him")
 	r2._advance()

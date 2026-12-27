@@ -248,7 +248,7 @@ func _build_dust() -> void:
 	_dust.z_index = 25
 	add_child(_dust)
 
-## The wager shrine, once a floor, somewhere on the way (RunController answers it). It looks like nothing else and the same everywhere.
+## The Burning Tree, once a floor, somewhere on the way (RunController answers it). It looks like nothing else and the same everywhere.
 var shrine_used: Callable = Callable()
 var shrine_at := Vector2.INF
 func _build_shrine() -> void:
@@ -268,7 +268,7 @@ func _build_shrine() -> void:
 		Auras.shrine(n, Spells.now, func() -> bool: return lit[0])
 	else:
 		n.draw.connect(func() -> void: put_tex(n, WeaponArt.prop("brazier", fd.art as int), Vector2.ZERO, 96.0, false))
-	var shrine := {"pos": p, "label": "The wager shrine: life, a set piece or shards", "sign": true}
+	var shrine := {"pos": p, "label": "The Burning Tree: a thing, or a blessing", "sign": true}
 	shrine["act"] = func() -> void:   # answered it goes dark; left alone it waits
 		lit[0] = false
 		light.visible = false

@@ -102,7 +102,7 @@ func form_name() -> String:
 func _m(stat: String) -> float: return player.mods.total(stat)
 func _dmg() -> float: return (def.damage as float) * (1.0 + _m("damage")) * (1.0 + _m("might"))
 func _reach(base: float) -> float: return base * (1.0 + _m("range"))
-func _basic_cd() -> float: return (def.cooldown as float) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0) + frenzy * float(def.get("frenzy", {}).get("speed", 0.0)))
+func _basic_cd() -> float: return (def.cooldown as float) / (player.boons.worth("haste") if player.boons != null else 1.0) / (1.0 + _m("attack_speed") + (player.effects.haste() if player.effects != null else 0.0) + frenzy * float(def.get("frenzy", {}).get("speed", 0.0)))
 ## What one second of plain blows is worth: the measure of every spell, the same whatever he holds.
 func second() -> float: return (ClassData.get_def(cls).dps as float if cls != "" else (def.damage as float) / (def.cooldown as float)) * (1.0 + _m("damage")) * (1.0 + _m("might")) * (1.0 + _m("attack_speed") * 0.5)
 

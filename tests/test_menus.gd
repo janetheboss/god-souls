@@ -99,10 +99,10 @@ func steady() -> void:
 				rs.relics[sl] = other
 				rs.items[sl] = ItemData.roll(RandomNumberGenerator.new(), other, 150, 1, 2)
 			break
-		s.loot(it, rs, s.close, s.close, s.close, s.close)
+		s.swap(it, rs, s.close, s.close)
 		await frames(1)
 		for w in wrong(): cut.append("%s: %s" % [id, w])
-	check(cut.is_empty(), "every item there is, primal and of the deepest rift, stands on the page of a find in full (%d do not) %s" % [cut.size(), cut.slice(0, 6)])
+	check(cut.is_empty(), "every item there is, primal and of the deepest rift, stands beside what he wears in full (%d do not) %s" % [cut.size(), cut.slice(0, 6)])
 	# the wager table with all an item can have: every fixed stat there is, a primal's five rolled ones and one of the demon's; and each of the stats it can become
 	var full := []
 	var on_table: Array = RelicsData.all().keys().filter(func(q: String) -> bool: return q == "a_morpheus" or (RelicsData.get_def(q).mods as Dictionary).keys().any(func(st: String) -> bool: return not ItemData.RANGE.has(st)))
@@ -158,7 +158,7 @@ func steady() -> void:
 			for k in on.size():
 				rs.relics[on[k]] = great[(i + k) % great.size()]
 				rs.items[on[k]] = ItemData.roll(RandomNumberGenerator.new(), rs.relics[on[k]], 150, 1, 2)
-			s.loot(ItemData.roll(RandomNumberGenerator.new(), find, 150, 1, 2), rs, s.close, s.close, s.close, s.close)
+			s.swap(ItemData.roll(RandomNumberGenerator.new(), find, 150, 1, 2), rs, s.close, s.close)
 			await frames(1)
 			for w in wrong(): tight.append("%s beside %s: %s" % [great[i], find, w])
 			if s._box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("slot")).size() != (on.size() if on.size() > 1 else 0) and on.size() > 1: tight.append("%s: a button is missing" % great[i])
@@ -317,7 +317,6 @@ func _init() -> void:
 	var rm := g.run.room
 	rm.packs.clear()
 	g.run.player.health.god = true
-	g.run._lay(Loot.drop(rm, "r_tyr", ItemData.of(5), rm.entry, rm.entry))
 	for id in ["c_feast", "g_waste_head", "g_waste_torso"]: g.run.rs.equip(id, g.run.player)
 	await esc()   # the pause menu, in a rift
 	await frames(3)
@@ -339,30 +338,18 @@ func _init() -> void:
 		last.mouse_entered.emit()
 		await whole("and with a card open")
 		var find: String = dressed.values()[0]
-		g.screens.loot(ItemData.of(40, find), g.run.rs, func(_a): pass, g.screens.close, g.screens.close, g.screens.close)
+		g.screens.swap(ItemData.of(40, find), g.run.rs, func(_a): pass, g.screens.close)
 		await whole("a find of that set")
 		g.screens.close()
 		await frames(2)
 	g.run.rs.relics = real
-	var n := rm.things.size()
-	rm.use(rm.things[-1])
-	await frames(1)
-	check(g.screens.open and rm.things.size() == n - 1, "a find opens")
-	await esc()
-	check(not g.screens.open and rm.things.size() == n and rm.things[-1].label.begins_with("Band of Tyr"), "Esc leaves it lying there")
-	g.run.rs.equip("r_draupnir", g.run.player)
-	g.run.rs.equip("r_solomon", g.run.player)
-	rm.use(rm.things[-1])
-	await frames(1)
-	await esc()
-	check(not g.screens.open and rm.things.size() == n and not g.run.rs.relics.values().has("r_tyr"), "and Esc again leaves everything as it was")
-	var shrine: Array = rm.things.filter(func(t): return t.label.contains("shrine"))
-	if shrine.is_empty(): check(false, "a shrine on this floor")
+	var tree: Array = rm.things.filter(func(t): return t.label.contains("Burning Tree"))
+	if tree.is_empty(): check(false, "a Burning Tree on this floor")
 	else:
-		rm.use(shrine[0])
-		await frames(1)
+		rm.use(tree[0])
+		await whole("the Burning Tree")
 		await esc()
-		check(not g.screens.open and rm.things.has(shrine[0]), "the shrine waits")
+		check(not g.screens.open and rm.things.has(tree[0]), "the tree waits")
 	g.run.finish(false)
 	await frames(2)
 	await esc()

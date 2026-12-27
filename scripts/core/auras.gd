@@ -712,7 +712,7 @@ static func item(l: Loot, sp: Spells) -> bool:
 		_layer(t, not (absf(off.x) < 46.0 and off.y > 6.0 and off.y < 90.0)))   # he stands right before it: it is behind him
 	return true
 
-const GIFTS: Array = [Color(1.0, 0.12, 0.1), Color(0.25, 1.0, 0.35), Color(0.3, 0.6, 1.0)]   ## life, a piece of a set, shards
+const GIFTS: Array = [Color(1.0, 0.36, 0.2), Color(1.0, 0.62, 0.15), Color(0.4, 1.0, 0.55)]   ## a blessing, a thing, another blessing
 const HOLY := Color(1.0, 0.84, 0.45)
 
 ## A stone that helps: a crystal taller than he is, out of a broken rock, in the colour of what it gives, splinters turning about it. lit: false = spent, and grey.
@@ -775,7 +775,7 @@ static func stone(who: Node2D, sp: Spells, c: Color, lit: Callable) -> void:
 		var hero := q.get_tree().get_first_node_in_group("player") as Node2D
 		_layer(t, hero == null or hero.global_position.y < q.global_position.y))
 
-## The wager shrine: a demon's hand as tall as two men out of the floor, a flame over its claws, the three gifts going round it, and a
+## The Burning Tree: a demon's hand on its roots, as tall as two men out of the floor, a flame over its claws, the three gifts going round it, and a
 ## shaft of light from there to the top of the screen and beyond. The same on every floor, so it is known at once. lit: false = spent.
 static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 	var hub := Node3D.new()
@@ -857,7 +857,7 @@ static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 	for m in hub.find_children("*", "MeshInstance3D", true, false):   # it throws its shadow like any stone
 		if not live.is_ancestor_of(m): (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
-const HAND := 165.0     ## px on screen the hand of the wager shrine is tall
+const HAND := 165.0     ## px on screen the Burning Tree (a demon's hand on its roots) is tall
 
 ## The way on: a ring of cut metal standing in the air, and the dark turning inside it.
 static func portal(who: Node2D, sp: Spells, bright: Color) -> void:

@@ -213,8 +213,7 @@ func _init() -> void:
 		for s in SkillsData.of(c): game.screens.altar(game.save, game.screens.close, s.id)
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
 	game.screens.altar(game.save, game.screens.close, "", "armor")
-	game.screens.loot(ItemData.of(12, "g_berserk_head"), RunState.new(), func(_s): pass, func(): pass, func(): pass, func(): pass)
-	game.screens.event([{"id": "heal", "label": "x"}], func(_i): pass, func(): pass)
+	game.screens.event([{"id": "item", "label": "x"}], func(_i): pass, func(): pass)
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": [ItemData.of(0, "r_tyr"), ItemData.of(0, "r_gyges")]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
 	var rsd := RunState.new()
@@ -230,7 +229,7 @@ func _init() -> void:
 	game.screens.close()
 	rcp.queue_free()
 	var picked := []
-	game.screens.loot(ItemData.of(0, "r_draupnir"), rsd, func(sl): picked.append(sl), func(): pass, func(): pass, func(): pass)
+	game.screens.swap(ItemData.of(0, "r_draupnir"), rsd, func(sl): picked.append(sl), func(): pass)
 	var alive := func(type: String, key: String) -> Array: return game.screens._box.find_children("*", type, true, false).filter(func(n): return n.has_meta(key))
 	var press := func(txt: String) -> void:
 		for b in game.screens._box.find_children("*", "Button", true, false):
@@ -246,7 +245,7 @@ func _init() -> void:
 	for worn in [{}, {"head": "h_ajax"}, {"head": "g_berserk_head", "torso": "g_berserk_torso"}]:   # the whole set is shown, whatever he wears, and how much of it he has
 		var rse := RunState.new()
 		rse.relics = worn
-		game.screens.loot(ItemData.of(12, "g_berserk_head"), rse, func(sl): picked.append(sl), func(): pass, func(): pass, func(): pass)
+		game.screens.swap(ItemData.of(12, "g_berserk_head"), rse, func(sl): picked.append(sl), func(): pass)
 		var pieces: Array = alive.call("Label", "piece").map(func(l): return l.get_meta("piece"))
 		var has := 2 if worn.has("torso") else 1
 		check(pieces.size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "berserker").size() and pieces.filter(func(q): return q[1]).size() == has and alive.call("Label", "set")[0].get_meta("set") == [has, 6], "a set piece shows all of its set, %d/6 with it, wearing %s" % [has, worn.keys()])

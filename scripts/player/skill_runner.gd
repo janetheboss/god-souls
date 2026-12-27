@@ -160,7 +160,7 @@ func made(id: String) -> Dictionary:
 	return _made.get(id, {}) as Dictionary
 
 func cooldown(i: int) -> float:
-	return (def(i).cd as float) * (1.0 if def(i).get("fixed", false) else 1.0 - player.mods.total("special_cd"))
+	return (def(i).cd as float) * (1.0 if def(i).get("fixed", false) else (1.0 - player.mods.total("special_cd")) * player.boons.worth("insight"))
 
 ## How often it can be cast now: each cast adds one cooldown to what is left, and one of n may already be there again.
 func charges(i: int) -> int:

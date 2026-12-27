@@ -1058,28 +1058,6 @@ const MUTED := Color(0.72, 0.67, 0.6)
 const WORN_HUE := Color(1.0, 0.62, 0.5)
 const NEW_HUE := Color(0.6, 0.9, 0.6)
 
-## Something great on the ground: what he wears in its place to the left (nothing worn: nothing shown), the find to the right. Wear it, keep it
-## for the chest, break it for shards, or leave it lying (it comes along anyway when he leaves the floor).
-func loot(item: Dictionary, rs: RunState, on_take: Callable, on_keep: Callable, on_salvage: Callable, on_leave: Callable) -> void:
-	var leave := func() -> void:
-		close()
-		on_leave.call()
-	var row := _page("You found", leave, [], [], true)
-	_versus(row, item, rs, "The new one", func(sl: String) -> void:
-		close()
-		on_take.call(sl))
-	var full := rs.slots_for(item.id as String).all(func(sl: String) -> bool: return rs.relics.has(sl))
-	var keep := _take(_foot, "Keep it for the chest", func() -> void:
-		close()
-		on_keep.call())
-	if ItemData.shards(item) > 0: _take(_foot, "Dismantle it (+%d shards)" % ItemData.shards(item), func() -> void:      # what the dungeon gives brings none
-		close()
-		on_salvage.call())
-	_take(_foot, "Leave it", leave)
-	for b in _foot.get_children(): (b as Button).custom_minimum_size = Vector2(220, 46)
-	# a second press by mistake must not take off what he wears
-	(keep if full else _box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("slot"))[0] as Button).grab_focus.call_deferred()
-
 ## The slot is taken: the new one, and what he wears there, with its picture and all. on_yes(slot); keeping it goes back.
 func swap(copy: Dictionary, rs: RunState, on_yes: Callable, on_no: Callable) -> void:
 	var row := _page("Take off what you are wearing?", on_no, [], [], true)
@@ -1749,12 +1727,12 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var leave := func() -> void:
 		close()
 		on_leave.call()
-	_panel("The Wager Shrine", 680.0, leave, "shrine", 230.0)
+	_panel("The Burning Tree", 760.0, leave, "shrine", 240.0)
 	for o in options:
 		var oid: String = (o as Dictionary).id
 		_button((o as Dictionary).label as String, func() -> void:
 			close()
-			on_pick.call(oid)).custom_minimum_size = Vector2(560, 46)
+			on_pick.call(oid)).custom_minimum_size = Vector2(700, 46)
 	_button("Leave it for now", leave)
 
 func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:

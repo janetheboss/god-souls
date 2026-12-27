@@ -151,13 +151,13 @@ func _init() -> void:
 	await frames(30)
 	# loot
 	rm.place_hero(c)
+	run.bag.clear()
 	run._lay(Loot.drop(rm, "a_gorgon", ItemData.roll(run.rng, "a_gorgon", 1), c, c + Vector2(260, 60)))
 	await click(MOUSE_BUTTON_RIGHT, c + Vector2(260, 60))
-	for i in 90:
+	for i in 120:
 		await frames(1)
-		if g.screens.open: break
-	check(g.screens.open and p.global_position.distance_to(c + Vector2(260, 60)) < 80.0, "a click on an item walks up and looks at it")
-	g.screens.close()
+		if not run.bag.is_empty(): break
+	check(run.bag.size() == 1 and run.bag[0].id == "a_gorgon" and not g.screens.open and p.global_position.distance_to(c + Vector2(260, 60)) < 95.0, "a click on an item walks up, and it is his")
 	await frames(3)
 	# a foe out of reach
 	rm.place_hero(c)

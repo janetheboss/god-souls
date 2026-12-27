@@ -85,7 +85,9 @@ func bind(p: Player, save_data: Dictionary, run_state: RunState = null, run_ctrl
 	rs = run_state
 	run = run_ctrl
 	_feed.clear()
-	if run != null: run.picked.connect(func(it: Dictionary, sh: int) -> void: _feed.append([it, sh, _t]))
+	if run != null: run.picked.connect(func(it: Dictionary) -> void:
+		var sid: String = RelicsData.get_def(it.id as String).set      # how much of its set he would have with it
+		_feed.append([it, _t, "" if sid == "" else "  %d/%d" % [mini(RelicsData.set_count(run_ctrl.rs.seen(), sid) + int(not run_ctrl.rs.relics.values().has(it.id)), RelicsData.set_size(sid)), RelicsData.set_size(sid)]]))
 	visible = true
 
 func _boss() -> Boss:
@@ -104,17 +106,16 @@ func _process(delta: float) -> void:
 		_boss_trail = br if _boss_trail < br else maxf(br, _boss_trail - delta * 0.4)
 	_canvas.queue_redraw()
 
-var _feed: Array = []       ## what he picked up lately: [the item, shards if it was broken down, when]
+var _feed: Array = []       ## what he picked up lately: [the item, when, how much of its set]
 const FEED_S := 5.0
 ## To the right over the orb: the newest lowest, each fading after a while.
 func _draw_feed() -> void:
-	while not _feed.is_empty() and _t - (_feed[0][2] as float) > FEED_S or _feed.size() > 8: _feed.pop_front()
+	while not _feed.is_empty() and _t - (_feed[0][1] as float) > FEED_S or _feed.size() > 8: _feed.pop_front()
 	for i in _feed.size():
 		var it: Dictionary = _feed[_feed.size() - 1 - i][0]
-		var sh: int = _feed[_feed.size() - 1 - i][1]
-		var c := Color(ItemData.RANK_COLOR[ItemData.rank_of(it)] if ItemData.rank_of(it) > 0 else ItemData.color(it), clampf((FEED_S - _t + (_feed[_feed.size() - 1 - i][2] as float)) / 0.8, 0.0, 1.0))
+		var c := Color(ItemData.RANK_COLOR[ItemData.rank_of(it)] if ItemData.rank_of(it) > 0 else ItemData.color(it), clampf((FEED_S - _t + (_feed[_feed.size() - 1 - i][1] as float)) / 0.8, 0.0, 1.0))
 		var says := (ItemData.RANKS[ItemData.rank_of(it)].name as String) + " " if ItemData.rank_of(it) > 0 else ""
-		says += ItemData.title(it) + ("  +%d shards" % sh if sh > 0 else "")
+		says += ItemData.title(it) + (_feed[_feed.size() - 1 - i][2] as String)
 		var f := UiTheme.get_theme().default_font
 		var at := Vector2(1236.0 - f.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x, 520.0 - 24.0 * i)
 		_canvas.draw_string_outline(f, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Color(0, 0, 0, 0.9 * c.a))
@@ -178,7 +179,7 @@ func _stack(at: Vector2, c: Array) -> void:
 	var col: Color = c[1]
 	var r := Rect2(at - Vector2(22, 22), Vector2(44, 44))
 	_canvas.draw_rect(r.grow(3.0), Color(0, 0, 0, 0.75))
-	var icon := WeaponArt.relic_icon(c[4] as String)
+	var icon := WeaponArt.tree_icon(c[4] as String) if (c[4] as String).begins_with("stat_") else WeaponArt.relic_icon(c[4] as String)
 	if icon != null: _canvas.draw_texture_rect(icon, r, false, Color.WHITE if c[3] else Color(0.4, 0.38, 0.42))
 	var long := (c[2] as float) * 4.0      # its four sides run out one after the other
 	var p := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
@@ -237,7 +238,7 @@ func _draw_rift(rm: Room) -> void:
 		if is_instance_valid(e) and e.kind != "" and not e.asleep:
 			dot.call(e.global_position, 2.5, Color(1.0, 0.8, 0.3) if e.kind == "leader" else Color(0.45, 0.7, 1.0))
 	for t in rm.things:
-		if t.has("sign"):   # the wager shrine is on the map from the start: a gold star that beats
+		if t.has("sign"):   # the Burning Tree is on the map from the start: a gold star that beats
 			var m: Vector2 = o + (t.pos as Vector2) / RiftMap.CELL * k
 			var big := 5.5 + 1.2 * sin(_t * 4.0)
 			for q in 2:

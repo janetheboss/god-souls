@@ -197,11 +197,11 @@ func moves() -> Dictionary:
 
 ## Re-derives health from mods (call after mods change). Raises current by the gain.
 func apply_mods() -> void:
-	health.set_max(stats.max_health * (1.0 + mods.total("max_health")) * life_share)
+	health.set_max(stats.max_health * (1.0 + mods.total("max_health")) * life_share * (boons.worth("life") if boons != null else 1.0))
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0)
+	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (boons.worth("haste") if boons != null else 1.0) * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0)
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
