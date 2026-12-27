@@ -1135,7 +1135,7 @@ func _paragon(save: Dictionary, row: HBoxContainer, again: Callable) -> void:
 		var n := 0
 		for r: Array in ParagonData.GROUPS[group]: n += ParagonData.points(save, r[0])
 		head.add_child(UiTheme.fit("%s   %d" % [group, n] if n > 0 else group, UiTheme.GOLD, 19, Vector2(290, 32), true, UiTheme.display()))
-		var back := _small("Take back", n > 0, func() -> void:
+		var back := _point_press("Take back", n > 0, func() -> void:
 			ParagonData.take_back(save, group)
 			SaveService.save_data(save)
 			again.call())
@@ -1143,6 +1143,13 @@ func _paragon(save: Dictionary, row: HBoxContainer, again: Callable) -> void:
 		back.set_meta("point", "back " + group)
 		head.add_child(back)
 		for r: Array in ParagonData.GROUPS[group]: f.add_child(_point_row(save, r, p, again))
+
+## A button of this page. One that can do nothing now is dark, but a gamepad may still stand on it: a dead one would send the thumb that goes on pressing to its
+## neighbour, and that takes all the points back.
+func _point_press(text: String, can: bool, cb: Callable) -> Button:
+	var b := _small(text, true, cb if can else func() -> void: pass)
+	if not can: b.modulate = Color(0.5, 0.48, 0.48)
+	return b
 
 func _point_row(save: Dictionary, r: Array, p: Player, again: Callable) -> Control:
 	var stat: String = r[0]
@@ -1170,7 +1177,7 @@ func _point_row(save: Dictionary, r: Array, p: Player, again: Callable) -> Contr
 	line.add_child(much)
 	for many in [1, 10]:
 		var n := maxi(ParagonData.room(save, stat, many), 1)
-		var b := _small("+%d" % many, ParagonData.room(save, stat, many) > 0 and (save.shards as int) >= ParagonData.price(save, n), func() -> void:
+		var b := _point_press("+%d" % many, ParagonData.room(save, stat, many) > 0 and (save.shards as int) >= ParagonData.price(save, n), func() -> void:
 			ParagonData.raise(save, stat, n)
 			SaveService.save_data(save)
 			again.call())
