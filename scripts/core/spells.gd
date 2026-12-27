@@ -886,15 +886,19 @@ var _words: int = 0
 var _blank: Array[MeshInstance3D] = []      ## numbers that are gone, to be written anew: making them cost a millisecond each, and a blow can bring twenty
 
 ## number: with its K and M in the same hand as its figures.
+## The face numbers in the air are cut from.
+static func figures() -> Font:
+	if _figures == null:
+		_figures = SystemFont.new()
+		_figures.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
+		_figures.font_weight = 800
+	return _figures
+
 static func _letter(ch: String, number: bool = false) -> Array:
 	var key := ch + ("#" if number else "")
 	if not _letters.has(key):
-		if _face == null:
-			_face = UiTheme.display()
-			_figures = SystemFont.new()
-			_figures.font_names = PackedStringArray(["Palatino Linotype", "Book Antiqua", "Georgia", "Times New Roman", "serif"])
-			_figures.font_weight = 800
-		var face: Font = _figures if number or ch in "0123456789" else _face
+		if _face == null: _face = UiTheme.display()
+		var face: Font = figures() if number or ch in "0123456789" else _face
 		var m := TextMesh.new()
 		m.text = ch
 		m.font = face

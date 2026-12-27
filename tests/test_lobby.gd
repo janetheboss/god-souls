@@ -25,7 +25,7 @@ func _init() -> void:
 	check(h.thing_at(Hub.START + Vector2(0, 90)).is_empty(), "a click on the bare floor means nothing")
 	var on_foot := func(id: String) -> Vector2: return h.spots.filter(func(s: Dictionary) -> bool: return s.id == id)[0].pos
 	var things: Array = ["chest", "cube", "table", "ferryman"].map(on_foot)
-	var spells: Array = ["altar", "keeper"].map(on_foot) + [Hub.AT.dummy]
+	var spells: Array = ["altar", "paragon", "keeper"].map(on_foot) + [Hub.AT.dummy]
 	check(things.all(func(p_: Vector2) -> bool: return p_.x < 960.0) and spells.all(func(p_: Vector2) -> bool: return p_.x > 1920.0), "everything about things in one yard, everything about spells in the other")
 	for s in h.spots: check(h.map.at(h.map.cell_of(s.pos)) == 1 and h.map.dist[h.map._i(h.map.cell_of(s.pos))] >= 0 and Hub.START.distance_to(s.pos) < p.stats.move_speed * 3.6, "%s stands where one can walk, no farther than three and a half seconds" % s.id)
 	for t in Hub.THINGS: if not t[3]: check(h.map.at(h.map.cell_of(t[1])) == 1 or h._laid[0].at(h.map.cell_of(t[1])) == 1, "%s stands on the floor" % [t.slice(0, 2)])

@@ -236,9 +236,10 @@ const HOLDS: Dictionary = {
 	"staff": [["w_staff", "R", Vector3.ZERO]], "axe": [["w_axe", "R", Vector3.ZERO]], "orb": [], "none": []}
 const BY_THE_HERO: Array[String] = ["hero", "hunter", "druid", "monk", "mage"]      ## bodies whose fingers close round what they hold
 
-## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none.
-func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool = false) -> void:
-	var key := weapon + glow.to_html() + str(shield)
+## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none; id: which one it is (of the orbs
+## each has its own shape).
+func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool = false, id: String = "") -> void:
+	var key := weapon + glow.to_html() + str(shield) + (id if weapon == "orb" else "")
 	if b.is_empty() or b.get("armed", "") == key:
 		return
 	b["armed"] = key
@@ -270,8 +271,15 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool 
 		var ba := BoneAttachment3D.new()
 		ba.bone_name = "DEF-hand.L"
 		sk[0].add_child(ba)
-		var mi := ball(glow if glow != Color.WHITE else Color(0.45, 0.65, 1.0))
-		mi.scale = Vector3.ONE * 0.22
+		var mi: Node3D = Auras.thing(id) if id != "" else null
+		if mi == null: mi = ball(glow if glow != Color.WHITE else Color(0.45, 0.65, 1.0))
+		mi.scale = Vector3.ONE * (0.22 if id == "" else 0.3)
+		for m in mi.find_children("*", "MeshInstance3D", true, false):      # the light he is painted in is stronger than the town's: it would bleach it
+			for i in (m as MeshInstance3D).mesh.get_surface_count():
+				var skin := (m as MeshInstance3D).get_active_material(i).duplicate() as StandardMaterial3D
+				skin.albedo_color = skin.albedo_color * Color(0.4, 0.4, 0.4)
+				skin.emission_energy_multiplier *= 0.5
+				(m as MeshInstance3D).set_surface_override_material(i, skin)
 		mi.position = Vector3(0.0, 0.16, 0.1)
 		ba.add_child(mi)
 		held.append(ba)

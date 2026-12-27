@@ -56,7 +56,7 @@ func _init() -> void:
 	if g.hub == null: g.go_hub()
 	await frames(2)
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(5, id))
-	for id in ["gate", "altar", "table", "chest", "cube", "ferryman"]:
+	for id in ["gate", "altar", "paragon", "table", "chest", "cube", "ferryman"]:
 		g._on_interact(id)
 		await frames(3)
 		var first := on()
@@ -113,7 +113,7 @@ func _init() -> void:
 	await pad(JOY_BUTTON_B)
 	# every page: the bar says what the buttons do, the frame is there, and the signs stand at the tabs
 	var mute := []
-	for id in ["gate", "altar", "table", "chest", "cube"]:
+	for id in ["gate", "altar", "paragon", "table", "chest", "cube"]:
 		g._on_interact(id)
 		await frames(4)
 		var says := bar()

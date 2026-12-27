@@ -118,13 +118,20 @@ func go_hub() -> void:
 	hub.interacted.connect(_on_interact)
 	hud.bind(hub.player, save)
 	hub.player.health.died.connect(func() -> void: hub.player.health.reset())
+	var told := []
 	if save.has("news"):      # what became of his common, rare and epic things
 		var n: Array = save.news
 		save.erase("news")
-		SaveService.save_data(save)
-		screens.dialogue("Keeper of Wagers", (["What was common, rare or epic is no more. Only what has a name stays: legendaries, and the pieces of sets."]
+		told.append_array((["What was common, rare or epic is no more. Only what has a name stays: legendaries, and the pieces of sets."]
 			+ (["%d such thing%s you wore. In %s place lies a legendary of the same kind and level." % [n[0], "" if n[0] == 1 else "s", "its" if n[0] == 1 else "their"]] if n[0] > 0 else [])
-			+ (["The other %d became %d shards. They lie with yours." % [n[1], n[2]]] if n[1] > 0 else [])), screens.close)
+			+ (["The other %d became %d shards. They lie with yours." % [n[1], n[2]]] if n[1] > 0 else [])))
+	if save.has("paid_back"):
+		told.append("The armourer has packed up. What you bought from him is gone, and the strength it gave with it. All %d shards you paid lie with yours again." % save.paid_back)
+		told.append("Take them to the Paragon Stone, right of the Altar of Paths. What you put in there, nobody packs up.")
+		save.erase("paid_back")
+	if not told.is_empty():
+		SaveService.save_data(save)
+		screens.dialogue("Keeper of Wagers", told, screens.close)
 
 func _on_interact(id: String) -> void:
 	match id:
@@ -134,6 +141,10 @@ func _on_interact(id: String) -> void:
 			screens.altar(save, func() -> void:
 				screens.close()
 				hub.refresh_hero())
+		"paragon":
+			screens.altar(save, func() -> void:
+				screens.close()
+				hub.refresh_hero(), "", "paragon")
 		"table":
 			screens.wager_table(save, func() -> void:
 				screens.close()

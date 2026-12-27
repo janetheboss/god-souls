@@ -26,8 +26,7 @@ def tint(i, j):
 
 kinds = {i: GROUP.get(k, k) for i, k, _ in rows}; own = {i for i in kinds if os.path.exists(os.path.join(M, f"wr_{i}.glb"))}; out = {}
 for i, k, w in rows:
-    if w == "orb":        # a ball of glass the game makes itself (Puppets.ball), in the colour of its picture
-        a, x = look(i); c = (a[x] * (np.ptp(a[x], axis=1) ** 2)[:, None]).sum(0); c = c / max(c.max(), 1e-6); out[i] = ["w_orb", "#%02x%02x%02x" % tuple(int(255 * v) for v in c)]; continue
+    if w == "orb": out[i] = ["wr_" + i, "#ffffff"]; continue      # each its own (tools/orbs.py)
     if k == "weapon": out[i] = ["w_" + FAMILY.get(w, w), "#ffffff"]; continue
     if i in own: out[i] = ["wr_" + i, "#ffffff"]; continue
     mates = [j for j in own if kinds[j] == kinds[i]]

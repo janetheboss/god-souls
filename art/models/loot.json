@@ -744,8 +744,8 @@
 "#b4d5ff"
 ],
 "g_star_weapon": [
-"w_orb",
-"#ffdbb3"
+"wr_g_star_weapon",
+"#ffffff"
 ],
 "g_storm_arml": [
 "wr_m_hermes",
@@ -1348,36 +1348,36 @@
 "#ffffff"
 ],
 "w_orb_cintamani": [
-"w_orb",
-"#ff9a37"
+"wr_w_orb_cintamani",
+"#ffffff"
 ],
 "w_orb_eris": [
-"w_orb",
-"#ffb54f"
+"wr_w_orb_eris",
+"#ffffff"
 ],
 "w_orb_kanju": [
-"w_orb",
-"#91dcff"
+"wr_w_orb_kanju",
+"#ffffff"
 ],
 "w_orb_lapis": [
-"w_orb",
-"#ff6341"
+"wr_w_orb_lapis",
+"#ffffff"
 ],
 "w_orb_mictlan": [
-"w_orb",
-"#4bf0ff"
+"wr_w_orb_mictlan",
+"#ffffff"
 ],
 "w_orb_phanes": [
-"w_orb",
-"#ffb655"
+"wr_w_orb_phanes",
+"#ffffff"
 ],
 "w_orb_ryujin": [
-"w_orb",
-"#afffcf"
+"wr_w_orb_ryujin",
+"#ffffff"
 ],
 "w_orb_urania": [
-"w_orb",
-"#ffdfaa"
+"wr_w_orb_urania",
+"#ffffff"
 ],
 "w_spear_achilles": [
 "w_spear",

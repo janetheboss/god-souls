@@ -79,8 +79,6 @@ func steady() -> void:
 		for q in SkillsData.of(cls):
 			s.altar(g.save, s.close, q.id)
 			await look.call("spells", q.id)
-		s.altar(g.save, s.close, "", "armor")
-		await look.call("armour", cls)
 		g.save.paragon = {} if cls == "knight" else {"might": 1234, "max_health": 1050, "move_speed": 50, "power_gain": 7, "crit": 50, "special_cd": 49, "regen": 33, "shards": 50}
 		s.altar(g.save, s.close, "", "paragon")
 		await look.call("paragon", cls)
@@ -297,7 +295,7 @@ func _init() -> void:
 	await steady()
 	await sets_in_full()
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))
-	for id in ["gate", "altar", "table", "chest", "cube", "ferryman", "keeper"]:
+	for id in ["gate", "altar", "paragon", "table", "chest", "cube", "ferryman", "keeper"]:
 		g._on_interact(id)
 		await frames(1)
 		var was := g.screens.open

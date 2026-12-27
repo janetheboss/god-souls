@@ -3,7 +3,7 @@ extends Node
 ## The mouse pointer (art: tools/pointer.py). It is the system's own pointer in another dress, not something the game draws: no effect can lie
 ## over it and it never lags. Gold, and red while it is on a foe. Gone while a gamepad is played.
 
-const SHARE := 0.063              ## of the window's height
+const SHARE := 0.074              ## of the window's height
 const TIP := 5.0 / 128.0
 
 var _is := ""

@@ -112,15 +112,11 @@ func _init() -> void:
 	var tree_save := SaveService.validate({"version": 5, "shards": 1, "selected_weapon": "claws", "gems": {"sword": {"c": 1, "s0": 2, "u0_1": 1, "pick0": 1}}, "items": {"r_tyr": 3}, "worn": {"sword": {"ring_1": "r_tyr"}}})
 	check(tree_save.shards == 1 + 20 + 35 + roundi(35 * pow(2, 1.1)) + 150 and tree_save["class"] == "monk" and tree_save.items.values().any(func(it): return it.id == "r_tyr"), "and a weapon's tree (%d shards); who fought with claws is a monk now, and keeps what he owns" % tree_save.shards)
 	check(ClassData.ORDER.all(func(c): return (tree_save.worn[c] as Dictionary).size() == 3 and (tree_save.worn[c] as Dictionary).values().all(func(id): return tree_save.items.has(id))), "every class has three relics to go down with")
-	# --- armor: pieces validate, mods sum, save sanitizes, damage reduction applies
-	var ar_ok := true
-	for sl in ArmorData.SLOTS:
-		for ti in 4:
-			ar_ok = ar_ok and ArmorData.is_piece(ArmorData.piece_id(sl, ti)) and not ArmorData.mods_of(ArmorData.piece_id(sl, ti)).is_empty()
-	check(ar_ok, "armor: 3 slots x 4 tiers defined")
-	check(is_equal_approx(ArmorData.total_mods({"helm": "helm_1", "chest": "chest_0"}).get("armor", 0.0) as float, 0.04), "armor: mods sum")
-	var av := SaveService.validate({"armor": {"owned": ["helm_0", "bogus"], "equipped": {"helm": "helm_0", "chest": "chest_3"}}})
-	check((av.armor.owned as Array) == ["helm_0"] and (av.armor.equipped as Dictionary) == {"helm": "helm_0"}, "armor: save only equips owned pieces")
+	# --- what was bought from the armourer comes back in shards, once; damage reduction applies
+	var av := SaveService.validate({"shards": 7, "armor": {"owned": ["helm_0", "bogus", "chest_3", "chest_3", "boots_9", 4], "equipped": {"helm": "helm_0"}}})
+	check(av.shards == 7 + 60 + 640 and av.paid_back == 700 and not av.has("armor"), "the bought armour is shards again (%d)" % av.shards)
+	var once := SaveService.validate(JSON.parse_string(JSON.stringify(av)))
+	check(once.shards == av.shards and not once.has("paid_back") and not SaveService.validate({"shards": 7, "armor": {"owned": [], "equipped": {}}}).has("paid_back"), "and only once")
 	var hp0: float = p.health.current
 	p.mods.add("armor", 0.5)
 	p.health.invulnerable = false
@@ -572,7 +568,6 @@ func _init() -> void:
 	var rows: Dictionary = {}
 	for id in RelicsData.all(): rows.get_or_add(RelicsData.get_def(id).kind, []).append("relics/" + (id as String))
 	for c in ClassData.ORDER: rows[c] = SkillsData.of(c).map(func(s): return "skills/" + (s.id as String))
-	for sl in ArmorData.SLOTS: rows[sl] = range(4).map(func(t: int) -> String: return "armor/" + ArmorData.piece_id(sl, t))
 	var twins: Array = []
 	for k in rows:
 		var small: Dictionary = {}

@@ -33,11 +33,12 @@ const PLAN: Array[String] = [
 const START := Vector2(1440, 420)
 ## Where everything has its middle; all else is reckoned from here (Shrines, tests).
 const AT: Dictionary = {"gate": Vector2(1440, 197), "fire": Vector2(1440, 660), "chest": Vector2(320, 440), "cube": Vector2(570, 420), "table": Vector2(820, 430), "ferryman": Vector2(850, 715),
-	"altar": Vector2(2310, 405), "keeper": Vector2(2030, 715), "dummy": Vector2(2560, 660)}
+	"altar": Vector2(2256, 405), "paragon": Vector2(2500, 402), "keeper": Vector2(2030, 715), "dummy": Vector2(2560, 660)}
 ## What can be used: where he stands for it, what of the screen belongs to it (a click there means it), what it says, its colour.
 const PLACES: Dictionary = {
 	"gate": [Vector2(0, 60), Rect2(-120, -197, 240, 247), "The Rift Gate", Color(0.95, 0.2, 0.12)],
-	"altar": [Vector2(0, 80), Rect2(-118, -232, 236, 300), "The Altar of Paths: class, spells, Paragon", Color(0.95, 0.24, 0.2)],
+	"altar": [Vector2(0, 80), Rect2(-118, -232, 236, 300), "The Altar of Paths: class, spells, enhancements", Color(0.95, 0.24, 0.2)],
+	"paragon": [Vector2(0, 78), Rect2(-88, -214, 176, 290), "The Paragon Stone: raw strength for shards", Color(1.0, 0.72, 0.28)],
 	"cube": [Vector2(0, 72), Rect2(-108, -226, 216, 284), "The Altar of Powers: three powers for the run", Color(1.0, 0.55, 0.12)],
 	"chest": [Vector2(0, 58), Rect2(-74, -94, 148, 130), "The Chest and the Wardrobe", Color(1.0, 0.72, 0.28)],
 	"ferryman": [Vector2(76, 8), Rect2(-50, -130, 100, 150), "Ferryman: chest, sets, altar, wardrobe", Color(0.6, 0.66, 0.85)],
@@ -45,7 +46,7 @@ const PLACES: Dictionary = {
 	"table": [Vector2(0, 60), Rect2(-72, -92, 144, 130), "The Wager Table: another stat for a thing", Color(1.0, 0.35, 0.25)]}
 ## What he cannot walk through: the feet of all that stands there.
 const SOLID: Dictionary = {"gate": [Rect2(-128, -32, 50, 74), Rect2(78, -32, 50, 74), Rect2(-216, 6, 56, 40), Rect2(160, 6, 56, 40)], "fire": [Rect2(-34, -22, 68, 44)], "cube": [Rect2(-88, -44, 176, 88)],
-	"altar": [Rect2(-74, -58, 148, 116)], "chest": [Rect2(-58, -32, 116, 66)], "table": [Rect2(-54, -28, 108, 62)], "ferryman": [Rect2(-17, -14, 34, 24)], "keeper": [Rect2(-17, -14, 34, 24)]}
+	"altar": [Rect2(-74, -58, 148, 116)], "paragon": [Rect2(-68, -50, 136, 98)], "chest": [Rect2(-58, -32, 116, 66)], "table": [Rect2(-54, -28, 108, 62)], "ferryman": [Rect2(-17, -14, 34, 24)], "keeper": [Rect2(-17, -14, 34, 24)]}
 ## What makes it a town: [painting, where its foot stands, how tall, whether it stands against a wall]. "column" is a street lamp, and burns.
 const THINGS: Array = [
 	["f13_column", Vector2(1166, 474), 150.0, false], ["f13_column", Vector2(1714, 474), 150.0, false], ["f13_column", Vector2(1168, 838), 150.0, false], ["f13_column", Vector2(1712, 838), 150.0, false],
@@ -53,11 +54,11 @@ const THINGS: Array = [
 	["f1_banner", Vector2(446, 249), 118.0, true], ["f1_banner", Vector2(694, 249), 118.0, true], ["f13_brazier_cold", Vector2(446, 272), 62.0, true], ["f13_brazier_cold", Vector2(694, 272), 62.0, true],
 	["f13_pot", Vector2(222, 268), 88.0, true], ["f1_pot", Vector2(918, 264), 74.0, true], ["f13_pot", Vector2(214, 616), 88.0, false], ["f1_pot", Vector2(236, 806), 70.0, false],
 	["f10_pot", Vector2(330, 832), 60.0, false], ["f13_pot", Vector2(690, 836), 84.0, false],
-	["f0_banner", Vector2(2136, 249), 118.0, true], ["f0_banner", Vector2(2484, 249), 118.0, true], ["f16_pot", Vector2(1984, 262), 116.0, true], ["f16_candelabra", Vector2(2064, 264), 92.0, true],
-	["f16_rune", Vector2(2140, 272), 66.0, true], ["f16_statue", Vector2(2486, 268), 108.0, true], ["f16_rune", Vector2(2566, 266), 78.0, true], ["f16_pot", Vector2(2646, 262), 116.0, true],
+	["f0_banner", Vector2(2082, 249), 118.0, true], ["f0_banner", Vector2(2384, 249), 118.0, true], ["f16_pot", Vector2(1984, 262), 116.0, true], ["f16_candelabra", Vector2(2064, 264), 92.0, true],
+	["f16_rune", Vector2(2136, 272), 66.0, true], ["f16_statue", Vector2(2590, 268), 108.0, true], ["f16_pot", Vector2(2646, 262), 116.0, true],
 	["f16_candelabra", Vector2(2672, 560), 92.0, false], ["f16_rune", Vector2(2650, 826), 74.0, false], ["f16_rune", Vector2(1972, 540), 58.0, false], ["statue", Vector2(2310, 842), 104.0, false],
 	["f16_candelabra", Vector2(2196, 836), 92.0, false], ["f16_candelabra", Vector2(2424, 836), 92.0, false]]
-const SIGNS: Array = [[Vector2(1050, 424), "Smiths' Yard", "chest, powers, wagers"], [Vector2(1830, 424), "Masters' Yard", "spells and practice"]]
+const SIGNS: Array = [[Vector2(1050, 424), "Smiths' Yard", "chest, powers, wagers"], [Vector2(1830, 424), "Masters' Yard", "spells, Paragon, practice"]]
 
 var player: Player
 var map: RiftMap              ## where one can walk: the plan without what stands about in it (Mover)
@@ -274,7 +275,9 @@ func _draw_near() -> void:
 	if near.is_empty(): return
 	var box: Rect2 = near.box
 	var seen := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
-	var at := Vector2(clampf(box.get_center().x - 240.0, seen.position.x + 12.0, seen.end.x - 492.0), box.position.y - 52.0 if box.position.y - seen.position.y > 70.0 else maxf(box.end.y + 12.0, player.global_position.y + 30.0))
-	_over.draw_style_box(Hud._frame(0.14, 0.85), Rect2(at, Vector2(480, 44)))
+	var says := ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String)
+	var wide := maxf(480.0, UiTheme.display().get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 56.0)
+	var at := Vector2(clampf(box.get_center().x - wide * 0.5, seen.position.x + 12.0, seen.end.x - wide - 12.0), box.position.y - 52.0 if box.position.y - seen.position.y > 70.0 else maxf(box.end.y + 12.0, player.global_position.y + 30.0))
+	_over.draw_style_box(Hud._frame(0.14, 0.85), Rect2(at, Vector2(wide, 44)))
 	if InputSetup.pad: PadSign.draw(_over, "dash", at + Vector2(26, 22), 11.0)
-	_over.draw_string(UiTheme.display(), at + Vector2(14 if InputSetup.pad else 0, 28), ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 480, 15, Color(1, 0.95, 0.7))
+	_over.draw_string(UiTheme.display(), at + Vector2(14 if InputSetup.pad else 0, 28), says, HORIZONTAL_ALIGNMENT_CENTER, wide, 15, Color(1, 0.95, 0.7))

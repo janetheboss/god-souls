@@ -662,10 +662,6 @@ static func _model(name: String) -> PackedScene:
 ## The item itself, one unit tall about its middle, or null when there is no model for it.
 static func thing(id: String) -> Node3D:
 	var row: Array = _rows().get(id, [])
-	if not row.is_empty() and row[0] == "w_orb":
-		var glass := Node3D.new()
-		glass.add_child(Puppets.ball(Color.html(row[1])))
-		return glass
 	if row.is_empty() or not ResourceLoader.exists(MODEL % row[0]):
 		return null
 	var hub := Node3D.new()
@@ -679,11 +675,16 @@ static func thing(id: String) -> Node3D:
 			var key := "%s %d %s" % [row[0], i, row[1]]
 			if not _steel.has(key):
 				var skin := (mi.mesh.surface_get_material(i) as StandardMaterial3D).duplicate() as StandardMaterial3D
-				skin.albedo_color = Color.html(row[1])
 				skin.cull_mode = BaseMaterial3D.CULL_DISABLED      # an empty cuirass shows its inside
-				skin.emission_enabled = true       # it gleams a little of itself: it must be seen on the darkest floor
-				skin.emission_texture = skin.albedo_texture
-				skin.emission_energy_multiplier = 0.55
+				if skin.albedo_texture != null:
+					skin.albedo_color = Color.html(row[1])
+					skin.emission_enabled = true       # it gleams a little of itself: it must be seen on the darkest floor
+					skin.emission_texture = skin.albedo_texture
+					skin.emission_energy_multiplier = 0.55
+				elif not skin.emission_enabled:      # of one colour (tools/orbs.py); what burns in it burns already
+					skin.emission_enabled = true
+					skin.emission = skin.albedo_color
+					skin.emission_energy_multiplier = 0.12
 				_steel[key] = skin
 			mi.set_surface_override_material(i, _steel[key])
 	var k := 1.0 / maxf(box.get_longest_axis_size(), 0.01)
@@ -694,18 +695,21 @@ static func thing(id: String) -> Node3D:
 		it.position = -(it.basis * box.get_center())
 	return hub
 
+const LEAN := 0.62      ## how far what floats leans back, so that its front is turned up to us (radians)
 ## It is thrown out of what died, tumbling, and then hangs turning over its ring. False when it has no model.
 static func item(l: Loot, sp: Spells) -> bool:
 	var it := thing(l.id)
 	if it == null:
 		return false
-	var big := 0.98 if RelicsData.get_def(l.id).kind == "weapon" else (0.46 if RelicsData.get_def(l.id).kind in ["ring", "amulet"] else 0.62)
+	var orb: bool = RelicsData.get_def(l.id).kind == "weapon" and RelicsData.get_def(l.id).weapon == "orb"
+	var blade: bool = RelicsData.get_def(l.id).kind == "weapon" and not orb
+	var big := 0.98 if blade else (0.46 if RelicsData.get_def(l.id).kind in ["ring", "amulet"] else 0.62)
 	if l.great: big *= 1.25
-	var blade: bool = RelicsData.get_def(l.id).kind == "weapon"
 	sp.ride(l, it, 0.0, func(t: Node3D, q: Node2D, _d: float) -> void:
 		var f := l._fall
 		t.position = Stage.at(Stage.where(q) + l._from * (1.0 - f), 30.0 * f + 70.0 * sin(f * PI) + (3.0 * sin(l._t * 2.2) if f >= 1.0 else 0.0))
-		t.rotation = Vector3((1.0 - f) * 9.0 + 0.12, l._t * 1.5 if not blade else 0.6 * sin(l._t * 1.3), (1.0 - f) * 4.0)   # a blade only sways: edge on it would be nothing
+		# a blade only sways: edge on it would be nothing. An orb sways too: it has a face. And all but blades lean back: we look down on them, and would see a helm's hole
+		t.basis = Basis(Vector3.RIGHT, 0.0 if blade else -LEAN * f) * Basis.from_euler(Vector3((1.0 - f) * 9.0 + 0.12, 0.6 * sin(l._t * 1.3) if blade or orb else l._t * 1.5, (1.0 - f) * 4.0))
 		t.scale = Vector3.ONE * big
 		var hero := l.get_tree().get_first_node_in_group("player") as Node2D
 		var off := hero.global_position - q.global_position if hero != null else Vector2.INF
@@ -862,14 +866,10 @@ static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 	for i in 3:
 		var g := Node3D.new()
 		var c: Color = GIFTS[i]
-		var core: Node3D = thing("g_star_head") if i == 1 else null
-		if core == null:
-			core = sp._piece(Spells.mesh("ball" if i == 0 else "spike"), Spells._stuff(c.darkened(0.25), 1.1, 0.2, 0.2), Vector3.ZERO if i == 0 else Vector3(0, -0.17, 0), Vector3(0.13, 0.17, 0.13) if i == 0 else Vector3(0.62, 0.42, 0.62))
-		else:
-			core.scale = Vector3.ONE * 0.42
+		var core: Node3D = thing("w_sword_durendal") if i == 1 else null      # a legendary, as one falls; beside it two cut stones
+		if core == null: core = sp._piece(Shrines._crystal(), Spells._stuff(c.darkened(0.3), 0.8, 0.12, 0.1), Vector3.ZERO, Vector3.ONE * 0.52)
+		else: core.scale = Vector3.ONE * 0.95
 		g.add_child(core)
-		g.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball", false), Vector3.ZERO, Vector3.ONE * 0.31, Vector3.ZERO, c.darkened(0.3)))
-		(g.get_child(1) as MeshInstance3D).set_instance_shader_parameter("a2", 0.0)
 		var wind := _set_a(sp._piece(Spells.mesh("ribbon"), Spells._mat("ribbon", false), Vector3(0, Spells.high(330.0), 0), Vector3(0.42, Spells.high(420.0), 0.42), Vector3(0, TAU * i / 3.0, 0), c), 0.33 * i)
 		shaft.add_child(wind)
 		live.add_child(g)
@@ -898,7 +898,7 @@ static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 		for i in 3:
 			var a := tt * 0.9 + TAU * i / 3.0
 			gifts[i].position = Vector3(cos(a), Spells.high(56.0 + 8.0 * sin(tt * 2.0 + i * 2.1)), sin(a))
-			(gifts[i].get_child(0) as Node3D).rotation.y = tt * 1.6
+			(gifts[i].get_child(0) as Node3D).rotation.y = tt * 1.6 if i != 1 else 0.7 * sin(tt * 1.3)
 			var wind := gifts[i].get_meta("wind") as MeshInstance3D
 			wind.rotation.y = tt * 0.8 + TAU * i / 3.0
 			Spells._k(wind, 0.2 + 0.6 * fposmod(tt * 0.22 + i / 3.0, 1.0))

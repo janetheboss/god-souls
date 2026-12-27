@@ -335,4 +335,8 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] A question before something is dismantled lasts only as long as it is on the screen; finds fly into the bag and the side says how many he has of it; a button held as a window closes is no order to the hero (`Player._deaf`)
 - [x] The Burning Tree is a real tree in 3D (`tools/burning_tree.py` grows it, `Auras.tree`): roots, bark with embers, leaves of flame; spent, the black wood is left; its trunk is solid (`Room._round_the_trunk`), and it opens round the hero when he stands behind it
 - [x] Paragon (`ParagonData`, a tab beside the spells at the Altar of Paths): 16 raw stats in four groups for shards, shared by all classes; Might and Vitality without an end and beside every cap, the others 50 points each; a group can be taken back for every shard
+- [x] The mage's nine orbs have bodies of their own (`tools/orbs.py`; they were plain balls of glass); what floats leans back and shows its face
+- [x] The bought armour is gone: its page, its stats, its look; its price came back in shards once (`SaveService.validate`, "paid_back")
+- [x] The Paragon Stone stands right of the Altar of Paths (`tools/paragon_stone.py`, `Shrines._paragon`): the level over it, a stone for each group
+- [x] The cursor is a dagger of steel and gold, its blade red over a foe (`tools/pointer.py`)
 - [ ] Played by hand by the user, on keyboard and on both controllers

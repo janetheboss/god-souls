@@ -7,7 +7,6 @@ extends CharacterBody2D
 var health: Health
 var weapons: WeaponController
 var mods := Modifiers.new()
-var gear: Dictionary = {}   ## slot -> armor tier (0..3) for drawing; set from the save's equipped armor
 var relics: Dictionary = {}   ## slot -> relic id worn this run (RunState.refresh), for drawing
 var effects: RelicEffects
 var skills: SkillRunner   ## the four abilities on Q W E R
@@ -257,10 +256,6 @@ func _land() -> void:
 	collision_mask = 1
 
 ## Hostile damage entry point. Returns true if the hit landed.
-func set_gear(equipped: Dictionary) -> void:
-	gear = ArmorData.gear_tiers(equipped)
-	queue_redraw()
-
 func hurt(amount: float, from: Vector2) -> bool:
 	if is_dashing() and not _parried and dash_since < 0.12:
 		_parried = true   # a dash that meets the blow as it lands: a perfect parry: nothing lands
@@ -774,8 +769,6 @@ func _draw_tex(tex: Texture2D, alpha: float, mod: Color, at: Vector2, stretch: V
 	if alpha > 0.4:
 		_draw_worn(tex, own * Transform2D(Vector2(k, 0.0), Vector2(0.0, k), Vector2(-w * 0.5, -h)), Color(mod.r, mod.g, mod.b, alpha))
 		draw_set_transform_matrix(own)
-	if alpha >= 0.99 and not gear.is_empty() and LookData.dressed(relics) == "":
-		_draw_gear(tex, w, h)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 ## The helm and the near pauldron he wears, over the painted frame. to: frame pixels -> his own space.
@@ -866,16 +859,6 @@ func _draw_relic_flair() -> void:
 				var aa := TAU * j / 6.0
 				draw_line(Vector2.from_angle(aa) * 28.0, Vector2.from_angle(aa) * 40.0, Color(sc.r, sc.g, sc.b, 0.6), 2.0)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-## Armor read at a glance: each equipped slot re-tints its band of the hero sprite (head / torso / legs) in the tier colour,
-## drawn over the same pixels so it follows every pose. Called inside _draw_hero's transform.
-func _draw_gear(tex: Texture2D, w: float, h: float) -> void:
-	var bands := {"helm": Vector2(0.0, 0.2), "chest": Vector2(0.2, 0.55), "boots": Vector2(0.8, 1.0)}
-	for slot in gear:
-		var c: Color = WeaponsData.TIER_COLORS[gear[slot] as int]
-		var band: Vector2 = bands[slot]
-		var th := float(tex.get_height())
-		draw_texture_rect_region(tex, Rect2(-w * 0.5, -h + h * band.x, w, h * (band.y - band.x)), Rect2(0.0, th * band.x, tex.get_width(), th * (band.y - band.x)), Color(c.r, c.g, c.b, 0.42))
 
 ## Per weapon: figure height in its supplied-sheet frames (px, -> on-screen hero height), combo steps, dash-attack and special as [attack name, frames].
 const ATTACKS := {
@@ -1457,7 +1440,7 @@ func dress_body(pp: Puppets, b: Dictionary, bare: bool = false) -> void:
 		pp.dye(b, {})
 		return
 	if bare: pp.arm(b, "none")
-	else: pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool)
+	else: pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool, relics.get("weapon", "") as String)
 	var sid := LookData.dressed(relics)
 	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if sid != "" and RelicsData.set_count(relics, sid) >= 4 else null))
 

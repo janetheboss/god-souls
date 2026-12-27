@@ -264,15 +264,17 @@ func _draw_rift(rm: Room) -> void:
 		_canvas.draw_colored_polygon(PackedVector2Array([p + d * 20.0, p - d * 10.0 + sd * 13.0, p - d * 3.0, p - d * 10.0 - sd * 13.0]), Color(c.r, c.g, c.b, 0.65 + 0.3 * sin(_t * 5.0)))
 	var near := rm.near_thing()
 	if not near.is_empty():
-		_canvas.draw_style_box(_frame(0.14, 0.8), Rect2(424, 498, 432, 44))
 		var sid: String = RelicsData.get_def(near.get("id", "") as String).get("set", "")
 		var count := ""
 		if sid != "":      # how much of its set he would have with it
 			var with := rs.seen().duplicate()
 			if not with.values().has(near.id): with["this"] = near.id
 			count = "  %d/%d" % [mini(RelicsData.set_count(with, sid), RelicsData.set_size(sid)), RelicsData.set_size(sid)]
-		_text(Vector2(640 + (18 if InputSetup.pad else 0), 526), ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
-		if InputSetup.pad: PadSign.draw(_canvas, "interact", Vector2(446, 520), 12.0)
+		var says := ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String) + count
+		var wide := maxf(432.0, UiTheme.get_theme().default_font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 64.0)      # the plate is as wide as what it says
+		_canvas.draw_style_box(_frame(0.14, 0.8), Rect2(640.0 - wide * 0.5, 498, wide, 44))
+		_text(Vector2(640 + (18 if InputSetup.pad else 0), 526), says, 17, Color(1, 0.95, 0.7), true)
+		if InputSetup.pad: PadSign.draw(_canvas, "interact", Vector2(662.0 - wide * 0.5, 520), 12.0)
 
 ## An enhanced rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how far he is (the stone).
 func _draw_clock(rm: Room) -> void:

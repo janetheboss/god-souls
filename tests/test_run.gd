@@ -213,7 +213,7 @@ func _init() -> void:
 		game.save["class"] = c
 		for s in SkillsData.of(c): game.screens.altar(game.save, game.screens.close, s.id)
 	game.screens.rift_gate(game.save, func(_l): pass, game.screens.close)
-	game.screens.altar(game.save, game.screens.close, "", "armor")
+	game.screens.altar(game.save, game.screens.close, "", "paragon")
 	game.screens.event([{"id": "item", "label": "x"}], func(_i): pass, func(): pass)
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": [ItemData.of(0, "r_tyr"), ItemData.of(0, "r_gyges")]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)

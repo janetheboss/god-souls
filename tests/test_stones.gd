@@ -75,6 +75,16 @@ func _init() -> void:
 	rm.shrine_at = tree_was
 	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
 	check(Auras.tree().size() == 2 and Auras.tree().all(func(q): return (q[0] as Mesh).get_surface_count() == 1) and (Auras.tree()[0][1].shader as Shader).get_shader_uniform_list().size() == 3, "the tree has its wood, its leaves and its bark")
+	# every find has a body of its own: no orb is a plain ball of glass any more
+	var orbs := RelicsData.all().keys().filter(func(id): return RelicsData.get_def(id).get("weapon", "") == "orb" and RelicsData.get_def(id).kind == "weapon")
+	var poor := []
+	for id in orbs:
+		var it := Auras.thing(id)
+		var parts := it.find_children("*", "MeshInstance3D", true, false) if it != null else []
+		if parts.is_empty() or (parts[0].mesh as Mesh).get_surface_count() < 3 or parts[0].mesh is SphereMesh: poor.append(id)
+		if it != null: it.free()
+	check(orbs.size() == 9 and poor.is_empty(), "each of the nine orbs is a thing of its own %s" % [poor])
+	check(RelicsData.all().keys().filter(func(id): return Auras._rows().get(id, []).is_empty()).is_empty(), "and nothing falls that has no body")
 	await frames(4)
 	var thing: Dictionary = rm.things.filter(func(t): return t.has("boon"))[0]
 	rm.use(thing)

@@ -5,7 +5,7 @@ extends RefCounted
 static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
-	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
+	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
 		"story": {}, "gifts": [], "taught": [], "paragon": {}}
 	_begin(d)
@@ -84,19 +84,15 @@ static func validate(raw: Variant) -> Dictionary:
 	if v < 2:
 		_from_v1(r, d)
 	_begin(d)
-	var ar: Dictionary = {"owned": [], "equipped": {}}
-	if r.get("armor") is Dictionary:
-		var ra: Dictionary = r["armor"]
-		if ra.get("owned") is Array:
-			for id in ra["owned"] as Array:
-				if id is String and ArmorData.is_piece(id) and not (ar.owned as Array).has(id):
-					(ar.owned as Array).append(id)
-		if ra.get("equipped") is Dictionary:
-			for sl in ra["equipped"] as Dictionary:
-				var pid: Variant = (ra["equipped"] as Dictionary)[sl]
-				if pid is String and (ar.owned as Array).has(pid) and ArmorData.slot_of(pid) == sl:
-					(ar.equipped as Dictionary)[sl] = pid
-	d["armor"] = ar
+	# the armourer is no more: what was bought from him comes back in shards. Once, for what is written from here on knows of no armour; told in Game.go_hub
+	if r.get("armor") is Dictionary and r["armor"].get("owned") is Array:
+		var back := {}
+		for id in r["armor"]["owned"] as Array:
+			var at := str(id).rfind("_")
+			if str(id).left(at) in ["helm", "chest", "boots"] and str(id).substr(at + 1) in ["0", "1", "2", "3"]: back[id] = [60, 150, 320, 640][int(str(id).substr(at + 1))]
+		var sum: int = back.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		d["shards"] = (d["shards"] as int) + sum
+		if sum > 0: d["paid_back"] = sum
 	if r.get("settings") is Dictionary:
 		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "fps": clampi(int((r["settings"] as Dictionary).get("fps", 0)), 0, 1), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
 	if r.get("deals") is Dictionary:

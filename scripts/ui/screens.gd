@@ -877,7 +877,7 @@ func _small(text: String, on: bool, cb: Callable) -> Button:
 	return b
 
 ## The Altar of Paths: who goes down, and what he can do. A place on his bar is chosen, then a spell for it out of four kinds; to the right what it does, the one button
-## that puts it there, and its enhancements. spell: the one looked at; tab "armor": the armourer's things instead.
+## that puts it there, and its enhancements. spell: the one looked at; tab "paragon": what stands beside it in the town, the Paragon Stone.
 ## run: he is on his way and changes his spells there: no other class, nothing to be learned, and not while somebody is upon him.
 const SPELL_KINDS: Array = [["Strikes", ["strike"]], ["Powers", ["power"]], ["Guard and movement", ["guard", "move"]], ["Summons and great spells", ["summon", "great"]]]
 var _place_on: int = 0        ## the place on the bar that is meant
@@ -887,9 +887,9 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	var c := ClassData.get_def(cls)
 	ClassData.fuel = ClassData.fuel_of(cls)
 	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[_place_on]
-	var tabs: Array = [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["paragon", "Paragon", tab == "paragon", func() -> void: altar(save, on_done, spell, "paragon")], ["armor", "Armour", tab == "armor", func() -> void: altar(save, on_done, spell, "armor")]] if run == null \
+	var tabs: Array = [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["paragon", "Paragon", tab == "paragon", func() -> void: altar(save, on_done, spell, "paragon")]] if run == null \
 		else [["chest", "Equipment", false, chest_ui.other_tab], ["spells", "Spells", true, func() -> void: altar(save, on_done, spell, "", run)]]
-	var row := _page("The Altar of Paths" if run == null else "Your spells", on_done, tabs, [[SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]] if run == null or run.rs.level > 0 else [])
+	var row := _page(("The Paragon Stone" if tab == "paragon" else "The Altar of Paths") if run == null else "Your spells", on_done, tabs, [[SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]] if run == null or run.rs.level > 0 else [])
 	if run != null:
 		is_sheet = true
 		_sheet_done = on_done
@@ -909,9 +909,6 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 		here.add_child(UiTheme.fit("You can change your spells here." if calm else "Not now: they are upon you.", Color(0.6, 0.95, 0.55) if calm else Color(1.0, 0.5, 0.4), 17, Vector2(172, 70)))
 		here.add_child(UiTheme.fit("Whenever nobody is near who has seen you. A spell that is new on the bar must first cool down.", MUTED, 15, Vector2(172, 130)))
 		here.add_child(UiTheme.fit("Enhancements are learned at the Altar of Paths in the lobby.", MUTED, 15, Vector2(172, 90)))
-	if tab == "armor":
-		_armor(save, _pane(row, Vector2(986, PAGE.y)), func() -> void: altar(save, on_done, spell, tab))
-		return
 	var look := func(id: String) -> void: altar(save, on_done, id, "", run)
 	var v := _pane(row, Vector2(396, PAGE.y))
 	v.add_theme_constant_override("separation", 8)
@@ -1189,50 +1186,6 @@ func _point_row(save: Dictionary, r: Array, p: Player, again: Callable) -> Contr
 		_tip(b, "%s: %s for each point.%s" % [name.text, each.call(1), " You have %s%% in all; %s%% is the most there can be." % [String.num(p.mods.total(stat) * 100.0, 1), String.num(most * 100.0, 1)] if r[3] > 0 and most > 0.0 and p != null else ("" if r[3] > 0 else " There is no end to it, and it multiplies everything you wear.")])
 		line.add_child(b)
 	return line
-
-func _armor(save: Dictionary, v: VBoxContainer, again: Callable) -> void:
-	v.add_child(UiTheme.fit("Bought once, worn by all five of them, beside whatever they wear from the chest.", Color(0.84, 0.79, 0.71), 16, Vector2(958, 26)))
-	var ar: Dictionary = save.armor
-	for slot in ArmorData.SLOTS:
-		v.add_child(UiTheme.head((slot as String).capitalize()))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		v.add_child(row)
-		for t in 4:
-			var pid := ArmorData.piece_id(slot, t)
-			var has: bool = (ar.owned as Array).has(pid)
-			var worn: bool = (ar.equipped as Dictionary).get(slot, "") == pid
-			var cost: int = ArmorData.COST[t]
-			var hue := WeaponsData.TIER_COLORS[t] as Color
-			var b := Button.new()
-			b.custom_minimum_size = Vector2(232, 132)
-			_tile(b, hue.lerp(Color(0.4, 0.33, 0.24), 0.45), worn)
-			b.disabled = worn or (not has and (save.shards as int) < cost)
-			var ic := TextureRect.new()
-			ic.texture = WeaponArt._load("res://art/icons/armor/%s.png" % pid)
-			ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			ic.position = Vector2(10, 31)
-			ic.size = Vector2(70, 70)
-			ic.modulate = Color.WHITE if has else Color(0.62, 0.6, 0.62)
-			var called := UiTheme.fit(ArmorData.name_of(pid), hue, 16, Vector2(138, 42), true)
-			called.position = Vector2(88, 10)
-			var gives := UiTheme.fit(GemData.describe(ArmorData.mods_of(pid)).replace(", ", "\n"), STAT_BLUE, 14, Vector2(138, 40))
-			gives.position = Vector2(88, 55)
-			var state := UiTheme.fit("Worn" if worn else ("Press to wear it" if has else "%d shards" % cost), UiTheme.GOLD if worn or not has and not b.disabled else MUTED, 14, Vector2(138, 20))
-			state.position = Vector2(88, 102)
-			for n in [ic, called, gives, state]:
-				n.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				b.add_child(n)
-			b.pressed.connect(func() -> void:
-				if not has:
-					save.shards = (save.shards as int) - cost
-					(ar.owned as Array).append(pid)
-				(ar.equipped as Dictionary)[slot] = pid
-				SaveService.save_data(save)
-				get_tree().call_group("player", "set_gear", ar.equipped)
-				again.call())
-			row.add_child(b)
 
 const STAT_BLUE := Color(0.5, 0.62, 1.0)
 const MUTED := Color(0.72, 0.67, 0.6)

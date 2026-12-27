@@ -128,7 +128,7 @@ func _how() -> Array:
 		[_spell_pic(of.call(["power"])[0].id), "Powers spend it", "%s take %s and strike far harder. The number under a spell's name says how much. Is the orb empty, strike again." % [_names(of.call(["power"])), fuel]],
 		[_spell_pic(of.call(["guard", "move"])[0].id), "Guard and movement", "%s keep you alive. In a fight you need one of them on your bar: four places, and one belongs to your life." % _names(of.call(["guard", "move"]))],
 		[_spell_pic(great[-1].id), "Summons and great spells", "Whoever you call comes along to the next floor. Great spells rest longest and turn a whole fight: %s." % _names(great)],
-		[stone, "Enhancements", "Each spell has four, one in use at a time, and each makes something else of the spell. Learn them at the Altar of Paths: %d shards for a spell's first, then %d, %d and %d. Paragon, beside them, turns shards into raw strength without an end." % [cost[0], cost[1], cost[2], cost[3]]],
+		[stone, "Enhancements", "Each spell has four, one in use at a time, and each makes something else of the spell. Learn them at the Altar of Paths: %d shards for a spell's first, then %d, %d and %d. The Paragon Stone beside it turns shards into raw strength without an end." % [cost[0], cost[1], cost[2], cost[3]]],
 		[_thing(RelicsData.pieces(sid)[0]), "Sets multiply them", "A set names two or three spells. With six of its pieces on, those strike many times harder. So choose the set first, then the spells it names: the next two pages show which belong together."]]
 
 func _chest() -> Array:

@@ -1,13 +1,13 @@
 class_name Shrines
 extends Node3D
 ## What stands in the lobby, solid and alive: the Altar of Powers (a saint of bones, the three chosen powers hanging over it), the Altar of Paths (a dead
-## tree with a beating heart, a crystal for each class), the great chest (its lid opens for whoever comes near), the wager table (its dice never rest),
+## tree with a beating heart, a crystal for each class), the Paragon Stone (his level over it, a stone for each group of stats), the great chest (its lid opens for whoever comes near), the wager table (its dice never rest),
 ## the rift gate, columns and braziers. The models are art/models/p_*.glb (tools/comfy/gen_lobby.py), everything that moves is made here.
 ## A place wakes as he comes near (Hub.near): the gold of its round stone glows, and it does what it does.
 
 const U := Stage.U
-const REACH: Dictionary = {"cube": 122.0, "altar": 128.0, "chest": 78.0, "table": 80.0, "ferryman": 58.0, "keeper": 58.0, "fire": 74.0}      ## a place -> how far its round stone reaches, px (where: Hub.AT)
-const TALL: Dictionary = {"powers": 150.0, "paths": 188.0, "chest": 74.0, "wager": 66.0, "gate": 192.0, "pillar": 158.0, "brazier": 40.0}      ## px each stands above the floor
+const REACH: Dictionary = {"cube": 122.0, "altar": 128.0, "paragon": 106.0, "chest": 78.0, "table": 80.0, "ferryman": 58.0, "keeper": 58.0, "fire": 74.0}      ## a place -> how far its round stone reaches, px (where: Hub.AT)
+const TALL: Dictionary = {"powers": 150.0, "paths": 188.0, "paragon": 172.0, "chest": 74.0, "wager": 66.0, "gate": 192.0, "pillar": 158.0, "brazier": 40.0}      ## px each stands above the floor
 
 var hub: Hub
 var stage: Stage
@@ -18,6 +18,7 @@ var _hang: Array = []                ## what hangs over the Altar of Powers: [no
 var _gems: Dictionary = {}           ## class -> [crystal, its skin]
 var _gems_glow: MeshInstance3D
 var _heart: Array = []
+var _points: Array = []              ## the Paragon Stone: [its burning skins, its light, the four stones, the number, the level it says]
 var _lid: Node3D
 var _loot: Array = []                ## what shines out of the chest: [light, its fire]
 var _dice: Array = []
@@ -42,6 +43,7 @@ func _ready() -> void:
 	_hearth()
 	_powers()
 	_paths()
+	_paragon()
 	_chest()
 	_wager()
 	_gate()
@@ -210,6 +212,34 @@ func _paths() -> void:
 	add_child(burns)
 	_gems_glow = burns
 
+const GROUP: Dictionary = {"Core": Color(1.0, 0.86, 0.5), "Offence": Color(1.0, 0.16, 0.08), "Defence": Color(0.25, 0.55, 1.0), "Utility": Color(0.3, 1.0, 0.42)}
+func _paragon() -> void:
+	var p: Vector2 = Hub.AT.paragon
+	var n := _put("paragon", p, 0.32)
+	var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+	var burn: Array = []
+	for i in mi.mesh.get_surface_count():
+		var skin := _own(mi.mesh.surface_get_material(i))
+		if skin.emission_enabled: burn.append([skin, skin.emission_energy_multiplier])
+		elif skin.metallic < 0.1:      # the stone it is of is the town's own
+			skin.albedo_texture = WeaponArt.world("face_0")
+			skin.albedo_color = Color(0.92, 0.86, 0.84)
+			skin.normal_enabled = true
+			skin.normal_texture = WeaponArt.world("face_0_n")
+			skin.uv1_triplanar = true
+			skin.uv1_scale = Vector3.ONE * 0.8
+		mi.set_surface_override_material(i, skin)
+	var stones: Array = []
+	for g: String in GROUP: stones.append(_part(_crystal(), _glow(GROUP[g], 0.4), Vector3.ZERO, Vector3.ONE * 0.34, self))
+	var says := TextMesh.new()
+	says.font = Spells.figures()
+	says.font_size = 48
+	says.pixel_size = 0.62 / 48.0
+	says.depth = 0.12
+	var word := _part(says, _glow(Color(1.0, 0.74, 0.3), 0.7), Vector3.ZERO, Vector3.ONE, self)
+	word.rotation.x = -0.75      # turned up to us
+	_points = [burn, stage.torch(p + Vector2(0, 66), 70.0, Color(1.0, 0.72, 0.34), 240.0, 1.5), stones, word, -1]
+
 func _chest() -> void:
 	var p: Vector2 = Hub.AT.chest
 	var n := _put("chest", p)
@@ -315,8 +345,9 @@ func _process(delta: float) -> void:
 	for id in _awake:
 		_awake[id] = move_toward(_awake[id] as float, 1.0 if id == by else 0.0, delta * 2.6)
 		(_gold[id] as StandardMaterial3D).emission_energy_multiplier = smoothstep(0.0, 1.0, _awake[id] as float) * (1.9 + 0.35 * sin(_t * 3.0))
-	_over_powers(delta)
+	_over_powers()
 	_over_paths()
+	_over_paragon()
 	var open := smoothstep(0.0, 1.0, _awake.chest as float)
 	_lid.rotation.x = -1.15 * open
 	stage._flicker[_loot[0]] = 0.01 + 1.5 * open
@@ -331,7 +362,7 @@ func _process(delta: float) -> void:
 	stage._flicker[_rift[1]] = 2.0 + 0.5 * sin(_t * 1.7) + 1.2 * (1.0 if by == "gate" else 0.0)
 
 ## The powers chosen for the run hang over the saint; an empty place is an ember.
-func _over_powers(delta: float) -> void:
+func _over_powers() -> void:
 	var on: Dictionary = Cube.on(hub.save, hub.save["class"] as String) if hub.save.has("cube") else {}
 	if str(on) != _seen:
 		_seen = str(on)
@@ -340,6 +371,7 @@ func _over_powers(delta: float) -> void:
 		for k in Cube.PLACES:
 			var id: String = on.get(k, "")
 			var hang := Node3D.new()
+			hang.rotation.x = -Auras.LEAN
 			add_child(hang)
 			var c: Color = RelicsData.RARITY_COLOR.get(RelicsData.get_def(id).get("rarity", ""), Hub.FIRE) if id != "" else Color(1.0, 0.45, 0.1)
 			var it := Auras.thing(id) if id != "" else null
@@ -354,8 +386,31 @@ func _over_powers(delta: float) -> void:
 	for i in _hang.size():
 		var n: Node3D = _hang[i][0]
 		n.position = Stage.at(p + Vector2((i - 1) * 62.0, 30.0), (TALL.powers as float) + 44.0 + (20.0 if i == 1 else 0.0) + 4.0 * sin(_t * 1.8 + i * 1.3) + 6.0 * wake)
-		if _hang[i][1] != null: (_hang[i][1] as Node3D).rotation.y += delta * (0.8 + 1.6 * wake)
+		if _hang[i][1] != null: (_hang[i][1] as Node3D).rotation.y = (0.75 + 0.35 * wake) * sin(_t * (0.9 + 0.12 * i) + i * 2.0)      # to and fro: each shows us its face
 	_eyes.emission_energy_multiplier = 1.4 + 0.5 * sin(_t * 1.3) + 3.0 * wake
+
+## Each group's stone goes round it, the brighter the more points lie in it; the level stands over the jewel.
+func _over_paragon() -> void:
+	var p: Vector2 = Hub.AT.paragon
+	var wake := smoothstep(0.0, 1.0, _awake.paragon as float)
+	for q in _points[0]: (q[0] as StandardMaterial3D).emission_energy_multiplier = (q[1] as float) * (0.34 + 0.05 * sin(_t * 1.9) + 0.3 * wake)
+	stage._flicker[stage.torches.find(_points[1])] = 0.8 + 0.12 * sin(_t * 1.9) + 0.7 * wake
+	var level := ParagonData.level(hub.save)
+	if level != _points[4]:
+		_points[4] = level
+		((_points[3] as MeshInstance3D).mesh as TextMesh).text = str(level) if level > 0 else ""
+		var k := 0
+		for g: String in ParagonData.GROUPS:
+			var n := 0
+			for r: Array in ParagonData.GROUPS[g]: n += ParagonData.points(hub.save, r[0])
+			((_points[2][k] as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = 0.12 + minf(n / 40.0, 1.0) * 0.6
+			k += 1
+	(_points[3] as Node3D).position = Stage.at(p + Vector2(0, 14), (TALL.paragon as float) + 40.0 + 3.0 * sin(_t * 1.6))
+	for i in 4:
+		var a := _t * (0.35 + 0.5 * wake) + TAU * i / 4.0
+		var s: Node3D = _points[2][i]
+		s.position = Stage.at(p + Vector2(cos(a) * 78.0, sin(a) * 52.0), 92.0 + 6.0 * sin(_t * 1.5 + i * 1.6))
+		s.rotation = Vector3(0.2, _t * 1.1 + i, 0.0)
 
 ## The heart beats; the five crystals go round the tree, and the chosen class's burns.
 func _over_paths() -> void:
