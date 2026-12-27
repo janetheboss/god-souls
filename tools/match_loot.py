@@ -8,8 +8,6 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); M = os.path.join(ROOT, "art", "models")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 rows = re.findall(r'\["(\w+)", "[^"]+", "(?:legendary|set)", "(\w+)", "(\w*)"', open(os.path.join(ROOT, "scripts", "data", "relics_data.gd"), encoding="utf-8").read())
-from paint_relics import plain
-rows += [(r["id"], r["kind"], r["weapon"]) for r in plain() if os.path.exists(os.path.join(ROOT, "tools", "_gen", "icons", "item", r["id"] + "_cut.png"))]
 GROUP = {"arm_l": "arm", "arm_r": "arm"}; FAMILY = {"daggers": "dagger", "claws": "claw"}
 
 

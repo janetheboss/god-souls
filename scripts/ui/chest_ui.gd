@@ -87,7 +87,7 @@ func show() -> void:
 	var title: String = {"chest": "The Chest", "builds": "The Wardrobe", "break": "Dismantle"}[tab]
 	if run != null: title = "%s, %s" % [ClassData.get_def(cls()).name, "rift %d" % run.rs.level if run.rs.level > 0 else "the dungeon"]
 	var purse: Array = [[Screens.SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]]
-	if run == null: purse.append([Color(0.95, 0.7, 0.2), "%d of %d items" % [(save.items as Dictionary).size(), Chest.ROOM]])
+	if run == null: purse.append([Color(0.95, 0.7, 0.2), "%d items" % (save.items as Dictionary).size()])
 	var row := s._page(title, done, tabs, purse, not _foot.is_empty())
 	s.is_sheet = true
 	s._sheet_done = done
@@ -172,10 +172,10 @@ func _look(v: VBoxContainer) -> void:
 	if tab == "break":
 		side.add_child(UiTheme.head("What it is worth"))
 		side.add_child(UiTheme.fit("Shards for one of level 0. The deeper it was found, the more; an ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
-		for id in ["n_common_head", "n_rare_head", "n_epic_head", "r_tyr", "g_waste_head"]:
+		for i in 3:
 			var h := HBoxContainer.new()
 			side.add_child(h)
-			for q in [[RelicsData.RARITY_NAME[RelicsData.get_def(id).rarity], 150.0], [str(ItemData.shards(ItemData.of(0, id))), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR[RelicsData.get_def(id).rarity], 16, Vector2(q[1], 22)))
+			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "level": 0, "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
 		return
 	if p != null:
 		side.add_child(UiTheme.head("Your numbers"))
@@ -314,8 +314,8 @@ func _marks(v: VBoxContainer) -> void:
 		b.add_theme_color_override("font_color", col)
 		v.add_child(b)
 	put.call("Mark duplicates", "double", Chest.doubles(save), UiTheme.GOLD)
-	for r in ["common", "rare", "epic"]:
-		put.call("Mark all %s" % (RelicsData.RARITY_NAME[r] as String).to_lower(), r, items.keys().filter(func(u: String) -> bool: return RelicsData.get_def(items[u].id).rarity == r and not held.has(u)), RelicsData.RARITY_COLOR[r])
+	for q in [["Mark all legendaries", "legendary"], ["Mark all pieces of sets", "set"]]:      # nothing ancient or primal: that one looks at first
+		put.call(q[0], q[1], items.keys().filter(func(u: String) -> bool: return RelicsData.get_def(items[u].id).rarity == q[1] and ItemData.rank_of(items[u]) == 0 and not held.has(u)), RelicsData.RARITY_COLOR[q[1]])
 	var none := s._small("Unmark all", not marked.is_empty(), func() -> void: _mark(marked.keys(), false))
 	none.set_meta("mark", "none")
 	none.theme_type_variation = "ChipButton"
@@ -323,9 +323,9 @@ func _marks(v: VBoxContainer) -> void:
 	none.add_theme_font_size_override("font_size", 16)
 	v.add_child(none)
 	var worth: int = marked.keys().reduce(func(a: int, u: String) -> int: return a + ItemData.shards(items[u] as Dictionary), 0)
-	var great := marked.keys().filter(func(u: String) -> bool: return RelicsData.great(items[u].id as String)).size()
+	var old := marked.keys().filter(func(u: String) -> bool: return ItemData.rank_of(items[u]) > 0).size()
 	v.add_child(UiTheme.fit("%d marked: +%d shards" % [marked.size(), worth], UiTheme.GOLD, 20, Vector2(272, 30), true))
-	v.add_child(UiTheme.fit("%d of them legendary or of a set" % great if great > 0 else "", Color(1.0, 0.6, 0.35), 15, Vector2(272, 20)))
+	v.add_child(UiTheme.fit("%d of them ancient or primal" % old if old > 0 else "", Color(1.0, 0.6, 0.35), 15, Vector2(272, 20)))
 	var go := s._take(v, "Gone for good: sure?" if _sure == "melt" else "Dismantle them", func() -> void:
 		if _sure != "melt":
 			_sure = "melt"
@@ -369,8 +369,8 @@ func press(it: Dictionary, at_once: bool = false) -> void:
 		said = "Only the %s can wear %s." % [ClassData.get_def(RelicsData.class_of(id)).name, ItemData.title(it)]
 		show()
 		return
-	if at_once: _wear(it, rs.relics.find_key(id) if RelicsData.great(id) and rs.relics.values().has(id) else rs.auto_slot(id))
-	elif RelicsData.great(id) and rs.relics.values().has(id) or rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl)):
+	if at_once: _wear(it, rs.relics.find_key(id) if rs.relics.values().has(id) else rs.auto_slot(id))
+	elif rs.relics.values().has(id) or rs.slots_for(id).all(func(sl: String) -> bool: return rs.relics.has(sl)):
 		s.swap(it, rs, func(sl: String) -> void: _wear(it, sl), show)
 		s.is_sheet = true
 		s._sheet_done = done
@@ -405,7 +405,7 @@ func _dressed() -> void:
 func _break(it: Dictionary) -> void:
 	var held := Chest.held_by(save, it.uid as String)
 	if not held.is_empty(): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(held)]
-	elif RelicsData.great(it.id as String) and _sure != it.uid:
+	elif _sure != it.uid:
 		_sure = it.uid
 		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)]
 	else:

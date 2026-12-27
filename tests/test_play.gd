@@ -49,7 +49,7 @@ func click(starts: String, skip: int = 0) -> bool:
 	return false
 
 func _loot(rm: Room) -> Array:
-	return rm.get_children().filter(func(n): return n is Loot and RelicsData.great(n.id) and not n.is_queued_for_deletion())
+	return rm.get_children().filter(func(n): return n is Loot and not n.is_queued_for_deletion())
 
 func _init() -> void:
 	SaveService.path = "user://test_play_save.json"
@@ -131,7 +131,7 @@ func _init() -> void:
 			s0 = run.rs.shards
 			await frames(3)
 			await press_e()
-			check(await click("Take the offering") and run.rs.shards == s0 + 25 and rm.things.filter(func(t): return (t.label as String).contains("shrine")).is_empty(), "the shrine answers once")
+			check(await click("Take the offering") and run.rs.shards == s0 and p.boons.left.has("wrath") and rm.things.filter(func(t): return (t.label as String).contains("shrine")).is_empty(), "the shrine answers once")
 		run.dropped = 0        # what this test threw down itself, and luck at the entrance, must not use up the boss's share
 		rm.fill_bar()
 		await frames(2)

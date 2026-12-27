@@ -51,11 +51,15 @@ static func validate(raw: Variant) -> Dictionary:
 			elif ClassData.CLASSES.has(w):
 				(d["gems"] as Dictionary)[w] = GemData.clean(w as String, tree)
 	var v := int(r.get("version", 1))
+	var low := {}         # common, rare and epic things, which are no more: uid -> [what it was, its level]
 	var now_is := {}      # before the chest there was one of each, called by what it was: that name -> its uid
 	if r.get("items") is Dictionary:
 		for key in r["items"] as Dictionary:
 			var one: Variant = (r["items"] as Dictionary)[key]
 			var id := str(key) if v < 7 else str((one as Dictionary).get("id", "") if one is Dictionary else "")
+			if id.begins_with("n_"):
+				low[str(key)] = [id, clampi(int((one as Dictionary).get("level", 0)), 0, RiftData.MAX_LEVEL)]
+				continue
 			if RelicsData.get_def(id).is_empty(): continue
 			var it := ItemData.clean(id, one, v < 4)
 			if v < 7: now_is[id] = Chest.put(d, it)
@@ -63,6 +67,7 @@ static func validate(raw: Variant) -> Dictionary:
 				it["uid"] = str(key)
 				(d["items"] as Dictionary)[str(key)] = it
 		if v >= 7: d["next"] = maxi(int(r.get("next", 1)), 1)
+	if not low.is_empty(): _no_low_things(r, d, low)
 	if r.get("worn") is Dictionary and v >= 6:
 		for w in r["worn"] as Dictionary:
 			var on: Variant = (r["worn"] as Dictionary)[w]
@@ -108,6 +113,41 @@ static func validate(raw: Variant) -> Dictionary:
 				(d["gifts"] as Array).append(g)
 	return d
 
+## What was common, rare or epic is no more (version 8). Where it was worn, or part of a build, lies a legendary of the same kind and level now, under the same uid;
+## the rest are the shards they were worth. What became of them he is told once ("news", Game.go_hub).
+static func _no_low_things(r: Dictionary, d: Dictionary, low: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = low.size()
+	var places := []      # [whose, {slot: uid}] of all that is worn or in a build
+	if r.get("worn") is Dictionary: for c in r.worn: if r.worn[c] is Dictionary: places.append([str(c), r.worn[c]])
+	if r.get("builds") is Array: for b in r.builds: if b is Dictionary and b.get("worn") is Dictionary: places.append([str(b.get("class", "")), b.worn])
+	var whose := {}       # uid -> the classes that wear it: it must fit all of them
+	for q in places:
+		if ClassData.CLASSES.has(q[0]): for u in (q[1] as Dictionary).values():
+			if not whose.has(str(u)): whose[str(u)] = {}
+			whose[str(u)][q[0]] = true
+	var new := 0
+	for q in places:
+		if not ClassData.CLASSES.has(q[0]): continue
+		var has: Array = (q[1] as Dictionary).values().map(func(u: Variant) -> String: return (d.items as Dictionary).get(str(u), {}).get("id", ""))
+		for sl in q[1]:
+			var uid := str(q[1][sl])
+			if not low.has(uid) or not RelicsData.SLOT_KIND.has(str(sl)): continue
+			var may := RelicsData.pool(q[0]).filter(func(id: String) -> bool: return RelicsData.get_def(id).set == "" and RelicsData.slots_for(RelicsData.get_def(id).kind).has(str(sl)) and not has.has(id) and (whose[uid] as Dictionary).keys().all(func(c: String) -> bool: return RelicsData.class_of(id) in ["", c]))
+			if may.is_empty(): continue
+			var id: String = may[rng.randi() % may.size()]
+			var it := ItemData.roll(rng, id, low[uid][1] as int)
+			it["uid"] = uid
+			it["new"] = true
+			d.items[uid] = it
+			has.append(id)
+			low.erase(uid)
+			new += 1
+	var sum := 0
+	for u in low: sum += roundi({"common": 2, "rare": 4, "epic": 8}.get((low[u][0] as String).get_slice("_", 1), 2) * RiftData.shard_mult(low[u][1] as int))
+	d["shards"] = (d["shards"] as int) + sum
+	d["news"] = [new, low.size(), sum]
+
 ## What a weapon's tree from before the classes had cost, as it was priced then (it must not follow today's prices).
 static func _tree_worth(tree: Dictionary, version: int) -> int:
 	var sum := 0
@@ -147,7 +187,7 @@ static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 	for key in ["relics_found", "relics_shrined"]:
 		if r.get(key) is Array:
 			for id in r[key] as Array:
-				if RelicsData.great(str(id)) and not (d["items"] as Dictionary).values().any(func(it: Dictionary) -> bool: return it.id == id):
+				if not RelicsData.get_def(str(id)).is_empty() and not (d["items"] as Dictionary).values().any(func(it: Dictionary) -> bool: return it.id == id):
 					Chest.put(d, ItemData.clean(str(id), 0, true))
 
 static func load_data() -> Dictionary:

@@ -4,7 +4,6 @@ extends RefCounted
 ## goes down in; "builds": the wardrobe, [{"name", "class", "worn": {slot: uid}, "cube": {place: power}, "bar": [four spells], "pick": {spell: enhancement}}].
 ## An item is in one place only, the chest; classes and builds point at it, so one ring may serve them all.
 
-const ROOM := 2000                ## past this many, plain things turn to shards as they are found (great ones always fit)
 const BUILDS := 40
 const NAME_LEN := 28
 
@@ -13,9 +12,6 @@ static func ids(save: Dictionary) -> Dictionary:
 	var out := {}
 	for it in (save.items as Dictionary).values(): out[it.id] = true
 	return out
-
-static func full(save: Dictionary) -> bool:
-	return (save.items as Dictionary).size() >= ROOM
 
 ## Puts an item in. Its uid, a name nothing else in the chest has.
 static func put(save: Dictionary, it: Dictionary) -> String:
@@ -48,7 +44,7 @@ static func state(save: Dictionary, cls: String) -> RunState:
 static func fits(save: Dictionary, cls: String, uid: String, slot: String, on: Dictionary) -> bool:
 	var it := get_item(save, uid)
 	if it.is_empty() or not RelicsData.class_of(it.id as String) in ["", cls] or not RelicsData.slots_for(RelicsData.get_def(it.id as String).kind as String).has(slot): return false
-	return on.keys().all(func(sl: String) -> bool: return sl == slot or on[sl] != uid and (not RelicsData.great(it.id as String) or get_item(save, on[sl]).get("id", "") != it.id))
+	return on.keys().all(func(sl: String) -> bool: return sl == slot or on[sl] != uid and (get_item(save, on[sl]).get("id", "") != it.id))
 
 ## The free place for it, else "" (all are taken: he must say which).
 static func free_slot(save: Dictionary, cls: String, uid: String) -> String:
@@ -191,10 +187,10 @@ static func find(save: Dictionary, want: Dictionary, from: Variant = null) -> Ar
 		var d := RelicsData.get_def(it.id as String)
 		match by:
 			0: key[uid] = [-int(uid)]
-			1: key[uid] = [-ItemData.rank_of(it), -mini(RelicsData.RARITY_RANK[d.rarity] as int, 3), -int(it.level), -ItemData.luck_of(it), -int(uid)]
-			2: key[uid] = [-int(it.level), -mini(RelicsData.RARITY_RANK[d.rarity] as int, 3), -int(uid)]
+			1: key[uid] = [-ItemData.rank_of(it), -int(it.level), -ItemData.luck_of(it), -int(uid)]
+			2: key[uid] = [-int(it.level), -int(uid)]
 			3: key[uid] = [d.name, -ItemData.rank_of(it), -int(uid)]
-			_: key[uid] = [RelicsData.KIND_NAME.keys().find(d.kind), d.weapon, -(RelicsData.RARITY_RANK[d.rarity] as int), d.set, d.name, -int(uid)]
+			_: key[uid] = [RelicsData.KIND_NAME.keys().find(d.kind), d.weapon, int(d.set == ""), d.set, d.name, -int(uid)]
 	out.sort_custom(func(a: String, b: String) -> bool: return key[a] < key[b])
 	return out
 
@@ -202,7 +198,7 @@ static var _says: Dictionary = {}      ## what the search reads of an item, by w
 static func text_of(it: Dictionary) -> String:
 	var key := "%s %s %s %s %s" % [it.id, it.lines, it.get("made", ""), it.get("rank", 0), it.level]
 	if not _says.has(key):
-		if _says.size() > ROOM * 2: _says.clear()
+		if _says.size() > 4000: _says.clear()
 		var d := RelicsData.get_def(it.id as String)
 		var cls := RelicsData.class_of(it.id as String)
 		_says[key] = " ".join([ItemData.title(it), ItemData.sort_of(it), RelicsData.SETS[d.set].name if d.set != "" else "", ClassData.get_def(cls).name if cls != "" else "", "level %d" % it.level,

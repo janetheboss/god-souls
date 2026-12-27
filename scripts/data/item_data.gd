@@ -7,8 +7,7 @@ extends RefCounted
 ## The relic itself gives its fixed stats, set and power; the lines are this copy's own luck. Values are worked out from the quality every
 ## time, so ranges can be retuned without touching anyone's items. total() is the only place that adds it all up.
 
-const LINES: Dictionary = {"common": 1, "rare": 2, "epic": 4, "legendary": 3, "set": 3}      ## how many stats are rolled on it
-const WORTH: Dictionary = {"common": 0.8, "rare": 1.0, "epic": 1.2, "legendary": 1.0, "set": 1.0}      ## and how strong they are
+const LINES := 3                  ## how many stats are rolled on it
 ## Ancient and primal: only what is great, and all its stats with it. more: lines beyond its three. A primal's are always perfect.
 const RANKS: Array[Dictionary] = [{"name": "", "mult": 1.0, "more": 0, "shards": 1.0}, {"name": "Ancient", "mult": 1.5, "more": 1, "shards": 4.0}, {"name": "Primal", "mult": 2.2, "more": 2, "shards": 20.0}]
 const RANK_COLOR: Array[Color] = [Color.WHITE, Color(1.0, 0.82, 0.36), Color(1.0, 0.24, 0.2)]
@@ -33,18 +32,12 @@ const POOL: Dictionary = {
 	"legs": ["move_speed", "dash_cd", "dash_dist", "max_health", "attack_speed", "armor", "heal_recv"],
 	"weapon": ["damage", "crit", "attack_speed", "lifesteal", "skill_dmg", "burn", "special_dmg", "crit_dmg"],
 }
-## What a stat makes of a plain thing's name: before it, after it.
-const CALLED: Dictionary = {"damage": ["Cruel", "Ruin"], "crit": ["Keen", "the Eye"], "attack_speed": ["Swift", "the Wasp"], "lifesteal": ["Thirsting", "the Leech"], "thunder": ["Crackling", "Storms"], "echo": ["Twinned", "Echoes"],
-	"nova": ["Bursting", "Embers"], "burn": ["Smouldering", "Cinders"], "max_health": ["Stout", "the Ox"], "armor": ["Hardened", "the Tortoise"], "move_speed": ["Fleet", "the Hare"], "dash_cd": ["Nimble", "the Swallow"],
-	"dash_dist": ["Bounding", "the Stag"], "special_cd": ["Restless", "the Hourglass"], "special_dmg": ["Dreadful", "Wrath"], "skill_dmg": ["Wise", "the Magus"], "power_gain": ["Humming", "the Spring"], "heal_recv": ["Blessed", "Mercy"],
-	"crit_dmg": ["Merciless", "the Headsman"], "cost_red": ["Frugal", "Thrift"], "potion_heal": ["Brewer's", "the Vineyard"], "potion_cd": ["Ready", "the Flask"]}
-
 static func pool(id: String) -> Array:
 	return POOL[(RelicsData.get_def(id).kind as String).trim_suffix("_l").trim_suffix("_r")]
 
 ## How many lines it is born with.
-static func lines_of(id: String, rank: int = 0) -> int:
-	return (LINES[RelicsData.get_def(id).rarity] as int) + (RANKS[rank].more as int)
+static func lines_of(_id: String, rank: int = 0) -> int:
+	return LINES + (RANKS[rank].more as int)
 
 ## A new copy. luck: each point is another throw of every quality, the best one kept.
 static func roll(rng: RandomNumberGenerator, id: String, level: int, luck: int = 0, rank: int = 0) -> Dictionary:
@@ -62,10 +55,10 @@ static func quality(rng: RandomNumberGenerator, luck: int = 0) -> int:
 
 ## Is what falls in a rift of this level ancient, or primal? luck: the terms accepted.
 static func ancient_odds(level: int, luck: int = 0) -> float:
-	return (0.03 if level == 0 else 0.10 + 0.001 * level) * (1.0 + 0.25 * luck)
+	return (0.02 if level == 0 else 0.06 + 0.0006 * level) * (1.0 + 0.25 * luck)
 
 static func primal_odds(level: int, luck: int = 0) -> float:
-	return (0.002 if level == 0 else 0.01 + 0.0002 * level) * (1.0 + 0.25 * luck)
+	return (0.001 if level == 0 else 0.004 + 0.00008 * level) * (1.0 + 0.25 * luck)
 
 static func rank_roll(rng: RandomNumberGenerator, level: int, luck: int = 0) -> int:
 	var x := rng.randf()
@@ -81,8 +74,7 @@ static func of(v: Variant, id: String = "") -> Dictionary:
 ## Untrusted data (a save) -> a clean item. old: from an earlier version, so it is given the lines it is short of.
 static func clean(id: String, v: Variant, old: bool) -> Dictionary:
 	var it := of(v)
-	var great := RelicsData.great(id)
-	var out := {"id": id, "level": clampi(int(it.get("level", 0)), 0, RiftData.MAX_LEVEL), "rank": clampi(int(it.get("rank", 0)), 0, 2) if great else 0, "lines": [], "sealed": bool(it.get("sealed", false))}
+	var out := {"id": id, "level": clampi(int(it.get("level", 0)), 0, RiftData.MAX_LEVEL), "rank": clampi(int(it.get("rank", 0)), 0, 2), "lines": [], "sealed": bool(it.get("sealed", false))}
 	if old and not v is Dictionary:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash(id)
@@ -109,7 +101,7 @@ static func clean(id: String, v: Variant, old: bool) -> Dictionary:
 		more.seed = hash(id) + 1
 		var had: Array = (out.lines as Array).map(func(l: Array) -> String: return l[0] as String)
 		for st in pool(id):
-			if (out.lines as Array).size() < (LINES.legendary as int) and not had.has(st) and more.randf() < 0.7:
+			if (out.lines as Array).size() < LINES and not had.has(st) and more.randf() < 0.7:
 				(out.lines as Array).append([st, quality(more), 0])
 	return out
 
@@ -119,9 +111,9 @@ static func level(it: Variant) -> int:
 static func rank_of(it: Variant) -> int:
 	return int(of(it).get("rank", 0))
 
-## How strong this copy's lines are: its level, its worth, its rank.
+## How strong this copy's lines are: its level and its rank.
 static func strength(it: Dictionary) -> float:
-	return RiftData.item_mult(int(it.level)) * (WORTH.get(RelicsData.get_def(it.get("id", "") as String).get("rarity", ""), 1.0) as float) * (RANKS[rank_of(it)].mult as float)
+	return RiftData.item_mult(int(it.level)) * (RANKS[rank_of(it)].mult as float)
 
 static func value(line: Array, it: Dictionary) -> float:
 	var r: Array = RANGE[line[0]]
@@ -140,7 +132,7 @@ static func own(id: String, it: Variant) -> Dictionary:
 
 ## How much stronger than a rolled one a fixed stat is: what becomes of it stays as strong. (Of a great thing never weaker than a rolled one.)
 static func worth(id: String, st: String) -> float:
-	return clampf((RelicsData.get_def(id).mods[st] as float) / (RANGE[st][1] as float), 1.0 if RelicsData.great(id) else 0.4, 2.5) if RANGE.has(st) else 1.5
+	return clampf((RelicsData.get_def(id).mods[st] as float) / (RANGE[st][1] as float), 1.0, 2.5) if RANGE.has(st) else 1.5
 
 ## Everything this copy gives: the relic's own stats, and its lines.
 static func total(id: String, it: Variant) -> Dictionary:
@@ -157,13 +149,7 @@ static func luck_of(it: Variant) -> int:
 		return 0
 	return roundi(ls.reduce(func(a: float, l: Array) -> float: return a + int(l[1]) + (100 if int(l[2]) == 1 else 0), 0.0) / ls.size())
 
-## What it is called: a great thing has its name, a plain one is named after what was rolled on it.
-static func title(it: Dictionary) -> String:
-	var d := RelicsData.get_def(it.id as String)
-	var ls: Array = it.lines
-	if RelicsData.great(it.id as String) or ls.is_empty(): return d.name
-	if ls.size() == 1: return "%s of %s" % [d.name, CALLED[ls[0][0]][1]]
-	return "%s %s of %s" % [CALLED[ls[0][0]][0], d.name, CALLED[ls[1][0]][1]]
+static func title(it: Dictionary) -> String: return RelicsData.get_def(it.id as String).name
 
 ## "Ancient Legendary Ring", "Rare Sword".
 static func sort_of(it: Dictionary) -> String:
@@ -176,7 +162,7 @@ static func color(it: Dictionary) -> Color:
 
 ## What it is worth broken down.
 static func shards(it: Dictionary) -> int:
-	return roundi((RelicsData.SALVAGE[RelicsData.get_def(it.id as String).rarity] as float) * RiftData.shard_mult(level(it)) * (RANKS[rank_of(it)].shards as float))
+	return roundi(RelicsData.SALVAGE * RiftData.shard_mult(level(it)) * (RANKS[rank_of(it)].shards as float))
 
 ## [text, quality, demonic] per line, with the range it was rolled from.
 static func describe(it: Variant) -> Array:

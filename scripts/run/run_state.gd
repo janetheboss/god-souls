@@ -51,14 +51,14 @@ func _rank(slot: String) -> float:
 static func worth(id: String, copy: Variant, on: Dictionary) -> float:
 	var d := RelicsData.get_def(id)
 	if id == RelicsData.JOKER: return 9.0
-	var base: float = {"common": 0.0, "rare": 0.25, "epic": 0.5}.get(d.rarity, 1.0)
+	var base := 1.0
 	if d.set != "": base += RelicsData.set_count(on, d.set as String)
 	return base + 0.3 * ItemData.rank_of(copy) + 0.001 * ItemData.level(copy) + 0.001 * ItemData.luck_of(copy)
 
 ## Would he be better off with it? (The bot asks; a player sees both and chooses.)
 func wants(id: String, copy: Variant) -> bool:
 	if not RelicsData.class_of(id) in ["", cls]: return false
-	var sl: String = relics.find_key(id) if relics.values().has(id) and RelicsData.great(id) else auto_slot(id)
+	var sl: String = relics.find_key(id) if relics.values().has(id) else auto_slot(id)
 	if sl == "" or spoils(id): return false
 	var with := relics.duplicate()
 	with[sl] = id
@@ -71,12 +71,12 @@ func spoils(id: String) -> bool:
 
 func can_take(id: String) -> bool:
 	var d := RelicsData.get_def(id)
-	return not d.is_empty() and RelicsData.class_of(id) in ["", cls] and not (RelicsData.great(id) and relics.values().has(id))
+	return not d.is_empty() and RelicsData.class_of(id) in ["", cls] and not relics.values().has(id)
 
 ## Puts a relic in a slot (replacing what was there) and re-applies all relic and set stats. `copy`: this copy of it (ItemData;
 ## a bare number is a plain copy of that level, null just the relic). Worn already, the copy is swapped where it sits. False if illegal.
 func equip(id: String, player: Player, slot: String = "", copy: Variant = null) -> bool:
-	if RelicsData.great(id) and relics.values().has(id):      # one of a kind: worn once
+	if relics.values().has(id):      # one of a kind: worn once
 		if copy == null:
 			return false
 		items[relics.find_key(id)] = ItemData.of(copy, id)
@@ -118,7 +118,7 @@ var hero: Player = null
 func would(copy: Dictionary, slot: String = "") -> Array:
 	var id: String = copy.id
 	if not is_instance_valid(hero) or not RelicsData.class_of(id) in ["", cls]: return []
-	if slot == "": slot = relics.find_key(id) if RelicsData.great(id) and relics.values().has(id) else auto_slot(id)
+	if slot == "": slot = relics.find_key(id) if relics.values().has(id) else auto_slot(id)
 	if slot == "": return []
 	var on := relics.merged({slot: id}, true)
 	var of := items.merged({slot: copy}, true)

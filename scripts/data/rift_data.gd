@@ -5,12 +5,9 @@ extends RefCounted
 
 const FLOORS := 7                ## floors in one run: every theme once, in any order
 const MAX_LEVEL := 150
-const MAX_ITEMS := 4             ## legendaries and set pieces a floor can drop, its boss included
+const MAX_ITEMS := 5             ## what a floor can drop, its boss included
 const BOSS_ITEMS := 2            ## of those, kept back for the boss
-const MAX_PLAIN := 14            ## common, rare and epic things a floor can drop
-const BOSS_PLAIN := 3
-## who falls -> the chance of something great, and of something plain
-const DROPS: Dictionary = {"leader": [0.55, 1.0], "champion": [0.18, 0.55], "": [0.007, 0.045]}
+const DROPS: Dictionary = {"leader": 0.65, "champion": 0.22, "": 0.01}      ## who falls -> the chance that he leaves something
 const SURPLUS := 1.4             ## enemies on a floor are worth this many full bars
 const ORB_CHANCE := 0.03         ## a common foe's chance to spill a healing orb
 const ELITE_ORB := 0.3           ## a champion's (a leader always does)

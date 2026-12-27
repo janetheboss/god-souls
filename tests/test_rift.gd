@@ -324,7 +324,7 @@ func _wagers() -> void:
 	var wins := 0
 	var bad := 0
 	var became := {}
-	var all: Array = RelicsData.all().keys() + RelicsData.plain().keys()
+	var all: Array = RelicsData.all().keys()
 	for id in all:
 		var it := ItemData.roll(rng, id, 20)
 		var n: int = it.lines.size()

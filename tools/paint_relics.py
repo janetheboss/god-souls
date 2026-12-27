@@ -32,18 +32,8 @@ CULTURE_METAL = {"Greek": ["bronze", "gold"], "Norse": ["iron", "silver"], "Egyp
 
 
 def relics():
-    rows = re.findall(r'\["([a-z0-9_]+)", "([^"]+)", "(common|rare|epic|legendary|set)", "([a-z_]+)", "([a-z]*)", "([a-z]*)", \{[^}]*\}, "([^"]*)"\]', open(SRC, encoding="utf-8").read())
+    rows = re.findall(r'\["([a-z0-9_]+)", "([^"]+)", "(legendary|set)", "([a-z_]+)", "([a-z]*)", "([a-z]*)", \{[^}]*\}, "([^"]*)"\]', open(SRC, encoding="utf-8").read())
     return [dict(id=r[0], name=r[1], rarity=r[2], kind=r[3], weapon=r[4], set=r[5], myth=r[6]) for r in rows]
-
-
-def plain():
-    """the common, rare and epic things (RelicsData.PLAIN)"""
-    t = open(SRC, encoding="utf-8").read(); t = t[t.index("const PLAIN: Dictionary"):t.index("const PLAIN_WORTH")]; out = []
-    arms = ("sword", "hammer", "bow", "gun", "claws", "daggers", "staff", "orb", "spear", "axe")
-    for k, names in re.findall(r'"(\w+)": \[\[([^\]]+)\]', t):
-        for w, n in zip(("common", "rare", "epic"), re.findall(r'"([^"]+)"', names)):
-            out.append(dict(id=f"n_{w}_{k}", name=n, rarity=w, kind="weapon" if k in arms else k, weapon=k if k in arms else "", set="", myth=""))
-    return out
 
 
 def h(s, n):

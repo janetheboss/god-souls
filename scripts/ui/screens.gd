@@ -1094,7 +1094,7 @@ func _versus(row: HBoxContainer, copy: Dictionary, rs: RunState, head: String, o
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var tall := PAGE.y - FOOT
 	var id: String = copy.id
-	var on: Variant = rs.relics.find_key(id) if RelicsData.great(id) else null
+	var on: Variant = rs.relics.find_key(id)
 	var slots: Array = [on] if on != null else rs.slots_for(id) as Array
 	var worn := slots.filter(func(sl: String) -> bool: return rs.relics.has(sl))
 	var which := worn.size() == slots.size() and slots.size() > 1   # both fingers taken: he says which ring goes
@@ -1632,7 +1632,7 @@ func _hover(c: Control, it: Dictionary, rs: RunState = null, having: Dictionary 
 		_his = rs.cls if rs != null else ""
 		var on := rs != null and rs.items.values().any(func(o: Variant) -> bool: return is_same(o, it))
 		if rs != null and not on:
-			var there: Array = [rs.relics.find_key(id)] if RelicsData.great(id) and rs.relics.values().has(id) else rs.slots_for(id)
+			var there: Array = [rs.relics.find_key(id)] if rs.relics.values().has(id) else rs.slots_for(id)
 			for sl in there:
 				if rs.relics.has(sl): _card.add_child(_laid(ItemData.of(rs.items.get(sl, 0), rs.relics[sl] as String), "You are wearing", WORN_HUE))
 		_card.add_child(_laid(it, "You are wearing this" if on else "", NEW_HUE, rs.seen() if rs != null else having, rs.would(it) if rs != null and not on else []))
@@ -1795,7 +1795,7 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 8)
 	v.add_child(facts)
-	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained], ["Items", str(found.size())]]: facts.add_child(_fact(q[0], q[1], Vector2(194, 46)))
+	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained] if lv > 0 else ["Keystones", "+1" if victory else "+0"], ["Items", str(found.size())]]: facts.add_child(_fact(q[0], q[1], Vector2(194, 46)))
 	if not found.is_empty(): _kept(found, v)
 	if not found.is_empty() and not save.is_empty():
 		if chest_ui == null:
@@ -1805,7 +1805,7 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 		_button("Dismantle what you do not need", func() -> void: dismantle(save, func() -> void: end_screen(victory, summary, gained, on_done, save), Callable(), true), _foot).custom_minimum_size = Vector2(400, 46)
 	_button("Return to hub", on_done, _foot)
 
-## What this run put into the chest: how many of each worth, and the great ones to look at, best first.
+## What this run put into the chest: how many of each sort, and the things to look at, best first.
 func _kept(found: Array, v: VBoxContainer) -> void:
 	v.add_child(UiTheme.head("Now in your chest", 18))
 	var many := {}
@@ -1817,13 +1817,13 @@ func _kept(found: Array, v: VBoxContainer) -> void:
 		var l := _line("%d %s" % [many[r], (RelicsData.RARITY_NAME[r] as String).to_lower()], RelicsData.RARITY_COLOR[r], 17)
 		l.autowrap_mode = TextServer.AUTOWRAP_OFF
 		worths.add_child(l)
-	var great := found.filter(func(it: Dictionary) -> bool: return RelicsData.great(it.id as String))
-	great.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ItemData.rank_of(a) > ItemData.rank_of(b))
+	var best := found.duplicate()
+	best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return ItemData.rank_of(a) > ItemData.rank_of(b))
 	var grid := GridContainer.new()
 	grid.columns = 9
 	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 5)
 	v.add_child(grid)
-	for it in great.slice(0, 45):
+	for it in best.slice(0, 45):
 		var b := _item_tile(it, "", false, 62.0)
 		_hover(b, it)
 		grid.add_child(b)

@@ -13,7 +13,7 @@ static func place_of(id: String) -> String:
 
 ## Legendaries only: a set's power is in wearing it.
 static func may(id: String) -> bool:
-	return RelicsData.great(id) and RelicsData.get_def(id).set == "" and not LegendData.of_item(id).is_empty()
+	return not RelicsData.get_def(id).is_empty() and RelicsData.get_def(id).set == "" and not LegendData.of_item(id).is_empty()
 
 ## Every power this class could unlock.
 static func all_for(cls: String) -> Array:
@@ -46,7 +46,7 @@ static func choose(save: Dictionary, cls: String, id: String) -> void:
 ## out is worth broken down, on the average, so that nobody can live on it (tests/test_chest.gd).
 const RECIPES: Dictionary = {
 	"reforge": {"name": "Reforge", "price": 60, "takes": "a legendary or a piece of a set", "say": "Made anew, as if it had just fallen: other stats, other luck, and it may come out ancient or primal. It stays where it is worn."},
-	"raise": {"name": "Raise to a legendary", "price": 45, "takes": "an epic thing", "say": "An epic thing becomes a legendary or a piece of a set of the same kind, for the class you have chosen."},
+	"other": {"name": "Another of its kind", "price": 45, "takes": "a legendary", "say": "A legendary becomes another legendary of the same kind, for the class you have chosen: one you do not have yet, as long as there is one."},
 	"another": {"name": "Another piece of its set", "price": 45, "takes": "a piece of a set", "say": "A piece of a set becomes another piece of the same set: one you do not have yet, as long as there is one."}}
 
 static func price(recipe: String, it: Dictionary) -> int:
@@ -56,26 +56,23 @@ static func price(recipe: String, it: Dictionary) -> int:
 static func takes(recipe: String, it: Dictionary, held: Dictionary) -> bool:
 	var d := RelicsData.get_def(it.id as String)
 	match recipe:
-		"reforge": return RelicsData.great(it.id as String)
-		"raise": return d.rarity == "epic" and not held.has(it.uid)
+		"reforge": return true
+		"other": return d.set == "" and not held.has(it.uid)
 		"another": return d.set != "" and not held.has(it.uid)
 	return false
 
 ## What may come out: ids.
 static func out_of(save: Dictionary, recipe: String, it: Dictionary, cls: String) -> Array:
 	var d := RelicsData.get_def(it.id as String)
-	if recipe == "raise":
+	if recipe == "reforge": return [it.id]
+	var rest: Array = RelicsData.pieces(d.set as String)
+	if recipe == "other":
 		var bare := func(kind: String) -> String: return kind.trim_suffix("_l").trim_suffix("_r")
-		var whose := RelicsData.class_of(it.id as String)
-		var like := RelicsData.pool(whose if whose != "" else cls).filter(func(id: String) -> bool: return bare.call(RelicsData.get_def(id).kind) == bare.call(d.kind))
-		var same := like.filter(func(id: String) -> bool: return RelicsData.get_def(id).weapon == d.weapon)
-		return same if not same.is_empty() else like
-	if recipe == "another":
-		var had := Chest.ids(save)
-		var rest := RelicsData.pieces(d.set as String).filter(func(id: String) -> bool: return id != it.id)
-		var missing := rest.filter(func(id: String) -> bool: return not had.has(id))
-		return missing if not missing.is_empty() else rest
-	return [it.id]
+		rest = RelicsData.pool(cls).filter(func(id: String) -> bool: return RelicsData.get_def(id).set == "" and bare.call(RelicsData.get_def(id).kind) == bare.call(d.kind))
+	rest = rest.filter(func(id: String) -> bool: return id != it.id)
+	var had := Chest.ids(save)
+	var missing := rest.filter(func(id: String) -> bool: return not had.has(id))
+	return missing if not missing.is_empty() else rest
 
 ## Paid and done. The uid of what came out, "" if it could not be.
 static func transmute(save: Dictionary, recipe: String, uid: String, cls: String, rng: RandomNumberGenerator) -> String:

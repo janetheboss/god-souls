@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 import sdxl
 from icon_words import ABILITIES, ARMOR, BLOWS, ITEMS, PASSIVES, RUNES, SETS
-from paint_relics import plain, relics
+from paint_relics import relics
 
 ROOT = os.path.dirname(os.path.dirname(HERE)); OUT = os.path.join(ROOT, "tools", "_gen", "icons"); SIDE = 768
 ITEM = ("hand painted fantasy action rpg inventory item icon art, chunky heroic proportions, bold readable silhouette, rich painterly brush strokes, strong warm key light from the upper left, "
@@ -275,7 +275,7 @@ def paint(group, name):
     else: sdxl.t2i(out, p, seed=seed, w=SIDE, h=SIDE, neg=no, style=style)
 
 
-REL = {r["id"]: r for r in relics() + plain()}
+REL = {r["id"]: r for r in relics()}
 ALL = {"item": list(ITEMS), "armor": list(ARMOR), "skill": list(ABILITIES), "blow": list(BLOWS), "rune": [f"{a}_{k}" for a in RUNES for k in range(3)], "tree": list(PASSIVES)}
 if __name__ == "__main__":
     todo = []

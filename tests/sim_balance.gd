@@ -66,7 +66,7 @@ func _gear(save: Dictionary) -> void:
 		for sl in RelicsData.SLOTS:
 			if Chest.worn(save, cls).has(sl): continue
 			var kind: String = RelicsData.SLOT_KIND[sl]
-			Chest.wear(save, cls, Chest.put(save, ItemData.roll(rng, "n_epic_" + (kind if kind != "weapon" else ClassData.get_def(cls).arm as String), level, 1)), sl)
+			Chest.wear(save, cls, Chest.put(save, ItemData.roll(rng, RelicsData.pool(cls).filter(func(id): return RelicsData.get_def(id).set == "" and RelicsData.slots_for(RelicsData.get_def(id).kind).has(sl) and RelicsData.get_def(id).weapon in ["", ClassData.get_def(cls).arm] and not (save.worn[cls] as Dictionary).values().any(func(u): return save.items[u].id == id))[0], level, 1)), sl)
 
 ## The next step towards a cell, down a breadth-first field laid from it.
 func _towards(rm: Room, from: Vector2, cell: Vector2i) -> Vector2:
@@ -243,4 +243,4 @@ func _one_run() -> void:
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
 	if p.health.is_dead(): print("  fell to: ", ", ".join(last_hits))
-	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found.filter(func(it): return RelicsData.great(it.id)).map(func(it): return ["", "a!", "P!"][ItemData.rank_of(it)] + (it.id as String)) + [run.found.size()], run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])
+	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found.map(func(it): return ["", "a!", "P!"][ItemData.rank_of(it)] + (it.id as String)) + [run.found.size()], run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

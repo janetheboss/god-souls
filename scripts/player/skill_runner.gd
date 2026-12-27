@@ -754,6 +754,38 @@ func _hunt(s: Dictionary) -> void:
 	if sp: sp.pillar(player.global_position, 40.0, s.col as Color, 0.6)
 	Fx.ring(player.get_parent(), player.global_position, 110.0, s.col as Color, 0.4)
 
+## Whom and what he has called up, to be taken along to the next floor: helpers as [the spell they belong to, kind, seconds left, share of their life], his turrets
+## as [the spell, how long they have stood].
+func packed() -> Dictionary:
+	var out := {"spells": {}, "them": [], "towers": []}
+	var of := {}
+	for id in _bands:
+		out.spells[id] = _bands[id][0]
+		for a in _bands[id][1]: if is_instance_valid(a): of[a] = id
+	for a in player.helpers.allies:
+		if is_instance_valid(a) and not a.is_queued_for_deletion() and not a.health.is_dead(): out.them.append([of.get(a, ""), a.kind, a.life, a.health.current / a.health.max_health])
+	for n in player.get_parent().get_children() if player.get_parent() != null else []:
+		if n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion(): out.towers.append([(n as SkillField).s, (n as SkillField)._t])
+	return out
+
+func unpack(was: Dictionary) -> void:
+	var back := {}
+	for q in was.them:
+		var a := player.helpers.call_ally(q[1] as String, 1.0)
+		if a == null: continue
+		a.life = q[2]
+		a.health.current = a.health.max_health * (q[3] as float)
+		if q[0] == "": continue
+		if not back.has(q[0]): back[q[0]] = []
+		(back[q[0]] as Array).append(a)
+	for id in back:
+		_bands[id] = [was.spells[id], back[id]]
+		player.mods.set_layer("band_" + (id as String), (was.spells[id] as Dictionary).get("mods", {}) as Dictionary)
+	if not back.is_empty(): player.apply_mods()
+	for i in (was.towers as Array).size():
+		var f := SkillField.lay(player.get_parent(), self, was.towers[i][0] as Dictionary, player.global_position + Vector2.from_angle(TAU * i / (was.towers as Array).size() + 0.6) * 74.0)
+		f._t = was.towers[i][1]
+
 ## To his feet: knockback slows by 1500 a second, so this lands it there, and walls stop it.
 func _draw_in(e: Enemy, at: Vector2) -> void:
 	e.knockback((at - e.global_position).normalized() * sqrt(3000.0 * maxf(at.distance_to(e.global_position) - 55.0, 0.0)))

@@ -19,11 +19,9 @@ var streak: int = 0               ## Slaughter: kills with no pause between them
 var streak_t: float = 0.0
 var save_ref = null               ## the save this run was started from: items go into it the moment they are taken
 var plan: Array = []              ## one def per floor: theme, boss, level, depth, seed
-var dropped: int = 0              ## great items this floor has dropped
-var plain: int = 0                ## and plain ones
+var dropped: int = 0              ## items this floor has dropped
 var found: Array[Dictionary] = [] ## items taken this run
 var bag: Array[Dictionary] = []   ## what he may wear in this run: what he came in, and what he found
-var _unsaved: float = -1.0        ## seconds until what he picked up is written down (great things: at once)
 
 func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = []) -> void:
 	if seed_val < 0:
@@ -100,11 +98,12 @@ func jump(theme: int, at_boss: bool = false, boss_id: String = "") -> void:
 
 func _exit_tree() -> void:
 	sweep()      # he walks away from it: what lies there is his all the same
-	if _unsaved >= 0.0: _write()
 	WeaponArt.fetch([], false)      # nothing left half made on another core
 	Room.joined()
 
 func load_room() -> void:
+	var called := player.skills.packed()      # whom he has called up comes along
+	player.helpers.clear_all()
 	player.skills.clear(true)
 	if room != null and is_instance_valid(room):
 		sweep()
@@ -112,7 +111,6 @@ func load_room() -> void:
 			room.remove_child(player)
 		room.queue_free()
 	dropped = 0
-	plain = 0
 	room = Room.new()
 	var fl: Dictionary = plan[rs.floor_i]
 	fl["terms"] = rs.terms
@@ -123,6 +121,7 @@ func load_room() -> void:
 	room.exit_entered.connect(_leave)
 	room.enemy_died.connect(_on_enemy_died)
 	room_loaded.emit(room)
+	player.skills.unpack(called)
 	# the next floor's pictures, and all who live here and there, are made ready while he fights
 	var met := {fl.boss: true}
 	for pk in room.packs:
@@ -145,7 +144,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			room.use(t)
 
 # --- rewards -------------------------------------------------------------------------------------------------------
+## Only the enhanced rifts pay: the dungeon gives things and a keystone.
 func _pay(n: float) -> void:
+	if rs.level == 0: return
 	rs.shards += roundi(n * RiftData.shard_mult(rs.level) * WagerData.pays(rs.terms))
 
 ## Slaughter: kill on kill. Every tenth gives Power at once; when it ends it pays shards for its length.
@@ -158,12 +159,6 @@ func _process(delta: float) -> void:
 		streak_t -= delta
 		if streak_t <= 0.0:
 			end_streak()
-	if _unsaved >= 0.0:
-		_unsaved -= delta
-		if _unsaved < 0.0: _write()
-	if room != null and not over and screens != null:
-		for t in room.things.duplicate():      # plain things come to him as he passes
-			if t.has("plain") and (t.pos as Vector2).distance_to(player.global_position) < 78.0 and (t.loot as Loot)._fall >= 1.0: room.use(t)
 
 func _streak_up() -> void:
 	streak += 1
@@ -177,7 +172,7 @@ func end_streak() -> void:
 	if streak >= STREAK_MIN:
 		var had := rs.shards
 		_pay(streak * 0.5)
-		Fx.popup(room, player.global_position + Vector2(0, -120), "Slaughter %d: +%d shards" % [streak, rs.shards - had], UiTheme.GOLD, true)
+		Fx.popup(room, player.global_position + Vector2(0, -120), "Slaughter %d%s" % [streak, ": +%d shards" % (rs.shards - had) if rs.shards > had else ""], UiTheme.GOLD, true)
 	streak = 0
 
 func _on_enemy_died(e: Enemy) -> void:
@@ -188,23 +183,13 @@ func _on_enemy_died(e: Enemy) -> void:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
 		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
 			_drop(e.global_position, i == 0)
-		for i in RiftData.BOSS_PLAIN: _drop_plain(e.global_position, "boss")
 		return
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
 	_pay(ProgressionData.ELITE_SHARDS if e.kind != "" else ProgressionData.SHARDS_PER_KILL + rs.floor_i)
 	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.kind != "" else RiftData.ORB_CHANCE) else 0:
 		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
-	var chance: Array = RiftData.DROPS[e.kind]
-	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < (chance[0] as float):
-		_drop(e.global_position)
-	if plain < RiftData.MAX_PLAIN - RiftData.BOSS_PLAIN and rng.randf() < (chance[1] as float):
-		_drop_plain(e.global_position, "elite" if e.kind != "" else "")
-
-## Something common, rare or epic.
-func _drop_plain(from: Vector2, who: String) -> void:
-	plain += 1
-	_fall(ItemData.roll(rng, RewardRoller.plain(rs.cls, rng, who), rs.level, rs.terms.size()), from, false)
+	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < (RiftData.DROPS[e.kind] as float): _drop(e.global_position)
 
 func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
@@ -222,29 +207,21 @@ func _fall(copy: Dictionary, from: Vector2, special: bool) -> void:
 		return
 	_lay(Loot.drop(room, copy.id as String, copy, from, room._free(from + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(20.0, 80.0)), special))
 
-## A click looks at a great thing; looking and walking on leaves it where it is. Plain things are simply picked up.
+## A click looks at it; looking and walking on leaves it where it is.
 func _lay(l: Loot) -> void:
-	var t := {"pos": l.position, "id": l.id, "loot": l, "label": "%s  (%s)" % [ItemData.title(l.item), ItemData.sort_of(l.item)]}
-	if not RelicsData.great(l.id):
-		t["plain"] = true
-		t["act"] = func() -> void:
+	room.things.append({"pos": l.position, "id": l.id, "loot": l, "label": "%s  (%s)" % [ItemData.title(l.item), ItemData.sort_of(l.item)], "act": func() -> void:
+		screens.owned = Chest.ids(save_ref) if save_ref != null else {}
+		screens.loot(l.item, rs, func(slot: String) -> void:
 			keep(l.item)
-			l.queue_free()
-	else:
-		t["act"] = func() -> void:
-			screens.owned = Chest.ids(save_ref) if save_ref != null else {}
-			screens.loot(l.item, rs, func(slot: String) -> void:
+			wear(l.item, slot)
+			l.queue_free(),
+			func() -> void:
 				keep(l.item)
-				wear(l.item, slot)
 				l.queue_free(),
-				func() -> void:
-					keep(l.item)
-					l.queue_free(),
-				func() -> void:
-					salvage(l.item)
-					l.queue_free(),
-				func() -> void: _lay(l))
-	room.things.append(t)
+			func() -> void:
+				salvage(l.item)
+				l.queue_free(),
+			func() -> void: _lay(l))})
 
 func salvage(copy: Dictionary) -> void:
 	var had := rs.shards
@@ -253,16 +230,12 @@ func salvage(copy: Dictionary) -> void:
 
 ## It is his: in the chest from this moment, whatever becomes of him, and at hand for the rest of the run.
 func keep(copy: Dictionary) -> void:
-	if save_ref != null and Chest.full(save_ref) and not RelicsData.great(copy.id as String):
-		salvage(copy)
-		return
 	found.append(copy)
 	bag.append(copy)
 	if save_ref != null:
 		copy["new"] = true
 		Chest.put(save_ref, copy)
-		if RelicsData.great(copy.id as String): _write()
-		elif _unsaved < 0.0: _unsaved = 30.0      # a full chest takes a moment to write: not in the middle of every fight
+		_write()
 	picked.emit(copy, 0)
 
 ## Puts on something he has with him. slot "" = the automatic choice (an empty slot, else the weaker of a pair).
@@ -295,7 +268,6 @@ func remember() -> void:
 	_write()
 
 func _write() -> void:
-	_unsaved = -1.0
 	if save_ref != null: SaveService.save_data(save_ref)
 
 ## Everything that still lies on this floor.
@@ -319,7 +291,7 @@ func _event(leave: Callable = Callable()) -> void:
 		return
 	screens.event([{"id": "heal", "label": "Drink from the shrine: heal 40%"},
 		{"id": "wager", "label": "Wager: lose 20% health, a piece of a set falls"},
-		{"id": "shards", "label": "Take the offering: +25 shards"}], event_choice, leave)
+		{"id": "shards", "label": "Take the offering: +25 shards"} if rs.level > 0 else {"id": "wrath", "label": "Take the offering: triple damage for %d s" % int(Boons.SEC)}], event_choice, leave)
 
 func event_choice(id: String) -> void:
 	match id:
@@ -327,6 +299,8 @@ func event_choice(id: String) -> void:
 			player.health.heal(player.health.max_health * 0.4)
 		"shards":
 			_pay(25)
+		"wrath":
+			player.boons.give("wrath")
 		"wager":
 			player.health.take_damage(player.health.max_health * 0.2, true)
 			if not player.health.is_dead() and dropped < RiftData.MAX_ITEMS:

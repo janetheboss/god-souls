@@ -134,8 +134,8 @@ func steady() -> void:
 	check(full.is_empty(), "the wager table holds every stat there is, up to twelve at once (%d do not) %s" % [full.size(), full.slice(0, 6)])
 	# the altar's second page with whatever lies on it, and what came out
 	var odd := []
-	for id in ["a_morpheus", "g_moon_torso", "n_epic_torso", "w_hammer_sharur"]:
-		var uid := Chest.put(g.save, ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2 if RelicsData.great(id) else 0))
+	for id in ["a_morpheus", "g_moon_torso", "t_beowulf", "w_hammer_sharur"]:
+		var uid := Chest.put(g.save, ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2))
 		for r in Cube.RECIPES:
 			s._recipe = r
 			for out in [false, true]:

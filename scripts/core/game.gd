@@ -107,7 +107,7 @@ func go_hub() -> void:
 	run = null
 	audio.set_mood(0)
 	Auras.fetch()
-	WeaponArt.fetch(RelicsData.plain().keys().map(func(id: String) -> Array: return ["res://art/icons/relics/%s.png" % id, 0.0]), false)      # what he finds all the time
+	WeaponArt.fetch(RelicsData.pool(save["class"] as String).map(func(id: String) -> Array: return ["res://art/icons/relics/%s.png" % id, 0.0]), false)      # what he may find
 	hub = Hub.new()
 	hub.save = save
 	_swap(hub)
@@ -115,6 +115,13 @@ func go_hub() -> void:
 	hub.interacted.connect(_on_interact)
 	hud.bind(hub.player, save)
 	hub.player.health.died.connect(func() -> void: hub.player.health.reset())
+	if save.has("news"):      # what became of his common, rare and epic things
+		var n: Array = save.news
+		save.erase("news")
+		SaveService.save_data(save)
+		screens.dialogue("Keeper of Wagers", (["What was common, rare or epic is no more. Only what has a name stays: legendaries, and the pieces of sets."]
+			+ (["%d such thing%s you wore. In %s place lies a legendary of the same kind and level." % [n[0], "" if n[0] == 1 else "s", "its" if n[0] == 1 else "their"]] if n[0] > 0 else [])
+			+ (["The other %d became %d shards. They lie with yours." % [n[1], n[2]]] if n[1] > 0 else [])), screens.close)
 
 func _on_interact(id: String) -> void:
 	match id:
@@ -165,7 +172,7 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	var conv := ProgressionData.VICTORY_CONVERSION if victory else ProgressionData.DEATH_CONVERSION
 	var level: int = summary.level
-	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory else 0)
+	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory and level > 0 else 0)
 	if victory and level == 0:
 		save.keystones = (save.keystones as int) + 1
 	elif victory:   # a closed enhanced rift gives its keystone back: the climb goes on
