@@ -335,14 +335,14 @@ const WAYS: Dictionary = {
 	"storm_archon": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
 	"heart_tree": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": SLAM},
 	"carrion_regent": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
-	"bell_tyrant": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"bell_tyrant": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
 	"hungering_maw": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 	"stitched_king": {"idle": "Sword_Idle", "walk": "Walk", "blow": CLEAVE, "bash": SWORD},
 	"blind_archivist": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"wax_matriarch": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
 	"sun_king": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
 	"ossuary_giant": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM, "bash": SWEEP},
-	"sirocco": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
+	"sirocco": {"idle": "Idle", "walk": "Idle", "blow": CALL, "bash": CLEAVE},
 	"red_cardinal": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"thorn_abbess": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": SWEEP},
 	"grand_organist": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
@@ -351,7 +351,7 @@ const WAYS: Dictionary = {
 	"moth_empress": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"antlered_hunger": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL, "bash": CLAW},
 }
-const BURNS: Dictionary = {"pyre_saint": ["head0", "robe0"]}   ## bones that are on fire
+const BURNS: Dictionary = {"pyre_saint": ["head0", "robe0"], "forge_titan": ["DEF-hand.L", "DEF-hand.R"]}   ## bones that are on fire
 const OWN: Dictionary = {"idle": "Idle", "walk": "Walk", "blow": ["Call", 0.0, 0.66, 1.1], "bash": ["Blow", 0.0, 0.55, 0.9]}   ## bodies with bones of their own
 const STEP: Dictionary = {"Walk": 0.95, "Jog_Fwd": 2.9, "Sprint": 5.2, "Walk_Formal": 0.9, "Zombie_Walk_Fwd": 0.6}   ## heights of ground a second
 
