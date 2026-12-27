@@ -349,6 +349,7 @@ func _warm_up() -> void:
 	var all: Array = []
 	for kind in CODES: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
 	for glow in [0.0, 1.0]: for over in [true, false]: for m in ["rock", "spike", "star", "block"]: all.append([mesh(m), _stuff(Color.WHITE, glow), over])
+	for q in Auras.tree(): for over in [true, false]: all.append([q[0], q[1], over])
 	for ch in "0123456789+-%!": all.append([_letter(ch)[0], _ink(Color.WHITE), true])
 	for q in all: _put(q[0], q[1], Vector2.ZERO, 0.0, 0.3, tiny, Color.WHITE, q[2])
 	for kind in ["spark", "smoke", "fire", "breath", "blood"]:

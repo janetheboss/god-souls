@@ -775,37 +775,89 @@ static func stone(who: Node2D, sp: Spells, c: Color, lit: Callable) -> void:
 		var hero := q.get_tree().get_first_node_in_group("player") as Node2D
 		_layer(t, hero == null or hero.global_position.y < q.global_position.y))
 
-## The Burning Tree: a demon's hand on its roots, as tall as two men out of the floor, a flame over its claws, the three gifts going round it, and a
-## shaft of light from there to the top of the screen and beyond. The same on every floor, so it is known at once. lit: false = spent.
+## The Burning Tree (tools/burning_tree.py grows it): charred wood with embers in its furrows and leaves of flame. on: 1 it burns, 0 only the black wood is
+## left; thin: how much of it is left out round him (him: where he is), so that he is seen when he stands behind it.
+const VEIL := "instance uniform float on = 1.0;\ninstance uniform float thin = 0.0;\ninstance uniform vec3 him = vec3(0.0);\nbool gone(vec2 at, vec2 from) { vec2 q = mod(floor(at), 2.0); return thin * smoothstep(0.95, 0.45, length(from)) > (abs(q.x - q.y) * 2.0 + q.y + 0.5) * 0.25; }\n"
+const WOOD := "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;\n" + VEIL + """
+uniform sampler2D bark : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D bark_n : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform sampler2D noise : repeat_enable, filter_linear_mipmap;
+varying vec3 p;
+varying vec3 o;
+void vertex() { p = VERTEX; o = NORMAL; }
+void fragment() {
+	if (gone(FRAGCOORD.xy, VERTEX.xy - (VIEW_MATRIX * vec4(him, 1.0)).xy)) discard;
+	vec3 n = normalize(o);
+	vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z;
+	vec2 a = p.zy * vec2(1.5, 0.8); vec2 b = p.xz * 1.2; vec2 c = p.xy * vec2(1.5, 0.8);
+	vec3 wood = texture(bark, a).rgb * w.x + texture(bark, b).rgb * w.y + texture(bark, c).rgb * w.z;
+	vec2 x = texture(bark_n, a).rg * 2.0 - 1.0; vec2 y = texture(bark_n, b).rg * 2.0 - 1.0; vec2 z = texture(bark_n, c).rg * 2.0 - 1.0;
+	n = normalize(n + 1.3 * (vec3(0.0, -x.y, x.x) * w.x + vec3(y.x, 0.0, y.y) * w.y + vec3(z.x, -z.y, 0.0) * w.z));
+	NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(n, 0.0)).xyz);
+	ALBEDO = wood * mix(vec3(1.05, 0.95, 0.88), vec3(0.3, 0.22, 0.2), COLOR.r);
+	ROUGHNESS = 0.88; SPECULAR = 0.25;
+	// embers: in the furrows, and in long cracks of their own that open and close
+	vec2 s = vec2(1.1, 0.22);
+	float r = texture(noise, p.zy * s + 0.3).r * w.x + texture(noise, p.xz * 0.6).r * w.y + texture(noise, p.xy * s).r * w.z;
+	float slow = texture(noise, p.xy * 0.35 + vec2(0.0, -TIME * 0.06)).r;
+	float crack = 1.0 - smoothstep(0.0, 0.035 + 0.05 * slow, abs(r - 0.5));
+	float hot = max(crack, smoothstep(0.35, 0.95, COLOR.r)) * smoothstep(0.34, 0.7, slow) * (1.0 - 0.75 * smoothstep(0.25, 0.7, COLOR.g)) * on;
+	EMISSION = mix(vec3(0.9, 0.07, 0.005), vec3(1.0, 0.4, 0.07), hot) * hot * 1.7;
+}
+"""
+const LEAF := "shader_type spatial;\nrender_mode unshaded, cull_disabled;\n" + VEIL + """
+void vertex() {
+	float t = TIME * (2.0 + COLOR.r * 1.5);
+	VERTEX += vec3(sin(t + COLOR.r * 40.0), 0.6 * sin(t * 1.7 + COLOR.r * 23.0), cos(t * 1.3 + COLOR.r * 31.0)) * 0.035 * UV.y;
+}
+void fragment() {
+	if (UV.y > on * 1.7 - COLOR.r * 0.7 || gone(FRAGCOORD.xy, VERTEX.xy - (VIEW_MATRIX * vec4(him, 1.0)).xy)) discard;      // they burn down from their tips, not all at once
+	float beat = 0.5 + 0.5 * sin(TIME * (3.0 + 5.0 * COLOR.r) + COLOR.r * 60.0);
+	float mid = 1.0 - abs(UV.x - 0.5) * 2.0;
+	vec3 c = mix(vec3(1.0, 0.42, 0.06), vec3(0.72, 0.045, 0.004), smoothstep(0.0, 0.8, UV.y - 0.35 * mid * beat));
+	ALBEDO = c * (0.5 + 0.6 * mid + 0.3 * beat) * mix(0.5, 1.1, COLOR.g);
+}
+"""
+static var _tree: Array = []
+static func tree() -> Array:      ## [[mesh, material]: the wood, the leaves]
+	if _tree.is_empty():
+		var it: Node = (load("res://art/models/burning_tree.glb") as PackedScene).instantiate()
+		for part: Array in [["wood", WOOD], ["fire", LEAF]]:
+			var m := ShaderMaterial.new()
+			m.shader = Shader.new()
+			m.shader.code = part[1]
+			if part[0] == "wood":
+				for q in ["bark", "bark_n"]: m.set_shader_parameter(q, load("res://art/world/%s.jpg" % q))
+				m.set_shader_parameter("noise", Spells.noise())
+			_tree.append([(it.find_child(part[0]) as MeshInstance3D).mesh, m])
+		it.free()
+	return _tree
+
+## It stands there twice as tall as he, the three gifts going round its trunk, and out of its crown a shaft of light to the top of the screen and beyond.
+## The same on every floor, so it is known at once. lit: false = spent.
 static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 	var hub := Node3D.new()
-	const AT := "res://art/models/wr_shrine.glb"
-	var tall := Spells.high(HAND)
-	if ResourceLoader.exists(AT):
-		var it: Node3D = (load(AT) as PackedScene).instantiate()
-		it.scale = Vector3.ONE * tall
-		it.position.y = tall * 0.5
-		it.rotation.x = -0.2        # leaning back a little: its face is turned up to us
-		hub.add_child(it)
+	var parts: Array[MeshInstance3D] = []
+	for q in tree():
+		var m := sp._piece(q[0], q[1], Vector3.ZERO, Vector3.ONE)
+		hub.add_child(m)
+		parts.append(m)
 	var live := Node3D.new()        # all that goes out when it is spent
 	hub.add_child(live)
-	var flame := Vector3(0, Spells.high(HAND + 22.0), -0.3)
-	for r in [0.30, 0.17]:
-		var b := sp._piece(Spells.mesh("ball"), Spells._mat("ball", false), flame, Vector3(r, r * 1.35, r), Vector3.ZERO, HOLY)
-		b.set_instance_shader_parameter("a1", 1.0)
-		b.set_instance_shader_parameter("a2", 1.0)
-		live.add_child(b)
+	var flame := Vector3(0, 2.4, -0.3)
 	var shaft := Node3D.new()       # always behind the fighters: it must never hide a fight
 	live.add_child(shaft)
 	var far := Spells.high(1500.0)
 	for w: Array in [[0.85, 0.35], [0.4, 0.5], [0.13, 1.0]]:    # wide and faint, narrow and bright
 		shaft.add_child(_set_a(sp._piece(Spells.mesh("rod"), Spells._mat("shaft", false), flame + Vector3(0, far * 0.5 - 0.6, 0), Vector3(w[0], far, w[0]), Vector3.ZERO, HOLY), 0.0, w[1]))
-	var rings: Array[Node3D] = []
-	for i in 2:
-		var ring := band(sp, 78.0 + 30.0 * i, 8.0 - 3.0 * i, HOLY, 1.0, 6 - 6 * i, 1.6)
-		ring.scale.z = SQUASH
-		live.add_child(ring)
-		rings.append(ring)
+	var flames: Array = []          # [each, where it is on the screen, seen from the foot]
+	for q: Array in [[-1.0, 2.15, 0.2, 0.6], [-0.4, 3.15, -0.2, 0.8], [0.45, 3.5, -0.1, 0.75], [1.0, 2.45, 0.3, 0.65], [0.1, 2.7, 0.0, 0.7]]:      # flames in its crown
+		var card := QuadMesh.new()
+		card.size = Vector2(q[3] as float * 0.8, q[3] as float * 1.7)
+		var m := Dressing.mat("flame", Dressing.FLAME, {"noise": Spells.noise(), "col": Color(1.0, 0.36, 0.07), "seed": (q[1] as float) * 7.3})
+		var f := sp._piece(card, m, Vector3(q[0], (q[1] as float) + 0.35, q[2]), Vector3.ONE, Vector3(-0.5, 0, 0))
+		live.add_child(f)
+		flames.append([f, Vector2(f.position.x, f.position.z * sin(Stage.PITCH) - f.position.y * cos(Stage.PITCH)) / Spells.U])
 	var gifts: Array[Node3D] = []
 	for i in 3:
 		var g := Node3D.new()
@@ -823,15 +875,16 @@ static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 		live.add_child(g)
 		gifts.append(g)
 		g.set_meta("wind", wind)
-	var motes := breath(sp, "spark", HOLY, 60.0, 26, 1.8)
+	var motes := breath(sp, "spark", Color(1.0, 0.6, 0.2), 130.0, 34, 2.2)
 	(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.9, 0)
+	motes.position = Vector3(0, 2.4, 0)
 	live.add_child(motes)
 	var light := OmniLight3D.new()
-	light.light_color = HOLY
+	light.light_color = Color(1.0, 0.66, 0.32)
 	light.omni_range = 6.5
-	light.position = Vector3(0, Spells.high(HAND + 10.0), 0.5)
+	light.position = Vector3(0, 1.5, 1.3)      # before the trunk: it shows its bark
 	live.add_child(light)
-	var clock := [0.0, 1.0]
+	var clock := [0.0, 1.0, 0.0]
 	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 		clock[0] += delta
 		var tt: float = clock[0]
@@ -840,24 +893,27 @@ static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 		live.visible = on > 0.01
 		motes.emitting = on > 0.5
 		live.scale = Vector3(on, 1.0, on) if on < 1.0 else Vector3.ONE
-		light.light_energy = on * (3.4 + 0.4 * sin(tt * 7.0) + 0.25 * sin(tt * 17.0))
+		light.light_energy = on * (2.3 + 0.4 * sin(tt * 7.0) + 0.25 * sin(tt * 17.0))
 		t.position = Stage.at(Stage.where(q), 0.0)
-		for i in 2: (rings[i].get_child(0) as Node3D).rotation.y = tt * (0.35 - 0.6 * i)
 		for i in 3:
 			var a := tt * 0.9 + TAU * i / 3.0
-			gifts[i].position = Vector3(cos(a) * 0.98, Spells.high(HAND * 0.62 + 8.0 * sin(tt * 2.0 + i * 2.1)), sin(a) * 0.98 * SQUASH)
+			gifts[i].position = Vector3(cos(a), Spells.high(56.0 + 8.0 * sin(tt * 2.0 + i * 2.1)), sin(a))
 			(gifts[i].get_child(0) as Node3D).rotation.y = tt * 1.6
 			var wind := gifts[i].get_meta("wind") as MeshInstance3D
 			wind.rotation.y = tt * 0.8 + TAU * i / 3.0
 			Spells._k(wind, 0.2 + 0.6 * fposmod(tt * 0.22 + i / 3.0, 1.0))
 		var hero := q.get_tree().get_first_node_in_group("player") as Node2D
-		_layer(t, hero == null or hero.global_position.y < q.global_position.y)
-		_layer(shaft, false))
+		var off := hero.global_position - q.global_position if hero != null else Vector2(0, 999)
+		_layer(t, off.y < 0.0)
+		_layer(shaft, false)
+		clock[2] = move_toward(clock[2], 1.0 if absf(off.x) < 175.0 and off.y < 0.0 and off.y > -300.0 else 0.0, delta * 3.0)
+		for f in flames: (f[0] as Node3D).visible = off.y >= 0.0 or (f[1] as Vector2).distance_to(off + Vector2(0, -48)) > 95.0      # none before his face
+		for m in parts:
+			m.set_instance_shader_parameter("on", on)
+			m.set_instance_shader_parameter("thin", clock[2])
+			if hero != null: m.set_instance_shader_parameter("him", Stage.at(Stage.where(hero), 48.0)))
 	light.layers = 3
-	for m in hub.find_children("*", "MeshInstance3D", true, false):   # it throws its shadow like any stone
-		if not live.is_ancestor_of(m): (m as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-
-const HAND := 165.0     ## px on screen the Burning Tree (a demon's hand on its roots) is tall
+	parts[0].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 ## The way on: a ring of cut metal standing in the air, and the dark turning inside it.
 static func portal(who: Node2D, sp: Spells, bright: Color) -> void:

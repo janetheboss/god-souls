@@ -323,7 +323,7 @@ func _event(leave: Callable = Callable()) -> void:
 		event_choice("blessing")
 		return
 	screens.event([{"id": "item", "label": "Take a thing: a legendary, or a piece of a set"},
-		{"id": "blessing", "label": "Take a blessing for this run: damage, speed, life or quicker spells. Chance decides."}], event_choice, leave)
+		{"id": "blessing", "label": "Take a blessing: damage, speed, life or quicker spells"}], event_choice, leave)
 
 func event_choice(id: String) -> void:
 	match id:

@@ -56,6 +56,26 @@ func _init() -> void:
 	rm._strike_t = 9999.0
 	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
 	await frames(4)
+	# the trunk of the Burning Tree: he comes round it even when he walks straight at it, a leap passes it, and its shaders are sound
+	var tree_was := rm.shrine_at
+	rm.shrine_at = p.global_position
+	p.global_position += Vector2(100, 1)
+	Input.action_press("move_left")
+	var least := 999.0
+	for i in 60:
+		await physics_frame
+		least = minf(least, p.global_position.distance_to(rm.shrine_at))
+	Input.action_release("move_left")
+	check(least > Room.TRUNK - 12.0 and p.global_position.x < rm.shrine_at.x - 40.0, "round the tree, not through it (%.0f, %s)" % [least, p.global_position - rm.shrine_at])
+	p.global_position = rm.shrine_at + Vector2(5, 0)
+	p.collision_mask = 8
+	rm._round_the_trunk()
+	check(p.global_position.distance_to(rm.shrine_at) < 6.0, "in a leap he passes it")
+	p.collision_mask = 1
+	rm.shrine_at = tree_was
+	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
+	check(Auras.tree().size() == 2 and Auras.tree().all(func(q): return (q[0] as Mesh).get_surface_count() == 1) and (Auras.tree()[0][1].shader as Shader).get_shader_uniform_list().size() == 3, "the tree has its wood, its leaves and its bark")
+	await frames(4)
 	var thing: Dictionary = rm.things.filter(func(t): return t.has("boon"))[0]
 	rm.use(thing)
 	check(p.boons.left.size() == 1 and p.boons.left.has(thing.boon) and not rm.things.has(thing) and p.legend.clocks().any(func(c): return c[0] == Boons.KINDS[thing.boon].word), "a touch, and he has it, and the screen counts it down (%s)" % thing.label)

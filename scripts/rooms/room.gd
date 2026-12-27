@@ -266,7 +266,7 @@ func _build_shrine() -> void:
 	add_child(n)
 	var lit := [true]
 	var solid := Fx.solid(self) != null
-	var light := TexLayer.light(self, p, 260.0, Auras.HOLY, 0.12 if solid else 0.55)
+	var light := TexLayer.light(self, p, 300.0, Auras.HOLY, 0.12 if solid else 0.55)
 	if solid:
 		Auras.shrine(n, Spells.now, func() -> bool: return lit[0])
 	else:
@@ -537,12 +537,23 @@ func _physics_process(delta: float) -> void:
 	for pk in packs:
 		if pk.spawned and (pk.members as Array).size() < (pk.foes as Array).size() and Stage.turn(): _bring(pk)
 	_spread_out()
+	_round_the_trunk()
 	_hazards(delta)
 	_strikes(delta)
 	Outline.light(player.global_position + Vector2(0, -30))
 	if Engine.get_physics_frames() % 3 == 0:
 		_see_through()
 	if _wave >= 0.0: _sweep(delta)
+
+## Nobody walks through the Burning Tree: its trunk pushes them aside, so that they come round it (a solid body would stop whoever walks straight at it).
+## A dash or a leap passes it, as it passes everything but the walls.
+const TRUNK := 38.0
+func _round_the_trunk() -> void:
+	if shrine_at == Vector2.INF: return
+	for b in ([player] as Array) + enemies:      # (untyped: some of them may be gone already)
+		if not is_instance_valid(b) or b is Boss or b.collision_mask & 1 == 0: continue
+		var off: Vector2 = b.global_position - shrine_at
+		if off.length_squared() < TRUNK * TRUNK: b.global_position = shrine_at + (off if off.length_squared() > 1.0 else Vector2.DOWN).normalized().rotated(0.01) * TRUNK
 
 ## A horde, not a heap: awake foes push gently off one another.
 func _spread_out() -> void:
