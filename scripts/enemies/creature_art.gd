@@ -463,7 +463,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 
 static var _figs: Dictionary = {}      ## id -> how large its first painting is
 ## How large it was painted, for a body in 3D to stand as tall: out of the picture's head alone, or a fight would stop to read paintings nobody sees.
-const HIT := Color(1.8, 1.65, 1.5)      ## how bright a foe flares up under a blow
+const HIT := Color(1.4, 1.28, 1.18)      ## how bright a foe flares up under a blow
 static func _figure(id: String) -> Vector2:
 	if not _figs.has(id):
 		var m = _meta(id)

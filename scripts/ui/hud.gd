@@ -132,7 +132,7 @@ func _tex(name: String) -> Texture2D:
 func _text(pos: Vector2, s: String, size: int, col: Color, center: bool = false, grand: bool = false) -> void:
 	var f := UiTheme.display() if grand else UiTheme.get_theme().default_font
 	var x := pos.x - (f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5 if center else 0.0)
-	_canvas.draw_string_outline(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.9))
+	_canvas.draw_string_outline(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.9 * col.a))
 	_canvas.draw_string(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 func _draw_back() -> void:

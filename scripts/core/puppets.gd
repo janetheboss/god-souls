@@ -427,7 +427,7 @@ func skin(b: Dictionary, e: Enemy) -> void:
 					["edge", {"champion": Color(0.35, 0.6, 1.0, 0.9), "leader": Color(1.0, 0.72, 0.2, 0.9)}.get(e.kind, Color(0, 0, 0, 0))]]: mt.set_shader_parameter(q[0], q[1])
 				mi.set_surface_override_material(i, mt)
 				b.skins.append(mt)
-	var want := Vector4(1.0 if e.chill_t > 0.0 else 0.0, 1.0 if e._burn_t > 0.0 else 0.0, 1.0 if e.status.has("poison") else 0.0, 1.0 if e.mad or e.haste_t > 0.0 else 0.0)
+	var want := Vector4(1.0 if e.chill_t > 0.0 else 0.0, 1.0 if e._burn_t > 0.0 else 0.0, 1.0 if e.status.has("poison") else 0.0, (0.3 if e is Boss else 0.8) if e.mad or e.haste_t > 0.0 else 0.0)
 	var now: Vector4 = b.ills
 	if now != want:
 		b.ills = now.lerp(want, 0.14) if now.distance_to(want) > 0.03 else want

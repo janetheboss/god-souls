@@ -834,7 +834,7 @@ func sparks(p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2 = Ve
 	_emit("spark", p, up, n, r, col, d, sec)
 
 func smoke(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 1.0) -> void:
-	_emit("smoke", p, up, maxi(n * 2 / 3, 2), r, Color(col.r, col.g, col.b, minf(col.a * 1.25, 0.7)), Vector2.ZERO, sec * 1.3)
+	_emit("smoke", p, up, maxi(n * 2 / 3, 2), r, Color(col.r, col.g, col.b, minf(col.a * 0.85, 0.42)), Vector2.ZERO, sec * 1.3)
 
 const READY: Dictionary = {"blood": 14, "spark": 16, "smoke": 10, "fire": 6}
 const SPLATS := 40
@@ -880,6 +880,7 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 	pm.color = col
 	pm.direction = Vector3(d.x, 0.5 if d != Vector2.ZERO else 1.0, d.y / sin(Stage.PITCH)).normalized() if d != Vector2.ZERO else Vector3.UP
 	pm.spread = 38.0 if d != Vector2.ZERO else (90.0 if kind == "spark" else 70.0)
+	if kind == "smoke": pm.spread = 88.0
 	if kind == "breath":
 		pm.spread = 19.0
 		pm.direction = Vector3(d.x, 0.06, d.y / sin(Stage.PITCH)).normalized()
@@ -887,7 +888,7 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 		"blood": pm.initial_velocity_min = v * 0.5; pm.initial_velocity_max = v * 1.9; pm.spread = 34.0 if d != Vector2.ZERO else 65.0
 		"breath": pm.initial_velocity_min = v * 0.9; pm.initial_velocity_max = v * 2.3; pm.emission_sphere_radius = 0.1; pm.scale_min = r * U * 0.09; pm.scale_max = r * U * 0.24
 		"spark": pm.initial_velocity_min = v * 0.7; pm.initial_velocity_max = v * 2.4
-		"smoke": pm.initial_velocity_min = v * 0.2; pm.initial_velocity_max = v * 0.7; pm.emission_sphere_radius = r * U * 0.45; pm.scale_min = r * U * 0.7; pm.scale_max = r * U * 1.5
+		"smoke": pm.initial_velocity_min = v * 0.3; pm.initial_velocity_max = v * 0.9; pm.emission_ring_radius = r * U * 0.85; pm.emission_ring_inner_radius = r * U * 0.4; pm.scale_min = r * U * 0.4; pm.scale_max = r * U * 0.95      # it rolls outward along the floor: whoever stands in the middle is seen
 		"fire": pm.initial_velocity_min = v * 0.1; pm.initial_velocity_max = v * 0.6; pm.emission_sphere_radius = r * U * 0.5; pm.scale_min = r * U * 0.6; pm.scale_max = r * U * 1.35
 	g.position = Stage.at(p, up)
 	g.amount_ratio = clampf(n / float(g.amount), 0.05, 1.0)
@@ -937,6 +938,10 @@ func _cloud(kind: String) -> GPUParticles3D:
 		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 		pm.angle_max = 360.0
 		pm.gravity = Vector3(0, 0.7 if kind == "smoke" else 1.2, 0)
+		if kind == "smoke":
+			pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+			pm.emission_ring_axis = Vector3.UP
+			pm.emission_ring_height = 0.05
 		if kind == "fire":       # it burns upward
 			pm.angle_min = -24.0
 			pm.angle_max = 24.0

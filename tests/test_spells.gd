@@ -185,6 +185,8 @@ func _class(cls: String) -> void:
 		var second := (1e7 - d.health.current) / 4.0
 		check(p.weapons.power > 40.0, "%s, %s: four seconds of blows give %.0f Power" % [cls, arm, p.weapons.power])
 		check(second > p.weapons.second() * 0.55 and second < p.weapons.second() * 1.9, "%s, %s: a second of blows is worth %.0f, his spells reckon with %.0f" % [cls, arm, second, p.weapons.second()])
+		d.uncounted = true      # the next arm has a target of its own
+		d.perish()
 		d.queue_free()
 		await frames(2)
 	rc.queue_free()

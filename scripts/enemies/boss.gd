@@ -99,7 +99,7 @@ func enter() -> void:
 		sp.explode(global_position + Vector2(0, 20), 150.0, c)
 		sp.spikes(global_position, 150.0, 11, 95.0, Color(0.27, 0.24, 0.22), 0.0, 1.6)
 		sp.rubble(global_position, 30, 260.0, 9.0)
-		sp.smoke(global_position, 10.0, 16, 190.0, Color(0.3, 0.26, 0.23, 0.5), 1.7)
+		sp.smoke(global_position, 10.0, 16, 230.0, Color(0.3, 0.26, 0.23, 0.4), 1.2)
 	Fx.shake(self, 14.0, 0.8)
 	var hero := player_ref()
 	if hero != null: hero.behold(global_position + Vector2(0, -60), ENTER + 0.5)
