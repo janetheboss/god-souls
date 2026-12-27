@@ -47,7 +47,7 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		if room != null and not over and (screens == null or not screens.open):
 			room.use(t))
 	save_ref = save
-	rs.deals = (save.get("deals", {}) as Dictionary).get(cls, RiftData.guess(rs.seen())).duplicate()
+	rs.deals = RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(rs.seen()))
 	load_room()
 
 ## The hero as his save has him: class, what is learned for it, armour, NPC gifts and the relics he chose for it.
@@ -170,10 +170,23 @@ func _tick_clock(delta: float) -> void:
 
 ## What he dealt to this one in a second, the whole fight long. The next ones are made for it, and it is known when he comes again.
 func _measure(e: Enemy) -> void:
-	if e.health == null or e.health.since < 0: return
+	if e.health == null or e.health.taken <= 0.0: return
 	var k := "boss" if e is Boss else "elite"
-	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, e.health.taken / maxf((Engine.get_physics_frames() - e.health.since) / 60.0, 1.0), 0.6), 200.0)
+	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, e.health.taken / maxf(e.health.fought, 1.0), 0.6), 200.0)
+	rs.deals["of"] = RiftData.guess(rs.seen()).elite
 	if save_ref != null and save_ref.has("deals"): save_ref.deals[rs.cls] = rs.deals.duplicate()
+
+## It was made for one who deals far more than he does now (another set, another spell on the bar): its life is brought down to what he can do, its bar stays where it is.
+func _relent() -> void:
+	for e in room.enemies:
+		if not is_instance_valid(e) or not (e is Boss or e.kind != "") or e.health.fought < 4.0 or e.health.is_dead(): continue
+		var k: String = "boss" if e is Boss else e.kind
+		var deals: float = e.health.taken / e.health.fought
+		var f: float = 2.2 * (RiftData.LASTS[k][mini(rs.floor_i, RiftData.FLOORS - 1)] as float) * deals / e.health.max_health
+		if f >= 1.0: continue
+		e.health.max_health *= f
+		e.health.current *= f
+		rs.deals["boss" if e is Boss else "elite"] = maxf(deals, 200.0)
 
 func _streak_up() -> void:
 	streak += 1
@@ -239,6 +252,7 @@ func _pick_up(l: Loot) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if room == null or over or player.health.is_dead() or Engine.get_physics_frames() % 4 != 0: return
+	if rs.level == 0 and Engine.get_physics_frames() % 20 == 0: _relent()
 	for t in room.things.duplicate():
 		if t.has("loot") and is_instance_valid(t.loot) and (t.loot as Loot)._t > SHOWN and (t.pos as Vector2).distance_to(player.global_position) < PICK_R: _pick_up(t.loot as Loot)
 

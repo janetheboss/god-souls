@@ -102,7 +102,7 @@ static func validate(raw: Variant) -> Dictionary:
 	if r.get("deals") is Dictionary:
 		for c in ClassData.ORDER:
 			var q: Variant = (r["deals"] as Dictionary).get(c)
-			if q is Dictionary and ["elite", "boss"].all(func(k: String) -> bool: return q.get(k) is float and is_finite(q[k] as float) and (q[k] as float) >= 200.0): (d["deals"] as Dictionary)[c] = {"elite": q.elite, "boss": q.boss}
+			if q is Dictionary and ["elite", "boss"].all(func(k: String) -> bool: return q.get(k) is float and is_finite(q[k] as float) and (q[k] as float) >= 200.0): (d["deals"] as Dictionary)[c] = {"elite": q.elite, "boss": q.boss, "of": q.of if q.get("of") is float and is_finite(q.of as float) and (q.of as float) >= RiftData.GUESS[0] else RiftData.GUESS[0]}
 	if r.get("stats") is Dictionary:
 		for k in (d["stats"] as Dictionary):
 			(d["stats"] as Dictionary)[k] = maxi(int((r["stats"] as Dictionary).get(k, 0)), 0)

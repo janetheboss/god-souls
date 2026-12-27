@@ -49,7 +49,8 @@ So bosses had life for three to five seconds at every level, and for no second a
 
 - **The dungeon** gives its elites and bosses so many seconds of what he dealt to the last ones (`RiftData.LASTS`; `RunController._measure`; the save keeps it for
   each class). One blow counts for no more than the foe's whole life, and what the game itself ends counts for nothing (`Health.NO_BLOW`). Its blows grow with his
-  toughness (`answers`), up to eightfold.
+  toughness (`answers`), up to eightfold. Does he come back in other things, what is known of him is weighed by what he wears now (`RiftData.known`), and a foe made
+  for a far stronger hero is brought down to what he can do while they fight (`RunController._relent`).
 - **Enhanced rifts** have one curve for everyone. Its shape was right; bosses have five times the life (`RIFT_BOSS`), an elite a share of its floor's boss (`SHARE`).
 
 | | Before | Now |

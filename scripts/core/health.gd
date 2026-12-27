@@ -17,7 +17,8 @@ var god: bool = false  ## debug
 var heal_scale: float = 1.0  ## healing received (heal_recv)
 var hit_taken: float = 0.0   ## the health the last damage actually took
 var taken: float = 0.0       ## everything ever dealt to it, whole blows, however little it had left; but none counts for more than its whole life
-var since: int = -1          ## the step of the first of them
+var fought: float = 0.0      ## seconds it was under blows: a pause counts for two at most
+var _struck: int = -1
 var ward: float = 0.0        ## a shield: spent before his life, fading slowly
 var saver: Callable = Callable()   ## asked before he dies; true = he does not
 var _iframes: float = 0.0
@@ -34,7 +35,9 @@ func take_damage(amount: float, ignore_iframes: bool = false) -> bool:
 		return false
 	if amount < NO_BLOW:
 		taken += minf(amount, max_health)
-		if since < 0: since = Engine.get_physics_frames()
+		var now := Engine.get_physics_frames()
+		if _struck >= 0: fought += minf((now - _struck) / 60.0, 2.0)
+		_struck = now
 	var kept := minf(ward, amount)
 	ward -= kept
 	amount -= kept

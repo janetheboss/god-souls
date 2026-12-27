@@ -78,7 +78,13 @@ static func answers(toughness: float) -> float: return clampf(toughness / 1.2, 1
 static func guess(on: Dictionary) -> Dictionary:
 	var most := 0
 	for sid in RelicsData.SETS: if RelicsData.set_size(sid) == 6: most = maxi(most, mini(RelicsData.set_count(on, sid), 6) / 2)
-	return {"elite": GUESS[most], "boss": GUESS[most] * 0.8}
+	return {"elite": GUESS[most], "boss": GUESS[most] * 0.8, "of": GUESS[most]}
+
+## What was measured the last time, by the measure of what he wears now ("of": what one guessed of him then).
+static func known(was: Dictionary, now: Dictionary) -> Dictionary:
+	if was.is_empty(): return now
+	var k: float = (now.of as float) / (was.get("of", now.of) as float)
+	return {"elite": (was.elite as float) * k, "boss": (was.boss as float) * k, "of": now.of}
 
 static func hp_mult(level: int, depth: int) -> float:
 	return (DEEP_HP if level == 0 else RIFT_HP)[mini(depth, FLOORS - 1)] * (1.5 if level == 0 else 2.5 + 0.17 * level + 0.006 * level * level)
