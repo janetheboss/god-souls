@@ -229,6 +229,63 @@ func _cube() -> void:
 	check(Cube.on(s, "knight").size() == 3, "a build brings its powers along")
 	SaveService.save_data(s)
 	check(JSON.stringify(SaveService.load_data().cube) == JSON.stringify(s.cube), "and all of it is on disk")
+	# transmuting
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	var t := SaveService.defaults()
+	t.items = {}
+	t.worn = {}
+	t.builds = []
+	var put := func(id: String, rank: int = 0) -> String: return Chest.put(t, ItemData.roll(rng, id, 40, 0, rank))
+	var helm: String = put.call("g_waste_head")
+	Chest.wear(t, "knight", helm, "head")
+	t.shards = 0
+	check(Cube.transmute(t, "reforge", helm, "knight", rng) == "" and t.items.size() == 1, "nothing without shards")
+	t.shards = 1000000
+	WagerData.offer(rng, "g_waste_head", t.items[helm], 0)
+	WagerData.take(t.items[helm], 0)
+	WagerData.last_bet(rng, "g_waste_head", t.items[helm])
+	var was: String = str(t.items[helm].lines)
+	var ranks := {}
+	for i in 60:
+		check(Cube.transmute(t, "reforge", helm, "knight", rng) == helm, "reforged") if i == 0 else Cube.transmute(t, "reforge", helm, "knight", rng)
+		ranks[ItemData.rank_of(t.items[helm])] = true
+	var anew: Dictionary = t.items[helm]
+	check(str(anew.lines) != was and anew.id == "g_waste_head" and anew.uid == helm and anew.level == 40 and not anew.sealed and not anew.has("wagered") and not anew.has("made") and Chest.worn(t, "knight").head == helm and ranks.size() >= 2 and t.shards == 1000000 - 60 * Cube.price("reforge", anew), "the same thing where he wears it, everything on it anew, now and then ancient (%s)" % [ranks.keys()])
+	check(Cube.transmute(t, "another", helm, "knight", rng) == "" and Cube.transmute(t, "raise", helm, "knight", rng) == "" and t.items.has(helm), "what is worn is never used up")
+	var bad := []
+	var got := {}
+	for kind in RelicsData.PLAIN:
+		for i in 6:
+			var uid: String = put.call("n_epic_%s" % kind)
+			var whose := RelicsData.class_of("n_epic_%s" % kind)
+			var out := Cube.transmute(t, "raise", uid, "druid", rng)
+			var d := RelicsData.get_def(t.items.get(out, {}).get("id", ""))
+			var like: String = (d.get("kind", "") as String).trim_suffix("_l").trim_suffix("_r")
+			if out == "" or t.items.has(uid) or not RelicsData.great(d.id) or like != ("weapon" if whose != "" else kind) or not RelicsData.class_of(d.id) in ["", whose if whose != "" else "druid"] or t.items[out].level != 40: bad.append("%s -> %s" % [kind, d.get("id", "nothing")])
+			got[d.get("id", "")] = true
+	check(bad.is_empty() and got.size() > 40, "an epic thing becomes a legendary of its kind, for the class that stands there (%d different) %s" % [got.size(), bad.slice(0, 5)])
+	check(Cube.transmute(t, "raise", put.call("n_rare_ring"), "druid", rng) == "" and Cube.transmute(t, "another", put.call("r_draupnir"), "druid", rng) == "" and Cube.transmute(t, "reforge", put.call("n_epic_ring"), "druid", rng) == "", "and each recipe takes only what it says")
+	t.items = {}
+	t.worn = {}
+	var piece: String = put.call("g_moon_head")
+	var seen := {"g_moon_head": true}
+	for i in 7:
+		Chest.put(t, t.items[piece].duplicate(true))      # one like it stays in the chest: it has that piece now
+		piece = Cube.transmute(t, "another", piece, "druid", rng)
+		seen[t.items[piece].id] = true
+	check(seen.size() == 8 and seen.keys().all(func(id): return RelicsData.get_def(id).set == "moon"), "a piece of a set becomes the pieces he lacks, one after the other (%d of 8)" % seen.size())
+	# nobody lives on it: what comes out, broken down, is worth less than what went in
+	var poor := []
+	for lv in [0, 50, 100, 150]:
+		for r in Cube.RECIPES:
+			var x := {"id": {"reforge": "r_draupnir", "raise": "n_epic_ring", "another": "g_moon_head"}[r], "uid": "z", "level": lv, "rank": 0, "lines": [], "sealed": false}
+			var one := func(rank: int) -> float: return ItemData.shards({"id": "r_draupnir", "level": lv, "rank": rank})
+			var p2 := ItemData.primal_odds(lv)
+			var p1 := ItemData.ancient_odds(lv)
+			var out: float = p2 * one.call(2) + p1 * one.call(1) + (1.0 - p1 - p2) * one.call(0)
+			if out >= Cube.price(r, x) + ItemData.shards(x): poor.append("%s at %d: %.0f for %d" % [r, lv, out, Cube.price(r, x) + ItemData.shards(x)])
+	check(poor.is_empty(), "no recipe makes shards %s" % [poor])
 	check(Cube.clean({"own": {"h_minos": 1, "g_waste_head": 1, "zzz": 1}, "on": {"knight": {"armor": "h_minos", "jewel": "h_minos", "weapon": "w_hammer_sharur"}, "wizard": {}}}) == {"own": {"h_minos": 1}, "on": {"knight": {"armor": "h_minos"}}}, "a broken altar is mended")
 
 func _search() -> void:
@@ -496,7 +553,7 @@ func _screens() -> void:
 	bs.call("tab").filter(func(b): return b.get_meta("tab") == "break")[0].pressed.emit()
 	await process_frame
 	var tabs_: Array = bs.call("tab").map(func(b): return b.get_meta("tab"))
-	check(ui.tab == "break" and bs.call("mark").size() >= 4 and tabs_ == ["powers", "break"], "the Altar of Powers opens it too (%s, %d marks, %s)" % [ui.tab, bs.call("mark").size(), tabs_])
+	check(ui.tab == "break" and bs.call("mark").size() >= 4 and tabs_ == ["powers", "melt", "break"], "the Altar of Powers opens it too (%s, %d marks, %s)" % [ui.tab, bs.call("mark").size(), tabs_])
 	bs.call("tab")[0].pressed.emit()
 	await process_frame
 	check(not bs.call("power").is_empty(), "and the way back leads to its powers")
@@ -552,6 +609,42 @@ func _screens() -> void:
 	g.screens._back.call()
 	await process_frame
 	check(g.hub.player.legend.powers.has("r_draupnir/0"), "and the hero in the lobby has it")
+	# its second page: one press asks, the second does it, and it is on disk
+	g.save.shards = 100000
+	var epic := Chest.put(g.save, ItemData.roll(rng, "n_epic_head", 60))
+	var his_helm := Chest.put(g.save, ItemData.roll(rng, "g_bell_head", 60))
+	Chest.wear(g.save, "knight", his_helm, "head")
+	g._on_interact("cube")
+	await process_frame
+	bs.call("tab").filter(func(b): return b.get_meta("tab") == "melt")[0].pressed.emit()
+	await process_frame
+	var lit := func() -> Array: return bs.call("from").map(func(b): return b.get_meta("item"))
+	check(bs.call("recipe").size() == 3 and lit.call().has(his_helm) and not lit.call().has(epic) and bs.call("melt").is_empty(), "three recipes; reforging takes what he wears, not what is epic, and nothing can be pressed yet")
+	bs.call("recipe").filter(func(b): return b.get_meta("recipe") == "raise")[0].pressed.emit()
+	await process_frame
+	check(lit.call().has(epic) and not lit.call().has(his_helm), "raising takes the epic one")
+	bs.call("from").filter(func(b): return b.get_meta("item") == epic)[0].pressed.emit()
+	await process_frame
+	var many_: int = g.save.items.size()
+	var rich: int = g.save.shards
+	var price_ := Cube.price("raise", g.save.items[epic])
+	check(bs.call("laid").size() == 1 and bs.call("laid")[0].get_meta("laid") == epic, "pressed, it lies on the altar")
+	bs.call("melt")[0].pressed.emit()
+	await process_frame
+	check(g.save.items.has(epic) and g.save.shards == rich, "the first press asks")
+	bs.call("melt")[0].pressed.emit()
+	await process_frame
+	var came: String = bs.call("laid")[0].get_meta("laid")
+	var on_disk := SaveService.load_data()
+	check(not g.save.items.has(epic) and RelicsData.great(g.save.items[came].id) and RelicsData.get_def(g.save.items[came].id).kind == "head" and g.save.items.size() == many_ and g.save.shards == rich - price_ and on_disk.items.has(came) and not on_disk.items.has(epic) and on_disk.shards == g.save.shards, "the second does it: %s, paid and on disk" % RelicsData.get_def(g.save.items[came].id).name)
+	bs.call("tab").filter(func(b): return b.get_meta("tab") == "break")[0].pressed.emit()
+	await process_frame
+	check(bs.call("tab").map(func(b): return b.get_meta("tab")) == ["powers", "melt", "break"], "three pages")
+	bs.call("tab")[1].pressed.emit()
+	await process_frame
+	check(bs.call("recipe").size() == 3, "and from the third the way back to the second")
+	g.screens._back.call()
+	await process_frame
 	# Esc in a run: the inventory
 	g.start_run()
 	for i in 4: await process_frame
@@ -565,6 +658,37 @@ func _screens() -> void:
 	await process_frame
 	var words := func() -> Array: return g.screens._box.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
 	check(bs.call("item").size() == run.bag.size() and words.call().has("Draupnir") and g.screens._buttons().filter(func(b): return b.text == "Abandon the run").size() == 1 and bs.call("class").is_empty() and bs.call("break").is_empty(), "Esc in a run: what he has with him (%d), the altar's powers, the ways on; nothing to change them with" % run.bag.size())
+	# the other half of that page: his spells, changed on the way, but not in the middle of a fight
+	var sk := run.player.skills
+	run.room.packs.clear()
+	run.room.kill_all()
+	sk.cd.clear()
+	sk.cd[sk.bar[1]] = 7.5
+	bs.call("tab").filter(func(b): return b.get_meta("tab") == "spells")[0].pressed.emit()
+	await process_frame
+	check(g.screens._title == "Your spells" and bs.call("spell").size() == 4 + SkillsData.of("knight").size() and bs.call("class").size() == 1, "his spells, in a run")
+	bs.call("place_on")[2].pressed.emit()
+	await process_frame
+	var new_: String = SkillsData.of("knight").filter(func(q): return not q.id in sk.bar and q.cd > 0.0)[0].id
+	var second_: String = sk.bar[1]
+	bs.call("spell").filter(func(b): return b.get_meta("spell") == new_)[-1].pressed.emit()
+	await process_frame
+	bs.call("lay")[0].pressed.emit()
+	await process_frame
+	check(sk.bar[2] == new_ and g.save.gems.knight.bar[2] == new_ and is_equal_approx(sk.cd[new_], sk.cooldown(2)) and is_equal_approx(sk.cd[second_], 7.5) and run.player.legend.powers.size() > 0, "another spell in his hands at once: it must cool down first, and what was cooling down goes on")
+	check(g.screens._buttons().filter(func(b): return b.text.begins_with("Unlock")).is_empty(), "nothing is learned down here")
+	var near := run.room.add_enemy("cursed_sentinel", run.player.global_position + Vector2(200, 0))
+	near.asleep = false
+	g.screens.chest_ui.show()
+	await process_frame
+	bs.call("spell").filter(func(b): return not b.get_meta("spell") in sk.bar)[0].pressed.emit()
+	await process_frame
+	check(not run.calm() and bs.call("lay").is_empty() and g.screens._box.find_children("*", "Label", true, false).any(func(l): return l.text == "Not now: they are upon you."), "with a foe upon him nothing can be changed")
+	run.room.kill_all()
+	await process_frame
+	bs.call("tab").filter(func(b): return b.get_meta("tab") == "chest")[0].pressed.emit()
+	await process_frame
+	check(bs.call("item").size() == run.bag.size() and g.screens._buttons().any(func(b): return b.text == "Abandon the run"), "and back to his things, with the buttons of the pause")
 	var helm: Button = bs.call("item").filter(func(b): return g.save.items[b.get_meta("item")].id == "g_bell_head")[0]
 	helm.mouse_entered.emit()
 	await process_frame

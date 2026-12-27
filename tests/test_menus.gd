@@ -132,6 +132,18 @@ func steady() -> void:
 			WagerData.take(it, -1)
 		g.save.items.erase(uid)
 	check(full.is_empty(), "the wager table holds every stat there is, up to twelve at once (%d do not) %s" % [full.size(), full.slice(0, 6)])
+	# the altar's second page with whatever lies on it, and what came out
+	var odd := []
+	for id in ["a_morpheus", "g_moon_torso", "n_epic_torso", "w_hammer_sharur"]:
+		var uid := Chest.put(g.save, ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2 if RelicsData.great(id) else 0))
+		for r in Cube.RECIPES:
+			s._recipe = r
+			for out in [false, true]:
+				s.transmute(g.save, s.close, uid if Cube.takes(r, g.save.items[uid], {}) else "", out)
+				await frames(1)
+				for w in wrong(): odd.append("%s, %s: %s" % [id, r, w])
+		g.save.items.erase(uid)
+	check(odd.is_empty(), "the altar's recipes stand in their fields, whatever lies there %s" % [odd.slice(0, 6)])
 	# the narrowest place there is: two legendary rings (or arms) worn, each with its button, beside a find that has a whole set to tell
 	var tight := []
 	for kind in ["ring", "arm"]:

@@ -62,6 +62,12 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		if e.is_action_pressed("ui_tab"): chest_ui.other_tab()
 		else: chest_ui.turn(1 if e.is_action_pressed("ui_next") else -1)
+	elif open and InputSetup.pad and e.is_action_pressed("ui_tab") and _other_tab.is_valid():
+		get_viewport().set_input_as_handled()
+		_other_tab.call()
+	elif open and InputSetup.pad and _turn.is_valid() and (e.is_action_pressed("ui_prev") or e.is_action_pressed("ui_next")):
+		get_viewport().set_input_as_handled()
+		_turn.call(1 if e.is_action_pressed("ui_next") else -1)
 	elif open and (e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel")) and _back.is_valid():
 		get_viewport().set_input_as_handled()
 		_back.call()
@@ -88,6 +94,8 @@ func _begin(title: String, back: Callable) -> void:
 	is_sheet = false
 	_side = null
 	_main = null
+	_turn = Callable()
+	_other_tab = Callable()
 	_back = back
 	get_tree().paused = true
 	var bg := ColorRect.new()
@@ -446,6 +454,8 @@ const WORK := Vector2(546.0, 594.0)
 const BAG := Vector2(640.0, 594.0)
 const DOLL: Array[String] = ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", ""]      ## as it hangs on him, three beside each other
 var _shelf: Dictionary = {"text": "", "page": 0, "mine": true}
+var _turn: Callable           ## what a gamepad's shoulders do here: so many pages on
+var _other_tab: Callable      ## and its Y
 ## What he wears, and what lies in the chest and nobody wears. A press and it goes onto the altar. on: the one that lies there; fits: does this altar take it
 ## (what it does not take is dark); lay: what a press does; again: the page anew, for another class or other things.
 func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable, again: Callable) -> void:
@@ -537,6 +547,11 @@ func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable
 		_shelf.page = 0
 		fill.call(fill))
 	fill.call(fill)
+	_turn = func(by: int) -> void:
+		_shelf.page += by      # (fill keeps it within what there is)
+		fill.call(fill)
+		var there := shelf.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("item") and not b.disabled)
+		if not there.is_empty(): (there[0] as Button).grab_focus()
 
 ## The Wager Table, where one stat becomes another: a thing is put on it, one of its stats chosen and paid for; the demon throws two others, and of the three he
 ## takes the one he likes, what it was among them. All of it is saved at once. said: what just happened, [text, 1 better / -1 worse] each.
@@ -617,7 +632,7 @@ func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_do
 	nm.add_child(UiTheme.fit("%s      Level %d      Luck %d%%%s" % [ItemData.sort_of(item), item.level, ItemData.luck_of(item), "      Sealed" if item.sealed else ""], MUTED if ItemData.rank_of(item) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(item)], 15, Vector2(426, 21)))
 	nm.add_child(UiTheme.fit("Its last bet is made: it cannot be wagered again." if item.sealed else ("Choose one of the three." if not offer.is_empty() else "Press the stat you want to replace."), Color(1.0, 0.86, 0.55), 15, Vector2(426, 21)))
 	var rows := ceili(at.size() / 2.0)
-	var high := 50.0 if rows < 5 else 44.0
+	var high := 50.0 if rows < 5 else 46.0
 	var between := 6 if rows < 5 else 4
 	var grid := GridContainer.new()
 	grid.columns = 2
@@ -654,19 +669,19 @@ func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_do
 			field.add_child(b)
 			if k < 0: next = b
 		return next
-	for s in said: field.add_child(UiTheme.fit(s[0], Color(0.45, 0.95, 0.4) if s[1] > 0 else (Color(1.0, 0.42, 0.36) if s[1] < 0 else UiTheme.GOLD), 16, Vector2(518, 23)))
+	for s in said: field.add_child(UiTheme.fit(s[0], Color(0.45, 0.95, 0.4) if s[1] > 0 else (Color(1.0, 0.42, 0.36) if s[1] < 0 else UiTheme.GOLD), 16, Vector2(518, 44)))
 	if chosen >= 0 and WagerData.can_stake(item, at[chosen]):
 		var others := WagerData.open_stats(id, item, at[chosen])
 		var its_own: bool = not ItemData.RANGE.has(WagerData.stat_at(item, at[chosen]))
-		field.add_child(UiTheme.fit(("Only this item can do that: once replaced it never comes back. " if its_own else "") + "It can become: " + ", ".join(others.map(func(st: String) -> String: return RelicsData.stat_name(st))),
-			Color(1.0, 0.72, 0.5) if its_own else Color(0.82, 0.77, 0.7), 14, Vector2(518, minf(left - (72.0 if may_bet else 0.0) - 48.0 - 28.0 * said.size(), 66.0))))
+		if said.is_empty(): field.add_child(UiTheme.fit(("Only this item can do that: once replaced it never comes back. " if its_own else "") + "It can become: " + ", ".join(others.map(func(st: String) -> String: return RelicsData.stat_name(st))),
+			Color(1.0, 0.72, 0.5) if its_own else Color(0.82, 0.77, 0.7), 14, Vector2(518, minf(left - (72.0 if may_bet else 0.0) - 48.0, 66.0))))
 		var go := _take(field, "Replace it: %d shards" % cost, func() -> void: pay.call(cost, func() -> Array:
 			WagerData.offer(rng, id, item, at[chosen])
 			return []))
 		go.disabled = (save.shards as int) < cost
 		go.set_meta("pay", true)
 		go.custom_minimum_size = Vector2(300, 42)
-		_tip(go, "What it can become, from the worst throw to the best:\n" + "\n".join(others.map(func(st: String) -> String: return "%s   [%s" % [RelicsData.stat_name(st), (ItemData.says_at(item, at[chosen], [st, 50, 0])[0] as String).get_slice("   [", 1)])))
+		_tip(go, ("Only this item can do that: once replaced it never comes back.\n" if its_own else "") + "What it can become, from the worst throw to the best:\n" + "\n".join(others.map(func(st: String) -> String: return "%s   [%s" % [RelicsData.stat_name(st), (ItemData.says_at(item, at[chosen], [st, 50, 0])[0] as String).get_slice("   [", 1)])))
 		if _pay_next and not go.disabled: next = go
 	if not may_bet: return next
 	_down(v)
@@ -708,10 +723,13 @@ func _stat_tile(told: Array, field: Vector2, on: bool, before: String = "") -> B
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(l)
 		from = 100.0
-	var says := UiTheme.fit(("Demonic: " if told[2] else "") + words.left(1).to_upper() + words.substr(1), hue, 16, Vector2(field.x - from - 12.0, field.y - 13.0), true)
-	says.position = Vector2(from, 1)
+	var wide := field.x - from - 12.0
+	var alone: bool = fixed and UiTheme.tall(words, UiTheme.get_theme().default_font, 16, wide) > field.y - 24.0      # what only this item does takes a sentence: it has the whole tile
+	var says := UiTheme.fit(("Demonic: " if told[2] else "") + words.left(1).to_upper() + words.substr(1), hue, 16, Vector2(wide, field.y - (4.0 if alone else 12.0)), true)
+	says.position = Vector2(from, 2 if alone else 1)
 	says.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(says)
+	if alone: return b
 	var can := UiTheme.fit("as made" if fixed else (told[0] as String).get_slice("   [", 1).trim_suffix("]"), MUTED, 12, Vector2(84, 15))
 	can.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	can.position = Vector2(field.x - 96.0, field.y - 16.0)
@@ -765,45 +783,86 @@ func _small(text: String, on: bool, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	return b
 
-## The Altar of Paths: who goes down, which four of his spells he takes, and how each is enhanced. spell: the one looked at;
-## tab "armor": the armourer's things instead.
-func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String = "") -> void:
-	var cls: String = save["class"]
+## The Altar of Paths: who goes down, and what he can do. A place on his bar is chosen, then a spell for it out of four kinds; to the right what it does, the one button
+## that puts it there, and its enhancements. spell: the one looked at; tab "armor": the armourer's things instead.
+## run: he is on his way and changes his spells there: no other class, nothing to be learned, and not while somebody is upon him.
+const SPELL_KINDS: Array = [["Strikes", ["strike"]], ["Powers", ["power"]], ["Guard and movement", ["guard", "move"]], ["Summons and great spells", ["summon", "great"]]]
+var _place_on: int = 0        ## the place on the bar that is meant
+func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String = "", run: RunController = null) -> void:
+	var cls: String = save["class"] if run == null else run.rs.cls
 	var tree := GemData.of(save, cls)
 	var c := ClassData.get_def(cls)
 	ClassData.fuel = ClassData.fuel_of(cls)
-	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[0]
-	var row := _page("The Altar of Paths", on_done, [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["armor", "Armour", tab != "", func() -> void: altar(save, on_done, spell, "armor")]], [[SHARD, "%d shards" % save.shards]])
+	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[_place_on]
+	var tabs: Array = [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["armor", "Armour", tab != "", func() -> void: altar(save, on_done, spell, "armor")]] if run == null \
+		else [["chest", "Equipment", false, chest_ui.other_tab], ["spells", "Spells", true, func() -> void: altar(save, on_done, spell, "", run)]]
+	var row := _page("The Altar of Paths" if run == null else "Your spells", on_done, tabs, [[SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]])
+	if run != null:
+		is_sheet = true
+		_sheet_done = on_done
+	else: _other_tab = tabs[0 if tab != "" else 1][3]
 	var five := VBoxContainer.new()
 	five.add_theme_constant_override("separation", 11)
 	row.add_child(five)
-	for id in ClassData.ORDER:
+	for id in ClassData.ORDER if run == null else [cls]:
 		five.add_child(_portrait(id, id == cls, Vector2(200, 110), func() -> void:
+			if run != null: return
 			save["class"] = id
 			SaveService.save_data(save)
 			altar(save, on_done, "", tab)))
+	if run != null:
+		var calm := run.calm()
+		var here := _pane(five, Vector2(200, PAGE.y - 121.0))
+		here.add_child(UiTheme.fit("You can change your spells here." if calm else "Not now: they are upon you.", Color(0.6, 0.95, 0.55) if calm else Color(1.0, 0.5, 0.4), 17, Vector2(172, 70)))
+		here.add_child(UiTheme.fit("Whenever nobody is near who has seen you. A spell that is new on the bar must first cool down.", MUTED, 15, Vector2(172, 130)))
+		here.add_child(UiTheme.fit("Enhancements are learned at the Altar of Paths in the lobby.", MUTED, 15, Vector2(172, 90)))
 	if tab == "armor":
 		_armor(save, _pane(row, Vector2(986, PAGE.y)), func() -> void: altar(save, on_done, spell, tab))
 		return
+	var look := func(id: String) -> void: altar(save, on_done, id, "", run)
 	var v := _pane(row, Vector2(396, PAGE.y))
-	v.add_theme_constant_override("separation", 10)
+	v.add_theme_constant_override("separation", 8)
 	v.add_child(UiTheme.fit("%s, %s" % [c.name, (c.title as String).left(1).to_lower() + (c.title as String).substr(1)], (c.color as Color).lerp(Color.WHITE, 0.15), 20, Vector2(368, 27)))
-	v.add_child(UiTheme.fit(c.blurb as String, Color(0.84, 0.79, 0.71), 15, Vector2(368, 62)))
-	v.add_child(UiTheme.head("On your bar"))
+	v.add_child(UiTheme.fit(c.blurb as String, Color(0.84, 0.79, 0.71), 14, Vector2(368, 58)))
+	v.add_child(UiTheme.head("Your bar: choose a place"))
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 16)
 	v.add_child(bar)
-	for i in SkillsData.BAR: bar.add_child(_spell_tile(save, on_done, SkillsData.spell(cls, tree.bar[i] as String), tree, 80.0, "QWER"[i], tree.bar[i] == spell))
-	v.add_child(UiTheme.head("All spells"))
-	var grid := GridContainer.new()
-	grid.columns = 5
-	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 7)
-	grid.custom_minimum_size = Vector2(368, 218)
-	v.add_child(grid)
-	for q in SkillsData.of(cls): grid.add_child(_spell_tile(save, on_done, q as Dictionary, tree, 68.0, "", q.id == spell))
+	for i in SkillsData.BAR:
+		var b := _spell_tile(SkillsData.spell(cls, tree.bar[i] as String), tree, 80.0, "QWER"[i], i == _place_on, func() -> void:
+			_place_on = i
+			look.call(tree.bar[i]))
+		b.set_meta("place_on", i)
+		bar.add_child(b)
+	v.add_child(UiTheme.head("Then a spell for %s" % _key_of(_place_on)))
+	for kind in SPELL_KINDS:
+		var line := HBoxContainer.new()
+		line.custom_minimum_size = Vector2(368, 56)
+		line.add_theme_constant_override("separation", 5)
+		v.add_child(line)
+		line.add_child(UiTheme.fit(kind[0], UiTheme.GOLD, 14, Vector2(74, 56), true))
+		for q: Dictionary in SkillsData.of(cls).filter(func(s: Dictionary) -> bool: return s.tag in kind[1]):
+			var b := _spell_tile(q, tree, 53.0, "", q.id == spell, look.bind(q.id))
+			b.gui_input.connect(func(e: InputEvent) -> void:      # the right button: onto the chosen place at once
+				if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: _lay(save, on_done, cls, q.id as String, run))
+			line.add_child(b)
 	var many := (tree.own as Dictionary).size()
-	v.add_child(UiTheme.fit("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree)) if many > 0 else ". Each one learned also makes the class a little stronger for good."], MUTED, 14, Vector2(368, 60)))
-	_spell_side(save, on_done, spell, _pane(row, Vector2(576, PAGE.y), "", (SkillsData.spell(cls, spell).col as Color).lerp(Color(0.34, 0.26, 0.16), 0.6)))
+	v.add_child(UiTheme.fit("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 50)))
+	_spell_side(save, on_done, spell, _pane(row, Vector2(576, PAGE.y), "", (SkillsData.spell(cls, spell).col as Color).lerp(Color(0.34, 0.26, 0.16), 0.6)), cls, run)
+
+## The key, or the gamepad's button, that casts what lies on place i.
+func _key_of(i: int) -> String: return InputSetup.word("skill_%d" % (i + 1))
+
+## That spell onto the chosen place (what lay there goes where it came from), written down, and in a run in his hands at once.
+func _lay(save: Dictionary, on_done: Callable, cls: String, id: String, run: RunController) -> void:
+	if run != null and not run.calm(): return
+	GemData.lay(save, cls, id, _place_on)
+	_changed(save, on_done, id, run)
+
+func _changed(save: Dictionary, on_done: Callable, id: String, run: RunController) -> void:
+	SaveService.save_data(save)
+	if run != null: run.respell()
+	altar(save, on_done, id, "", run)
 
 ## One of the five, painted, with the name below; a press and it is that one's turn.
 func _portrait(id: String, on: bool, side: Vector2, cb: Callable) -> Button:
@@ -837,7 +896,7 @@ func _portrait(id: String, on: bool, side: Vector2, cb: Callable) -> Button:
 	return b
 
 ## A spell in its socket: its key if it lies on the bar, and a stone for each enhancement learned.
-func _spell_tile(save: Dictionary, on_done: Callable, s: Dictionary, tree: Dictionary, side: float, key: String, on: bool) -> Button:
+func _spell_tile(s: Dictionary, tree: Dictionary, side: float, key: String, on: bool, then: Callable) -> Button:
 	var b := Button.new()
 	b.set_meta("spell", s.id)
 	b.custom_minimum_size = Vector2(side, side)
@@ -859,13 +918,13 @@ func _spell_tile(save: Dictionary, on_done: Callable, s: Dictionary, tree: Dicti
 			b.draw_circle(Vector2(11.0 + 11.0 * k, 11.0), 4.4, Color(0, 0, 0, 0.85))
 			b.draw_circle(Vector2(11.0 + 11.0 * k, 11.0), 3.2, (s.runes[k].get("col", s.col) as Color).lightened(0.3) if k == rune else Color(0.55, 0.5, 0.45)))
 	_tip(b, "%s\n%s" % [s.name, SkillsData.TAG_SAY[s.tag].left(1).to_upper() + (SkillsData.TAG_SAY[s.tag] as String).substr(1)])
-	b.pressed.connect(func() -> void: altar(save, on_done, s.id as String))
+	b.pressed.connect(then)
 	return b
 const GOLD_RIM := Color(0.62, 0.47, 0.24)
 
 ## The spell looked at: what it does, where it lies, and its four enhancements, each in a field of its own.
-func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContainer) -> void:
-	var cls: String = save["class"]
+func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContainer, cls: String, run: RunController) -> void:
+	var calm := run == null or run.calm()
 	var tree := GemData.of(save, cls)
 	var raw := SkillsData.spell(cls, id)
 	var rune := SkillsData.rune_of(id, tree)
@@ -885,21 +944,12 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContain
 	nm.add_theme_font_size_override("font_size", 21)
 	words.add_child(nm)
 	words.add_child(UiTheme.fit(_spell_facts(s), STAT_BLUE, 15, Vector2(454, 20)))
-	var lay := HBoxContainer.new()
-	lay.add_theme_constant_override("separation", 6)
+	var there := (tree.bar as Array).find(id)
+	var lay := _small("It lies on %s" % _key_of(there) if there == _place_on else ("Put it on %s" % _key_of(_place_on) if there < 0 else "Move it from %s to %s" % [_key_of(there), _key_of(_place_on)]), calm and there != _place_on, func() -> void: _lay(save, on_done, cls, id, run))
+	lay.set_meta("lay", _place_on)
+	lay.custom_minimum_size = Vector2(240, 30)
+	lay.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	words.add_child(lay)
-	var say := _line("Put it on", MUTED, 14)
-	say.autowrap_mode = TextServer.AUTOWRAP_OFF
-	say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lay.add_child(say)
-	for i in SkillsData.BAR:
-		var b := _plate(lay, "QWER"[i], tree.bar[i] != id, func() -> void:
-			GemData.lay(save, cls, id, i)
-			SaveService.save_data(save)
-			altar(save, on_done, id))
-		b.set_meta("lay", i)
-		b.theme_type_variation = "ChipButton"
-		b.custom_minimum_size = Vector2(44, 27)
 	v.add_child(UiTheme.fit(raw.text as String, Color(0.9, 0.85, 0.77), 16, Vector2(548, 72), true))
 	v.add_child(UiTheme.head("Enhancements: one in use at a time"))
 	for k in SkillsData.RUNES:
@@ -926,11 +976,10 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContain
 		does.position = Vector2(68, 35)
 		plate.add_child(does)
 		var price := GemData.cost(tree, id)
-		var b := _small(("In use" if on else "Use it") if has else "Unlock: %d" % price, not on and (has or (save.shards as int) >= price), func() -> void:
+		var b := _small(("In use" if on else "Use it") if has else ("Unlock: %d" % price if run == null else "Not learned"), calm and not on and (has or run == null and (save.shards as int) >= price), func() -> void:
 			if has: GemData.pick(save, cls, id, k)
 			else: GemData.buy(save, cls, id, k)
-			SaveService.save_data(save)
-			altar(save, on_done, id))
+			_changed(save, on_done, id, run))
 		b.position = Vector2(428, 4)
 		b.size = Vector2(114, 27)
 		b.theme_type_variation = "ChipButton"
@@ -1797,7 +1846,9 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	var cls: String = save["class"]
 	ClassData.fuel = ClassData.fuel_of(cls)
 	var again := func(what: String = "") -> void: cube(save, on_done, what)
-	var row := _page("The Altar of Powers", on_done, [["powers", "The Powers", true, again], ["break", "Dismantle", false, func() -> void: dismantle(save, on_done, again)]], [[SHARD, "%d shards" % save.shards]])
+	var tabs := _altar_tabs(save, on_done, "powers")
+	var row := _page("The Altar of Powers", on_done, tabs, [[SHARD, "%d shards" % save.shards]])
+	_other_tab = tabs[1][3]
 	owned = Chest.ids(save)
 	var left := _pane(row, Vector2(392, PAGE.y), "powers")
 	left.add_child(_faces(save, again, 364.0))
@@ -1891,6 +1942,106 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 			b.visible = (_powers.place == "" or Cube.place_of(id) == _powers.place) and Array(x.to_lower().split(" ", false)).all(func(w: String) -> bool: return told.contains(w))
 	find.text_changed.connect(narrow)
 	narrow.call(_powers.text)
+
+## The altar's three pages. Y on a gamepad goes from one to the next.
+func _altar_tabs(save: Dictionary, on_done: Callable, at: String) -> Array:
+	var go := func(which: String) -> void:
+		if which == "melt": transmute(save, on_done)
+		else: cube(save, on_done)
+	return [["powers", "The Powers", at == "powers", go.bind("powers")], ["melt", "Transmute", at == "melt", go.bind("melt")], ["break", "Dismantle", false, func() -> void: dismantle(save, on_done, go)]]
+
+## The altar as a cube: to the left what it can do and what lies in it, to the right his things, dark what it does not take. uid: what lies in it; came_out: it is what
+## came out this moment. The first press on the button asks, the second does it, and it is on disk before he sees it.
+var _recipe: String = "reforge"
+var _sure_of: String = ""
+func transmute(save: Dictionary, on_done: Callable, uid: String = "", came_out: bool = false) -> void:
+	var cls: String = save["class"]
+	ClassData.fuel = ClassData.fuel_of(cls)
+	owned = Chest.ids(save)
+	var held := Chest.kept(save)
+	var it := Chest.get_item(save, uid)
+	var tabs := _altar_tabs(save, on_done, "melt")
+	var row := _page("The Altar of Powers", on_done, tabs, [[SHARD, "%d shards" % save.shards]])
+	_other_tab = tabs[2][3]
+	var v := _pane(row, WORK, "powers")
+	for k: String in Cube.RECIPES:
+		var r: Dictionary = Cube.RECIPES[k]
+		var b := Button.new()
+		b.set_meta("recipe", k)
+		b.custom_minimum_size = Vector2(518, 80)
+		_tile(b, Color(0.95, 0.74, 0.36) if k == _recipe else Color(0.42, 0.33, 0.2), k == _recipe)
+		for q in [[r.name, UiTheme.GOLD if k == _recipe else UiTheme.INK, 18, Rect2(14, 5, 490, 25)], [r.say, Color(0.86, 0.81, 0.74), 14, Rect2(14, 31, 490, 44)]]:
+			var l := UiTheme.fit(q[0], q[1], q[2], (q[3] as Rect2).size)
+			l.position = (q[3] as Rect2).position
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(l)
+		b.pressed.connect(func() -> void:
+			_recipe = k
+			_sure_of = ""
+			transmute(save, on_done, uid if not it.is_empty() and Cube.takes(k, it, held) else ""))
+		v.add_child(b)
+	v.add_child(UiTheme.head("Out of the altar came" if came_out else "On the altar", 17))
+	var field := Panel.new()
+	field.custom_minimum_size = Vector2(518, 216)
+	var face := UiTheme.pane_box(0.0, Color(0.95, 0.66, 0.26) if came_out else Color(0.3, 0.24, 0.16))
+	face.top.a = 0.86
+	face.low.a = 0.92
+	field.add_theme_stylebox_override("panel", face)
+	v.add_child(field)
+	var next: Control = null
+	if it.is_empty():
+		var hint := UiTheme.fit("Press %s on the right: it goes onto the altar.%s" % [Cube.RECIPES[_recipe].takes, "" if _recipe == "reforge" else "\nWhat is worn, or part of a build, is safe: it stays dark."], MUTED, 17, Vector2(478, 190), true)
+		hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		hint.position = Vector2(20, 13)
+		field.add_child(hint)
+	else:
+		if came_out:
+			var shine := TextureRect.new()
+			shine.texture = WeaponArt.glow()
+			shine.modulate = Color(ItemData.color(it), 0.55)
+			shine.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shine.position = Vector2(-28, -28)
+			shine.size = Vector2(210, 210)
+			shine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			field.add_child(shine)
+		var stone := _item_tile(it, "", true, 122.0)
+		stone.position = Vector2(16, 16)
+		stone.set_deferred("size", Vector2(122, 122))
+		stone.set_meta("laid", uid)
+		_hover(stone, it, null, Chest.state(save, cls).seen())
+		field.add_child(stone)
+		if came_out: next = stone
+		var told := VBoxContainer.new()
+		told.position = Vector2(154, 10)
+		told.size = Vector2(350, 200)
+		told.add_theme_constant_override("separation", 1)
+		field.add_child(told)
+		told.add_child(UiTheme.fit(ItemData.title(it), ItemData.color(it).lerp(Color.WHITE, 0.15), 18, Vector2(350, 26)))
+		told.add_child(UiTheme.fit("%s      Level %d      Luck %d%%" % [ItemData.sort_of(it), it.level, ItemData.luck_of(it)], MUTED if ItemData.rank_of(it) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(it)], 14, Vector2(350, 20)))
+		var lines: Array = ItemData.describe_own(it) + ItemData.describe(it)
+		for ln in lines: told.add_child(UiTheme.fit("•  " + (ln[0] as String).get_slice("   [", 0), STAT_BLUE if int(ln[1]) < 0 else roll_color(ln[1] as int, ln[2] as bool), 14, Vector2(350, minf(19.0, 148.0 / lines.size()))))
+	var cost := Cube.price(_recipe, it) if not it.is_empty() else 0
+	var may := not it.is_empty() and Cube.takes(_recipe, it, held) and (save.shards as int) >= cost
+	var sure := may and _sure_of == uid + _recipe
+	var go := _take(v, "Press on something first" if it.is_empty() else (("Sure? Every stat is thrown anew" if _recipe == "reforge" else "Sure? This one is gone for good") if sure else "%s: %d shards" % [Cube.RECIPES[_recipe].name, cost]), func() -> void:
+		if _sure_of != uid + _recipe:
+			_sure_of = uid + _recipe
+			return transmute(save, on_done, uid)
+		_sure_of = ""
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		var out := Cube.transmute(save, _recipe, uid, cls, rng)
+		SaveService.save_data(save)
+		transmute(save, on_done, out, true))
+	go.disabled = not may
+	go.set_meta("melt", true)
+	go.custom_minimum_size = Vector2(518, 46)
+	if sure: go.add_theme_color_override("font_color", Color(1.0, 0.75, 0.4))
+	if next == null and may: next = go
+	_bag(row, save, uid, func(q: Dictionary) -> bool: return Cube.takes(_recipe, q, held), func(u: String) -> void:
+		_sure_of = ""
+		transmute(save, on_done, u), func() -> void: transmute(save, on_done))
+	if next != null and InputSetup.pad: next.grab_focus.call_deferred()
 
 ## A place on a page for what is pointed at (_side): it stays where it is and scrolls if it must.
 func _reading(v: Node, field: Vector2) -> VBoxContainer:

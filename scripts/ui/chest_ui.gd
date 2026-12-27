@@ -48,15 +48,17 @@ func open(to_save: Dictionary, player: Player, on_done: Callable, in_run: RunCon
 
 ## The gamepad's shoulders turn the page, its Y changes between chest and wardrobe.
 func turn(by: int) -> void:
-	if tab == "builds" or page + by < 0 or page + by >= _pages: return
+	if tab in ["builds", "spells"] or page + by < 0 or page + by >= _pages: return
 	page += by
 	fill()
 	for b in _list.find_children("*", "Button", true, false):
 		if b.has_meta("item"): return (b as Button).grab_focus()
 
 func other_tab() -> void:
-	if run != null: return
-	if altar.is_valid(): return altar.call()
+	if run != null:      # his things, or his spells
+		tab = "chest" if tab == "spells" else "spells"
+		return show()
+	if altar.is_valid(): return altar.call("powers")
 	tab = {"chest": "builds", "builds": "break", "break": "chest"}[tab]
 	marked.clear()
 	said = ""
@@ -73,10 +75,11 @@ func state() -> RunState:
 	return rs
 
 func show() -> void:
-	var tabs: Array = []
-	for t in ([["chest", "The Chest"], ["builds", "The Wardrobe"], ["break", "Dismantle"]] if not altar.is_valid() else [["powers", "The Powers"], ["break", "Dismantle"]]) if run == null else []:
+	if tab == "spells" and run != null: return s.altar(save, done, "", "", run)
+	var tabs: Array = [["chest", "Equipment", true, show], ["spells", "Spells", false, other_tab]] if run != null else []
+	for t in ([["chest", "The Chest"], ["builds", "The Wardrobe"], ["break", "Dismantle"]] if not altar.is_valid() else [["powers", "The Powers"], ["melt", "Transmute"], ["break", "Dismantle"]]) if run == null else []:
 		tabs.append([t[0], t[1], tab == t[0], func() -> void:
-			if t[0] == "powers": return altar.call()
+			if t[0] in ["powers", "melt"]: return altar.call(t[0])
 			tab = t[0]
 			marked.clear()
 			said = ""

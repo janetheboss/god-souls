@@ -271,6 +271,21 @@ func wear(copy: Dictionary, slot: String = "") -> bool:
 	remember()
 	return true
 
+## Nobody who has seen him is near: he may change what he can do.
+func calm() -> bool:
+	return room != null and not over and room.state != "sealed_in" and not room.enemies.any(func(e: Enemy) -> bool:
+		return is_instance_valid(e) and not e.asleep and not e.health.is_dead() and e.global_position.distance_to(player.global_position) < 900.0)
+
+## Other spells or enhancements from now on, as the save has them. What was cooling down goes on; what is new on the bar must first cool down, or each change would be a cast for nothing.
+func respell() -> void:
+	var sk := player.skills
+	var cd := sk.cd.duplicate()
+	var had := sk.bar.duplicate()
+	sk.setup(rs.cls, GemData.of(save_ref, rs.cls))
+	sk.cd = cd
+	for i in sk.bar.size(): if not had.has(sk.bar[i]): cd[sk.bar[i]] = maxf(cd.get(sk.bar[i], 0.0) as float, sk.cooldown(i))
+	rs.refresh(player)
+
 ## What he wears now is what this class wears from now on, in the lobby and in the next run.
 func remember() -> void:
 	if save_ref == null: return
