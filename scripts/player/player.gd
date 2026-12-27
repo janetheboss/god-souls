@@ -144,13 +144,13 @@ const BOSS_ZOOM := 0.92   ## the boss's arena is seen whole
 func _lead_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
 	var rm := get_parent() as Room
-	if cam == null or rm == null:
+	if cam == null or rm == null and not get_parent() is Hub:
 		return
 	var aim := (get_global_mouse_position() - global_position).limit_length(260.0) if not InputSetup.pad else facing * 200.0      # (a gamepad's pointer lies anywhere)
 	var here := Stage.where(self)
 	var want := here + aim * 0.14
 	var near := ZOOM
-	if rm.state in ["rising", "sealed_in"]:   # the boss fight: hold his whole stage in view
+	if rm != null and rm.state in ["rising", "sealed_in"]:   # the boss fight: hold his whole stage in view
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
 		want = mid + (here - mid) * 0.1 + aim * 0.09
 		near = BOSS_ZOOM

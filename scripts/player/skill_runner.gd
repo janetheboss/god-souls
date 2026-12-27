@@ -479,9 +479,9 @@ func _reach(d: Vector2, dist: float) -> Vector2:
 	var from := player.global_position
 	var rm := _room()
 	var to := from + d * dist
-	if rm == null:
-		return to.clamp(Hub.INSIDE.position, Hub.INSIDE.end) if player.get_parent() is Hub else to
-	while dist > 10.0 and (not rm.map.clear_line(from, from + d * dist) or rm.stops_shot(from + d * dist)):
+	var map := player.get_parent().get("map") as RiftMap      # a rift's, or the town's
+	if map == null: return to
+	while dist > 10.0 and (not map.clear_line(from, from + d * dist) or rm != null and rm.stops_shot(from + d * dist)):
 		dist -= 15.0
 	return from + d * maxf(dist - 8.0, 0.0)
 

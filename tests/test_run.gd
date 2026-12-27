@@ -33,6 +33,7 @@ func _init() -> void:
 	game.hub._unhandled_input(key)
 	game.hub._unhandled_input(key)
 	check(game.hub.player.weapons.cls == ClassData.ORDER[2] and game.save["class"] == ClassData.ORDER[2], "hub practice: Tab swaps the class")
+	game.hub.player.global_position = game.hub.dummy.global_position + Vector2(-90, 0)
 	game.hub.dummy.take_hit(12.0, Vector2.ZERO)
 	game.hub._process(0.016)
 	check(game.hub._readout.text.contains("last 12"), "hub practice: the readout shows the last hit")

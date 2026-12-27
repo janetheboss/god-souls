@@ -22,8 +22,14 @@ func _init() -> void:
 	for s in h.spots:
 		check(h.thing_at((s.box as Rect2).get_center()).get("id", "") == s.id, "a click on %s means it" % s.id)
 		for o in h.spots: check(o == s or not (o.box as Rect2).intersects(s.box), "%s and %s do not share a click" % [s.id, o.id])
-	check(h.thing_at(Vector2(640, 500)).is_empty(), "a click on the bare floor means nothing")
-	var from: Array = h.spots.map(func(s: Dictionary) -> Vector2: return s.pos) + [Vector2(640, 520)]
+	check(h.thing_at(Hub.START + Vector2(0, 90)).is_empty(), "a click on the bare floor means nothing")
+	var on_foot := func(id: String) -> Vector2: return h.spots.filter(func(s: Dictionary) -> bool: return s.id == id)[0].pos
+	var things: Array = ["chest", "cube", "table", "ferryman"].map(on_foot)
+	var spells: Array = ["altar", "keeper"].map(on_foot) + [Hub.AT.dummy]
+	check(things.all(func(p_: Vector2) -> bool: return p_.x < 960.0) and spells.all(func(p_: Vector2) -> bool: return p_.x > 1920.0), "everything about things in one yard, everything about spells in the other")
+	for s in h.spots: check(h.map.at(h.map.cell_of(s.pos)) == 1 and h.map.dist[h.map._i(h.map.cell_of(s.pos))] >= 0 and Hub.START.distance_to(s.pos) < p.stats.move_speed * 3.6, "%s stands where one can walk, no farther than three and a half seconds" % s.id)
+	for t in Hub.THINGS: if not t[3]: check(h.map.at(h.map.cell_of(t[1])) == 1 or h._laid[0].at(h.map.cell_of(t[1])) == 1, "%s stands on the floor" % [t.slice(0, 2)])
+	var from: Array = h.spots.map(func(s: Dictionary) -> Vector2: return s.pos) + [Hub.START, (Hub.AT.dummy as Vector2) + Vector2(60, 40), Vector2(230, 700), Vector2(2650, 300), Vector2(1440, 860)]
 	for s in h.spots:
 		for at: Vector2 in from:
 			if at == s.pos: continue
@@ -31,7 +37,7 @@ func _init() -> void:
 			p.velocity = Vector2.ZERO
 			got[0] = ""
 			p.mover.go(p, s.pos, s)
-			for i in 420:
+			for i in 900:
 				await physics_frame
 				if got[0] != "": break
 			check(got[0] == s.id, "from %s he reaches %s (stood at %s)" % [at, s.id, p.global_position.round()])

@@ -161,15 +161,6 @@ var _heap: Dictionary = {}         ## [kind of stone, piece] -> where each of th
 var _soft: Image                   ## the grid as a picture: how far into the open a place is
 var _sharp: Image                  ## and where its edge runs
 
-## A plain floor of the palace's marble, for the lobby: open on all sides.
-static func hall(size: Vector2, d: Dictionary) -> Node3D:
-	var t := Terrain.new()
-	var white := Image.create(4, 4, false, Image.FORMAT_L8)
-	white.fill(Color.WHITE)
-	var all := ImageTexture.create_from_image(white)
-	return t._sheet(size, 0.0, _mat("ground", GROUND, {"a": WeaponArt.world("ground_hub_a"), "an": _bump("ground_hub_a", 5.0), "b": WeaponArt.world("ground_hub_b"), "bn": _bump("ground_hub_b", 5.0), "near": all, "edge": all,
-		"span": size, "deep": sin(Stage.PITCH), "tile": 640.0, "tile_b": 520.0, "wet": 0.6, "much": 0.34, "glow": 0.3, "bright": d.get("floor_bright", 1.5)}), 0.0)
-
 ## The pictures a place is made of, as [name, how deep its relief is]: the two grounds, the face of its walls or cliffs, and the top of them.
 static func pictures(d: Dictionary) -> Array:
 	var art := d.art as int

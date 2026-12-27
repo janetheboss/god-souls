@@ -44,7 +44,7 @@ func _lobby() -> void:
 		for s in SkillsData.of(w) + [{"id": "dash", "shape": "dash", "cost": 0}]:
 			if not s.shape in ["leap", "rush", "blink", "dash", "flip", "ride"]:
 				continue
-			for way in [[Vector2(640, 260), Vector2.UP], [Vector2(640, 690), Vector2.DOWN], [Vector2(40, 480), Vector2.LEFT], [Vector2(1240, 480), Vector2.RIGHT]]:
+			for way in [[Vector2(1270, 250), Vector2.UP], [Vector2(1440, 850), Vector2.DOWN], [Vector2(220, 560), Vector2.LEFT], [Vector2(2660, 700), Vector2.RIGHT]]:
 				for turn in [1.0, -1.0]:   # some step backwards
 					p.global_position = way[0]
 					p.velocity = Vector2.ZERO
@@ -59,7 +59,7 @@ func _lobby() -> void:
 					for f in 30 if s.shape != "ride" else 150:
 						if p.skills.riding(): p.velocity = (way[1] as Vector2) * turn * p.move_speed()
 						await physics_frame
-					if not Rect2(0, 200, 1280, 520).has_point(p.global_position): out.append([w, s.id, p.global_position])
+					if (Hub._laid[0] as RiftMap).at((Hub._laid[0] as RiftMap).cell_of(p.global_position)) != 1: out.append([w, s.id, p.global_position])
 	check(out.is_empty(), "no skill or dash leaves the lobby %s" % [out.slice(0, 4)])
 	# the sheet: its numbers follow the choice
 	hub.save["class"] = "knight"

@@ -60,53 +60,6 @@ static func jumped(n: Node2D) -> void:
 static func at(p: Vector2, up: float = 0.0) -> Vector3:
 	return Vector3(p.x * U, up * U / cos(PITCH), p.y * U / sin(PITCH))
 
-## The lobby: black marble laid flat and its painted back wall stood upright: fires light them, the hero and the shrines throw shadows on them. wall_y: where the wall meets the floor.
-static func lobby(size: Vector2, wall_y: float, fd: Dictionary) -> Stage:
-	var s := Stage.new()
-	var k := Vector2(U / sin(PITCH), U / cos(PITCH))
-	var slab := func(tex: Texture2D, px: Vector2, bump: float) -> MeshInstance3D:
-		var im := tex.get_image()
-		if im.is_compressed(): im.decompress()
-		im.convert(Image.FORMAT_L8)
-		im.convert(Image.FORMAT_RGBA8)
-		im.bump_map_to_normal_map(bump)
-		im.generate_mipmaps()
-		var m := StandardMaterial3D.new()
-		m.albedo_texture = tex
-		m.normal_enabled = true
-		m.normal_texture = ImageTexture.create_from_image(im)
-		m.roughness = 0.62
-		m.metallic_specular = 0.45
-		m.albedo_color = Color(0.95, 0.93, 0.92)
-		var q := QuadMesh.new()
-		q.size = px
-		var mi := MeshInstance3D.new()
-		mi.mesh = q
-		mi.material_override = m
-		s.add_child(mi)
-		return mi
-	s.add_child(Terrain.hall(size, fd))
-	var back: MeshInstance3D = slab.call(WeaponArt.world("hub_wall"), Vector2(size.x * U, wall_y * k.y), 5.0)
-	back.position = at(Vector2(size.x * 0.5, wall_y), wall_y * 0.5)
-	s._sky(fd)
-	return s
-
-## A carpet on the floor, lit with it and under whatever lies or stands there.
-func cloth(tex: Texture2D, r: Rect2) -> void:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = tex
-	m.roughness = 0.95
-	m.metallic_specular = 0.1
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	var q := QuadMesh.new()
-	q.size = Vector2(r.size.x * U, r.size.y * U / sin(PITCH))
-	var mi := MeshInstance3D.new()
-	mi.mesh = q
-	mi.material_override = m
-	mi.rotation.x = -PI * 0.5
-	mi.position = at(r.get_center(), 0.4)
-	add_child(mi)
-
 static func make(map: RiftMap, fd: Dictionary, laid: Terrain = null) -> Stage:
 	var s := Stage.new()
 	s.add_child(Terrain.build(map, fd, s, laid))

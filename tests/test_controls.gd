@@ -68,20 +68,23 @@ func _init() -> void:
 	await frames(3)
 	# --- the lobby
 	var p := hero()
-	p.global_position = Vector2(640, 520)
-	at = Vector2(300, 480)
+	p.global_position = Hub.START
+	at = Hub.START + Vector2(-240, 60)
 	await frames(2)
 	check(p.cursor().distance_to(at) < 3.0, "the cursor is where the mouse is (%s)" % p.cursor())
-	await click(MOUSE_BUTTON_RIGHT, Vector2(300, 480))
-	check(await arrive(Vector2(300, 480), 90) >= 0, "one right click walks him there")
+	var there_ := at
+	await click(MOUSE_BUTTON_RIGHT, there_)
+	check(await arrive(there_, 90) >= 0, "one right click walks him there")
 	await frames(20)
 	check(p.velocity.length() < 20.0 and not p.mover.active, "and he stops")
 	var stood := p.global_position
 	for k in [KEY_W, KEY_A]:      # (S opens his spells)
 		await key(k, 6)
 	check(p.global_position.distance_to(stood) < 60.0 or p.skills.cd.size() > 0, "the old walking keys walk no more")
-	await click(MOUSE_BUTTON_RIGHT, Vector2(875, 480))
-	for i in 150:
+	p.global_position = (Hub.AT.keeper as Vector2) + Vector2(-330, -60)
+	await frames(60)
+	await click(MOUSE_BUTTON_RIGHT, (Hub.AT.keeper as Vector2) + Vector2(0, -60))
+	for i in 200:
 		await frames(1)
 		if g.screens.open: break
 	check(g.screens.open and g.screens._box != null, "a click on the Keeper walks up to them and talks")
@@ -92,7 +95,7 @@ func _init() -> void:
 	check(p.weapons.anim <= 0.0 and p.weapons._cd <= 0.0, "the click that closes a screen strikes nothing")
 	button(MOUSE_BUTTON_LEFT, false)
 	await frames(2)
-	await click(MOUSE_BUTTON_LEFT, Vector2(640, 520))
+	await click(MOUSE_BUTTON_LEFT, p.global_position + Vector2(-60, -90))
 	check(p.weapons._cd > 0.0 or p.weapons.anim > 0.0, "the next one does")
 	# --- a rift
 	g.start_run()

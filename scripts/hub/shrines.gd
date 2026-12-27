@@ -6,8 +6,7 @@ extends Node3D
 ## A place wakes as he comes near (Hub.near): the gold of its round stone glows, and it does what it does.
 
 const U := Stage.U
-const STONES: Dictionary = {"cube": [Vector2(200, 396), 122.0], "altar": [Vector2(1080, 402), 128.0], "chest": [Vector2(392, 374), 78.0], "table": [Vector2(890, 372), 80.0],
-	"ferryman": [Vector2(405, 570), 58.0], "keeper": [Vector2(875, 570), 58.0]}      ## a place -> its round stone: [middle, px it reaches]
+const REACH: Dictionary = {"cube": 122.0, "altar": 128.0, "chest": 78.0, "table": 80.0, "ferryman": 58.0, "keeper": 58.0, "fire": 74.0}      ## a place -> how far its round stone reaches, px (where: Hub.AT)
 const TALL: Dictionary = {"powers": 150.0, "paths": 188.0, "chest": 74.0, "wager": 66.0, "gate": 192.0, "pillar": 158.0, "brazier": 40.0}      ## px each stands above the floor
 
 var hub: Hub
@@ -31,14 +30,16 @@ func _init(on: Hub) -> void:
 	stage = on.stage
 
 func _ready() -> void:
-	for id in STONES: _stone(id as String, STONES[id][0], STONES[id][1])
-	for y in [268.0, 476.0, 690.0]:
-		for x in [34.0, 1246.0]: _shade(_put("pillar", Vector2(x, y), 0.0 if x < 640.0 else PI), Color(0.6, 0.55, 0.55))
-	for x in [452.0, 828.0]:
-		_shade(_put("brazier", Vector2(x, 262)), Color(0.42, 0.3, 0.26), Color(1.0, 0.25, 0.05))
-		_flame(Stage.at(Vector2(x, 262), 40.0), 62.0)
-		_flame(Stage.at(Vector2(x + 9.0, 266), 36.0), 40.0)
-		stage.torch(Vector2(x, 262), 96.0, Hub.FIRE, 300.0, 1.4)
+	for id in REACH: _stone(id as String, Hub.AT[id] as Vector2, REACH[id] as float)
+	var gate: Vector2 = Hub.AT.gate
+	for x in [-1.0, 1.0]:
+		_shade(_put("pillar", gate + Vector2(262.0 * x, 16.0), 0.0 if x < 0.0 else PI), Color(0.6, 0.55, 0.55))
+		var p := gate + Vector2(188.0 * x, 30.0)
+		_shade(_put("brazier", p), Color(0.42, 0.3, 0.26), Color(1.0, 0.25, 0.05))
+		_flame(Stage.at(p, 40.0), 62.0)
+		_flame(Stage.at(p + Vector2(9.0, 4.0), 36.0), 40.0)
+		stage.torch(p, 96.0, Hub.FIRE, 300.0, 1.4)
+	_hearth()
 	_powers()
 	_paths()
 	_chest()
@@ -165,8 +166,27 @@ func _colour(id: String) -> Color:
 	for s in hub.spots: if s.id == id: return s.color
 	return Hub.FIRE
 
+## The fire in the middle of the square: logs leaning together on a round stone.
+func _hearth() -> void:
+	var p: Vector2 = Hub.AT.fire
+	var bark := StandardMaterial3D.new()
+	bark.albedo_texture = WeaponArt.world("bark")
+	bark.roughness = 0.95
+	bark.emission_enabled = true      # their undersides glow
+	bark.emission = Color(0.7, 0.16, 0.03)
+	bark.emission_energy_multiplier = 0.35
+	for i in 7:
+		var a := TAU * i / 7.0 + 0.3
+		var log := _part(Spells.mesh("rod"), bark, Stage.at(p, 17.0) + Vector3(cos(a), 0, sin(a)) * 0.17, Vector3(0.055, 0.52, 0.055), self)
+		log.rotation = Vector3(-sin(a) * 0.85, 0, cos(a) * 0.85)
+	for q in [[Vector2(0, 0), 26.0, 104.0], [Vector2(-17, 5), 20.0, 62.0], [Vector2(18, 7), 18.0, 56.0]]: _flame(Stage.at(p + (q[0] as Vector2), q[1] as float), q[2] as float)
+	stage.torch(p + Vector2(0, 8), 74.0, Hub.FIRE, 520.0, 2.6)
+	var sparks := Auras.breath(Spells.now, "spark", Color(1.0, 0.55, 0.2), 40.0, 16, 1.8)
+	sparks.position = Stage.at(p, 50.0)
+	add_child(sparks)
+
 func _powers() -> void:
-	var p: Vector2 = STONES.cube[0]
+	var p: Vector2 = Hub.AT.cube
 	var n := _put("powers", p)
 	var tall := Spells.high(TALL.powers as float)
 	for q: Vector3 in [Vector3(-0.35, 0.345, 0.17), Vector3(-0.285, 0.36, 0.15), Vector3(0.34, 0.40, 0.16)]: _flame(n.position + q * tall, 17.0)
@@ -176,7 +196,7 @@ func _powers() -> void:
 	for x in [-0.016, 0.03]: _part(Spells.mesh("ball"), _eyes, n.position + Vector3(x, 0.688, 0.037) * tall, Vector3.ONE * 0.02, self)
 
 func _paths() -> void:
-	var p: Vector2 = STONES.altar[0]
+	var p: Vector2 = Hub.AT.altar
 	var n := _put("paths", p)
 	var tall := Spells.high(TALL.paths as float)
 	_shade(n, Color(0.6, 0.5, 0.5))      # a black tree: the painter's light had bleached it
@@ -191,7 +211,7 @@ func _paths() -> void:
 	_gems_glow = burns
 
 func _chest() -> void:
-	var p: Vector2 = STONES.chest[0]
+	var p: Vector2 = Hub.AT.chest
 	var n := _put("chest", p)
 	var it := n.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var box := it.get_aabb()
@@ -255,7 +275,7 @@ static func _split(m: Mesh, y: float) -> Array:
 	return out
 
 func _wager() -> void:
-	var p: Vector2 = STONES.table[0]
+	var p: Vector2 = Hub.AT.table
 	_put("wager", p)
 	stage.torch(p + Vector2(0, 30), 150.0, Color(1.0, 0.62, 0.4), 240.0, 1.5)
 	var im := Image.create(192, 128, false, Image.FORMAT_RGB8)      # six faces, as a BoxMesh unfolds them
@@ -276,7 +296,7 @@ func _wager() -> void:
 	for i in 2: _dice.append([_part(Spells.mesh("block"), bone, Vector3.ZERO, Vector3.ONE * 0.17, self), Vector3(0.7, 0.3 - i, 0.6).normalized(), 0.0])
 
 func _gate() -> void:
-	var p := Vector2(640, 232)
+	var p: Vector2 = Hub.AT.gate
 	_put("gate", p)
 	var tall := Spells.high(TALL.gate as float)
 	var hole := Spells.now._piece(Spells.mesh("disc"), Spells._mat("swirl", false), Stage.at(p) + Vector3(0, 0.40, 0.02) * tall, Vector3(0.235, 1.0, 0.36) * tall, Vector3(PI * 0.5, 0, 0), Color(0.62, 0.05, 0.04))
@@ -307,7 +327,7 @@ func _process(delta: float) -> void:
 		d[2] = (d[2] as float) + delta * (0.7 + 6.0 * wild)
 		(d[0] as Node3D).basis = Basis(d[1] as Vector3, d[2] as float + i * 2.0) * Basis.from_scale(Vector3.ONE * 0.17)
 		var a := _t * (0.5 + i * 0.13) + i * PI
-		(d[0] as Node3D).position = Stage.at((STONES.table[0] as Vector2) + Vector2(cos(a) * 15.0, sin(a) * 9.0), 86.0 + 5.0 * sin(_t * 2.1 + i * 2.0) + 10.0 * wild)
+		(d[0] as Node3D).position = Stage.at((Hub.AT.table as Vector2) + Vector2(cos(a) * 15.0, sin(a) * 9.0), 86.0 + 5.0 * sin(_t * 2.1 + i * 2.0) + 10.0 * wild)
 	stage._flicker[_rift[1]] = 2.0 + 0.5 * sin(_t * 1.7) + 1.2 * (1.0 if by == "gate" else 0.0)
 
 ## The powers chosen for the run hang over the saint; an empty place is an ember.
@@ -317,7 +337,7 @@ func _over_powers(delta: float) -> void:
 		_seen = str(on)
 		for h in _hang: (h[0] as Node).queue_free()
 		_hang.clear()
-		for k in ["weapon", "armour", "jewel"]:
+		for k in Cube.PLACES:
 			var id: String = on.get(k, "")
 			var hang := Node3D.new()
 			add_child(hang)
@@ -329,7 +349,7 @@ func _over_powers(delta: float) -> void:
 			else: _part(Spells.mesh("ball"), _glow(c, 1.3), Vector3.ZERO, Vector3.ONE * 0.045, hang)
 			if it == null: hang.add_child(Spells.now._halo(0.11, c.darkened(0.5)))
 			_hang.append([hang, it])
-	var p: Vector2 = STONES.cube[0]
+	var p: Vector2 = Hub.AT.cube
 	var wake := smoothstep(0.0, 1.0, _awake.cube as float)
 	for i in _hang.size():
 		var n: Node3D = _hang[i][0]
@@ -345,7 +365,7 @@ func _over_paths() -> void:
 	(_heart[0] as Node3D).scale = Vector3.ONE * 0.44 * (1.0 + 0.13 * k)
 	(_heart[1] as StandardMaterial3D).emission_energy_multiplier = 0.1 + 0.9 * k
 	stage._flicker[stage.torches.find(_heart[2])] = 1.1 + 1.9 * k
-	var p: Vector2 = STONES.altar[0]
+	var p: Vector2 = Hub.AT.altar
 	var mine: String = hub.save.get("class", "")
 	var i := 0
 	for c in _gems:

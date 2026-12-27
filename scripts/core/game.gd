@@ -90,7 +90,10 @@ func show_menu() -> void:
 	run = null
 	_swap(null)
 	hud.visible = false
+	Hub.ahead()      # he will be there in a moment
 	screens.main_menu(SaveService.exists(), behind.bind(go_hub, "Loading"), behind.bind(_new_game, "Loading"), _settings_from_menu, func() -> void: get_tree().quit())
+
+func _exit_tree() -> void: Hub.joined()
 
 func _new_game() -> void:
 	save = SaveService.reset()

@@ -360,16 +360,7 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	return e
 
 ## pos, or the nearest floor to it.
-func _free(pos: Vector2) -> Vector2:
-	if not map.solid_at(pos):
-		return pos
-	var c := map.cell_of(pos)
-	for r in range(1, 8):
-		for y in range(-r, r + 1):
-			for x in range(-r, r + 1):
-				if map.at(c + Vector2i(x, y)) == 1:
-					return map.pos_of(c + Vector2i(x, y))
-	return entry
+func _free(pos: Vector2) -> Vector2: return map.floor_near(pos, entry)
 
 func _track(e: Enemy) -> void:
 	enemies.append(e)

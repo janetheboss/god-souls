@@ -39,6 +39,29 @@ static func generate(kind: String, seed_val: int) -> RiftMap:
 	push_error("RiftMap: no valid %s for seed %d" % [kind, seed_val])
 	return m
 
+## A map drawn by hand: a row of text for a row of cells, "." is floor. from: where one comes in.
+static func drawn(rows: Array[String], kind: String, from: Vector2) -> RiftMap:
+	var m := RiftMap.new()
+	m.layout = kind
+	m.w = rows[0].length()
+	m.h = rows.size()
+	m.grid.resize(m.w * m.h)
+	for y in m.h: for x in m.w: m.grid[y * m.w + x] = int(rows[y][x] == ".")
+	m.start = m.cell_of(from)
+	m.arena = Rect2i(m.start, Vector2i.ONE)
+	m.dist = m.flow_from(m.start, 1 << 30)
+	return m
+
+## p, or the nearest floor to it; else otherwise.
+func floor_near(p: Vector2, otherwise: Vector2) -> Vector2:
+	if not solid_at(p): return p
+	var c := cell_of(p)
+	for r in range(1, 8):
+		for y in range(-r, r + 1):
+			for x in range(-r, r + 1):
+				if at(c + Vector2i(x, y)) == 1: return pos_of(c + Vector2i(x, y))
+	return otherwise
+
 func valid() -> bool:
 	return at(start) == 1 and dist[_i(door.position)] > w / 2 and dist[_i(arena.get_center())] >= LONG and grid.count(1) > w * h / 6
 

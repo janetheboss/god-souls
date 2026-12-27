@@ -21,8 +21,8 @@ func clear() -> void:
 	_stuck = 0.0
 
 func go(p: Player, to: Vector2, what: Dictionary = {}) -> void:
-	var rm := p.get_parent() as Room
-	goal = rm._free(to) if rm != null else to
+	var m := p.get_parent().get("map") as RiftMap      # a rift's, or the town's
+	goal = m.floor_near(to, p.global_position) if m != null else to
 	thing = what
 	active = true
 
@@ -46,31 +46,30 @@ func step(p: Player, delta: float, held: bool = false) -> Vector2:
 
 func towards(p: Player, to: Vector2) -> Vector2:
 	var from := p.global_position
-	var rm := p.get_parent() as Room
-	if p.get_parent() is Hub: return (p.get_parent() as Hub).around(from, to)
-	if rm == null or _open(rm.map, from, to):
+	var m := p.get_parent().get("map") as RiftMap
+	if m == null or _open(m, from, to):
 		return (to - from).normalized()
-	var c := rm.map.cell_of(to)
-	if c != _cell or rm.map != _map or _field[rm.map._i(rm.map.cell_of(from))] < 0:   # another goal, or the field was laid for another start
+	var c := m.cell_of(to)
+	if c != _cell or m != _map or _field[m._i(m.cell_of(from))] < 0:   # another goal, or the field was laid for another start
 		_cell = c
-		_map = rm.map
-		_field = rm.map.flow_from(c, REACH, Rect2i(), rm.map.cell_of(from))
+		_map = m
+		_field = m.flow_from(c, REACH, Rect2i(), m.cell_of(from))
 	# down the field a few cells ahead, as far as the straight line stays open: corners are cut, not hugged
-	var at := rm.map.cell_of(from)
+	var at := m.cell_of(from)
 	var best := (to - from).normalized()
 	for i in 7:
 		var next := at
-		var low: int = _field[rm.map._i(at)] if _field[rm.map._i(at)] >= 0 else 1 << 30
+		var low: int = _field[m._i(at)] if _field[m._i(at)] >= 0 else 1 << 30
 		for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var v := _field[rm.map._i(at + o)]
+			var v := _field[m._i(at + o)]
 			if v >= 0 and v < low:
 				low = v
 				next = at + o
 		if next == at:
 			break
 		at = next
-		var q := rm.map.pos_of(at)
-		if i > 0 and not _open(rm.map, from, q):
+		var q := m.pos_of(at)
+		if i > 0 and not _open(m, from, q):
 			break
 		best = (q - from).normalized()
 	return best

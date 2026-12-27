@@ -48,6 +48,8 @@ func click(starts: String, skip: int = 0) -> bool:
 			return true
 	return false
 
+func _at(id: String) -> Vector2: return g.hub.spots.filter(func(q): return q.id == id)[0].pos
+
 func _loot(rm: Room) -> Array:
 	return rm.get_children().filter(func(n): return n is Loot and not n.is_queued_for_deletion())
 
@@ -59,7 +61,7 @@ func _init() -> void:
 	await frames(2)
 	check(await click("New Game"), "New Game from the title")
 	check(g.hub != null, "the lobby opens")
-	g.hub.player.global_position = Vector2(640, 280)
+	g.hub.player.global_position = _at("gate")
 	await frames(3)
 	await press_e()
 	check(g.screens.open, "E at the gate opens it")
@@ -143,7 +145,7 @@ func _init() -> void:
 	check(await click("Return to hub") and g.hub != null and not paused, "back in the lobby")
 	check(g.save.keystones == 1 and (g.save.stats as Dictionary).wins == 1, "with a keystone")
 	var s0_shards := 0
-	g.hub.player.global_position = Vector2(200, 468)
+	g.hub.player.global_position = _at("cube")
 	await frames(3)
 	await press_e()
 	g.save.shards = maxi(g.save.shards as int, Cube.COST)
@@ -152,7 +154,7 @@ func _init() -> void:
 	locked.pressed.emit()
 	await frames(2)
 	check(g.save.shards == fee - Cube.COST and Cube.on(g.save, "knight").size() == 1 and await click("Back"), "the left altar: a power unlocked with shards and chosen")
-	g.hub.player.global_position = Vector2(392, 432)
+	g.hub.player.global_position = _at("chest")
 	await frames(3)
 	await press_e()
 	g.screens.chest_ui.want.sort = 1
@@ -192,7 +194,7 @@ func _init() -> void:
 	check(g.screens._title == "The Altar of Paths", "S opens the spells")
 	g.screens._back.call()
 	await frames(2)
-	g.hub.player.global_position = Vector2(1080, 482)
+	g.hub.player.global_position = _at("altar")
 	await frames(3)
 	await press_e()
 	var of_spell := func(id: String) -> Button: return buttons().filter(func(b): return b.has_meta("spell") and b.get_meta("spell") == id)[-1]
@@ -223,7 +225,7 @@ func _init() -> void:
 	buttons().filter(func(b): return b.has_meta("class") and b.get_meta("class") == "knight")[0].pressed.emit()
 	await frames(2)
 	check(await click("Back") and g.hub.player.weapons.cls == "knight" and g.hub.player.skills.bar[1] == free, "and it is a knight who stands in the lobby, with that spell in hand")
-	g.hub.player.global_position = Vector2(890, 432)
+	g.hub.player.global_position = _at("table")
 	await frames(3)
 	await press_e()
 	g.save.shards = 5000
@@ -242,7 +244,7 @@ func _init() -> void:
 	check(all.call(g.save.items[staked]) != line0 and all.call(SaveService.load_data().items[staked]) == all.call(g.save.items[staked]), "one of the new ones taken: the item is another, on disk too")
 	check(await click("The Last Bet") and g.save.items[staked].sealed and absi(g.save.items[staked].lines.size() - count) == 1 and not await click("Replace it") and not await click("The Last Bet"), "the Last Bet seals it for good")
 	check(await click("Back") and not g.screens.open, "and he walks away")
-	g.hub.player.global_position = Vector2(640, 280)
+	g.hub.player.global_position = _at("gate")
 	await frames(3)
 	await press_e()
 	for t in ["restless", "glass", "dry"]:
