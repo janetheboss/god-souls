@@ -340,4 +340,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The Paragon Stone stands right of the Altar of Paths (`tools/paragon_stone.py`, `Shrines._paragon`): the level over it, a stone for each group
 - [x] The cursor is a dagger of steel and gold, its blade red over a foe (`tools/pointer.py`)
 - [x] The battle mage (The Phoenix Ledger): nine spells with all their enhancements as blows of two chains (`CloseData`, `ChainFx`, tests/test_close.gd), healed by a share of his damage up to a cap a second (`WeaponController._drink`)
+- [x] The loop after Diablo's: ten tiers for the dungeon, chosen at the gate (`TierData`); a dungeon he leaves waits (`RunController.kept`); he rises after a fall, for a price; keystones on the way; straight on into the next run (tests/test_loop.gd)
+- [x] The Debtor (`Debtor`), a thief on the run with things in his sack; the unknown at the Wager Table: shards for something for a chosen place (`WagerData.blind`)
+- [x] All great sets measured side by side, the weak ones raised (docs/BALANCE.md)
 - [ ] Played by hand by the user, on keyboard and on both controllers

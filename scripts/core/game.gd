@@ -136,7 +136,7 @@ func go_hub() -> void:
 func _on_interact(id: String) -> void:
 	match id:
 		"gate":
-			screens.rift_gate(save, func(level: int = 0, terms: Array = []) -> void: behind(start_run.bind(level, terms)), screens.close)
+			screens.rift_gate(save, func(level: int = 0, terms: Array = [], tier: int = -1, on: bool = false) -> void: behind(start_run.bind(level, terms, tier, on)), screens.close)
 		"altar":
 			screens.altar(save, func() -> void:
 				screens.close()
@@ -162,9 +162,15 @@ func _on_interact(id: String) -> void:
 			if news: screens.dialogue(GuideUi.NAME[id] as String, lines, func() -> void: screens.guide(save, id, "", screens.close), 0, screens.close)
 			else: screens.guide(save, id, lines[0] as String, screens.close)
 
-## level 0: the normal dungeon. 1 and up: an enhanced rift, which takes a keystone.
-func start_run(level: int = 0, terms: Array = []) -> void:
-	level = clampi(level, 0, mini((save.rift_best as int) + 1, RiftData.MAX_LEVEL))
+## The deepest enhanced rift that stands open to him: one beyond the last he closed, or where what he deals belongs.
+static func opened(from: Dictionary) -> int:
+	return clampi(maxi((from.rift_best as int) + 1, RiftData.fits(RiftData.known((from.get("deals", {}) as Dictionary).get(from["class"], {}) as Dictionary, RiftData.guess(Chest.state(from, from["class"] as String).seen())))), 1, RiftData.MAX_LEVEL)
+
+## level 0: the dungeon, at a tier (-1: as it fits him). 1 and up: an enhanced rift, which takes a keystone. on: the dungeon he has left goes on.
+func start_run(level: int = 0, terms: Array = [], tier: int = -1, on: bool = false) -> void:
+	level = clampi(level, 0, opened(save))
+	var from: Dictionary = save.get("down", {}) if on and level == 0 else {}
+	if not from.is_empty(): save["class"] = from.cls
 	if level > 0:
 		if (save.keystones as int) < 1:
 			return
@@ -180,7 +186,8 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 	run.room_loaded.connect(func(r: Room) -> void:
 		audio.set_mood(r.def.theme as int)
 		r.seal_broken.connect(func() -> void: audio.set_mood(r.def.theme as int, true)))
-	run.start(save, save["class"] as String, -1, level, terms)
+	run.start(save, save["class"] as String, -1, level, terms, tier, from)
+	if level == 0: save.tier = run.rs.tier
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)
@@ -191,7 +198,7 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	var late: bool = summary.get("late", false)
 	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory and level > 0 and not late else 0)
 	if victory and level == 0:
-		save.keystones = (save.keystones as int) + 1
+		save.keystones = (save.keystones as int) + TierData.keys(summary.get("tier", 0) as int)
 	elif victory and not late:   # an enhanced rift closed in time gives its keystone back: the climb goes on, the faster the farther
 		save.keystones = (save.keystones as int) + 1
 		save.rift_best = mini(maxi(save.rift_best as int, level + RiftData.opens(summary.get("time", 0.0) as float) - 1), RiftData.MAX_LEVEL)
@@ -199,12 +206,14 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	var st: Dictionary = save.stats
 	st.kills += summary.kills as int
 	st.best_floor = maxi(st.best_floor as int, (summary.floor as int) + (1 if victory else 0))
-	if victory:
-		st.wins += 1
-	else:
-		st.deaths += 1
+	if victory: st.wins += 1      # (how often he fell, RunController has counted)
 	SaveService.save_data(save)
-	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save)
+	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save, func(l: int, terms: Array, tier: int) -> void: behind(start_run.bind(l, terms, tier)))
+
+## Back to the town. A dungeon waits for him at the start of this floor; an enhanced rift does not: he gets of its shards what falling out of it would leave him.
+func leave_run() -> void:
+	if run.rs.level > 0: run.finish(false)
+	else: behind(go_hub)
 
 func _open_sheet(at: String = "") -> void:
 	if run != null:
@@ -227,4 +236,4 @@ func _unhandled_input(e: InputEvent) -> void:
 		screens.pause(screens.close, func() -> void:
 			screens.settings(save, func() -> void:
 				SaveService.save_data(save)
-				screens.close()), behind.bind(go_hub) if run != null else show_menu, run, save)
+				screens.close()), leave_run if run != null else show_menu, run, save)

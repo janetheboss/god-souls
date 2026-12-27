@@ -443,25 +443,76 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 ## Esc. In a run it is the inventory, with these three ways on at its foot (ChestUi); elsewhere a small menu.
 func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, run: RunController = null, save: Dictionary = {}) -> void:
 	if run != null:
-		sheet(save, run.player, on_resume, run, [["Resume", on_resume], ["Settings", on_settings], ["Abandon the run", on_hub]])
+		sheet(save, run.player, on_resume, run, [["Resume", on_resume], ["Settings", on_settings], ["Back to the town" if run.rs.level == 0 else "Leave the rift", on_hub]])
 		return
 	_panel("Paused", 560.0, on_resume, "pause", 210.0)
 	_button("Resume", on_resume)
 	_button("Settings", on_settings)
 	_button("Leave to the title screen", on_hub)
 
-## The lobby's gate: the normal dungeon to the left, to the right an enhanced rift at a chosen level for one keystone, on the demon's terms or without them.
-func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1, terms: Array = []) -> void:
+## His stats in what he wears, without him: for pages that only want to know what he is worth.
+func _as_worn(save: Dictionary, cls: String) -> Modifiers:
+	var rs := Chest.state(save, cls)
+	var m := Modifiers.new()
+	m.add_all(GemData.mods_for(GemData.of(save, cls), cls))
+	m.add_all(StoryData.gift_mods(save))
+	m.add_all(ParagonData.mods(save))
+	m.set_layer("class", ClassData.get_def(cls).mods as Dictionary)
+	m.set_layer("relics", RunState.stats_of(rs.relics, rs.items, rs.cube))
+	return m
+
+static func _about(sec: float) -> String:
+	return "a second" if sec < 1.5 else ("%d s" % roundi(sec) if sec < 100.0 else ("%d minutes" % roundi(sec / 60.0) if sec < 1800.0 else "forever"))
+
+## The lobby's gate: the dungeon to the left, as hard as he likes, to the right an enhanced rift at a chosen level for one keystone, on the demon's terms or without them.
+func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1, terms: Array = [], tier: int = -1) -> void:
 	var keys: int = save.keystones
-	var top := mini((save.rift_best as int) + 1, RiftData.MAX_LEVEL)
+	var top := Game.opened(save)
 	var lv := clampi(level if level > 0 else top, 1, top)
-	var again := func(l: int, t: Array) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top), t)
+	var cls: String = save["class"]
+	var worn := Chest.state(save, cls)
+	var deals := RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(worn.seen()))
+	var best_tier := TierData.fits(deals, RunState.numbers(_as_worn(save, cls))[1])
+	var at := clampi(tier if tier >= 0 else (save.get("tier", -1) as int if (save.get("tier", -1) as int) >= 0 else best_tier), 0, TierData.NAMES.size() - 1)
+	var again := func(l: int, t: Array, q: int = at) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top), t, q)
 	var row := _page("The Rift Gate", on_back, [], [[KEY, "%d keystone%s" % [keys, "" if keys == 1 else "s"]]])
 	var left := _pane(row, Vector2(380, PAGE.y), "gate")
 	_down(left)
 	left.add_child(UiTheme.head("The dungeon", 19))
-	left.add_child(UiTheme.fit("%d floors, each somewhere else and guarded by someone else. It measures you: the stronger you come, the stronger its elites and bosses. Closing it earns a keystone." % RiftData.FLOORS, Color(0.88, 0.83, 0.75), 17, Vector2(352, 100)))
-	var down := _button("Enter the dungeon", func() -> void: on_enter.call(0), left)
+	left.add_child(UiTheme.fit("%d floors, each guarded by someone else. Choose how hard it burns." % RiftData.FLOORS, Color(0.88, 0.83, 0.75), 16, Vector2(352, 44)))
+	var tiers := HBoxContainer.new()
+	tiers.add_theme_constant_override("separation", 6)
+	left.add_child(tiers)
+	for by in [-1, 0, 1]:
+		if by == 0:
+			var called := UiTheme.fit(TierData.NAMES[at], UiTheme.GOLD.lerp(Color(1.0, 0.25, 0.1), at / 12.0), 22, Vector2(240, 36), true, UiTheme.display())
+			called.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tiers.add_child(called)
+			continue
+		var step := _small("<" if by < 0 else ">", at + by >= 0 and at + by < TierData.NAMES.size(), func() -> void: again.call(lv, terms, at + by))
+		step.custom_minimum_size = Vector2(50, 36)
+		step.set_meta("point", "tier %d" % by)
+		tiers.add_child(step)
+	var flames := Control.new()
+	flames.custom_minimum_size = Vector2(352, 26)
+	flames.draw.connect(func() -> void:      # one for each tier, lit as far as this one; beneath the one that fits him, a mark
+		for i in TierData.NAMES.size():
+			var c := Vector2(26.0 + i * 33.3, 12.0)
+			var on := i <= at
+			flames.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -11), c + Vector2(5.5, -1), c + Vector2(4, 6), c + Vector2(0, 8), c + Vector2(-4, 6), c + Vector2(-5.5, -1)]), UiTheme.GOLD.lerp(Color(1.0, 0.16, 0.05), i / 9.0) if on else Color(0.2, 0.17, 0.16))
+			if on: flames.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -3), c + Vector2(2.4, 3), c + Vector2(0, 6.5), c + Vector2(-2.4, 3)]), Color(1.0, 0.95, 0.7))
+			if i == best_tier: flames.draw_rect(Rect2(c + Vector2(-9, 11), Vector2(18, 2)), Color(0.5, 1.0, 0.55)))
+	left.add_child(flames)
+	var lasts := func(kind: String) -> float: return (RiftData.LASTS[kind][2] as float) * TierData.asks(at) / maxf(minf(deals.elite as float, (deals.boss as float) * 1.6) if kind != "boss" else deals.boss as float, 1.0)
+	var fits_him := "It fits you as you are." if at == best_tier else ("%s would fit you." % TierData.NAMES[best_tier])
+	for q in [["A leader lasts you about %s, a guardian %s." % [_about(lasts.call("leader")), _about(lasts.call("boss"))], Color(1.0, 0.66, 0.5), 40.0], [fits_him, Color(0.55, 1.0, 0.6) if at == best_tier else Color(1.0, 0.82, 0.45), 21.0],
+			["Up to %d things a floor, ancient ones %s, and %d keystones: with the third and fifth guardian, and for closing it." % [RiftData.MAX_ITEMS + TierData.more(at), "as ever" if TierData.luck(at) == 0 else "%d%% more often" % (25 * TierData.luck(at)), TierData.KEY_FLOORS.size() + TierData.keys(at)], MUTED, 58.0]]:
+		left.add_child(UiTheme.fit(q[0], q[1], 15, Vector2(352, q[2])))
+	var down := _button("Begin the dungeon" if not save.has("down") else "Begin it anew", func() -> void: on_enter.call(0, [], at), left)
+	if save.has("down"):
+		var goes_on := _button("Go on: floor %d of %d, %s" % [(save.down.floor as int) + 1, RiftData.FLOORS, TierData.NAMES[save.down.tier]], func() -> void: on_enter.call(0, [], -1, true), left)
+		left.move_child(goes_on, down.get_index())
+		down = goes_on
 	var v := _pane(row, Vector2(806, PAGE.y))
 	v.add_child(UiTheme.head("An enhanced rift", 19))
 	var pick := HBoxContainer.new()
@@ -529,8 +580,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv, terms), v)
 	go.disabled = keys < 1
 	(go if keys > 0 else down).set_meta("first", true)
-	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens; %s." % [int(RiftData.TIME) / 60, RiftData.FLOORS,
-		", ".join(range(RiftData.HASTE.size() - 2, -1, -1).map(func(k: int) -> String: return ("with %d minutes left %d" if k == RiftData.HASTE.size() - 2 else "with %d left %d") % [int(RiftData.HASTE[k][0]) / 60, RiftData.HASTE[k][1]]))], MUTED, 15, Vector2(778, 22))
+	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens: up to %d at once, the faster you are." % [int(RiftData.TIME) / 60, RiftData.FLOORS, RiftData.HASTE[0][1]], MUTED, 15, Vector2(778, 22))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
 
@@ -650,7 +700,7 @@ var _pay_next: bool = false      ## it was chosen this moment: the gamepad goes 
 func wager_table(save: Dictionary, on_done: Callable, uid: String = "", said: Array = []) -> void:
 	ClassData.fuel = ClassData.fuel_of(save["class"] as String)
 	owned = Chest.ids(save)
-	var row := _page("The Wager Table", on_done, [], [[SHARD, "%d shards" % save.shards]])
+	var row := _page("The Wager Table", on_done, _table_tabs(save, on_done, "stakes"), [[SHARD, "%d shards" % save.shards]])
 	var left := _pane(row, WORK)
 	var next: Control = null
 	if (save.items as Dictionary).has(uid): next = _stakes(save, uid, left, said, on_done)
@@ -667,6 +717,90 @@ func wager_table(save: Dictionary, on_done: Callable, uid: String = "", said: Ar
 		wager_table(save, on_done, u), func() -> void: wager_table(save, on_done))
 	_pay_next = false
 	if next != null and InputSetup.pad: next.grab_focus.call_deferred()
+
+func _table_tabs(save: Dictionary, on_done: Callable, at: String) -> Array:
+	return [["stakes", "Another stat", at == "stakes", func() -> void: wager_table(save, on_done)], ["blind", "The unknown", at == "blind", func() -> void: blind_table(save, on_done)]]
+
+## The unknown: to the left what came last, to the right the places on the body, each with its price. One press, and it lies in his chest.
+func blind_table(save: Dictionary, on_done: Callable, uid: String = "") -> void:
+	var cls: String = save["class"]
+	ClassData.fuel = ClassData.fuel_of(cls)
+	owned = Chest.ids(save)
+	var row := _page("The Wager Table", on_done, _table_tabs(save, on_done, "blind"), [[SHARD, "%d shards" % save.shards]])
+	var left := _pane(row, WORK)
+	var pic := _painting("table", 236.0)
+	pic.custom_minimum_size = Vector2(518, 236)
+	left.add_child(pic)
+	var it := Chest.get_item(save, uid)
+	left.add_child(UiTheme.head("What the demon hid" if not it.is_empty() else "Something nobody has seen yet", 19))
+	if it.is_empty():
+		for ln in ["Say for which place on your body, and pay. The demon draws, and it is yours: always a legendary or a piece of a set that the %s can wear." % ClassData.get_def(cls).name,
+				"It is of level %d, that of the deepest rift you have closed, and it may be ancient, or even primal." % WagerData.blind_level(save), "What you do not want you can dismantle at the chest. It will never bring back what it cost."]:
+			left.add_child(UiTheme.fit(ln, Color(0.88, 0.83, 0.75), 17, Vector2(518, 66)))
+	else:
+		var field := Panel.new()
+		field.custom_minimum_size = Vector2(518, 262)
+		field.add_theme_stylebox_override("panel", UiTheme.pane_box(0.0, ItemData.RANK_COLOR[ItemData.rank_of(it)] if ItemData.rank_of(it) > 0 else ItemData.color(it)))
+		left.add_child(field)
+		var tile := _item_tile(it, "", true, 122.0)
+		tile.position = Vector2(14, 14)
+		tile.set_deferred("size", Vector2(122, 122))
+		_hover(tile, it, null, Chest.state(save, cls).seen())
+		field.add_child(tile)
+		var told := VBoxContainer.new()
+		told.position = Vector2(150, 10)
+		told.size = Vector2(354, 246)
+		told.add_theme_constant_override("separation", 1)
+		field.add_child(told)
+		told.add_child(UiTheme.fit(ItemData.title(it), ItemData.color(it).lerp(Color.WHITE, 0.15), 18, Vector2(354, 26)))
+		told.add_child(UiTheme.fit("%s      Level %d      Luck %d%%" % [ItemData.sort_of(it), it.level, ItemData.luck_of(it)], MUTED if ItemData.rank_of(it) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(it)], 15, Vector2(354, 22)))
+		var lines: Array = ItemData.describe_own(it) + ItemData.describe(it)
+		for ln in lines: told.add_child(UiTheme.fit("•  " + (ln[0] as String).get_slice("   [", 0), STAT_BLUE if int(ln[1]) < 0 else roll_color(ln[1] as int, ln[2] as bool), 14, Vector2(354, minf(194.0 / maxi(lines.size(), 1), 23.0))))
+	var v := _pane(row, BAG)
+	v.add_theme_constant_override("separation", 8)
+	v.add_child(_faces(save, func(_said: String = "") -> void: blind_table(save, on_done), 612.0))
+	v.add_child(UiTheme.head("For which place?", 17))
+	var g := GridContainer.new()
+	g.columns = 3
+	for q in ["h_separation", "v_separation"]: g.add_theme_constant_override(q, 8)
+	v.add_child(g)
+	for kind: String in WagerData.BLIND:
+		var price := WagerData.blind_price(save, kind)
+		var can: bool = (save.shards as int) >= price
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(198, 112)
+		b.set_meta("point", "blind " + kind)
+		if kind == "weapon": b.set_meta("first", true)
+		_tile(b, Color(0.95, 0.74, 0.36) if can else Color(0.3, 0.24, 0.18), false)
+		if not can: b.modulate = Color(0.55, 0.52, 0.52)      # dark, but the thumb stays where it is (see _point_press)
+		var from := WagerData.blind_pool(cls, kind)
+		var ic := TextureRect.new()
+		ic.texture = WeaponArt.relic_icon(from[0] as String)
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.position = Vector2(10, 20)
+		ic.size = Vector2(72, 72)
+		ic.modulate = Color(0.34, 0.27, 0.23)      # hardly more than its shape
+		var ask := UiTheme.fit("?", UiTheme.GOLD, 40, Vector2(72, 72), true, UiTheme.display())
+		ask.position = Vector2(10, 20)
+		ask.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var called := UiTheme.fit({"weapon": "Weapon", "arm": "Bracers"}.get(kind, RelicsData.KIND_NAME[kind]) as String, UiTheme.INK, 17, Vector2(106, 24))
+		called.position = Vector2(88, 24)
+		var costs := UiTheme.fit("%d shards" % price, UiTheme.GOLD if can else Color(1.0, 0.5, 0.4), 15, Vector2(106, 22))
+		costs.position = Vector2(88, 50)
+		var many := UiTheme.fit("one of %d" % from.size(), MUTED, 14, Vector2(106, 20))
+		many.position = Vector2(88, 72)
+		for n in [ic, ask, called, costs, many]:
+			n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(n)
+		b.pressed.connect(func() -> void:
+			var rng := RandomNumberGenerator.new()
+			rng.randomize()
+			var got := WagerData.blind(save, kind, rng)
+			if got == "": return
+			SaveService.save_data(save)
+			Sfx.play("drop_great" if ItemData.rank_of(Chest.get_item(save, got)) > 0 else "drop_epic")
+			blind_table(save, on_done, got))
+		g.add_child(b)
 
 ## The foot of a page of items: back, which one it is, on, and how many there are.
 func _leaves(page: int, pages: int, many: int, turn: Callable) -> HBoxContainer:
@@ -1915,16 +2049,20 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0, leave: C
 		else:
 			dialogue(who, lines, on_done, i + 1, leave))
 
-func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable, save: Dictionary = {}) -> void:
+## next: straight into the next one (level, terms, tier), or nothing.
+func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable, save: Dictionary = {}, next: Callable = Callable()) -> void:
 	var tall := PAGE.y - FOOT
 	var late: bool = summary.get("late", false)
-	var row := _page("Defeated" if not victory else ("Too Late" if late else "Victory"), on_done, [], [[SHARD, "%d shards" % save.shards]] if save.has("shards") else [], true)
+	var row := _page(("Left" if summary.get("left", false) else "Defeated") if not victory else ("Too Late" if late else "Victory"), on_done, [], [[SHARD, "%d shards" % save.shards]] if save.has("shards") else [], true)
 	var lv: int = summary.level
 	var left := _pane(row, Vector2(560, tall), "scene_victory" if victory else "scene_defeat")
 	_down(left)
 	left.add_child(UiTheme.fit(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + (("closed" + (" in %s" % RiftData.says_time(summary.time) if lv > 0 and summary.has("time") else "")) if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), UiTheme.GOLD, 23, Vector2(532, 32)))
 	var says := "Whatever you found is yours all the same."
-	if victory and lv == 0: says = "A keystone is yours. Take it to the Rift Gate."
+	if summary.get("left", false) and lv > 0: says = "Half of its shards are yours, and all you found. The keystone is spent."
+	elif lv == 0:
+		var keys := (summary.get("keys", 0) as int) + (TierData.keys(summary.get("tier", 0) as int) if victory else 0)
+		if keys > 0: says = "%s yours: open an enhanced rift with %s." % ["A keystone is" if keys == 1 else "%d keystones are" % keys, "it" if keys == 1 else "them"]
 	elif victory and late: says = "What you found is yours. The keystone is spent."
 	elif victory and lv >= RiftData.MAX_LEVEL: says = "Your keystone comes back. There is nothing deeper than this."
 	elif victory:
@@ -1937,15 +2075,22 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 8)
 	v.add_child(facts)
-	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained] if lv > 0 else ["Keystones", "+1" if victory else "+0"], ["Items", str(found.size())]]: facts.add_child(_fact(q[0], q[1], Vector2(194, 46)))
+	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained] if lv > 0 else ["Keystones", "+%d" % ((summary.get("keys", 0) as int) + (TierData.keys(summary.get("tier", 0) as int) if victory else 0))], ["Items", str(found.size())]]: facts.add_child(_fact(q[0], q[1], Vector2(194, 46)))
 	if not found.is_empty(): _kept(found, v)
 	if not found.is_empty() and not save.is_empty():
 		if chest_ui == null:
 			chest_ui = ChestUi.new()
 			chest_ui.s = self
 		chest_ui.last = found.map(func(it: Dictionary) -> String: return it.uid)
-		_button("Dismantle what you do not need", func() -> void: dismantle(save, func() -> void: end_screen(victory, summary, gained, on_done, save), Callable(), true), _foot).custom_minimum_size = Vector2(400, 46)
-	_button("Return to hub", on_done, _foot)
+		_button("Dismantle what you do not need", func() -> void: dismantle(save, func() -> void: end_screen(victory, summary, gained, on_done, save, next), Callable(), true), _foot).custom_minimum_size = Vector2(400, 46)
+	if next.is_valid() and not save.is_empty():      # what he will most likely want now, without a walk through the town
+		var keys_: int = save.keystones
+		var to := mini(lv + 1, Game.opened(save)) if victory and not late else lv
+		var go: Array = ["Next: rift level %d" % to, to] if lv > 0 and keys_ > 0 else (["Into a rift: level %d" % Game.opened(save), Game.opened(save)] if lv == 0 and victory and keys_ > 0 else ["The dungeon again", 0])
+		var b := _button(go[0] as String, func() -> void: next.call(go[1], summary.get("terms", []) if lv > 0 and go[1] > 0 else [], summary.get("tier", -1) if lv == 0 else -1), _foot)
+		b.custom_minimum_size = Vector2(300, 46)
+		b.set_meta("first", true)
+	_button("To the town", on_done, _foot)
 
 ## What this run put into the chest: how many of each sort, and the things to look at, best first.
 func _kept(found: Array, v: VBoxContainer) -> void:

@@ -37,6 +37,28 @@ static func plus(terms: Array, key: String) -> int:
 static func names(terms: Array) -> String:
 	return ", ".join(terms.map(func(t: String) -> String: return TERMS[t].name as String))
 
+# --- the unknown -----------------------------------------------------------------------------------------------------
+## Shards for something nobody has seen yet: he says for which place on the body, the demon says what. Always a legendary or a piece of a set his class can wear, at the
+## level of the deepest rift he has closed, and it may be ancient. kind (RelicsData.KIND_NAME) -> what it costs, times the level's shard bonus.
+const BLIND: Dictionary = {"weapon": 700, "amulet": 600, "ring": 600, "head": 450, "shoulders": 450, "torso": 450, "arm": 450, "pants": 450, "legs": 450}
+
+static func blind_level(save: Dictionary) -> int: return maxi(save.rift_best as int, 1)
+static func blind_price(save: Dictionary, kind: String) -> int: return roundi((BLIND[kind] as int) * RiftData.shard_mult(blind_level(save)))
+
+## What could come: everything his class wears there.
+static func blind_pool(cls: String, kind: String) -> Array:
+	return RelicsData.pool(cls).filter(func(id: String) -> bool: return RelicsData.slots_for(RelicsData.get_def(id).kind as String).any(func(sl: String) -> bool: return RelicsData.SLOT_KIND[sl] == kind))
+
+## Paid and drawn: its uid in the chest, "" without the shards for it.
+static func blind(save: Dictionary, kind: String, rng: RandomNumberGenerator) -> String:
+	if not BLIND.has(kind) or (save.shards as int) < blind_price(save, kind): return ""
+	var from := blind_pool(save["class"] as String, kind)
+	save.shards = (save.shards as int) - blind_price(save, kind)
+	var lv := blind_level(save)
+	var it := ItemData.roll(rng, from[rng.randi() % from.size()], lv, 0, ItemData.rank_roll(rng, lv))
+	it["new"] = true
+	return Chest.put(save, it)
+
 # --- the Wager Table -----------------------------------------------------------------------------------------------
 const STAKE := 30                 ## shards, times the item level's shard bonus: for one stat, two others thrown, and what it was can be kept
 const LAST_BET := 6               ## the Last Bet costs this many stakes

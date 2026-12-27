@@ -54,9 +54,8 @@ static func item_mods(id: String, level: int, rank: int = 0) -> Dictionary:
 ## Enemy health and damage against the normal dungeon's first floor. depth: 0-based floor of the run. Into the dungeon one may come with three
 ## legendaries and find a set by the fourth floor, so it climbs steepest there; into an enhanced rift he comes fully dressed (RIFT_*).
 const DEEP_HP: Array[float] = [0.9, 1.2, 1.9, 3.6, 5.6, 7.5, 9.5]
-const DEEP_DMG: Array[float] = [1.0, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4]      ## (and what he can take is answered besides: answers)
-## The dungeon measures whoever goes down: from a bare beginner to one with the right six things on, what he deals differs a thousandfold, and no life fits both.
-## So its elites and bosses live that many seconds of what he dealt to the last ones (RunState.deals), floor by floor (docs/BALANCE.md).
+const DEEP_DMG: Array[float] = [1.0, 1.15, 1.35, 1.6, 1.85, 2.1, 2.4]      ## (and the tier besides: TierData.threat)
+## The dungeon's elites and bosses live that many seconds of what their tier is made for (TierData), floor by floor (docs/BALANCE.md).
 const LASTS: Dictionary = {"boss": [22.0, 25.0, 28.0, 30.0, 32.0, 35.0, 40.0], "leader": [7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0], "champion": [3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0]}
 const GUESS: Array[float] = [1200.0, 3000.0, 8000.0, 80000.0]      ## what he may deal while nobody has measured it: nothing, two, four, six pieces of a set on him
 const DEEP_FURY: Array[float] = [1.0, 1.15, 1.25, 1.3, 1.3, 1.3, 1.3]           ## how much harder everything hurts there while its boss lives
@@ -66,18 +65,26 @@ const RIFT_DMG: Array[float] = [1.25, 1.45, 1.65, 1.9, 2.1, 2.3, 2.5]
 const RIFT_BOSS: Array[float] = [5.0, 4.6, 4.3, 3.9, 3.5, 3.2, 3.4]
 const SHARE: Dictionary = {"boss": 1.0, "leader": 0.35, "champion": 0.15}      ## and of a boss's life, an elite's
 
-## The life of an elite or a boss. deals: what the hero deals in a second to one foe ("elite", "boss").
+## The life of an elite or a boss. deals: in the dungeon, the damage a second to one foe that its tier is made for ("elite", "boss").
 static func life_of(kind: String, level: int, depth: int, deals: Dictionary, terms_hp: float = 1.0) -> float:
 	var d := mini(depth, FLOORS - 1)
-	if level == 0: return (LASTS[kind][d] as float) * (deals.elite as float if kind != "boss" else maxf(deals.boss as float, 0.6 * (deals.elite as float)))      # (the elites know what he found since the last boss)
+	if level == 0: return (LASTS[kind][d] as float) * ((deals.boss if kind == "boss" else deals.elite) as float)
 	return BOSS_HP * hp_mult(level, d) * RIFT_BOSS[d] * lerpf(4.2, 3.0, level / float(MAX_LEVEL)) * ease_in(level) * (SHARE[kind] as float) * terms_hp      # sets grow faster than he does
 
 ## The first levels are a way in, for one who has half a set: a tenth of the life, and by the same step more with each level (with what the level itself brings about
 ## 17% each); from the 25th on they are made for whoever wears a whole set of that level.
 static func ease_in(level: int) -> float: return pow(0.1, 1.0 - clampf((level - 1) / 24.0, 0.0, 1.0))
 
-## How much harder everything in the dungeon hurts one who can take more (RunState.numbers, his toughness: 1 with nothing on).
+## How much harder than in the first tier it may hurt one who can take so much (RunState.numbers, his toughness: 1 with nothing on).
 static func answers(toughness: float) -> float: return clampf(toughness / 1.2, 1.0, 8.0)
+
+## The deepest level whose first boss somebody who deals so much has down in a dozen seconds: so far the gate stands open to him from the start.
+static func fits(what: Dictionary) -> int:
+	var best := 1
+	for l in range(2, MAX_LEVEL + 1):
+		if life_of("boss", l, 0, {}) > 12.0 * maxf(what.boss as float, 0.6 * (what.elite as float)): break
+		best = l
+	return best
 
 static func guess(on: Dictionary) -> Dictionary:
 	var most := 0

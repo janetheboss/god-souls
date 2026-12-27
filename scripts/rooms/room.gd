@@ -62,7 +62,7 @@ const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "
 	"13_column": 150.0, "13_statue": 92.0, "13_pot": 84.0, "13_rune": 120.0, "13_brazier": 66.0, "14_rune": 58.0, "14_crystal": 96.0, "15_root": 104.0, "15_rune": 104.0, "15_statue": 118.0, "16_rune": 84.0, "16_pot": 76.0, "16_statue": 104.0}
 const LAMPS: Dictionary = {"13_column": Color(0.55, 1.0, 0.4), "14_rune": Color(0.75, 0.5, 1.0), "15_pot": Color(1.0, 0.3, 0.25), "16_rune": Color(1.0, 0.75, 0.4)}   ## these shine too
 
-var deals: Dictionary = RiftData.guess({})      ## what he deals (RunState.deals): in the dungeon its elites and bosses are made for it
+var deals: Dictionary = TierData.deals(0)      ## what the dungeon's elites and bosses are made for, by its tier
 
 func setup(room_def: Dictionary, p: Player) -> void:
 	def = room_def
@@ -70,9 +70,9 @@ func setup(room_def: Dictionary, p: Player) -> void:
 	fd = FloorsData.get_floor(def.theme as int)
 	terms = def.get("terms", [])
 	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "threat")
-	if (def.get("level", 0) as int) == 0 and p != null: threat *= RiftData.answers(RunState.numbers(p.mods)[1])
+	if (def.get("level", 0) as int) == 0: threat *= TierData.threat(def.get("tier", 0) as int)
 	_calm_threat = threat
-	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp")
+	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp") * (TierData.horde(def.get("tier", 0) as int) if (def.get("level", 0) as int) == 0 else 1.0)
 
 # What of a floor is only numbers (its map, the walls nobody passes, the shape of its rock) is reckoned on another core while he still fights on the one before:
 # done when he steps through the portal it held the game up for a fifth of a second.
@@ -114,6 +114,7 @@ func _ready() -> void:
 	_plan_packs()
 	_build_hazards()
 	_build_shrine()
+	_build_debtor()
 	_build_stones()
 	_build_decor()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
@@ -281,6 +282,21 @@ func _build_shrine() -> void:
 				light.visible = true
 				things.append(shrine))
 	things.append(shrine)
+
+## Now and then somebody sleeps on a floor who is worth the chase (Debtor). Dice of its own: what else the floor holds stays the same with him or without.
+var debtor: Debtor = null
+func _build_debtor(sure: bool = false) -> void:
+	var dice := RandomNumberGenerator.new()
+	dice.seed = (def.get("seed", 1) as int) + 77
+	if not sure and dice.randf() >= Debtor.CHANCE: return
+	var at := map.spots(dice, 14.0, 9).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(entry) > 700.0 and p.distance_to(shrine_at) > 200.0 and not arena_rect().grow(200.0).has_point(p))
+	if at.is_empty(): return
+	debtor = Debtor.new()
+	debtor.setup("carrion_rat", true)
+	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, def.get("depth", 0) as int, deals, WagerData.times(terms, "hp")) * Debtor.LIFE
+	debtor.position = at[dice.randi() % at.size()]
+	add_child(debtor)
+	_track(debtor)
 
 ## Two stones on the way, one early and one late, that help at a touch (Boons), each once. Not beside the shrine, and not in a pool.
 var stones: Array = []        ## where they stand

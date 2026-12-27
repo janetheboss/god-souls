@@ -5,6 +5,9 @@ extends RefCounted
 var cls: String = "knight"
 var level: int = 0             ## rift level: 0 = the normal dungeon, 1-150 = enhanced
 var terms: Array = []          ## the demon's terms accepted for this rift (WagerData)
+var tier: int = 0              ## how hard the dungeon burns (TierData); 0 in an enhanced rift
+var falls: int = 0             ## how often he has fallen in this run
+var keys: int = 0              ## keystones it has already given him
 var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
 var clock: float = 0.0             ## seconds spent of an enhanced rift's time (RiftData.TIME)

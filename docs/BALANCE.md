@@ -47,10 +47,7 @@ looks different:
 
 So bosses had life for three to five seconds at every level, and for no second at all in the dungeon. No fixed life fits a thousandfold difference:
 
-- **The dungeon** gives its elites and bosses so many seconds of what he dealt to the last ones (`RiftData.LASTS`; `RunController._measure`; the save keeps it for
-  each class). One blow counts for no more than the foe's whole life, and what the game itself ends counts for nothing (`Health.NO_BLOW`). Its blows grow with his
-  toughness (`answers`), up to eightfold. Does he come back in other things, what is known of him is weighed by what he wears now (`RiftData.known`), and a foe made
-  for a far stronger hero is brought down to what he can do while they fight (`RunController._relent`).
+- **The dungeon** was, for one day, made for whoever came down: its elites and bosses lived so many seconds of what he had dealt to the last ones. Since then he chooses (below).
 - **Enhanced rifts** have one curve for everyone. Its shape was right; from level 25 on bosses have five times the life (`RIFT_BOSS`), an elite a share of its floor's
   boss (`SHARE`). The first levels are a way in: a tenth of that at level 1, by about 17% more with each (`ease_in`). Who has much time left skips up to ten (`HASTE`).
 - **Vampiric** elites drink by the wound, a fifth of what it was worth to him; by the blow they healed faster than a weaker hero could strike, for ever.
@@ -72,3 +69,21 @@ The same player's classes in rifts, with the clock of 15 minutes (one or two run
 | Knight, whole set | 6 min | 8½ min | - |
 | Druid, four pieces | 8 min, or falls on the last floor | falls | - |
 
+## How hard it burns is his choice (27 December 2026, later)
+
+The user: "make the gameplay loop more like diablo 3 and more balanced". A dungeon that measures whoever comes is as long for the strongest as for the weakest: nobody
+ever felt what he had found. So now (`TierData`):
+
+- **Ten tiers**, Candle to The Demon's Own, each made for 2.4 times the damage of the one before (1,200 a second to 3.2 million). Elites and bosses live `LASTS` seconds of
+  that. The common foes' life grows with its 0.7th power, all harm from once to three times (a whole ancient set withstands two to five times what a bare hero does).
+- **The gate says which fits him**: from what he dealt to the last elites and bosses (`RunController._measure`, `TierData.fits`), no higher than his toughness allows. The
+  same measure opens the enhanced rifts as deep as he could have the first boss down in 12 s (`RiftData.fits`).
+- **Higher pays**: up to three more things a floor, ancient ones up to three times as often (0.02 to 0.06), a keystone with the third and the fifth boss, one or two for closing.
+- **A dungeon waits**: it is written down at the start of each floor. **He rises again**: three times in a dungeon; in a rift always, for 5, 10 ... 30 s of the clock.
+- **The Debtor** is on about every fifth floor: four things, beside what the floor has to give. **The unknown** costs 450 to 700 shards times the level's bonus.
+
+One player's classes, each at the tier that fits (bot, whole dungeon): druid 10 min (Torch), knight about 9 (Inferno), monk 6 (Inferno), mage 5½ (Hellfire), hunter 4 (Inferno); bosses 2-49 s,
+nobody fell. Before, all of them needed 8 to 12 minutes and the druid fell on the fifth floor.
+
+**Sets**, worth = damage x sqrt(toughness), all worn whole at level 50 (`tools/_gen/setbench.sh`): from 0.71-1.58 of the middle one before to about 0.8-1.35. Raised: Wild Hunt, Mountain
+Bear, Explosive Strike (Seven Sides), Old Masters (what he withstands), Unshackled Star, Threefold Verdict, Berserker, Symphony. Lowered a little: Loom Mother, Revenant.

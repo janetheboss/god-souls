@@ -66,7 +66,7 @@ func _init() -> void:
 	await press_e()
 	check(g.screens.open, "E at the gate opens it")
 	check(not await click("You need a keystone"), "no enhanced rift without a keystone")
-	check(await click("Enter the dungeon") and g.run != null and g.run.rs.level == 0, "the dungeon is entered")
+	check(await click("Begin the dungeon") and g.run != null and g.run.rs.level == 0, "the dungeon is entered")
 	var run := g.run
 	var p := run.player
 	p.health.god = true
@@ -144,8 +144,8 @@ func _init() -> void:
 		if f < RiftData.FLOORS - 1:
 			check(run.rs.floor_i == f + 1 and run.room != rm and p.get_parent() == run.room and p.boons.blessed.size() == 1, "the portal leads to floor %d, and the blessing comes along" % (f + 2))
 	check(run.over and g.screens.open, "the last portal ends the run")
-	check(await click("Return to hub") and g.hub != null and not paused, "back in the lobby")
-	check(g.save.keystones == 1 and (g.save.stats as Dictionary).wins == 1, "with a keystone")
+	check(await click("To the town") and g.hub != null and not paused, "back in the lobby")
+	check(g.save.keystones == 2 + TierData.keys(g.save.tier) and (g.save.stats as Dictionary).wins == 1, "with its keystones")
 	var s0_shards := 0
 	g.hub.player.global_position = _at("cube")
 	await frames(3)
@@ -253,11 +253,11 @@ func _init() -> void:
 		await term(t)
 	check(not await term("crowned"), "three terms at most")
 	check(await term("dry") and await term("mortal"), "a term can be put back and another taken")
-	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == 1 and g.save.keystones == 0, "the keystone opens level 1")
+	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == Game.opened(g.save) and g.save.keystones == 1 + TierData.keys(g.save.tier), "a keystone opens the deepest level that stands open to him (%d)" % g.run.rs.level)
 	check(g.run.rs.terms == ["restless", "glass", "mortal"] and g.run.room.terms == g.run.rs.terms, "on the terms he accepted")
 	check(g.run.rs.relics.size() == wears.size() and g.run.rs.items.values().any(func(it): return it.uid == pick), "he goes down in all he wears")
 	var disk := SaveService.load_data()
-	check(disk.keystones == 0 and JSON.stringify(disk.items) == JSON.stringify(g.save.items) and (disk.gems as Dictionary) == (g.save.gems as Dictionary), "all of it is on disk")
+	check(disk.keystones == g.save.keystones and JSON.stringify(disk.items) == JSON.stringify(g.save.items) and (disk.gems as Dictionary) == (g.save.gems as Dictionary), "all of it is on disk")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

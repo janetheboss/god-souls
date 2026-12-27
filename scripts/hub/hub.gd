@@ -43,7 +43,7 @@ const PLACES: Dictionary = {
 	"chest": [Vector2(0, 58), Rect2(-74, -94, 148, 130), "The Chest and the Wardrobe", Color(1.0, 0.72, 0.28)],
 	"ferryman": [Vector2(76, 8), Rect2(-50, -130, 100, 150), "Ferryman: chest, sets, altar, wardrobe", Color(0.6, 0.66, 0.85)],
 	"keeper": [Vector2(-76, 8), Rect2(-50, -130, 100, 150), "Keeper of Wagers: spells and their sets", Color(0.85, 0.5, 0.7)],
-	"table": [Vector2(0, 60), Rect2(-72, -92, 144, 130), "The Wager Table: another stat for a thing", Color(1.0, 0.35, 0.25)]}
+	"table": [Vector2(0, 60), Rect2(-72, -92, 144, 130), "The Wager Table: another stat, or the unknown", Color(1.0, 0.35, 0.25)]}
 ## What he cannot walk through: the feet of all that stands there.
 const SOLID: Dictionary = {"gate": [Rect2(-128, -32, 50, 74), Rect2(78, -32, 50, 74), Rect2(-216, 6, 56, 40), Rect2(160, 6, 56, 40)], "fire": [Rect2(-34, -22, 68, 44)], "cube": [Rect2(-88, -44, 176, 88)],
 	"altar": [Rect2(-74, -58, 148, 116)], "paragon": [Rect2(-68, -50, 136, 98)], "chest": [Rect2(-58, -32, 116, 66)], "table": [Rect2(-54, -28, 108, 62)], "ferryman": [Rect2(-17, -14, 34, 24)], "keeper": [Rect2(-17, -14, 34, 24)]}

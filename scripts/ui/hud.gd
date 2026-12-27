@@ -344,7 +344,7 @@ func _draw_hud() -> void:
 	var rc: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relic).rarity] if relic != "" else Color(0.85, 0.85, 0.9)
 	var line2: String
 	if rs != null:
-		line2 = "%s  ·  Floor %d/%d%s" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon", rs.floor_i + 1, RiftData.FLOORS, "  ·  Shards %d" % rs.shards if rs.level > 0 else ""]
+		line2 = "%s  ·  Floor %d/%d%s" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon, %s" % TierData.NAMES[rs.tier], rs.floor_i + 1, RiftData.FLOORS, "  ·  Shards %d" % rs.shards if rs.level > 0 else ("" if rs.falls == 0 else "  ·  Falls %d/%d" % [rs.falls, TierData.RISES + 1])]
 		if not rs.terms.is_empty():
 			line2 += "  ·  " + WagerData.names(rs.terms)
 	else:

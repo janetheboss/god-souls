@@ -295,6 +295,7 @@ const WAYS: Dictionary = {
 	"boss": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
 	"burst": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CALL},
 	"leap": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
+	"flee": {"idle": "Zombie_Idle", "walk": "Sprint", "blow": CLAW},
 	"beam": {"idle": "Idle", "walk": "Walk", "blow": BOLT},
 	"quake": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},
 	"blink": {"idle": "Sword_Idle", "walk": "Walk", "blow": CUT},

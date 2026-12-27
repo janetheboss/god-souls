@@ -336,6 +336,7 @@ func _runs() -> void:
 		match how:
 			"dies":
 				run.player.health.god = false
+				run.rs.falls = TierData.RISES
 				run.player.health.take_damage(1e6)
 				await create_timer(1.3).timeout
 				check(g.screens.open and run.over, "he is dead")
@@ -570,7 +571,7 @@ func _screens() -> void:
 	check(not g.save.items.has(home[0].uid) and not g.save.items.has(home[1].uid), "and gone")
 	g.screens._buttons().filter(func(b): return b.text == "Back")[0].pressed.emit()
 	await process_frame
-	check(g.screens._buttons().any(func(b): return b.text == "Return to hub") and bs.call("item").is_empty(), "back at the end of the run, which no longer shows them")
+	check(g.screens._buttons().any(func(b): return b.text == "To the town") and bs.call("item").is_empty(), "back at the end of the run, which no longer shows them")
 	g.screens.sheet(g.save, g.hub.player, g.screens.close)
 	await process_frame
 	check(ui.tab == "chest", "the chest opens as the chest")
@@ -655,7 +656,7 @@ func _screens() -> void:
 	g.screens.pause(g.screens.close, g.screens.close, g.go_hub, run, g.save)
 	await process_frame
 	var words := func() -> Array: return g.screens._box.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
-	check(bs.call("item").size() == run.bag.size() and words.call().has("Draupnir") and g.screens._buttons().filter(func(b): return b.text == "Abandon the run").size() == 1 and bs.call("class").is_empty() and bs.call("break").is_empty(), "Esc in a run: what he has with him (%d), the altar's powers, the ways on; nothing to change them with" % run.bag.size())
+	check(bs.call("item").size() == run.bag.size() and words.call().has("Draupnir") and g.screens._buttons().filter(func(b): return b.text == "Back to the town").size() == 1 and bs.call("class").is_empty() and bs.call("break").is_empty(), "Esc in a run: what he has with him (%d), the altar's powers, the ways on; nothing to change them with" % run.bag.size())
 	# the other half of that page: his spells, changed on the way, but not in the middle of a fight
 	var sk := run.player.skills
 	run.room.packs.clear()
@@ -686,7 +687,7 @@ func _screens() -> void:
 	await process_frame
 	bs.call("tab").filter(func(b): return b.get_meta("tab") == "chest")[0].pressed.emit()
 	await process_frame
-	check(bs.call("item").size() == run.bag.size() and g.screens._buttons().any(func(b): return b.text == "Abandon the run"), "and back to his things, with the buttons of the pause")
+	check(bs.call("item").size() == run.bag.size() and g.screens._buttons().any(func(b): return b.text == "Back to the town"), "and back to his things, with the buttons of the pause")
 	var helm: Button = bs.call("item").filter(func(b): return g.save.items[b.get_meta("item")].id == "g_bell_head")[0]
 	helm.mouse_entered.emit()
 	await process_frame

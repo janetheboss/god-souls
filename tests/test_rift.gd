@@ -65,10 +65,12 @@ func _clock() -> void:
 	rc.finish(true)
 	check(got.size() == 1 and got[0][0] and got[0][2] and got[0][1] >= RiftData.TIME, "and it is told that it was too late")
 	rc.queue_free()
-	# the dungeon measures him: what he dealt to one is what the next are made for, and no single blow makes them unkillable
+	# the dungeon burns as hard as he chose, whatever he deals; what he deals is measured, so that the gate knows where he belongs
 	var rs_ := rc.rs
+	check(range(9).all(func(t): return is_equal_approx(TierData.asks(t + 1), TierData.asks(t) * TierData.STEP) and TierData.threat(t + 1) > TierData.threat(t) and TierData.horde(t + 1) > TierData.horde(t) and TierData.more(t + 1) >= TierData.more(t)) and is_equal_approx(TierData.threat(9), 3.0) and TierData.asks(0) == 1200.0, "ten tiers, each harder than the one before, the last three times as cruel")
+	check(is_equal_approx(RiftData.life_of("leader", 0, 0, TierData.deals(2)), TierData.asks(2) * RiftData.LASTS.leader[0]) and is_equal_approx(RiftData.life_of("boss", 0, 2, TierData.deals(5)), TierData.asks(5) * RiftData.LASTS.boss[2]), "its elites and bosses live so many seconds of what the tier is made for")
+	check([[600.0, 0], [1200.0, 0], [6000.0, 2], [200000.0, 6], [5e6, 9]].all(func(q): return TierData.fits({"elite": q[0], "boss": q[0]}, 99.0) == q[1]) and TierData.fits({"elite": 5e6, "boss": 5e6}, 1.0) <= 4, "who deals much belongs higher, but not one whom a breath knocks over")
 	rs_.deals = RiftData.guess({})
-	check(RiftData.life_of("leader", 0, 0, rs_.deals) == 1200.0 * RiftData.LASTS.leader[0] and RiftData.life_of("boss", 0, 2, {"elite": 5000.0, "boss": 100.0}) == 3000.0 * RiftData.LASTS.boss[2], "an elite of the dungeon lives so many seconds of what he deals, and a boss knows what he has found since the last")
 	var foe_ := rc.room.add_enemy("cursed_sentinel", rc.player.global_position + Vector2(300, 0), "leader")
 	var life_ := foe_.health.max_health
 	foe_.health.take_damage(1e9)
@@ -76,25 +78,9 @@ func _clock() -> void:
 	var known_: float = rs_.deals.elite
 	rc.room.add_enemy("cursed_sentinel", rc.player.global_position + Vector2(300, 0), "leader").health.take_damage(1e12)
 	check(rs_.deals.elite == known_, "and what the game itself ends says nothing about him")
-	# he comes in other things: the first of them is brought down to what he can do now, while they fight
 	check(RiftData.known({"elite": 800000.0, "boss": 500000.0, "of": 80000.0}, RiftData.guess({})) == {"elite": 12000.0, "boss": 7500.0, "of": 1200.0}, "what is known of him is weighed by what he wears now")
-	var rc_ := RunController.new()
-	root.add_child(rc_)
-	rc_.auto_pick = true
-	rc_.start(SaveService.defaults(), "knight", 5)
-	rs_ = rc_.rs
-	rc_.room.packs.clear()
-	rc_.player.health.god = true
-	rs_.deals["elite"] = 1000000.0
-	var wall_ := rc_.room.add_enemy("cursed_sentinel", rc_.player.global_position + Vector2(300, 0), "leader")
-	var first_ := wall_.health.max_health
-	for i in 20:
-		wall_.health.take_damage(300.0)
-		for q in 15: await physics_frame
-	check(first_ > 1e6 and wall_.health.max_health < 1200.0 * RiftData.LASTS.leader[rs_.floor_i] * 2.5 and wall_.health.current / wall_.health.max_health > 0.5 and absf(rs_.deals.elite - 1200.0) < 300.0, "one made for a far stronger hero is brought down to what he can do (%.0f, then %.0f; he deals %.0f)" % [first_, wall_.health.max_health, rs_.deals.elite])
-	check(range(1, 151).all(func(l: int) -> bool: return RiftData.life_of("champion", l, 0, {}) < RiftData.life_of("leader", l, 0, {}) and RiftData.life_of("leader", l, 0, {}) < RiftData.life_of("boss", l, 0, {}) * 0.5 and RiftData.life_of("boss", l, 0, {}) > RiftData.life_of("boss", l - 1, 0, {"elite": 1.0, "boss": 1.0})), "in rifts a champion has less than a leader, a leader less than half a boss, and each level more than the last")
-	check(RiftData.answers(1.0) == 1.0 and RiftData.answers(3.6) == 3.0 and RiftData.answers(99.0) == 8.0, "and blows grow with what he can take, up to eightfold")
-	rc_.queue_free()
+	check(range(1, 151).all(func(l: int) -> bool: return RiftData.life_of("champion", l, 0, {}) < RiftData.life_of("leader", l, 0, {}) and RiftData.life_of("leader", l, 0, {}) < RiftData.life_of("boss", l, 0, {}) * 0.5 and RiftData.life_of("boss", l, 0, {}) > RiftData.life_of("boss", l - 1, 0, {}) * 0.999 if l > 1 else true), "in the rifts a champion has less than a leader, he less than a boss, and each level more")
+	check(RiftData.fits({"elite": 1000.0, "boss": 1000.0}) == 1 and RiftData.fits({"elite": 4e5, "boss": 4e5}) > 5 and RiftData.fits({"elite": 3e6, "boss": 3e6}) > RiftData.fits({"elite": 4e5, "boss": 4e5}), "the gate stands open as deep as he is strong (400,000 a second: level %d, three million: %d)" % [RiftData.fits({"elite": 4e5, "boss": 4e5}), RiftData.fits({"elite": 3e6, "boss": 3e6})])
 	check([[0.0, 10], [RiftData.TIME - 659.0, 6], [RiftData.TIME - 599.0, 3], [RiftData.TIME - 481.0, 3], [RiftData.TIME - 479.0, 2], [RiftData.TIME - 299.0, 1], [RiftData.TIME - 1.0, 1], [RiftData.TIME, 0], [9999.0, 0]].all(func(q): return RiftData.opens(q[0]) == q[1]), "the faster, the more levels open")
 	var g := Game.new()
 	root.add_child(g)

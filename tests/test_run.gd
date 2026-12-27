@@ -98,7 +98,7 @@ func _init() -> void:
 		again += int(seen.size() < RiftData.FLOORS)
 	check(again == 0, "in 4000 runs nobody is met twice (%d)" % again)
 	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
-	check(game.save.shards == 100 and run.rs.shards == 0 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "the dungeon gives a keystone, and no shards")
+	check(game.save.shards == 100 and run.rs.shards == 0 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 3 and run.rs.keys == 2, "the dungeon gives a keystone with its third and fifth guardian and one for closing it, and no shards")
 	check((game.save.items as Dictionary).size() > 30 and (game.save.worn.druid as Dictionary).size() >= 9 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
 	check(["legendary", "set"].all(func(w): return game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == w)), "legendaries and pieces of sets among them")
 	check((game.save.gems.druid.own as Dictionary).size() == SkillsData.of("druid").size() * 2, "permanent progress kept after the run")
@@ -115,6 +115,7 @@ func _init() -> void:
 	check(not is_same(game.run.room.map, other.got[0]) and game.run.room.map.grid == RiftMap.generate(FloorsData.get_floor(3).layout, game.run.room.def.seed).grid, "sent to another floor than that, he is there")
 	game.run.rs.shards = 40
 	game.run.rs.equip("r_tyr", game.run.player)   # worn for this run only: not taken as an item
+	game.run.rs.falls = TierData.RISES
 	game.run.player.health.take_damage(9999.0)
 	await create_timer(1.3).timeout
 	check(game.run.over and (game.save.stats as Dictionary).deaths == 1 and game.save.shards == before + 20, "death banks 50%% of run shards (got +%d)" % (game.save.shards - before))

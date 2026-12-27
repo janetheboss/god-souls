@@ -5,6 +5,7 @@ extends SceneTree
 ## geared: he begins with three legendaries at that level (ITEMS=<id,id,id>), with as many enhancements as the level suggests.
 ## PROBE=25: nothing but a boss who cannot die, for so many seconds: what he deals in one, and what they would do to him.
 ## SAVE=<file>: a copy of a real save, he goes down as that player would.
+## He rises again after a fall, as the game lets him: how often he fell is told at the end.
 ## SET=<id>: and wears that whole set from the start, which no player can: to look at a set, not at a rift.
 
 var cls := "knight"
@@ -102,7 +103,8 @@ func _one_run() -> void:
 		save["class"] = cls
 	elif geared: _gear(save)
 	skilled = OS.get_environment("NOSKILL") == ""
-	run.start(save, cls, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms)
+	run.start(save, cls, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms, int(OS.get_environment("TIER")) if OS.get_environment("TIER") != "" else -1)      # TIER=0-9: how hard the dungeon burns, else as it fits him
+	if level == 0: print("TIER %s" % TierData.NAMES[run.rs.tier])
 	run.rs.floor_i = int(OS.get_environment("DEPTH"))   # DEPTH=2: the third floor, as deep as sets are made for
 	if theme >= 0: run.jump(theme, false, boss_id)
 	if OS.get_environment("ONLYBOSS") != "":   # straight into the arena
@@ -293,5 +295,5 @@ func _one_run() -> void:
 			if BOT.cast(p, to_t): cast += 1
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
-	if p.health.is_dead(): print("  fell to: ", ", ".join(last_hits))
-	print("  %s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if p.health.is_dead() else "done", total_t, run.rs.kills, run.rs.shards, run.found.map(func(it): return ["", "a!", "P!"][ItemData.rank_of(it)] + (it.id as String)) + [run.found.size()], run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])
+	if run.rs.falls > 0: print("  fell to: ", ", ".join(last_hits))
+	print("  %s%s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if run.over and p.health.is_dead() else "done", " (fell %d times)" % run.rs.falls if run.rs.falls > 0 else "", total_t, run.rs.kills, run.rs.shards, run.found.map(func(it): return ["", "a!", "P!"][ItemData.rank_of(it)] + (it.id as String)) + [run.found.size()], run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

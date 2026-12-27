@@ -55,12 +55,13 @@ func _init() -> void:
 	g.go_hub()
 	for i in 90: await process_frame
 	await create_timer(1.2).timeout
-	check(g.hub != null and not g.screens.open and g.save.stats.deaths == 0, "he left before the end was told: no end screen in the lobby")
+	check(g.hub != null and not g.screens.open and g.save.stats.deaths == 1, "he left before the end was told: no end screen in the lobby")
 	g.start_run()
 	await process_frame
+	g.run.rs.falls = TierData.RISES
 	g.run.player.health.take_damage(1e6)
 	await create_timer(1.2).timeout
-	check(g.screens.open and g.save.stats.deaths == 1, "and staying, he is told")
+	check(g.screens.open and g.save.stats.deaths == 2, "and staying, he is told")
 	g.show_menu()
 	await process_frame
 	check(g.hub == null and g.run == null, "the title screen keeps nothing of either")

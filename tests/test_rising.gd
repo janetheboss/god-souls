@@ -206,7 +206,13 @@ func _rules() -> void:
 			rc.player.health.god = false
 			rc.player.health.take_damage(1e9)
 			await frames(200)
-			check(rc.over, "he can fall while it trembles")
+			check(not rc.over and not rc.player.health.is_dead(), "he can fall while it trembles, and rises again")
+			rc.rs.falls = TierData.RISES
+			rc.rs.level = 0
+			rc.player.health._iframes = 0.0
+			rc.player.health.take_damage(1e9)
+			await frames(200)
+			check(rc.over, "and the last time it is over")
 		rc.queue_free()
 		rc = null
 		await frames(5)

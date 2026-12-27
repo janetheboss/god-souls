@@ -23,7 +23,8 @@ var dropped: int = 0              ## items this floor has dropped
 var found: Array[Dictionary] = [] ## items taken this run
 var bag: Array[Dictionary] = []   ## what he may wear in this run: what he came in, and what he found
 
-func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = []) -> void:
+## tier: how hard the dungeon burns (-1: as it fits him). from: a dungeon he left, at the start of the floor it says (kept).
+func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = [], tier: int = -1, from: Dictionary = {}) -> void:
 	if seed_val < 0:
 		rng.randomize()
 	else:
@@ -48,7 +49,28 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 			room.use(t))
 	save_ref = save
 	rs.deals = RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(rs.seen()))
+	if level == 0:
+		rs.tier = tier if tier >= 0 else TierData.fits(rs.deals, RunState.numbers(player.mods)[1])
+		save.erase("down")      # there is one dungeon at a time
+	if not from.is_empty():
+		rs.tier = from.tier
+		rs.floor_i = from.floor
+		rs.kills = from.kills
+		rs.falls = from.falls
+		rs.keys = from.keys
+		plan = (from.plan as Array).duplicate(true)
+		for uid in from.found:
+			if (save.items as Dictionary).has(uid): found.append(save.items[uid])
+		for it in found: if not bag.any(func(o: Dictionary) -> bool: return is_same(o, it)): bag.append(it)
+		player.boons.blessed = (from.blessed as Dictionary).duplicate()
+		player.apply_mods()
+		player.health.reset()
 	load_room()
+
+## The dungeon as it is at the start of this floor, for the save: he may leave it, and go on from here.
+func kept() -> Dictionary:
+	return {"cls": rs.cls, "tier": rs.tier, "floor": rs.floor_i, "kills": rs.kills, "falls": rs.falls, "keys": rs.keys, "blessed": player.boons.blessed.duplicate(),
+		"found": found.map(func(it: Dictionary) -> String: return it.get("uid", "")), "plan": plan.map(func(f: Dictionary) -> Dictionary: return {"theme": f.theme, "boss": f.boss, "level": 0, "depth": f.depth, "seed": f.seed})}
 
 ## The hero as his save has him: class, what is learned for it, armour, NPC gifts and the relics he chose for it.
 static func dress(p: Player, save: Dictionary, state: RunState) -> void:
@@ -109,17 +131,22 @@ func load_room() -> void:
 	room = Room.new()
 	var fl: Dictionary = plan[rs.floor_i]
 	fl["terms"] = rs.terms
-	room.deals = rs.deals
+	fl["tier"] = rs.tier
+	room.deals = TierData.deals(rs.tier)
+	if rs.level == 0 and rs.floor_i > 0 and save_ref != null:
+		save_ref["down"] = kept()
+		_write()
 	room.setup(fl, player)
 	room.shrine_used = _event
 	add_child(room)
 	room.cleared.connect(_on_cleared)
 	room.exit_entered.connect(_leave)
 	room.enemy_died.connect(_on_enemy_died)
+	if room.debtor != null: room.debtor.spilled.connect(_spill)
 	room_loaded.emit(room)
 	player.skills.unpack(called)
 	# the next floor's pictures, and all who live here and there, are made ready while he fights
-	var met := {fl.boss: true}
+	var met := {fl.boss: true, "carrion_rat": true}
 	for pk in room.packs:
 		for f in pk.foes: met[f.id] = true
 	if rs.floor_i + 1 < plan.size():
@@ -152,6 +179,9 @@ const STREAK_POWER := 25.0
 
 func _process(delta: float) -> void:
 	_tick_clock(delta)
+	if _rise_t > 0.0:
+		_rise_t -= delta
+		if _rise_t <= 0.0: _rise()
 	if streak > 0:
 		streak_t -= delta
 		if streak_t <= 0.0:
@@ -166,25 +196,13 @@ func _tick_clock(delta: float) -> void:
 			Fx.popup(room, player.global_position + Vector2(0, -130), q[1], Color(1.0, 0.45, 0.3), true)
 			Sfx.play("boss_phase" if q[0] == 0.0 else "enemy_telegraph")
 
-## What he dealt to this one in a second, the whole fight long. The next ones are made for it, and it is known when he comes again.
+## What he dealt to this one in a second, the whole fight long: by it the gate knows where he belongs (TierData.fits, RiftData.fits).
 func _measure(e: Enemy) -> void:
 	if e.health == null or e.health.taken <= 0.0: return
 	var k := "boss" if e is Boss else "elite"
 	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, e.health.taken / maxf(e.health.fought, 1.0), 0.6), 200.0)
 	rs.deals["of"] = RiftData.guess(rs.seen()).elite
 	if save_ref != null and save_ref.has("deals"): save_ref.deals[rs.cls] = rs.deals.duplicate()
-
-## It was made for one who deals far more than he does now (another set, another spell on the bar): its life is brought down to what he can do, its bar stays where it is.
-func _relent() -> void:
-	for e in room.enemies:
-		if not is_instance_valid(e) or not (e is Boss or e.kind != "") or e.health.fought < 4.0 or e.health.is_dead(): continue
-		var k: String = "boss" if e is Boss else e.kind
-		var deals: float = e.health.taken / e.health.fought
-		var f: float = 2.2 * (RiftData.LASTS[k][mini(rs.floor_i, RiftData.FLOORS - 1)] as float) * deals / e.health.max_health
-		if f >= 1.0: continue
-		e.health.max_health *= f
-		e.health.current *= f
-		rs.deals["boss" if e is Boss else "elite"] = maxf(deals, 200.0)
 
 func _streak_up() -> void:
 	streak += 1
@@ -209,22 +227,50 @@ func _on_enemy_died(e: Enemy) -> void:
 		_streak_up()
 	if e is Boss:
 		_pay((e.def.reward as int) + ProgressionData.BOSS_SHARDS + 20 * rs.floor_i)
-		for i in mini(RiftData.BOSS_ITEMS, RiftData.MAX_ITEMS - dropped):
+		if rs.level == 0 and rs.floor_i in TierData.KEY_FLOORS: _give_key(e.global_position)
+		for i in mini(RiftData.BOSS_ITEMS, most_items() - dropped):
 			_drop(e.global_position, i == 0)
 		return
+	if e is Debtor and not e.uncounted: return _settle(e)
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
 	_pay(ProgressionData.ELITE_SHARDS if e.kind != "" else ProgressionData.SHARDS_PER_KILL + rs.floor_i)
 	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.kind != "" else RiftData.ORB_CHANCE) else 0:
 		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
-	if dropped < RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and rng.randf() < (RiftData.DROPS[e.kind] as float): _drop(e.global_position)
+	if dropped < most_items() - RiftData.BOSS_ITEMS and rng.randf() < (RiftData.DROPS[e.kind] as float) * (1.0 + TierData.more(rs.tier) / 3.0): _drop(e.global_position)
+
+## The Debtor: something falls out of his sack each time he has lost a third of his life, and the rest where he falls. On top of what the floor has to give; shards only
+## in an enhanced rift, as ever; in the dungeon now and then a keystone.
+const OWES := 220.0
+func _spill(at: Vector2) -> void:
+	_drop(at)
+	dropped -= 1
+	_pay(OWES * 0.2)
+
+func _settle(e: Enemy) -> void:
+	for i in 2: _drop(e.global_position, i == 0)
+	dropped -= 2
+	_pay(OWES)
+	if rs.level == 0 and rng.randf() < 0.34: _give_key(e.global_position)
+	Fx.popup(room, e.global_position + Vector2(0, -120), "Paid in full", Color(1.0, 0.82, 0.35), true)
+	Fx.burst(room, e.global_position, Color(1.0, 0.78, 0.25), 40, 170.0)
+
+func most_items() -> int: return RiftData.MAX_ITEMS + TierData.more(rs.tier)
+
+## A keystone, his at once, whatever becomes of him down here.
+func _give_key(at: Vector2) -> void:
+	rs.keys += 1
+	if save_ref != null: save_ref.keystones = (save_ref.keystones as int) + 1
+	_write()
+	Fx.popup(room, at + Vector2(0, -150), "A keystone", Color(0.45, 0.7, 1.0), true)
+	Fx.ring(room, at, 150.0, Color(0.35, 0.6, 1.0), 0.6)
 
 func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
 	var called := RewardRoller.calling(rs.seen())
 	var id := RewardRoller.roll(rs.cls, rs.seen(), rng, set_piece)
 	var luck := rs.terms.size()      # each term accepted is another throw for every line, and better odds of something ancient
-	var copy := ItemData.roll(rng, id, rs.level, luck, ItemData.rank_roll(rng, rs.level, luck))
+	var copy := ItemData.roll(rng, id, rs.level, luck, ItemData.rank_roll(rng, rs.level, luck + TierData.luck(rs.tier)))
 	_fall(copy, from, called != "" and RelicsData.get_def(id).set == called or ItemData.luck_of(copy) >= 85 or ItemData.rank_of(copy) > 0)
 
 ## An item leaves whoever had it. Nobody there to look (tests, the bot): it is taken, and worn if that makes him better.
@@ -254,7 +300,6 @@ func _pick_up(l: Loot) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if room == null or over or player.health.is_dead() or Engine.get_physics_frames() % 4 != 0: return
-	if rs.level == 0 and Engine.get_physics_frames() % 20 == 0: _relent()
 	for t in room.things.duplicate():
 		if t.has("loot") and is_instance_valid(t.loot) and (t.loot as Loot)._t > SHOWN and (t.pos as Vector2).distance_to(player.global_position) < PICK_R: _pick_up(t.loot as Loot)
 
@@ -353,17 +398,53 @@ func _advance() -> void:
 	player.health.heal(player.health.max_health * 0.3)
 	load_room()
 
+## He falls, and rises again: in the dungeon so many times (TierData.RISES), in an enhanced rift as often as he likes, but each time the clock runs on, further than the last.
+const RISE_S := 1.7
+const TOLL := 5.0
+const TOLL_MOST := 30.0
+var _rise_t: float = 0.0
 func _on_player_died() -> void:
 	if over:
 		return
-	get_tree().create_timer(1.0).timeout.connect(finish.bind(false))   # forgotten with the run, if he leaves it first
+	rs.falls += 1
+	end_streak()
+	if save_ref != null: save_ref.stats.deaths = (save_ref.stats.deaths as int) + 1
+	if rs.level == 0 and rs.falls > TierData.RISES:
+		get_tree().create_timer(1.0).timeout.connect(finish.bind(false))   # forgotten with the run, if he leaves it first
+		return
+	_rise_t = RISE_S
+	if rs.level > 0:
+		var toll := toll_of(rs.falls)
+		rs.clock += toll
+		Fx.popup(room, player.global_position + Vector2(0, -130), "You fell: %d seconds gone" % int(toll), Color(1.0, 0.45, 0.3), true)
+	else:
+		var left := TierData.RISES - rs.falls
+		Fx.popup(room, player.global_position + Vector2(0, -130), "You fell. " + ("The next time is the last" if left == 0 else "You may rise %s more" % ("once" if left == 1 else "twice")), Color(1.0, 0.45, 0.3), true)
+
+static func toll_of(fall: int) -> float: return minf(TOLL * fall, TOLL_MOST)
+
+func _rise() -> void:
+	if over or room == null or not player.health.is_dead(): return
+	player.reset_for_run()
+	player.health.reset()
+	player.health.current = player.health.max_health * 0.7
+	player.health.changed.emit(player.health.current, player.health.max_health)
+	player.health.grace(3.0)
+	player.weapons.power = maxf(player.weapons.power, 60.0)
+	for e in room.enemies:      # who stood over him is thrown back
+		if is_instance_valid(e) and not e is Boss and e.global_position.distance_to(player.global_position) < 300.0: e.knockback((e.global_position - player.global_position).normalized() * 700.0)
+	Sfx.play("boon")
+	Fx.ring(room, player.global_position, 300.0, Color(1.0, 0.82, 0.4), 0.7)
+	Fx.burst(room, player.global_position, Color(1.0, 0.82, 0.4), 30, 150.0)
+	if Fx.solid(room) != null: Spells.now.pillar(player.global_position, 70.0, Color(1.0, 0.8, 0.4), 0.9)
 
 func finish(victory: bool) -> void:
 	if over:
 		return
 	end_streak()
 	sweep()
+	if save_ref != null: save_ref.erase("down")
 	_write()
 	over = true
-	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,
+	finished.emit(victory, {"tier": rs.tier, "falls": rs.falls, "keys": rs.keys, "left": not victory and not player.health.is_dead(), "victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,
 		"time": rs.clock, "late": rs.level > 0 and rs.clock >= RiftData.TIME})
