@@ -22,6 +22,8 @@ extends RefCounted
 ##   Of a set's tiers: (2) opens up the spells it is about, (4) "guard" for playing them, (6) "might" or a tune's mult: terrible. guard and
 ##   might multiply on their own, outside armour and damage, so they are worth the same at every level (tests/bench_sets.gd). What is summoned
 ##   never grows stronger by a set: HE does, for each that stands.
+##   close   the mage's spells are struck hand to hand (CloseData)      drain+most   this share of all damage he deals heals him, up to so much of his life a second,
+##           twice as much of it while he is badly hurt      uses   one of these stacks is spent on it, and without one it does not go off
 ##   save+cd    death is refused once, with this much life     mods   plain stats
 ## Damage of a PROC is in seconds of plain blows, like the spells'.
 
@@ -49,6 +51,7 @@ const PROCS: Dictionary = {
 	"trail": {"el": "fire", "shape": "field", "r": 55.0, "dur": 2.6, "tick": 0.5, "sway": "burn", "col": Color(1.0, 0.45, 0.12), "say": "burning footprints, every half second"},
 	"web": {"el": "frost", "shape": "field", "r": 170.0, "dur": 4.0, "tick": 0.5, "sway": "chill", "col": Color(0.85, 0.9, 0.95), "say": "a web that slows, every half second"},
 	"blades": {"el": "frost", "shape": "orbit", "n": 4, "r": 100.0, "dur": 6.0, "tick": 0.45, "col": Color(0.9, 0.93, 1.0), "say": "four circling blades for 6 s, every pass"},
+	"chains": {"el": "fire", "shape": "nova", "r": 215.0, "sway": "burn", "look": "chains", "col": Color(1.0, 0.45, 0.12), "say": "both chains whirl about you and strike everyone around"},
 	"bells": {"el": "storm", "shape": "spiral", "n": 1, "r": 260.0, "dur": 1.6, "size": 32.0, "col": Color(1.0, 0.86, 0.45), "say": "a ringing hammer that winds outward"},
 	"pack": {"el": "shadow", "shape": "rain", "n": 9, "r": 460.0, "dur": 0.9, "hit_r": 80.0, "hunts": true, "look": "claws", "col": Color(0.78, 0.87, 1.0), "say": "the pack comes out of the moonlight and tears at them nine times, each"},
 	"mountain": {"el": "frost", "shape": "nova", "r": 300.0, "sway": "stun", "kb": 180.0, "heavy": true, "col": Color(0.85, 0.62, 0.36), "say": "the mountain comes down: an earthquake all around that stuns"},
@@ -66,6 +69,7 @@ const STACKS: Dictionary = {
 	"nature": {"name": "NATURE", "one": "different nature spell you used in the last 8 s", "icon": "g_dragon_head", "col": Color(0.45, 0.95, 0.55), "of": "spell", "counts": "it counts for %s s, each spell once"},
 	"toll": {"name": "TOLLS", "one": "toll of a hammer", "icon": "g_bell_head", "col": Color(1.0, 0.86, 0.45), "gone": "without a hammer that strikes"},
 	"reap": {"name": "REAPED", "one": "stack of the harvest", "icon": "g_waste_head", "col": Color(1.0, 0.45, 0.3), "gone": "without a flail or a bash"},
+	"chain": {"name": "CHAINS", "one": "freed chain", "icon": "g_phoenix_head", "col": Color(1.0, 0.5, 0.15), "gone": "without a spell"},
 	"shape": {"name": "SHAPES", "one": "shape you wore in the last 12 s", "icon": "g_moon_head", "col": Color(0.7, 0.82, 1.0), "of": "shape", "counts": "both shapes count for %s s"},
 }
 
@@ -297,9 +301,10 @@ const SETS: Dictionary = {
 		[{"on": "cast", "of": "great_bell", "buff": {"guard": 0.45}, "dur": 9.0}],
 		[{"tune": {"spell": "great_bell", "mult": 5.0}}, {"on": "cast", "of": "great_bell", "buff": {"might": 4.2}, "dur": 9.0}, {"on": "hit", "by": "great_bell", "chance": 0.5, "icd": 0.8, "cast": "chain", "mult": 9.0}]],
 	# --- mage
-	"phoenix": [[{"blade": true}, {"on": "hit", "by": "plain", "icd": 0.25, "cool": ["*", 0.4]}],
-		[{"while": "per", "per": "near", "cap": 5, "mods": {"guard": 0.1}}, {"on": "hit", "by": "plain", "icd": 0.25, "heal": 0.01}, {"save": 0.6, "cd": 60.0}],
-		[{"vs": "near", "more": 2.6}, {"blows": 22.0}, {"on": "hit", "by": "plain", "n": 4, "cast": "fire", "mult": 12.0}]],
+	"phoenix": [[{"close": true}, {"blade": true}, {"drain": 0.02, "most": 0.12}],
+		[{"on": "cast", "stack": "chain", "max": 3, "stay": 6.0}, {"on": "hit", "by": "plain", "icd": 0.2, "uses": "chain", "cast": "chains", "mult": 4.0}, {"drain": 0.02, "most": 0.08, "again": true},
+			{"while": "per", "per": "near", "cap": 5, "mods": {"guard": 0.1}}, {"save": 0.6, "cd": 60.0}],
+		[{"vs": "near", "more": 4.0}, {"on": "hit", "by": "plain", "icd": 0.25, "cool": ["*", 0.4]}]],
 	"verdict": [[{"on": "cast", "stack": "element", "max": 4, "stay": 8.0}, {"on": "cast", "cycle": ["fire", "frost", "bolt", "glyph"], "mult": 1.0}],
 		[{"while": "per", "per": "stack:element", "cap": 4, "mods": {"guard": 0.12}}],
 		[{"while": "per", "per": "stack:element", "cap": 4, "mods": {"might": 3.8}}]],
@@ -491,7 +496,12 @@ static func marked(p: Dictionary) -> String:
 		return "Counts as one more piece of every six-piece set you wear a piece of"
 	if p.has("dream"): return "While no set bonus is at work: +%s damage for each legendary you wear, +%s if it is ancient, +%s if it is primal" % p.dream.map(func(v: float) -> String: return _pc(v))
 	if p.has("blows"): return "Your plain blows strike %s harder" % _pc((p.blows as float) - 1.0)
-	if p.has("blade"): return "You fight hand to hand: your plain blows are a blade of fire that strikes everyone before you"
+	if p.has("blade"): return "You fight hand to hand: your plain blows are two burning chains that strike everyone before you"
+	if p.has("close"): return "Your spells are struck at arm's length, with chains, and each enhancement with them: " + _list(CloseData.SPELLS.keys().map(func(id: String) -> String: return _mark("close:" + id, CloseData.SPELLS[id].name as String)))
+	if p.has("drain"):
+		if p.get("again", false): return "Another %s of your damage heals you, and up to %s more of your life a second" % [_pc(p.drain), _pc(p.most)]
+		return "%s of all damage you deal heals you, up to %s of your life a second (twice as much below 40%% life)" % [_pc(p.drain), _pc(p.most)]
+	if p.has("uses"): return "A plain blow that hits uses up one %s: %s (%s damage)" % [STACKS[p.uses].one, PROCS[p.cast].say, _pc(p.mult)]
 	if p.has("keep"): return "%s stays for %s s" % [_cap((STACKS[p.keep].name as String).to_lower()), _sec(p.stay)]
 	if p.has("lift"): return "%s: +%s damage for each %s%s" % [_cap(_list((p.lift as Array).map(_spells))), _pc(p.each), _per(p.per), "" if p.per == "fuel" else " (%d at most)" % p.cap]
 	if p.has("spend"): return "%s uses up all your %ss and strikes %s harder for each" % [_cap(_spell(p.of)), STACKS[p.spend].one, _pc(p.each)]

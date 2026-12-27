@@ -9,6 +9,7 @@ static func bar(cls: String, sid: String = "") -> Array:
 			if SkillsData.meant(who, s) and who != "*":
 				if not out.has(s.id): out.append(s.id)
 				if who.begins_with("tag:"): return
+	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.has("close")): out = ["fireball", "thunder_strike", "falling_sun", "thunderstep"]
 	if sid != "":
 		for tier in LegendData.SETS[sid]:
 			for p in tier:

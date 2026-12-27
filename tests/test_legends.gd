@@ -132,7 +132,7 @@ func trigger(pw: Dictionary) -> void:
 				await physics_frame   # still in the air from the last one
 
 ## Every word a power may use. One this test does not know is a power nobody has tried.
-const KNOWN: Array[String] = ["on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
+const KNOWN: Array[String] = ["close", "drain", "most", "again", "uses", "on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
 	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop", "blows"]
 
 ## As many of what a power counts as there may be.
@@ -199,6 +199,20 @@ func quiet_word(name: String, pw: Dictionary, cls: String, txt: String) -> bool:
 			await frames(10)
 			got.append([lost(), foes.any(func(e): return e.status.has("brand_burst"))])
 		check(got[1][0] > got[0][0] * (pw.blast as float) * 0.95 and got[1][1] == pw.has("pass_on"), "%s: %s [%.0f, bare %.0f]" % [name, txt, got[1][0], got[0][0]])
+	elif pw.has("close"):
+		var bare := p.skills.made("fireball").shape as String
+		stage(pw, cls)
+		check(bare == "bomb" and CloseData.SPELLS.keys().all(func(id): return p.skills.made(id).get("close", false)), "%s: %s" % [name, txt])
+	elif pw.has("drain"):
+		stage(pw, cls)
+		p.health.current = p.health.max_health * 0.5
+		p.weapons._drain_left = 0.0
+		await frames(66)
+		p.health.current = p.health.max_health * 0.5
+		p.weapons.hit_with(foes[0], 1e6, p.global_position, "fireball")
+		var got := p.health.current / p.health.max_health - 0.5
+		p.weapons.hit_with(foes[0], 1e6, p.global_position, "fireball")
+		check(absf(got - (pw.most as float)) < 0.02 and absf(p.health.current / p.health.max_health - 0.5 - got) < 0.02, "%s: %s [%.3f of his life]" % [name, txt, got])
 	elif pw.has("blade"):
 		stage(pw, cls)
 		p.weapons._cd = 0.0
@@ -339,6 +353,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	var again: String = meant(pw.get("of", "*")).id if pw.has("recast") else ""
 	for with in [false, true]:
 		stage(pw if with else {}, cls)
+		if with and pw.has("uses"): p.legend._stacks[pw.uses] = [3, p.legend._t + 99.0, {}, 99.0]
 		if pw.has("mimic"):
 			if pw.mimic == "sentry": p.skills.play(p.skills.made("watcher").merged({"mult": 0.0}, true), Vector2.RIGHT, Vector2(40, 0))
 			else:

@@ -339,4 +339,5 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The bought armour is gone: its page, its stats, its look; its price came back in shards once (`SaveService.validate`, "paid_back")
 - [x] The Paragon Stone stands right of the Altar of Paths (`tools/paragon_stone.py`, `Shrines._paragon`): the level over it, a stone for each group
 - [x] The cursor is a dagger of steel and gold, its blade red over a foe (`tools/pointer.py`)
+- [x] The battle mage (The Phoenix Ledger): nine spells with all their enhancements as blows of two chains (`CloseData`, `ChainFx`, tests/test_close.gd), healed by a share of his damage up to a cap a second (`WeaponController._drink`)
 - [ ] Played by hand by the user, on keyboard and on both controllers

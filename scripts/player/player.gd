@@ -403,6 +403,7 @@ func _ahead(aim: Vector2, s: Dictionary) -> Vector2:
 func _blow_reach() -> float:
 	if _want >= 0:
 		var s := skills.def(_want)
+		if s.has("close"): return (s.get("len", s.get("r", 200.0)) as float) * 0.75 if s.tag in ["strike", "power"] and not s.shape in ["leap", "field", "rain", "orbit"] else INF      # the battle mage's chains are long, but they are arms
 		return (s.r as float) * 0.8 if s.get("tag", "") in ["strike", "power"] and s.get("shape", "") in ["cone", "nova"] and (s.r as float) < 200.0 else INF
 	return weapons.arm_length() if weapons.def.kind != "projectile" and Input.is_action_pressed("attack") else INF
 
@@ -1440,6 +1441,7 @@ func dress_body(pp: Puppets, b: Dictionary, bare: bool = false) -> void:
 		pp.dye(b, {})
 		return
 	if bare: pp.arm(b, "none")
+	elif weapons.def.has("hand"): pp.arm(b, "chains")      # the battle mage: his staff stays on his back, so to speak
 	else: pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool, relics.get("weapon", "") as String)
 	var sid := LookData.dressed(relics)
 	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if sid != "" and RelicsData.set_count(relics, sid) >= 4 else null))

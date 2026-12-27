@@ -9,6 +9,8 @@ const POWER_MAX := 100.0
 const POWER_PER_S := 20.0      ## for a weapon that never misses
 const LEECH_PER_S := 0.05
 var _leech_left: float = 0.0
+var _drain_left: float = 0.0      ## what the battle mage may still drink this second (LegendFx.drain)
+var _drunk_t: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
 var power: float = 50.0
 var fuel: Dictionary = ClassData.FUEL[""]      ## what it is called with him, and how it comes back
@@ -259,7 +261,8 @@ func _radius_of(t: Node2D) -> float:
 
 func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: float, col: Color, burn: float = 0.0, pull_stop: float = 0.0) -> void:
 	if def.has("quake"): _impact(origin + d * rng_len * 0.55, 90.0, 0, is_heavy())      # the bear: the floor feels it too
-	if weapon_id == "claws" or form != "":   # three parallel gashes, not a blade's crescent
+	if form == "" and def.has("hand") and Fx.solid(player.get_parent()) != null: ChainFx.lash(Spells.now, origin, d, rng_len, arc_deg if anim_step < 2 else 360.0, col, 0.26, 1.0 if anim_step % 2 == 0 else -1.0)      # the battle mage: right, left, both
+	elif weapon_id == "claws" or form != "":   # three parallel gashes, not a blade's crescent
 		if anim_move != "":
 			Fx.claw(player.get_parent(), origin + d * rng_len * 0.55, d, rng_len, col, anim_side)
 		else:   # with the hand that strikes: right, left, both
@@ -402,6 +405,19 @@ func _leech(amount: float) -> void:
 		_leech_left -= got
 		player.health.heal(got)
 
+## The battle mage drinks from every blow and spell, whatever deals it; most() of his life a second, for his damage grows without end.
+func _drink(amount: float, t: Node2D) -> void:
+	var got := minf(amount, _drain_left)
+	if got <= 0.0 or player.health.current >= player.health.max_health: return
+	_drain_left -= got
+	player.health.heal(got)
+	if _drunk_t <= 0.0 and Fx.solid(player.get_parent()) != null:
+		_drunk_t = 0.16
+		ChainFx.drink(Spells.now, t.global_position, player, clampf(got / player.health.max_health * 8.0, 0.0, 1.0))
+
+func _most() -> float:
+	return player.legend.drain_most * (2.0 if player.health.current < player.health.max_health * 0.4 else 1.0) * player.health.max_health if player.legend != null else 0.0
+
 func _gain_power() -> void:
 	if _paid:
 		return
@@ -441,6 +457,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	var life := _m("lifesteal")
 	if life > 0.0:
 		_leech(amount * life * (SKILL_LEECH if skill_hit else 1.0))
+	if player.legend != null and player.legend.drain > 0.0: _drink(amount * player.legend.drain, t)
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
 		t.ignite(burn, 3.0)
@@ -489,6 +506,8 @@ func _process(delta: float) -> void:
 	power = minf(power + ((fuel.regen as float) + _m("power_regen")) * delta, POWER_MAX)
 	var most := player.health.max_health * LEECH_PER_S
 	_leech_left = minf(_leech_left + most * delta, most)
+	_drain_left = minf(_drain_left + _most() * delta, _most())
+	_drunk_t -= delta
 	_cd = maxf(_cd - delta, 0.0)
 	if _buffer_t > 0.0:
 		_buffer_t -= delta

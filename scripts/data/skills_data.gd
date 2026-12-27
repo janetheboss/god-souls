@@ -41,7 +41,7 @@ static func elements(cls: String) -> Array[String]: return MAGIC if cls == "mage
 const PLAIN_EL: Dictionary = {"sword": "frost", "spear": "shadow", "hammer": "frost", "bow": "storm", "gun": "fire", "daggers": "shadow", "claws": "fire", "staff": "arcane", "orb": "fire", "axe": "frost"}
 const TAG_SAY: Dictionary = {"strike": "strike", "move": "movement spell", "power": "power spell", "guard": "guard spell", "summon": "summoning spell", "great": "great spell"}
 
-const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "say", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand", "gain", "next", "cools", "frees", "fixed", "turns", "turns_s", "hold", "venom"]
+const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "say", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand", "gain", "next", "cools", "frees", "fixed", "turns", "turns_s", "hold", "venom", "close"]
 const READS: Dictionary = {
 	"whirl": ["r", "dur", "tick", "pull", "look"], "wave": ["n", "spread", "w", "len", "speed", "look", "kb", "times", "once"], "ray": ["n", "spread", "w", "len", "dur", "tick"], "volley": ["n", "spread", "speed", "pierce", "life", "look", "seek", "size", "shards", "leaves", "back", "once"],
 	"leap": ["dist", "r", "heal", "leaves", "look", "air"], "rush": ["dist", "w", "look", "leaves", "trail"], "blink": ["dist", "r", "leave", "leaves"], "nova": ["r", "kb", "heal", "wait", "times", "leaves", "look"], "ring": ["r", "dur", "kb", "look"],
@@ -473,7 +473,9 @@ static func of(cls: String) -> Array:
 	return SKILLS.get(cls, []) as Array
 
 static var _by_id: Dictionary = {}      ## spell id -> it (ids are one of a kind across the classes)
+## "close:<id>": the mage's spell as the battle mage strikes it (CloseData).
 static func find(id: String) -> Dictionary:
+	if id.begins_with("close:"): return CloseData.SPELLS.get(id.substr(6), {}) as Dictionary
 	if _by_id.is_empty():
 		for c in SKILLS:
 			for s in SKILLS[c]: _by_id[s.id] = s

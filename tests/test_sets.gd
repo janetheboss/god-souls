@@ -366,9 +366,20 @@ func _mage() -> void:
 	check(up.map(func(u): return u[0]) == [1, 1, 2, 3, 4] and up[4][1] > up[2][1] and up[2][1] > up[0][1], "each element used lends its strength, one and the same only once %s" % [up])
 	wear("phoenix", 2, [], [], ["fireball", "thunderstep", "mail_of_frost", "spell_boost"])
 	check(p.weapons.def.kind == "arc" and p.moves() == Player.MOVES3.sword, "the battle mage strikes hand to hand")
+	p.weapons._hit(foes[0], 1.0, p.global_position)
+	check(p.legend.stack("chain") == 0, "with two pieces no spell frees his chains")
 	wear("phoenix", 6, [], [], ["fireball", "thunderstep", "mail_of_frost", "spell_boost"])
 	var far := foe(p.global_position + Vector2(420, 0))
 	check(p.legend.against(foes[0]) >= p.legend.against(far) * 3.0, "and belongs in the middle of them")
+	for i in 5:
+		p.weapons.power = 100.0
+		p.skills.cd.clear()
+		await cast("fireball")
+	check(p.legend.stack("chain") == 3, "his spells free his chains, three at most")
+	var before_ := lost()
+	p.weapons._hit(foes[0], 1.0, p.global_position)
+	await frames(12)
+	check(p.legend.stack("chain") == 2 and foes.filter(func(e): return e.health.current < e.health.max_health).size() >= 5 and lost() > before_ + p.weapons.second() * 4.0, "and a plain blow uses one: they whirl about him")
 	# the stand: another for each enhancement
 	var it := {}
 	for k in [-1, 0, 1, 2, 3]:

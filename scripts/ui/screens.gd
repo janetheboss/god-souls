@@ -1016,11 +1016,20 @@ func _spell_tile(s: Dictionary, tree: Dictionary, side: float, place: int, on: b
 	return b
 const GOLD_RIM := Color(0.62, 0.47, 0.24)
 
+## Does he wear what makes the mage's spells blows of a chain?
+static func _strikes_close(save: Dictionary, cls: String, run: RunController) -> bool:
+	if run != null: return run.player.skills.close
+	var rs := Chest.state(save, cls)
+	return LegendData.worn(rs.seen()).values().any(func(p: Dictionary) -> bool: return p.has("close"))
+
 ## The spell looked at: what it does, where it lies, and its four enhancements, each in a field of its own.
 func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContainer, cls: String, run: RunController) -> void:
 	var calm := run == null or run.calm()
 	var tree := GemData.of(save, cls)
 	var raw := SkillsData.spell(cls, id)
+	if _strikes_close(save, cls, run) and CloseData.SPELLS.has(id):      # with that set on it is another spell, and so it is told
+		raw = CloseData.of(raw).duplicate()
+		raw["text"] = "With The Phoenix Ledger on: " + (raw.text as String)
 	var rune := SkillsData.rune_of(id, tree)
 	var s := SkillsData.with_rune(raw, rune)
 	var head := HBoxContainer.new()

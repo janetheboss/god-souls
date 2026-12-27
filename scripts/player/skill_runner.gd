@@ -43,6 +43,7 @@ var _cries: Dictionary = {}        ## id -> [spell, seconds left]: what lends hi
 var _bands: Dictionary = {}        ## id -> [spell, its helpers]: he has its mods while one of them stands
 var _strafe: Dictionary = {}
 var _strafe_t: float = 0.0
+var close: bool = false            ## the battle mage: his spells are struck hand to hand (CloseData)
 var _ray: Dictionary = {}          ## the ray that burns from his hand
 var _ray_t: float = 0.0
 var _leap_t: float = 0.0
@@ -68,7 +69,8 @@ func setup(cls: String, tree: Dictionary) -> void:
 ## Works them out again after enhancements, items or sets changed. What is cooling down goes on cooling down.
 func refresh() -> void:
 	_made.clear()
-	for raw in SkillsData.of(player.weapons.cls):
+	for his in SkillsData.of(player.weapons.cls):
+		var raw: Dictionary = CloseData.of(his as Dictionary) if close else his
 		var mine := tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, raw as Dictionary))
 		var s := SkillsData.whole(raw as Dictionary) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else SkillsData.with_rune(raw as Dictionary, SkillsData.rune_of(raw.id as String, gems))
 		mine = tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, s))      # (an enhancement may make another beast's of it)
@@ -97,17 +99,27 @@ static func tune(s: Dictionary, ts: Array) -> void:
 	s["worth"] = 1.0      # how much stronger they make it, and all it brings along
 	for t in ts:
 		for k in t.get("add", {}):
-			if s.has(k): s[k] = s[k] + t.add[k]
+			var at := _where(s, k as String)
+			if s.has(at): s[at] = s[at] + t.add[k]
+			elif s.has("close") and k == "n" and s.get("leaves", {}).has("n"):
+				s["leaves"] = (s.leaves as Dictionary).duplicate()
+				s.leaves["n"] = s.leaves.n + t.add[k]
 	for t in ts:
 		for k in ["mult", "worth"]: s[k] = (s.get(k, 0.0) as float) * (t.get("mult", 1.0) as float)
 		for k in t.get("times", {}):
-			if s.has(k):
-				var v: float = (s[k] as float) * (t.times[k] as float)
-				s[k] = roundi(v) if s[k] is int and k == "n" else v
+			var at := _where(s, k as String)
+			if s.has(at):
+				var v: float = (s[at] as float) * (t.times[k] as float)
+				s[at] = roundi(v) if s[at] is int and k == "n" else v
 	for t in ts:
 		var own: String = s.get("sway", "")
 		s.merge(t.get("set", {}) as Dictionary, true)
 		if own != "" and not own.contains(s.sway as String): s["sway"] = own + " " + (s.sway as String)
+
+## What an item changes about a spell that flies, where it is struck with a chain.
+static func _where(s: Dictionary, k: String) -> String:
+	if not s.has("close") or s.has(k) or k == "n" and s.get("leaves", {}).has("n"): return k
+	return CloseData.INSTEAD.get(k, k)
 
 ## Everything in the air ends: a new floor (then he goes on, and what will refuse his death goes with him), a new weapon, death.
 func clear(on: bool = false) -> void:
@@ -560,22 +572,35 @@ func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 		Spells.now.pillar(player.global_position, 38.0, s.col as Color, 0.5)
 		OathFx.sword(Spells.now, to, s.r as float, s.col as Color, _leap_d)
 	player.fling(to - player.global_position, _leap_d)
+	if s.get("look", "") == "meteor" and Fx.solid(player.get_parent()) != null:      # he burns all the way
+		for i in 7: _later(_leap_d * i / 7.0, func() -> void: Spells.now.fire(player.global_position, 40.0 + 70.0 * sin(PI * i / 7.0), 12, 34.0, s.col as Color, 0.45))
 	_later(_leap_d + 0.01, func() -> void:
 		var at := player.global_position
 		hop = 0.0
-		_boom(at, s.r as float, s.col as Color)
+		if s.get("look", "") == "meteor" and Fx.solid(player.get_parent()) != null:
+			Spells.now.impact(at, s.r as float, s.col as Color, false, "fire")
+			Spells.now.cracks(at, (s.r as float) * 0.8, s.col as Color)
+			Fx.shake(player, 9.0, 0.25)
+		else: _boom(at, s.r as float, s.col as Color)
 		player.health.heal(player.health.max_health * (s.get("heal", 0.0) as float))
 		area(at, s.r as float, s, 160.0)
 		_sub(s, "leaves", at, d))
 
 func _rush(s: Dictionary, d: Vector2) -> void:
 	var from := player.global_position
-	var to := _reach(d, s.dist as float)
+	var far: float = s.dist
+	var hooked: bool = s.get("look", "") == "hook"
+	if hooked:      # to the first he hits with it, and no farther
+		for t in player.weapons._targets():
+			var rel := WeaponController.center_of(t) - from
+			if rel.dot(d) > 0.0 and absf(rel.cross(d)) < (s.w as float) * 0.5 + player.weapons._radius_of(t): far = minf(far, maxf(rel.dot(d) - player.weapons._radius_of(t) - 22.0, 30.0))
+	var to := _reach(d, far)
+	if hooked and Fx.solid(player.get_parent()) != null: ChainFx.hook(Spells.now, player, to + d * 26.0, s.col as Color)
 	player.fling(to - from, 0.16)
 	_later(0.12, func() -> void:
 		var l := from.distance_to(to) + 40.0
 		var sp := Fx.solid(player.get_parent())
-		if sp and s.get("look", "") in ["kick", "air"]: sp.rush_of_air(from, d, l, s.w as float, s.col as Color)
+		if sp and s.get("look", "") in ["kick", "air", "hook"]: sp.rush_of_air(from, d, l, s.w as float, s.col as Color)
 		elif sp:   # the blade's path through them: two long cuts, and the floor torn open under it
 			for i in 5: sp.cracks(from + d * l * (i + 0.5) / 5.0, (s.w as float) * 0.62, s.col as Color, 1.3)
 			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, 1.0, 0.55, 30.0)
@@ -612,7 +637,8 @@ func _nova(s: Dictionary) -> void:
 	for i in s.get("times", 1) as int:
 		var go := func() -> void:
 			var at := _from(s)
-			_boom(at, s.r as float, s.col as Color, s.has("proc"), s.get("el", ""))
+			if s.get("look", "") == "chains" and Fx.solid(player.get_parent()) != null: ChainFx.lash(Spells.now, at, player.facing, s.r as float, 360.0, s.col as Color, 0.36)
+			else: _boom(at, s.r as float, s.col as Color, s.has("proc"), s.get("el", ""))
 			area(at, s.r as float, s, s.get("kb", 0.0) as float)
 			if i == 0: _sub(s, "leaves", at, player.facing)
 			if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float) / (s.get("times", 1) as int))
@@ -647,6 +673,11 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 	elif s.get("look", "") == "bash" and Fx.solid(player.get_parent()) != null: OathFx.bash(Spells.now, o, d, s.r as float, s.col as Color)
 	elif s.get("look", "") == "flail" and Fx.solid(player.get_parent()) != null: OathFx.flail(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
 	elif s.get("look", "") == "glare" and Fx.solid(player.get_parent()) != null: OathFx.glare(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
+	elif s.get("look", "") == "chains" and Fx.solid(player.get_parent()) != null: ChainFx.lash(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color, 0.3)
+	elif s.get("look", "") == "icespear" and Fx.solid(player.get_parent()) != null: ChainFx.spear(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
+	elif s.get("look", "") == "thunderfist" and Fx.solid(player.get_parent()) != null:
+		Spells.now.skybolt(o + d * (s.r as float) * 0.55, (s.r as float) * 0.5, s.col as Color)
+		Spells.now.fist(o, d.rotated(rng.randf_range(-0.3, 0.3) if (s.get("times", 1) as int) > 1 else 0.0), s.r as float, s.col as Color, 1.3)
 	elif s.get("look", "") == "kick" and Fx.solid(player.get_parent()) != null: Spells.now.sweep(o, d, s.r as float, s.arc as float, s.col as Color)
 	else:
 		Fx.slash(player.get_parent(), o, d, s.r as float, s.arc as float, s.col as Color, 0.22)
@@ -804,6 +835,7 @@ func _pull(s: Dictionary) -> void:
 	var at := _from(s)
 	var air: bool = s.get("look", "") == "breath" and Fx.solid(player.get_parent()) != null
 	if air: Spells.now.inhale(at, s.r as float, s.col as Color, 0.4)
+	elif s.get("look", "") == "chains" and Fx.solid(player.get_parent()) != null: ChainFx.drag(Spells.now, at, s.r as float, s.col as Color)
 	else: Fx.ring(player.get_parent(), at, s.r as float, s.col as Color, 0.3)
 	for t in player.weapons._targets():
 		var away := t.global_position.distance_to(at)
@@ -855,7 +887,8 @@ func _orbit_start(s: Dictionary) -> void:
 	if sp and not _orbits.has(s.id):
 		var id: String = s.id
 		var on := func() -> bool: return _orbits.has(id)
-		if s.get("look", "") in ["hammer", "dagger"]: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on, s.look as String)
+		if s.has("close"): ChainFx.balls(sp, player, s.n as int, s.r as float, s.col as Color, on)
+		elif s.get("look", "") in ["hammer", "dagger"]: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on, s.look as String)
 		elif s.get("swarm", false): sp.swarm(player, (s.n as int) * 2, s.r as float, s.col as Color, on)
 		else: sp.circle(player, s.n as int, s.r as float, s.col as Color, 4.2, on)
 	_orbits[s.id] = [s, s.dur as float, 0.0]
@@ -1184,6 +1217,7 @@ func _physics_process(delta: float) -> void:
 			_tick = _whirl.tick as float
 			player.weapons.show_move(_whirl.move as String, 0.3, "whirl")
 			if _whirl.get("look", "") == "flail" and Fx.solid(player.get_parent()) != null: OathFx.flail(Spells.now, player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 330.0, _whirl.col as Color, 0.24)
+			elif _whirl.has("close") and Fx.solid(player.get_parent()) != null: ChainFx.lash(Spells.now, player.global_position, Vector2.from_angle(_t * 11.0), _whirl.r as float, 360.0, _whirl.col as Color, 0.28, 1.0)
 			else: Fx.slash(player.get_parent(), player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 360.0, _whirl.col as Color, 0.2)
 			area(player.global_position, _whirl.r as float, _whirl)
 			if _whirl.has("pull"):

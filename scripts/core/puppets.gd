@@ -283,7 +283,53 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool 
 		mi.position = Vector3(0.0, 0.16, 0.1)
 		ba.add_child(mi)
 		held.append(ba)
+	if weapon == "chains":      # wound about both fists, their ends hanging straight down however he holds his hands
+		for side in ["R", "L"]:
+			var ba := BoneAttachment3D.new()
+			ba.bone_name = "DEF-hand." + side
+			sk[0].add_child(ba)
+			var hang := Hanging.new()
+			hang.position = Vector3(0.0, 0.06, 0.0)
+			ba.add_child(hang)
+			held.append(ba)
 	b["held"] = held
+
+## A chain that hangs from a fist, and swings after it.
+class Hanging extends Node3D:
+	var _was := Vector3.ZERO
+	var _swing := Vector3.ZERO
+	func _ready() -> void:
+		var iron := ChainFx.iron(Color(1.0, 0.36, 0.08))
+		for i in 3:      # round the fist
+			var w := MeshInstance3D.new()
+			w.mesh = ChainFx.link()
+			w.material_override = iron
+			w.scale = Vector3(0.17, 0.12, 0.26)
+			w.position = Vector3(0, 0.03 - 0.035 * i, 0)
+			w.rotation = Vector3(0.15 * i, 0.5 * i, 0.1)
+			add_child(w)
+		for i in 6:
+			var l := MeshInstance3D.new()
+			l.mesh = ChainFx.link()
+			l.material_override = iron
+			l.scale = Vector3(0.095, 0.075, 0.075) if i < 5 else Vector3(0.13, 0.12, 0.16)
+			add_child(l)
+	func _process(delta: float) -> void:
+		var at := global_position
+		var v := (at - _was) / maxf(delta, 0.001)
+		_was = at
+		_swing = _swing.lerp((-v * 0.05).limit_length(0.8), minf(delta * 9.0, 1.0))
+		var big := global_basis.get_scale().x
+		var p := Vector3.ZERO
+		for i in 6:
+			var way := (Vector3.DOWN + _swing * (0.35 + 0.16 * i)).normalized()
+			var l := get_child(3 + i) as Node3D
+			var x := way
+			var z := x.cross(Vector3.FORWARD if absf(x.z) < 0.9 else Vector3.RIGHT).normalized()
+			var y := z.cross(x)
+			var s := l.scale
+			p += way * (0.074 if i < 5 else 0.09) * big
+			l.global_transform = Transform3D((Basis(x, y, z) if i % 2 == 0 else Basis(x, z, -y)) * Basis.from_scale(Vector3(0.095, 0.075, 0.075) * big if i < 5 else Vector3(0.13, 0.12, 0.16) * big), at + p - way * 0.03 * big)
 
 ## A seer's stone, one unit through.
 static func ball(c: Color) -> MeshInstance3D:

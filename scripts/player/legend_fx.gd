@@ -19,6 +19,9 @@ var _burning: int = 0
 var _foe: Node2D = null            ## the nearest of them
 const GREAT_S := 12.0
 const NEAR := 190.0             ## what is within arm's reach
+const CHAIN := 260.0            ## and what within the battle mage's, whose arm goes on in a chain
+var drain: float = 0.0          ## the share of his damage that heals him, and how much of his life a second at most (WeaponController)
+var drain_most: float = 0.0
 var _stacks: Dictionary = {}       ## stack id (LegendData.STACKS) -> [how many, until, {what: until} where each thing counts once]
 var _stay: Dictionary = {}         ## stack id -> how long it stays, if something makes it stay longer
 var _lifts: Array = []             ## the powers that make a spell stronger for each of something
@@ -59,6 +62,8 @@ func wear(now: Dictionary) -> void:
 	_stay = {}
 	_lifts = []
 	blows = 1.0
+	drain = 0.0
+	drain_most = 0.0
 	blast = {"mult": 1.0, "r": 1.0, "pass_on": 0}
 	var hand := powers.values().any(func(p: Dictionary) -> bool: return p.has("blade"))
 	if hand != blade:
@@ -71,6 +76,9 @@ func wear(now: Dictionary) -> void:
 		if p.has("keep"): _stay[p.keep] = maxf(_stay.get(p.keep, 0.0) as float, p.stay as float)
 		if p.has("lift"): _lifts.append(p)
 		if p.has("blows"): blows *= p.blows as float
+		if p.has("drain"):
+			drain += p.drain as float
+			drain_most += p.most as float
 		if p.has("blast"):
 			blast.mult = (blast.mult as float) * (p.blast as float)
 			blast.r = (blast.r as float) * (p.get("r", 1.0) as float)
@@ -82,6 +90,7 @@ func wear(now: Dictionary) -> void:
 		if p.has("mods") and not p.has("while"):
 			player.mods.set_layer("legend_" + k, p.mods as Dictionary)
 	player.skills.tunes = tunes
+	player.skills.close = powers.values().any(func(p: Dictionary) -> bool: return p.has("close"))
 	player.skills.refresh()
 
 func clear() -> void:
@@ -244,6 +253,8 @@ func _try(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 		return
 	if p.has("need") and not holds(p.need as String):
 		return
+	if p.has("uses") and stack(p.uses as String) < 1:
+		return
 	if _t < (_rest.get(k, -1.0) as float):
 		return
 	var on_hit: bool = p.on in ["hit", "crit"]
@@ -267,6 +278,10 @@ func _do(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 		elif _foe != null and is_instance_valid(_foe):
 			at = _foe.global_position
 	var d := (at - me).normalized() if at.distance_to(me) > 4.0 else player.facing
+	if p.has("uses"):
+		_stacks[p.uses][0] = stack(p.uses as String) - 1
+		if stack(p.uses as String) < 1: _stacks.erase(p.uses)
+		at = me      # they are his: it is about him that they whirl
 	if p.has("cast"):
 		_cast(p.cast as String, p.mult as float, at, d)
 	if p.has("cycle"):
@@ -345,7 +360,7 @@ func is_so(e: Enemy, state: String) -> bool:
 		"dying": return e.health.current < e.health.max_health * 0.3
 		"elite": return e.elite or e is Boss
 		"doomed": return e.status.has("doom")
-		"near": return e.global_position.distance_to(player.global_position) < NEAR + e.hit_radius
+		"near": return e.global_position.distance_to(player.global_position) < (CHAIN if player.skills.close else NEAR) + e.hit_radius
 		"marked": return e.status.has("brand_burst")
 		"far": return e.global_position.distance_to(player.global_position) > 300.0
 	return false
