@@ -345,6 +345,6 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] All great sets measured side by side, the weak ones raised (docs/BALANCE.md)
 - [x] All fourteen places built a third time: halls that stand over lava, water, mist and city canals; architecture made in Blender (`tools/kit.py`), each place its own stone, cold sky and warm fire, its own arena floor (docs/MAPS_PLAN.md)
 - [x] Creatures: a second move for each (`FoeTricks`), packs that lie in wait under the ground, encircling, sizes by weight, frost, fire and venom on the body itself; new bodies (`tools/comfy/gen_foes2.py`), the Cinder Hulk
-- [x] Bosses: a quarter taller, they climb out and roar, their first life bursts out of them, they end in a chain of blasts; new bodies for the weakest
+- [x] Bosses: a quarter taller, they climb out and roar, their first life bursts out of them, they end in a chain of blasts; fourteen of them with new bodies (gate warden, forge titan, tree demon, storm archon, god-king, headsman, rime colossus, stitched king, bell tyrant, bone giant, sun king, huntress, crystal queen, oracle), gravewing and maw mended
 - [x] Effects: films of computed fire, smoke and blood (`tools/fluid.py`), explosions, danger burnt into the floor (`Spells.warn`) in place of outlines
 - [ ] Played by hand by the user, on keyboard and on both controllers
