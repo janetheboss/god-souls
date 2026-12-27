@@ -15,7 +15,7 @@ const HORDE := Vector2i(3, 6)    ## foes in a common pack
 const PACK_GAP := 5.5            ## cells between packs
 const PACKS := 22                ## packs on a floor at most
 const ELITE_PACKS := 5
-const POINTS: Dictionary = {"champion": 4.0, "leader": 10.0}   ## what an elite adds to the bar; others add by their health
+const POINTS: Dictionary = {"champion": 6.0, "leader": 15.0}   ## what an elite adds to the bar; others add by their health
 const LEADER_CHANCE := 0.45      ## an elite pack is one leader with minions, else three champions
 const HOME_HP: Array[float] = [0.8, 0.8, 0.72, 0.64, 0.52]    ## enemies were tuned for floors 1-5 in order; any of them can now
 const HOME_DMG: Array[float] = [1.15, 1.0, 0.82, 0.76, 0.62]    ## turn up anywhere, so each is brought back to one common strength
@@ -55,8 +55,9 @@ static func item_mods(id: String, level: int, rank: int = 0) -> Dictionary:
 ## legendaries and find a set by the fourth floor, so it climbs steepest there; into an enhanced rift he comes fully dressed (RIFT_*).
 const DEEP_HP: Array[float] = [0.9, 1.2, 1.9, 3.6, 5.6, 7.5, 9.5]
 const DEEP_DMG: Array[float] = [1.0, 1.2, 1.5, 2.0, 2.6, 3.1, 3.6]
-const DEEP_BOSS: Array[float] = [1.4, 2.0, 2.6, 3.8, 4.9, 5.7, 6.5]   ## and of that, a boss's share: long enough to see all he can do (docs/BALANCE.md)
-const DEEP_FURY := 1.2           ## how much harder everything hurts there while its boss lives
+const DEEP_BOSS: Array[float] = [1.1, 1.8, 3.6, 5.6, 8.4, 9.8, 10.5]   ## and of that, a boss's share: long enough to see all he can do (docs/BALANCE.md)
+const DEEP_ELITE: Array[float] = [0.5, 0.7, 1.0, 1.0, 1.0, 1.0, 1.0]      ## the life of elites there: the first floors stay gentle
+const DEEP_FURY: Array[float] = [1.0, 1.15, 1.25, 1.3, 1.3, 1.3, 1.3]           ## how much harder everything hurts there while its boss lives
 
 const RIFT_HP: Array[float] = [1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.3]
 const RIFT_DMG: Array[float] = [1.25, 1.45, 1.65, 1.9, 2.1, 2.3, 2.5]
@@ -71,9 +72,10 @@ static func hp_mult(level: int, depth: int) -> float:
 static func dmg_mult(level: int, depth: int) -> float:
 	return (DEEP_DMG if level == 0 else RIFT_DMG)[mini(depth, FLOORS - 1)] * (0.72 if level == 0 else 1.15 + 0.045 * level)
 
-## Elite powers per elite (and, in enhanced rifts, per boss).
-static func powers(level: int) -> int:
-	return 1 if level < 5 else (2 if level < 30 else (3 if level < 80 else 4))
+## Powers of the elites, for each elite and for each boss.
+static func powers(level: int, depth: int = 0) -> int:
+	if level == 0: return 1 if depth < 1 else (2 if depth < 4 else 3)
+	return 3 if level < 25 else (4 if level < 90 else 5)
 
 static func boss_powers(level: int, depth: int = 0) -> int:
 	return (1 if depth < 4 else 2) if level == 0 else (1 if level < 25 else (2 if level < 80 else 3))

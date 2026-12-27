@@ -313,13 +313,14 @@ func _plan_packs() -> void:
 		var foes: Array = []
 		if elite_at.has(i):
 			var id: String = all[_rng.randi() % all.size()]
-			var pw := AffixData.roll(_rng, RiftData.powers(level) + WagerData.plus(terms, "elite"), id)
+			var pw := AffixData.roll(_rng, RiftData.powers(level, def.get("depth", 0) as int) + WagerData.plus(terms, "elite"), id)
+			var many := 5 if pw.has("horde") else 3
 			if _rng.randf() < RiftData.LEADER_CHANCE:
-				foes.append({"id": id, "kind": "leader", "powers": pw})
-				for j in 3:
+				foes.append({"id": id, "kind": "leader", "powers": pw, "name": AffixData.name_of(_rng)})
+				for j in many + 1:
 					foes.append({"id": _common(), "kind": "", "powers": []})
 			else:
-				for j in 3:
+				for j in many:
 					foes.append({"id": id, "kind": "champion", "powers": pw})
 		else:
 			var main := _common()
@@ -346,6 +347,7 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	e.setup(id, kind != "")
 	e.kind = kind
 	e.hp_mult = hp_scale * RiftData.HOME_HP[RiftData.home_of(id)]
+	if kind != "" and (def.get("level", 0) as int) == 0: e.hp_mult *= RiftData.DEEP_ELITE[mini(def.get("depth", 0) as int, RiftData.FLOORS - 1)]
 	e.dmg_mult = RiftData.HOME_DMG[RiftData.home_of(id)]
 	e.position = _free(pos)
 	add_child(e)
@@ -470,11 +472,13 @@ func _bring(pk: Dictionary) -> void:
 	e.points = points_of(f.id as String, f.kind as String)
 	e.asleep = not pk.awake
 	e.titled = i == 0
+	if f.has("name"): e.display_name = f.name
+	if e.kit != null: e.kit.pack = pk.members
 	e.stirred.connect(func() -> void: _wake(pk))
 	e.died.connect(func(_x: Enemy) -> void:
 		for m in pk.members:
 			if is_instance_valid(m) and m != e and (m as Enemy).kit != null:
-				(m as Enemy).kit.mourn())
+				(m as Enemy).kit.mourn(e))
 	(pk.members as Array).append(e)
 
 func _wake(pk: Dictionary) -> void:
@@ -598,7 +602,7 @@ func _boss_wakes() -> void:
 		b.empower(boss_powers)
 	boss = b
 	_track(b)
-	if level == 0: threat = _calm_threat * RiftData.DEEP_FURY
+	if level == 0: threat = _calm_threat * RiftData.DEEP_FURY[mini(def.get("depth", 0) as int, RiftData.FLOORS - 1)]
 	b.died.connect(func(_x: Enemy) -> void: _boss_down())
 
 func _boss_down() -> void:

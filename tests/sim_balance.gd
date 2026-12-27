@@ -122,6 +122,8 @@ func _one_run() -> void:
 	var ms := 0.0
 	var fl := 0
 	var room := run.room
+	var bleeds := {}
+	var lasted := {"leader": [], "champion": []}
 	print("%s, level %d, skill %.1f, health %.0f%s" % [cls, level, skill, p.health.max_health, ", geared" if geared else ""])
 	while not run.over and total_t < 2400.0 and fl < floors:
 		var t0 := Time.get_ticks_usec()
@@ -139,6 +141,12 @@ func _one_run() -> void:
 		low = minf(low, p.health.current / p.health.max_health)
 		most = maxi(most, room.enemies.size())
 		if room.boss != null and is_instance_valid(room.boss): boss_t += dt
+		for e in room.enemies:      # how long an elite lasts once it bleeds
+			if is_instance_valid(e) and e.kind != "" and e.health.current < e.health.max_health and not bleeds.has(e): bleeds[e] = [total_t, e.kind]
+		for e in bleeds.keys():
+			if not is_instance_valid(e) or e.health.is_dead():
+				lasted[bleeds[e][1]].append(total_t - (bleeds[e][0] as float))
+				bleeds.erase(e)
 		if OS.get_environment("NOSET") != "":   # one who wants nothing of sets
 			for sl in run.rs.relics.keys():
 				if RelicsData.get_def(run.rs.relics[sl]).set != "": run.rs.take_off(sl, p)
@@ -150,6 +158,9 @@ func _one_run() -> void:
 		if room.exit_open:
 			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.fd.layout, room.def.boss, floor_t, boss_t,
 				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])
+			for k in lasted:
+				if not (lasted[k] as Array).is_empty(): print("    %ss: %d, %.0f s each" % [k, lasted[k].size(), (lasted[k] as Array).reduce(func(x: float, y: float) -> float: return x + y, 0.0) / lasted[k].size()])
+				lasted[k] = []
 			floor_t = 0.0; boss_t = 0.0; dmg = 0.0; low = 1.0; most = 0; ms = 0.0
 			fl += 1
 			if fl < floors and not run.last_floor():

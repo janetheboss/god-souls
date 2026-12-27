@@ -254,6 +254,14 @@ The user: "make the game remember if you have summoner som ething and to keep it
 - [x] In the dungeon the others live, and those on his heels fight on beside the boss; the boss has a third more life (`DEEP_BOSS`), everything hurts a fifth more while he lives (`DEEP_FURY`), and he has one power of the elites, two from the fifth floor on. In an enhanced rift a wave sweeps everybody else away: no kill, no shards, no things
 - [x] It does not stop the game: walls and terrain are reckoned on another core, meshes and bodies are made in parts of at most 0.5 ms while the ground trembles, and the picture in which all of it changes costs 14 to 17 ms. The step to the next floor gains by it too: what had to be made there took 43 to 78 ms and takes 10 to 14 now (`Terrain.steps`)
 - [x] `tests/test_rising.gd`: nine places on each of the seven kinds of map, the tightest passages among them
+- [x] Elites (`AffixData`, `EliteKit`): five times the life they had (half of that on the dungeon's first floor), blows that hurt a quarter to two fifths more, one to three powers in the dungeon and three to five in the rifts, no more than two that hold him; ten new powers (Life Bond, Horde, Giant's Blood, Hurling, Dread, Arrow Ward, Rift Doors, Burning Ground, Grave Call, Doom), 33 in all; leaders have names of their own
+- [ ] Balance of elites, bosses and the 15 minutes, measured over whole runs with all five classes (`tools/_gen/dungeon.sh`, `tests/sim_balance.gd`): the last numbers (`KIND_HP`, `DEEP_ELITE`, `DEEP_BOSS`) are set from a few runs only; the hunter still fell on the first two floors
+- [ ] The new powers of the elites have not been looked at in pictures yet
+- [ ] The knight's spells and sets anew (the user: "rework the sets as well"). Seen in pictures (`tools/_gen/_cast.gd`): Shield Bash shows no shield and shares its yellow arc with Righteous Blow and Sweeping Blow; the flying hammers are small and dull; Hallowed Ground is hardly seen; the Old Guard are tiny; Law and Oath look alike. Plan: a shield that is seen, a flail of light for the sweep, large bright hammers, a sword out of the sky, a golden ground, guards of his own height that charge; new spells: thrown shield, blinding glare, pillar of heaven, provoke, iron skin. Ids stay; the user's words for the sets: one that stacks spells, one about the flying hammers
+- [ ] Gamepad controls and button hints in every menu, for Xbox and PS5
+- [ ] The lobby as a small town: weapons and items in one quarter, skills in another
+- [ ] The Keeper explains spells, enhancements and which set helps which spell, and gives a first piece; the Ferryman explains chest, sets, Altar of Powers and wardrobe
+- [ ] The bear's helm and shoulders in 3D; pictures of the new pages
 - [ ] The pictures of the 108 small things (`art/icons/relics/n_*.png`) are in the project still, unused
 
 ## Lag, dismantling, and every menu anew (26 December 2026)

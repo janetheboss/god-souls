@@ -19,6 +19,7 @@ var seek: float = 0.0   ## how fast it turns towards somebody ahead of it, radia
 var size: float = 1.0      ## how much larger than its kind it is drawn
 var nth: int = 0         ## and towards which of them
 var wave: float = 0.0   ## a skill's travelling wall this wide, drawn as a crescent
+var maker: Enemy = null    ## whose shot it is: an elite's blows may do more (EliteKit.landed)
 var back: bool = false     ## at the end of its way it turns round and comes back, and strikes again
 var _long: float = 0.0
 var _hit_ids: Dictionary = {}
@@ -42,6 +43,7 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 
 func _physics_process(delta: float) -> void:
 	was = global_position
+	if not hostile and not EliteKit.wards.is_empty(): delta *= EliteKit.hush(position)
 	if _long <= 0.0: _long = life
 	if not _solid and Fx.solid(get_parent()):
 		_solid = true
@@ -68,6 +70,7 @@ func _physics_process(delta: float) -> void:
 	if hostile:
 		var pl := get_tree().get_first_node_in_group("player") as Player
 		if pl and position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):
+			if is_instance_valid(maker) and maker.kit != null: maker.kit.landed(pl)
 			queue_free()
 			return
 		for a in get_tree().get_nodes_in_group("ally"):   # summons and pets can be shot too

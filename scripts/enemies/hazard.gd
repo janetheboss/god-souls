@@ -229,7 +229,11 @@ func _physics_process(delta: float) -> void:
 				return
 	if live() and hero != null and is_instance_valid(hero) and _rest <= 0.0 and not hero.health.is_dead():
 		var struck := hero.velocity.length() > 60.0 and not hero.is_dashing() if kind == "still" else (hits(hero.global_position, t) and kind != "mine")
-		if struck:
+		if struck and h.has("leads"):      # a door: he is on its other side
+			_rest = 1.7
+			if is_instance_valid(h.get("twin")): (h.twin as Hazard)._rest = 1.7
+			hero.sent(h.leads as Vector2, col())
+		elif struck:
 			_rest = f("tick", 0.45)
 			if f("dmg", 12.0) > 0.0 and hero.hurt(f("dmg", 12.0), mid()):
 				if h.get("effect", "") != "":

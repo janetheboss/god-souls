@@ -40,6 +40,11 @@ var controls_enabled: bool = true
 var chill_t: float = 0.0   ## seconds slowed by ice
 var root_t: float = 0.0    ## seconds held in place
 var stun_t: float = 0.0    ## seconds he can do nothing at all
+var fear_t: float = 0.0    ## seconds he runs, whether he will or not
+var _fear_rest: float = 0.0
+var _fear_from: Vector2 = Vector2.ZERO
+var _thrown_t: float = 0.0      ## seconds a blow still carries him
+var _thrown_v: Vector2 = Vector2.ZERO
 var _stun_rest: float = 0.0   ## then for a while nothing stuns him again
 var _ringed: Spells = null    ## whose 3D has the ring under his feet
 var _marked: Spells = null    ## whose 3D shows it (each room has its own)
@@ -438,6 +443,9 @@ func reset_for_run() -> void:
 	root_t = 0.0
 	stun_t = 0.0
 	_stun_rest = 0.0
+	fear_t = 0.0
+	_fear_rest = 0.0
+	_thrown_t = 0.0
 	helpers.clear_all()
 	legend.clear()
 	boons.clear()
@@ -452,6 +460,33 @@ func reset_for_run() -> void:
 	collision_mask = 1
 	velocity = Vector2.ZERO
 
+## A blow throws him `far` px.
+func thrown(d: Vector2, far: float) -> void:
+	if mods.total("free") > 0.0 or is_dashing() or flying() or health.is_dead(): return
+	mover.clear()
+	_thrown_t = 0.2
+	_thrown_v = d * far / 0.2
+
+## He runs from where that is, and can do nothing else; then nothing frightens him for a while.
+func frighten(from: Vector2, sec: float = 1.2) -> void:
+	if mods.total("free") > 0.0 or _fear_rest > 0.0 or flying() or health.is_dead(): return
+	fear_t = sec
+	_fear_rest = sec + 5.0
+	_fear_from = from
+	mover.clear()
+	_want = -1
+	_lunge_left = 0.0
+	skills.stop_whirl()
+	weapons.broken()
+	Fx.popup(get_parent(), global_position + Vector2(0, -96), "AFRAID", Color(0.75, 0.5, 1.0), true)
+
+## A door has taken him (EliteKit).
+func sent(to: Vector2, c: Color) -> void:
+	Fx.burst(get_parent(), global_position, c, 14, 70.0)
+	(get_parent() as Room).place_hero(to)
+	Fx.ring(get_parent(), to, 90.0, c, 0.4)
+	Sfx.play("dash")
+
 func _physics_process(delta: float) -> void:
 	was = global_position
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
@@ -462,7 +497,12 @@ func _physics_process(delta: float) -> void:
 	root_t = maxf(root_t - delta, 0.0)
 	stun_t = maxf(stun_t - delta, 0.0)
 	_stun_rest = maxf(_stun_rest - delta, 0.0)
-	var able := controls_enabled and stun_t <= 0.0
+	fear_t = maxf(fear_t - delta, 0.0)
+	_fear_rest = maxf(_fear_rest - delta, 0.0)
+	if _thrown_t > 0.0:
+		_thrown_t -= delta
+		move_and_collide(_thrown_v * delta)
+	var able := controls_enabled and stun_t <= 0.0 and fear_t <= 0.0
 	if (_ringed == null or _ringed != Spells.now) and Fx.solid(get_parent()) != null:
 		_ringed = Spells.now
 		Auras.feet(self, Spells.now)
@@ -492,6 +532,9 @@ func _physics_process(delta: float) -> void:
 		if skills.riding() and input == Vector2.ZERO: input = facing      # it does not stand still under him
 		if aim.length() > 4.0 and not is_dashing():
 			facing = aim.normalized()
+	elif fear_t > 0.0 and stun_t <= 0.0:
+		input = (global_position - _fear_from).normalized()
+		facing = input
 	if able and not _hush and Input.is_action_just_pressed("dash") and not is_dashing():
 		if try_dash(aim if stick == Vector2.ZERO and Input.get_vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
 			mover.clear()

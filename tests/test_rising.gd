@@ -148,6 +148,8 @@ func _rules() -> void:
 	check(met.size() == BossesData.BOSSES.size() and twice == 0, "any of the %d bosses may come up, none twice in a run" % met.size())
 	# the dungeon: the others live, and those on his heels are with him
 	await _start(0)
+	rc.rs.floor_i = 3
+	rc.load_room()
 	var rm := rc.room
 	var p := rc.player
 	rm.packs.clear()
@@ -173,7 +175,7 @@ func _rules() -> void:
 	check(out == 0, "nobody leaves the stage while it trembles")
 	await _wait(rm)
 	check(is_instance_valid(near) and is_instance_valid(hunter) and r.has_point(hunter.global_position) and is_instance_valid(sleeper) and not r.has_point(sleeper.global_position), "in the dungeon the others live, and who was on his heels is with him")
-	check(is_equal_approx(rm.threat, calm * RiftData.DEEP_FURY) and not rm.boss.kit.powers.is_empty(), "its boss makes everything hurt more, and has a power of the elites (%s)" % AffixData.names(rm.boss.kit.powers))
+	check(is_equal_approx(rm.threat, calm * RiftData.DEEP_FURY[3]) and not rm.boss.kit.powers.is_empty(), "its boss makes everything hurt more, and has a power of the elites (%s)" % AffixData.names(rm.boss.kit.powers))
 	rm.boss.spawn_cb.call("ash_thrall", rm.boss.global_position)
 	var his: Enemy = rm.enemies.back()
 	rm.boss.health.take_damage(1e12)

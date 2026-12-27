@@ -20,8 +20,12 @@ var _bodied: bool = false         ## Auras shows it all in 3D
 var _tag: Node2D = null            ## name and powers over its head, clear of the creature's outline shader
 
 const PULL_R := 330.0
-const K := {"molten": 6.0, "burst": 18.0, "frozen": 13.0, "mortar": 13.0, "blighted": 8.0, "spark": 7.0, "arcane": 9.0,
-	"thunder": 13.0, "orbiter": 9.0, "erupting": 13.0, "firechain": 9.0, "pulsing": 10.0, "toxic": 10.0, "thorned": 4.0}   ## damage before the floor's threat
+const WARD_R := 175.0            ## how far the air is thick round one with an Arrow Ward
+const K := {"molten": 8.0, "burst": 24.0, "frozen": 17.0, "mortar": 17.0, "blighted": 10.0, "spark": 9.0, "arcane": 12.0,
+	"thunder": 17.0, "orbiter": 12.0, "erupting": 17.0, "firechain": 12.0, "pulsing": 13.0, "toxic": 13.0, "thorned": 6.0, "ground": 9.0, "doom": 30.0}   ## damage before the floor's threat
+var pack: Array = []              ## those it came with (Room._bring)
+var _scare: float = 0.0           ## seconds till its blows can frighten him again
+static var wards: Array[EliteKit] = []      ## in whose air his shots crawl
 
 func _ready() -> void:
 	foe = get_parent() as Enemy
@@ -34,13 +38,57 @@ func _ready() -> void:
 		_tag.z_index = 20
 		_tag.draw.connect(_draw_tag)
 		add_child(_tag)
+	if powers.has("hushing"): wards.append(self)
 	if powers.has("vampiric"):
 		var hero := foe.player_ref()
 		if hero != null:
 			hero.hurt_taken.connect(_drink)
 
-## One of its pack fell: Avenger.
-func mourn() -> void:
+func _exit_tree() -> void:
+	wards.erase(self)
+
+## How fast a shot of his flies at p: 1, or nearly not at all.
+static func hush(p: Vector2) -> float:
+	for k in wards:
+		if is_instance_valid(k.foe) and not k.foe.asleep and k.foe.global_position.distance_squared_to(p) < WARD_R * WARD_R: return 0.2
+	return 1.0
+
+## Those of its pack who live and are near.
+func mates() -> Array:
+	return pack.filter(func(m: Variant) -> bool: return is_instance_valid(m) and m != foe and not (m as Enemy).health.is_dead() and (m as Enemy).global_position.distance_to(foe.global_position) < 620.0)
+
+## Life Bond: half of a wound goes to the others, as long as there are any.
+func share(amount: float) -> float:
+	if not powers.has("linked"): return amount
+	var them := mates()
+	if them.is_empty(): return amount
+	for m in them: (m as Enemy).health.take_damage(amount * 0.5 / them.size())
+	return amount * 0.5
+
+## A blow of its own has struck him.
+func landed(hero: Player) -> void:
+	if powers.has("hurling"):
+		var d := (hero.global_position - foe.global_position).normalized()
+		hero.thrown(d if d != Vector2.ZERO else Vector2.DOWN, 210.0)
+	if powers.has("dread") and _scare <= 0.0:
+		_scare = 8.0
+		hero.frighten(foe.global_position)
+
+## One of its pack fell: Grave Call, Avenger.
+func mourn(dead: Enemy = null) -> void:
+	if powers.has("gravecall") and dead != null and not dead.raised and not dead.banished and not foe.health.is_dead():
+		var rm := foe.get_parent() as Room
+		var at := dead.global_position
+		var id := dead.def_id
+		var sp := Fx.solid(rm)
+		if sp != null: sp.glyph(at, 62.0, _col("gravecall"), 1.7)
+		_later(1.5, func() -> void:
+			var up := rm.add_enemy(id, at)
+			up.raised = true
+			up.health.max_health *= 0.6
+			up.health.current = up.health.max_health
+			Fx.burst(rm, at, _col("gravecall"), 14, 80.0)
+			if sp != null and is_instance_valid(sp): sp.pillar(at, 42.0, _col("gravecall"), 0.6))
 	if not powers.has("avenger") or foe.health.is_dead() or anger >= 4:
 		return
 	anger += 1
@@ -90,6 +138,7 @@ func _physics_process(delta: float) -> void:
 		return
 	shield = maxf(shield - delta, 0.0)
 	thorns = maxf(thorns - delta, 0.0)
+	_scare = maxf(_scare - delta, 0.0)
 	for q in _soon.duplicate():
 		q[0] = (q[0] as float) - delta
 		if (q[0] as float) <= 0.0:
@@ -196,6 +245,19 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 					twin.health.current = twin.health.max_health
 					twin.dmg_mult = foe.dmg_mult * 0.4
 					Fx.ring(room, twin.global_position, 60.0, _col(p), 0.4)
+		"doors":      # one under him, the other before its teeth; whoever stands in one comes out of the other
+			var rm2 := foe.get_parent() as Room
+			var there := rm2._free(foe.global_position + to.normalized() * (foe.hit_radius + 60.0)) if rm2 != null else foe.global_position
+			var a := _zone(hero.global_position, 46.0, 1.0, 0.0, p, {"dur": 5.0, "skin": "door", "leads": there})
+			var b := _zone(there, 46.0, 1.0, 0.0, p, {"dur": 5.0, "skin": "door", "leads": hero.global_position})
+			if a != null and b != null:
+				a.h["twin"] = b
+				b.h["twin"] = a
+		"ground":
+			for i in 3:
+				_later(0.6 * i, func() -> void: _zone(hero.global_position, 74.0, 0.85, K.ground, p, {"dur": 3.8}))
+		"doom":
+			_zone(hero.global_position, 118.0, 2.6, K.doom, p, {"mark": true, "chase": 235.0, "lock": 0.6})
 		"thorned":
 			thorns = 2.4
 			Sfx.play("special_sword")

@@ -93,13 +93,25 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		var pull := Node3D.new()
 		for i in 4: pull.add_child(band(sp, 100.0, 12.0 if i else 7.0, kit._col("vortex")))
 		add.call("pull", pull)
+	if has.call(["linked"]):
+		var bond := Node3D.new()
+		for i in 5: bond.add_child(_set_a(sp._piece(Spells.mesh("rod"), Spells._mat("beam"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("linked")), 0.35, 0.6))
+		add.call("bond", bond)
+	if has.call(["hushing"]):
+		var air := Node3D.new()
+		air.add_child(band(sp, EliteKit.WARD_R, 7.0, kit._col("hushing"), 1.0, 0, 0.8))
+		air.add_child(band(sp, EliteKit.WARD_R * 0.97, 26.0, Color(kit._col("hushing"), 0.35), 0.4, 0, 0.5))
+		air.scale.z = SQUASH
+		add.call("air", air)
+	if has.call(["dread"]): add.call("dark", breath(sp, "smoke", Color(0.16, 0.05, 0.26, 0.5), r * 1.4, 12, 1.3))
+	if has.call(["gravecall"]): add.call("souls", breath(sp, "spark", kit._col("gravecall"), r * 1.5, 10, 1.4))
 	var storm: bool = has.call(["electrified", "thunder", "orbiter"])
 	var next := [0.0]
 	sp.ride(kit, hub, 0.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
 		var hero := foe.player_ref()
 		t.visible = not foe.health.is_dead() and foe.visible and hero != null and hero.global_position.distance_squared_to(foe.global_position) < FAR * FAR
-		for g in ["fire", "anger"]:
-			if parts.has(g): (parts[g] as GPUParticles3D).emitting = t.visible and (g == "fire" or kit.anger > 0)
+		for g in ["fire", "anger", "dark", "souls"]:
+			if parts.has(g): (parts[g] as GPUParticles3D).emitting = t.visible and (g != "anger" or kit.anger > 0)
 		if not t.visible: return
 		var tt := Stage.seen(kit._t)
 		var feet := Stage.where(foe) + Vector2(0, r + 6.0)
@@ -108,6 +120,15 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 			(floor_.get_child(i) as Node3D).rotation.y = -tt * (0.9 + 0.25 * i) * (1.0 if i % 2 == 0 else -1.0)
 		if parts.has("fire"): (parts.fire as Node3D).position = Vector3(0, Spells.high(r * 1.6), 0)
 		if parts.has("anger"): (parts.anger as Node3D).position = Vector3(0, Spells.high(r * 1.9), 0)
+		if parts.has("dark"): (parts.dark as Node3D).position = Vector3(0, Spells.high(r * 0.8), 0)
+		if parts.has("air"): (parts.air.get_child(1) as Node3D).rotation.y = tt * 0.7
+		if parts.has("bond"):      # a thread of blood to each of the others
+			var them := kit.mates() if Engine.get_process_frames() % 3 == 0 or not hub.has_meta("bound") else hub.get_meta("bound") as Array
+			hub.set_meta("bound", them)
+			for i in 5:
+				var m := parts.bond.get_child(i) as MeshInstance3D
+				m.visible = i < them.size() and is_instance_valid(them[i])
+				if m.visible: Spells.span(m, Vector2(0, -r - 6.0), r * 1.6, Stage.where(them[i] as Node2D) - Stage.where(foe) + Vector2(0, -r - 6.0), r * 1.6 + 6.0 * sin(tt * 5.0 + i), 5.0 + 2.0 * sin(tt * 7.0 + i))
 		if parts.has("ice"):
 			for i in 6:
 				var h := fposmod(tt * 0.45 + i * 0.17, 1.0)
@@ -154,6 +175,24 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 	foe.queue_redraw()   # his painted ring goes
 	_layer(floor_, false)
 	if parts.has("pull"): _layer(parts.pull, false)
+
+## A door in the floor: a hole that turns, in a ring of its light, for as long as the Hazard lies there.
+static func door(z: Hazard, sp: Spells, c: Color) -> void:
+	var r := z.f("r", 46.0) * 1.25
+	var hub := Node3D.new()
+	var hole := sp._piece(Spells.mesh("disc"), Spells._mat("swirl", false), Vector3.ZERO, Spells.flat(r), Vector3.ZERO, c)
+	Spells._k(hole, 0.5)
+	hub.add_child(hole)
+	var rim := Node3D.new()
+	rim.scale.z = SQUASH
+	rim.add_child(band(sp, r, 16.0, c.lightened(0.15), 1.0, 8, 1.5))
+	hub.add_child(rim)
+	sp.flash(z.global_position, 20.0, r, c, 0.3)
+	sp.ride(z, hub, 1.0, func(_t: Node3D, _q: Node2D, delta: float) -> void:
+		rim.rotation.y += delta * 1.6
+		var left := z.warn() + z.f("dur", 5.0) - z.t
+		hub.scale = Vector3.ONE * clampf(left * 3.0, 0.01, 1.0))
+	_layer(hub, false)
 
 # --- his life over his head ----------------------------------------------------------------------------------------
 ## The practice dummy: it rocks away from every blow and settles again.

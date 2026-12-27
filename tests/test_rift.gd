@@ -119,6 +119,32 @@ func _packs() -> void:
 	var elite := rm.packs.filter(func(k): return (k.foes[0] as Dictionary).kind != "")
 	check(elite.size() == RiftData.ELITE_PACKS, "%d elite packs on a floor" % elite.size())
 	check(elite.all(func(k): return not ((k.foes[0] as Dictionary).powers as Array).is_empty()), "every elite has a power")
+	var dice := RandomNumberGenerator.new()
+	dice.seed = 8
+	var held := 0
+	var many := 0
+	for i in 600:
+		var pw := AffixData.roll(dice, 5)
+		held = maxi(held, pw.filter(func(q): return AffixData.POWERS[q].get("holds", false)).size())
+		many += int(pw.size() == 5 and pw.all(func(q): return pw.count(q) == 1))
+	check(held == AffixData.HOLDS and many == 600, "five powers at once, all different, and no more than two that hold him")
+	check(AffixData.POWERS.size() == 33 and AffixData.POWERS.keys().filter(func(q): return AffixData.roll(dice, 40, "boss").has(q) and AffixData.POWERS[q].get("no_boss", false)).is_empty(), "%d powers, and a boss has none that need a pack" % AffixData.POWERS.size())
+	var sizes := {}
+	for sd in 40:
+		var r2 := Room.new()
+		r2.def = {"theme": 0, "level": 60, "seed": sd}
+		r2.fd = FloorsData.get_floor(0)
+		r2.map = RiftMap.generate("cave", 3)
+		r2._rng.seed = sd
+		r2._plan_packs()
+		for k in r2.packs:
+			var f: Dictionary = k.foes[0]
+			if f.kind == "": continue
+			var key := "%s%s" % [f.kind, " horde" if f.powers.has("horde") else ""]
+			sizes[key] = k.foes.size()
+			if f.kind == "leader" and not (f.get("name", "") as String).contains(" "): sizes["nameless"] = 1
+		r2.free()
+	check(sizes == {"leader": 5, "leader horde": 7, "champion": 3, "champion horde": 5}, "a leader has a name of its own and four with it; a horde is more %s" % [sizes])
 	var alive := rm.enemies.size()
 	check(alive < 45, "only packs near the hero exist (%d foes)" % alive)
 	rm.packs.clear()
@@ -169,7 +195,9 @@ func _powers() -> void:
 		var hp0 := e.health.current
 		if pw == "swift": ok = (e.def.speed as float) > (EnemiesData.get_def("cursed_sentinel").speed as float)
 		var mate: Enemy = null
-		if pw in ["firechain", "avenger"]:
+		if pw == "hardened": ok = e.health.max_health > rm.hp_scale * 100.0 * Enemy.KIND_HP.leader * 1.5
+		if pw == "horde": ok = true      # it comes with more: _elites
+		if pw in ["firechain", "avenger", "linked", "gravecall"]:
 			mate = rm.add_enemy("cursed_sentinel", p.global_position + Vector2(-120, 0))
 			mate.cd = 999.0
 			mate.def = mate.def.duplicate(); mate.def["speed"] = 0.0
@@ -183,6 +211,33 @@ func _powers() -> void:
 					if pw == "orbiter" and i >= 70:   # he stands where they pass
 						for z in get_nodes_in_group("hazard"): if z.kind == "orbit": p.global_position = z.global_position + Vector2(105, 0)
 					ok = ok or p.health.current < p.health.max_health - 2.0
+				"linked":
+					if i == 2:
+						e.kit.pack = [e, mate]
+						mate.health.max_health = 1e6
+						mate.health.current = 1e6
+						e.take_hit(100.0, p.global_position)
+						ok = is_equal_approx(hp0 - e.health.current, 50.0) and is_equal_approx(1e6 - mate.health.current, 50.0)
+				"gravecall":
+					if i == 2:
+						e.kit.pack = [e, mate]
+						e.kit.mourn(mate)
+						mate.queue_free()
+						rm.enemies.erase(mate)
+					ok = ok or rm.enemies.any(func(o): return is_instance_valid(o) and o.raised and o.points == 0.0)
+				"hurling":
+					if i == 2: e._strike(p, 1.0, e.global_position)
+					if i == 30: ok = p.global_position.distance_to(e.global_position) > 400.0
+				"dread":
+					if i == 2:
+						e._strike(p, 1.0, e.global_position)
+						ok = p.fear_t > 0.0
+					if i == 40: ok = ok and p.global_position.distance_to(e.global_position) > 300.0
+				"hushing":
+					if i == 2: Projectile.spawn(rm, e.global_position + Vector2(-60, 60), Vector2(600, 0), 1.0, Color.WHITE)
+					if i == 12: ok = rm.get_children().any(func(n): return n is Projectile and not n.hostile and n.global_position.distance_to(e.global_position + Vector2(-60, 60)) < 60.0)
+				"doors": ok = ok or p.global_position.distance_to(e.global_position) < 130.0
+				"ground", "doom": ok = ok or p.health.current < p.health.max_health - 2.0
 				"walling": ok = ok or not get_nodes_in_group("barrier").is_empty() and get_nodes_in_group("barrier").size() == 1
 				"illusion": ok = ok or rm.enemies.size() == foes0 + 2 and rm.enemies.slice(-2).all(func(t): return t.uncounted and t.points == 0.0)
 				"thorned":

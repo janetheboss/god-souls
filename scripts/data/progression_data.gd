@@ -3,7 +3,7 @@ extends RefCounted
 ## Economy + permanent progression tuning.
 
 const SHARDS_PER_KILL := 2          ## + floor of the run; times the rift level's bonus
-const ELITE_SHARDS := 12
+const ELITE_SHARDS := 18
 const BOSS_SHARDS := 40             ## + 20 per floor
 const DEATH_CONVERSION := 0.5       ## fraction of run shards kept on defeat
 const VICTORY_CONVERSION := 1.0

@@ -16,6 +16,7 @@ var points: float = 0.0         ## what its death adds to the rift bar
 var uncounted: bool = false       ## swept away with its master, not slain: sets nothing off
 var banished: bool = false        ## swept out of the rift by its guardian: not even a kill
 var called: bool = false          ## a boss brought it, and it goes with him
+var raised: bool = false          ## it has got up from the dead already (EliteKit: Grave Call)
 var _plan_t: float = 0.0
 var _way: Vector2 = Vector2.ZERO
 var _clear: bool = true
@@ -120,7 +121,8 @@ func _process(_d: float) -> void:
 	if _glides and (not _holds or state == "tele"):
 		queue_redraw()      # in a horde each is posed every other frame; it still glides, and its warning still fills, on every one
 
-const KIND_HP := {"champion": 2.6, "leader": 5.0}
+const KIND_HP := {"champion": 12.0, "leader": 26.0}      ## (with 2.6 and 5 they were dead in a second or two)
+const KIND_DMG := {"champion": 1.7, "leader": 1.95}
 const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
 
 ## Gives it elite powers (AffixData ids). Call after add_child.
@@ -128,6 +130,10 @@ func empower(powers: Array) -> void:
 	kit = EliteKit.new()
 	kit.powers.assign(powers)
 	add_child(kit)
+	if powers.has("hardened"):
+		health.max_health *= 1.9
+		health.current = health.max_health
+		size_k *= 1.1
 	if powers.has("swift"):
 		def = def.duplicate()
 		def["speed"] = (def.get("speed", 0.0) as float) * (1.25 if self is Boss else 1.5)
@@ -158,7 +164,8 @@ func take_hit(amount: float, from: Vector2) -> bool:
 	var hard := clampf(amount / maxf(health.max_health, 1.0) * 5.0, 0.35, 1.0)
 	struck_by = (global_position - from).normalized() * hard
 	Puppets.struck(self, struck_by, (0.5 + hard) * (0.35 if self is Boss or firm() else 1.0))
-	return health.take_damage(amount * taken_mult())
+	amount *= taken_mult()
+	return health.take_damage(amount if kit == null else kit.share(amount))
 
 ## 1 + every damage-taken amp on this foe (Sacred Wound, a Succubus' curse, a Crow's mark).
 func taken_mult() -> float:
@@ -355,8 +362,10 @@ func _target(hero: Player, delta: float) -> Node2D:
 	if _aggro == null and not self is Boss and hero != null and hero.skills != null and hero.skills.hidden(): return null      # it has lost him
 	return _aggro if _aggro != null else hero
 
-static func _strike(t: Node2D, dmg: float, from: Vector2) -> bool:
-	return bool(t.call("hurt", dmg, from))
+func _strike(t: Node2D, dmg: float, from: Vector2) -> bool:
+	var hit := bool(t.call("hurt", dmg, from))
+	if hit and kit != null and t is Player: kit.landed(t as Player)
+	return hit
 
 func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 	var dist := to.length()
@@ -402,7 +411,9 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 						if def.behavior == "ranged":
 							var d := (p.global_position - global_position).normalized()
 							for a in fan():
-								Projectile.spawn(get_parent(), global_position + d * hit_radius, d.rotated(a) * (def.proj_speed as float), _dmg(), def.color as Color, true).art = def.get("spell", "")
+								var shot := Projectile.spawn(get_parent(), global_position + d * hit_radius, d.rotated(a) * (def.proj_speed as float), _dmg(), def.color as Color, true)
+								shot.art = def.get("spell", "")
+								shot.maker = self
 							Sfx.play("enemy_shoot")
 						_end_attack()
 		"charger":
@@ -436,7 +447,7 @@ func fan() -> Array:
 	return range(n).map(func(i: int) -> float: return 0.0 if n == 1 else deg_to_rad(def.spread as float) * (float(i) / (n - 1) - 0.5))
 
 func _dmg() -> float:
-	return (def.damage as float) * dmg_mult * (1.4 if elite else 1.0) * (0.65 if status.has("weak") else 1.0)
+	return (def.damage as float) * dmg_mult * (KIND_DMG.get(kind, 1.0) as float) * (0.65 if status.has("weak") else 1.0)
 
 func _begin_tele(dir: Vector2) -> void:
 	state = "tele"

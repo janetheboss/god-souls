@@ -136,7 +136,7 @@ static func think(e: Enemy, p: Node2D, to: Vector2, way: Vector2, clear: bool) -
 						e._begin_tele((p.global_position - at).normalized())
 				"tele":
 					if e.state_t <= 0.0:
-						if dist <= (d.reach as float) + 14.0 and absf(e.tele_dir.angle_to(to)) < 1.2: Enemy._strike(p, e._dmg(), e.global_position)
+						if dist <= (d.reach as float) + 14.0 and absf(e.tele_dir.angle_to(to)) < 1.2: e._strike(p, e._dmg(), e.global_position)
 						e._end_attack()
 		"call", "mend":
 			match e.state:

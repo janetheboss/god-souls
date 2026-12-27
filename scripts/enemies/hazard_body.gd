@@ -58,6 +58,8 @@ static func rise(z: Hazard, sp: Spells) -> void:
 			sp.ride(z, m, 14.0, func(t: Node3D, _q: Node2D, d: float) -> void:
 				t.rotation.y += 1.2 * d
 				(t.get_child(0) as Node3D).scale = Vector3.ONE * r * (1.6 + 0.5 * sin(Stage.seen(z.t) * (4.0 + 10.0 * clampf((Stage.seen(z.t) - z.warn()) / z.f("dur", 3.0), 0.0, 1.0)))))
+		"circle" when skin == "door":
+			Auras.door(z, sp, c)
 		"circle":
 			strike(sp, z.global_position, z.f("r", 80.0), c, skin)
 			if z.f("dur", 0.25) > 0.5:
