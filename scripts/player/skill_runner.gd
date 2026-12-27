@@ -885,7 +885,7 @@ func _cry_start(s: Dictionary) -> void:
 	elif sp:
 		sp.pillar(player.global_position, 46.0, s.col as Color, 0.8)
 		sp.cracks(player.global_position, r * 0.7, s.col as Color, 2.2)
-	for i in 3:
+	for i in [2] if s.get("look", "") == "champion" else [0, 1, 2]:
 		_later(0.09 * i, func() -> void: Fx.ring(player.get_parent(), player.global_position, r * (0.5 + 0.25 * i), s.col as Color, 0.4))
 	for t in player.weapons._targets():
 		if WeaponController.gap(t, player.global_position) <= (s.get("r", 0.0) as float):

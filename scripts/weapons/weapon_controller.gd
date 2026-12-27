@@ -222,9 +222,9 @@ func _nearest_target(seek: float) -> Node2D:
 ## Everything that can be struck, listed once a tick (and once a drawn frame: the freed go between them) and again after each
 ## death: a crowded fight asks hundreds of times. Read only.
 var _seen: Array[Node2D] = []
-var _seen_at := Vector2i(-1, -1)
+var _seen_at := Vector3i(-1, -1, 0)
 func _targets() -> Array[Node2D]:
-	var now := Vector2i(Engine.get_physics_frames(), Engine.get_process_frames())
+	var now := Vector3i(Engine.get_physics_frames(), Engine.get_process_frames(), int(Engine.is_in_physics_frame()))      # who falls in the last step is gone in the picture after it
 	var n := player.get_tree().get_node_count_in_group("damageable")
 	if now != _seen_at or n != _seen.size():
 		_seen_at = now

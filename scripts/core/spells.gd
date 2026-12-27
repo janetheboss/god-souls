@@ -1123,7 +1123,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.2, 0.95, 0.2), -LIE, col))
 		"hammer":
 			n.add_child(weapon("hammer", 0.8))
-			gild(n.get_child(0) as Node3D, col, 2.4)
+			gild(n.get_child(0) as Node3D, col, 2.4, true)
 			(n.get_child(0) as Node3D).rotation = Vector3(0, 0, PI * 0.5)
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.16, 1.0, 0.16), -LIE, col))
 		"shield":
@@ -1135,7 +1135,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			for i in 4:
 				var one := OathFx.arm(self, "shield", 1.15, col)
 				one.position = Vector3(0, 0, (i - 1.5) * w * u * 0.27 / sin(Stage.PITCH))
-				one.rotation.y = OathFx.FACE
+				one.rotation.y = OathFx.front(d) - turn(d)
 				n.add_child(one)
 			n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.2, 0, 0), Vector3(w * u * 0.5, high(38.0), w * u * 0.5 / sin(Stage.PITCH)), Vector3.ZERO, col))
 		"rocket":
@@ -1331,7 +1331,12 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("a1", 6.2)
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("a2", -1.0)
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("k", 0.4)
-		"heaven":      # a shaft of light out of the sky (it is redrawn as it goes); on the floor only its rim
+		"heaven":      # a shaft of light out of the sky, wide and faint about, narrow and bright within; on the floor its rim
+			var tall := high(1500.0)
+			for w: Array in [[1.0, 0.8], [0.62, 0.9], [0.24, 1.6]]:
+				var rod := _piece(mesh("rod"), _mat("shaft"), Vector3(0, tall * 0.5 - 0.1, 0), Vector3(r * U * w[0], tall, r * U * w[0]), Vector3.ZERO, col)
+				rod.set_instance_shader_parameter("a2", w[1])
+				n.add_child(rod)
 			var rim := _piece(mesh("disc"), _mat("glyph", false), Vector3(0, 0.03, 0), flat(r), Vector3.ZERO, col)
 			rim.set_instance_shader_parameter("k", 0.3)
 			rim.set_instance_shader_parameter("a2", 1.4)
@@ -1383,10 +1388,9 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 		last[0] = 0.07
 		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * 0.5 * Vector2(1, 0.7)
 		if look == "heaven":
-			for i in 3: beam(q.global_position + Vector2((i - 1) * r * 0.22, 0), 0.0, q.global_position + Vector2((i - 1) * r * 0.22, 0), 640.0, r * [0.3, 0.55, 0.3][i], col, 0.16)
 			cracks(q.global_position, r * 0.7, col, 1.4)
 			sparks(at, 12.0, 6, r, col.lightened(0.3), Vector2.ZERO, 0.5)
-			return stage.spark(q.global_position, col, r * 3.0, 2.4, 0.14)
+			return stage.spark(q.global_position, col, r * 3.0, 2.0, 0.14)
 		if look == "star": sparks(q.global_position, 44.0, 3, 60.0, col.lightened(0.3), Vector2.ZERO, 0.35)
 		elif look == "spark": for i in 3: puff("storm", q.global_position, 44.0, 46.0, col)
 		elif look == "sun":
@@ -1558,7 +1562,8 @@ func hand(open_: bool, col: Color) -> Node3D:
 	return hub
 
 ## A real thing (a hand, a shield, a sword) with the spell's light in it.
-static func gild(what: Node3D, col: Color, much: float) -> void:
+## lit: for dark iron, that would give nothing back: the light comes first, and what is carved lies on it.
+static func gild(what: Node3D, col: Color, much: float, lit: bool = false) -> void:
 	for q in what.find_children("*", "MeshInstance3D", true, false):
 		var n := q as MeshInstance3D
 		var gold := (n.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
@@ -1569,6 +1574,10 @@ static func gild(what: Node3D, col: Color, much: float) -> void:
 		gold.emission_texture = gold.albedo_texture
 		gold.emission = col.lerp(Color.WHITE, 0.1)
 		gold.emission_energy_multiplier = much
+		if lit:
+			gold.emission_operator = BaseMaterial3D.EMISSION_OP_ADD
+			gold.emission = Color(col.r, col.g * 0.84, col.b * 0.5) * 0.5
+			gold.emission_energy_multiplier = much
 		n.material_override = gold
 
 ## One of the carved things (art/models/p_<id>.glb), `tall` units high, its foot at the origin.

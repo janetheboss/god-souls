@@ -51,8 +51,8 @@ func _solid() -> void:
 						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec, Vector2(170, -60), 620.0, s.get("el", "") as String))
 		"spiral":
 			var n := sp.weapon("hammer", 0.95 * clampf((s.size as float) / 32.0, 1.0, 2.0))
-			Spells.gild(n, c, 3.0)
-			n.add_child(sp._halo(0.62, c))
+			Spells.gild(n, c, 2.6, true)
+			n.add_child(sp._halo(0.42, Color(c.r, c.g, c.b) * 0.3))
 			var last := [0.0]
 			sp.ride(self, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 				var at := (q as SkillField)._bell(Stage.seen(_t))
