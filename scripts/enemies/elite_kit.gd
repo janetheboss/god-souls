@@ -104,9 +104,11 @@ func broken() -> void:
 	_wheel = 0.0
 	_soon.clear()
 
-func _drink(_amount: float) -> void:
+## As much as the wound was worth to him, a fifth of that to it: his whole life would give it a fifth of its own. (By the wound, not by the blow: burning ground
+## wounds many times a second, and it stood there for ever.)
+func _drink(amount: float) -> void:
 	if is_instance_valid(foe) and not foe.asleep and not foe.health.is_dead() and foe.global_position.distance_to(foe.player_ref().global_position) < 520.0:
-		foe.health.heal(foe.health.max_health * (0.015 if foe is Boss else 0.08))
+		foe.health.heal(foe.health.max_health * (0.07 if foe is Boss else 0.2) * minf(amount / foe.player_ref().health.max_health, 1.0))
 		Fx.ring(foe.get_parent(), foe.global_position, 46.0, _col("vampiric"), 0.35)
 
 func _col(p: String) -> Color:

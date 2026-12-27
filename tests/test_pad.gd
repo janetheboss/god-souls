@@ -141,6 +141,17 @@ func _init() -> void:
 	await frames(2)
 	check(level.call() > one - 7, "held, it goes on (%d)" % level.call())
 	await pad(JOY_BUTTON_B)
+	# opened with the left trigger itself, and the trigger held: the level stays
+	g.hub.player.global_position = g.hub.spots.filter(func(s): return s.id == "gate")[0].pos
+	await frames(4)
+	stick(JOY_AXIS_TRIGGER_LEFT, 1.0)
+	await frames(60)
+	check(g.screens.open and g.screens._title == "The Rift Gate" and level.call() == from_, "the trigger that opens the gate does not turn its level down as well (%d of %d)" % [level.call() if g.screens.open else -1, from_])
+	stick(JOY_AXIS_TRIGGER_LEFT, 0.0)
+	await frames(3)
+	await trigger(JOY_AXIS_TRIGGER_LEFT)
+	check(level.call() == from_ - 1, "let go and pressed again it does")
+	await pad(JOY_BUTTON_B)
 	# a direction held runs on through his things; one short push is one step
 	g._on_interact("chest")
 	await frames(4)
@@ -218,7 +229,7 @@ func _init() -> void:
 	var at := p.global_position
 	stick(JOY_AXIS_LEFT_X, 1.0)
 	await frames(20)
-	check(p.global_position.x > at.x + 60.0 and absf(p.global_position.y - at.y) < 20.0, "the left stick walks him")
+	check(p.global_position.x > at.x + 60.0 and absf(p.global_position.y - at.y) < 20.0, "the left stick walks him (%s in %s, %s)" % [(p.global_position - at).round(), rm.fd.name, rm.things.map(func(t): return [t.label, ((t.pos as Vector2) - at).round()]).slice(0, 4)])
 	check(p.facing.x > 0.9, "and he faces where he goes, wherever the mouse lies (%s)" % p.facing)
 	stick(JOY_AXIS_LEFT_X, 0.0)
 	await frames(20)

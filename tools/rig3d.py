@@ -284,7 +284,7 @@ def worn(name, marks):
     j, b, P, N, U, F, mats = load_mesh(os.path.join(SRC, name + ".glb"))
     if "below" in marks:         # a crown painted from above came out as two: the ring is the upper one
         keepf = ((P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1]) < marks["below"])[F].all(1); F, mats = only(F, mats, keepf); used, inv = np.unique(F, return_inverse=True); P, N, U, F = P[used], N[used], U[used], inv.reshape(F.shape)
-    lo, hi = P.min(0), P.max(0); pad = re.match(r"wr_(s_|pad_|g_\w+_shoulders$)", name); a = np.radians(marks.get("turn", -60 if pad else 0))      # a pauldron looks outward
+    lo, hi = P.min(0), P.max(0); pad = re.match(r"wr_(s_|pad_|g_\w+_shoulders$)", name); a = np.radians(marks.get("turn", (-25 if name in PELTS else -60) if pad else 0))      # a pauldron looks outward
     m = np.array([[np.cos(a), 0, np.sin(a)], [0, 1, 0], [-np.sin(a), 0, np.cos(a)]])
     P = (P - (lo + hi) / 2) / max(hi[1] - lo[1], (hi[0] - lo[0]) * 0.95)
     if pad:      # a flat plate would sink into the armour under it: every one domes over the shoulder, measured without its horns
@@ -327,6 +327,7 @@ def _gilt(pic):
     return Image.fromarray((np.clip(a, 0, 1) * 255).astype("uint8"))
 
 
+PELTS = ("wr_g_jade_head", "wr_g_jade_shoulders")      # of hide and hair: nothing of them shines, and a head on a shoulder looks ahead
 GLOOM = ("wr_g_berserk_legs", "wr_m_heracles")      # painted all but black
 
 
@@ -393,8 +394,14 @@ def _matt(pic, k):
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
+def _pelt(pic):
+    """brown as a bear is, not as fire: warm lamps do the rest"""
+    a = np.asarray(pic).astype(float); g = a.mean(-1, keepdims=True)
+    return Image.fromarray(((g + (a - g) * 0.45) * 0.62).clip(0, 255).astype(np.uint8))
+
+
 CLASSES = ("hero", "hunter", "druid", "monk", "mage")
-GRADE = {n: (lambda p, n=n: _painted(p, n)) for n in ("hunter", "druid", "monk", "mage", "bear", "wolf", "stag")} | {"w_staff": lambda p: _steel(p, 0.4), "w_axe": lambda p: _steel(p, 0.45)} | {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
+GRADE = {n: (lambda p, n=n: _painted(p, n)) for n in ("hunter", "druid", "monk", "mage", "bear", "wolf", "stag")} | {"wr_g_jade_shoulders": _pelt, "w_staff": lambda p: _steel(p, 0.4), "w_axe": lambda p: _steel(p, 0.45)} | {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
          "w_hammer": lambda p: _steel(p, 0.2), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
 
 
@@ -436,7 +443,7 @@ def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims
     for key in ("materials", "textures", "samplers"):
         if j.get(key): out[key] = j[key]
     if name[:3] == "wr_":        # twenty px high: engraving would only glitter
-        for m_ in out.get("materials", []): m_.pop("normalTexture", None); m_["pbrMetallicRoughness"].pop("metallicRoughnessTexture", None); m_["pbrMetallicRoughness"] |= {"metallicFactor": 0.75, "roughnessFactor": 0.45}
+        for m_ in out.get("materials", []): m_.pop("normalTexture", None); m_["pbrMetallicRoughness"].pop("metallicRoughnessTexture", None); m_["pbrMetallicRoughness"] |= {"metallicFactor": 0.0, "roughnessFactor": 0.95} if name in PELTS else {"metallicFactor": 0.75, "roughnessFactor": 0.45}
     for m_ in out.get("materials", []): m_["doubleSided"] = False      # a cloth of two layers: each shows its own side
     if images: out["images"] = images
     if anims: out["animations"] = []

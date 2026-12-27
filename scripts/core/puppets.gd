@@ -381,7 +381,7 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 		hang.call("DEF-head", _of_his("wr_" + head).instantiate(), Vector3(0, 0.12, 0.02), Vector3.ONE * 0.4)
 	if has("wr_" + pads):
 		for side in ["R", "L"]:
-			hang.call("DEF-shoulder." + side, _of_his("wr_" + pads).instantiate(), Vector3(-0.18 if side == "R" else 0.18, -0.05, -0.1), Vector3(1 if side == "R" else -1, 1, 1) * 0.43)      # on the shoulder, not on the arm: it would turn over with every blow
+			hang.call("DEF-shoulder." + side, _of_his("wr_" + pads).instantiate(), Vector3(-0.18 if side == "R" else 0.18, -0.05, -0.1), Vector3(1 if side == "R" else -1, 1, 1) * (0.6 if pads == "g_jade_shoulders" else 0.43))      # on the shoulder, not on the arm: it would turn over with every blow
 	if back != null:
 		var q := QuadMesh.new()
 		q.size = Vector2(back.get_size()) / maxf(back.get_width(), back.get_height()) * 0.95

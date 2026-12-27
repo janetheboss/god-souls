@@ -179,6 +179,9 @@ func _one_run() -> void:
 		if OS.get_environment("NOSET") != "":   # one who wants nothing of sets
 			for sl in run.rs.relics.keys():
 				if RelicsData.get_def(run.rs.relics[sl]).set != "": run.rs.take_off(sl, p)
+		if floor_t > 200.0 and OS.get_environment("QUIET") == "" and Engine.get_physics_frames() % 900 == 0:
+			print("  SLOW %.0f s at %s: speed %.0f, going %s, root %.1f chill %.1f fear %.1f, form '%s', fuel %.0f, before him %s" % [floor_t, p.global_position.round(), p.move_speed(), p.velocity.round(), p.root_t, p.chill_t, p.fear_t, p.skills.form, p.weapons.power,
+				room.enemies.filter(func(e) -> bool: return is_instance_valid(e) and not e.asleep and e.global_position.distance_to(p.global_position) < 500.0).map(func(e): return [e.def.get("name", ""), e.kind, e.kit.powers if e.kit != null else [], "%.0f of %.0f" % [e.health.current, e.health.max_health], "dealt %.0f in %.0f s" % [e.health.taken, e.health.fought], (e.global_position - p.global_position).round()])])
 		if floor_t > 400.0 and OS.get_environment("QUIET") == "":
 			OS.set_environment("QUIET", "1")
 			var left := room.packs.filter(func(k): return not k.spawned or (k.members as Array).any(func(m) -> bool: return is_instance_valid(m)))

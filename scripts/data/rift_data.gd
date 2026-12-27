@@ -70,7 +70,11 @@ const SHARE: Dictionary = {"boss": 1.0, "leader": 0.35, "champion": 0.15}      #
 static func life_of(kind: String, level: int, depth: int, deals: Dictionary, terms_hp: float = 1.0) -> float:
 	var d := mini(depth, FLOORS - 1)
 	if level == 0: return (LASTS[kind][d] as float) * (deals.elite as float if kind != "boss" else maxf(deals.boss as float, 0.6 * (deals.elite as float)))      # (the elites know what he found since the last boss)
-	return BOSS_HP * hp_mult(level, d) * RIFT_BOSS[d] * lerpf(4.2, 3.0, level / float(MAX_LEVEL)) * (SHARE[kind] as float) * terms_hp      # sets grow faster than he does
+	return BOSS_HP * hp_mult(level, d) * RIFT_BOSS[d] * lerpf(4.2, 3.0, level / float(MAX_LEVEL)) * ease_in(level) * (SHARE[kind] as float) * terms_hp      # sets grow faster than he does
+
+## The first levels are a way in, for one who has half a set: a tenth of the life, and by the same step more with each level (with what the level itself brings about
+## 17% each); from the 25th on they are made for whoever wears a whole set of that level.
+static func ease_in(level: int) -> float: return pow(0.1, 1.0 - clampf((level - 1) / 24.0, 0.0, 1.0))
 
 ## How much harder everything in the dungeon hurts one who can take more (RunState.numbers, his toughness: 1 with nothing on).
 static func answers(toughness: float) -> float: return clampf(toughness / 1.2, 1.0, 8.0)

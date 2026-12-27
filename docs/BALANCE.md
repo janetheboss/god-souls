@@ -51,7 +51,9 @@ So bosses had life for three to five seconds at every level, and for no second a
   each class). One blow counts for no more than the foe's whole life, and what the game itself ends counts for nothing (`Health.NO_BLOW`). Its blows grow with his
   toughness (`answers`), up to eightfold. Does he come back in other things, what is known of him is weighed by what he wears now (`RiftData.known`), and a foe made
   for a far stronger hero is brought down to what he can do while they fight (`RunController._relent`).
-- **Enhanced rifts** have one curve for everyone. Its shape was right; bosses have five times the life (`RIFT_BOSS`), an elite a share of its floor's boss (`SHARE`).
+- **Enhanced rifts** have one curve for everyone. Its shape was right; from level 25 on bosses have five times the life (`RIFT_BOSS`), an elite a share of its floor's
+  boss (`SHARE`). The first levels are a way in: a tenth of that at level 1, by about 17% more with each (`ease_in`). Who has much time left skips up to ten (`HASTE`).
+- **Vampiric** elites drink by the wound, a fifth of what it was worth to him; by the blow they healed faster than a weaker hero could strike, for ever.
 
 | | Before | Now |
 |---|---|---|
@@ -59,5 +61,14 @@ So bosses had life for three to five seconds at every level, and for no second a
 | A boss of the dungeon, fully dressed | 0-7 s | 10-50 s |
 | Life at its lowest, first floor / last floors | 97-100% | 88-95% / 6-40% |
 | A whole dungeon | 4-5 min | 9-13 min |
-| A whole rift at the level of one's gear | 4 min | about 10 of 15 min |
+| A whole rift of level 35 in a whole set of that level (six sets, one run each) | about 4 min | 8, 10½, 10½ and 17½ min; two fell on the last floors, after 10 and 18 min |
+
+The same player's classes in rifts, with the clock of 15 minutes (one or two runs each, by the bot):
+
+| | Level 1 | Level 11 | Level 20 |
+|---|---|---|---|
+| Hunter, whole set | 3 min | 4½ min | 6 min |
+| Monk, whole set | 4½ min | 6 min | 6 min |
+| Knight, whole set | 6 min | 8½ min | - |
+| Druid, four pieces | 8 min, or falls on the last floor | falls | - |
 

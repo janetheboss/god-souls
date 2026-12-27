@@ -38,7 +38,8 @@ func _scroll_side(by: float) -> void:
 
 func _process(delta: float) -> void:
 	if not open: return
-	for by in [-1, 1]: if Input.is_action_just_pressed("ui_leaf_prev" if by < 0 else "ui_leaf_next") and _turn.is_valid(): _turn.call(by)
+	if _held_on: _held_on = Input.is_action_pressed("ui_leaf_prev") or Input.is_action_pressed("ui_leaf_next")
+	else: for by in [-1, 1]: if Input.is_action_just_pressed("ui_leaf_prev" if by < 0 else "ui_leaf_next") and _turn.is_valid(): _turn.call(by)
 	if not InputSetup.pad: return
 	var stick := Input.get_axis("aim_up", "aim_down")
 	if absf(stick) > 0.2:
@@ -50,10 +51,11 @@ func _process(delta: float) -> void:
 const HELD := 0.36           ## s until it does
 const AGAIN := 0.09          ## and from one step to the next
 var _held_t := 0.0
+var _held_on := false        ## the trigger that opened this page is still down: here it means nothing until he lets it go
 func _go_on(delta: float) -> void:
 	var c := get_viewport().gui_get_focus_owner()
 	var way := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
-	var leaf := signf(Input.get_axis("ui_leaf_prev", "ui_leaf_next"))
+	var leaf := signf(Input.get_axis("ui_leaf_prev", "ui_leaf_next")) if not _held_on else 0.0
 	if way.length() < 0.55 and leaf == 0.0 or c is OptionButton and (c as OptionButton).get_popup().visible:
 		_held_t = 0.0
 		return
@@ -149,6 +151,7 @@ func _begin(title: String, back: Callable) -> void:
 	_title = title
 	for c in get_children():
 		c.queue_free()
+	if not open: _held_on = true
 	open = true
 	is_sheet = false
 	_side = null
