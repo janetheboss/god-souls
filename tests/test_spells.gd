@@ -35,7 +35,7 @@ func _data() -> void:
 	var bad: Array = []
 	for c in ClassData.ORDER:
 		var mine := SkillsData.of(c)
-		check(mine.size() == (12 if c in ["mage", "monk"] else 13), "%s knows %d spells" % [c, mine.size()])
+		check(mine.size() == {"mage": 12, "monk": 12, "knight": 17}.get(c, 13), "%s knows %d spells" % [c, mine.size()])
 		check((ClassData.get_def(c).bar as Array).size() == 4 and (ClassData.get_def(c).bar as Array).all(func(id): return not SkillsData.spell(c, id).is_empty()), "%s: the four on the bar are among them" % c)
 		check(["strike", "move", "power", "summon", "great"].all(func(t): return mine.any(func(s): return s.tag == t)), "%s has a spell of every kind" % c)
 		for s in mine:
@@ -54,7 +54,7 @@ func _data() -> void:
 					var o: Dictionary = r.get(k, {}) if k != "burst" else r.get("saves", {}).get(k, {})
 					for q in o: if not q in SkillsData.READS[o.shape] + SkillsData.ALL_READ + {"answer": ["rest"], "salvo": ["every"]}.get(k, []): bad.append("%s / %s, %s: %s" % [s.id, r.name, k, q])
 				if (r.say as String) == "": bad.append("%s / %s says nothing" % [s.id, r.name])
-	check(ids.size() == 63, "sixty-three different spells")
+	check(ids.size() == 67, "sixty-seven different spells")
 	var magic := SkillsData.of("mage")
 	check(SkillsData.MAGIC.all(func(e): return magic.filter(func(s): return s.el == e).size() >= 2) and magic.all(func(s): return s.el in SkillsData.MAGIC and s.runes.all(func(r): return r.get("el", "fire") in SkillsData.MAGIC)), "the mage: fire, ice, thunder and the arcane, two spells of each at least")
 	check(SkillsData.NOW.keys().all(func(old): return SkillsData.find(old).is_empty() and not SkillsData.find(SkillsData.NOW[old]).is_empty()) and SkillsData.NOW.values().all(func(n): return SkillsData.NOW.values().count(n) == 1), "every spell that is gone has one in its place, no two the same")

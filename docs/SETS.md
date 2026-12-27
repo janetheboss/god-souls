@@ -26,7 +26,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Uchide no Kozuchi** | Hammer | +12% damage |
 | **Issun's Needle Ring** | Ring | +5% crit chance |
 
-- **2 pieces:** Circling Bells: +100% damage, 1 more hammer. When you hit with Circling Bells: 12% chance of a stunning shock (400% damage) (every 0.6 s at most)
+- **2 pieces:** Hammers of Light: +100% damage, 1 more hammer. When you hit with Hammers of Light: 12% chance of a stunning shock (400% damage) (every 0.6 s at most)
 
 ## Holy Corpse: Saint of the Dead
 
@@ -41,9 +41,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Ribs of the Unrotting Saint** | Armor | -5% damage taken, +12% max health |
 | **Steps of the Risen Martyr** | Boots | +10% move speed, +10% dash distance |
 
-- **2 pieces:** +10% damage. Hallowed Ground: -60% cooldown. Fist of Heaven: -60% cost
-- **4 pieces:** +15% max health. While you stand on your Hallowed Ground: take 30% less damage. When you hit with Hallowed Ground: healing 1.2% of your life (every 0.5 s at most)
-- **6 pieces:** +10% crit chance. Hallowed Ground: +500% damage. Fist of Heaven: +260% damage, 2 more strikes. While you stand on your Hallowed Ground: deal 160% more damage
+- **2 pieces:** +10% damage. Consecration: -60% cooldown. Fist of Heaven: -60% cost. When you hit with Fist of Heaven: 0.5 s off the cooldown of Pillar of Heaven (every 0.2 s at most)
+- **4 pieces:** +15% max health. While you stand on your Consecration: take 35% less damage. When you hit with Consecration: healing 1.2% of your life (every 0.5 s at most)
+- **6 pieces:** +10% crit chance. Fist of Heaven: +220% damage, 2 more strikes. Pillar of Heaven: +450% damage. Consecration: +400% damage. While you stand on your Consecration: deal 140% more damage
 
 ## Berserker Armour
 
@@ -58,9 +58,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Brand of the Dread Beast** | Amulet | +10% damage, +6% crit chance |
 | **Nail of the Endless Fight** | Ring | +8% damage, +25% critical damage |
 
-- **2 pieces:** +10% damage. When you hit with a plain blow: 0.4 s off the cooldown of The Oath Kept. When you use a great spell: +25% attack speed for 12 s
-- **4 pieces:** +15% max health. For 12 s after a great spell: take 40% less damage
-- **6 pieces:** +10% crit chance. For 12 s after a great spell: deal 800% more damage. The Oath Kept: -40% cooldown
+- **2 pieces:** +10% damage. For 12 s after a great spell: spells cost -50%, +25% attack speed. When you hit with a plain blow: 0.4 s off the cooldown of Champion of Light
+- **4 pieces:** +15% max health. For 12 s after a great spell: take 45% less damage. When you use a strike: 0.4 s off the cooldown of Champion of Light
+- **6 pieces:** +10% crit chance. Champion of Light: -40% cooldown. For 12 s after a great spell: deal 560% more damage
 
 ## Symphony of Destruction: The Metalhead
 
@@ -76,8 +76,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Boots of the Stage Dive** | Boots | +10% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. When you use a spell: a note, 10 at most, gone after 8 s without a spell. Deal 10% more damage for each note (10 at most)
-- **4 pieces:** +15% max health. Take 4% less damage for each note (10 at most). When you use The Sentence: a ward worth 30% of your life
-- **6 pieces:** +10% crit chance. The Sentence uses up all your notes and strikes 120% harder for each. The Sentence: -60% cooldown. Deal 35% more damage for each note (10 at most)
+- **4 pieces:** +15% max health. Take 4% less damage for each note (10 at most). When you use Condemn: a ward worth 30% of your life
+- **6 pieces:** +10% crit chance. Condemn uses up all your notes and strikes 120% harder for each. Condemn: -60% cooldown. Deal 35% more damage for each note (10 at most)
 
 ## Emperor of the Forsaken: Iron Revenant
 
@@ -92,9 +92,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Right Hand of the Dead Empire** | Right Arm | +12% attack speed, +6% crit chance |
 | **March of the Buried Legion** | Boots | +10% move speed, +10% dash distance |
 
-- **2 pieces:** +10% damage. The Old Guard: +60% duration, 2 more shield-bearers
+- **2 pieces:** +10% damage. Phalanx: +60% duration, 2 more knights of light
 - **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 110% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
+- **6 pieces:** +10% crit chance. Deal 100% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
 
 ## Reapers of the Red Waste
 
@@ -109,9 +109,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Wrappings of the Red Waste** | Girdle | +10% max health, +12% Wrath gained |
 | **The Last Grain** | Ring | +8% damage, +25% critical damage |
 
-- **2 pieces:** +10% damage. Sweeping Blow: -45% cost, +15% area
-- **4 pieces:** +15% max health. When you use Sweeping Blow: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Sweeping Blow: +2000% damage
+- **2 pieces:** +10% damage. Sweeping Flail: -50% cost, +15% area. Shield Bash: -50% cost, +15% area. When you hit with a strike: 0.5 s off the cooldown of a guard spell (every 0.3 s at most)
+- **4 pieces:** +15% max health. When you use Sweeping Flail: a stack of the harvest, 8 at most, gone after 6 s without a flail or a bash. When you use Shield Bash: a stack of the harvest, 8 at most, gone after 6 s without a flail or a bash. Take 6% less damage for each stack of the harvest (8 at most)
+- **6 pieces:** +10% crit chance. Sweeping Flail: +440% damage. Shield Bash: +440% damage. Deal 20% more damage for each stack of the harvest (8 at most)
 
 ## Choir of the Falling Bell
 
@@ -126,9 +126,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Tread of the Falling Bell** | Boots | +10% move speed, +10% dash distance |
 | **Tongue of the Small Bell** | Amulet | +10% damage, +6% crit chance |
 
-- **2 pieces:** +10% damage. Circling Bells: -50% cost, 2 more hammers. When you hit with Circling Bells: 0.3 s off the cooldown of Falling Star
-- **4 pieces:** +15% max health. When you use Falling Star: Circling Bells goes off too, for nothing (200% of its damage). When you use Falling Star: take 45% less damage for 6 s
-- **6 pieces:** +10% crit chance. Circling Bells: +260% damage, +30% area. Falling Star: +900% damage
+- **2 pieces:** +10% damage. Hammers of Light: -50% cost, 2 more hammers. When you hit with Hammers of Light: 0.3 s off the cooldown of Sword from Heaven
+- **4 pieces:** +15% max health. When you use Sword from Heaven: Hammers of Light goes off too, for nothing (200% of its damage). When you use Sword from Heaven: take 45% less damage for 8 s
+- **6 pieces:** +10% crit chance. Hammers of Light: +260% damage, +30% area. Sword from Heaven: +300% damage. When you hit with Hammers of Light: a toll of a hammer, 20 at most, gone after 8 s without a hammer that strikes. Sword from Heaven uses up all your toll of a hammers and strikes 20% harder for each
 
 # Demon Hunter
 

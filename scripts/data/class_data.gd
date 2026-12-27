@@ -10,7 +10,7 @@ const CLASSES: Dictionary = {
 	"knight": {"name": "Knight", "title": "The Oathbound", "color": Color(1.0, 0.82, 0.42), "body": "hero", "arm": "sword", "shield": true, "dps": 71.0, "pace": 0.86,
 		"mods": {"max_health": 0.3, "guard": 0.12, "move_speed": -0.08},
 		"lore": "He swore to a god who did not listen, and kept the oath anyway.",
-		"blurb": "Slow, heavy, hard to kill. Shield, hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.",
+		"blurb": "Slow, heavy, hard to kill. A shield, a flail and hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.",
 		"bar": ["righteous_blow", "circling_bells", "iron_charge", "oath_kept"], "start": ["w_hammer_sucellus", "s_atlas", "r_tyr"]},
 	"hunter": {"name": "Demon Hunter", "title": "The Last of the Watch", "color": Color(0.95, 0.3, 0.25), "body": "hunter", "arm": "bow", "dps": 60.0, "pace": 1.0,
 		"mods": {"max_health": -0.08, "move_speed": 0.06, "crit": 0.05},

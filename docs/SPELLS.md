@@ -4,41 +4,63 @@ Written by tools/item_lists.gd from the game's data. Five classes, twelve or thi
 
 # Knight, The Oathbound
 
-Slow, heavy, hard to kill. Shield, hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.
+Slow, heavy, hard to kill. A shield, a flail and hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.
 
 Weapons: Sword and Hammer. Starts with: Mallet of Sucellus, Yoke of Atlas, Band of Tyr.
 
-## Righteous Blow
+## Punish
 
-strike, storm. brings 9 Wrath, 0.6 s cooldown, 90% damage. A blow with the oath behind it. It costs nothing and brings 9 Wrath.
+strike, storm. brings 10 Wrath, 0.6 s cooldown, 90% damage. A hammer of light falls where you strike. It costs nothing and brings 10 Wrath, and for 4 s you take 12% less harm.
 
 | Enhancement | What it changes |
 |---|---|
-| **The Burning Arc** | a wide arc of fire before you: whoever it reaches burns |
+| **Burning Slash** | a wide arc of fire instead: whoever it reaches burns |
 | **Chains of Light** | light leaps on from them through three more |
-| **The Thrown Hammer** | you throw a hammer of light instead, that bursts where it strikes |
-| **Behind the Shield** | it brings 12 Wrath, and for 3 s you take 20% less harm |
+| **The Thrown Hammer** | you throw the hammer instead, and it bursts where it strikes |
+| **An Eye for an Eye** | it brings 13 Wrath, and for 4 s whoever strikes you is struck back |
+
+## Sweeping Flail
+
+strike, storm. 16 Wrath, 0.4 s cooldown, 160% damage. A flail of light on a long chain, swung all the way round before you.
+
+| Enhancement | What it changes |
+|---|---|
+| **Blazing Flail** | it burns, and strikes harder |
+| **Hooked Chain** | it hooks them, and drags them to your feet |
+| **The Healing Flail** | for 3 s afterwards your blows heal you |
+| **The Reaping Circle** | you do not stop: round and round through them, for as long as you hold it |
 
 ## Shield Bash
 
-strike, storm. 18 Wrath, 0.5 s cooldown, 190% damage. You throw yourself behind the whole shield, into all their faces.
+strike, storm. 18 Wrath, 0.5 s cooldown, 260% damage. You run at them behind a shield of light as tall as a door, and throw them back.
 
 | Enhancement | What it changes |
 |---|---|
-| **The Thrown Shield** | you throw it: it flies through six foes and back to your arm |
+| **It Breaks on Them** | the shield breaks on them, and seven splinters fly on through everyone behind |
 | **Ringing Skulls** | it stuns them, and for 4 s they strike a third softer |
-| **Wall of Iron** | the blow goes on without you, a wall that pushes everyone before it |
+| **Wall of Iron** | the blow goes on without you: a wall of shields that pushes everyone before it |
 | **Burning Crest** | it sets them alight, and the floor under them |
 
-## Circling Bells
+## Shield Throw
 
-strike, storm. 20 Wrath, 0.3 s cooldown, 105% damage. A ringing hammer of light winds outward around you.
+strike, storm. 20 Wrath, 0.5 s cooldown, 190% damage. You throw your shield: it flies from one to the next, through five of them, and back to your arm.
 
 | Enhancement | What it changes |
 |---|---|
-| **Three Bells** | three hammers at a time |
-| **The Great Bell** | one huge hammer that hits far harder |
-| **Burning Bells** | it burns, and winds out much farther |
+| **Thunder on the Rim** | it stuns whoever it strikes |
+| **Sparks at Every Blow** | it bursts on each of them, and strikes those beside |
+| **Three Shields** | three shields at once, each through three of them |
+| **There and Back** | it flies straight on through everyone, and through all of them again on its way back |
+
+## Hammers of Light
+
+strike, storm. 18 Wrath, 0.3 s cooldown, 105% damage. A great hammer of light whirls away from you in an ever wider circle, and strikes everyone it meets.
+
+| Enhancement | What it changes |
+|---|---|
+| **Three Hammers** | three hammers at a time |
+| **The Great Hammer** | one huge hammer that nobody steps aside from, as heavy as a great blow |
+| **Burning Hammers** | it burns, and flies much farther out |
 | **They Stay with You** | four hammers circle you for 7 s |
 
 ## Fist of Heaven
@@ -50,44 +72,22 @@ power spell, storm. 22 Wrath, 1.4 s cooldown, 260% damage. Heaven strikes where 
 | **The Well of Light** | it leaps on from foe to foe instead, six times |
 | **Storm Without End** | a storm of light stays there for 5 s instead |
 | **The Splitting Sky** | it runs along the floor in a long line and stuns all along it |
-| **The Gaze of Heaven** | a shaft of light comes down and stays: for 6 s it goes from one of them to the next |
+| **Three Fists** | three fists, one after another, over a wider ground |
 
-## Sweeping Blow
+## Pillar of Heaven
 
-strike, storm. 18 Wrath, 0.4 s cooldown, 160% damage. One long sweep that reaches everyone before you.
-
-| Enhancement | What it changes |
-|---|---|
-| **Blazing Sweep** | it burns, and strikes harder |
-| **Gathering Sweep** | it hooks them, and drags them to your feet |
-| **The Healing Sweep** | for 3 s afterwards your blows heal you |
-| **The Reaping Circle** | you do not stop: round and round through them, for as long as you hold it |
-
-## War Horse
-
-movement spell, storm. 10 Wrath, 9 s cooldown, 42% damage. A horse of light comes up under you. For 2.2 s you ride twice as fast as you run, through all of them.
+power spell, storm. 26 Wrath, 8 s cooldown, 62% damage. A shaft of light as wide as a gate comes down out of the sky. For 6 s it goes from one of them to the next, and burns them.
 
 | Enhancement | What it changes |
 |---|---|
-| **The Long Road** | 3.8 s, and it costs nothing |
-| **Nightmare** | its hooves set the floor alight |
-| **Dragged Behind** | chains at your saddle: whoever you pass is dragged along |
-| **Spiked Barding** | iron on its breast: it strikes far harder, stuns and throws them aside |
+| **Three Pillars** | three smaller ones, and each goes its own way |
+| **The Last Word** | it stays only 4 s, and then it bursts over everyone near |
+| **No Way Past** | it stuns whoever it touches and pushes him before it |
+| **It Stays at Your Side** | it goes where you go, and burns whoever comes near you |
 
-## Falling Star
+## Condemn
 
-movement spell, fire. 15 Wrath, 5.5 s cooldown, 260% damage. Leap and strike like a burning stone from the sky.
-
-| Enhancement | What it changes |
-|---|---|
-| **Crater** | the floor you land on burns for 5 s |
-| **The Shock** | a shock runs out from where you land and stuns all it passes |
-| **Two Stars** | two leaps, one after the other |
-| **Star of Mercy** | it heals 15% of your life, and 2% more every second for 5 s |
-
-## The Sentence
-
-power spell, storm. 22 Wrath, 7 s cooldown, 650% damage. You speak it. A breath later it is carried out on everyone around you.
+power spell, storm. 22 Wrath, 7 s cooldown, 900% damage. You condemn them. A breath later light tears up out of the floor under everyone around you.
 
 | Enhancement | What it changes |
 |---|---|
@@ -96,16 +96,16 @@ power spell, storm. 22 Wrath, 7 s cooldown, 650% damage. You speak it. A breath 
 | **Mercy for One** | it heals 15% of your life, and for 6 s you strike 18% harder |
 | **It Shatters** | farther, and whoever it throws back is stunned and weak |
 
-## Hallowed Ground
+## Consecration
 
-power spell, fire. 24 Wrath, 9 s cooldown, 36% damage. This floor is yours now. It burns them, and on it you take a fifth less harm.
+power spell, fire. 24 Wrath, 9 s cooldown, 36% damage. Golden light breaks out of the floor and stays for 7 s. It burns them, and on it you take a fifth less harm.
 
 | Enhancement | What it changes |
 |---|---|
 | **Sanctuary** | on it you take 45% less harm |
 | **Altar** | on it 1.8% of your life comes back every half second |
 | **Pyre** | it burns them half again as hot, and leaves them weak |
-| **The Church Walks** | it goes where you go |
+| **It Walks with You** | it goes where you go |
 
 ## Law of Iron
 
@@ -118,9 +118,53 @@ guard spell, frost. 15 Wrath, 16 s cooldown. As long as it lies on your bar you 
 | **Law of Thorns** | whoever strikes you is struck back; spoken aloud, four times as hard |
 | **Law of Justice** | 15% less harm all the time; spoken aloud, 60%, a quarter more life and a greater ward |
 
-## The Old Guard
+## Iron Skin
 
-summoning spell, shadow. 20 Wrath, 18 s cooldown. Three who died for this cause get up again and stand before you.
+guard spell, frost. 12 Wrath, 13 s cooldown. Your skin turns to steel: for 5 s you take 60% less harm.
+
+| Enhancement | What it changes |
+|---|---|
+| **Thorns of Steel** | whoever strikes you cuts himself badly on it |
+| **Well Tempered** | it holds for 8 s |
+| **Bursting Skin** | when it is over it flies apart, strikes everyone around you and stuns them |
+| **Quicksilver** | you run half again as fast, and nothing holds, stuns or frightens you |
+
+## Blinding Shield
+
+guard spell, storm. 10 Wrath, 9 s cooldown, 200% damage. Light leaps from your shield. Whoever stands before you is blind: stunned twice as long as by a blow, and weak for 4 s.
+
+| Enhancement | What it changes |
+|---|---|
+| **The Challenge** | you call out everyone around instead: it brings 35 Wrath, they are weak, and for 5 s you take a quarter less harm |
+| **The Verdict** | and for 5 s you strike a quarter harder |
+| **Burning Eyes** | it burns them as well, and strikes twice as hard |
+| **A Long Night** | it reaches far to both sides, and they are blind for twice as long |
+
+## War Horse
+
+movement spell, storm. 10 Wrath, 9 s cooldown, 42% damage. A horse of light comes up under you. For 2.2 s you ride twice as fast as you run, through all of them.
+
+| Enhancement | What it changes |
+|---|---|
+| **The Long Road** | 3.8 s, and it costs nothing |
+| **Nightmare** | its hooves set the floor alight |
+| **Dragged Behind** | chains at your saddle: whoever you pass is dragged along |
+| **Spiked Barding** | iron on its breast: it strikes far harder, stuns and throws them aside |
+
+## Sword from Heaven
+
+movement spell, storm. 15 Wrath, 5.5 s cooldown, 280% damage. You rise out of sight, and come down with a sword as tall as a tower.
+
+| Enhancement | What it changes |
+|---|---|
+| **Crater** | a burning sword: the floor it strikes burns for 5 s |
+| **The Shock** | a shock runs out from where you land and stuns all it passes |
+| **Two Swords** | twice, one after the other |
+| **Sword of Mercy** | it heals 15% of your life, and 2% more every second for 5 s |
+
+## Phalanx
+
+summoning spell, storm. 20 Wrath, 18 s cooldown. Three knights of light stand up beside you. Their shields run the enemy down in one long line, and for 16 s they fight at your side.
 
 | Enhancement | What it changes |
 |---|---|
@@ -129,9 +173,9 @@ summoning spell, shadow. 20 Wrath, 18 s cooldown. Three who died for this cause 
 | **Shield Wall** | while they stand you take 28% less harm |
 | **For the Banner** | while they stand you deal 20% more damage |
 
-## Day of Stones
+## Bombardment
 
-great spell, fire. 0 Wrath, 38 s cooldown, 1200% damage. Six great burning stones, called down one after another.
+great spell, fire. 0 Wrath, 38 s cooldown, 1600% damage. Six great burning stones out of the sky, one after another.
 
 | Enhancement | What it changes |
 |---|---|
@@ -140,16 +184,16 @@ great spell, fire. 0 Wrath, 38 s cooldown, 1200% damage. Six great burning stone
 | **Stones of the North** | stones of ice that stun |
 | **It Walks with You** | for 6 s twelve stones fall around you, each on somebody |
 
-## The Oath Kept
+## Champion of Light
 
-great spell, storm. 0 Wrath, 40 s cooldown. Every law at once: for 13 s you strike harder and faster, little touches you, and Wrath pours in.
+great spell, storm. 0 Wrath, 40 s cooldown. For 13 s you are what the oath spoke of, on wings of light: you strike harder and faster, little touches you, Wrath pours in, and light leaps from your blows through three more.
 
 | Enhancement | What it changes |
 |---|---|
-| **Fury of Light** | 40% of every spell's damage leaps on to those beside |
+| **Fury of Light** | 35% of every spell's damage leaps on to those beside |
 | **Iron Fury** | 45% less harm and a ward, and once in that time death is refused: you rise with 40% of your life |
 | **Swift Fury** | far faster hands and feet, and all spells ready 30% sooner |
-| **Red Fury** | +120% damage, and every blow heals you |
+| **Red Fury** | +160% damage, and every blow heals you |
 
 # Demon Hunter, The Last of the Watch
 

@@ -47,6 +47,7 @@ var _ray: Dictionary = {}          ## the ray that burns from his hand
 var _ray_t: float = 0.0
 var _leap_t: float = 0.0
 var _leap_d: float = 0.01
+var _leap_high: float = 74.0
 var _soon: Array = []              ## [seconds, callable], dropped when the floor changes
 var _t: float = 0.0
 var rng := RandomNumberGenerator.new()
@@ -551,8 +552,13 @@ func _shatter(s: Dictionary, t: Node2D, d: Vector2) -> void:
 
 func _leap(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var to := _reach(d, minf(s.dist as float, maxf(aim.length(), 60.0)))
-	_leap_d = 0.34
+	_leap_d = s.get("air", 0.34)
 	_leap_t = _leap_d
+	_leap_high = 74.0
+	if s.get("look", "") == "sword" and Fx.solid(player.get_parent()) != null:      # out of sight, and down with it
+		_leap_high = 520.0
+		Spells.now.pillar(player.global_position, 38.0, s.col as Color, 0.5)
+		OathFx.sword(Spells.now, to, s.r as float, s.col as Color, _leap_d)
 	player.fling(to - player.global_position, _leap_d)
 	_later(_leap_d + 0.01, func() -> void:
 		var at := player.global_position
@@ -637,6 +643,10 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 		for i in maxi(1, roundi((s.arc as float) / 90.0)): Spells.now.palm_print(o + d.rotated(TAU * i / maxi(1, roundi((s.arc as float) / 90.0)) if (s.arc as float) > 200.0 else 0.0) * (s.r as float) * 0.6, d, s.col as Color)
 	elif s.get("look", "") == "claws":      # three gashes side by side
 		for i in 3: Fx.slash(player.get_parent(), o + d.orthogonal() * (i - 1) * 17.0, d.rotated(rng.randf_range(-0.25, 0.25)), (s.r as float) * (0.82 + 0.09 * i), (s.arc as float) * 0.7, s.col as Color if i != 1 else Color.WHITE, 0.2)
+	elif s.get("look", "") == "hammerfall" and Fx.solid(player.get_parent()) != null: OathFx.hammerfall(Spells.now, o, d, s.r as float, s.col as Color)
+	elif s.get("look", "") == "bash" and Fx.solid(player.get_parent()) != null: OathFx.bash(Spells.now, o, d, s.r as float, s.col as Color)
+	elif s.get("look", "") == "flail" and Fx.solid(player.get_parent()) != null: OathFx.flail(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
+	elif s.get("look", "") == "glare" and Fx.solid(player.get_parent()) != null: OathFx.glare(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
 	elif s.get("look", "") == "kick" and Fx.solid(player.get_parent()) != null: Spells.now.sweep(o, d, s.r as float, s.arc as float, s.col as Color)
 	else:
 		Fx.slash(player.get_parent(), o, d, s.r as float, s.arc as float, s.col as Color, 0.22)
@@ -835,6 +845,7 @@ func _chain_once(s: Dictionary, d: Vector2, aim: Vector2, done: Dictionary) -> v
 		elif Fx.solid(player.get_parent()) != null and s.get("el", "") == "storm": Spells.now.bolt(at, 24.0, c, 24.0, 8.0, s.col as Color, 0.26)
 		else: Fx.beam(player.get_parent(), at, (c - at).normalized(), at.distance_to(c), 6.0, s.col as Color, 0.22)
 		hit(best, s, at)
+		_sub(s, "leaves", best.global_position, d, best)
 		at = c
 		look = c
 	if thrown: Spells.now.toss(way, s.col as Color)
@@ -864,6 +875,9 @@ func _cry_start(s: Dictionary) -> void:
 		sp.pillar(player.global_position, 52.0, s.col as Color, 0.9)
 		sp.surge(player, s.get("el", "") as String, s.col as Color, func() -> bool: return _cries.has(s.id))
 	elif sp and s.get("look", "") in ["wings", "cloak", "dark", "rocks"]: sp.call(s.look as String, player, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") == "steel": OathFx.steel(sp, player, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") == "champion": OathFx.champion(sp, player, s.col as Color, func() -> bool: return _cries.has(s.id))
+	elif sp and s.get("look", "") == "seal": OathFx.seal(sp, player, s.col as Color)
 	elif sp and s.get("look", "") == "lotus": sp.lotus(player, s.col as Color, func() -> bool: return _cries.has(s.id))
 	elif sp and s.get("look", "") == "halo":
 		sp.pillar(player.global_position, 46.0, s.col as Color, 0.8)
@@ -1118,7 +1132,7 @@ func _physics_process(delta: float) -> void:
 			(q[1] as Callable).call()
 	if _leap_t > 0.0:
 		_leap_t = maxf(_leap_t - delta, 0.0)
-		hop = sin(PI * (1.0 - _leap_t / _leap_d)) * 74.0
+		hop = sin(PI * (1.0 - _leap_t / _leap_d)) * _leap_high
 	if _flip_t > 0.0:
 		_flip_t = maxf(_flip_t - delta, 0.0)
 		hop = sin(PI * (1.0 - _flip_t / FLIP_S)) * 46.0
@@ -1169,7 +1183,8 @@ func _physics_process(delta: float) -> void:
 		if _tick <= 0.0:
 			_tick = _whirl.tick as float
 			player.weapons.show_move(_whirl.move as String, 0.3, "whirl")
-			Fx.slash(player.get_parent(), player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 360.0, _whirl.col as Color, 0.2)
+			if _whirl.get("look", "") == "flail" and Fx.solid(player.get_parent()) != null: OathFx.flail(Spells.now, player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 330.0, _whirl.col as Color, 0.24)
+			else: Fx.slash(player.get_parent(), player.global_position, Vector2.from_angle(_t * 13.0), _whirl.r as float, 360.0, _whirl.col as Color, 0.2)
 			area(player.global_position, _whirl.r as float, _whirl)
 			if _whirl.has("pull"):
 				for t in player.weapons._targets():

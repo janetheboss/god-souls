@@ -851,7 +851,7 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 				if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: _lay(save, on_done, cls, q.id as String, run))
 			line.add_child(b)
 	var many := (tree.own as Dictionary).size()
-	v.add_child(UiTheme.fit("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 50)))
+	v.add_child(UiTheme.fit("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree, cls)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 50)))
 	_spell_side(save, on_done, spell, _pane(row, Vector2(576, PAGE.y), "", (SkillsData.spell(cls, spell).col as Color).lerp(Color(0.34, 0.26, 0.16), 0.6)), cls, run)
 
 ## The key, or the gamepad's button, that casts what lies on place i.

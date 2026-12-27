@@ -629,7 +629,7 @@ func _knight() -> void:
 		var full := p.weapons.power
 		await frames(40)
 		got.append([snappedf(full - 10.0, 0.1), foes.filter(func(e): return lost(e) > 0.0).size(), foes.any(func(e): return e.is_burning())])
-	check(got[0][0] == 9.0 and got[4][0] == 12.0 and got[1][1] > got[0][1] and got[1][2] and got[2][1] > got[0][1], "it brings Wrath; an arc of fire; chains of light; more from behind the shield %s" % [got])
+	check(got[0][0] == 10.0 and got[4][0] == 13.0 and got[1][1] > got[0][1] and got[1][2] and got[2][1] > got[0][1], "it brings Wrath; an arc of fire; chains of light; more for an eye for an eye %s" % [got])
 	# the horse
 	for k in range(-1, 4):
 		var foes: Array[Enemy] = await lay("iron_charge", k, 0)
@@ -678,11 +678,47 @@ func _knight() -> void:
 	await frames(30)
 	check(foes.all(func(e): return e.global_position.distance_to(o) < 125.0), "the gathering sweep drags them in")
 	# heaven looks for them
-	foes = await lay("heaven_fist", 3, 1, 200.0)
+	foes = await lay("heaven_ray", -1, 1, 200.0)
 	foes[0].global_position = o + Vector2(-150, 160)
 	p.skills.cast(0, Vector2(200, 0))
 	await frames(240)
-	check(total(foes) > p.weapons.second() * 2.0, "the gaze of heaven finds him behind his back")
+	check(total(foes) > p.weapons.second() * 2.0, "the pillar of heaven finds him behind his back")
+	# his shield comes back, and strikes on both ways
+	foes = await lay("shield_throw", 3, 1, 200.0)
+	p.skills.cast(0, Vector2(200, 0))
+	await frames(14)
+	var once := total(foes)
+	await frames(50)
+	check(once > 0.0 and is_equal_approx(total(foes), once * 2.0), "the thrown shield goes through him, and through him again on its way back")
+	foes = await lay("shield_throw", -1, 6, 150.0)
+	p.skills.cast(0, Vector2(150, 0))
+	await frames(20)
+	check(foes.filter(func(e): return lost(e) > 0.0).size() == 5, "it flies through five of them")
+	# steel, and what it does when it is over
+	foes = await lay("iron_skin", 2, 5, 120.0)
+	var calm := p.mods.total("guard")
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(60)
+	var harm := p.mods.total("guard")
+	check(harm >= 0.6 and total(foes) == 0.0, "iron skin takes most of the harm")
+	await frames(270)
+	check(is_equal_approx(p.mods.total("guard"), calm) and foes.all(func(e): return lost(e) > 0.0), "and flies apart when it is over (still %.2f less harm, %d of 5 struck, %s)" % [p.mods.total("guard"), foes.filter(func(e): return lost(e) > 0.0).size(), p.skills._cries.keys()])
+	# the challenge brings Wrath from all sides
+	foes = await lay("blinding_shield", 0, 8, 200.0)
+	p.weapons.power = 10.0
+	p.skills.cast(0, Vector2.RIGHT)
+	check(p.weapons.power >= 44.0, "the challenge brings Wrath")
+	await frames(10)
+	check(foes.all(func(e): return e.status.has("weak")), "and weakens everyone around")
+	# the champion: light leaps from his blows
+	foes = await lay("oath_kept", -1, 6, 120.0)
+	p.skills.cast(0, Vector2.RIGHT)
+	await frames(5)
+	var none := total(foes)
+	p.weapons._cd = 0.0
+	p.weapons.press_primary(Vector2.RIGHT)
+	await frames(40)
+	check(foes.filter(func(e): return lost(e) > 0.0).size() >= 3 and total(foes) > none, "light leaps from the champion's blows to those beside")
 	# the laws, and an oath that keeps him
 	for k in range(-1, 4):
 		await lay("iron_vow", k, 0)

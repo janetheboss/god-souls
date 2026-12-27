@@ -111,6 +111,7 @@ func _plain_blow() -> void:
 	p.weapons.hold("daggers")
 	for q in rc.room.enemies: if is_instance_valid(q): q.queue_free()
 	rc.room.enemies.clear()
+	rc.room.packs.clear()
 	await frames(2)
 	var mark := rc.room.add_enemy("cursed_sentinel", rc.room.map.pos_of(rc.room.map.arena.get_center()))
 	mark.health.max_health = 1e9; mark.health.current = 1e9; mark.cd = 9999.0

@@ -8,6 +8,8 @@ const ALLIES: Dictionary = {
 	"succubus": {"name": "Succubus", "ai": "support", "hp": 55.0, "dmg": 6.0, "rate": 1.0, "speed": 180.0, "range": 260.0, "dur": 20.0, "color": Color(0.95, 0.3, 0.6), "size": 14.0},
 	"dread_knight": {"name": "Dread Knight", "ai": "charger", "hp": 140.0, "dmg": 22.0, "rate": 1.6, "speed": 170.0, "range": 40.0, "dur": 20.0, "color": Color(0.35, 0.1, 0.15), "size": 20.0},
 	"soldier": {"name": "Soulbound Soldier", "ai": "melee", "hp": 45.0, "dmg": 7.0, "rate": 0.6, "speed": 230.0, "range": 36.0, "dur": 18.0, "color": Color(0.45, 1.0, 0.6), "size": 13.0},
+	"templar": {"name": "a knight of light", "ai": "melee", "hp": 80.0, "dmg": 8.0, "rate": 0.6, "speed": 280.0, "range": 46.0, "dur": 16.0, "color": Color(1.0, 0.84, 0.42), "size": 23.0, "model": "soldier", "tint": Color(1.75, 1.45, 0.9, 0.92), "knock": 90.0},
+	"captain": {"name": "the captain of the order", "ai": "charger", "hp": 240.0, "dmg": 38.0, "rate": 1.3, "speed": 230.0, "range": 62.0, "dur": 16.0, "color": Color(1.0, 0.78, 0.35), "size": 30.0, "model": "guardian", "tint": Color(1.8, 1.45, 0.85, 0.94), "knock": 200.0},
 	"executioner": {"name": "Iron Executioner", "ai": "melee", "hp": 110.0, "dmg": 20.0, "rate": 1.5, "speed": 140.0, "range": 48.0, "dur": 18.0, "color": Color(0.3, 0.3, 0.35), "size": 19.0},
 	"wraith": {"name": "Soul Wraith", "ai": "ranged", "hp": 40.0, "dmg": 8.0, "rate": 0.9, "speed": 200.0, "range": 300.0, "dur": 18.0, "color": Color(0.6, 0.4, 1.0), "size": 12.0},
 	"guardian": {"name": "Abyssal Guardian", "ai": "charger", "hp": 200.0, "dmg": 38.0, "rate": 1.4, "speed": 160.0, "range": 50.0, "dur": 12.0, "color": Color(0.2, 0.9, 0.5), "size": 24.0},

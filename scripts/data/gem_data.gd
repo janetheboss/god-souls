@@ -61,9 +61,10 @@ static func filled(cls: String, share: float) -> Dictionary:
 			if k == 0: (out.pick as Dictionary)[s.id] = 0
 	return out
 
-static func mods_for(tree: Dictionary, _cls: String = "") -> Dictionary:
+## (A class with more spells has more to learn, and gets no more for all of it.)
+static func mods_for(tree: Dictionary, cls: String) -> Dictionary:
 	var out: Dictionary = {}
-	var n := (tree.get("own", {}) as Dictionary).size()
+	var n := (tree.get("own", {}) as Dictionary).size() * minf(13.0 / maxi(SkillsData.of(cls).size(), 1), 1.0)
 	if n > 0:
 		for k in EACH: out[k] = (EACH[k] as float) * n
 	return out

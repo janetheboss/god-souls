@@ -247,7 +247,7 @@ func _hunter() -> void:
 	check(stand[3][1] > 2.0 and stand[3][2] > stand[2][2] and stand[1][2] > 1.0, "they strike harder, and he does for each that stands")
 
 func _knight() -> void:
-	# every spell a note, The Sentence plays them all
+	# every spell a note, Condemn plays them all
 	var four := ["righteous_blow", "deep_pull", "heaven_fist", "iron_vow"]
 	wear("metal", 6, [], [], four)
 	for i in 12:
@@ -259,7 +259,7 @@ func _knight() -> void:
 	p.legend._stacks["note"] = [10, p.legend._t + 9.0, {}, 9.0]
 	var before := lost()
 	await cast("deep_pull")
-	check(p.legend.stack("note") <= 1, "The Sentence uses them all up")
+	check(p.legend.stack("note") <= 1, "Condemn uses them all up")
 	await frames(130)
 	var full := lost() - before
 	p.legend._stacks.erase("note")

@@ -1126,6 +1126,18 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			gild(n.get_child(0) as Node3D, col, 2.4)
 			(n.get_child(0) as Node3D).rotation = Vector3(0, 0, PI * 0.5)
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.16, 1.0, 0.16), -LIE, col))
+		"shield":
+			n.add_child(weapon("shield", 1.0))
+			gild(n.get_child(0) as Node3D, col, 2.6)
+			(n.get_child(0) as Node3D).rotation = Vector3(PI * 0.5 - 0.35, 0, 0)
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.6, 0, 0), Vector3(0.2, 1.0, 0.2), -LIE, col))
+		"shields":      # so many abreast
+			for i in 4:
+				var one := OathFx.arm(self, "shield", 1.15, col)
+				one.position = Vector3(0, 0, (i - 1.5) * w * u * 0.27 / sin(Stage.PITCH))
+				one.rotation.y = OathFx.FACE
+				n.add_child(one)
+			n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.2, 0, 0), Vector3(w * u * 0.5, high(38.0), w * u * 0.5 / sin(Stage.PITCH)), Vector3.ZERO, col))
 		"rocket":
 			var tin := _stuff(Color(0.3, 0.27, 0.28), 0.0, 0.35, 0.8)
 			n.add_child(_piece(mesh("rod"), tin, Vector3.ZERO, Vector3(0.07, 0.34, 0.07), LIE))
@@ -1203,6 +1215,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 		if q is Projectile and ((q as Projectile).seek > 0.0 or kind == "knife"): t.rotation.y = turn((q as Projectile).vel)
 		if kind == "letter": (t.get_child(0) as Node3D).rotation.y += delta * 9.0
 		if kind == "hammer": (t.get_child(0) as Node3D).rotate_z(-delta * 19.0)
+		if kind == "shield": (t.get_child(0) as Node3D).rotate_object_local(Vector3(0, 0, 1), delta * 17.0)
 		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
 		elif kind in ["fireball", "bolt", "lance", "rocket"]:      # it burns, or crackles, all the way
 			last[0] += delta
@@ -1225,7 +1238,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 				spikes(q.global_position + d.orthogonal() * randf_range(-0.35, 0.35) * w, 12.0, 2, 70.0, Color(0.42, 0.37, 0.32), 0.0, 1.1)
 				rubble(q.global_position, 3, w * 0.8, 6.0)
 				smoke(q.global_position, 6.0, 2, w * 0.5, Color(0.45, 0.4, 0.34, 0.4), 0.8)
-		elif kind in ["crest", "palm"]:
+		elif kind in ["crest", "palm", "shields"]:
 			last[0] += delta
 			if last[0] > 0.05:   # it tears the floor as it goes
 				last[0] = 0.0
@@ -1452,6 +1465,7 @@ func swarm(who: Node2D, n: int, r: float, col: Color, alive: Callable) -> void:
 
 ## A hole in the world, or a burning, freezing or rotting patch of floor. who: the field; left(): seconds it still has.
 func patch(who: Node2D, r: float, col: Color, how: String, sec: float, el: String = "") -> void:
+	if how == "holy": return OathFx.ground(self, who, r, col, sec)
 	if how == "hole":
 		var d := _put(mesh("disc"), _mat("swirl", false), who.global_position, 3.0, sec, _k, col, false)
 		d.scale = flat(r * 1.15)

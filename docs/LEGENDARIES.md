@@ -44,30 +44,30 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | Name | Slot | Stats | Power |
 |---|---|---|---|
 | **Band of Tyr** | Ring | +8.8% damage | Law of Iron: all four of its enhancements at once |
-| **Ring of the Olifant** | Ring | +7% damage, +4% crit chance | When you use a spell: +8% damage for 8 s, up to 10 times |
-| **Ankh of Isis** | Amulet | heal 2.4% of damage dealt | Circling Bells: +120% damage. When you hit with Circling Bells: healing 0.6% of your life (every 0.25 s at most) |
+| **Ring of the Olifant** | Ring | +7% damage, +4% crit chance | When you use a spell: +8% damage for 8 s, up to 10 times. Blinding Shield: +150% damage, -50% cooldown, +25% area |
+| **Ankh of Isis** | Amulet | heal 2.4% of damage dealt | Hammers of Light: +120% damage. When you hit with Hammers of Light: healing 0.6% of your life (every 0.25 s at most) |
 | **Helm of Ajax** | Helm | +11% max health | Shield Bash: +160% damage. When you use Shield Bash: -7% damage taken for 5 s, up to 5 times |
-| **Yoke of Atlas** | Pauldrons | +14% max health | The Old Guard: 2 more shield-bearers. Hallowed Ground: +150% damage, +30% area |
-| **Breastplate of Achilles** | Armor | -4.8% damage taken | While you stand on your Hallowed Ground: +60% damage, take 15% less damage. When you are struck: a burst of blood (600% damage) (every 0.5 s at most) |
-| **Vambrace of Hector** | Bracers | +8.8% attack speed | Circling Bells: 2 more hammers |
-| **Kilt of Gilgamesh** | Girdle | +11% max health | Falling Star: +120% damage, -50% cooldown, +20% area |
-| **Greaves of Telamon** | Boots | -4% damage taken | The Sentence: +160% damage, -40% cooldown |
-| **Hrunting's Edge** | Sword | +13.2% damage | Sweeping Blow: +160% damage |
-| **Joyeuse Hilt** | Sword | +8.8% crit chance | Fist of Heaven: +50% damage, -50% cooldown, -60% cost |
+| **Yoke of Atlas** | Pauldrons | +14% max health | Phalanx: 2 more knights of light. Consecration: +150% damage, +30% area |
+| **Breastplate of Achilles** | Armor | -4.8% damage taken | Iron Skin: +60% duration, -30% cooldown. When you are struck: a burst of blood (600% damage) (every 0.5 s at most) |
+| **Vambrace of Hector** | Bracers | +8.8% attack speed | Hammers of Light: 2 more hammers |
+| **Kilt of Gilgamesh** | Girdle | +11% max health | Sword from Heaven: +120% damage, -50% cooldown, +20% area |
+| **Greaves of Telamon** | Boots | -4% damage taken | Condemn: +160% damage, -40% cooldown |
+| **Hrunting's Edge** | Sword | +13.2% damage | Sweeping Flail: +160% damage |
+| **Joyeuse Hilt** | Sword | +8.8% crit chance | Pillar of Heaven: +120% damage, +40% duration, -30% cooldown |
 | **Shard of Gram** | Sword | +14.4% damage | War Horse: +200% damage, -40% cooldown, +50% duration |
 | **Caladbolg** | Sword | +16% reach | Fist of Heaven: +130% damage, +40% size of each |
-| **Kusanagi** | Sword | combo finishers loose a wind blade that cuts through foes for 70% damage | Righteous Blow: +120% damage, +50% Wrath from it. When you use a strike: a cutting gale (130% damage) |
-| **Durendal** | Sword | after you are hit, your next hit within 3 s deals +100% damage | When you use a movement spell: take 40% less damage for 5 s. Shield Bash: +80% damage, +40% area |
-| **Excalibur** | Sword | +12% damage, heal 2% of damage dealt | The Oath Kept: +50% duration, -35% cooldown. For 12 s after a great spell: +80% damage |
+| **Kusanagi** | Sword | combo finishers loose a wind blade that cuts through foes for 70% damage | Punish: +120% damage, +50% Wrath from it. When you use a strike: a cutting gale (130% damage) |
+| **Durendal** | Sword | after you are hit, your next hit within 3 s deals +100% damage | When you use a movement spell: take 40% less damage for 5 s. Shield Throw: +90% damage, 3 more leaps |
+| **Excalibur** | Sword | +12% damage, heal 2% of damage dealt | Champion of Light: +50% duration, -35% cooldown. For 12 s after a great spell: +80% damage |
 | **Claiomh Solais** | Sword | +8% crit chance, crits fire a ray of light through every foe ahead for 60% damage | When you hit for 12 s after a great spell: 30% chance of a bolt of lightning (400% damage) (every 0.25 s at most) |
-| **Mallet of Sucellus** | Hammer | +13.2% damage | Circling Bells: +120% damage |
-| **Club of the Dagda** | Hammer | +17.6% reach | When you use a movement spell: healing 15% of your life. Hallowed Ground: +180% damage |
-| **Sharur** | Hammer | +14.4% damage | Circling Bells: +10% damage, 2 more hammers |
+| **Mallet of Sucellus** | Hammer | +13.2% damage | Hammers of Light: +120% damage |
+| **Club of the Dagda** | Hammer | +17.6% reach | When you use a movement spell: healing 15% of your life. Consecration: +180% damage |
+| **Sharur** | Hammer | +14.4% damage | Hammers of Light: +10% damage, 2 more hammers |
 | **Head of the Vajra** | Hammer | spell cooldowns -16% | When you use a power spell: nine bolts of lightning, each (800% damage) |
-| **Mace of Bhima** | Hammer | combo finishers crack the ground: foes within 150 take 50% damage and are thrown back | Falling Star: +250% damage |
-| **Oni Kanabo** | Hammer | hits sunder: the foe takes +8% damage from you for 4 s, stacking 5 times | The Sentence: +180% damage |
-| **Mjolnir** | Hammer | +12% damage, every spell but a strike calls down 3 lightning bolts on the nearest foes | Day of Stones: +100% damage, +30% duration, 6 more strikes |
-| **Axe of Perun** | Hammer | spell cooldowns -12%, +8% damage | Day of Stones: +50% damage, -50% cooldown, it stuns |
+| **Mace of Bhima** | Hammer | combo finishers crack the ground: foes within 150 take 50% damage and are thrown back | Sword from Heaven: +250% damage |
+| **Oni Kanabo** | Hammer | hits sunder: the foe takes +8% damage from you for 4 s, stacking 5 times | Condemn: +180% damage |
+| **Mjolnir** | Hammer | +12% damage, every spell but a strike calls down 3 lightning bolts on the nearest foes | Bombardment: +100% damage, +30% duration, 6 more strikes |
+| **Axe of Perun** | Hammer | spell cooldowns -12%, +8% damage | Bombardment: +50% damage, -50% cooldown, it stuns |
 
 # Demon Hunter
 

@@ -54,7 +54,7 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	var w := state.cls
 	p.mods.clear()
 	p.equip(w, GemData.of(save, w))
-	p.mods.add_all(GemData.mods_for(GemData.of(save, w)))
+	p.mods.add_all(GemData.mods_for(GemData.of(save, w), w))
 	var eq: Dictionary = (save.get("armor", {}) as Dictionary).get("equipped", {})
 	p.mods.add_all(ArmorData.total_mods(eq))
 	p.mods.add_all(StoryData.gift_mods(save))   # NPC gifts last every run

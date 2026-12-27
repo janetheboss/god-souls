@@ -64,12 +64,14 @@ const STACKS: Dictionary = {
 	"scent": {"name": "SCENT OF BLOOD", "one": "scent of blood", "icon": "g_moon_head", "col": Color(0.95, 0.35, 0.35), "fed": true, "gone": "without dealing damage"},
 	"wrath": {"name": "WRATH", "one": "stack of wrath", "icon": "g_jade_head", "col": Color(1.0, 0.65, 0.28), "gone": "with no foe near or in another shape"},
 	"nature": {"name": "NATURE", "one": "different nature spell you used in the last 8 s", "icon": "g_dragon_head", "col": Color(0.45, 0.95, 0.55), "of": "spell", "counts": "it counts for %s s, each spell once"},
+	"toll": {"name": "TOLLS", "one": "toll of a hammer", "icon": "g_bell_head", "col": Color(1.0, 0.86, 0.45), "gone": "without a hammer that strikes"},
+	"reap": {"name": "REAPED", "one": "stack of the harvest", "icon": "g_waste_head", "col": Color(1.0, 0.45, 0.3), "gone": "without a flail or a bash"},
 	"shape": {"name": "SHAPES", "one": "shape you wore in the last 12 s", "icon": "g_moon_head", "col": Color(0.7, 0.82, 1.0), "of": "shape", "counts": "both shapes count for %s s"},
 }
 
 ## condition -> how a card says it
 const COND: Dictionary = {"moving": "while you move", "still": "while you stand still", "hurt": "below 40% life", "whole": "above 85% life", "crowd": "with four foes close by",
-	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with knives in your hands", "ground": "while you stand on your Hallowed Ground",
+	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with knives in your hands", "ground": "while you stand on your Consecration",
 	"beast": "in the shape of a beast", "man": "in your own shape", "bear": "in the shape of the bear", "wolf": "in the shape of the wolf", "stag": "in the shape of the stag", "caster": "while you are neither wolf nor bear"}
 const VS: Dictionary = {"burning": "burning", "poisoned": "poisoned", "held": "chilled or stunned", "whole": "unhurt", "dying": "nearly dead", "elite": "elite", "doomed": "mortally wounded", "far": "distant", "near": "within arm's reach of you", "marked": "marked"}
 const PER: Dictionary = {"ally": "helper at your side", "sentry": "turret standing", "burning": "burning foe nearby", "near": "foe close by", "fuel": "point of Power you have"}
@@ -227,20 +229,20 @@ const ITEMS: Dictionary = {
 	"w_orb_ryujin": [{"tune": {"spell": "thunder_strike", "mult": 1.5, "times": {"hit_r": 1.4, "cd": 0.5}}}],
 	# --- knight
 	"r_tyr": [{"tune": {"spell": "iron_vow", "all": true}}],
-	"r_olifant": [{"on": "cast", "buff": {"damage": 0.08}, "dur": 8.0, "max": 10}],
+	"r_olifant": [{"on": "cast", "buff": {"damage": 0.08}, "dur": 8.0, "max": 10}, {"tune": {"spell": "blinding_shield", "mult": 2.5, "times": {"cd": 0.5, "r": 1.25}}}],
 	"a_isis": [{"tune": {"spell": "circling_bells", "mult": 2.2}}, {"on": "hit", "by": "circling_bells", "icd": 0.25, "heal": 0.006}],
 	"h_ajax": [{"tune": {"spell": "shield_bash", "mult": 2.6}}, {"on": "cast", "of": "shield_bash", "buff": {"armor": 0.07}, "dur": 5.0, "max": 5}],
 	"s_atlas": [{"tune": {"spell": "old_guard", "add": {"n": 2}}}, {"tune": {"spell": "hallowed_ground", "mult": 2.5, "times": {"r": 1.3}}}],
-	"t_achilles": [{"while": "ground", "mods": {"damage": 0.6, "guard": 0.15}}, {"on": "hurt", "icd": 0.5, "cast": "blood", "mult": 6.0, "at": "me"}],
+	"t_achilles": [{"tune": {"spell": "iron_skin", "times": {"dur": 1.6, "cd": 0.7}}}, {"on": "hurt", "icd": 0.5, "cast": "blood", "mult": 6.0, "at": "me"}],
 	"m_hector": [{"tune": {"spell": "circling_bells", "add": {"n": 2}}}],
 	"p_gilgamesh": [{"tune": {"spell": "falling_star", "mult": 2.2, "times": {"cd": 0.5, "r": 1.2}}}],
 	"l_ajax": [{"tune": {"spell": "deep_pull", "mult": 2.6, "times": {"cd": 0.6}}}],
 	"w_sword_hrunting": [{"tune": {"spell": "reaping_circle", "mult": 2.6}}],
 	"w_sword_kusanagi": [{"tune": {"spell": "righteous_blow", "mult": 2.2, "times": {"gain": 1.5}}}, {"on": "cast", "of": "tag:strike", "cast": "gale", "mult": 1.3, "at": "me"}],
 	"w_sword_gram": [{"tune": {"spell": "iron_charge", "mult": 3.0, "times": {"cd": 0.6, "dur": 1.5}}}],
-	"w_sword_durendal": [{"on": "cast", "of": "tag:move", "buff": {"guard": 0.4}, "dur": 5.0}, {"tune": {"spell": "shield_bash", "mult": 1.8, "times": {"r": 1.4}}}],
+	"w_sword_durendal": [{"on": "cast", "of": "tag:move", "buff": {"guard": 0.4}, "dur": 5.0}, {"tune": {"spell": "shield_throw", "mult": 1.9, "add": {"n": 3}}}],
 	"w_sword_caladbolg": [{"tune": {"spell": "heaven_fist", "mult": 2.3, "times": {"hit_r": 1.4}}}],
-	"w_sword_joyeuse": [{"tune": {"spell": "heaven_fist", "mult": 1.5, "times": {"cd": 0.5, "cost": 0.4}}}],
+	"w_sword_joyeuse": [{"tune": {"spell": "heaven_ray", "mult": 2.2, "times": {"dur": 1.4, "cd": 0.7}}}],
 	"w_sword_excalibur": [{"tune": {"spell": "oath_kept", "times": {"dur": 1.5, "cd": 0.65}}}, {"while": "great", "mods": {"damage": 0.8}}],
 	"w_sword_solais": [{"on": "hit", "need": "great", "chance": 0.3, "icd": 0.25, "cast": "bolt", "mult": 4.0}],
 	"w_hammer_sucellus": [{"tune": {"spell": "circling_bells", "mult": 2.2}}],
@@ -309,23 +311,23 @@ const SETS: Dictionary = {
 		[{"while": "per", "per": "ally", "cap": 1, "mods": {"might": 11.0}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.9}]],
 	# --- knight
 	"bell": [[{"tune": {"spell": "circling_bells", "add": {"n": 2}, "times": {"cost": 0.5}}}, {"on": "hit", "by": "circling_bells", "cool": ["falling_star", 0.3]}],
-		[{"on": "cast", "of": "falling_star", "play": "circling_bells", "mult": 2.0}, {"on": "cast", "of": "falling_star", "buff": {"guard": 0.45}, "dur": 6.0}],
-		[{"tune": {"spell": "circling_bells", "mult": 3.6, "times": {"r": 1.3}}}, {"tune": {"spell": "falling_star", "mult": 10.0}}]],
-	"holy": [[{"tune": {"spell": "hallowed_ground", "times": {"cd": 0.4}}}, {"tune": {"spell": "heaven_fist", "times": {"cost": 0.4}}}],
-		[{"while": "ground", "mods": {"guard": 0.3}}, {"on": "hit", "by": "hallowed_ground", "icd": 0.5, "heal": 0.012}],
-		[{"tune": {"spell": "hallowed_ground", "mult": 6.0}}, {"tune": {"spell": "heaven_fist", "mult": 3.6, "add": {"n": 2}, "set": {"r": 115.0}}}, {"while": "ground", "mods": {"might": 1.6}}]],
-	"berserker": [[{"on": "hit", "by": "plain", "cool": ["oath_kept", 0.4]}, {"on": "cast", "of": "tag:great", "buff": {"attack_speed": 0.25}, "dur": 12.0}],
-		[{"while": "great", "mods": {"guard": 0.4}}],
-		[{"while": "great", "mods": {"might": 8.0}}, {"tune": {"spell": "oath_kept", "times": {"cd": 0.6}}}]],
-	"waste": [[{"tune": {"spell": "reaping_circle", "times": {"cost": 0.55, "r": 1.15}}}],
-		[{"on": "cast", "of": "reaping_circle", "buff": {"guard": 0.5, "move_speed": 0.15}, "dur": 3.0}],
-		[{"tune": {"spell": "reaping_circle", "mult": 21}}]],
+		[{"on": "cast", "of": "falling_star", "play": "circling_bells", "mult": 2.0}, {"on": "cast", "of": "falling_star", "buff": {"guard": 0.45}, "dur": 8.0}],
+		[{"tune": {"spell": "circling_bells", "mult": 3.6, "times": {"r": 1.3}}}, {"tune": {"spell": "falling_star", "mult": 4.0}}, {"on": "hit", "by": "circling_bells", "stack": "toll", "max": 20, "stay": 8.0}, {"spend": "toll", "of": "falling_star", "each": 0.2}]],
+	"holy": [[{"tune": {"spell": "hallowed_ground", "times": {"cd": 0.4}}}, {"tune": {"spell": "heaven_fist", "times": {"cost": 0.4}}}, {"on": "hit", "by": "heaven_fist", "icd": 0.2, "cool": ["heaven_ray", 0.5]}],
+		[{"while": "ground", "mods": {"guard": 0.35}}, {"on": "hit", "by": "hallowed_ground", "icd": 0.5, "heal": 0.012}],
+		[{"tune": {"spell": "heaven_fist", "mult": 3.2, "add": {"n": 2}, "set": {"r": 115.0}}}, {"tune": {"spell": "heaven_ray", "mult": 5.5}}, {"tune": {"spell": "hallowed_ground", "mult": 5.0}}, {"while": "ground", "mods": {"might": 1.4}}]],
+	"berserker": [[{"while": "great", "mods": {"cost_red": 0.5, "attack_speed": 0.25}}, {"on": "hit", "by": "plain", "cool": ["oath_kept", 0.4]}],
+		[{"while": "great", "mods": {"guard": 0.45}}, {"on": "cast", "of": "tag:strike", "cool": ["oath_kept", 0.4]}],
+		[{"tune": {"spell": "oath_kept", "times": {"cd": 0.6}}}, {"while": "great", "mods": {"might": 5.6}}]],
+	"waste": [[{"tune": {"spell": "reaping_circle", "times": {"cost": 0.5, "r": 1.15}}}, {"tune": {"spell": "shield_bash", "times": {"cost": 0.5, "r": 1.15}}}, {"on": "hit", "by": "tag:strike", "icd": 0.3, "cool": ["tag:guard", 0.5]}],
+		[{"on": "cast", "of": "reaping_circle", "stack": "reap", "max": 8, "stay": 6.0}, {"on": "cast", "of": "shield_bash", "stack": "reap", "max": 8, "stay": 6.0}, {"while": "per", "per": "stack:reap", "cap": 8, "mods": {"guard": 0.06}}],
+		[{"tune": {"spell": "reaping_circle", "mult": 5.4}}, {"tune": {"spell": "shield_bash", "mult": 5.4}}, {"while": "per", "per": "stack:reap", "cap": 8, "mods": {"might": 0.2}}]],
 	"metal": [[{"on": "cast", "stack": "note", "max": 10, "stay": 8.0}, {"while": "per", "per": "stack:note", "cap": 10, "mods": {"might": 0.1}}],
 		[{"while": "per", "per": "stack:note", "cap": 10, "mods": {"guard": 0.04}}, {"on": "cast", "of": "deep_pull", "ward": 0.3}],
 		[{"spend": "note", "of": "deep_pull", "each": 1.2}, {"tune": {"spell": "deep_pull", "times": {"cd": 0.4}}}, {"while": "per", "per": "stack:note", "cap": 10, "mods": {"might": 0.35}}]],
 	"revenant": [[{"tune": {"spell": "old_guard", "add": {"n": 2}, "times": {"dur": 1.6}}}],
 		[{"while": "per", "per": "ally", "cap": 6, "mods": {"guard": 0.09}}],
-		[{"while": "per", "per": "ally", "cap": 10, "mods": {"might": 1.1}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.25}]],
+		[{"while": "per", "per": "ally", "cap": 10, "mods": {"might": 1.0}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.25}]],
 }
 
 ## Pairs: two pieces, one bonus. Two places taken for one power, so it is worth more than two legendaries' together.
@@ -456,7 +458,7 @@ static func lays(s: Dictionary) -> Array:
 static func _cond(id: String) -> String:
 	for q in [["beast", "shape", "in the shape of a beast"], ["bear", "bear", "in the shape of the bear"], ["wolf", "wolf", "in the shape of the wolf"], ["stag", "stag", "in the shape of the stag"], ["caster", "form:nature", "while you are neither wolf nor bear"], ["man", "man", "in your own shape"]]:
 		if id == q[0]: return _mark(q[1], q[2])
-	return (COND[id] as String).replace("Power", ClassData.fuel.name as String).replace("a great spell", _mark("tag:great", "a great spell")).replace("Hallowed Ground", _mark("hallowed_ground", "Hallowed Ground"))
+	return (COND[id] as String).replace("Power", ClassData.fuel.name as String).replace("a great spell", _mark("tag:great", "a great spell")).replace("your Consecration", "your " + _mark("hallowed_ground", "Consecration"))
 
 static func _sec(v: float) -> String:
 	return String.num(v, 2).trim_suffix(".0")
@@ -568,7 +570,7 @@ const KEYS: Dictionary = {"cd": "cooldown", "cost": "cost", "r": "area", "hit_r"
 ## What more of a count is called, for one and for many.
 const COUNT_OF: Dictionary = {"wave": ["strike", "strikes"], "spiral": ["hammer", "hammers"], "rain": ["strike", "strikes"], "volley": ["shot", "shots"], "chain": ["leap", "leaps"], "strikes": ["strike", "strikes"], "strafe": ["shot at a time", "shots at a time"],
 	"bomb": ["at a time", "at a time"], "orb": ["at a time", "at a time"], "ray": ["ray", "rays"], "max": ["may stand at once", "may stand at once"], "heads": ["head", "heads"], "row": ["length of wall", "lengths of wall"], "times": ["blow", "blows"],
-	"fox": ["companion", "companions"], "spirit": ["spirit", "spirits"], "abbot": ["spirit", "spirits"], "hound": ["wolf", "wolves"], "elemental": ["elemental", "elementals"], "stand": ["stand", "stands"], "soldier": ["shield-bearer", "shield-bearers"]}
+	"fox": ["companion", "companions"], "spirit": ["spirit", "spirits"], "abbot": ["spirit", "spirits"], "hound": ["wolf", "wolves"], "elemental": ["elemental", "elementals"], "stand": ["stand", "stands"], "soldier": ["shield-bearer", "shield-bearers"], "templar": ["knight of light", "knights of light"]}
 
 static func _tuned(t: Dictionary) -> String:
 	var parts: Array[String] = []
