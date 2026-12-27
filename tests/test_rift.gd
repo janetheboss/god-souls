@@ -80,7 +80,7 @@ func _clock() -> void:
 	check(range(1, 151).all(func(l: int) -> bool: return RiftData.life_of("champion", l, 0, {}) < RiftData.life_of("leader", l, 0, {}) and RiftData.life_of("leader", l, 0, {}) < RiftData.life_of("boss", l, 0, {}) * 0.5 and RiftData.life_of("boss", l, 0, {}) > RiftData.life_of("boss", l - 1, 0, {"elite": 1.0, "boss": 1.0})), "in rifts a champion has less than a leader, a leader less than half a boss, and each level more than the last")
 	check(RiftData.answers(1.0) == 1.0 and RiftData.answers(3.6) == 3.0 and RiftData.answers(99.0) == 8.0, "and blows grow with what he can take, up to eightfold")
 	rs_.level = was_
-	check([[0.0, 3], [RiftData.TIME - 481.0, 3], [RiftData.TIME - 479.0, 2], [RiftData.TIME - 299.0, 1], [RiftData.TIME - 1.0, 1], [RiftData.TIME, 0], [9999.0, 0]].all(func(q): return RiftData.opens(q[0]) == q[1]), "the faster, the more levels open")
+	check([[0.0, 10], [RiftData.TIME - 659.0, 6], [RiftData.TIME - 599.0, 3], [RiftData.TIME - 481.0, 3], [RiftData.TIME - 479.0, 2], [RiftData.TIME - 299.0, 1], [RiftData.TIME - 1.0, 1], [RiftData.TIME, 0], [9999.0, 0]].all(func(q): return RiftData.opens(q[0]) == q[1]), "the faster, the more levels open")
 	var g := Game.new()
 	root.add_child(g)
 	await process_frame
@@ -94,8 +94,10 @@ func _clock() -> void:
 		return [g.save.keystones, g.save.rift_best, g.save.shards, " | ".join(said)]
 	var in_time: Array = end.call(5, 4, 850.0, true)
 	check(in_time[0] == 1 and in_time[1] == 5 and in_time[2] > 100 and in_time[3].contains("level 6 stands open") and in_time[3].contains("14:10"), "in time: keystone, bonus and the next level (%s)" % [in_time.slice(0, 3)])
-	var fast: Array = end.call(5, 4, 200.0, true)
+	var fast: Array = end.call(5, 4, 380.0, true)
 	check(fast[0] == 1 and fast[1] == 7 and fast[3].contains("up to 8 stand open"), "far ahead of it: three levels")
+	var flew: Array = end.call(5, 4, 200.0, true)
+	check(flew[1] == 14 and flew[3].contains("up to 15 stand open"), "and one who is far too strong for it is soon where he belongs: ten")
 	var late: Array = end.call(5, 4, 950.0, true)
 	check(late[0] == 0 and late[1] == 4 and late[2] == 10 and late[3].contains("Too Late") and late[3].contains("spent"), "too late: the shards he has, no keystone, no level")
 	check(end.call(3, 40, 100.0, true)[1] == 40 and end.call(150, 149, 100.0, true)[1] == 150, "an easy one takes nothing back, and nothing is deeper than the deepest")

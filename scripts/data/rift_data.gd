@@ -23,7 +23,7 @@ const HOME_DMG: Array[float] = [1.15, 1.0, 0.82, 0.76, 0.62]    ## turn up anywh
 ## The clock of an enhanced rift: seconds for all its floors. It stands while a menu is open and on a floor whose boss is dead. Closed in time the keystone comes
 ## back and deeper levels open, more of them the more time is left: [seconds left, levels]. Out of time everything else goes on as before.
 const TIME := 900.0
-const HASTE: Array = [[480.0, 3], [300.0, 2], [0.0, 1]]
+const HASTE: Array = [[660.0, 10], [600.0, 6], [480.0, 3], [300.0, 2], [0.0, 1]]      ## who is far too strong for a level is soon where he belongs
 static func opens(used: float) -> int:
 	for q in HASTE: if TIME - used > (q[0] as float): return q[1]
 	return 0

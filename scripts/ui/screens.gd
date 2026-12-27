@@ -526,7 +526,8 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv, terms), v)
 	go.disabled = keys < 1
 	(go if keys > 0 else down).set_meta("first", true)
-	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens: two with %d minutes left, three with %d." % [int(RiftData.TIME) / 60, RiftData.FLOORS, int(RiftData.HASTE[1][0]) / 60, int(RiftData.HASTE[0][0]) / 60], MUTED, 14, Vector2(778, 19))
+	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens; %s." % [int(RiftData.TIME) / 60, RiftData.FLOORS,
+		", ".join(range(RiftData.HASTE.size() - 2, -1, -1).map(func(k: int) -> String: return ("with %d minutes left %d" if k == RiftData.HASTE.size() - 2 else "with %d left %d") % [int(RiftData.HASTE[k][0]) / 60, RiftData.HASTE[k][1]]))], MUTED, 15, Vector2(778, 22))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
 

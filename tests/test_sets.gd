@@ -47,7 +47,7 @@ func wear(sid: String, n: int, more: Array = [], cube: Array = [], bar: Array = 
 	rm.enemies.clear()
 	rm.remains.clear()
 	foes.clear()
-	p.weapons._seen_at = Vector2i(-1, -1)
+	p.weapons._seen_at = Vector3i(-1, -1, 0)
 	p.legend.wear({})
 	p.legend.clear()
 	p.helpers.clear_all()

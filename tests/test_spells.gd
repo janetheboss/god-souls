@@ -135,7 +135,7 @@ func _class(cls: String) -> void:
 	rc.jump(2)
 	rc.dropped = 99
 	await frames(30)
-	check(p.get_parent() == rc.room and p.skills._orbits.is_empty() and p.skills._cries.is_empty() and p.skills._bands.is_empty() and p.skills.form == "" and rc.room.get_children().filter(func(n): return n is SkillField).is_empty() and is_equal_approx(p.mods.total("damage"), 0.0), "%s: nothing of his spells is left on a new floor" % cls)
+	check(p.get_parent() == rc.room and p.skills._orbits.is_empty() and p.skills._cries.is_empty() and p.skills._bands.keys().all(func(id: String) -> bool: return SkillsData.find(id).tag == "summon") and p.skills.form == "" and rc.room.get_children().filter(func(n): return n is SkillField).is_empty() and is_equal_approx(p.mods.total("damage"), p.skills._bands.values().reduce(func(a: float, b: Array) -> float: return a + (b[0].get("mods", {}).get("damage", 0.0) as float), 0.0)), "%s: nothing of his spells is left on a new floor but whom he called" % cls)
 	# against a wall
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 9

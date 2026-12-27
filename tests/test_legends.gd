@@ -24,7 +24,7 @@ func stage(pw: Dictionary, cls: String) -> void:
 	rm.enemies.clear()
 	rm.remains.clear()
 	foes.clear()
-	p.weapons._seen_at = Vector2i(-1, -1)   # freed in the middle of a tick, as the game never does
+	p.weapons._seen_at = Vector3i(-1, -1, 0)   # freed in the middle of a tick, as the game never does
 	p.legend.wear({})
 	p.legend.clear()
 	p.helpers.clear_all()

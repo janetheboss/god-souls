@@ -44,6 +44,7 @@ func _ready() -> void:
 	_eye.near = 0.1
 	_eye.far = 120.0
 	_eye.cull_mask = OVER
+	_eye.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF      # it is laid over the other camera at each picture
 	var env := Environment.new()
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

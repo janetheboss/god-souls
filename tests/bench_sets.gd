@@ -96,7 +96,7 @@ func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 	rm.enemies.clear()
 	foes.clear()
 	await process_frame
-	p.weapons._seen_at = Vector2i(-1, -1)
+	p.weapons._seen_at = Vector3i(-1, -1, 0)
 	p.helpers.clear_all()
 	p.legend.clear()
 	p.skills.clear()
