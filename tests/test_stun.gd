@@ -33,6 +33,7 @@ func _init() -> void:
 	var p := g.run.player
 	rm.packs.clear(); rm.kill_all(); rm._strike_t = 9999.0
 	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
+	call_group("hazard", "queue_free")      # what burns in the floor is not the foe's blow
 	await ticks(2)
 
 	# a foe
@@ -52,7 +53,7 @@ func _init() -> void:
 		await physics_frame
 		n += 1
 		held = held and e.state != "tele" and e.velocity.length() < 1.0
-	check(held and n > 60 and e.global_position.distance_to(was) < 1.0 and p.health.current == p.health.max_health, "stunned it stands still, and its blow never comes (%d ticks)" % n)
+	check(held and n > 60 and e.global_position.distance_to(was) < 1.0 and p.health.current == p.health.max_health, "stunned it stands still, and its blow never comes (%d ticks, moved %.1f, held %s, hurt %.0f)" % [n, e.global_position.distance_to(was), held, p.health.max_health - p.health.current])
 	e.stun(1.3)
 	check(e.stun_t <= 0.0, "and it is not stunned again at once")
 	e.queue_free()

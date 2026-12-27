@@ -164,7 +164,7 @@ func _lead_camera(delta: float) -> void:
 		_sight_t -= delta
 		var k := smoothstep(0.0, 0.5, _sight_t)
 		want = want.lerp(_sight, 0.62 * k)
-		near += 0.14 * k
+		near += 0.05 * k
 	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, 1.0 - exp(-2.5 * delta))
 	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, 1.0 - exp(-7.0 * delta))
 

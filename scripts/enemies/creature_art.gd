@@ -325,7 +325,7 @@ const WAYS: Dictionary = {
 	"forge_sentinel": {"idle": "Idle", "walk": "Walk", "blow": THROW},
 	"spawnling": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
 	"voidbeast": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
-	"rime_colossus": {"idle": "Idle", "walk": "Walk_Formal", "blow": SLAM, "bash": SWORD},
+	"rime_colossus": {"idle": "Idle", "walk": "Walk_Formal", "blow": CLEAVE, "bash": SWORD},
 	"forge_titan": {"idle": "Idle", "walk": "Walk", "blow": SLAM, "bash": CLEAVE},
 	"god_king": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
 	"brass_magistrate": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},

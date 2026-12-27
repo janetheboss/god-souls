@@ -102,7 +102,7 @@ func enter() -> void:
 		sp.smoke(global_position, 10.0, 16, 230.0, Color(0.3, 0.26, 0.23, 0.4), 1.2)
 	Fx.shake(self, 14.0, 0.8)
 	var hero := player_ref()
-	if hero != null: hero.behold(global_position + Vector2(0, -60), ENTER + 0.5)
+	if hero != null: hero.behold(global_position + Vector2(0, -160), ENTER + 0.5)      # so high that his head clears the bar with his name
 
 func _coming(delta: float) -> void:
 	var was_ := _enter

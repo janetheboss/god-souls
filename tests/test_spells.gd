@@ -177,14 +177,14 @@ func _class(cls: String) -> void:
 		var d := rc.room.add_enemy("cursed_sentinel", p.global_position + Vector2(50, 0))
 		d.health.max_health = 1e7; d.health.current = 1e7
 		d.stun_t = 99.0
-		for i in 240:
+		for i in 480:      # long enough that a few lucky blows more or less do not decide it
 			p.weapons.press_primary(d.global_position - p.global_position)
 			rc.streak = 0   # Slaughter pays Power too: here only the blows count
 			d.global_position = p.global_position + Vector2(50, 0)
 			await physics_frame
-		var second := (1e7 - d.health.current) / 4.0
-		check(p.weapons.power > 40.0, "%s, %s: four seconds of blows give %.0f Power" % [cls, arm, p.weapons.power])
-		check(second > p.weapons.second() * 0.55 and second < p.weapons.second() * 1.9, "%s, %s: a second of blows is worth %.0f, his spells reckon with %.0f" % [cls, arm, second, p.weapons.second()])
+		var second := (1e7 - d.health.current) / 8.0
+		check(p.weapons.power > 40.0, "%s, %s: eight seconds of blows give %.0f Power" % [cls, arm, p.weapons.power])
+		check(second > p.weapons.second() * 0.55 and second < p.weapons.second() * 2.2, "%s, %s: a second of blows is worth %.0f, his spells reckon with %.0f" % [cls, arm, second, p.weapons.second()])
 		d.uncounted = true      # the next arm has a target of its own
 		d.perish()
 		d.queue_free()

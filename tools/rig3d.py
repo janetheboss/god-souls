@@ -149,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push", "crumbs")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -166,6 +166,13 @@ def only(F, mats, keep):
     return F[keep], new
 
 
+def crumbs(P, F, mats):
+    """without the scraps that hang on nothing (fewer than 1 face in 200)"""
+    _, same = np.unique(np.round(P / (np.ptp(P[:, 1]) * 1e-5)).astype(int), axis=0, return_inverse=True); f = same.ravel()[F]; e = np.vstack([f[:, :2], f[:, 1:]])
+    part = sparse.csgraph.connected_components(sparse.csr_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(f.max() + 1,) * 2), directed=False)[1][f[:, 0]]
+    return only(F, mats, np.bincount(part)[part] >= len(F) / 200)
+
+
 def rig(name, marks):
     lib, lb = read(os.path.join(OUT, "clips.glb")); lw, up = world(lib)
     joints = lib["skins"][0]["joints"]; nm = {i: lib["nodes"][i]["name"] for i in joints}; by = {v: k for k, v in nm.items()}
@@ -173,6 +180,7 @@ def rig(name, marks):
     if marks.get("cut"):         # [x0, y0, x1, y1] of the front view: the ground he was painted on, a root between his feet
         x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1])
         for a, b_, c, d in (marks["cut"] if isinstance(marks["cut"][0], list) else [marks["cut"]]): keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); F, mats = only(F, mats, keepf)
+    if marks.get("crumbs"): F, mats = crumbs(P, F, mats)
     if marks.get("push"):        # [x0, y0, x1, y1, how deep it begins (0 back - 1 front), how far]: what hangs in the air before him goes back into the body
         x0, y0, x1, y1, z_, by_ = marks["push"]; q_ = (P - P.min(0)) / np.ptp(P, axis=0); P[(q_[:, 0] > x0) & (q_[:, 0] < x1) & (1 - q_[:, 1] > y0) & (1 - q_[:, 1] < y1) & (q_[:, 2] > z_), 2] -= by_ * np.ptp(P[:, 2])
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
@@ -263,6 +271,7 @@ def rig(name, marks):
         keepf = ~(on[F].any(1) & ~on[F].all(1) & far); new, o_ = [], 0
         for m_, n_ in mats: new.append((m_, int(keepf[o_:o_ + n_].sum()))); o_ += n_
         F, mats = F[keepf], new
+    if marks.get("crumbs"): F, mats = crumbs(P, F, mats)
     slot = np.array([joints.index(by[n]) for n in skin])
     write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, slot[who], w)
 
