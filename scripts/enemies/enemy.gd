@@ -27,6 +27,7 @@ var _marked: bool = false        ## Auras shows its stun, chill and fire in 3D
 var _stun_rest: float = 0.0       ## then for a while it cannot be stunned again
 var nudge: Vector2 = Vector2.ZERO   ## kept apart from its neighbours (Room)
 var hp_mult: float = 1.0
+var life: float = 0.0        ## an elite's, whatever creature it is (RiftData.life_of)
 var dmg_mult: float = 1.0
 var size_k: float = 1.0
 var titled: bool = true         ## shows its name and powers (one of a champion pack does)
@@ -96,9 +97,9 @@ func _ready() -> void:
 	health = Health.new()
 	var hp := def.get("hp", 50.0) as float
 	if kind != "":   # an elite can be any creature, so all start from a like body
-		hp = clampf(hp, 100.0, 200.0) * (KIND_HP[kind] as float)
+		hp = clampf(hp, 100.0, 200.0)
 		size_k = KIND_SIZE[kind]
-	health.max_health = hp * hp_mult
+	health.max_health = life * hp / 150.0 if life > 0.0 else hp * hp_mult
 	add_child(health)
 	health.died.connect(_on_died)
 	add_to_group("damageable")
@@ -121,7 +122,6 @@ func _process(_d: float) -> void:
 	if _glides and (not _holds or state == "tele"):
 		queue_redraw()      # in a horde each is posed every other frame; it still glides, and its warning still fills, on every one
 
-const KIND_HP := {"champion": 12.0, "leader": 26.0}      ## (with 2.6 and 5 they were dead in a second or two)
 const KIND_DMG := {"champion": 1.7, "leader": 1.95}
 const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
 

@@ -3,6 +3,8 @@ extends SceneTree
 ##   godot --headless --path . --script res://tests/sim_balance.gd -- <class> <rift level> [skill 0..1] [floors] [geared 0/1] [theme 0-6] [boss id] [terms, comma separated]
 ## Prints per-floor time, damage taken, items and deaths. skill = how reliably it reacts to telegraphs (default 0.7).
 ## geared: he begins with three legendaries at that level (ITEMS=<id,id,id>), with as many enhancements as the level suggests.
+## PROBE=25: nothing but a boss who cannot die, for so many seconds: what he deals in one, and what they would do to him.
+## SAVE=<file>: a copy of a real save, he goes down as that player would.
 ## SET=<id>: and wears that whole set from the start, which no player can: to look at a set, not at a rift.
 
 var cls := "knight"
@@ -95,7 +97,10 @@ func _one_run() -> void:
 	root.add_child(run)
 	run.auto_pick = true
 	var save := SaveService.defaults()
-	if geared: _gear(save)
+	if OS.get_environment("SAVE") != "":      # as somebody really goes down: a copy of his save, in what this class wears there
+		save = SaveService.validate(JSON.parse_string(FileAccess.get_file_as_string(OS.get_environment("SAVE"))))
+		save["class"] = cls
+	elif geared: _gear(save)
 	skilled = OS.get_environment("NOSKILL") == ""
 	run.start(save, cls, 1000 + maxi(theme, 0) + 97 * int(OS.get_environment("SEED")), level, terms)
 	run.rs.floor_i = int(OS.get_environment("DEPTH"))   # DEPTH=2: the third floor, as deep as sets are made for
@@ -123,7 +128,12 @@ func _one_run() -> void:
 	var fl := 0
 	var room := run.room
 	var bleeds := {}
+	var probe := float(OS.get_environment("PROBE"))
+	var begun := 0.0
+	var hurt := 0.0
 	var lasted := {"leader": [], "champion": []}
+	var told := {"leader": [], "champion": []}
+	var blows := {}
 	print("%s, level %d, skill %.1f, health %.0f%s" % [cls, level, skill, p.health.max_health, ", geared" if geared else ""])
 	while not run.over and total_t < 2400.0 and fl < floors:
 		var t0 := Time.get_ticks_usec()
@@ -137,15 +147,34 @@ func _one_run() -> void:
 		if hp_prev - p.health.current > 1.0:      # what the last hits were, for when he falls
 			last_hits.append("%.1fs -%.0f%%%s" % [total_t, 100.0 * (hp_prev - p.health.current) / p.health.max_health, " " + (room.boss as Boss).last_t if is_instance_valid(room.boss) and room.boss is Boss else ""])
 			if last_hits.size() > 9: last_hits.pop_front()
+		if probe > 0.0 and is_instance_valid(room.boss):
+			if room.boss.health.max_health < 1e14:
+				room.boss.health.max_health = 1e15
+				room.boss.health.current = 1e15
+				begun = total_t
+				hurt = 0.0
+			hurt += maxf(hp_prev - p.health.current, 0.0)
+			p.health.current = p.health.max_health
+			if total_t - begun > probe:
+				print("PROBE %s %s L%d | %.0f a second | takes %.1f%% of his life a second" % [cls, OS.get_environment("SET"), level, (1e15 - room.boss.health.current) / probe, 100.0 * hurt / probe / p.health.max_health])
+				break
 		hp_prev = p.health.current
 		low = minf(low, p.health.current / p.health.max_health)
 		most = maxi(most, room.enemies.size())
 		if room.boss != null and is_instance_valid(room.boss): boss_t += dt
 		for e in room.enemies:      # how long an elite lasts once it bleeds
-			if is_instance_valid(e) and e.kind != "" and e.health.current < e.health.max_health and not bleeds.has(e): bleeds[e] = [total_t, e.kind]
+			if not is_instance_valid(e) or e.kind == "": continue
+			if not blows.has(e):
+				var tale := [e.health.max_health, 0, 0.0]      # its life, how many hits it took, the greatest of them
+				blows[e] = tale
+				e.health.damaged.connect(func(much: float) -> void:
+					tale[1] += 1
+					tale[2] = maxf(tale[2], much))
+			if e.health.current < e.health.max_health and not bleeds.has(e): bleeds[e] = [total_t, e.kind, blows[e]]
 		for e in bleeds.keys():
 			if not is_instance_valid(e) or e.health.is_dead():
 				lasted[bleeds[e][1]].append(total_t - (bleeds[e][0] as float))
+				told[bleeds[e][1]].append([(bleeds[e][2] as Array)[0], (bleeds[e][2] as Array)[1], (bleeds[e][2] as Array)[2], total_t - (bleeds[e][0] as float)])
 				bleeds.erase(e)
 		if OS.get_environment("NOSET") != "":   # one who wants nothing of sets
 			for sl in run.rs.relics.keys():
@@ -160,7 +189,15 @@ func _one_run() -> void:
 				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])
 			for k in lasted:
 				if not (lasted[k] as Array).is_empty(): print("    %ss: %d, %.0f s each" % [k, lasted[k].size(), (lasted[k] as Array).reduce(func(x: float, y: float) -> float: return x + y, 0.0) / lasted[k].size()])
+				if not (told[k] as Array).is_empty():
+					var mid := func(pick: Callable) -> float:
+						var all: Array = (told[k] as Array).map(pick)
+						all.sort()
+						return all[all.size() / 2]
+					print("    ELITE %s floor %d: life %.0f, hits %.0f, greatest hit %.0f%%, %.1f s, harm a second %.0f" % [k, fl + 1, mid.call(func(q: Array) -> float: return q[0]), mid.call(func(q: Array) -> float: return q[1]),
+						mid.call(func(q: Array) -> float: return 100.0 * q[2] / q[0]), mid.call(func(q: Array) -> float: return q[3]), mid.call(func(q: Array) -> float: return q[0] / maxf(q[3], 0.15))])
 				lasted[k] = []
+				told[k] = []
 			floor_t = 0.0; boss_t = 0.0; dmg = 0.0; low = 1.0; most = 0; ms = 0.0
 			fl += 1
 			if fl < floors and not run.last_floor():

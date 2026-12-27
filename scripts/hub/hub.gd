@@ -138,7 +138,7 @@ func _physics_process(_d: float) -> void:
 		if d < bd:
 			bd = d
 			near = s
-	if not near.is_empty() and Input.is_action_just_pressed("interact") and player.controls_enabled:
+	if not near.is_empty() and (Input.is_action_just_pressed("interact") or InputSetup.pad and Input.is_action_just_pressed("dash")) and player.controls_enabled:      # nothing chases him here: A opens what he stands at
 		interacted.emit(near.id as String)
 	queue_redraw()
 
@@ -193,4 +193,5 @@ func _draw() -> void:
 		var box: Rect2 = near.box      # over what it speaks of, or under it where there is no room
 		var at := Vector2(clampf(box.get_center().x - 240.0, 12.0, SIZE.x - 492.0), box.position.y - 52.0 if box.position.y > 70.0 else box.end.y + 12.0)
 		draw_style_box(Hud._frame(0.14, 0.85), Rect2(at, Vector2(480, 44)))
-		draw_string(UiTheme.display(), at + Vector2(0, 28), ("Click, or [G]:  " if not InputSetup.pad else InputSetup.word("interact") + ":  ") + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 480, 15, Color(1, 0.95, 0.7))   # above the action bar
+		if InputSetup.pad: PadSign.draw(self, "dash", at + Vector2(26, 22), 11.0)
+		draw_string(UiTheme.display(), at + Vector2(14 if InputSetup.pad else 0, 28), ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String), HORIZONTAL_ALIGNMENT_CENTER, 480, 15, Color(1, 0.95, 0.7))   # above the action bar

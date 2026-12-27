@@ -15,6 +15,8 @@ var _his: String = ""        ## whose things are pointed at, where that may be a
 var _over: Control = null    ## what has a card and the mouse on it
 var _trail: Array = []        ## [milliseconds, place] of the mouse, of late
 var _side: Control = null    ## where the card of the item pointed at is shown, on screens that keep a place for it; else it floats beside the mouse
+var guide_ui: GuideUi = null ## what the Keeper and the Ferryman explain
+var _reads: ScrollContainer = null   ## a long text on a page, that the right stick moves too
 var chest_ui: ChestUi = null ## kept, so that a search and a page are still there when he comes back
 
 func _ready() -> void:
@@ -35,24 +37,81 @@ func _scroll_side(by: float) -> void:
 	(_side.get_parent() as ScrollContainer).scroll_vertical += roundi(by)
 
 func _process(delta: float) -> void:
-	if is_instance_valid(_side) and InputSetup.pad and absf(Input.get_axis("aim_up", "aim_down")) > 0.2: _scroll_side(Input.get_axis("aim_up", "aim_down") * 900.0 * delta)
+	if not open: return
+	for by in [-1, 1]: if Input.is_action_just_pressed("ui_leaf_prev" if by < 0 else "ui_leaf_next") and _turn.is_valid(): _turn.call(by)
+	if not InputSetup.pad: return
+	var stick := Input.get_axis("aim_up", "aim_down")
+	if absf(stick) > 0.2:
+		if is_instance_valid(_side): _scroll_side(stick * 900.0 * delta)
+		elif is_instance_valid(_reads): _reads.scroll_vertical += roundi(stick * 900.0 * delta)
+	_go_on(delta)
 
-## A gamepad has no pointer: something must have the focus. `at`: which button, counted from the first.
-## On a page, if nothing is said, the first that stands on it: its head holds the way out.
-func _focus(at: int = -1) -> void:
-	if not open or get_viewport().gui_get_focus_owner() != null:
+## What is held goes on by itself: a direction (the engine takes one step for each press), and the triggers.
+const HELD := 0.36           ## s until it does
+const AGAIN := 0.09          ## and from one step to the next
+var _held_t := 0.0
+func _go_on(delta: float) -> void:
+	var c := get_viewport().gui_get_focus_owner()
+	var way := Vector2(Input.get_axis("ui_left", "ui_right"), Input.get_axis("ui_up", "ui_down"))
+	var leaf := signf(Input.get_axis("ui_leaf_prev", "ui_leaf_next"))
+	if way.length() < 0.55 and leaf == 0.0 or c is OptionButton and (c as OptionButton).get_popup().visible:
+		_held_t = 0.0
 		return
-	var bs := _buttons()
-	if bs.is_empty(): return
-	if at < 0: at = maxi(bs.find_custom(func(b: Button) -> bool: return not is_instance_valid(_main) or _main.is_ancestor_of(b)), 0)
-	(bs[clampi(at, 0, bs.size() - 1)] as Button).grab_focus()
+	_held_t += delta
+	if _held_t < HELD: return
+	_held_t -= AGAIN * (1.0 if leaf == 0.0 or way.length() >= 0.55 else 2.0)
+	if way.length() < 0.55:
+		if _turn.is_valid(): _turn.call(int(leaf))
+	elif c is Slider and absf(way.x) > absf(way.y): (c as Slider).value += (c as Slider).step * signf(way.x)
+	elif c != null:
+		var to := c.find_valid_focus_neighbor((SIDE_RIGHT if way.x > 0.0 else SIDE_LEFT) if absf(way.x) > absf(way.y) else (SIDE_BOTTOM if way.y > 0.0 else SIDE_TOP))
+		if to != null: to.grab_focus()
 
-func _buttons() -> Array:
+## What the buttons do now, for the thing he stands on (PadBar). A thing says so itself: "does" for the first button, "also" for the second.
+func told(c: Control) -> Array:
+	var out: Array = []
+	if c is Slider: out.append(["ui_side", "Change"])
+	elif c != null and (c is BaseButton or c.has_meta("does")): out.append(["ui_accept", c.get_meta("does", "Open" if c is OptionButton else "Choose")])
+	if c != null and c.has_meta("also"): out.append(["ui_other", c.get_meta("also")])
+	var long: Control = _side if is_instance_valid(_side) else (_reads.get_child(0) as Control if is_instance_valid(_reads) else null)
+	if long != null and long.size.y > (long.get_parent() as Control).size.y + 2.0: out.append(["ui_read", "Read on"])
+	if _back.is_valid(): out.append(["ui_cancel", "Back" if _title != "Paused" else "Resume"])
+	return out
+
+## A gamepad has no pointer: something must have the focus. was: what he stood on before the page was made anew: [what it was, where it was].
+## Else what the page puts first ("first"), or the first thing that stands on it: its head holds the way out.
+func _focus(was: Array = []) -> void:
+	if not open or get_viewport().gui_get_focus_owner() != null: return
+	var all := _stands()
+	if all.is_empty(): return
+	var i := -1
+	if not was.is_empty():
+		i = all.find_custom(func(c: Control) -> bool: return was[0] != "" and _who(c) == was[0])
+		if i < 0:      # it is gone: what is nearest to where it was
+			i = 0
+			for k in all.size(): if _middle(all[k]).distance_to(was[1] as Vector2) < _middle(all[i]).distance_to(was[1] as Vector2): i = k
+	if i < 0: i = all.find_custom(func(c: Control) -> bool: return c.has_meta("first"))
+	if i < 0 and is_instance_valid(_main) and not all.any(func(c: Control) -> bool: return _main.is_ancestor_of(c)): i = all.find_custom(func(c: Control) -> bool: return c.has_meta("tab") and (c as Button).button_pressed)      # nothing to press on it: its own tab
+	if i < 0: i = maxi(all.find_custom(func(c: Control) -> bool: return c is Button and (not is_instance_valid(_main) or _main.is_ancestor_of(c))), 0)
+	(all[i] as Control).grab_focus()
+
+static func _middle(c: Control) -> Vector2: return c.get_global_rect().get_center()
+
+## All that a gamepad can stand on, in the order of the page (not of the screen that is just going).
+func _stands() -> Array:
 	var out: Array = []
 	for c in get_children():
-		if not c.is_queued_for_deletion():   # not those of the screen that is just going
-			out.append_array(c.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.is_visible_in_tree() and not b.disabled and b.focus_mode != Control.FOCUS_NONE))
+		if not c.is_queued_for_deletion():
+			out.append_array(c.find_children("*", "Control", true, false).filter(func(b: Control) -> bool: return b.focus_mode == Control.FOCUS_ALL and b.is_visible_in_tree() and not (b is BaseButton and (b as BaseButton).disabled)))
 	return out
+
+func _buttons() -> Array: return _stands().filter(func(c: Control) -> bool: return c is Button)
+
+## What a thing on a page is, so that it is found again when the page is made anew.
+static func _who(c: Control) -> String:
+	for k in ["slot", "item", "place_on", "spell", "stat", "take", "power", "place", "recipe", "class", "tab", "only", "kind", "rarity", "rank", "term", "mark", "mine", "by"]:
+		if c.has_meta(k): return "%s %s %s" % [k, c.get_meta(k), c.get_meta("from", "")]
+	return ""
 
 func _unhandled_input(e: InputEvent) -> void:
 	if is_sheet and (e.is_action_pressed("inventory") or e.is_action_pressed("spells")):
@@ -60,16 +119,13 @@ func _unhandled_input(e: InputEvent) -> void:
 		var to := "spells" if e.is_action_pressed("spells") else "chest"
 		if chest_ui.run != null and chest_ui.tab != to: chest_ui.other_tab()      # the other half of it
 		else: _sheet_done.call()
-	elif is_sheet and chest_ui != null and InputSetup.pad and ["ui_prev", "ui_next", "ui_tab"].any(func(a: String) -> bool: return e.is_action_pressed(a)):
+	elif open and InputSetup.pad and ["ui_prev", "ui_next", "ui_tab"].any(func(a: String) -> bool: return e.is_action_pressed(a)):
 		get_viewport().set_input_as_handled()
-		if e.is_action_pressed("ui_tab"): chest_ui.other_tab()
-		else: chest_ui.turn(1 if e.is_action_pressed("ui_next") else -1)
-	elif open and InputSetup.pad and e.is_action_pressed("ui_tab") and _other_tab.is_valid():
-		get_viewport().set_input_as_handled()
-		_other_tab.call()
-	elif open and InputSetup.pad and _turn.is_valid() and (e.is_action_pressed("ui_prev") or e.is_action_pressed("ui_next")):
-		get_viewport().set_input_as_handled()
-		_turn.call(1 if e.is_action_pressed("ui_next") else -1)
+		var by := -1 if e.is_action_pressed("ui_prev") else 1
+		var here := _tabs.find_custom(func(t: Array) -> bool: return t[2])
+		if _tabs.size() > 1 and here >= 0: (_tabs[posmod(here + by, _tabs.size())][3] as Callable).call()
+		elif _jump.is_valid(): _jump.call(by)
+		elif _turn.is_valid() and not e.is_action_pressed("ui_tab"): _turn.call(by)
 	elif open and (e.is_action_pressed("pause") or e.is_action_pressed("ui_cancel")) and _back.is_valid():
 		get_viewport().set_input_as_handled()
 		_back.call()
@@ -85,8 +141,9 @@ func close() -> void:
 
 ## What every screen begins with: the last one gone, the game held, the world dark behind it.
 func _begin(title: String, back: Callable) -> void:
-	if InputSetup.pad:   # the same screen made anew after a press: he stays on the button he was on
-		var held := _buttons().find(get_viewport().gui_get_focus_owner()) if open and title == _title else -1
+	if InputSetup.pad:   # the same screen made anew after a press: he stays on what he was on
+		var on := get_viewport().gui_get_focus_owner()
+		var held: Array = [_who(on), _middle(on)] if open and title == _title and on != null and is_ancestor_of(on) else []
 		get_viewport().gui_release_focus()
 		_focus.call_deferred(held)
 	_title = title
@@ -95,9 +152,11 @@ func _begin(title: String, back: Callable) -> void:
 	open = true
 	is_sheet = false
 	_side = null
+	_reads = null
 	_main = null
 	_turn = Callable()
-	_other_tab = Callable()
+	_jump = Callable()
+	_tabs = []
 	_back = back
 	get_tree().paused = true
 	var bg := ColorRect.new()
@@ -112,6 +171,7 @@ func _begin(title: String, back: Callable) -> void:
 		add_child(far)
 		bg.color.a = 0.6
 	add_child(bg)
+	add_child(PadBar.new(self))
 
 const PAGE := Vector2(1200.0, 594.0)      ## what is under the head of a page
 const FOOT := 56.0                        ## what a row of great buttons below takes of it
@@ -147,6 +207,8 @@ func _page(title: String, back: Callable, tabs: Array = [], purse: Array = [], f
 	left.add_theme_constant_override("separation", 2)
 	left.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	head.add_child(left)
+	_tabs = tabs
+	if tabs.size() > 1: left.add_child(PadSign.Mark.new("ui_prev"))
 	for t in tabs:
 		var b := Button.new()
 		b.theme_type_variation = "TabButton"
@@ -157,6 +219,7 @@ func _page(title: String, back: Callable, tabs: Array = [], purse: Array = [], f
 		b.set_meta("tab", t[0])
 		b.pressed.connect(t[3])
 		left.add_child(b)
+	if tabs.size() > 1: left.add_child(PadSign.Mark.new("ui_next"))
 	var right := HBoxContainer.new()
 	right.add_theme_constant_override("separation", 7)
 	right.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
@@ -175,6 +238,11 @@ func _page(title: String, back: Callable, tabs: Array = [], purse: Array = [], f
 		gap.custom_minimum_size = Vector2(9, 0)
 		right.add_child(gap)
 	_plate(right, "Back", true, back)
+	var ends := left.get_combined_minimum_size().x + 14.0
+	var f := name.get_theme_font("font")
+	if ends > (PAGE.x - f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, name.get_theme_font_size("font_size")).x) * 0.5:      # many tabs: the title stands in the middle of what they leave
+		name.offset_left = ends
+		name.offset_right = -right.get_combined_minimum_size().x - 14.0
 	var body := Control.new()
 	body.custom_minimum_size = PAGE - Vector2(0, FOOT if feet else 0.0)
 	body.clip_contents = true
@@ -389,19 +457,29 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var left := _pane(row, Vector2(380, PAGE.y), "gate")
 	_down(left)
 	left.add_child(UiTheme.head("The dungeon", 19))
-	left.add_child(UiTheme.fit("%d floors, each somewhere else and guarded by someone else. Closing it earns a keystone." % RiftData.FLOORS, Color(0.88, 0.83, 0.75), 17, Vector2(352, 76)))
-	_button("Enter the dungeon", func() -> void: on_enter.call(0), left)
+	left.add_child(UiTheme.fit("%d floors, each somewhere else and guarded by someone else. It measures you: the stronger you come, the stronger its elites and bosses. Closing it earns a keystone." % RiftData.FLOORS, Color(0.88, 0.83, 0.75), 17, Vector2(352, 100)))
+	var down := _button("Enter the dungeon", func() -> void: on_enter.call(0), left)
 	var v := _pane(row, Vector2(806, PAGE.y))
 	v.add_child(UiTheme.head("An enhanced rift", 19))
 	var pick := HBoxContainer.new()
 	pick.alignment = BoxContainer.ALIGNMENT_CENTER
 	pick.add_theme_constant_override("separation", 6)
 	v.add_child(pick)
-	for st in [["-10", -10], ["-1", -1]]: pick.add_child(_small(st[0] as String, lv > 1, func() -> void: again.call(lv + (st[1] as int), terms)))
+	for st in [["-10", -10, "ui_prev"], ["-1", -1, "ui_leaf_prev"]]:
+		pick.add_child(PadSign.Mark.new(st[2]))
+		var less := _small(st[0] as String, lv > 1, func() -> void: again.call(lv + (st[1] as int), terms))
+		less.set_meta("by", st[1])
+		pick.add_child(less)
 	var big := UiTheme.title_label("Level %d" % lv, 30)
 	big.custom_minimum_size = Vector2(230, 0)
 	pick.add_child(big)
-	for st in [["+1", 1], ["+10", 10]]: pick.add_child(_small(st[0] as String, lv < top, func() -> void: again.call(lv + (st[1] as int), terms)))
+	for st in [["+1", 1, "ui_leaf_next"], ["+10", 10, "ui_next"]]:
+		var more := _small(st[0] as String, lv < top, func() -> void: again.call(lv + (st[1] as int), terms))
+		more.set_meta("by", st[1])
+		pick.add_child(more)
+		pick.add_child(PadSign.Mark.new(st[2]))
+	_turn = func(by: int) -> void: if clampi(lv + by, 1, top) != lv: again.call(lv + by, terms)
+	_jump = func(by: int) -> void: if clampi(lv + by * 10, 1, top) != lv: again.call(lv + by * 10, terms)
 	var best := UiTheme.fit("Open to you: level 1 to %d of %d" % [top, RiftData.MAX_LEVEL], MUTED, 15, Vector2(778, 20))
 	best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(best)
@@ -447,6 +525,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	_down(v)
 	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv, terms), v)
 	go.disabled = keys < 1
+	(go if keys > 0 else down).set_meta("first", true)
 	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens: two with %d minutes left, three with %d." % [int(RiftData.TIME) / 60, RiftData.FLOORS, int(RiftData.HASTE[1][0]) / 60, int(RiftData.HASTE[0][0]) / 60], MUTED, 14, Vector2(778, 19))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
@@ -456,8 +535,9 @@ const WORK := Vector2(546.0, 594.0)
 const BAG := Vector2(640.0, 594.0)
 const DOLL: Array[String] = ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", ""]      ## as it hangs on him, three beside each other
 var _shelf: Dictionary = {"text": "", "page": 0, "mine": true}
-var _turn: Callable           ## what a gamepad's shoulders do here: so many pages on
-var _other_tab: Callable      ## and its Y
+var _tabs: Array = []         ## the tabs of the page, as _page has them: a gamepad's shoulders go from one to the next
+var _turn: Callable           ## its triggers: so many pages (or levels) on
+var _jump: Callable           ## its shoulders, where a page has no tabs but something in greater steps
 ## What he wears, and what lies in the chest and nobody wears. A press and it goes onto the altar. on: the one that lies there; fits: does this altar take it
 ## (what it does not take is dark); lay: what a press does; again: the page anew, for another class or other things.
 func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable, again: Callable) -> void:
@@ -476,6 +556,7 @@ func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable
 		var it: Dictionary = items[u]
 		var b := _item_tile(it, "Here" if u == on else ("Sealed" if it.sealed else ("Choose" if it.has("offer") else "")), u == on)
 		b.set_meta("from", from)
+		b.set_meta("does", "Lay it there")
 		b.disabled = not fits.call(it)
 		if b.disabled: b.modulate = Color(0.46, 0.44, 0.45)
 		_hover(b, it, null, his.seen())
@@ -532,6 +613,7 @@ func _bag(row: Node, save: Dictionary, on: String, fits: Callable, lay: Callable
 		for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 5)
 		shelf.add_child(grid)
 		for u in all.slice((_shelf.page as int) * LOT, ((_shelf.page as int) + 1) * LOT): grid.add_child(put.call(u, "chest"))
+		if grid.get_child_count() > 0: grid.get_child(0).set_meta("first", true)
 		shelf.add_child(_leaves(_shelf.page as int, pages, all.size(), func(by: int) -> void:
 			_shelf.page += by
 			self_.call(self_)))
@@ -587,6 +669,7 @@ func _leaves(page: int, pages: int, many: int, turn: Callable) -> HBoxContainer:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
 	h.custom_minimum_size = Vector2(0, 32)
+	if pages > 1: h.add_child(PadSign.Mark.new("ui_leaf_prev"))
 	h.add_child(_small("<", page > 0, turn.bind(-1)))
 	for q in [["Page %d of %d" % [page + 1, pages], UiTheme.GOLD], ["%d item%s" % [many, "" if many == 1 else "s"], MUTED]]:
 		var l := _line(q[0], q[1], 15)
@@ -596,7 +679,9 @@ func _leaves(page: int, pages: int, many: int, turn: Callable) -> HBoxContainer:
 		if q[1] == MUTED:
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l.set_meta("count", many)
-		else: h.add_child(_small(">", page < pages - 1, turn.bind(1)))
+		else:
+			h.add_child(_small(">", page < pages - 1, turn.bind(1)))
+			if pages > 1: h.add_child(PadSign.Mark.new("ui_leaf_next"))
 	for b in h.get_children(): if b is Button: b.custom_minimum_size = Vector2(44, 30)
 	return h
 
@@ -804,7 +889,6 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	if run != null:
 		is_sheet = true
 		_sheet_done = on_done
-	else: _other_tab = tabs[0 if tab != "" else 1][3]
 	var five := VBoxContainer.new()
 	five.add_theme_constant_override("separation", 11)
 	row.add_child(five)
@@ -833,10 +917,12 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	bar.add_theme_constant_override("separation", 16)
 	v.add_child(bar)
 	for i in SkillsData.BAR:
-		var b := _spell_tile(SkillsData.spell(cls, tree.bar[i] as String), tree, 80.0, "QWER"[i], i == _place_on, func() -> void:
+		var b := _spell_tile(SkillsData.spell(cls, tree.bar[i] as String), tree, 80.0, i, i == _place_on, func() -> void:
 			_place_on = i
 			look.call(tree.bar[i]))
 		b.set_meta("place_on", i)
+		b.set_meta("does", "Choose this place")
+		if i == _place_on: b.set_meta("first", true)
 		bar.add_child(b)
 	v.add_child(UiTheme.head("Then a spell for %s" % _key_of(_place_on)))
 	for kind in SPELL_KINDS:
@@ -846,9 +932,11 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 		v.add_child(line)
 		line.add_child(UiTheme.fit(kind[0], UiTheme.GOLD, 14, Vector2(74, 56), true))
 		for q: Dictionary in SkillsData.of(cls).filter(func(s: Dictionary) -> bool: return s.tag in kind[1]):
-			var b := _spell_tile(q, tree, 53.0, "", q.id == spell, look.bind(q.id))
+			var b := _spell_tile(q, tree, 53.0, -1, q.id == spell, look.bind(q.id))
+			b.set_meta("does", "Look at it")
+			b.set_meta("also", "Onto the bar")
 			b.gui_input.connect(func(e: InputEvent) -> void:      # the right button: onto the chosen place at once
-				if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: _lay(save, on_done, cls, q.id as String, run))
+				if e.is_action_pressed("ui_other"): _lay(save, on_done, cls, q.id as String, run))
 			line.add_child(b)
 	var many := (tree.own as Dictionary).size()
 	v.add_child(UiTheme.fit("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree, cls)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 50)))
@@ -899,24 +987,24 @@ func _portrait(id: String, on: bool, side: Vector2, cb: Callable) -> Button:
 	b.pressed.connect(cb)
 	return b
 
-## A spell in its socket: its key if it lies on the bar, and a stone for each enhancement learned.
-func _spell_tile(s: Dictionary, tree: Dictionary, side: float, key: String, on: bool, then: Callable) -> Button:
+## A spell in its socket: its key or button if it lies on the bar (place: it stands for that place), and a stone for each enhancement learned.
+func _spell_tile(s: Dictionary, tree: Dictionary, side: float, place: int, on: bool, then: Callable) -> Button:
 	var b := Button.new()
 	b.set_meta("spell", s.id)
 	b.custom_minimum_size = Vector2(side, side)
 	b.icon = WeaponArt.skill_icon(s.id as String)
 	b.expand_icon = true
 	_tile(b, (s.col as Color).lerp(Color(0.5, 0.4, 0.26), 0.35), on)
-	var at: int = (tree.bar as Array).find(s.id)
-	var word := key if key != "" else ("QWER"[at] if at >= 0 else "")
+	var at: int = place if place >= 0 else (tree.bar as Array).find(s.id)
 	var rune := SkillsData.rune_of(s.id as String, tree)
 	b.draw.connect(func() -> void:
 		var f := UiTheme.display()
-		if word != "":
+		if at >= 0 and InputSetup.pad: PadSign.draw(b, "skill_%d" % (at + 1), Vector2(side * 0.5, side - 11.0), 9.0)
+		elif at >= 0:
 			var r := Rect2(side * 0.5 - 11, side - 17, 22, 17)
 			b.draw_rect(r, Color(0.045, 0.034, 0.034))
 			b.draw_rect(r, GOLD_RIM, false, 1.0)
-			b.draw_string(f, Vector2(r.position.x, side - 3.5), word, HORIZONTAL_ALIGNMENT_CENTER, 22, 13, UiTheme.GOLD)
+			b.draw_string(f, Vector2(r.position.x, side - 3.5), _key_of(at), HORIZONTAL_ALIGNMENT_CENTER, 22, 13, UiTheme.GOLD)
 		for k in SkillsData.RUNES:
 			if not GemData.has(tree, s.id as String, k): continue
 			b.draw_circle(Vector2(11.0 + 11.0 * k, 11.0), 4.4, Color(0, 0, 0, 0.85))
@@ -1667,7 +1755,11 @@ func _card_on(c: Control, fill: Callable, beside: bool = false) -> void:
 	c.mouse_entered.connect(func() -> void:
 		_over = c
 		if beside or not await _passes(c): show_it.call())
-	c.focus_entered.connect(show_it)
+	c.focus_entered.connect(func() -> void:
+		if (beside or c.has_meta("slow")) and InputSetup.pad:
+			await get_tree().create_timer(0.6, true, false, true).timeout
+			if not is_instance_valid(c) or not c.has_focus(): return
+		show_it.call())
 	c.mouse_exited.connect(func() -> void:
 		if _over == c: _over = null
 		_unhover(c))
@@ -1735,8 +1827,16 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 			on_pick.call(oid)).custom_minimum_size = Vector2(700, 46)
 	_button("Leave it for now", leave)
 
-func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
-	_panel(who, 860.0, on_done)
+## The Keeper of Wagers or the Ferryman explains. words: what he says to begin with.
+func guide(save: Dictionary, npc: String, words: String, on_done: Callable) -> void:
+	if guide_ui == null:
+		guide_ui = GuideUi.new()
+		guide_ui.s = self
+	guide_ui.open(save, npc, words, on_done)
+
+## on_done: after the last word; leave: he has heard enough, where something else comes after it.
+func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0, leave: Callable = Callable()) -> void:
+	_panel(who, 860.0, leave if leave.is_valid() else on_done)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 24)
 	_box.add_child(row)
@@ -1753,11 +1853,11 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
 		row.add_child(fr)
 	row.add_child(UiTheme.fit(lines[i] as String, UiTheme.INK, 22, Vector2(530, 250), true))
 	var last := i >= lines.size() - 1
-	_button("Close" if last else "Next", func() -> void:
+	_button("Next" if not last else ("Teach me" if leave.is_valid() else "Close"), func() -> void:
 		if last:
 			on_done.call()
 		else:
-			dialogue(who, lines, on_done, i + 1))
+			dialogue(who, lines, on_done, i + 1, leave))
 
 func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable, save: Dictionary = {}) -> void:
 	var tall := PAGE.y - FOOT
@@ -1838,7 +1938,6 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	var again := func(what: String = "") -> void: cube(save, on_done, what)
 	var tabs := _altar_tabs(save, on_done, "powers")
 	var row := _page("The Altar of Powers", on_done, tabs, [[SHARD, "%d shards" % save.shards]])
-	_other_tab = tabs[1][3]
 	owned = Chest.ids(save)
 	var left := _pane(row, Vector2(392, PAGE.y), "powers")
 	left.add_child(_faces(save, again, 364.0))
@@ -1908,6 +2007,8 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		var chosen: bool = Cube.on(save, cls).values().has(id)
 		var b := _item_tile(ItemData.of(0, id), "Chosen" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 52.0)
 		b.set_meta("power", id)
+		b.set_meta("does", "Unlock it: %d shards" % Cube.COST if not mine else ("Put it back" if chosen else "Take it along"))
+		if id == all[0]: b.set_meta("first", true)
 		if not mine:
 			for st in ["icon_normal_color", "icon_hover_color", "icon_focus_color"]: b.add_theme_color_override(st, Color(0.34, 0.32, 0.34) if st == "icon_normal_color" else Color(0.62, 0.59, 0.59))
 			b.add_theme_stylebox_override("normal", UiTheme.slot_box(4.0, Color(0.3, 0.24, 0.17)))
@@ -1952,7 +2053,6 @@ func transmute(save: Dictionary, on_done: Callable, uid: String = "", came_out: 
 	var it := Chest.get_item(save, uid)
 	var tabs := _altar_tabs(save, on_done, "melt")
 	var row := _page("The Altar of Powers", on_done, tabs, [[SHARD, "%d shards" % save.shards]])
-	_other_tab = tabs[2][3]
 	var v := _pane(row, WORK, "powers")
 	for k: String in Cube.RECIPES:
 		var r: Dictionary = Cube.RECIPES[k]

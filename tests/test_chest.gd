@@ -374,6 +374,7 @@ func _runs() -> void:
 	check(g2.save.items.size() == n2 + 2 and r2.room.things.filter(func(t): return t.has("loot")).is_empty(), "he goes down: it comes along")
 	for k in 7:
 		r2.dropped = 0
+		r2.rng.seed = k + 1      # (thrown freely, one floor in a hundred gives nothing)
 		var before := r2.found.size()
 		for q in 100: r2._on_enemy_died(_foe(r2, ""))
 		for q in 5: r2._on_enemy_died(_foe(r2, "champion"))

@@ -2,6 +2,8 @@ class_name Health
 extends Node
 ## Reusable health component: damage, i-frames, death.
 
+const NO_BLOW := 1e11       ## from here on it is nobody's blow: the game itself ends it (Room)
+
 signal changed(current: float, maximum: float)
 signal damaged(amount: float)
 signal died
@@ -14,6 +16,8 @@ var invulnerable: bool = false  ## set externally (e.g. dash)
 var god: bool = false  ## debug
 var heal_scale: float = 1.0  ## healing received (heal_recv)
 var hit_taken: float = 0.0   ## the health the last damage actually took
+var taken: float = 0.0       ## everything ever dealt to it, whole blows, however little it had left; but none counts for more than its whole life
+var since: int = -1          ## the step of the first of them
 var ward: float = 0.0        ## a shield: spent before his life, fading slowly
 var saver: Callable = Callable()   ## asked before he dies; true = he does not
 var _iframes: float = 0.0
@@ -28,6 +32,9 @@ func is_dead() -> bool:
 func take_damage(amount: float, ignore_iframes: bool = false) -> bool:
 	if is_dead() or invulnerable or god or (_iframes > 0.0 and not ignore_iframes) or amount <= 0.0:
 		return false
+	if amount < NO_BLOW:
+		taken += minf(amount, max_health)
+		if since < 0: since = Engine.get_physics_frames()
 	var kept := minf(ward, amount)
 	ward -= kept
 	amount -= kept

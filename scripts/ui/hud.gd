@@ -269,7 +269,8 @@ func _draw_rift(rm: Room) -> void:
 			var with := rs.seen().duplicate()
 			if not with.values().has(near.id): with["this"] = near.id
 			count = "  %d/%d" % [mini(RelicsData.set_count(with, sid), RelicsData.set_size(sid)), RelicsData.set_size(sid)]
-		_text(Vector2(640, 526), ("Click, or [G]:  " if not InputSetup.pad else InputSetup.word("interact") + ":  ") + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
+		_text(Vector2(640 + (18 if InputSetup.pad else 0), 526), ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
+		if InputSetup.pad: PadSign.draw(_canvas, "interact", Vector2(446, 520), 12.0)
 
 ## An enhanced rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how far he is (the stone).
 func _draw_clock(rm: Room) -> void:
@@ -378,7 +379,7 @@ func _draw_hud() -> void:
 			_orbs[1].set_shader_parameter("lit", Color(0.1, 0.35, 1.0))
 	_text(POW_C + Vector2(0, 24), _fuel.name as String, 12, (_fuel.col as Color).lightened(0.35), true)
 	if w.reload_left > 0.0 or mag and w.ammo == 0:
-		_text(POW_C + Vector2(0, 26), "RELOADING" if w.reload_left > 0.0 else "[X] RELOAD", 12, Color(0.8, 0.88, 1.0), true, true)
+		_text(POW_C + Vector2(0, 26), "RELOADING" if w.reload_left > 0.0 else "[%s] RELOAD" % InputSetup.word("reload"), 12, Color(0.8, 0.88, 1.0), true, true)
 	if w.frenzy > 0:   # claws: the berserker's hit streak
 		_text(POW_C + Vector2(0, -132), "FRENZY %d" % w.frenzy, 14, Color(1.0, 0.3, 0.25).lerp(Color(1.0, 0.85, 0.3), float(w.frenzy) / float(w.def.frenzy.max)), true)
 	if run != null and run.room != null and is_instance_valid(run.room):

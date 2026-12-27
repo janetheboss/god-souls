@@ -142,9 +142,11 @@ func _on_interact(id: String) -> void:
 		"chest":
 			_open_sheet()
 		"ferryman", "keeper":
+			var news := StoryData.has_new(save, id)
 			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
 			SaveService.save_data(save)
-			screens.dialogue("Ferryman" if id == "ferryman" else "Keeper of Wagers", lines, screens.close)
+			if news: screens.dialogue(GuideUi.NAME[id] as String, lines, func() -> void: screens.guide(save, id, "", screens.close), 0, screens.close)
+			else: screens.guide(save, id, lines[0] as String, screens.close)
 
 ## level 0: the normal dungeon. 1 and up: an enhanced rift, which takes a keystone.
 func start_run(level: int = 0, terms: Array = []) -> void:

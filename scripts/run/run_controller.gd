@@ -47,6 +47,7 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		if room != null and not over and (screens == null or not screens.open):
 			room.use(t))
 	save_ref = save
+	rs.deals = (save.get("deals", {}) as Dictionary).get(cls, RiftData.guess(rs.seen())).duplicate()
 	load_room()
 
 ## The hero as his save has him: class, what is learned for it, armour, NPC gifts and the relics he chose for it.
@@ -110,6 +111,7 @@ func load_room() -> void:
 	room = Room.new()
 	var fl: Dictionary = plan[rs.floor_i]
 	fl["terms"] = rs.terms
+	room.deals = rs.deals
 	room.setup(fl, player)
 	room.shrine_used = _event
 	add_child(room)
@@ -166,6 +168,13 @@ func _tick_clock(delta: float) -> void:
 			Fx.popup(room, player.global_position + Vector2(0, -130), q[1], Color(1.0, 0.45, 0.3), true)
 			Sfx.play("boss_phase" if q[0] == 0.0 else "enemy_telegraph")
 
+## What he dealt to this one in a second, the whole fight long. The next ones are made for it, and it is known when he comes again.
+func _measure(e: Enemy) -> void:
+	if e.health == null or e.health.since < 0: return
+	var k := "boss" if e is Boss else "elite"
+	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, e.health.taken / maxf((Engine.get_physics_frames() - e.health.since) / 60.0, 1.0), 0.6), 200.0)
+	if save_ref != null and save_ref.has("deals"): save_ref.deals[rs.cls] = rs.deals.duplicate()
+
 func _streak_up() -> void:
 	streak += 1
 	streak_t = STREAK_S
@@ -183,6 +192,7 @@ func end_streak() -> void:
 
 func _on_enemy_died(e: Enemy) -> void:
 	if e.banished: return
+	if e is Boss or e.kind != "": _measure(e)
 	rs.kills += 1
 	if e is Boss or e.points > 0.0 or e.kind != "":   # not what a boss calls up: that could be farmed
 		_streak_up()

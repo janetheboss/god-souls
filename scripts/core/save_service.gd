@@ -5,9 +5,9 @@ extends RefCounted
 static var path: String = "user://demons_wager_save.json"
 
 static func defaults() -> Dictionary:
-	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
+	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "armor": {"owned": [], "equipped": {}}, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
-		"story": {}, "gifts": []}
+		"story": {}, "gifts": [], "taught": []}
 	_begin(d)
 	return d
 
@@ -99,6 +99,10 @@ static func validate(raw: Variant) -> Dictionary:
 	d["armor"] = ar
 	if r.get("settings") is Dictionary:
 		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "fps": clampi(int((r["settings"] as Dictionary).get("fps", 0)), 0, 1), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
+	if r.get("deals") is Dictionary:
+		for c in ClassData.ORDER:
+			var q: Variant = (r["deals"] as Dictionary).get(c)
+			if q is Dictionary and ["elite", "boss"].all(func(k: String) -> bool: return q.get(k) is float and is_finite(q[k] as float) and (q[k] as float) >= 200.0): (d["deals"] as Dictionary)[c] = {"elite": q.elite, "boss": q.boss}
 	if r.get("stats") is Dictionary:
 		for k in (d["stats"] as Dictionary):
 			(d["stats"] as Dictionary)[k] = maxi(int((r["stats"] as Dictionary).get(k, 0)), 0)
@@ -107,6 +111,7 @@ static func validate(raw: Variant) -> Dictionary:
 		for npc in r["story"] as Dictionary:
 			if StoryData.CONVOS.has(npc):
 				(d["story"] as Dictionary)[npc] = clampi(int((r["story"] as Dictionary)[npc]), 0, (StoryData.CONVOS[npc] as Array).size())
+	if r.get("taught") is Array: for c in ClassData.ORDER: if (r["taught"] as Array).has(c): (d["taught"] as Array).append(c)
 	if r.get("gifts") is Array:
 		for g in r["gifts"] as Array:
 			if g is String and StoryData.GIFTS.has(g) and not (d["gifts"] as Array).has(g):

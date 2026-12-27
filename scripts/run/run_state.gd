@@ -13,6 +13,7 @@ var relics: Dictionary = {}    ## slot -> relic id (RelicsData.SLOTS)
 var items: Dictionary = {}     ## slot -> the copy he wears there (ItemData)
 var cube: Array = []           ## the powers of the altar upon him: legendaries' ids (Cube), the same for the whole run
 var seed: int = 0
+var deals: Dictionary = RiftData.guess({})      ## what he deals in a second to one foe, as the last elites and the last boss felt it
 var _applied: Dictionary = {}  ## the relic + set-bonus stats currently added to the player's mods
 
 ## What he wears, and with it the Ring of Proteus if its power comes from the altar: it is counted among the pieces of a set.

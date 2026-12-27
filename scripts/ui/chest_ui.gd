@@ -46,9 +46,9 @@ func open(to_save: Dictionary, player: Player, on_done: Callable, in_run: RunCon
 	s.owned = Chest.ids(save)
 	show()
 
-## The gamepad's shoulders turn the page, its Y changes between chest and wardrobe.
+## The gamepad's triggers turn the page.
 func turn(by: int) -> void:
-	if tab in ["builds", "spells"] or page + by < 0 or page + by >= _pages: return
+	if page + by < 0 or page + by >= _pages: return
 	page += by
 	fill()
 	for b in _list.find_children("*", "Button", true, false):
@@ -92,8 +92,11 @@ func show() -> void:
 	s.is_sheet = true
 	s._sheet_done = done
 	if tab == "builds": _builds(row)
-	else: _items(row)
+	else:
+		_items(row)
+		s._turn = turn
 	for q in _foot: s._take(s._foot, q[0], q[1]).custom_minimum_size = Vector2(230, 0)
+	if not _foot.is_empty(): s._foot.get_child(0).set_meta("first", true)      # Start, and A: on he goes
 
 # --- the chest -----------------------------------------------------------------------------------------------------
 func _items(row: HBoxContainer) -> void:
@@ -156,10 +159,7 @@ func _items(row: HBoxContainer) -> void:
 	v.add_child(_list)
 	s._down(v)
 	var words := said
-	if words == "" and InputSetup.pad:
-		var w := InputSetup.word
-		words = "%s: wear, take off    %s    %s, %s: pages    %s" % [w.call("ui_accept"), "%s: dismantle it" % w.call("ui_other") if run == null else "", w.call("ui_prev"), w.call("ui_next"), "%s: %s" % [w.call("ui_tab"), "wardrobe" if tab == "chest" else "chest"] if run == null else ""]
-	if words == "" and tab == "chest": words = "Left click: compare, then choose.  Right click: put it on at once."
+	if words == "" and tab == "chest" and not InputSetup.pad: words = "Left click: compare, then choose.  Right click: put it on at once."
 	v.add_child(UiTheme.fit(words, Color(1.0, 0.86, 0.55) if said != "" else Screens.MUTED, 15, Vector2(428, 24), true))
 	_look(s._pane(row, Vector2(416, tall)))
 	fill()
@@ -253,8 +253,11 @@ func fill() -> void:
 		elif held.has(uid): b.modulate = Color(0.55, 0.52, 0.52)
 		if tab == "chest" and not on and rs.wants(it.id as String, it): _better(b)
 		s._hover(b, it, rs)
+		b.set_meta("does", ("Keep it" if goes else "Mark it") if tab == "break" else ("Take it off" if on else "Put it on"))
+		if run == null and tab == "chest" and not held.has(uid): b.set_meta("also", "Dismantle it")
+		if grid.get_child_count() == 0 and _foot.is_empty(): b.set_meta("first", true)
 		b.pressed.connect(press.bind(it))
-		b.mouse_exited.connect(func() -> void: it.erase("new"))
+		for q in [b.mouse_exited, b.focus_exited]: q.connect(func() -> void: it.erase("new"))
 		b.gui_input.connect(func(e: InputEvent) -> void:
 			if e is InputEventMouseButton:      # the right button does it at once: on with it, or off
 				if e.pressed and e.button_index == MOUSE_BUTTON_RIGHT: press(it, true)
@@ -342,7 +345,7 @@ func _marks(v: VBoxContainer) -> void:
 	if _sure == "melt": go.add_theme_color_override("font_color", Color(1.0, 0.75, 0.4))
 
 ## A green arrow: he would be better off with it on.
-func _better(b: Button) -> void:
+static func _better(b: Button) -> void:
 	b.set_meta("better", true)
 	b.draw.connect(func() -> void:
 		var m := Vector2(b.size.x - 11.0, 11.0)
@@ -428,6 +431,7 @@ func _doll(v: VBoxContainer) -> void:
 		box.custom_minimum_size = Vector2(86, 80)
 		box.set_meta("slot", sl)
 		if rs.relics.has(sl):
+			box.set_meta("does", "Take it off")
 			box.gui_input.connect(func(e: InputEvent) -> void:
 				if e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: _take_off(sl))
 		grid.add_child(box)

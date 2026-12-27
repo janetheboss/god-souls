@@ -65,6 +65,21 @@ func _clock() -> void:
 	rc.finish(true)
 	check(got.size() == 1 and got[0][0] and got[0][2] and got[0][1] >= RiftData.TIME, "and it is told that it was too late")
 	rc.queue_free()
+	# the dungeon measures him: what he dealt to one is what the next are made for, and no single blow makes them unkillable
+	var rs_ := rc.rs
+	var was_ := rs_.level
+	rs_.deals = RiftData.guess({})
+	check(RiftData.life_of("leader", 0, 0, rs_.deals) == 1200.0 * RiftData.LASTS.leader[0] and RiftData.life_of("boss", 0, 2, {"elite": 5000.0, "boss": 100.0}) == 3000.0 * RiftData.LASTS.boss[2], "an elite of the dungeon lives so many seconds of what he deals, and a boss knows what he has found since the last")
+	var foe_ := rc.room.add_enemy("cursed_sentinel", rc.player.global_position + Vector2(300, 0), "leader")
+	var life_ := foe_.health.max_health
+	foe_.health.take_damage(1e9)
+	check(rs_.deals.elite < 1200.0 + life_ and rs_.deals.elite > 1200.0, "one blow out of all measure counts for one life, no more (%.0f of %.0f)" % [rs_.deals.elite, life_])
+	var known_: float = rs_.deals.elite
+	rc.room.add_enemy("cursed_sentinel", rc.player.global_position + Vector2(300, 0), "leader").health.take_damage(1e12)
+	check(rs_.deals.elite == known_, "and what the game itself ends says nothing about him")
+	check(range(1, 151).all(func(l: int) -> bool: return RiftData.life_of("champion", l, 0, {}) < RiftData.life_of("leader", l, 0, {}) and RiftData.life_of("leader", l, 0, {}) < RiftData.life_of("boss", l, 0, {}) * 0.5 and RiftData.life_of("boss", l, 0, {}) > RiftData.life_of("boss", l - 1, 0, {"elite": 1.0, "boss": 1.0})), "in rifts a champion has less than a leader, a leader less than half a boss, and each level more than the last")
+	check(RiftData.answers(1.0) == 1.0 and RiftData.answers(3.6) == 3.0 and RiftData.answers(99.0) == 8.0, "and blows grow with what he can take, up to eightfold")
+	rs_.level = was_
 	check([[0.0, 3], [RiftData.TIME - 481.0, 3], [RiftData.TIME - 479.0, 2], [RiftData.TIME - 299.0, 1], [RiftData.TIME - 1.0, 1], [RiftData.TIME, 0], [9999.0, 0]].all(func(q): return RiftData.opens(q[0]) == q[1]), "the faster, the more levels open")
 	var g := Game.new()
 	root.add_child(g)
@@ -195,7 +210,7 @@ func _powers() -> void:
 		var hp0 := e.health.current
 		if pw == "swift": ok = (e.def.speed as float) > (EnemiesData.get_def("cursed_sentinel").speed as float)
 		var mate: Enemy = null
-		if pw == "hardened": ok = e.health.max_health > rm.hp_scale * 100.0 * Enemy.KIND_HP.leader * 1.5
+		if pw == "hardened": ok = e.health.max_health > RiftData.life_of("leader", rm.def.level, rm.def.depth, rm.deals) * 1.0
 		if pw == "horde": ok = true      # it comes with more: _elites
 		if pw in ["firechain", "avenger", "linked", "gravecall"]:
 			mate = rm.add_enemy("cursed_sentinel", p.global_position + Vector2(-120, 0))

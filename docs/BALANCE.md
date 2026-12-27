@@ -34,5 +34,29 @@ Five classes, three sets each, seven stages of the game, one floor each time (`t
 | The slowest class (knight) | the last everywhere | strikes a tenth harder; he is also the one hardest to kill |
 | Foes among themselves | fair (common 32-168 life, elites 288-353) | unchanged |
 
-What does it: a boss's share of the foes' life (`RiftData.DEEP_BOSS`, `RIFT_BOSS`, falling from 4.2 to 3.0 with the rift's level, because sets grow faster than he
-does) and how hard the deep hits (`DEEP_DMG`, `RIFT_DMG`). The first floor stays gentle.
+## The dungeon measures him (27 December 2026)
+
+What was measured before was a bot that began with nothing. Measured with a copy of a real save (`SAVE=`) and against one boss who cannot die (`PROBE=`), it
+looks different:
+
+| Who | Deals to one foe in a second |
+|---|---|
+| A beginner of any class | 600-2,800 |
+| Real players' classes in the dungeon | druid (four pieces) 7,000, knight 60,000, monk 250,000, hunter 850,000 |
+| Great sets of level 1 / 35 / 70 / 110 / 150, the middle one of 22 | 84,000 / 595,000 / 1.2 million / 3.1 million / 3.3 million |
+
+So bosses had life for three to five seconds at every level, and for no second at all in the dungeon. No fixed life fits a thousandfold difference:
+
+- **The dungeon** gives its elites and bosses so many seconds of what he dealt to the last ones (`RiftData.LASTS`; `RunController._measure`; the save keeps it for
+  each class). One blow counts for no more than the foe's whole life, and what the game itself ends counts for nothing (`Health.NO_BLOW`). Its blows grow with his
+  toughness (`answers`), up to eightfold.
+- **Enhanced rifts** have one curve for everyone. Its shape was right; bosses have five times the life (`RIFT_BOSS`), an elite a share of its floor's boss (`SHARE`).
+
+| | Before | Now |
+|---|---|---|
+| A leader / a champion stands | 0-2 s / 0-1 s | 5-15 s / 2-7 s |
+| A boss of the dungeon, fully dressed | 0-7 s | 10-50 s |
+| Life at its lowest, first floor / last floors | 97-100% | 88-95% / 6-40% |
+| A whole dungeon | 4-5 min | 9-13 min |
+| A whole rift at the level of one's gear | 4 min | about 10 of 15 min |
+

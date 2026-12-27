@@ -62,12 +62,15 @@ const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "
 	"13_column": 150.0, "13_statue": 92.0, "13_pot": 84.0, "13_rune": 120.0, "13_brazier": 66.0, "14_rune": 58.0, "14_crystal": 96.0, "15_root": 104.0, "15_rune": 104.0, "15_statue": 118.0, "16_rune": 84.0, "16_pot": 76.0, "16_statue": 104.0}
 const LAMPS: Dictionary = {"13_column": Color(0.55, 1.0, 0.4), "14_rune": Color(0.75, 0.5, 1.0), "15_pot": Color(1.0, 0.3, 0.25), "16_rune": Color(1.0, 0.75, 0.4)}   ## these shine too
 
+var deals: Dictionary = RiftData.guess({})      ## what he deals (RunState.deals): in the dungeon its elites and bosses are made for it
+
 func setup(room_def: Dictionary, p: Player) -> void:
 	def = room_def
 	player = p
 	fd = FloorsData.get_floor(def.theme as int)
 	terms = def.get("terms", [])
 	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "threat")
+	if (def.get("level", 0) as int) == 0 and p != null: threat *= RiftData.answers(RunState.numbers(p.mods)[1])
 	_calm_threat = threat
 	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp")
 
@@ -347,7 +350,7 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	e.setup(id, kind != "")
 	e.kind = kind
 	e.hp_mult = hp_scale * RiftData.HOME_HP[RiftData.home_of(id)]
-	if kind != "" and (def.get("level", 0) as int) == 0: e.hp_mult *= RiftData.DEEP_ELITE[mini(def.get("depth", 0) as int, RiftData.FLOORS - 1)]
+	if kind != "": e.life = RiftData.life_of(kind, def.get("level", 0) as int, def.get("depth", 0) as int, deals, WagerData.times(terms, "hp"))
 	e.dmg_mult = RiftData.HOME_DMG[RiftData.home_of(id)]
 	e.position = _free(pos)
 	add_child(e)
@@ -586,7 +589,7 @@ func _look_around() -> void:
 				fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
 	fog_tex.update(fog)
 
-## In the dungeon he is fiercer than what guards an enhanced rift (RiftData.DEEP_BOSS, DEEP_FURY), and whoever is on the stage fights on beside him.
+## In the dungeon he is fiercer than what guards an enhanced rift (RiftData.LASTS, DEEP_FURY), and whoever is on the stage fights on beside him.
 func _boss_wakes() -> void:
 	state = "sealed_in"
 	stage.dim(0.42, 1.2)
@@ -594,7 +597,7 @@ func _boss_wakes() -> void:
 	var b := Boss.new()
 	b.setup(def.boss as String, false)
 	b.arena = arena_rect()
-	b.hp_mult = hp_scale * RiftData.boss_share(level, def.get("depth", 0) as int) * RiftData.BOSS_HP / (BossesData.get_def(def.boss as String).hp as float)
+	b.hp_mult = RiftData.life_of("boss", level, def.get("depth", 0) as int, deals, WagerData.times(terms, "hp")) / (BossesData.get_def(def.boss as String).hp as float)
 	b.position = rise_at if rise_at != Vector2.INF else b.arena.position + Vector2(600, 190)
 	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40))).called = true
 	add_child(b)
