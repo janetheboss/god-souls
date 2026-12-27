@@ -37,3 +37,23 @@ Order: Ashen Threshold end to end, then the Forge (built) and the Isles (chasm),
 - Props and litter: scanned models, carved stone, cloth, bark and crystal, photographed at the figures' angle (`tools/scan_props.gd`). Torches in irons on the walls, a living flame in every bowl.
 - The arena is paved in rings, block by block (`Dressing.ROUND`), where a medallion was; worn rugs in the halls (`RUG`); weather instead of a painted landscape under the sky maps (`Terrain.ABYSS`).
 - 1920x1080, 14 foes awake: 91-103 frames a second on the RTX 3060 laptop card.
+
+# Built a third time (user, 2026-12-27: "redo all maps make them a lot better ... better enemies and redo the enemies as well as the bosses and make the effects look a lot better")
+
+What was wrong (photographed, all 14 places and real fights): a third of the screen is unlit wall top (a black hole between the halls); every place is one hue, tinted in the picture,
+in the ambient, in the sun and in the torches, so fire is lost on an orange floor; the same round paving in every arena; nothing large stands anywhere.
+
+Order: 1 light and colour (cool sky/ambient against warm fires, less tint in the materials); 2 the void (thin rock lit and dressed, thick rock opened onto a lower level: lava, water,
+mist with ruins); 3 two or three large set-pieces a place; 4 an arena of its own for each place; pilots Forge (built), Ashen (rock), Isles (chasm), then the other eleven by data.
+Then enemies (one shared change to material and light, broken bodies made anew, new silhouettes, roles mixed in every place), bosses (photograph fights first), effects (the shared
+primitives of spells.gd, telegraph.gd and hazard.gd marks; clear core, dark smoke, shorter, less of the screen).
+Holds: the grid, `_rise` (nothing hides floor), lay() numbers only, WeaponArt.fetch for pictures, Dressing through _note, 90 frames a second at 1080p, room entry no slower.
+
+## Done (2026-12-27)
+
+- The depth: rock within one cell of a path is a wall, thicker rock is open (`Terrain._firm`, `_drops`, `_brink`, FloorsData "below": lava, water, mist; "down" how deep, "shine" how far up it lights the stones).
+- The kit (`tools/kit.py`, Blender without a window -> `tools/kit_res.gd` -> `art/models/kit/<name>_<material>.res`): 29 parts dressed in the place's own stone (`Terrain.PARTS`, `_furnish`, FloorsData "kit"):
+  great/bay/rest/rib/crown along the walls, drop/swag/hung under a hall, deep in the depth, wild on living rock, fringe along it, roof between streets.
+- Light: a cold ambient and sun ("sky"), fires in their own colour ("fire"), ambient shadow (SSAO, 1 ms of 5 on the RTX 3060 laptop at 1080p), materials far less tinted (`tools/scans.py`).
+- Every hall its own floor (`Dressing.ROUND`, STYLE), pools with a far bank and stones round them (`Dressing.POOL`: molten, liquid, split plates, a hole, sand), props photographed again in the new stone.
+- tests/test_terrain.gd: no path is cut by the depth, its lines are closed, nothing hides a floor.

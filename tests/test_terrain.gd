@@ -15,6 +15,7 @@ func _init() -> void:
 		var hidden := 0
 		var open := 0
 		var ms := 0
+		var cut := 0
 		for s in 3:
 			var m := RiftMap.generate(fd.layout as String, 100 + s)
 			var t := Terrain.new()
@@ -35,10 +36,19 @@ func _init() -> void:
 					for i in at.size():        # its crown, as far up the screen as it is high, still lies over rock or kerb
 						var h: float = l.h[i]
 						if h > 24.0 and m.at(m.cell_of(at[i] + l.n[i] * 11.0 - Vector2(0, h * 0.62))) == 1: hidden += 1
+			for l in t._drops:       # where the rock ends at a drop: closed too, never over a path, and it hides none
+				t._wall(l)
+				var at: PackedVector2Array = l.at
+				for i in at.size():
+					if at[i].distance_to(at[(i + 1) % at.size()]) > RiftMap.CELL: open += 1
+					if m.at(m.cell_of(at[i])) == 1: cut += 1
+					if l.h[i] > 24.0 and m.at(m.cell_of(at[i] - Vector2(0, (l.h[i] as float) * 0.62))) == 1: hidden += 1
+			for i in t._firm.size(): if m.grid[i] == 1 and t._firm[i] == 0: cut += 1
 			var was := Time.get_ticks_msec()
 			Terrain.build(m, fd).free()
 			ms = maxi(ms, Time.get_ticks_msec() - was)
 		check(open == 0, "%s: its lines are closed" % fd.name)
+		check(cut == 0 and (fd.get("chasm", false) or fd.has("below")), "%s: it opens onto a depth, and no path is cut by it" % fd.name)
 		check(stray <= 17.0,   # so far only where two rocks touch corner to corner: solid_at sees a gap there, the wall that stops him does not
 			 "%s: no line strays from the grid's edge (%.1f px at most)" % [fd.name, stray])
 		check(hidden <= 6, "%s: no wall hides the floor behind it (%d points)" % [fd.name, hidden])

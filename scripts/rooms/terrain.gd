@@ -18,6 +18,10 @@ const ROCK: Array = [[-9.0, 0.0], [-5.0, 0.22], [-3.0, 0.5], [2.0, 0.78], [11.0,
 ## the lip of an island and the cliff under it: [px out over the drop, px up]
 const CLIFF: Array = [[-15.0, 0.0], [-13.0, 9.0], [-2.0, 9.0], [1.0, 0.0], [-2.0, -30.0], [-5.0, -120.0], [-14.0, -260.0], [-40.0, -430.0], [-80.0, -620.0]]
 
+## Rock thicker than a wall is open: behind the crown of a wall, and past the kerb we look over, it falls away to what lies below (FloorsData "below").
+## [px out over the drop, px: from the crown while above nought, below that from the floor]
+const DROP_BUILT: Array = [[-16.0, 0.0], [3.0, 0.0], [5.0, -9.0], [0.0, -12.0], [1.0, -70.0], [9.0, -73.0], [9.0, -84.0], [3.0, -88.0], [6.0, -210.0], [18.0, -216.0], [24.0, -600.0]]
+const DROP_ROCK: Array = [[-14.0, 0.0], [0.0, -6.0], [6.0, -30.0], [4.0, -80.0], [14.0, -150.0], [30.0, -230.0], [46.0, -320.0], [80.0, -600.0]]
 const NOISE := """
 float hash(vec2 q) { vec3 v = fract(vec3(q.xyx) * 0.1031); v += dot(v, v.yzx + 33.33); return fract((v.x + v.y) * v.z); }
 float noise(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
@@ -83,12 +87,15 @@ uniform float glow = 1.0;
 uniform float wet = 0.5;
 uniform float bright = 1.0;
 uniform vec4 mist : source_color = vec4(0.0);
+uniform float sink = 0.0;     // how far down what shines from below lies; 0: nothing does
 void fragment() {
 	vec3 c = texture(a, UV).rgb; float worn = noise(UV2 / 190.0);
-	float down = clamp(UV2.y / 560.0, 0.0, 1.0);
-	c *= COLOR.r * mix(0.75, 1.2, worn) * bright * mix(1.0, 0.07, smoothstep(0.0, 0.42, down));
+	float down = clamp(UV2.y / (sink > 0.0 ? sink : 560.0), 0.0, 1.0);
+	c *= COLOR.r * mix(0.75, 1.2, worn) * bright * (sink > 0.0 ? mix(1.0, 0.3, smoothstep(0.0, 0.7, down)) : mix(1.0, 0.07, smoothstep(0.0, 0.42, down)));
 	ALBEDO = c; ROUGHNESS = mix(0.85, 0.5, wet * 0.7); SPECULAR = 0.4;
 	EMISSION = texture(a, UV).rgb * shine(texture(a, UV).rgb) * glow * COLOR.r * (1.0 - down) + mist.rgb * smoothstep(0.1, 1.0, down);
+	if (sink > 0.0) EMISSION = mist.rgb * (texture(a, UV).rgb * 3.0 * smoothstep(0.15, 1.0, down) + 0.55 * pow(down, 5.0));      // it lights the stones from below
+	NORMAL = FRONT_FACING ? NORMAL : -NORMAL;       // it is seen from one side only, whichever way its corners wind
 	NORMAL_MAP = texture(an, UV).rgb; NORMAL_MAP_DEPTH = 1.0;
 }
 """
@@ -102,6 +109,7 @@ uniform vec2 span;
 uniform float deep;
 uniform float tile = 560.0;
 uniform float bright = 1.0;
+uniform float least = 0.1;    // how light it stays away from the paths
 uniform float crag = 1.0;     // rock: its steep sides catch the light; a roof's do not
 uniform vec4 mist : source_color = vec4(0.0);
 varying vec3 wp;
@@ -110,11 +118,12 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * 100.0; wv = NORMAL
 void fragment() {
 	vec2 q = wp.xz; float open = texture(near, vec2(q.x, q.y * deep) / span).r; float rim = COLOR.r;
 	vec3 wn = normalize(wv);
-	float steep = smoothstep(0.86, 0.55, wn.y);
-	vec2 u = q / tile; vec2 v = vec2(q.x, -wp.y) / tile; vec2 s = vec2(q.y, -wp.y) / tile; float turn = smoothstep(0.35, 0.65, abs(wn.x) / (abs(wn.x) + abs(wn.z) + 0.001));
-	vec3 c = mix(texture(a, u).rgb, mix(texture(a, v).rgb, texture(a, s).rgb, turn), steep * crag); vec3 n = mix(texture(an, u).rgb, mix(texture(an, v).rgb, texture(an, s).rgb, turn), steep * crag) * 2.0 - 1.0;
+	vec3 gn = abs((INV_VIEW_MATRIX * vec4(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), 0.0)).xyz);       // as it truly lies, or a picture is dragged down every slope
+	vec3 k = pow(gn, vec3(4.0)); k /= k.x + k.y + k.z; float steep = smoothstep(0.86, 0.55, gn.y);
+	vec2 u = q / tile; vec2 v = vec2(q.x, -wp.y) / tile; vec2 s = vec2(q.y, -wp.y) / tile;
+	vec3 c = texture(a, u).rgb * k.y + texture(a, v).rgb * k.z + texture(a, s).rgb * k.x; vec3 n = (texture(an, u).rgb * k.y + texture(an, v).rgb * k.z + texture(an, s).rgb * k.x) * 2.0 - 1.0;
 	float lit = smoothstep(0.02, 0.42, open);
-	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(0.1, 0.6, lit) * mix(1.0, 3.2, max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
+	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(least, 0.6, lit) * mix(1.0, mix(3.2, 1.7, step(0.3, least)), max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
 	ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.25;
 	EMISSION = mist.rgb * (1.0 - lit) * mix(0.3, 1.0, noise(q / 340.0 + vec2(TIME * 0.02, 0.0)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn + mix(vec3(n.x, 0.0, -n.y), vec3(n.x, n.y, 0.0), steep) * 0.8), 0.0)).xyz);
@@ -144,6 +153,93 @@ void fragment() {
 	ALBEDO = c;
 }
 """
+## Stone (bark, wood, slate) laid on from three sides by where it is in the world. COLOR: how much light reaches it, and the shade of this one block.
+const ROCKS := "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;" + NOISE + """
+uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D an : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform vec4 col : source_color = vec4(1.0);
+uniform float tile = 430.0;
+uniform float motley = 0.0;
+uniform float sink = 0.0;
+uniform vec4 mist : source_color = vec4(0.0);
+varying vec3 wp;
+varying vec3 wn;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize(MODEL_NORMAL_MATRIX * NORMAL); }
+void fragment() {
+	vec3 n = normalize(wn); vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; vec3 q = wp * 100.0 / tile;
+	vec3 c = texture(a, q.zy * vec2(1.0, -1.0)).rgb * w.x + texture(a, q.xz).rgb * w.y + texture(a, q.xy * vec2(1.0, -1.0)).rgb * w.z;
+	vec3 nx = texture(an, q.zy * vec2(1.0, -1.0)).rgb * 2.0 - 1.0; vec3 ny = texture(an, q.xz).rgb * 2.0 - 1.0; vec3 nz = texture(an, q.xy * vec2(1.0, -1.0)).rgb * 2.0 - 1.0;
+	n = normalize(n + (vec3(0.0, nx.y, nx.x) * w.x + vec3(ny.x, 0.0, -ny.y) * w.y + vec3(nz.x, nz.y, 0.0) * w.z) * 0.9);
+	if (motley > 0.0) { float h = hash(floor(vec2(wp.x * 17.0, wp.y * 2.6 + wp.z))); c *= mix(vec3(1.0), mix(vec3(0.55, 0.75, 1.1), vec3(1.5, 1.05, 0.6), h) * (0.6 + 0.7 * fract(h * 7.3)), motley); }
+	c *= COLOR.rgb * col.rgb;
+	if (sink > 0.0) { float down = clamp(-wp.y * 61.57 / sink, 0.0, 1.0); EMISSION = mist.rgb * (c * 3.0 * smoothstep(0.15, 1.0, down) + 0.4 * pow(down, 5.0)); c *= mix(1.0, 0.3, smoothstep(0.0, 0.7, down)); }
+	ALBEDO = c; ROUGHNESS = 0.88; SPECULAR = 0.25; NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
+}
+"""
+## The caps of mushrooms, blisters: skin with a light inside, spots on it, darker where it curves away.
+const CAPS := "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;" + NOISE + """
+uniform vec4 col : source_color;
+uniform sampler2D tex : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 1.6); float grain = texture(tex, wp.xz * 0.9 + wp.y * 0.4).r; vec2 p = wp.xz * 9.0; vec2 f = fract(p) - 0.5; float spot = smoothstep(0.3, 0.2, length(f + (vec2(hash(floor(p)), hash(floor(p) + 5.1)) - 0.5) * 0.4)) * step(0.55, hash(floor(p) + 9.0));
+	vec3 deep = col.rgb * mix(vec3(0.16, 0.1, 0.3), vec3(0.5), grain); ALBEDO = mix(deep, col.rgb * 0.9 + 0.1, spot) * COLOR.rgb; ROUGHNESS = 0.35; SPECULAR = 0.5;
+	EMISSION = col.rgb * (rim * 0.55 + spot * 0.5 + smoothstep(0.45, 0.8, grain) * 0.14) * (0.85 + 0.15 * sin(TIME * 1.3 + wp.x * 2.0));
+}
+"""
+## Leaded glass, a light behind it.
+const GLASS := "shader_type spatial;\nrender_mode unshaded, cull_disabled;" + NOISE + """
+uniform vec4 hue : source_color;
+uniform vec4 other : source_color;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 p = vec2(wp.x, wp.y) * 7.5; vec2 i = floor(p); vec2 f = fract(p); float m = 9.0; float e = 9.0; vec2 id = i;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = vec2(hash(i + g), hash(i + g + 7.7)); float d = length(g + o - f); if (d < m) { e = m; m = d; id = i + g; } else e = min(e, d); }
+	float h = hash(id + 3.3); vec3 c = mix(hue.rgb, other.rgb, step(0.62, h)); c = mix(c, vec3(1.0, 0.78, 0.4), step(0.86, h));
+	ALBEDO = c * (0.55 + 0.7 * fract(h * 9.1)) * smoothstep(0.03, 0.09, e - m) * (0.85 + 0.15 * sin(TIME * 0.7 + wp.x));
+}
+"""
+## Molten rock far down: plates of crust adrift, light in the joints between them, here and there an open river.
+const LAVA := "shader_type spatial;\nrender_mode unshaded, cull_disabled;" + NOISE + """
+uniform sampler2D tex : filter_linear_mipmap, repeat_enable;
+uniform vec4 hot : source_color = vec4(1.0, 0.32, 0.05, 1.0);
+uniform vec4 crust : source_color = vec4(0.05, 0.035, 0.035, 1.0);
+varying vec2 q;
+void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
+vec2 cells(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); float a = 9.0; float b = 9.0;
+	for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(float(x), float(y)); vec2 o = vec2(hash(i + g), hash(i + g + 19.7));
+		float d = length(g + 0.5 + 0.42 * sin(TIME * 0.13 + 6.28 * o) - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+	return vec2(a, b - a); }
+void fragment() {
+	vec2 go = vec2(TIME * 5.0, TIME * 2.0); vec2 w = vec2(noise((q + go) / 90.0), noise((q + go) / 90.0 + 31.0)) - 0.5;
+	float river = noise((q + go * 0.6) / 520.0) * 0.65 + noise((q - go) / 190.0) * 0.35;
+	vec2 c = cells((q + go + w * 70.0) / 150.0); float fine = texture(tex, (q + go) / 260.0).r;
+	float open = smoothstep(0.64, 0.86, river) * 0.7; float joint = smoothstep(0.11 + open * 0.55, 0.0, c.y + (fine - 0.5) * 0.12);
+	float heat = clamp(joint * (0.45 + open) , 0.0, 1.4);
+	vec3 col = crust.rgb * (0.4 + fine * 1.5) + hot.rgb * 0.02 * smoothstep(0.35, 0.8, river);
+	col += hot.rgb * heat * 0.95 + vec3(1.0, 0.62, 0.22) * pow(clamp(heat, 0.0, 1.0), 4.0) * 0.8;
+	ALBEDO = col;
+}
+"""
+## Still water in the dark: what little light there is lies on it in moving strokes.
+const WATER := "shader_type spatial;\nrender_mode cull_disabled, specular_schlick_ggx;" + NOISE + """
+uniform sampler2D tex : filter_linear_mipmap, repeat_enable;
+uniform vec4 hot : source_color;
+uniform vec4 crust : source_color;
+varying vec2 q;
+void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
+float wave(vec2 p) { return texture(tex, p / 1900.0 + vec2(TIME * 0.004, TIME * 0.0025)).r * 0.7 + texture(tex, p / 900.0 - vec2(TIME * 0.011, -TIME * 0.008)).r * 0.38; }
+void fragment() {
+	float h = wave(q); vec2 d = vec2(wave(q + vec2(9.0, 0.0)) - h, wave(q + vec2(0.0, 9.0)) - h);
+	float murk = noise(q / 430.0 + vec2(TIME * 0.01)) * 0.6 + noise(q / 130.0) * 0.4;
+	float sky = texture(tex, vec2(q.x / 700.0, q.y / 1500.0) + d * 1.7).r;       // what stands over it, drawn out and broken by the swell
+	ALBEDO = crust.rgb * (0.5 + murk * 0.8); ROUGHNESS = 0.34; SPECULAR = 0.5; METALLIC = 0.0;
+	EMISSION = crust.rgb * 0.3 * murk + hot.rgb * (smoothstep(0.45, 0.9, sky) * 0.07 + smoothstep(0.004, 0.03, d.y) * 0.035 + pow(murk, 4.0) * 0.06);
+	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-d.x * 3.0, 1.0, -d.y * 3.0)), 0.0)).xyz);
+}
+"""
 static var _shaders: Dictionary = {}
 
 var map: RiftMap
@@ -155,6 +251,9 @@ var _run := PackedInt32Array()     ## rock cells right above each cell
 var _lines: Array = []             ## each closed: {at: PackedVector2Array, n: into the rock, cell: which dual cell each point is of}
 var _cut: Dictionary = {}          ## a dual cell and the edge it leaves by -> [line, first, last]: the part of a line that crosses it
 var _wob := FastNoiseLite.new()
+var _firm := PackedByteArray()     ## 1: floor, or rock near enough to it to be a wall; 0: open to the depth (empty: this place has none)
+var _drops: Array = []             ## the lines round what is firm, as _lines are round the floor
+var _drop_cut: Dictionary = {}
 var _ground: ShaderMaterial
 var _bits: Dictionary = {}         ## [kind, piece] -> arrays being filled
 var _heap: Dictionary = {}         ## [kind of stone, piece] -> where each of them lies and its shade, as a MultiMesh takes it
@@ -187,9 +286,9 @@ static func lay(m: RiftMap, floor_def: Dictionary) -> Terrain:
 	t._wob.seed = m.w * 7 + m.start.y
 	t._wob.frequency = 0.011
 	t._trace()
-	for line: Dictionary in t._lines: t._wall(line)
-	if t.chasm: t._isles()
-	else: t._tops()
+	for line: Dictionary in t._lines + t._drops: t._wall(line)
+	if t.chasm or not t._firm.is_empty(): t._isles()
+	if not t.chasm: t._tops()
 	t._soft = m.image()
 	t._sharp = t._soft.duplicate()
 	t._soft.resize(m.w / 5, m.h / 5, Image.INTERPOLATE_TRILINEAR)
@@ -224,6 +323,26 @@ func _trace() -> void:
 			_run[i] = _run[i - w] + 1 if g[i - w] == 0 else 0
 	_high.resize(w * map.h)
 	for i in _high.size(): _high[i] = _tall(map.pos_of(Vector2i(i % w, i / w)))
+	_follow(g, _lines, _cut)
+	if chasm or not fd.has("below"): return
+	_firm = _wide(_wide(_wide(g, 1, 2), 0, 1), 1, 1)       # two cells of depth or none: no slits
+	for i in _firm.size(): if i % w == 0 or i % w == w - 1 or i < w or i >= _firm.size() - w: _firm[i] = 0
+	_follow(_firm, _drops, _drop_cut)
+	for line: Dictionary in _drops: line["deep"] = true
+
+## g with every `what` grown by n cells to all sides.
+func _wide(g: PackedByteArray, what: int, n: int) -> PackedByteArray:
+	var out := g.duplicate()
+	for y in map.h:
+		for x in map.w:
+			if g[y * map.w + x] != what: continue
+			for dy in range(maxi(y - n, 0), mini(y + n, map.h - 1) + 1):
+				for dx in range(maxi(x - n, 0), mini(x + n, map.w - 1) + 1): out[dy * map.w + dx] = what
+	return out
+
+## The lines between the 1 and the 0 of g, each closed, 0 to its left; cuts: where they cross each dual cell.
+func _follow(g: PackedByteArray, lines: Array, cuts: Dictionary) -> void:
+	var w := map.w
 	var to: Dictionary = {}        # where a line that comes in by an edge goes out, and through which dual cell
 	for y in map.h - 1:
 		for x in w - 1:
@@ -252,7 +371,7 @@ func _trace() -> void:
 		var n := pts.size()
 		var at := PackedVector2Array()
 		for i in n:
-			_cut[from[i]] = [_lines.size(), i * parts, (i + 1) * parts]
+			cuts[from[i]] = [lines.size(), i * parts, (i + 1) * parts]
 			for s in parts:
 				var f := float(s) / parts
 				if built: at.append(pts[i].lerp(pts[(i + 1) % n], f))
@@ -265,7 +384,7 @@ func _trace() -> void:
 			inward[i] = Vector2(-d.y, d.x)
 		if not built:
 			for i in size: at[i] += inward[i] * clampf(_wob.get_noise_2dv(at[i] * 1.7) * 14.0, -OFF * 0.6, OFF * 0.6)
-		_lines.append({"at": at, "n": inward})
+		lines.append({"at": at, "n": inward})
 
 ## px of rock from p to the floor north of it, and so how high it may stand there.
 func _rise(p: Vector2) -> float:
@@ -274,6 +393,7 @@ func _rise(p: Vector2) -> float:
 	return (p.y - (c.y - _run[map._i(c)]) * CELL) * 0.86
 
 func _tall(p: Vector2) -> float:
+	if built and fd.has("below") and _rise(p) < WALL: return minf(_rise(p), 15.0)       # past a kerb no slope of rubble: a parapet, and then the drop
 	return minf(_rise(p), WALL + (0.0 if built else _wob.get_noise_2dv(p * 0.9) * 60.0))
 
 ## The way the top of the rock leans at a lattice point.
@@ -298,7 +418,7 @@ func steps(root: Node3D) -> Array[Callable]:
 	for key in _bits:
 		out.append(func() -> void:
 			var mi := MeshInstance3D.new()
-			mi.mesh = _mesh(_bits[key], key[0] == "wall")
+			mi.mesh = _mesh(_bits[key], key[0] in ["wall", "drop"])
 			mi.material_override = mats[key[0]]
 			mi.layers = LAYER
 			root.add_child(mi))
@@ -313,12 +433,14 @@ func steps(root: Node3D) -> Array[Callable]:
 			mm.buffer = _heap[key]
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
-			mi.material_override = mats[key[0][0]]
+			mi.material_override = mats[(key[0] as String).substr(0, 2) if key[0][0] == "k" else key[0][0]]
 			mi.layers = LAYER
 			root.add_child(mi))
 	out.append(func() -> void:
 		var span := Vector2(map.w, map.h) * CELL
-		if not chasm: return root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
+		if not chasm:
+			if _firm.is_empty(): return root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
+			return root.add_child(_sheet(span, -_depth(), mats["below"], 1100.0))
 		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"noise": Spells.noise(), "deep": (fd.accent as Color).lerp(Color(0.05, 0.07, 0.14), 0.88) * 0.5, "cloud": (fd.accent as Color).lerp(Color(0.32, 0.36, 0.48), 0.72) * 0.55, "storm": fd.get("storm", 0.4)}), 2400.0)))
 	return out
 
@@ -335,8 +457,14 @@ func _paint(mats: Dictionary) -> void:
 	mats["wall"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "glow": fd.get("wall_glow", 0.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "mist": mist * 2.0 if chasm else Color.BLACK})
 	if not chasm:
 		var over: String = pics[3][0]
-		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "mist": mist})
+		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "mist": mist if _firm.is_empty() else Color.BLACK, "least": 0.1 if _firm.is_empty() else 0.62})
 	mats["floor"] = _ground
+	if not _firm.is_empty():
+		var bl: Dictionary = fd.below
+		var kind: String = bl.kind
+		var hot := Color(bl.hot)
+		mats["drop"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "sink": _depth(), "mist": hot * (bl.get("shine", 0.35) as float)})
+		mats["below"] = _mat(kind, {"lava": LAVA, "water": WATER, "mist": ABYSS}[kind], {"tex": Spells.noise(), "hot": hot, "crust": Color(bl.crust)} if kind != "mist" else {"noise": Spells.noise(), "deep": Color(bl.crust), "cloud": hot, "storm": bl.get("storm", 0.0)})
 
 # --- what stands on the lines: masonry where men built, boulders where nobody did ----------------------------------
 ## Stones by the hundred, each kind one mesh. (Numbers only: see lay.)
@@ -348,12 +476,14 @@ func _stones() -> void:
 		var key := [kind, Vector2i((p / (CELL * PIECE)).floor())]
 		if not heap.has(key): heap[key] = []
 		(heap[key] as Array).append(Transform3D(Basis.from_euler(Vector3(tip, turn, tip * 0.6)) * Basis.from_scale(size * Stage.U), Stage.at(p, up)))
-	for line in _lines:
+	for line in _lines + _drops:
 		var at: PackedVector2Array = line.at
 		var nn: PackedVector2Array = line.n
-		if built: _masonry(line, at, nn, rng, put)
+		if line.has("deep"): _ledge(line, at, nn, rng, put)
+		elif built: _masonry(line, at, nn, rng, put)
 		else: _boulders(line, at, nn, rng, put)
 	if not built and not chasm: _strew(rng, put)
+	if fd.has("kit"): _furnish(rng, put)
 	for key in heap:
 		var all: Array = heap[key]
 		var buf := PackedFloat32Array()
@@ -367,37 +497,162 @@ func _stones() -> void:
 				k += 1
 		_heap[key] = buf
 
-## The rock of the place is laid over all of them.
+## The rock of the place is laid over all of them, and iron, wood, glass and fire over what is made of those.
 func _paint_stones(mats: Dictionary) -> void:
-	var face := pictures(fd)[2][0] as String
-	var m := StandardMaterial3D.new()      # laid on from all sides, as large as on the walls
-	m.albedo_texture = _pic(face)
-	m.albedo_color = Color.WHITE * (fd.get("wall_bright", 1.3) as float) * 0.95
-	m.normal_enabled = true
-	m.normal_texture = _bump(face, 6.0)
-	m.normal_scale = 1.2
-	m.roughness = 0.88
-	m.vertex_color_use_as_albedo = true
-	m.metallic_specular = 0.25
-	m.uv1_triplanar = true
-	m.uv1_world_triplanar = true
-	m.uv1_scale = Vector3.ONE * (100.0 / (fd.get("cliff", 430.0) as float))
-	var far := m.duplicate() as StandardMaterial3D      # up on the rock, where little light comes
 	var above := pictures(fd)[3][0] as String
-	far.albedo_texture = _pic(above)
-	far.normal_texture = _bump(above, 6.0)
-	far.albedo_color = Color.WHITE * (fd.get("top_bright", 1.2) as float) * 0.75
-	var wood := m.duplicate() as StandardMaterial3D
-	wood.albedo_texture = _pic("wood")
-	wood.normal_texture = _bump("wood", 5.0)
-	wood.uv1_scale = Vector3.ONE * 0.55
-	wood.albedo_color = Color.WHITE * 1.2
-	var pane := StandardMaterial3D.new()      # a window with somebody's light behind it
-	pane.albedo_color = Color(0.1, 0.09, 0.05)
-	pane.emission_enabled = true
-	pane.emission = (fd.accent as Color).lerp(Color(1.0, 0.72, 0.35), 0.5)
-	pane.emission_energy_multiplier = 0.9
-	mats.merge({"b": m, "r": m, "t": far, "w": wood, "g": pane})
+	var face := pictures(fd)[2][0] as String if not fd.has("whole_wall") else above       # a wall of books is no stone
+	var bright := (fd.get("wall_bright", 1.3) as float) * 0.95
+	var hot := Color((fd.below as Dictionary).hot) * ((fd.below as Dictionary).get("shine", 0.35) as float) if fd.has("below") else Color.BLACK
+	var sink := _depth() if fd.has("below") else 0.0
+	var laid := func(pic: String, col: Color, tile: float, motley: float = 0.0) -> ShaderMaterial:
+		return _mat("rocks", ROCKS, {"a": _pic(pic), "an": _bump(pic, 6.0), "col": col, "tile": tile, "mist": hot, "sink": sink, "motley": motley})
+	var stone: ShaderMaterial = laid.call(face, Color.WHITE * bright, fd.get("cliff", 430.0) as float)      # laid on from all sides, as large as on the walls
+	mats["b"] = stone
+	mats["r"] = stone
+	mats["kb"] = stone
+	mats["kr"] = stone
+	mats["km"] = stone
+	mats["t"] = laid.call(above, Color.WHITE * (fd.get("top_bright", 1.2) as float) * (0.75 if _firm.is_empty() else 0.95), fd.get("cliff", 430.0) as float)      # up on the rock, where little light comes
+	mats["w"] = laid.call("wood", Color.WHITE * 1.2, 180.0)
+	mats["kw"] = laid.call("wood", Color.WHITE * 1.3, 180.0)
+	mats["kt"] = laid.call("bark", Color(0.75, 0.72, 0.74) * 1.3, 160.0)
+	mats["ks"] = laid.call(above, Color(1.0, 1.0, 1.1) * 1.7, 260.0, 0.35)
+	mats["kp"] = laid.call("wood", Color(0.95, 0.62, 0.5) * 1.3, 90.0, 1.0)
+	var plain := func(col: Color, metal: float, rough: float, shine: Color = Color.BLACK) -> StandardMaterial3D:
+		var m := StandardMaterial3D.new()
+		m.albedo_color = col
+		m.vertex_color_use_as_albedo = true
+		m.metallic = metal
+		m.roughness = rough
+		m.metallic_specular = 0.5
+		if shine != Color.BLACK:
+			m.emission_enabled = true
+			m.emission = shine
+		return m
+	var ac: Color = fd.accent
+	mats["ki"] = plain.call(Color(0.2, 0.17, 0.16), 0.55, 0.5)
+	mats["ko"] = plain.call(Color(0.62, 0.55, 0.44), 0.0, 0.7)
+	mats["kk"] = plain.call(Color(0.012, 0.012, 0.016), 0.0, 1.0)
+	mats["ks"].set_shader_parameter("mist", Color.BLACK)
+	mats["kg"] = plain.call(Color(0.1, 0.05, 0.03), 0.0, 1.0, Color(fd.get("fire", ac.lerp(Color(1.0, 0.5, 0.15), 0.35))) * 1.9)
+	mats["g"] = plain.call(Color(0.1, 0.09, 0.05), 0.0, 1.0, ac.lerp(Color(1.0, 0.72, 0.35), 0.6) * 0.9)       # a window with somebody's light behind it
+	mats["ku"] = _mat("caps", CAPS, {"col": ac, "tex": Spells.noise()})
+	mats["kc"] = plain.call(ac.lerp(Color.WHITE, 0.35) * 0.7, 0.1, 0.12, ac * 0.16)
+	mats["kv"] = _mat("glass", GLASS, {"hue": Color(fd.get("glass", ac)), "other": Color(fd.get("sky", "8fa6d8"))})
+
+## The parts of the kit (art/models/kit, tools/kit.py) and what each is made of.
+const PARTS: Dictionary = {"arcade": "b", "pilaster": "b", "niche": "bk", "gate": "bik", "furnace": "big", "gear": "i", "chain": "i", "crucible": "ig", "pillar": "b", "capital": "b", "spire": "b",
+	"ruin": "b", "stub": "b", "stalagmites": "b", "needle": "b", "crystals": "c", "icicles": "c", "bones": "o", "tree": "t", "mushrooms": "ou", "house": "swbg", "window": "bv", "shelf": "wp", "maw": "mou",
+	"isle": "rb", "obelisk": "bg", "chimney": "b", "dormer": "wsg"}
+const HIGH: Dictionary = {"stalagmites": 95.0, "crystals": 80.0, "bones": 190.0, "tree": 150.0, "mushrooms": 85.0, "stub": 80.0, "crucible": 80.0, "ruin": 140.0, "obelisk": 152.0, "spire": 74.0, "chimney": 80.0, "dormer": 70.0}     ## how far up the screen each reaches
+
+## Straight pieces of back wall with `rows` cells of rock behind them, as [where the foot begins, how long].
+static func runs(m: RiftMap, rows: int) -> Array:
+	var out: Array = []
+	for y in range(rows + 1, m.h - 2):
+		var x := 1
+		while x < m.w:
+			var from := x
+			while x < m.w and m.at(Vector2i(x, y)) == 1 and range(1, rows + 1).all(func(k: int) -> bool: return m.at(Vector2i(x, y - k)) == 0): x += 1
+			if x - from >= 2: out.append([Vector2(from, y) * CELL, (x - from) * CELL])
+			x += 1
+	return out
+
+## Into how many bays such a wall falls: always one in the middle.
+static func bays(long: float) -> int:
+	var n := maxi(int(long / 175.0), 1)
+	return n if n % 2 == 1 else n - 1
+
+func _part(what: String, p: Vector2, up: float, size: Vector3, turn: float, put: Callable) -> void:
+	for k in PARTS[what] as String: put.call("k%s:%s" % [k, what], p, up, size * 100.0, turn)
+
+## The place's own architecture (FloorsData "kit"): bays in the walls, what carries the halls, what stands in the depth.
+func _furnish(rng: RandomNumberGenerator, put: Callable) -> void:
+	var kit: Dictionary = fd.kit
+	var any := func(key: String) -> String:
+		var l: Array = kit.get(key, [])
+		return "" if l.is_empty() else l[rng.randi() % l.size()]
+	if built and not chasm:
+		for run: Array in runs(map, 3):
+			var a: Vector2 = run[0]
+			var n := bays(run[1])
+			var gap: float = run[1] / n
+			for i in n:
+				var off := absi(i - n / 2)
+				var what: String = any.call("great" if off == 0 and n > 1 else ("bay" if off % 2 == 1 or n == 1 else "rest"))
+				if what != "": _part(what, a + Vector2(gap * (i + 0.5), 13.0), 0.0, Vector3.ONE * minf(gap / 205.0, 1.0), 0.0, put)
+			for i in n + 1:
+				var p := a + Vector2(clampf(gap * i, 16.0, (run[1] as float) - 16.0), 7.0)
+				var rib: String = any.call("rib")
+				if rib != "": _part(rib, p, 0.0, Vector3.ONE, 0.0, put)
+				var top: String = any.call("crown")
+				if top != "" and _rise(p - Vector2(0, 26)) > WALL + 76.0: _part(top, p - Vector2(0, 14), WALL, Vector3.ONE * (1.15 if i % 2 == 0 else 0.8), 0.0, put)
+	if built and not (kit.get("roof", []) as Array).is_empty():       # what sits on the roofs between the streets
+		for y in range(1, map.h - 1):
+			for x in range(1, map.w - 1):
+				var c := Vector2i(x, y)
+				if map.at(c) == 1 or rng.randf() > 0.16 or not _firm.is_empty() and _firm[map._i(c)] == 0 or _high[map._i(c)] < WALL - 1.0: continue
+				var what: String = any.call("roof")
+				if _rise(map.pos_of(c)) > WALL + (HIGH[what] as float): _part(what, map.pos_of(c), WALL - 3.0, Vector3.ONE * rng.randf_range(0.85, 1.1), 0.0, put)
+	for f: Array in kit.get("fringe", []):       # [what, every so many px, 0 at the foot or 1 at the crown]: along living rock that looks at us
+		for line: Dictionary in _lines:
+			var next := 0.0
+			var at: PackedVector2Array = line.at
+			for i in at.size():
+				next -= at[i].distance_to(at[(i + 1) % at.size()])
+				if next > 0.0 or (line.n as PackedVector2Array)[i].y > -0.8 or chasm or line.h[i] < 84.0: continue
+				next = f[1]
+				_part(f[0], at[i] + Vector2(0, 10.0 - 16.0 * (f[2] as float)), (line.h[i] as float) * (f[2] as float), Vector3.ONE * (line.h[i] as float) / WALL, 0.0, put)
+	if chasm:
+		for y in range(2, map.h - 2, 4):
+			for x in range(2, map.w - 2, 4):
+				var c := Vector2i(x + rng.randi_range(-1, 1), y + rng.randi_range(-1, 1)).clamp(Vector2i(2, 2), Vector2i(map.w - 3, map.h - 3))
+				if rng.randf() > (kit.get("many", 0.6) as float) or range(-2, 3).any(func(dy: int) -> bool: return range(-2, 3).any(func(dx: int) -> bool: return map.at(c + Vector2i(dx, dy)) == 1)): continue
+				var what: String = any.call("deep")
+				var top := rng.randf_range(-330.0, -60.0)
+				var wide := rng.randf_range(0.7, 1.4)
+				_part(what, map.pos_of(c), top, Vector3.ONE * wide if what == "isle" else Vector3(wide, (top + DEEP) / 300.0, wide), rng.randf() * TAU, put)
+	if _firm.is_empty(): return
+	var down := _depth()
+	for y in range(1, map.h - 2):
+		var x := 1
+		while x < map.w - 1:
+			var from := x
+			var h := _high[y * map.w + x]
+			while x < map.w - 1 and _firm[y * map.w + x] == 1 and _firm[(y + 1) * map.w + x] == 0 and absf(_high[y * map.w + x] - h) < 9.0: x += 1
+			var long := (x - from) * CELL
+			if long >= CELL * 2.0 and built:
+				var what: String = any.call("drop")
+				var n := maxi(roundi(long / 240.0), 1)
+				for i in n:
+					var p := Vector2(from * CELL + long * (i + 0.5) / n, (y + 1) * CELL)
+					if what != "": _part(what, p + Vector2(0, 6), h - 12.0, Vector3(long / n / 240.0, (h - 12.0 + down) / 300.0, 1.0), 0.0, put)
+					var swag: String = any.call("swag")
+					if swag != "": _part(swag, p + Vector2(0, 36), h - 34.0, Vector3(long / n / 300.0, 1.0, 1.0), 0.0, put)
+					var hung: String = any.call("hung")
+					if hung != "" and rng.randf() < 0.3: _part(hung, p + Vector2(rng.randf_range(-60, 60), 40), rng.randf_range(-130.0, -30.0), Vector3.ONE * rng.randf_range(0.8, 1.5), 0.0, put)
+			x = maxi(x, from + 1)
+	var step: Vector2i = kit.get("step", Vector2i(3, 3))
+	for y in range(2, map.h - 2, step.y):
+		for x in range(2, map.w - 2, step.x):
+			var c := Vector2i(x + rng.randi_range(-1, 1), y + rng.randi_range(-1, 1)).clamp(Vector2i(2, 2), Vector2i(map.w - 3, map.h - 3))
+			if rng.randf() > (kit.get("many", 0.55) as float) or range(-1, 2).any(func(dy: int) -> bool: return range(-1, 2).any(func(dx: int) -> bool: return _firm[map._i(c + Vector2i(dx, dy))] == 1)): continue
+			var what: String = any.call("deep")
+			if what == "": break
+			var p := map.pos_of(c)
+			var top := rng.randf_range(-170.0, minf(_rise(p) * 0.7, 130.0))
+			var wide := rng.randf_range(0.75, 1.15)
+			if what == "house":       # a whole one, its feet in the water; its eaves where they hide nothing
+				var eaves := minf(_rise(p) * 0.86 - 128.0, rng.randf_range(-50.0, 90.0))
+				if eaves > 60.0 - down: _part("house", p, eaves, Vector3(rng.randf_range(0.88, 1.05), 1.0, 0.95), 0.0, put)
+				continue
+			if kit.get("stands", false):       # it grows out of what lies below, as high as it may
+				var tall := minf((_rise(p) + down) / (HIGH[what] as float), rng.randf_range(1.5, 2.6))
+				_part(what, p, -down - 6.0, Vector3.ONE * tall, rng.randf() * TAU, put)
+				continue
+			var foot := top if not HIGH.has(what) else top - (HIGH[what] as float) * wide        # some stand on their foot, the colossi hang from their top
+			if HIGH.has(what): _part("pillar", p, foot, Vector3(wide * 1.5, (foot + down) / 300.0, wide * 1.5), rng.randf() * TAU, put)
+			_part(what, p, foot, Vector3.ONE * wide if HIGH.has(what) or what == "isle" else Vector3(wide, (top + down) / 300.0, wide), rng.randf() * TAU if what != "house" else 0.0, put)
 
 const BOULDERS := 11              ## art/models/stones, from scanned rocks (tools/scan_rocks.gd)
 static var _shapes: Dictionary = {}
@@ -405,7 +660,8 @@ static var _shapes: Dictionary = {}
 static func _stone(kind: String) -> Mesh:
 	if _shapes.has(kind): return _shapes[kind]
 	var m: Mesh
-	if kind[0] in ["r", "t"]: m = load("res://art/models/stones/%s.res" % kind.substr(1)) as Mesh
+	if kind[0] == "k": m = load("res://art/models/kit/%s_%s.res" % [kind.substr(3), kind[1]]) as Mesh
+	elif kind[0] in ["r", "t"]: m = load("res://art/models/stones/%s.res" % kind.substr(1)) as Mesh
 	else:
 		var w := FastNoiseLite.new()
 		w.seed = int(kind.substr(1))
@@ -476,6 +732,34 @@ func _masonry(line: Dictionary, at: PackedVector2Array, nn: PackedVector2Array, 
 			put.call("b2", foot, 9.0, Vector3(42.0, 30.0, 24.0), turn)
 			put.call("b3", foot + nn[i] * 3.0, h * 0.98, Vector3(44.0, 21.0, 27.0), turn)
 
+## Along the brink: a course of stones (boulders, where nobody built), and what carries the halls, down into the depth, where we look at it from the front.
+func _ledge(line: Dictionary, at: PackedVector2Array, nn: PackedVector2Array, rng: RandomNumberGenerator, put: Callable) -> void:
+	var next := 0.0
+	var rib := 90.0
+	var down := _depth()
+	for i in at.size():
+		var d := at[(i + 1) % at.size()] - at[i]
+		var turn := -atan2(d.y / sin(Stage.PITCH), d.x)
+		var h: float = line.h[i]
+		while next < d.length():
+			var p := at[i] + d * (next / maxf(d.length(), 0.01))
+			if not built:
+				var big := rng.randf_range(24.0, 62.0)
+				put.call("r%d" % (rng.randi() % BOULDERS), p + nn[i] * rng.randf_range(-12.0, 6.0), h - big * 0.35, Vector3.ONE * big, rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
+				if nn[i].y > 0.5: put.call("r%d" % (rng.randi() % BOULDERS), p + nn[i] * rng.randf_range(10.0, 30.0), -rng.randf_range(40.0, down), Vector3.ONE * big * 1.5, rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+				next += big * rng.randf_range(0.5, 1.1)
+				continue
+			var long := rng.randf_range(26.0, 48.0)
+			if rng.randf() > 0.08: put.call("b%d" % (rng.randi() % 4), p - nn[i] * 5.0, h + 4.0, Vector3(long * 1.03, rng.randf_range(15.0, 21.0), 21.0), turn)
+			next += long
+		next -= d.length()
+		rib -= d.length()
+		if built and rib < 0.0 and nn[i].y > 0.9 and not (fd.get("kit", {}) as Dictionary).has("drop"):
+			rib = 200.0
+			put.call("b1", at[i] + nn[i] * 9.0, -down * 0.5, Vector3(46.0, down * 1.62, 34.0), turn)
+			put.call("b2", at[i] + nn[i] * 12.0, -10.0, Vector3(60.0, 24.0, 46.0), turn)
+			put.call("b3", at[i] + nn[i] * 16.0, -down * 0.62, Vector3(64.0, down * 1.0, 52.0), turn)
+
 func _fallen(p: Vector2, rng: RandomNumberGenerator, put: Callable) -> void:
 	if map.solid_at(p): return
 	var s := rng.randf_range(7.0, 17.0)
@@ -515,6 +799,13 @@ func _strew(rng: RandomNumberGenerator, put: Callable) -> void:
 			var h := _tall(p)
 			var big := rng.randf_range(34.0, 104.0)
 			if h < 40.0 or _rise(p) < h + big * 0.5: continue
+			var wild: Array = (fd.get("kit", {}) as Dictionary).get("wild", [])
+			if not wild.is_empty() and rng.randf() < 0.45:
+				var what: String = wild[rng.randi() % wild.size()]
+				var size := rng.randf_range(0.7, 1.25)
+				if _rise(p) > h + (HIGH[what] as float) * size:
+					_part(what, p, h - 8.0, Vector3.ONE * size, rng.randf() * TAU, put)
+					continue
 			put.call("t%d" % (rng.randi() % BOULDERS), p, h - big * 0.2, Vector3(big, big * rng.randf_range(0.8, 1.2), big), rng.randf() * TAU, rng.randf_range(-0.2, 0.2))
 
 func _pic(what: String) -> Texture2D:
@@ -559,6 +850,11 @@ static func _mesh(b: Dictionary, whole: bool) -> ArrayMesh:
 
 ## How far into the rock and how high each step of the wall is at a point of a line.
 func _step(line: Dictionary, i: int, r: int) -> Vector2:
+	if line.has("deep"):
+		var d: Array = (DROP_BUILT if built else DROP_ROCK)[r]
+		var q := (line.at as PackedVector2Array)[i]
+		var off: float = 0.0 if built or r < 2 else _wob.get_noise_3d(q.x * 1.6, q.y * 1.6, (d[1] as float) * 1.1) * 30.0
+		return Vector2((d[0] as float) + off, maxf((line.h[i] as float) + d[1] if r < 4 else d[1] as float, -_depth() - 8.0))
 	if chasm:
 		var c: Array = CLIFF[r]
 		var rough: float = 0.0 if built or r < 3 else _wob.get_noise_3d((line.at as PackedVector2Array)[i].x * 1.6, (line.at as PackedVector2Array)[i].y * 1.6, (c[1] as float) * 1.1) * 26.0
@@ -574,10 +870,11 @@ func _wall(line: Dictionary) -> void:
 	var at: PackedVector2Array = line.at
 	var nn: PackedVector2Array = line.n
 	var n := at.size()
+	var deep := line.has("deep")
 	if not chasm:
 		var hs := PackedFloat32Array()
 		hs.resize(n)
-		for i in n: hs[i] = minf(_tall(at[i] + nn[i] * 11.0), _tall(at[i] + nn[i] * 24.0) + 26.0)
+		for i in n: hs[i] = minf(_tall(at[i] + nn[i] * 11.0), _tall(at[i] + nn[i] * 24.0) + 26.0) if not deep else _high[map._i(map.cell_of(at[i] - nn[i] * 24.0))]
 		for go in [1, -1]:        # it never rises faster along its line than a cut wall may: no spikes
 			var j := 0
 			for i in n * 2:
@@ -593,7 +890,7 @@ func _wall(line: Dictionary) -> void:
 			hs = soft
 		for i in n: hs[i] = maxf(hs[i], 13.0 if built else 9.0 + 6.0 * absf(_wob.get_noise_2dv(at[i] * 3.0)))
 		line["h"] = hs
-	var steps := (CLIFF if chasm else (BUILT if built else ROCK)).size()
+	var steps := (CLIFF if chasm else ((DROP_BUILT if built else DROP_ROCK) if deep else (BUILT if built else ROCK))).size()
 	var long := PackedFloat32Array()       # how far along the line, as it is on the ground
 	long.resize(n + 1)
 	for i in n:
@@ -613,10 +910,15 @@ func _wall(line: Dictionary) -> void:
 		for i in n: row[i] = P.call(i, r)
 		grid.append(row)
 	line["crown"] = grid[steps - 1]
+	var way := PackedFloat32Array([0.0])       # along the profile itself, for a ledge has no height to lay a picture by
+	for r in range(1, steps):
+		var a := _step(line, 0, r - 1)
+		var z := _step(line, 0, r)
+		way.append(way[r - 1] + Vector2(z.x - a.x, (z.y - a.y) / cos(Stage.PITCH)).length())
 	var from := 0
 	while from < n:
 		var to := mini(from + 40, n)
-		var b := _bin("wall", at[from])
+		var b := _bin("drop" if deep else "wall", at[from])
 		var base := (b.v as PackedVector3Array).size()
 		for i in range(from, to + 1):
 			var k := i % n
@@ -625,15 +927,15 @@ func _wall(line: Dictionary) -> void:
 				var along := (grid[r][(k + 1) % n] - grid[r][(k - 1 + n) % n]).normalized()
 				var up := (grid[mini(r + 1, steps - 1)][k] - grid[maxi(r - 1, 0)][k]).normalized()
 				var s := _step(line, k, r)
-				var out := up.cross(along).normalized() * (-1.0 if chasm else 1.0)
-				if out.dot(Vector3(-nn[k].x, 0.35, -nn[k].y)) < 0.0: out = -out
+				var out := up.cross(along).normalized() * (-1.0 if chasm or deep else 1.0)
+				if out.dot(Vector3(-nn[k].x, 0.35, -nn[k].y) if not deep else Vector3(nn[k].x, 0.35, nn[k].y)) < 0.0: out = -out
 				b.v.append(here)
 				b.n.append(out)
 				b.t.append_array([-along.x, -along.y, -along.z, 1.0])
-				b.uv.append(Vector2(-long[i] / wide, (-s.y / cos(Stage.PITCH)) / wide if whole <= 0.0 else 1.0 - s.y / (WALL * 1.02)))
+				b.uv.append(Vector2(-long[i] / wide, way[r] / wide if deep or chasm else ((-s.y / cos(Stage.PITCH)) / wide if whole <= 0.0 else 1.0 - s.y / (WALL * 1.02))))
 				b.uv2.append(Vector2(long[i], maxf(-s.y, 0.0)))
 				var lift := s.y / WALL
-				b.c.append(Color(lerpf(0.42, 1.0, smoothstep(0.0, 0.3, lift)) if not chasm else 1.0, 0, 0))
+				b.c.append(Color(lerpf(0.42, 1.0, smoothstep(0.0, 0.3, lift)) if not chasm and not deep else 1.0, 0, 0))
 		for i in to - from:
 			for r in steps - 1:
 				var q := base + i * steps + r
@@ -666,6 +968,9 @@ func _tops() -> void:
 			var i := y * w + x
 			var c := [g[i], g[i + 1], g[i + w + 1], g[i + w]]
 			if c[0] + c[1] + c[2] + c[3] == 4: continue
+			if not _firm.is_empty() and _firm[i] + _firm[i + 1] + _firm[i + w + 1] + _firm[i + w] < 4:
+				_brink(x, y)
+				continue
 			var cs := _corners(x, y)
 			var pts := PackedVector3Array()
 			var rims := PackedFloat32Array()
@@ -692,6 +997,37 @@ func _tops() -> void:
 			if map.at(map.cell_of(mid)) == 1:       # two rocks corner to corner: the pass between them is no pit
 				for k in 4: if c[k] == 0: up = maxf(up, _high[map._i(cs[k])] * 0.7)
 			_fan("top", pts, rims, mid, up, leans)
+
+func _depth() -> float:
+	return (fd.below as Dictionary).get("down", 300.0) as float
+
+## The rock's top where it ends at a drop.
+func _brink(x: int, y: int) -> void:
+	var i := y * map.w + x
+	var c := [_firm[i], _firm[i + 1], _firm[i + map.w + 1], _firm[i + map.w]]
+	var cs := _corners(x, y)
+	for k in 4:
+		if c[k] == 1 or c[(k + 1) % 4] == 0: continue
+		var pts := PackedVector3Array()
+		var rims := PackedFloat32Array()
+		var sum := Vector2.ZERO
+		var up := 0.0
+		var j := (k + 1) % 4
+		while c[j] == 1:
+			var h := _high[map._i(cs[j])]
+			pts.append(Stage.at(map.pos_of(cs[j]), h))
+			rims.append(0.35)
+			sum += map.pos_of(cs[j])
+			up += h
+			j = (j + 1) % 4
+		var many := pts.size()
+		var cut: Array = _drop_cut[_edge(x, y, k)]
+		var line: Dictionary = _drops[cut[0]]
+		for q in range(cut[2], cut[1] - 1, -1):
+			var z: int = q % (line.at as PackedVector2Array).size()
+			pts.append(Stage.at((line.at as PackedVector2Array)[z] - (line.n as PackedVector2Array)[z] * 12.0, line.h[z]))
+			rims.append(1.0)
+		_fan("top", pts, rims, sum / many, up / many)
 
 ## The islands' ground, for there is none in between.
 func _isles() -> void:

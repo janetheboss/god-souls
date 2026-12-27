@@ -7,20 +7,20 @@ const TILT := 38.0
 const PX := 480
 ## stone: [scan it is cut from, colour laid on it]; acc: what glows there; cloth: its banners
 const PLACE: Dictionary = {
-	0: {"tint": Color(0.86, 0.78, 0.74), "acc": Color(1.0, 0.42, 0.12), "cloth": Color(0.36, 0.05, 0.04), "column": "round", "statue": "queen", "rune": "stone"},
-	1: {"tint": Color(0.8, 0.7, 0.66), "acc": Color(1.0, 0.5, 0.15), "cloth": Color(0.3, 0.1, 0.04), "column": "iron", "statue": "bull", "pot": "barrel"},
-	2: {"tint": Color(0.7, 0.82, 0.62), "acc": Color(0.6, 1.0, 0.3), "column": "broken", "rune": "stone", "pot": "stump", "crystal": "caps"},
-	3: {"tint": Color(1.0, 1.02, 1.1), "acc": Color(0.5, 0.72, 1.0), "cloth": Color(0.09, 0.16, 0.42), "column": "fine", "statue": "horse", "rune": "stone", "crystal": "gem"},
-	4: {"tint": Color(0.72, 0.64, 0.68), "acc": Color(1.0, 0.22, 0.28), "cloth": Color(0.3, 0.02, 0.05), "column": "square", "statue": "queen", "rune": "stone"},
-	6: {"tint": Color(0.66, 0.8, 0.74), "acc": Color(0.35, 0.95, 0.7), "column": "round", "statue": "bust", "rune": "tomb", "pot": "urns"},
-	7: {"tint": Color(0.86, 0.95, 1.1), "acc": Color(0.55, 0.85, 1.0), "cloth": Color(0.14, 0.22, 0.32), "column": "broken", "statue": "queen", "rune": "stone", "crystal": "gem"},
-	10: {"tint": Color(1.1, 0.94, 0.72), "acc": Color(1.0, 0.72, 0.35), "column": "broken", "statue": "lion", "rune": "stone", "pot": "urns", "tree": "quiver"},
-	11: {"tint": Color(0.8, 0.6, 0.58), "acc": Color(1.0, 0.25, 0.2), "cloth": Color(0.45, 0.02, 0.03), "column": "fine", "statue": "queen", "rune": "tomb"},
-	12: {"tint": Color(0.62, 0.74, 0.8), "acc": Color(0.35, 0.95, 0.9), "column": "shard", "rune": "stone", "pot": "caps_small", "crystal": "gem", "tree": "caps_tall"},
-	13: {"tint": Color(0.78, 0.8, 0.7), "acc": Color(0.75, 0.95, 0.35), "cloth": Color(0.2, 0.2, 0.1), "column": "lamp", "statue": "bust", "rune": "gate", "pot": "goods", "brazier": "drum"},
-	14: {"tint": Color(0.86, 0.8, 1.0), "acc": Color(0.75, 0.5, 1.0), "cloth": Color(0.2, 0.08, 0.34), "column": "broken", "statue": "horse", "rune": "stone", "crystal": "gem"},
-	15: {"tint": Color(0.62, 0.42, 0.4), "acc": Color(1.0, 0.35, 0.3), "column": "flesh", "statue": "shell", "rune": "flesh_gate", "pot": "egg", "brazier": "bowl"},
-	16: {"tint": Color(0.5, 0.4, 0.32), "acc": Color(1.0, 0.72, 0.35), "column": "square", "statue": "bust", "rune": "books", "pot": "cabinet"},
+	0: {"tint": Color(0.84, 0.8, 0.84), "acc": Color(1.0, 0.42, 0.12), "cloth": Color(0.36, 0.05, 0.04), "column": "kit stub", "statue": "queen", "rune": "stone"},
+	1: {"tint": Color(0.8, 0.8, 0.86), "acc": Color(1.0, 0.5, 0.15), "cloth": Color(0.3, 0.1, 0.04), "column": "kit column", "statue": "bull", "pot": "barrel"},
+	2: {"tint": Color(0.8, 0.84, 0.78), "acc": Color(0.6, 1.0, 0.3), "column": "kit stub", "rune": "stone", "pot": "stump", "crystal": "caps"},
+	3: {"tint": Color(0.82, 0.82, 0.86), "acc": Color(0.5, 0.72, 1.0), "cloth": Color(0.09, 0.16, 0.42), "column": "kit column", "statue": "horse", "rune": "stone", "crystal": "gem"},
+	4: {"tint": Color(0.8, 0.76, 0.84), "acc": Color(1.0, 0.22, 0.28), "cloth": Color(0.3, 0.02, 0.05), "column": "kit column", "statue": "queen", "rune": "stone"},
+	6: {"tint": Color(0.76, 0.82, 0.78), "acc": Color(0.35, 0.95, 0.7), "column": "kit column", "statue": "bust", "rune": "tomb", "pot": "urns"},
+	7: {"tint": Color(0.66, 0.72, 0.82), "acc": Color(0.55, 0.85, 1.0), "cloth": Color(0.14, 0.22, 0.32), "column": "kit stub", "statue": "queen", "rune": "stone", "crystal": "gem"},
+	10: {"tint": Color(0.72, 0.68, 0.62), "acc": Color(1.0, 0.72, 0.35), "column": "kit stub", "statue": "lion", "rune": "stone", "pot": "urns", "tree": "quiver"},
+	11: {"tint": Color(0.8, 0.76, 0.76), "acc": Color(1.0, 0.25, 0.2), "cloth": Color(0.45, 0.02, 0.03), "column": "kit column", "statue": "queen", "rune": "tomb"},
+	12: {"tint": Color(0.74, 0.78, 0.9), "acc": Color(0.35, 0.95, 0.9), "column": "shard", "rune": "stone", "pot": "caps_small", "crystal": "gem", "tree": "caps_tall"},
+	13: {"tint": Color(0.8, 0.8, 0.78), "acc": Color(0.75, 0.95, 0.35), "cloth": Color(0.2, 0.2, 0.1), "column": "lamp", "statue": "bust", "rune": "gate", "pot": "goods", "brazier": "drum"},
+	14: {"tint": Color(0.78, 0.76, 0.86), "acc": Color(0.75, 0.5, 1.0), "cloth": Color(0.2, 0.08, 0.34), "column": "kit stub", "statue": "horse", "rune": "stone", "crystal": "gem"},
+	15: {"tint": Color(0.72, 0.56, 0.54), "acc": Color(1.0, 0.35, 0.3), "column": "flesh", "statue": "shell", "rune": "flesh_gate", "pot": "egg", "brazier": "bowl"},
+	16: {"tint": Color(0.62, 0.52, 0.44), "acc": Color(1.0, 0.72, 0.35), "column": "kit column", "statue": "bust", "rune": "books", "pot": "cabinet"},
 }
 const KINDS: Array = ["column", "brazier", "statue", "candelabra", "rune", "banner", "pot", "tree", "crystal", "root"]
 const LITTER: Dictionary = {      ## six for each place, lying flat
@@ -343,6 +343,13 @@ func _build(kind: String) -> Node3D:
 func _a_column(n: Node3D, how: String) -> void:
 	var m := _stone()
 	var gold := _metal(Color(0.62, 0.44, 0.2))
+	if how.begins_with("kit "):       # a part of the kit (tools/kit.py), in this place's stone
+		var k := MeshInstance3D.new()
+		k.mesh = load("res://art/models/kit/%s_b.res" % how.substr(4))
+		m.vertex_color_use_as_albedo = true
+		k.material_override = m
+		n.add_child(k)
+		return
 	match how:
 		"round", "fine":
 			var r := 0.33 if how == "round" else 0.27

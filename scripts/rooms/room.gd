@@ -179,7 +179,7 @@ func _build_hazards() -> void:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
 		var had := stage.get_child_count()
-		Dressing.pool(stage, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12, 13, 15, 16] else Vector2.ZERO)
+		Dressing.pool(stage, r, art, hz.color as Color)
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color, "made": range(had, stage.get_child_count()).map(func(k: int) -> Node: return stage.get_child(k))})
 
 ## Is p in that pool? Its corners are round, as it is drawn.
@@ -196,7 +196,7 @@ func _build_decor() -> void:
 	rune.position = portal + Vector2(0, 20)
 	rune.scale = Vector2.ONE * (430.0 / rune.texture.get_width())
 	var ac := (fd.accent as Color).lightened(0.35)
-	rune.modulate = Color(ac.r, ac.g, ac.b, 0.3)   # the floor piece under it is the picture; this is the seal's light on it
+	rune.modulate = Color(ac.r, ac.g, ac.b, 0.1)   # the floor piece under it is the picture; this is the seal's light on it
 	rune.z_index = -9
 	add_child(rune)
 	_floor_sign = rune
