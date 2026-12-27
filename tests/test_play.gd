@@ -106,7 +106,7 @@ func _init() -> void:
 			p.global_position = _loot(rm)[0].position
 			await frames(3)
 			await press_e()
-			check(await click("Dismantle it") and run.rs.shards > s0 and _loot(rm).is_empty(), "dismantled for shards")
+			check(await click("Dismantle it") and run.rs.shards == s0 and _loot(rm).is_empty(), "dismantled, for nothing: this is the dungeon")
 			# the same item again: another one, beside the first
 			for sl in run.rs.relics.keys(): run.rs.take_off(sl, p)
 			var had: int = mine.call("l_theseus").size()      # (one may have fallen before)

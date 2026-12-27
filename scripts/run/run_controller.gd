@@ -155,10 +155,20 @@ const STREAK_MIN := 10
 const STREAK_POWER := 25.0
 
 func _process(delta: float) -> void:
+	_tick_clock(delta)
 	if streak > 0:
 		streak_t -= delta
 		if streak_t <= 0.0:
 			end_streak()
+
+func _tick_clock(delta: float) -> void:
+	if rs.level == 0 or over or room == null or room.state == "cleared" or player.health.is_dead(): return
+	var was := RiftData.TIME - rs.clock
+	rs.clock += delta
+	for q in [[60.0, "One minute left"], [0.0, "Time is up"]]:
+		if was > (q[0] as float) and was - delta <= (q[0] as float):
+			Fx.popup(room, player.global_position + Vector2(0, -130), q[1], Color(1.0, 0.45, 0.3), true)
+			Sfx.play("boss_phase" if q[0] == 0.0 else "enemy_telegraph")
 
 func _streak_up() -> void:
 	streak += 1
@@ -226,7 +236,7 @@ func _lay(l: Loot) -> void:
 func salvage(copy: Dictionary) -> void:
 	var had := rs.shards
 	rs.shards += ItemData.shards(copy)
-	picked.emit(copy, rs.shards - had)
+	if rs.shards > had: picked.emit(copy, rs.shards - had)
 
 ## It is his: in the chest from this moment, whatever becomes of him, and at hand for the rest of the run.
 func keep(copy: Dictionary) -> void:
@@ -341,4 +351,5 @@ func finish(victory: bool) -> void:
 	sweep()
 	_write()
 	over = true
-	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found})
+	finished.emit(victory, {"victory": victory, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,
+		"time": rs.clock, "late": rs.level > 0 and rs.clock >= RiftData.TIME})

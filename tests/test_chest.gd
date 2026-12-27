@@ -60,7 +60,7 @@ func _items() -> void:
 		var n := [0, 0, 0]
 		for k in 40000: n[ItemData.rank_roll(rng, lv)] += 1
 		check(absf(n[1] / 40000.0 - ItemData.ancient_odds(lv)) < 0.01 and absf(n[2] / 40000.0 - ItemData.primal_odds(lv)) < 0.005, "rift %d: %.1f%% ancient, %.2f%% primal" % [lv, n[1] / 400.0, n[2] / 400.0])
-	check(ItemData.shards(primal) > ItemData.shards(ItemData.roll(rng, "r_tyr", 10)) * 15, "what is rarer is worth more shards")
+	check(ItemData.shards(primal) > ItemData.shards(ItemData.roll(rng, "r_tyr", 10)) * 15 and ItemData.shards(ItemData.roll(rng, "r_tyr", 0, 0, 2)) == 0, "what is rarer is worth more shards, what the dungeon gave is worth none")
 
 func _drops() -> void:
 	for c in ClassData.ORDER:
@@ -121,10 +121,10 @@ func _wearing() -> void:
 		p.queue_free()
 	# breaking down
 	var held: String = Chest.worn(s, "knight").weapon
-	var free := _put(s, "w_sword_gram")
+	var free := _put(s, "w_sword_gram", 5)
 	var had: int = s.shards
 	var got := Chest.break_down(s, [held, free, "no such"])
-	check(got[0] == 1 and s.shards == had + got[1] and s.items.has(held) and not s.items.has(free), "what is worn cannot be broken down, the rest gives shards")
+	check(got[0] == 1 and got[1] > 0 and s.shards == had + got[1] and s.items.has(held) and not s.items.has(free), "what is worn cannot be broken down, the rest gives shards")
 	# what he has twice: the best copy stays, and what is worn stays even if it is a poor one
 	var d := SaveService.defaults()
 	var poor := _put(d, "g_waste_head", 10)

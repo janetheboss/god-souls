@@ -248,7 +248,8 @@ The user: "make the game remember if you have summoner som ething and to keep it
 - [x] Only legendaries and pieces of sets are left (three thrown stats each). Five a floor fall instead of four great and fourteen small things, and a set comes together as fast as before. The cube's recipe "raise" became "Another of its kind": a legendary into another one for the same place
 - [x] Ancient 6 in a hundred in the first rift, 15 at level 150 (it was 10 and more), primal 0.4 to 1.6; in the dungeon 2 and 0.1
 - [x] An old save is turned over once (`SaveService`, version 8, the file before it stays as `.v7.bak`): legendaries and set pieces are not touched, a small thing that was worn or part of a build becomes a legendary for the same place, class and level, the others become shards; the Keeper says so once
-- [x] Shards from foes, bosses, shrines and a closed rift only in enhanced rifts; the dungeon gives things and a keystone. Dismantling gives shards everywhere
+- [x] Shards come only from enhanced rifts: from foes, bosses, shrines, the bonus for closing one, and from things found there when they are taken apart. The dungeon gives things and a keystone, and its things bring no shards (`ItemData.shards`)
+- [x] An enhanced rift has 15 minutes for its seven floors (`RiftData.TIME`, `HASTE`, `RunController._tick_clock`): the clock is under the map, with a line that shows whether one is ahead of it; it stands while a menu is open and on a floor that is won. In time: keystone back and the next level, two with 5 minutes left, three with 8. Too late: everything found is kept, the keystone is spent. `tests/test_rift.gd -- clock`
 - [ ] The pictures of the 108 small things (`art/icons/relics/n_*.png`) are in the project still, unused
 
 ## Lag, dismantling, and every menu anew (26 December 2026)

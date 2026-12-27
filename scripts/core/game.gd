@@ -172,12 +172,13 @@ func start_run(level: int = 0, terms: Array = []) -> void:
 func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	var conv := ProgressionData.VICTORY_CONVERSION if victory else ProgressionData.DEATH_CONVERSION
 	var level: int = summary.level
-	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory and level > 0 else 0)
+	var late: bool = summary.get("late", false)
+	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory and level > 0 and not late else 0)
 	if victory and level == 0:
 		save.keystones = (save.keystones as int) + 1
-	elif victory:   # a closed enhanced rift gives its keystone back: the climb goes on
+	elif victory and not late:   # an enhanced rift closed in time gives its keystone back: the climb goes on, the faster the farther
 		save.keystones = (save.keystones as int) + 1
-		save.rift_best = maxi(save.rift_best as int, level)
+		save.rift_best = mini(maxi(save.rift_best as int, level + RiftData.opens(summary.get("time", 0.0) as float) - 1), RiftData.MAX_LEVEL)
 	save.shards = (save.shards as int) + gained
 	var st: Dictionary = save.stats
 	st.kills += summary.kills as int

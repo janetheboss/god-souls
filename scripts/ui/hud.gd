@@ -226,6 +226,7 @@ func _draw_rift(rm: Room) -> void:
 		UiTheme.bar(_canvas, inner, _rift_shown, gold)
 		_text(Vector2(640, 21), rm.fd.name as String, 17, UiTheme.GOLD, true, true)
 		_text(Vector2(640, 72), "The seal is broken: %s waits" % BossesData.get_def(rm.def.boss as String).name if rm.full else "%d%%" % int(rm.progress * 100.0), 16, Color(1.0, 0.55, 0.4) if rm.full else UiTheme.INK, true)
+	if rs != null and rs.level > 0: _draw_clock(rm)
 	# map
 	_canvas.draw_style_box(_frame(0.2, 0.66), MAP.grow(9.0))
 	var k := minf(MAP.size.x / rm.map.w, MAP.size.y / rm.map.h)
@@ -269,6 +270,24 @@ func _draw_rift(rm: Room) -> void:
 			if not with.values().has(near.id): with["this"] = near.id
 			count = "  %d/%d" % [mini(RelicsData.set_count(with, sid), RelicsData.set_size(sid)), RelicsData.set_size(sid)]
 		_text(Vector2(640, 526), ("Click, or [G]:  " if not InputSetup.pad else InputSetup.word("interact") + ":  ") + (near.label as String) + count, 17, Color(1, 0.95, 0.7), true)
+
+## An enhanced rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how far he is (the stone).
+func _draw_clock(rm: Room) -> void:
+	var left := RiftData.TIME - rs.clock
+	var gone := clampf(rs.clock / RiftData.TIME, 0.0, 1.0)
+	var done := (rs.floor_i + (1.0 if rm.state == "cleared" else rm.progress * 0.8)) / RiftData.FLOORS      # the boss is the rest of a floor
+	var c := UiTheme.GOLD if done >= gone else Color(1.0, 0.6, 0.3)
+	if left <= 0.0: c = Color(0.75, 0.45, 0.4)
+	elif left < 60.0: c = Color(1.0, 0.22, 0.15).lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 8.0))
+	elif rm.state == "cleared": c = UiTheme.INK
+	_canvas.draw_style_box(_frame(0.2, 0.66), Rect2(1027, 141, 244, 46))
+	_text(Vector2(1149, 166), RiftData.says_time(left) if left > 0.0 else "Too late", 22, c, true, true)
+	var line := Rect2(1044, 174, 210, 4)
+	_canvas.draw_rect(line.grow(1.0), Color(0, 0, 0, 0.75))
+	_canvas.draw_rect(Rect2(line.position, Vector2(line.size.x * gone, line.size.y)), c.darkened(0.25))
+	for i in range(1, RiftData.FLOORS): _canvas.draw_rect(Rect2(line.position.x + line.size.x * i / RiftData.FLOORS, line.position.y - 1.0, 1.0, 6.0), Color(0.75, 0.62, 0.4, 0.8))
+	var at := Vector2(line.position.x + line.size.x * done, line.get_center().y)
+	for q in [[7.0, Color.BLACK], [5.0, Color(0.55, 0.9, 1.0)]]: _canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0] * 0.7, 0), at + Vector2(0, q[0]), at + Vector2(-q[0] * 0.7, 0)]), q[1])
 
 var _rift_shown: float = 0.0
 ## Slaughter: the count, growing redder and larger, over the time left to keep it alive.

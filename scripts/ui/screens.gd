@@ -402,7 +402,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	big.custom_minimum_size = Vector2(230, 0)
 	pick.add_child(big)
 	for st in [["+1", 1], ["+10", 10]]: pick.add_child(_small(st[0] as String, lv < top, func() -> void: again.call(lv + (st[1] as int), terms)))
-	var best := UiTheme.fit("Highest level closed: %d of %d" % [save.rift_best, RiftData.MAX_LEVEL], MUTED, 15, Vector2(778, 20))
+	var best := UiTheme.fit("Open to you: level 1 to %d of %d" % [top, RiftData.MAX_LEVEL], MUTED, 15, Vector2(778, 20))
 	best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(best)
 	var facts := GridContainer.new()
@@ -447,7 +447,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	_down(v)
 	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv, terms), v)
 	go.disabled = keys < 1
-	var end := UiTheme.fit("Close it and the keystone comes back, with the next level open. Fall, and it is spent.", MUTED, 14, Vector2(778, 19))
+	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens: two with %d minutes left, three with %d." % [int(RiftData.TIME) / 60, RiftData.FLOORS, int(RiftData.HASTE[1][0]) / 60, int(RiftData.HASTE[0][0]) / 60], MUTED, 14, Vector2(778, 19))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
 
@@ -1072,7 +1072,7 @@ func loot(item: Dictionary, rs: RunState, on_take: Callable, on_keep: Callable, 
 	var keep := _take(_foot, "Keep it for the chest", func() -> void:
 		close()
 		on_keep.call())
-	_take(_foot, "Dismantle it (+%d shards)" % ItemData.shards(item), func() -> void:
+	_take(_foot, "Dismantle it (+%d shards)" % ItemData.shards(item) if ItemData.shards(item) > 0 else "Dismantle it (no shards)", func() -> void:
 		close()
 		on_salvage.call())
 	_take(_foot, "Leave it", leave)
@@ -1783,12 +1783,20 @@ func dialogue(who: String, lines: Array, on_done: Callable, i: int = 0) -> void:
 
 func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callable, save: Dictionary = {}) -> void:
 	var tall := PAGE.y - FOOT
-	var row := _page("Victory" if victory else "Defeated", on_done, [], [[SHARD, "%d shards" % save.shards]] if save.has("shards") else [], true)
+	var late: bool = summary.get("late", false)
+	var row := _page("Defeated" if not victory else ("Too Late" if late else "Victory"), on_done, [], [[SHARD, "%d shards" % save.shards]] if save.has("shards") else [], true)
 	var lv: int = summary.level
 	var left := _pane(row, Vector2(560, tall), "scene_victory" if victory else "scene_defeat")
 	_down(left)
-	left.add_child(UiTheme.fit(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + ("closed" if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), UiTheme.GOLD, 23, Vector2(532, 32)))
-	left.add_child(UiTheme.fit(("A keystone is yours. Take it to the Rift Gate." if lv == 0 else ("Your keystone comes back, and level %d stands open." % (lv + 1) if lv < RiftData.MAX_LEVEL else "There is nothing deeper than this.")) if victory else "Whatever you found is yours all the same.", Color(0.9, 0.85, 0.77), 17, Vector2(532, 26)))
+	left.add_child(UiTheme.fit(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + (("closed" + (" in %s" % RiftData.says_time(summary.time) if lv > 0 and summary.has("time") else "")) if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), UiTheme.GOLD, 23, Vector2(532, 32)))
+	var says := "Whatever you found is yours all the same."
+	if victory and lv == 0: says = "A keystone is yours. Take it to the Rift Gate."
+	elif victory and late: says = "What you found is yours. The keystone is spent."
+	elif victory and lv >= RiftData.MAX_LEVEL: says = "Your keystone comes back. There is nothing deeper than this."
+	elif victory:
+		var more := RiftData.opens(summary.get("time", 0.0) as float)
+		says = "Your keystone comes back, and level %d stands open." % (lv + 1) if more == 1 else "So fast that the levels up to %d stand open. The keystone comes back." % mini(lv + more, RiftData.MAX_LEVEL)
+	left.add_child(UiTheme.fit(says, Color(0.9, 0.85, 0.77), 17, Vector2(532, 26)))
 	var found: Array = (summary.found as Array).filter(func(it: Dictionary) -> bool: return save.is_empty() or (save.items as Dictionary).has(it.get("uid", "")))      # what he has taken apart since is gone
 	var v := _pane(row, Vector2(626, tall))
 	v.add_child(UiTheme.head("What it brought", 18))

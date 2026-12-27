@@ -7,6 +7,7 @@ var level: int = 0             ## rift level: 0 = the normal dungeon, 1-150 = en
 var terms: Array = []          ## the demon's terms accepted for this rift (WagerData)
 var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
+var clock: float = 0.0             ## seconds spent of an enhanced rift's time (RiftData.TIME)
 var kills: int = 0
 var relics: Dictionary = {}    ## slot -> relic id (RelicsData.SLOTS)
 var items: Dictionary = {}     ## slot -> the copy he wears there (ItemData)

@@ -20,6 +20,17 @@ const LEADER_CHANCE := 0.45      ## an elite pack is one leader with minions, el
 const HOME_HP: Array[float] = [0.8, 0.8, 0.72, 0.64, 0.52]    ## enemies were tuned for floors 1-5 in order; any of them can now
 const HOME_DMG: Array[float] = [1.15, 1.0, 0.82, 0.76, 0.62]    ## turn up anywhere, so each is brought back to one common strength
 
+## The clock of an enhanced rift: seconds for all its floors. It stands while a menu is open and on a floor whose boss is dead. Closed in time the keystone comes
+## back and deeper levels open, more of them the more time is left: [seconds left, levels]. Out of time everything else goes on as before.
+const TIME := 900.0
+const HASTE: Array = [[480.0, 3], [300.0, 2], [0.0, 1]]
+static func opens(used: float) -> int:
+	for q in HASTE: if TIME - used > (q[0] as float): return q[1]
+	return 0
+
+static func says_time(sec: float) -> String:
+	return "%d:%02d" % [int(sec) / 60, int(sec) % 60]
+
 const BOSS_HP := 17000.0          ## any boss can guard any floor, so they share one health
 
 ## Item stats that grow with the item's level. Counts, set markers and weapon powers never do.

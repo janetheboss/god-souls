@@ -23,18 +23,71 @@ func _run(theme: int, level: int = 0, weapon: String = "knight") -> RunControlle
 	return rc
 
 func _init() -> void:
-	var part: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""      # walls, packs, powers, rest; without one: all
+	var part: String = OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""      # walls, packs, powers, clock, rest; without one: all
 	SaveService.path = "user://test_rift_%s_save.json" % part
 	SaveService.reset()
 	await process_frame
 	if part in ["", "walls"]: await _walls()
 	if part in ["", "packs"]: await _packs()
 	if part in ["", "powers"]: await _powers()
+	if part in ["", "clock"]: await _clock()
 	if part in ["", "rest"]:
 		for what in [_items, _wagers, _saves, _balance]: what.call()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+## The time of an enhanced rift: when it runs, when it stands, and what comes of being fast or late.
+func _clock() -> void:
+	var rc := _run(0)
+	await frames(30)
+	check(rc.rs.clock == 0.0, "the dungeon has no clock")
+	rc.queue_free()
+	rc = _run(0, 5)
+	rc.player.health.god = true
+	for i in 60: await process_frame
+	var t := rc.rs.clock
+	check(t > 0.5, "it runs in an enhanced rift (%.1f s)" % t)
+	paused = true
+	for i in 30: await process_frame
+	paused = false
+	check(rc.rs.clock - t < 0.05, "and stands while a menu is open")
+	rc.room.state = "cleared"
+	t = rc.rs.clock
+	for i in 30: await process_frame
+	check(rc.rs.clock == t, "and on a floor that is won")
+	rc.room.state = "hunt"
+	var got := []
+	rc.finished.connect(func(won: bool, sum: Dictionary) -> void: got.append([won, sum.time, sum.late]))
+	rc.rs.clock = RiftData.TIME - 0.01
+	for i in 3: await process_frame
+	check(rc.rs.clock > RiftData.TIME and not rc.over, "out of time he can go on")
+	rc.finish(true)
+	check(got.size() == 1 and got[0][0] and got[0][2] and got[0][1] >= RiftData.TIME, "and it is told that it was too late")
+	rc.queue_free()
+	check([[0.0, 3], [RiftData.TIME - 481.0, 3], [RiftData.TIME - 479.0, 2], [RiftData.TIME - 299.0, 1], [RiftData.TIME - 1.0, 1], [RiftData.TIME, 0], [9999.0, 0]].all(func(q): return RiftData.opens(q[0]) == q[1]), "the faster, the more levels open")
+	var g := Game.new()
+	root.add_child(g)
+	await process_frame
+	g.save = SaveService.defaults()
+	var end := func(level: int, best: int, time: float, won: bool) -> Array:
+		g.save.keystones = 0
+		g.save.rift_best = best
+		g.save.shards = 0
+		g._on_run_finished(won, {"victory": won, "floor": 6, "level": level, "kills": 0, "shards": 10, "found": [], "time": time, "late": time >= RiftData.TIME})
+		var said := g.screens._box.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+		return [g.save.keystones, g.save.rift_best, g.save.shards, " | ".join(said)]
+	var in_time: Array = end.call(5, 4, 850.0, true)
+	check(in_time[0] == 1 and in_time[1] == 5 and in_time[2] > 100 and in_time[3].contains("level 6 stands open") and in_time[3].contains("14:10"), "in time: keystone, bonus and the next level (%s)" % [in_time.slice(0, 3)])
+	var fast: Array = end.call(5, 4, 200.0, true)
+	check(fast[0] == 1 and fast[1] == 7 and fast[3].contains("up to 8 stand open"), "far ahead of it: three levels")
+	var late: Array = end.call(5, 4, 950.0, true)
+	check(late[0] == 0 and late[1] == 4 and late[2] == 10 and late[3].contains("Too Late") and late[3].contains("spent"), "too late: the shards he has, no keystone, no level")
+	check(end.call(3, 40, 100.0, true)[1] == 40 and end.call(150, 149, 100.0, true)[1] == 150, "an easy one takes nothing back, and nothing is deeper than the deepest")
+	var fell: Array = end.call(5, 4, 100.0, false)
+	check(fell[0] == 0 and fell[1] == 4 and fell[2] == 5, "falling spends the keystone")
+	g.queue_free()
+	await process_frame
 
 func _walls() -> void:
 	for theme in [0, 1, 2]:
@@ -245,7 +298,7 @@ func _saves() -> void:
 	g.save.keystones = 1
 	g.start_run(40)
 	check(g.run.rs.level == 1 and g.save.keystones == 0, "the first enhanced rift is level 1 whatever is asked, and takes the keystone")
-	g._on_run_finished(true, {"victory": true, "floor": 2, "level": 1, "kills": 0, "shards": 10, "weapon": "sword", "found": []})
+	g._on_run_finished(true, {"victory": true, "floor": 2, "level": 1, "kills": 0, "shards": 10, "found": [], "time": 800.0})
 	check(g.save.rift_best == 1 and g.save.keystones == 1, "closing level 1 opens level 2 and returns the keystone")
 	g.go_hub()
 	g.start_run(2)

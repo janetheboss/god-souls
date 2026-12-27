@@ -171,11 +171,11 @@ func _look(v: VBoxContainer) -> void:
 	side.add_child(UiTheme.fit("Point at an item to see what it gives.", Screens.MUTED, 16, Vector2(330, 24)))
 	if tab == "break":
 		side.add_child(UiTheme.head("What it is worth"))
-		side.add_child(UiTheme.fit("Shards for one of level 0. The deeper it was found, the more; an ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
+		side.add_child(UiTheme.fit("Shards for one from the first enhanced rift; from a deeper one, more. What the dungeon gave brings none. An ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
 		for i in 3:
 			var h := HBoxContainer.new()
 			side.add_child(h)
-			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "level": 0, "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
+			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "level": 1, "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
 		return
 	if p != null:
 		side.add_child(UiTheme.head("Your numbers"))
@@ -407,7 +407,7 @@ func _break(it: Dictionary) -> void:
 	if not held.is_empty(): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(held)]
 	elif _sure != it.uid:
 		_sure = it.uid
-		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)]
+		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)] if ItemData.shards(it) > 0 else "Dismantle %s? It is from the dungeon and brings no shards. Press it once more." % ItemData.title(it)
 	else:
 		_sure = ""
 		var name := ItemData.title(it)
