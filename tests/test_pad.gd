@@ -256,6 +256,41 @@ func _init() -> void:
 	await pad(JOY_BUTTON_A, 1)
 	check(p.is_dashing() or p.dash_cooldown_left > 0.0, "A dashes")
 	await frames(30)
+	# the button that closes a screen is no order to him, however long it is held; pressed anew it is
+	var cast_ := []
+	var note_ := func(s: Dictionary) -> void: cast_.append(s.id)
+	p.skills.cast_done.connect(note_)
+	for q in [[JOY_BUTTON_B, 3], [JOY_BUTTON_B, 1], [JOY_BUTTON_B, 40]]:
+		p.skills.cd.clear()
+		p.weapons.power = 100.0
+		await pad(JOY_BUTTON_BACK)
+		await frames(3)
+		check(g.screens.open, "the inventory is open")
+		await pad(q[0], q[1])
+		await frames(20)
+		check(not g.screens.open and cast_.is_empty(), "B, held for %d pictures, closes it and casts nothing %s" % [q[1], cast_])
+		cast_.clear()
+	await pad(JOY_BUTTON_BACK)
+	await frames(3)
+	var hurt_ := p.health.current
+	p.health.current = p.health.max_health * 0.3
+	p.potion_cd = 0.0
+	for down in [true, false]:      # another button still down as the screen closes: not that one either
+		for b in ([JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_B] if down else [JOY_BUTTON_B, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]):
+			var e_ := InputEventJoypadButton.new()
+			e_.button_index = b
+			e_.pressed = down
+			Input.parse_input_event(e_)
+		await frames(8)
+	check(not g.screens.open and cast_.is_empty() and p.potion_cd <= 0.0, "nor does what was held besides: no spell, no potion %s" % [cast_])
+	p.health.current = hurt_
+	p.skills.cd.clear()
+	p.weapons.power = 100.0
+	await pad(JOY_BUTTON_B)
+	await frames(6)
+	check(cast_ == [p.skills.bar[2]], "pressed again, B is his third spell %s" % [cast_])
+	p.skills.cast_done.disconnect(note_)
+	await frames(60)
 	g.run._lay(Loot.drop(rm, "r_tyr", ItemData.of(5), p.global_position, p.global_position))
 	await frames(4)
 	stick(JOY_AXIS_TRIGGER_LEFT, 1.0)
@@ -350,8 +385,26 @@ func _init() -> void:
 	var n0: int = g.save.items.size()
 	await pad(JOY_BUTTON_X)
 	check(g.save.items.size() == n0 and ui.said.begins_with("Dismantle"), "X asks whether it is to be taken apart")
+	await pad(JOY_BUTTON_B)
+	await frames(2)
+	g._on_interact("chest")
+	await frames(3)
+	await trigger(JOY_AXIS_TRIGGER_RIGHT)
+	await pad(JOY_BUTTON_X)
+	check(g.save.items.size() == n0 and ui.said.begins_with("Dismantle"), "left and opened again, the old question is no yes: it asks anew")
+	await pad(JOY_BUTTON_A)
+	await frames(2)
+	if g.screens._title == "Take off what you are wearing?": await pad(JOY_BUTTON_B)
+	ui.show()
+	await frames(2)
+	(g.screens._buttons().filter(func(b): return b.has_meta("item") and not Chest.kept(g.save).has(b.get_meta("item")))[0] as Button).grab_focus()
+	await pad(JOY_BUTTON_X)
+	check(g.save.items.size() == n0, "nor after anything else he did there")
 	await pad(JOY_BUTTON_X)
 	check(g.save.items.size() == n0 - 1, "and pressed once more it does it")
+	ui.page = 1
+	ui.show()
+	await frames(2)
 	await trigger(JOY_AXIS_TRIGGER_LEFT)
 	check(ui.page == 0, "the left one turns back")
 	InputSetup.named("DualSense Wireless Controller")

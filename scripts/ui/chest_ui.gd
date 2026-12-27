@@ -25,7 +25,8 @@ var want: Dictionary = {"text": "", "rarities": [], "ranks": [], "kind": "", "so
 var builds_text: String = ""
 var page: int = 0
 var said: String = ""             ## what just happened, in words
-var _sure: String = ""            ## what a second press on the same button does
+var _sure: String = ""            ## what a second press on the same button does: the question that is on the screen now, and gone with whatever else he does
+var _asks: bool = false
 var _list: VBoxContainer          ## the part that is made anew as he types
 var _foot: Array = []             ## [words, what it does]: the pause menu's own buttons
 var _pages: int = 1
@@ -75,6 +76,8 @@ func state() -> RunState:
 	return rs
 
 func show() -> void:
+	if not _asks: _sure = ""      # a question of long ago must not take the next press for a yes
+	_asks = false
 	if tab == "spells" and run != null: return s.altar(save, done, "", "", run)
 	var tabs: Array = [["chest", "Equipment", true, show], ["spells", "Spells", false, other_tab]] if run != null else []
 	for t in ([["chest", "The Chest"], ["builds", "The Wardrobe"], ["break", "Dismantle"]] if not altar.is_valid() else [["powers", "The Powers"], ["melt", "Transmute"], ["break", "Dismantle"]]) if run == null else []:
@@ -248,7 +251,7 @@ func fill() -> void:
 		var it := Chest.get_item(save, uid)
 		var on := rs.items.values().any(func(o: Variant) -> bool: return is_same(o, it))
 		var goes := marked.has(uid)
-		var b := s._item_tile(it, "Goes" if goes else ("Worn" if on else ("Kept" if held.has(uid) else ("Twice" if twice.has(uid) else ("New" if it.get("new", false) else (str(int(it.level)) if int(it.level) > 0 else ""))))), on, TILE)
+		var b := s._item_tile(it, "Goes" if goes else ("Worn" if on else ("Kept" if held.has(uid) else ("Twice" if twice.has(uid) else ("New" if it.get("new", false) else ("Spare" if rs.relics.values().has(it.id) else (str(int(it.level)) if int(it.level) > 0 else "")))))), on, TILE)
 		if goes: _cross(b)
 		elif held.has(uid): b.modulate = Color(0.55, 0.52, 0.52)
 		if tab == "chest" and not on and rs.wants(it.id as String, it): _better(b)
@@ -331,7 +334,7 @@ func _marks(v: VBoxContainer) -> void:
 	v.add_child(UiTheme.fit("%d of them ancient or primal" % old if old > 0 else "", Color(1.0, 0.6, 0.35), 15, Vector2(272, 20)))
 	var go := s._take(v, "Gone for good: sure?" if _sure == "melt" else "Dismantle them", func() -> void:
 		if _sure != "melt":
-			_sure = "melt"
+			_ask("melt")
 			return show()
 		_sure = ""
 		var got := Chest.break_down(save, marked.keys())
@@ -405,11 +408,15 @@ func _dressed() -> void:
 	fresh.cls = cls()
 	RunController.dress(p, save, fresh)
 
+func _ask(what: String) -> void:
+	_sure = what
+	_asks = true
+
 func _break(it: Dictionary) -> void:
 	var held := Chest.held_by(save, it.uid as String)
 	if not held.is_empty(): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(held)]
 	elif _sure != it.uid:
-		_sure = it.uid
+		_ask(it.uid as String)
 		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)] if ItemData.shards(it) > 0 else "Dismantle %s? It is from the dungeon and brings no shards. Press it once more." % ItemData.title(it)
 	else:
 		_sure = ""
@@ -622,7 +629,7 @@ func _build(i: int, b: Dictionary) -> Control:
 		show())
 	var gone := "gone %d" % i
 	press.call("Sure?" if _sure == gone else "Delete", true, func() -> void:
-		if _sure != gone: _sure = gone
+		if _sure != gone: _ask(gone)
 		else:
 			_sure = ""
 			(save.builds as Array).remove_at(i)

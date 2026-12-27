@@ -87,7 +87,8 @@ func bind(p: Player, save_data: Dictionary, run_state: RunState = null, run_ctrl
 	_feed.clear()
 	if run != null: run.picked.connect(func(it: Dictionary) -> void:
 		var sid: String = RelicsData.get_def(it.id as String).set      # how much of its set he would have with it
-		_feed.append([it, _t, "" if sid == "" else "  %d/%d" % [mini(RelicsData.set_count(run_ctrl.rs.seen(), sid) + int(not run_ctrl.rs.relics.values().has(it.id)), RelicsData.set_size(sid)), RelicsData.set_size(sid)]]))
+		var many: int = run_ctrl.save_ref.items.values().filter(func(o: Dictionary) -> bool: return o.id == it.id).size() if run_ctrl.save_ref != null else 1
+		_feed.append([it, _t, ("" if many < 2 else "  (you have %d)" % many) + ("" if sid == "" else "  %d/%d" % [mini(RelicsData.set_count(run_ctrl.rs.seen(), sid) + int(not run_ctrl.rs.relics.values().has(it.id)), RelicsData.set_size(sid)), RelicsData.set_size(sid)])]))
 	visible = true
 
 func _boss() -> Boss:
@@ -111,6 +112,7 @@ const FEED_S := 5.0
 ## To the right over the orb: the newest lowest, each fading after a while.
 func _draw_feed() -> void:
 	while not _feed.is_empty() and _t - (_feed[0][1] as float) > FEED_S or _feed.size() > 8: _feed.pop_front()
+	if not _feed.is_empty(): _text(Vector2(1185, 520.0 - 24.0 * _feed.size()), "In your bag", 14, Color(0.8, 0.74, 0.64), true)
 	for i in _feed.size():
 		var it: Dictionary = _feed[_feed.size() - 1 - i][0]
 		var c := Color(ItemData.RANK_COLOR[ItemData.rank_of(it)] if ItemData.rank_of(it) > 0 else ItemData.color(it), clampf((FEED_S - _t + (_feed[_feed.size() - 1 - i][1] as float)) / 0.8, 0.0, 1.0))

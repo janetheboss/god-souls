@@ -86,7 +86,8 @@ func mid() -> Vector2:
 
 ## Where a thing or a spot is on the screen.
 static func _look(x: Variant) -> Vector2:
-	return Stage.where(x as Node2D) if x is Node2D and is_instance_valid(x) else (x as Vector2 if x is Vector2 else Vector2.ZERO)
+	if typeof(x) == TYPE_OBJECT and not is_instance_valid(x): return Vector2.ZERO      # who it was tied to is gone
+	return Stage.where(x as Node2D) if x is Node2D else (x as Vector2 if x is Vector2 else Vector2.ZERO)
 
 func _process(_d: float) -> void:
 	if Stage.smooth: queue_redraw()

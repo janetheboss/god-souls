@@ -332,4 +332,5 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Controllers (`InputSetup`, `PadSign`): Xbox and PlayStation, their own signs on screen, aim that finds the foe the stick points at, every screen (no vibration: taken out on 27 December 2026 at the user's wish)
 - [x] Saves turned over (`SaveService.validate`, version 7; the old file stays beside it as `.v6.bak`)
 - [x] Enhanced rifts have a curve for a hero who comes fully dressed (`RiftData.RIFT_HP`, `RIFT_DMG`, `RIFT_BOSS`)
+- [x] A question before something is dismantled lasts only as long as it is on the screen; finds fly into the bag and the side says how many he has of it; a button held as a window closes is no order to the hero (`Player._deaf`)
 - [ ] Played by hand by the user, on keyboard and on both controllers

@@ -101,6 +101,8 @@ func _init() -> void:
 			check(g.hud._feed.size() >= 2 and g.hud._feed[-1][0].id in ["l_theseus", "r_draupnir"], "the side of the screen says what it was")
 			p.global_position = far.position
 			await frames(8)
+			check(run.bag.size() == 3 and not rm.things.any(func(t): return t.has("loot")), "it is his at once, while it still flies into his bag")
+			await frames(30)
 			check(run.bag.size() == 3 and _loot(rm).is_empty(), "walked over, the third is his too, and a second one of a kind counts as well")
 			took = "r_draupnir"
 			var tree: Array = rm.things.filter(func(t): return (t.label as String).contains("Burning Tree"))

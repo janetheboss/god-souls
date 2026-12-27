@@ -337,9 +337,16 @@ func drink() -> bool:
 	drank.emit()
 	return true
 
+## Screens and fight share their buttons (B closes the one and casts in the other). What is still held as a screen closes belonged to the screen: to him it is
+## no order until it is let go and pressed anew. Each button by itself, so that he can cast with another at once.
+const ORDERS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "potion", "reload"]
+var _deaf: Dictionary = {}
+func _told(a: String) -> bool: return Input.is_action_just_pressed(a) and not _deaf.has(a)
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
 		_hush = true
+		for a in ORDERS: if Input.is_action_pressed(a): _deaf[a] = true
 		mover.clear()
 
 ## The foe the cursor is on (or nearly), for running up to it.
@@ -519,6 +526,7 @@ func _physics_process(delta: float) -> void:
 	potion_cd = maxf(potion_cd - delta, 0.0)
 	if _hush and not ["walk", "attack", "dash"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
 		_hush = false
+	for a in _deaf.keys(): if not Input.is_action_pressed(a) and not Input.is_action_just_pressed(a): _deaf.erase(a)      # (pressed and let go within one step it still counts as pressed)
 	var aim := cursor() - global_position
 	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
 	if stick != Vector2.ZERO or InputSetup.pad: aim = _pad_aim(stick)
@@ -573,12 +581,12 @@ func _physics_process(delta: float) -> void:
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not InputSetup.pad else null
 			if (foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
 				weapons.press_primary(_ahead(aim, weapons.def))
-		if Input.is_action_just_pressed("potion"):
+		if _told("potion"):
 			drink()
-		if Input.is_action_just_pressed("reload"):
+		if _told("reload"):
 			weapons.start_reload()
 		for i in SkillsData.BAR:
-			if Input.is_action_just_pressed("skill_%d" % (i + 1)) or (skills.def(i).get("tag", "") == "strike" and Input.is_action_pressed("skill_%d" % (i + 1))):   # a strike is cast again and again while its key is held
+			if _told("skill_%d" % (i + 1)) or (skills.def(i).get("tag", "") == "strike" and Input.is_action_pressed("skill_%d" % (i + 1)) and not _deaf.has("skill_%d" % (i + 1))):   # a strike is cast again and again while its key is held
 				_want = i
 				_want_t = 0.2
 		_want_t -= delta

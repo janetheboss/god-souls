@@ -247,8 +247,12 @@ func _pick_up(l: Loot) -> void:
 	room.things = room.things.filter(func(t: Dictionary) -> bool: return not t.has("loot") or not is_same(t.loot, l))
 	keep(l.item)
 	Sfx.play("loot")
-	Fx.burst(room, l.position, l._hue(), 10, 46.0)
-	l.queue_free()
+	var from := l.position      # into his bag, for all to see: sparks looked as if it were broken down
+	var tw := l.create_tween()
+	tw.tween_method(func(k: float) -> void: l.position = from.lerp(player.global_position, k * k), 0.0, 1.0, 0.28)
+	tw.tween_callback(func() -> void:
+		Fx.ring(l.get_parent(), player.global_position, 36.0, l._hue(), 0.25)
+		l.queue_free())
 
 func _physics_process(_delta: float) -> void:
 	if room == null or over or player.health.is_dead() or Engine.get_physics_frames() % 4 != 0: return
