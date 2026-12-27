@@ -402,7 +402,7 @@ const EMBER: Dictionary = {"cinder_hulk": "ff4a22", "ash_thrall": "ff7a20", "gat
 const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.55, 1.28, 1.1), "throne_guard": Color(1.25, 1.1, 1.1), "rift_walker": Color(0.72, 0.42, 1.05), "infernal_slime": Color(1.1, 0.9, 0.8)}
 ## What some carry: [weapon (HOLDS), a shield as well]
 const ARMED: Dictionary = {"astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false],
-	"gate_warden": ["hammer", false], "headsman": ["axe", false], "god_king": ["sword", false], "storm_archon": ["sword", false]}
+	"gate_warden": ["hammer", false], "god_king": ["sword", false], "storm_archon": ["sword", false]}
 static var _foe: Shader
 func skin(b: Dictionary, e: Enemy) -> void:
 	if not b.has("skins"):

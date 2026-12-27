@@ -149,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -173,6 +173,8 @@ def rig(name, marks):
     if marks.get("cut"):         # [x0, y0, x1, y1] of the front view: the ground he was painted on, a root between his feet
         x_ = (P[:, 0] - P[:, 0].min()) / np.ptp(P[:, 0]); y_ = (P[:, 1].max() - P[:, 1]) / np.ptp(P[:, 1])
         for a, b_, c, d in (marks["cut"] if isinstance(marks["cut"][0], list) else [marks["cut"]]): keepf = ~((x_ > a) & (x_ < c) & (y_ > b_) & (y_ < d))[F].any(1); F, mats = only(F, mats, keepf)
+    if marks.get("push"):        # [x0, y0, x1, y1, how deep it begins (0 back - 1 front), how far]: what hangs in the air before him goes back into the body
+        x0, y0, x1, y1, z_, by_ = marks["push"]; q_ = (P - P.min(0)) / np.ptp(P, axis=0); P[(q_[:, 0] > x0) & (q_[:, 0] < x1) & (1 - q_[:, 1] > y0) & (1 - q_[:, 1] < y1) & (q_[:, 2] > z_), 2] -= by_ * np.ptp(P[:, 2])
     if marks.get("mirror"):      # he holds his weapon in the wrong hand for the library: seen in a mirror it is the right one
         P[:, 0] *= -1; N[:, 0] *= -1; F = F[:, ::-1]; sw = lambda n: n[:-1] + {"L": "R", "R": "L"}[n[-1]] if n[-1] in "LR" else n
         turned = lambda v: [1 - v[0]] + list(v[1:])

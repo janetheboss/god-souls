@@ -342,7 +342,7 @@ const WAYS: Dictionary = {
 	"wax_matriarch": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
 	"sun_king": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
 	"ossuary_giant": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM, "bash": SWEEP},
-	"sirocco": {"idle": "Idle", "walk": "Idle", "blow": CALL, "bash": CLEAVE},
+	"sirocco": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": CLEAVE},
 	"red_cardinal": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
 	"thorn_abbess": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": SWEEP},
 	"grand_organist": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL},
