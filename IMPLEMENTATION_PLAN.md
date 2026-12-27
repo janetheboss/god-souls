@@ -343,4 +343,8 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The loop after Diablo's: ten tiers for the dungeon, chosen at the gate (`TierData`); a dungeon he leaves waits (`RunController.kept`); he rises after a fall, for a price; keystones on the way; straight on into the next run (tests/test_loop.gd)
 - [x] The Debtor (`Debtor`), a thief on the run with things in his sack; the unknown at the Wager Table: shards for something for a chosen place (`WagerData.blind`)
 - [x] All great sets measured side by side, the weak ones raised (docs/BALANCE.md)
+- [x] All fourteen places built a third time: halls that stand over lava, water, mist and city canals; architecture made in Blender (`tools/kit.py`), each place its own stone, cold sky and warm fire, its own arena floor (docs/MAPS_PLAN.md)
+- [x] Creatures: a second move for each (`FoeTricks`), packs that lie in wait under the ground, encircling, sizes by weight, frost, fire and venom on the body itself; new bodies (`tools/comfy/gen_foes2.py`), the Cinder Hulk
+- [x] Bosses: a quarter taller, they climb out and roar, their first life bursts out of them, they end in a chain of blasts; new bodies for the weakest
+- [x] Effects: films of computed fire, smoke and blood (`tools/fluid.py`), explosions, danger burnt into the floor (`Spells.warn`) in place of outlines
 - [ ] Played by hand by the user, on keyboard and on both controllers

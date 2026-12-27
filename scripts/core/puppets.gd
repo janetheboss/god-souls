@@ -385,8 +385,8 @@ void fragment() {
 	vec3 c = texture(skin, UV).rgb; vec3 o = texture(orm, UV).rgb; float n = texture(noise, UV * 5.0).r; float n2 = texture(noise, UV * 13.0 + 0.4).r; float l = dot(c, vec3(0.3, 0.59, 0.11));
 	float hi = max(c.r, max(c.g, c.b)); float lit = ember.a * smoothstep(0.92, 0.985, dot(normalize(c + 0.002), normalize(ember.rgb + 0.002))) * smoothstep(0.1, 0.45, hi);
 	c = c * tint * mix(1.5, 1.0, smoothstep(0.0, 0.22, l)); float rough = o.g; float metal = o.b; vec3 shine = c * lit * 3.2 * (0.85 + 0.15 * sin(TIME * 2.3));
-	float f = smoothstep(1.0 - ills.x * 1.05, 1.15 - ills.x * 0.95, n * 0.7 + n2 * 0.4 + 0.1); c = mix(c, vec3(0.32, 0.5, 0.7) * (0.35 + l * 2.2) + smoothstep(0.62, 0.75, n2) * 0.25, f * 0.82); rough = mix(rough, 0.16, f); metal *= 1.0 - f; shine *= 1.0 - f; shine += vec3(0.05, 0.11, 0.2) * f;
-	float char_ = ills.y * smoothstep(0.3, 0.6, n + 0.15); c *= 1.0 - char_ * 0.45; shine += vec3(1.0, 0.3, 0.05) * ills.y * (smoothstep(0.03, 0.0, abs(n - 0.5 - 0.02 * sin(TIME * 5.0 + UV.x * 30.0))) * 0.8 + 0.05);
+	float f = smoothstep(1.0 - ills.x * 1.05, 1.15 - ills.x * 0.95, n * 0.7 + n2 * 0.4 + 0.1); c = mix(c, vec3(0.17, 0.36, 0.58) * (0.3 + l * 1.7) + smoothstep(0.62, 0.75, n2) * 0.12, f * 0.8); rough = mix(rough, 0.16, f); metal *= 1.0 - f; shine *= 1.0 - f; shine += vec3(0.05, 0.11, 0.2) * f;
+	float char_ = ills.y * smoothstep(0.3, 0.6, n + 0.15); c *= 1.0 - char_ * 0.45; shine += vec3(1.0, 0.3, 0.05) * ills.y * (smoothstep(0.03, 0.0, abs(n - 0.5 - 0.02 * sin(TIME * 5.0 + UV.x * 30.0))) * 0.5 + 0.03);
 	c = mix(c, c * vec3(0.55, 1.15, 0.4), ills.z * 0.8); shine += vec3(0.28, 0.95, 0.12) * ills.z * smoothstep(0.05, 0.0, abs(n2 - 0.52)) * 0.6;
 	NORMAL_MAP = texture(bumps, UV).rgb;
 	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6); shine += edge.rgb * edge.a * rim * 1.3 + vec3(1.0, 0.13, 0.05) * ills.w * (rim * 1.4 + 0.08) * (0.8 + 0.2 * sin(TIME * 11.0));
@@ -394,14 +394,14 @@ void fragment() {
 	ALBEDO = c; ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.45; EMISSION = shine;
 }"""
 ## What glows on them: a colour in their own paint
-const EMBER: Dictionary = {"cinder_hulk": "ff7a18", "ash_thrall": "ff7a20", "gate_hound": "ff5a18", "lava_hound": "ff7a18", "infernal_slime": "ff8a20", "spawnling": "ffc030", "seraph_knight": "50a8ff", "forge_cultist": "ff8020", "bramble_brute": "60ff50", "storm_wisp": "60b0ff",
+const EMBER: Dictionary = {"cinder_hulk": "ff4a22", "ash_thrall": "ff7a20", "gate_hound": "ff5a18", "lava_hound": "ff7a18", "infernal_slime": "ff8a20", "spawnling": "ffc030", "seraph_knight": "50a8ff", "forge_cultist": "ff8020", "bramble_brute": "60ff50", "storm_wisp": "60b0ff",
 	"soul_leaper": "a040ff", "stitched_ogre": "ff2a18", "root_stalker": "60ff60", "tome_mimic": "ff8a28", "prism_watcher": "b060ff", "geode_golem": "a040f0", "lantern_ghoul": "e0f060", "plague_doctor": "80f030", "void_acolyte": "8030ff", "candle_monk": "ffc060",
 	"iron_scribe": "ff8a30", "soulforge_mage": "ffa040", "brood_bearer": "ff3020", "shade_stalker": "ff3030", "forge_titan": "ff7a20", "rime_colossus": "50b8ff", "thousand_eye": "c040ff", "sirocco": "ffb040", "geode_queen": "40e0f0", "lantern_jaw": "50f0ff",
 	"stitched_king": "ff2020", "bell_tyrant": "70ff70", "grand_organist": "ff3020", "heart_tree": "a0ff50", "god_king": "a050ff", "ossuary_giant": "ffb040"}
 ## A colour laid over the paint of some, to part them from each other at a glance
-const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.0, 0.86, 0.78)}
+const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.75, 1.4, 1.2)}
 ## What some carry: [weapon (HOLDS), a shield as well]
-const ARMED: Dictionary = {"ash_thrall": ["sword", false], "cursed_sentinel": ["sword", true], "seraph_knight": ["sword", false], "astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false], "forge_cultist": ["hammer", false],
+const ARMED: Dictionary = {"cursed_sentinel": ["sword", true], "astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false],
 	"headsman": ["axe", false], "god_king": ["sword", false], "storm_archon": ["sword", false], "forge_titan": ["hammer", false], "pale_huntress": ["spear", false]}
 static var _foe: Shader
 func skin(b: Dictionary, e: Enemy) -> void:

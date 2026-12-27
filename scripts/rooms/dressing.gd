@@ -423,7 +423,7 @@ void fragment() {
 	vec2 p = q / size; float R = r / size; vec3 shine = vec3(0.0); float rough = 0.8; float gone = 1.0; float fine = texture(noise, q / 60.0).r;
 	if (style == 1) {       // a grating over the melt
 		vec2 g = 0.5 - abs(fract(p * 8.0) - 0.5); float in_grate = smoothstep(0.665, 0.655, R); float hole = in_grate * smoothstep(0.13, 0.19, min(g.x, g.y)); float bar = in_grate * (1.0 - hole);
-		vec2 k = cells(q / 70.0 + texture(noise, q / 300.0 + TIME * 0.02).r * 2.0); shine = hot.rgb * hole * (0.06 + 0.8 * smoothstep(0.22, 0.0, k.y) + 0.22 * texture(noise, q / 210.0 - TIME * 0.03).r) * smoothstep(0.7, 0.2, R * 0.8);
+		vec2 k = cells(q / 70.0 + texture(noise, q / 300.0 + TIME * 0.02).r * 2.0); shine = hot.rgb * hole * (0.03 + 0.42 * smoothstep(0.2, 0.0, k.y) + 0.1 * texture(noise, q / 210.0 - TIME * 0.03).r) * smoothstep(0.7, 0.2, R * 0.8);
 		float rim = smoothstep(0.65, 0.66, R) * smoothstep(0.76, 0.75, R); float bolt = smoothstep(0.02, 0.012, length(vec2((fract(ang * 28.0) - 0.5) * R * 6.283 / 28.0, R - 0.705)));
 		c = mix(c, vec3(0.045, 0.04, 0.038) * (0.6 + fine) + hot.rgb * bar * 0.03, max(bar, rim)); c = mix(c, vec3(0.11, 0.09, 0.08), bolt); c *= 1.0 - hole * 0.95; band *= 1.0 - max(in_grate, rim); rough = mix(rough, 0.45, max(bar, rim)); if (R < 0.76) gone = 0.0;
 	} else if (style == 2) {       // broken open by heat from below
