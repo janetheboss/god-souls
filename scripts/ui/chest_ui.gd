@@ -86,7 +86,7 @@ func show() -> void:
 			show()])
 	var title: String = {"chest": "The Chest", "builds": "The Wardrobe", "break": "Dismantle"}[tab]
 	if run != null: title = "%s, %s" % [ClassData.get_def(cls()).name, "rift %d" % run.rs.level if run.rs.level > 0 else "the dungeon"]
-	var purse: Array = [[Screens.SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]]
+	var purse: Array = [[Screens.SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]] if run == null or run.rs.level > 0 else []
 	if run == null: purse.append([Color(0.95, 0.7, 0.2), "%d items" % (save.items as Dictionary).size()])
 	var row := s._page(title, done, tabs, purse, not _foot.is_empty())
 	s.is_sheet = true

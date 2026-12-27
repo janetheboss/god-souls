@@ -800,7 +800,7 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	if SkillsData.spell(cls, spell).is_empty(): spell = tree.bar[_place_on]
 	var tabs: Array = [["spells", "Spells", tab == "", func() -> void: altar(save, on_done, spell)], ["armor", "Armour", tab != "", func() -> void: altar(save, on_done, spell, "armor")]] if run == null \
 		else [["chest", "Equipment", false, chest_ui.other_tab], ["spells", "Spells", true, func() -> void: altar(save, on_done, spell, "", run)]]
-	var row := _page("The Altar of Paths" if run == null else "Your spells", on_done, tabs, [[SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]])
+	var row := _page("The Altar of Paths" if run == null else "Your spells", on_done, tabs, [[SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]] if run == null or run.rs.level > 0 else [])
 	if run != null:
 		is_sheet = true
 		_sheet_done = on_done
@@ -1072,7 +1072,7 @@ func loot(item: Dictionary, rs: RunState, on_take: Callable, on_keep: Callable, 
 	var keep := _take(_foot, "Keep it for the chest", func() -> void:
 		close()
 		on_keep.call())
-	_take(_foot, "Dismantle it (+%d shards)" % ItemData.shards(item) if ItemData.shards(item) > 0 else "Dismantle it (no shards)", func() -> void:
+	if ItemData.shards(item) > 0: _take(_foot, "Dismantle it (+%d shards)" % ItemData.shards(item), func() -> void:      # what the dungeon gives brings none
 		close()
 		on_salvage.call())
 	_take(_foot, "Leave it", leave)
