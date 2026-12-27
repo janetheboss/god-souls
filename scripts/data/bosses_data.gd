@@ -188,5 +188,8 @@ static var everyone: bool = false   ## the test bot needs no paintings
 static func ready_ones(theme: int) -> Array:
 	return (HOME[theme] as Array).filter(func(id: String) -> bool: return everyone or FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % id))
 
+static func ready_all() -> Array:
+	return BOSSES.keys().filter(func(id: String) -> bool: return everyone or FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % id))
+
 static func get_def(id: String) -> Dictionary:
 	return BOSSES.get(id, {}) as Dictionary

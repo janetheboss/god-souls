@@ -1,7 +1,8 @@
 class_name RiftMap
 extends RefCounted
 ## One rift floor as plain data: a grid of cells (1 = floor, 0 = rock), generated from a seed. The start lies at one end and
-## the boss's arena (sealed by a door) at the other. Everything else reads this grid: collision, drawing, spawning, pathing.
+## a great hall behind a narrow door at the other. Everything else reads this grid: collision, drawing, spawning, pathing.
+## Where a boss is called up the ground is opened for him (stage_for, carve; Upheaval): from then on `arena` is that place.
 ## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "open" (country broken by groves, rocks or gaps), "city" (streets
 ## between blocks, some barred, squares where they meet), "isles" (islands joined by bridges), "warren" (a knot of tunnels),
 ## "stacks" (great halls full of shelves).
@@ -12,14 +13,15 @@ const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48
 	"isles": Vector2i(120, 54), "warren": Vector2i(112, 50), "stacks": Vector2i(122, 54)}
 const BUILT: Array[String] = ["dungeon", "city", "stacks"]   ## made by hands: walls run straight
 const LONG := 95                         ## steps to the arena at least
+const PIECE := 16                        ## cells: walls are kept in pieces of this size, so that a few can be changed
 
 var layout: String
 var w: int
 var h: int
 var grid := PackedByteArray()
 var start := Vector2i.ZERO
-var arena := Rect2i()                    ## the arena's floor cells
-var door := Rect2i()                     ## the passage into it, closed by the seal
+var arena := Rect2i()                    ## the hall's floor cells; where a boss has come up, his stage's
+var door := Rect2i()                     ## the passage into the hall
 var dist := PackedInt32Array()           ## steps from the start (-1 = rock), through the door
 
 static func generate(kind: String, seed_val: int) -> RiftMap:
@@ -42,6 +44,46 @@ func valid() -> bool:
 
 func _i(c: Vector2i) -> int:
 	return c.y * w + c.x
+
+func copy() -> RiftMap:
+	var m := RiftMap.new()
+	for k in ["layout", "w", "h", "start", "arena", "door"]: m.set(k, get(k))
+	m.grid = grid.duplicate()
+	m.dist = dist.duplicate()
+	return m
+
+## The stage a boss gets when he is called up by one who stands in c: of all places of that size that hold him, a little way in from their edge where that can be,
+## the one with the most floor already. things: cells of what should not end up inside the rock around it.
+func stage_for(c: Vector2i, things: Array = []) -> Rect2i:
+	var sum := PackedInt32Array()      # floor above and to the left of every corner
+	var row := w + 1
+	sum.resize(row * (h + 1))
+	for y in h:
+		var line := 0
+		for x in w:
+			line += grid[y * w + x]
+			sum[(y + 1) * row + x + 1] = sum[y * row + x + 1] + line
+	var best := Rect2i(Vector2i(clampi(c.x - ARENA.x / 2, 2, w - 2 - ARENA.x), clampi(c.y - ARENA.y / 2, 3, h - 2 - ARENA.y)), ARENA)
+	var most := -INF
+	for y in range(maxi(c.y - ARENA.y + 1, 3), mini(c.y, h - 2 - ARENA.y) + 1):
+		for x in range(maxi(c.x - ARENA.x + 1, 2), mini(c.x, w - 2 - ARENA.x) + 1):
+			var r := Rect2i(Vector2i(x, y), ARENA)
+			var open := sum[r.end.y * row + r.end.x] - sum[y * row + r.end.x] - sum[r.end.y * row + x] + sum[y * row + x]
+			var inner := r.grow(-3)
+			var worth := open - (0.0 if inner.has_point(c) else 60.0) - Vector2(r.get_center() - c).length() * 1.5
+			for t: Vector2i in things: if not r.has_point(t) and r.grow(3).has_point(t): worth -= 40.0
+			if worth > most:
+				most = worth
+				best = r
+	return best
+
+## All of r becomes floor, and `ring` cells round it rock.
+func carve(r: Rect2i, ring: int) -> void:
+	var all := r.grow(ring)
+	for y in range(maxi(all.position.y, 0), mini(all.end.y, h)):
+		for x in range(maxi(all.position.x, 0), mini(all.end.x, w)):
+			grid[y * w + x] = 1 if r.has_point(Vector2i(x, y)) else 0
+	arena = r
 
 func inside(c: Vector2i) -> bool:
 	return c.x >= 0 and c.y >= 0 and c.x < w and c.y < h
@@ -342,14 +384,13 @@ func clear_line(a: Vector2, b: Vector2) -> bool:
 			return false
 	return true
 
-## Spread-out places for packs: floor cells at least `gap` cells apart, away from the start and outside the arena, in walking order.
+## Spread-out places for packs: floor cells at least `gap` cells apart, away from the start, in walking order.
 func spots(rng: RandomNumberGenerator, gap: float, limit: int) -> Array[Vector2i]:
 	var cells: Array[Vector2i] = []
-	var away := arena.grow(4)
 	for y in h:
 		for x in w:
 			var c := Vector2i(x, y)
-			if grid[y * w + x] == 1 and dist[y * w + x] >= 13 and not away.has_point(c) and _roomy(c):
+			if grid[y * w + x] == 1 and dist[y * w + x] >= 13 and _roomy(c):
 				cells.append(c)
 	for i in range(cells.size() - 1, 0, -1):   # shuffled with our own generator
 		var j := rng.randi_range(0, i)
@@ -372,9 +413,9 @@ func _roomy(c: Vector2i) -> bool:
 				return false
 	return true
 
-## Convex rock outlines along every edge of the floor, cutting corners at 45 degrees exactly like the drawn walls.
-func wall_polygons() -> Array[PackedVector2Array]:
-	var out: Array[PackedVector2Array] = []
+## Convex rock outlines along every edge of the floor, cutting corners at 45 degrees exactly like the drawn walls: {piece of the map: [outline]}.
+func wall_polygons() -> Dictionary:
+	var out := {}
 	for y in h - 1:
 		for x in w - 1:
 			var c := [grid[y * w + x], grid[y * w + x + 1], grid[(y + 1) * w + x + 1], grid[(y + 1) * w + x]]
@@ -388,7 +429,9 @@ func wall_polygons() -> Array[PackedVector2Array]:
 					poly.append(p[k])
 				if c[k] != c[(k + 1) % 4]:
 					poly.append(((p[k] as Vector2) + (p[(k + 1) % 4] as Vector2)) * 0.5)
-			out.append(poly)
+			var piece := Vector2i(x / PIECE, y / PIECE)
+			if not out.has(piece): out[piece] = []
+			(out[piece] as Array).append(poly)
 	return out
 
 func _near_floor(x: int, y: int) -> bool:

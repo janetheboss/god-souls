@@ -134,10 +134,10 @@ func _init() -> void:
 			check(await click("Take the offering") and run.rs.shards == s0 and p.boons.left.has("wrath") and rm.things.filter(func(t): return (t.label as String).contains("shrine")).is_empty(), "the shrine answers once")
 		run.dropped = 0        # what this test threw down itself, and luck at the entrance, must not use up the boss's share
 		rm.fill_bar()
-		await frames(2)
-		p.global_position = rm.arena_rect().get_center() + Vector2(0, 200)
-		await frames(5)
-		check(rm.boss != null, "floor %d: he walks in and the boss wakes" % (f + 1))
+		for i in 60:
+			if rm.state != "rising": break
+			await frames(5)
+		check(rm.boss != null, "floor %d: the bar is full and a boss comes up" % (f + 1))
 		rm.boss.health.take_damage(1e12)
 		await frames(4)
 		check(_loot(rm).size() >= 1 and rm.exit_open and not run.over, "floor %d: the boss leaves items and a portal; there is time to pick them up" % (f + 1))

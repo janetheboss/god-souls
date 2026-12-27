@@ -218,14 +218,14 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 const MAP := Rect2(1036, 20, 226, 108)
 func _draw_rift(rm: Room) -> void:
 	var c: Color = rm.fd.accent
-	if rm.state == "hunt":
+	if rm.state in ["hunt", "rising"]:
 		var inner := Rect2(384, 34, 512, 15)
 		_canvas.draw_style_box(_frame(0.13), inner.grow(7.0))
 		var gold := Color(0.95, 0.62, 0.18) if not rm.full else Color(1.0, 0.8, 0.35).lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 5.0))
 		_rift_shown = lerpf(_rift_shown, rm.progress, 0.12)
 		UiTheme.bar(_canvas, inner, _rift_shown, gold)
 		_text(Vector2(640, 21), rm.fd.name as String, 17, UiTheme.GOLD, true, true)
-		_text(Vector2(640, 72), "The seal is broken: %s waits" % BossesData.get_def(rm.def.boss as String).name if rm.full else "%d%%" % int(rm.progress * 100.0), 16, Color(1.0, 0.55, 0.4) if rm.full else UiTheme.INK, true)
+		_text(Vector2(640, 72), "%s is coming" % BossesData.get_def(rm.def.boss as String).name if rm.full else "%d%%" % int(rm.progress * 100.0), 16, Color(1.0, 0.55, 0.4) if rm.full else UiTheme.INK, true)
 	if rs != null and rs.level > 0: _draw_clock(rm)
 	# map
 	_canvas.draw_style_box(_frame(0.2, 0.66), MAP.grow(9.0))
@@ -251,11 +251,10 @@ func _draw_rift(rm: Room) -> void:
 				for q in [[5.6, Color.BLACK], [4.2, t.mark]]: _canvas.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -q[0]), m + Vector2(q[0] * 0.7, 0), m + Vector2(0, q[0]), m + Vector2(-q[0] * 0.7, 0)]), q[1])
 			else: dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
 	var goal := rm.portal
-	if rm.full:
-		dot.call(goal, 4.0 + sin(_t * 5.0), Color(1.0, 0.3, 0.2) if rm.state != "cleared" else Color(0.6, 0.8, 1.0))
+	if rm.state == "cleared": dot.call(goal, 4.0 + sin(_t * 5.0), Color(0.6, 0.8, 1.0))
 	dot.call(player.global_position, 3.5, Color.BLACK)
 	dot.call(player.global_position, 2.5, Color.WHITE)
-	if rm.full and rm.state != "sealed_in" and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
+	if rm.state == "cleared" and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
 		var d := (goal - player.global_position).normalized()
 		var p := Vector2(640, 350) + d * Vector2(300, 220)
 		var sd := d.orthogonal()

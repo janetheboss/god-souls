@@ -8,7 +8,7 @@ extends RefCounted
 const CELL := RiftMap.CELL
 const WALL := 118.0               ## how high rock and walls stand, px on screen
 const DEEP := 620.0               ## how far down a chasm goes
-const PIECE := 16                 ## map cells a mesh covers, so only what is seen is drawn
+const PIECE := RiftMap.PIECE     ## map cells a mesh covers, so only what is seen is drawn
 const LAYER := 16                ## its own render layer: lamps and torches do not cast its shadow (they would cut the floor into hard wedges)
 const OFF := 9.0                  ## a line never leaves the grid's edge by more than this (tests/test_terrain.gd)
 
@@ -157,6 +157,9 @@ var _cut: Dictionary = {}          ## a dual cell and the edge it leaves by -> [
 var _wob := FastNoiseLite.new()
 var _ground: ShaderMaterial
 var _bits: Dictionary = {}         ## [kind, piece] -> arrays being filled
+var _heap: Dictionary = {}         ## [kind of stone, piece] -> where each of them lies and its shade, as a MultiMesh takes it
+var _soft: Image                   ## the grid as a picture: how far into the open a place is
+var _sharp: Image                  ## and where its edge runs
 
 ## A plain floor of the palace's marble, for the lobby: open on all sides.
 static func hall(size: Vector2, d: Dictionary) -> Node3D:
@@ -175,11 +178,15 @@ static func pictures(d: Dictionary) -> Array:
 static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null, laid: Terrain = null) -> Node3D:
 	WeaponArt.fetch(pictures(floor_def), true)
 	var t := laid if laid != null else lay(m, floor_def)
-	var root := t._make()
-	if stage != null: stage.floor_of(t._ground, floor_def.get("floor_bright", 0.95))
+	var root := Node3D.new()
+	root.name = "Terrain"
+	for step in t.steps(root): step.call()
+	if stage != null:
+		stage.ground = root
+		stage.floor_of(t._ground, floor_def.get("floor_bright", 0.95))
 	return root
 
-## All that is only numbers. It runs on another core (Room.ahead): no picture, no node, nothing that others share may be touched from here on.
+## All that is only numbers. It runs on another core (Room.ahead, Upheaval): no picture, no node, nothing that others share may be touched from here on.
 static func lay(m: RiftMap, floor_def: Dictionary) -> Terrain:
 	var t := Terrain.new()
 	t.map = m
@@ -192,6 +199,12 @@ static func lay(m: RiftMap, floor_def: Dictionary) -> Terrain:
 	for line: Dictionary in t._lines: t._wall(line)
 	if t.chasm: t._isles()
 	else: t._tops()
+	t._soft = m.image()
+	t._sharp = t._soft.duplicate()
+	t._soft.resize(m.w / 5, m.h / 5, Image.INTERPOLATE_TRILINEAR)
+	t._soft.resize(m.w * 2, m.h * 2, Image.INTERPOLATE_CUBIC)
+	t._sharp.resize(m.w * 4, m.h * 4, Image.INTERPOLATE_CUBIC)
+	if DisplayServer.get_name() != "headless": t._stones()
 	return t
 
 # --- the line between floor and rock -------------------------------------------------------------------------------
@@ -286,21 +299,45 @@ func _bin(kind: String, p: Vector2) -> Dictionary:
 		_bits[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(), "uv": PackedVector2Array(), "uv2": PackedVector2Array(), "c": PackedColorArray(), "i": PackedInt32Array()}
 	return _bits[key]
 
-func _make() -> Node3D:
-	var root := Node3D.new()
-	root.name = "Terrain"
+## What has to be made here, in parts small enough to be spread over many pictures; in this order.
+func steps(root: Node3D) -> Array[Callable]:
+	var out: Array[Callable] = []
+	var mats := {}
+	out.append(func() -> void: _paint(mats))
+	for key in _bits:
+		out.append(func() -> void:
+			var mi := MeshInstance3D.new()
+			mi.mesh = _mesh(_bits[key], key[0] == "wall")
+			mi.material_override = mats[key[0]]
+			mi.layers = LAYER
+			root.add_child(mi))
+	if not _heap.is_empty(): out.append(func() -> void: _paint_stones(mats))
+	for key in _heap:
+		out.append(func() -> void:
+			var mm := MultiMesh.new()
+			mm.transform_format = MultiMesh.TRANSFORM_3D
+			mm.use_colors = true
+			mm.mesh = _stone(key[0])
+			mm.instance_count = (_heap[key] as PackedFloat32Array).size() / 16
+			mm.buffer = _heap[key]
+			var mi := MultiMeshInstance3D.new()
+			mi.multimesh = mm
+			mi.material_override = mats[key[0][0]]
+			mi.layers = LAYER
+			root.add_child(mi))
+	out.append(func() -> void:
+		var span := Vector2(map.w, map.h) * CELL
+		if not chasm: return root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
+		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"noise": Spells.noise(), "deep": (fd.accent as Color).lerp(Color(0.05, 0.07, 0.14), 0.88) * 0.5, "cloud": (fd.accent as Color).lerp(Color(0.32, 0.36, 0.48), 0.72) * 0.55, "storm": fd.get("storm", 0.4)}), 2400.0)))
+	return out
+
+func _paint(mats: Dictionary) -> void:
 	var art := fd.art as int
-	var soft := map.image()
-	soft.resize(map.w / 5, map.h / 5, Image.INTERPOLATE_TRILINEAR)
-	soft.resize(map.w * 2, map.h * 2, Image.INTERPOLATE_CUBIC)
-	var near := ImageTexture.create_from_image(soft)
-	var sharp := map.image()
-	sharp.resize(map.w * 4, map.h * 4, Image.INTERPOLATE_CUBIC)
+	var near := ImageTexture.create_from_image(_soft)
 	var span := Vector2(map.w, map.h) * CELL
 	var mist: Color = (fd.accent as Color).lerp(Color(0.35, 0.4, 0.6), 0.55) * (fd.get("mist", 0.05) as float)
-	var mats := {}
 	_ground = _mat("ground", GROUND, {"a": _pic("ground_%d_a" % art), "an": _bump("ground_%d_a" % art, 5.0), "b": _pic("ground_%d_b" % art), "bn": _bump("ground_%d_b" % art, 5.0),
-		"near": near, "edge": ImageTexture.create_from_image(sharp), "span": span, "deep": sin(Stage.PITCH), "tile": fd.get("tile", 620.0), "tile_b": fd.get("tile_b", 540.0),
+		"near": near, "edge": ImageTexture.create_from_image(_sharp), "span": span, "deep": sin(Stage.PITCH), "tile": fd.get("tile", 620.0), "tile_b": fd.get("tile_b", 540.0),
 		"wet": fd.get("wet", 0.5), "much": fd.get("much", 0.4), "glow": fd.get("floor_glow", 0.35), "bright": fd.get("floor_bright", 0.95), "seep": Color(fd.accent, fd.get("seep", 0.0)), "loose": fd.get("loose", 0.0)})
 	var pics := pictures(fd)
 	var face: String = pics[2][0]
@@ -309,22 +346,10 @@ func _make() -> Node3D:
 		var over: String = pics[3][0]
 		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "mist": mist})
 	mats["floor"] = _ground
-	for key in _bits:
-		var mi := MeshInstance3D.new()
-		mi.mesh = _mesh(_bits[key], key[0] == "wall")
-		mi.material_override = mats[key[0]]
-		mi.layers = LAYER
-		root.add_child(mi)
-	if DisplayServer.get_name() != "headless": _stones(root, face)
-	if chasm:
-		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"noise": Spells.noise(), "deep": (fd.accent as Color).lerp(Color(0.05, 0.07, 0.14), 0.88) * 0.5, "cloud": (fd.accent as Color).lerp(Color(0.32, 0.36, 0.48), 0.72) * 0.55, "storm": fd.get("storm", 0.4)}), 2400.0))
-	else:
-		root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
-	return root
 
 # --- what stands on the lines: masonry where men built, boulders where nobody did ----------------------------------
-## Stones by the hundred, each kind one mesh: [mesh, its places]. The rock of the place is laid over all of them.
-func _stones(root: Node3D, face: String) -> void:
+## Stones by the hundred, each kind one mesh. (Numbers only: see lay.)
+func _stones() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = map.w * 31 + map.start.x * 7 + map.start.y
 	var heap := {}
@@ -338,6 +363,22 @@ func _stones(root: Node3D, face: String) -> void:
 		if built: _masonry(line, at, nn, rng, put)
 		else: _boulders(line, at, nn, rng, put)
 	if not built and not chasm: _strew(rng, put)
+	for key in heap:
+		var all: Array = heap[key]
+		var buf := PackedFloat32Array()
+		buf.resize(all.size() * 16)
+		var k := 0
+		for t: Transform3D in all:
+			var b := t.basis
+			var shade := rng.randf_range(0.62, 1.12)      # no two cut from the same bed
+			for v: float in [b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z, shade, shade * rng.randf_range(0.95, 1.0), shade * rng.randf_range(0.88, 1.02), 1.0]:
+				buf[k] = v
+				k += 1
+		_heap[key] = buf
+
+## The rock of the place is laid over all of them.
+func _paint_stones(mats: Dictionary) -> void:
+	var face := pictures(fd)[2][0] as String
 	var m := StandardMaterial3D.new()      # laid on from all sides, as large as on the walls
 	m.albedo_texture = _pic(face)
 	m.albedo_color = Color.WHITE * (fd.get("wall_bright", 1.3) as float) * 0.95
@@ -365,22 +406,7 @@ func _stones(root: Node3D, face: String) -> void:
 	pane.emission_enabled = true
 	pane.emission = (fd.accent as Color).lerp(Color(1.0, 0.72, 0.35), 0.5)
 	pane.emission_energy_multiplier = 0.9
-	var laid := {"b": m, "r": m, "t": far, "w": wood, "g": pane}
-	for key in heap:
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = _stone(key[0])
-		mm.instance_count = (heap[key] as Array).size()
-		for i in mm.instance_count:
-			mm.set_instance_transform(i, heap[key][i])
-			var shade := rng.randf_range(0.62, 1.12)      # no two cut from the same bed
-			mm.set_instance_color(i, Color(shade, shade * rng.randf_range(0.95, 1.0), shade * rng.randf_range(0.88, 1.02)))
-		var mi := MultiMeshInstance3D.new()
-		mi.multimesh = mm
-		mi.material_override = laid[key[0][0]]
-		mi.layers = LAYER
-		root.add_child(mi)
+	mats.merge({"b": m, "r": m, "t": far, "w": wood, "g": pane})
 
 const BOULDERS := 11              ## art/models/stones, from scanned rocks (tools/scan_rocks.gd)
 static var _shapes: Dictionary = {}

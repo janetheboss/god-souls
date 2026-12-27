@@ -155,9 +155,29 @@ func _sky(fd: Dictionary) -> void:
 	Spells.open(self)
 
 var _floors: Array = []               ## [material of a floor, how bright it is]
+var ground: Node3D                    ## the rift's floor and walls (Terrain)
 var _dim := 1.0
 func floor_of(m: ShaderMaterial, bright: float) -> void:
 	_floors.append([m, bright])
+
+## Other ground from this picture on (Upheaval). The old one, unseen, is given back.
+func reground(root: Node3D, t: Terrain, bright: float) -> Node3D:
+	var was := ground
+	was.visible = false
+	root.visible = true
+	ground = root
+	_floors.pop_front()      # the ground is the first floor there was
+	_floors.push_front([t._ground, bright])
+	t._ground.set_shader_parameter("bright", bright * _dim)
+	return was
+
+## A torch goes out for good.
+func snuff(l: OmniLight3D) -> void:
+	var i := torches.find(l)
+	if i >= 0:
+		torches.remove_at(i)
+		_flicker.remove_at(i)
+	l.queue_free()
 
 ## The floor grows dark, that what is drawn on it can be seen: a boss has woken. 1: as it was.
 func dim(to: float, sec: float) -> void:

@@ -103,6 +103,16 @@ var rng := RandomNumberGenerator.new()
 var _used: Array[Vector2] = []
 var _litter: Dictionary = {}      ## painting -> [Transform3D]
 
+## What `put` makes at p is remembered with its place, so that it can go when the ground breaks open there (Room.make_way).
+func _note(p: Vector2, put: Callable) -> void:
+	var a := stage.get_child_count()
+	var b := room.get_child_count()
+	put.call()
+	var made: Array[Node] = []
+	for i in range(a, stage.get_child_count()): made.append(stage.get_child(i))
+	for i in range(b, room.get_child_count()): made.append(room.get_child(i))
+	room.standing.append([p, made])
+
 static func furnish(r: Room) -> void:
 	WeaponArt.fetch(pictures(r.fd), true)
 	var d := Dressing.new()
@@ -112,6 +122,7 @@ static func furnish(r: Room) -> void:
 	d.art = r.fd.art
 	d.stage = r.stage
 	d.rng.seed = hash([r.def.get("seed", 1), "look"])
+	r.dressing = d
 	d._used.append(r.shrine_at)
 	d._used.append_array(r.stones)
 	d._pillars()
@@ -163,6 +174,9 @@ func _size(kind: String) -> float:
 func _stand(kind: String, p: Vector2, scale: float, back: bool) -> void:
 	if kind == "": return
 	_used.append(p)
+	_note(p, _raise.bind(kind, p, scale, back))
+
+func _raise(kind: String, p: Vector2, scale: float, back: bool) -> void:
 	var h := _size(kind) * scale
 	if kind == "brazier":      # a bowl, and over it a living flame
 		h *= 0.72
@@ -256,8 +270,9 @@ func _run(a: Vector2, long: float, neat: bool) -> void:
 			var p := a + Vector2(long * (i + 0.5) / many, 12.0)
 			if art == 12: _stand("crystal", p + Vector2(0, 6), rng.randf_range(0.6, 0.9), true)
 			else:
-				stage.torch(p + Vector2(0, 6), 66.0, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.45), 0.6), 250.0, 1.7).light_specular = 0.1
-				if art != 13 and DisplayServer.get_name() != "headless": _sconce(p)
+				_note(p, func() -> void:
+					stage.torch(p + Vector2(0, 6), 66.0, (fd.accent as Color).lerp(Color(1.0, 0.75, 0.45), 0.6), 250.0, 1.7).light_specular = 0.1
+					if art != 13 and DisplayServer.get_name() != "headless": _sconce(p))
 	if neat:      # by the same measure to either side of the middle
 		var n := maxi(int(long / 175.0), 1)
 		if n % 2 == 0: n -= 1
@@ -347,6 +362,10 @@ static func _sheet(p: Vector2, size: Vector2, up: float, m: Material) -> MeshIns
 	mi.position = Stage.at(p, up)
 	return mi
 
+## Fires at the four corners of a stage that has just been opened.
+func light_up(r: Rect2) -> void:
+	for x in [0.08, 0.92]: for y in [0.12, 0.9]: _stand(_pick(LIGHTS) if _pick(LIGHTS) != "" else "brazier", r.position + r.size * Vector2(x, y), 1.15, true)
+
 ## The round paving of the arena: rings of the place's own stone, laid block by block, many cracked or gone, sunk into the floor around it.
 const ROUND := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_draw_never;\n" + """
 uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -421,7 +440,8 @@ func _seals() -> void:
 	var stone: String = "face_%d" % art if not fd.get("whole_wall", false) else "roof_%d" % art
 	var great := mat("round", ROUND, {"a": WeaponArt.world(stone), "an": WeaponArt.bump(stone, 6.0), "noise": Spells.noise(), "bright": fd.get("floor_bright", 0.95) * 1.15, "size": 300.0,
 		"worn": fd.get("worn", 0.18 if RiftMap.BUILT.has(map.layout) else 0.42), "tile": fd.get("cliff", 430.0), "inlay": (fd.accent as Color).lerp(Color(0.8, 0.6, 0.35), 0.7)})
-	stage.add_child(_sheet(room.portal, Vector2(620, 620 * sin(Stage.PITCH)), 0.3, great))
+	room.paving = _sheet(room.portal, Vector2(620, 620 * sin(Stage.PITCH)), 0.3, great)
+	stage.add_child(room.paving)
 	stage.floor_of(great, fd.get("floor_bright", 0.95) * 1.15)
 
 # --- the air -------------------------------------------------------------------------------------------------------

@@ -68,24 +68,18 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	state.refresh(p)
 	p.health.reset()
 
-## Seven different places in a random order, each guarded by one who belongs there, nobody twice.
+## Seven different places in a random order; who will come up there, nobody knows: any boss there is, none twice.
 static func make_plan(r: RandomNumberGenerator, level: int) -> Array:
 	var themes := FloorsData.ready_ones()
-	var met: Array = []
+	var who := BossesData.ready_all()
 	var out: Array = []
 	for i in RiftData.FLOORS:
 		var t: int = themes.pop_at(r.randi() % themes.size())
-		var fresh := func(b: String) -> bool: return not met.has(b)
-		var own := BossesData.ready_ones(t).filter(fresh)
-		if own.is_empty():   # all who may guard it have been met: someone from elsewhere stands in
-			for q in BossesData.HOME.size(): own += BossesData.ready_ones(q).filter(fresh)
-		if own.is_empty(): own = ["gate_warden"]
-		var b: String = own[r.randi() % own.size()]
-		met.append(b)
+		var b: String = who.pop_at(r.randi() % who.size()) if not who.is_empty() else "gate_warden"
 		out.append({"theme": t, "boss": b, "level": level, "depth": i, "seed": r.randi()})
 	return out
 
-## Debug and tests: the theme with its own boss, on this floor of the run. at_boss: the bar is full and he stands in the arena.
+## Debug and tests: the theme with its own boss, on this floor of the run. at_boss: he stands in the great hall, and the boss is there already.
 func jump(theme: int, at_boss: bool = false, boss_id: String = "") -> void:
 	var t := clampi(theme, 0, FloorsData.FLOORS.size() - 1)
 	plan[rs.floor_i] = {"theme": t, "boss": boss_id if boss_id != "" else FloorsData.get_floor(t).boss, "level": rs.level, "depth": rs.floor_i, "seed": rng.randi()}
@@ -93,8 +87,10 @@ func jump(theme: int, at_boss: bool = false, boss_id: String = "") -> void:
 	if at_boss:
 		room.packs.clear()
 		room.kill_all()
-		room.fill_bar()
 		room.place_hero(room.arena_rect().position + Vector2(600, 560))
+		room.full = true
+		room.progress = 1.0
+		room._boss_wakes()
 
 func _exit_tree() -> void:
 	sweep()      # he walks away from it: what lies there is his all the same
@@ -186,6 +182,7 @@ func end_streak() -> void:
 	streak = 0
 
 func _on_enemy_died(e: Enemy) -> void:
+	if e.banished: return
 	rs.kills += 1
 	if e is Boss or e.points > 0.0 or e.kind != "":   # not what a boss calls up: that could be farmed
 		_streak_up()
@@ -256,7 +253,7 @@ func wear(copy: Dictionary, slot: String = "") -> bool:
 
 ## Nobody who has seen him is near: he may change what he can do.
 func calm() -> bool:
-	return room != null and not over and room.state != "sealed_in" and not room.enemies.any(func(e: Enemy) -> bool:
+	return room != null and not over and not room.state in ["rising", "sealed_in"] and not room.enemies.any(func(e: Enemy) -> bool:
 		return is_instance_valid(e) and not e.asleep and not e.health.is_dead() and e.global_position.distance_to(player.global_position) < 900.0)
 
 ## Other spells or enhancements from now on, as the save has them. What was cooling down goes on; what is new on the bar must first cool down, or each change would be a cast for nothing.

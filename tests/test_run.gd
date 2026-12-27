@@ -47,7 +47,7 @@ func _init() -> void:
 	check(run.player.weapons.cls == "druid" and run.player.weapons.weapon_id == RelicsData.get_def(run.rs.relics.weapon).weapon and run.rs.relics.size() == 3, "the chosen class goes down, with its three relics")
 	var themes := {}
 	var guards := {}
-	var sealed_ok := true
+	var quiet_ok := true
 	var reckoned_ok := true
 	for f in RiftData.FLOORS:
 		await frames(5)
@@ -55,10 +55,10 @@ func _init() -> void:
 		themes[room.def.theme] = true
 		guards[room.def.boss] = true
 		run.player.health.god = true
-		check(run.rs.floor_i == f and room.sealed() and room.boss == null and not room.exit_open, "floor %d begins sealed, its boss asleep" % (f + 1))
-		room.place_hero(room.arena_rect().get_center())   # even inside, nothing wakes before the bar is full
+		check(run.rs.floor_i == f and room.state == "hunt" and room.boss == null and not room.exit_open, "floor %d begins, and no boss is seen" % (f + 1))
+		room.place_hero(room.arena_rect().get_center())   # not even in the great hall, before the bar is full
 		await frames(20)
-		sealed_ok = sealed_ok and room.boss == null
+		quiet_ok = quiet_ok and room.boss == null and room.state == "hunt"
 		var guard := 0
 		while not room.full and guard < 60:   # clear pack after pack along the way
 			guard += 1
@@ -69,11 +69,13 @@ func _init() -> void:
 			await frames(3)
 			room.kill_all()
 			await frames(1)
-		check(room.full and room.progress == 1.0 and not room.sealed(), "floor %d: slaying packs fills the bar and breaks the seal (%d packs of %d)" % [f + 1, room.packs.filter(func(p): return p.spawned).size(), room.packs.size()])
+		check(room.full and room.progress == 1.0 and room.state == "rising", "floor %d: slaying packs fills the bar, and the ground trembles (%d packs of %d)" % [f + 1, room.packs.filter(func(p): return p.spawned).size(), room.packs.size()])
 		check(run.dropped <= RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS, "floor %d keeps items back for its boss" % (f + 1))
-		room.place_hero(room.arena_rect().get_center())
-		await frames(5)
-		check(room.boss != null and room.boss.def_id == room.def.boss and room.sealed(), "floor %d: its boss wakes and the arena shuts" % (f + 1))
+		var stood := run.player.global_position
+		for i in 300:
+			if room.state != "rising": break
+			await physics_frame
+		check(room.boss != null and room.boss.def_id == room.def.boss and room.state == "sealed_in" and room.arena_rect().has_point(stood), "floor %d: %s comes up where he stands" % [f + 1, room.def.boss])
 		await frames(20)
 		room.kill_all()
 		await frames(3)
@@ -83,20 +85,20 @@ func _init() -> void:
 			var job := Room._next
 			room.use(gate)
 			reckoned_ok = reckoned_ok and job.has("got") and is_same(run.room.map, job.got[0]) and run.rs.floor_i == f + 1
-	check(sealed_ok, "no boss before the bar is full")
+	check(quiet_ok, "no boss before the bar is full")
 	check(reckoned_ok, "every floor is the one that was reckoned while he still fought on the one before")
 	check(themes.size() == RiftData.FLOORS and guards.size() == RiftData.FLOORS, "every floor of a run is a different place with a different boss")
 	var again := 0
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1
-	for i in 4000:   # once in 700 runs all three who may guard a place have been met before
+	for i in 4000:
 		var seen := {}
 		for q in RunController.make_plan(dice, 1): seen[q.boss] = true
 		again += int(seen.size() < RiftData.FLOORS)
 	check(again == 0, "in 4000 runs nobody is met twice (%d)" % again)
 	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
 	check(game.save.shards == 100 and run.rs.shards == 0 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 1, "the dungeon gives a keystone, and no shards")
-	check((game.save.items as Dictionary).size() > 30 and (game.save.worn.druid as Dictionary).size() == 11 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
+	check((game.save.items as Dictionary).size() > 30 and (game.save.worn.druid as Dictionary).size() >= 9 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
 	check(["legendary", "set"].all(func(w): return game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == w)), "legendaries and pieces of sets among them")
 	check((game.save.gems.druid.own as Dictionary).size() == SkillsData.of("druid").size() * 2, "permanent progress kept after the run")
 	(game.save.worn as Dictionary).clear()

@@ -108,13 +108,6 @@ func _walls() -> void:
 				await frames(18)
 				if rm.solid_at(p.global_position): bad += 1
 		check(bad == 0, "theme %d: 75 dashes, none ends in rock (%d)" % [theme, bad])
-		var d := rm.map.world_rect(rm.map.door)
-		var side := signf(rm.arena_rect().get_center().x - d.get_center().x)
-		p.global_position = d.get_center() - Vector2(side * 70.0, 0)
-		p.dash_cooldown_left = 0.0
-		p.try_dash(Vector2(side, 0))
-		await frames(20)
-		check((p.global_position.x - d.get_center().x) * side < 0.0, "theme %d: the seal stops a dash" % theme)
 		rc.queue_free()
 		await frames(1)
 

@@ -55,7 +55,8 @@ static func item_mods(id: String, level: int, rank: int = 0) -> Dictionary:
 ## legendaries and find a set by the fourth floor, so it climbs steepest there; into an enhanced rift he comes fully dressed (RIFT_*).
 const DEEP_HP: Array[float] = [0.9, 1.2, 1.9, 3.6, 5.6, 7.5, 9.5]
 const DEEP_DMG: Array[float] = [1.0, 1.2, 1.5, 2.0, 2.6, 3.1, 3.6]
-const DEEP_BOSS: Array[float] = [1.0, 1.4, 1.9, 2.8, 3.6, 4.2, 4.8]   ## and of that, a boss's share: long enough to see all he can do (docs/BALANCE.md)
+const DEEP_BOSS: Array[float] = [1.4, 2.0, 2.6, 3.8, 4.9, 5.7, 6.5]   ## and of that, a boss's share: long enough to see all he can do (docs/BALANCE.md)
+const DEEP_FURY := 1.2           ## how much harder everything hurts there while its boss lives
 
 const RIFT_HP: Array[float] = [1.9, 2.3, 2.8, 3.4, 4.2, 5.2, 6.3]
 const RIFT_DMG: Array[float] = [1.25, 1.45, 1.65, 1.9, 2.1, 2.3, 2.5]
@@ -74,8 +75,8 @@ static func dmg_mult(level: int, depth: int) -> float:
 static func powers(level: int) -> int:
 	return 1 if level < 5 else (2 if level < 30 else (3 if level < 80 else 4))
 
-static func boss_powers(level: int) -> int:
-	return 0 if level == 0 else (1 if level < 25 else (2 if level < 80 else 3))
+static func boss_powers(level: int, depth: int = 0) -> int:
+	return (1 if depth < 4 else 2) if level == 0 else (1 if level < 25 else (2 if level < 80 else 3))
 
 static func shard_mult(level: int) -> float:
 	return 1.0 + 0.06 * level

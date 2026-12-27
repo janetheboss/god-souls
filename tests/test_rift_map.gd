@@ -1,5 +1,5 @@
 extends SceneTree
-## Every rift layout over many seeds: the arena can be reached, the way there is long, nothing walkable touches the edge,
+## Every rift layout over many seeds: the great hall can be reached, the way there is long, nothing walkable touches the edge,
 ## and one seed always gives one map. Run: godot --headless --path . --script res://tests/test_rift_map.gd [-- dump]
 
 var fails := 0
@@ -43,8 +43,8 @@ func _init() -> void:
 				im.resize(m.w * 5, m.h * 5, Image.INTERPOLATE_NEAREST)
 				im.save_png(ProjectSettings.globalize_path("res://tools/_gen/rift/%s_%d.png" % [kind, s]))
 		ms = Time.get_ticks_msec() - ms
-		check(bad == 0, "%s: 40 seeds all connected, bordered and sealed (%d bad)" % [kind, bad])
-		check(least >= 90, "%s: the way to the boss is long (least %d cells, average %d)" % [kind, least, way / 40])
+		check(bad == 0, "%s: 40 seeds all connected and bordered, the hall behind its door (%d bad)" % [kind, bad])
+		check(least >= 90, "%s: the way to the hall is long (least %d cells, average %d)" % [kind, least, way / 40])
 		check(spots >= 16, "%s: room for the packs (at least %d places)" % [kind, spots])
 		check(ms / 40 < 400, "%s: a map takes %d ms" % [kind, ms / 40])
 	check(RiftMap.generate("cave", 5).grid == RiftMap.generate("cave", 5).grid and RiftMap.generate("cave", 5).grid != RiftMap.generate("cave", 6).grid, "one seed, one map")

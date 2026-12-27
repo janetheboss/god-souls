@@ -1,12 +1,12 @@
 class_name Room
 extends Node2D
-## One rift floor: a long map (RiftMap) with packs that wake as the hero comes near, a bar that fills with every kill, a seal
-## that breaks when it is full and the boss behind it. Its death opens the portal. Everything walkable is decided by `map`.
+## One rift floor: a long map (RiftMap) with packs that wake as the hero comes near and a bar that fills with every kill. When it is full the
+## ground breaks open where he stands (Upheaval) and a boss climbs out; its death opens the portal. Everything walkable is decided by `map`.
 
 signal cleared                    ## the boss is dead
 signal exit_entered               ## the hero steps through the portal
 signal enemy_died(e: Enemy)
-signal seal_broken
+signal seal_broken                ## the bar is full
 
 var def: Dictionary = {}          ## theme, boss, level, depth, seed
 var fd: Dictionary = {}
@@ -14,7 +14,7 @@ var map: RiftMap
 var stage: Stage                  ## the 3D world under it all
 var _tall: Array = []             ## [prop node, half its width, its height]: they turn glassy when he is behind them
 var player: Player
-var state: String = "hunt"        ## hunt | sealed_in (the boss fight) | cleared
+var state: String = "hunt"        ## hunt | rising (the ground breaks open) | sealed_in (the boss fight) | cleared
 var type: String = "rift"
 var exit_open: bool = false
 var enemies: Array[Enemy] = []    ## alive and on the map
@@ -25,6 +25,7 @@ var progress: float = 0.0
 var goal: float = 1.0
 var full: bool = false
 var threat: float = 1.0           ## everything that hurts here is multiplied by this (level and depth)
+var _calm_threat: float = 1.0     ## the same while no boss of the dungeon lives
 var hp_scale: float = 1.0
 var terms: Array = []             ## the demon's terms this rift was entered on (WagerData)
 var bounds: Rect2
@@ -33,7 +34,14 @@ var remains: Array[Remains] = []
 var things: Array = []            ## what a click can use: {pos, label, act: Callable}
 var entry: Vector2
 var portal: Vector2
-var _floor_sign: Sprite2D      ## the great sign on the arena's floor, spent when the way opens
+var rock: Dictionary = {}         ## piece of the map -> the body nobody passes
+var standing: Array = []          ## [where, [nodes]]: what Dressing has set up, so that it can go
+var dressing: Dressing
+var paving: MeshInstance3D        ## the round paving of the hall; it goes where a boss comes up
+var upheaval: Upheaval
+var rise_at := Vector2.INF        ## where he climbs out
+var _wave: float = -1.0           ## how far the wave has run that sweeps the others away (an enhanced rift, once the bar is full)
+var _floor_sign: Sprite2D      ## the great sign on the floor, spent when the way opens
 var fog: Image                    ## the minimap: floor cells seen so far
 var fog_tex: ImageTexture
 var _t: float = 0.0
@@ -41,8 +49,6 @@ var _tick: float = 0.0
 var _strike_t: float = 4.0
 var _hz_tick: float = 0.0
 var _flow := PackedInt32Array()
-var _seal: StaticBody2D
-var _seal_light: TexLayer
 var _portal_light: TexLayer
 var _dust: CPUParticles2D
 var _rng := RandomNumberGenerator.new()
@@ -62,6 +68,7 @@ func setup(room_def: Dictionary, p: Player) -> void:
 	fd = FloorsData.get_floor(def.theme as int)
 	terms = def.get("terms", [])
 	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "threat")
+	_calm_threat = threat
 	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp")
 
 # What of a floor is only numbers (its map, the walls nobody passes, the shape of its rock) is reckoned on another core while he still fights on the one before:
@@ -75,7 +82,9 @@ static func ahead(theme: int, sd: int) -> void:
 
 static func reckon(theme: int, sd: int) -> Array:
 	var d := FloorsData.get_floor(theme)
-	var m := RiftMap.generate(d.layout as String, sd)
+	return laid(RiftMap.generate(d.layout as String, sd), d)
+
+static func laid(m: RiftMap, d: Dictionary) -> Array:
 	return [m, m.wall_polygons(), Terrain.lay(m, d)]
 
 ## What was reckoned, finished. Nothing of it is left running or kept.
@@ -104,7 +113,6 @@ func _ready() -> void:
 	_build_shrine()
 	_build_stones()
 	_build_decor()
-	_build_seal()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
 	fog_tex = ImageTexture.create_from_image(fog)
 	var cam := Camera2D.new()
@@ -136,38 +144,22 @@ func arena_rect() -> Rect2:
 	return map.world_rect(map.arena)
 
 # --- building ------------------------------------------------------------------------------------------------------
-func _build_walls(polygons: Array) -> void:
-	var b := StaticBody2D.new()
-	b.collision_layer = WALL_LAYER
-	b.collision_mask = 0
+func _build_walls(pieces: Dictionary) -> void:
+	for piece in pieces:
+		var b := StaticBody2D.new()
+		b.collision_layer = WALL_LAYER
+		b.collision_mask = 0
+		wall_up(b, pieces[piece] as Array)
+		add_child(b)
+		rock[piece] = b
+
+static func wall_up(b: StaticBody2D, polygons: Array) -> void:
 	for poly: PackedVector2Array in polygons:
 		var sh := ConvexPolygonShape2D.new()
 		sh.points = poly
 		var c := CollisionShape2D.new()
 		c.shape = sh
 		b.add_child(c)
-	add_child(b)
-
-func _build_seal() -> void:
-	var r := map.world_rect(map.door)
-	_seal = StaticBody2D.new()
-	_seal.collision_layer = WALL_LAYER
-	_seal.collision_mask = 0
-	var c := CollisionShape2D.new()
-	var rs := RectangleShape2D.new()
-	rs.size = Vector2(40, r.size.y)
-	c.shape = rs
-	_seal.add_child(c)
-	_seal.position = r.get_center()
-	add_child(_seal)
-	_seal_light = TexLayer.light(self, r.get_center(), 170.0, Color(1.0, 0.15, 0.1), 0.6, 0.25)
-
-func sealed() -> bool:
-	return _seal != null and not (_seal.get_child(0) as CollisionShape2D).disabled
-
-func _shut(on: bool) -> void:
-	(_seal.get_child(0) as CollisionShape2D).set_deferred("disabled", not on)
-	_seal_light.base_alpha = 0.6 if on else 0.0
 
 func _build_hazards() -> void:
 	var hz: Dictionary = fd.hazard
@@ -182,8 +174,9 @@ func _build_hazards() -> void:
 		if not ok:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
-		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color})
+		var had := stage.get_child_count()
 		Dressing.pool(stage, r, WeaponArt.world("hazard_%d" % art), hz.color as Color, Vector2(0.012, 0.006) if art in [1, 4, 6, 10, 11, 12, 13, 15, 16] else Vector2.ZERO)
+		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color, "made": range(had, stage.get_child_count()).map(func(k: int) -> Node: return stage.get_child(k))})
 
 ## Is p in that pool? Its corners are round, as it is drawn.
 static func burns(h: Dictionary, p: Vector2) -> bool:
@@ -194,7 +187,7 @@ static func burns(h: Dictionary, p: Vector2) -> bool:
 ## All that stands and lies about (Dressing), and the arena's sign.
 func _build_decor() -> void:
 	Dressing.furnish(self)
-	var rune := Sprite2D.new()   # the arena's great seal
+	var rune := Sprite2D.new()   # the hall's great sign
 	rune.texture = WeaponArt.fx("rune")
 	rune.position = portal + Vector2(0, 20)
 	rune.scale = Vector2.ONE * (430.0 / rune.texture.get_width())
@@ -336,8 +329,7 @@ func _plan_packs() -> void:
 			total += points_of(f.id as String, f.kind as String)
 		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": []})
 	goal = maxf(total / RiftData.SURPLUS, 1.0)
-	if level > 0:
-		boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level) + WagerData.plus(terms, "boss"), "boss"))
+	boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level, def.get("depth", 0) as int) + WagerData.plus(terms, "boss"), "boss"))
 
 func _common() -> String:
 	var pool: Array = (fd.enemies as Array) + (fd.get("guests", []) as Array).filter(EnemiesData.ready)
@@ -394,10 +386,78 @@ func fill_bar() -> void:
 	if full:
 		return
 	full = true
-	_shut(false)
+	state = "rising"
 	Sfx.play("boss_phase")
 	Fx.shake(self, 8.0, 0.4)
+	if (def.get("level", 0) as int) > 0:   # in an enhanced rift nobody else is left: it is between the two of them
+		packs.clear()
+		_wave = 0.0
+		Fx.ring(self, player.global_position, 900.0, (fd.accent as Color).lightened(0.2), 0.9)
+	upheaval = Upheaval.new(self)
+	add_child(upheaval)
 	seal_broken.emit()
+
+## The wave that sweeps them away: no kill, no shards, nothing left behind.
+func _sweep(delta: float) -> void:
+	_wave += delta * 1500.0
+	for e in enemies.duplicate():
+		if is_instance_valid(e) and not e is Boss and e.global_position.distance_to(player.global_position) < _wave: banish(e)
+	if _wave > 6000.0: _wave = -1.0
+
+func banish(e: Enemy) -> void:
+	e.banished = true
+	e.uncounted = true
+	e.health.take_damage(1e12)
+
+## A sign on the floor: here he comes.
+func sign_at(p: Vector2, c: Color) -> void:
+	var lit := c.lightened(0.35)
+	_floor_sign.position = p + Vector2(0, 20)
+	_floor_sign.modulate = Color(lit.r, lit.g, lit.b, 0.0)
+	create_tween().tween_property(_floor_sign, "modulate:a", 0.8, 1.2)
+
+## The ground has opened at r, and rock has closed round it as far as `all`: what stood or burned there is gone. The paving and four fires are the stage's now,
+## and in its middle the portal will open.
+func make_way(r: Rect2, all: Rect2) -> void:
+	var gone := {}
+	var away := func(n: Node) -> void:
+		gone[n] = true
+		if n is OmniLight3D: stage.snuff(n as OmniLight3D)
+		else: n.queue_free()
+	for s in standing.duplicate():
+		if all.grow(30.0).has_point(s[0] as Vector2):
+			standing.erase(s)
+			for n in s[1]: away.call(n)
+	_tall = _tall.filter(func(t: Array) -> bool: return not gone.has(t[0]))
+	for h in hazards.duplicate():
+		if all.intersects(h.rect as Rect2):
+			hazards.erase(h)
+			for n in h.made: away.call(n)
+	for q in [Vector2.ZERO, Vector2(230, 0), Vector2(-230, 0), Vector2(0, 170), Vector2(0, -170)]:
+		portal = r.get_center() + (q as Vector2)
+		if not things.any(func(t: Dictionary) -> bool: return (t.pos as Vector2).distance_to(portal) < 150.0): break
+	paving.position = Stage.at(r.get_center(), 0.3)
+	dressing.light_up(r)
+	for y in range(floori(all.position.y / RiftMap.CELL), ceili(all.end.y / RiftMap.CELL)):
+		for x in range(floori(all.position.x / RiftMap.CELL), ceili(all.end.x / RiftMap.CELL)):
+			if map.at(Vector2i(x, y)) == 0 and map.inside(Vector2i(x, y)): fog.set_pixel(x, y, Color.TRANSPARENT)
+
+## Who and what belongs to the fight is inside r: he, those at his side, the foes at his heels, and whatever lay where rock is now.
+func gather(r: Rect2) -> void:
+	var inner := r.grow(-50.0)
+	var into := func(n: Node2D) -> void:
+		n.global_position = n.global_position.clamp(inner.position, inner.end)
+		Stage.jumped(n)
+	if not r.has_point(player.global_position): place_hero(player.global_position.clamp(inner.position, inner.end))
+	for a in player.helpers.allies: if is_instance_valid(a) and not r.has_point(a.global_position): into.call(a)
+	for e in enemies.duplicate():
+		if not is_instance_valid(e): continue
+		if (def.get("level", 0) as int) > 0: banish(e)
+		elif not r.has_point(e.global_position) and (solid_at(e.global_position) or not e.asleep and e.global_position.distance_to(player.global_position) < 1100.0): into.call(e)
+	for t in things:
+		if t.has("loot") and is_instance_valid(t.loot) and solid_at(t.pos as Vector2):
+			into.call(t.loot)
+			t.pos = (t.loot as Node2D).global_position
 
 ## The next foe of a pack: they come one a step, still out of sight, for a whole pack at once held the game up.
 func _bring(pk: Dictionary) -> void:
@@ -435,10 +495,8 @@ func kill_all() -> void:
 func solid_at(p: Vector2) -> bool:
 	return map.solid_at(p)
 
-## Shots stop at rock and at the seal; over a chasm they fly on.
+## Shots stop at rock; over a chasm they fly on.
 func stops_shot(p: Vector2) -> bool:
-	if sealed() and map.door.has_point(map.cell_of(p)):
-		return true
 	return map.solid_at(p) and not fd.get("chasm", false)
 
 func sees(a: Vector2, b: Vector2) -> bool:
@@ -486,8 +544,7 @@ func _physics_process(delta: float) -> void:
 	Outline.light(player.global_position + Vector2(0, -30))
 	if Engine.get_physics_frames() % 3 == 0:
 		_see_through()
-	if state == "hunt" and full and arena_rect().grow(-70.0).has_point(player.global_position):
-		_boss_wakes()
+	if _wave >= 0.0: _sweep(delta)
 
 ## A horde, not a heap: awake foes push gently off one another.
 func _spread_out() -> void:
@@ -510,7 +567,7 @@ func _spread_out() -> void:
 
 func _look_around() -> void:
 	var c := map.cell_of(player.global_position)
-	_flow = map.flow_from(c, 26, map.door if sealed() else Rect2i())
+	_flow = map.flow_from(c, 26)
 	for pk in packs:
 		if not pk.spawned and map.pos_of(pk.cell as Vector2i).distance_to(player.global_position) < SPAWN_PX:
 			_bring(pk)
@@ -525,35 +582,34 @@ func _look_around() -> void:
 				fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
 	fog_tex.update(fog)
 
+## In the dungeon he is fiercer than what guards an enhanced rift (RiftData.DEEP_BOSS, DEEP_FURY), and whoever is on the stage fights on beside him.
 func _boss_wakes() -> void:
 	state = "sealed_in"
-	_shut(true)
 	stage.dim(0.42, 1.2)
-	_seal_light.base_alpha = 0.6
+	var level := def.get("level", 0) as int
 	var b := Boss.new()
 	b.setup(def.boss as String, false)
 	b.arena = arena_rect()
-	b.hp_mult = hp_scale * RiftData.boss_share(def.get("level", 0) as int, def.get("depth", 0) as int) * RiftData.BOSS_HP / (BossesData.get_def(def.boss as String).hp as float)
-	b.position = b.arena.position + Vector2(600, 190)
-	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40)))
-	for e in enemies.duplicate():   # nobody follows him in
-		if not b.arena.has_point(e.global_position):
-			e.asleep = true
+	b.hp_mult = hp_scale * RiftData.boss_share(level, def.get("depth", 0) as int) * RiftData.BOSS_HP / (BossesData.get_def(def.boss as String).hp as float)
+	b.position = rise_at if rise_at != Vector2.INF else b.arena.position + Vector2(600, 190)
+	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40))).called = true
 	add_child(b)
 	if not boss_powers.is_empty():
 		b.empower(boss_powers)
 	boss = b
 	_track(b)
+	if level == 0: threat = _calm_threat * RiftData.DEEP_FURY
 	b.died.connect(func(_x: Enemy) -> void: _boss_down())
 
 func _boss_down() -> void:
-	for e in enemies.duplicate():
-		if is_instance_valid(e) and arena_rect().has_point(e.global_position):
+	threat = _calm_threat
+	for e in enemies.duplicate():   # whom he called goes with him
+		if is_instance_valid(e) and (e as Enemy).called:
 			e.points = 0.0
 			e.uncounted = true
 			e.health.take_damage(1e12)
-	_shut(false)
 	_finish()
+	if upheaval != null: upheaval.fall()
 
 func _finish() -> void:
 	state = "cleared"

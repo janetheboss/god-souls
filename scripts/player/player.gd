@@ -145,7 +145,7 @@ func _lead_camera(delta: float) -> void:
 	var here := Stage.where(self)
 	var want := here + aim * 0.14
 	var near := ZOOM
-	if rm.state == "sealed_in":   # the boss fight: hold the whole arena in view
+	if rm.state in ["rising", "sealed_in"]:   # the boss fight: hold his whole stage in view
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
 		want = mid + (here - mid) * 0.1 + aim * 0.09
 		near = BOSS_ZOOM

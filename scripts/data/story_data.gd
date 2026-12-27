@@ -19,7 +19,7 @@ const CONVOS: Dictionary = {
 			"Another soul at the river's edge. You walk like someone who still thinks he can win.",
 			"The right button walks you there, the left one strikes. Q, W, E and R are the four spells you took from the Altar of Paths, the dead tree over there. D drinks: life, once in a while. Space dashes, and for an instant nothing can touch you.",
 			"What falls in there is worth having, all of it. Wear two pieces of one set and you will not know yourself in the water.",
-			"The rifts never open on the same place twice. Slay until the seal breaks, end what sleeps behind it, step through the light. Go on."]},
+			"The rifts never open on the same place twice. Slay until the ground breaks open, end what climbs out of it, step through the light. Go on."]},
 		{"need": {"runs": 1}, "lines": [
 			"Back already. The river remembers every soul it carries. Yours it carries often.",
 			"Dash, then strike at once: the blow lands harder. The dead learn that slowly. Learn it quickly."]},
