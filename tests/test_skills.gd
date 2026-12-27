@@ -14,6 +14,7 @@ func frames(n: int) -> void:
 		await physics_frame
 
 func _init() -> void:
+	FoeTricks.still = true
 	SaveService.path = "user://test_skills_save.json"
 	SaveService.reset()
 	await process_frame

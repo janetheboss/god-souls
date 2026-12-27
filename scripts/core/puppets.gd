@@ -375,6 +375,64 @@ func dye(b: Dictionary, look: Dictionary, bare: bool = false) -> void:
 			mt.set_shader_parameter("cloth_mix", 1.0)
 		mi.set_surface_override_material(0, mt)
 
+## The skin of a creature: its own paint, lifted out of the black; what glows on it glows; and what has been done to it shows on the body itself:
+## frost creeps over it, fire eats into it, venom runs in its veins, rage and an elite's power burn along its edge.
+const FOE := """shader_type spatial;
+uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D orm : filter_linear_mipmap; uniform sampler2D bumps : hint_normal, filter_linear_mipmap; uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
+uniform vec3 tint = vec3(1.0); uniform vec4 ember : source_color = vec4(0.0); uniform vec4 edge : source_color = vec4(0.0); uniform vec4 ills = vec4(0.0);      // frost, fire, venom, rage
+uniform float gone = 0.0;
+void fragment() {
+	vec3 c = texture(skin, UV).rgb; vec3 o = texture(orm, UV).rgb; float n = texture(noise, UV * 5.0).r; float n2 = texture(noise, UV * 13.0 + 0.4).r; float l = dot(c, vec3(0.3, 0.59, 0.11));
+	float hi = max(c.r, max(c.g, c.b)); float lit = ember.a * smoothstep(0.92, 0.985, dot(normalize(c + 0.002), normalize(ember.rgb + 0.002))) * smoothstep(0.1, 0.45, hi);
+	c = c * tint * mix(1.5, 1.0, smoothstep(0.0, 0.22, l)); float rough = o.g; float metal = o.b; vec3 shine = c * lit * 3.2 * (0.85 + 0.15 * sin(TIME * 2.3));
+	float f = smoothstep(1.0 - ills.x * 1.05, 1.15 - ills.x * 0.95, n * 0.7 + n2 * 0.4 + 0.1); c = mix(c, vec3(0.32, 0.5, 0.7) * (0.35 + l * 2.2) + smoothstep(0.62, 0.75, n2) * 0.25, f * 0.82); rough = mix(rough, 0.16, f); metal *= 1.0 - f; shine *= 1.0 - f; shine += vec3(0.05, 0.11, 0.2) * f;
+	float char_ = ills.y * smoothstep(0.3, 0.6, n + 0.15); c *= 1.0 - char_ * 0.45; shine += vec3(1.0, 0.3, 0.05) * ills.y * (smoothstep(0.03, 0.0, abs(n - 0.5 - 0.02 * sin(TIME * 5.0 + UV.x * 30.0))) * 0.8 + 0.05);
+	c = mix(c, c * vec3(0.55, 1.15, 0.4), ills.z * 0.8); shine += vec3(0.28, 0.95, 0.12) * ills.z * smoothstep(0.05, 0.0, abs(n2 - 0.52)) * 0.6;
+	NORMAL_MAP = texture(bumps, UV).rgb;
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6); shine += edge.rgb * edge.a * rim * 1.3 + vec3(1.0, 0.13, 0.05) * ills.w * (rim * 1.4 + 0.08) * (0.8 + 0.2 * sin(TIME * 11.0));
+	if (gone > 0.0) { float e = n * 0.6 + n2 * 0.4 - gone * 1.1 + 0.1; if (e < 0.0) discard; shine += vec3(1.0, 0.4, 0.1) * smoothstep(0.07, 0.0, e) * 2.0; c *= smoothstep(0.0, 0.2, e); }
+	ALBEDO = c; ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.45; EMISSION = shine;
+}"""
+## What glows on them: a colour in their own paint
+const EMBER: Dictionary = {"cinder_hulk": "ff7a18", "ash_thrall": "ff7a20", "gate_hound": "ff5a18", "lava_hound": "ff7a18", "infernal_slime": "ff8a20", "spawnling": "ffc030", "seraph_knight": "50a8ff", "forge_cultist": "ff8020", "bramble_brute": "60ff50", "storm_wisp": "60b0ff",
+	"soul_leaper": "a040ff", "stitched_ogre": "ff2a18", "root_stalker": "60ff60", "tome_mimic": "ff8a28", "prism_watcher": "b060ff", "geode_golem": "a040f0", "lantern_ghoul": "e0f060", "plague_doctor": "80f030", "void_acolyte": "8030ff", "candle_monk": "ffc060",
+	"iron_scribe": "ff8a30", "soulforge_mage": "ffa040", "brood_bearer": "ff3020", "shade_stalker": "ff3030", "forge_titan": "ff7a20", "rime_colossus": "50b8ff", "thousand_eye": "c040ff", "sirocco": "ffb040", "geode_queen": "40e0f0", "lantern_jaw": "50f0ff",
+	"stitched_king": "ff2020", "bell_tyrant": "70ff70", "grand_organist": "ff3020", "heart_tree": "a0ff50", "god_king": "a050ff", "ossuary_giant": "ffb040"}
+## A colour laid over the paint of some, to part them from each other at a glance
+const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.0, 0.86, 0.78)}
+## What some carry: [weapon (HOLDS), a shield as well]
+const ARMED: Dictionary = {"ash_thrall": ["sword", false], "cursed_sentinel": ["sword", true], "seraph_knight": ["sword", false], "astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false], "forge_cultist": ["hammer", false],
+	"headsman": ["axe", false], "god_king": ["sword", false], "storm_archon": ["sword", false], "forge_titan": ["hammer", false], "pale_huntress": ["spear", false]}
+static var _foe: Shader
+func skin(b: Dictionary, e: Enemy) -> void:
+	if not b.has("skins"):
+		b["skins"] = []
+		b["ills"] = Vector4.ZERO
+		if _foe == null:
+			_foe = Shader.new()
+			_foe.code = FOE
+		var rm := e.get_parent() as Room
+		var air := Color(rm.fd.get("sky", "ffffff")) if rm != null else Color.WHITE
+		if ARMED.has(e.def_id) and not b.own: arm(b, ARMED[e.def_id][0], Color.WHITE, ARMED[e.def_id][1])
+		var tint := Color.WHITE.lerp(air / maxf(air.get_luminance(), 0.1), 0.16) * (DYE.get(e.def_id, Color.WHITE) as Color)
+		if rm != null and not e is Boss and not e.def_id in (rm.fd.enemies as Array): tint = tint.lerp((rm.fd.accent as Color) / maxf((rm.fd.accent as Color).get_luminance(), 0.2), 0.2)       # far from home it takes on the colours of the place
+		for m in (b.node as Node).find_children("*", "MeshInstance3D", true, false):
+			var mi := m as MeshInstance3D
+			for i in mi.mesh.get_surface_count():
+				var own := mi.mesh.surface_get_material(i) as BaseMaterial3D
+				if own == null or own.albedo_texture == null or own.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED: continue
+				var mt := ShaderMaterial.new()
+				mt.shader = _foe
+				for q: Array in [["skin", own.albedo_texture], ["orm", own.metallic_texture], ["bumps", own.normal_texture], ["noise", Spells.noise()], ["tint", Vector3(tint.r, tint.g, tint.b)], ["ember", Color(EMBER[e.def_id]) if EMBER.has(e.def_id) else Color(0, 0, 0, 0)],
+					["edge", {"champion": Color(0.35, 0.6, 1.0, 0.9), "leader": Color(1.0, 0.72, 0.2, 0.9)}.get(e.kind, Color(0, 0, 0, 0))]]: mt.set_shader_parameter(q[0], q[1])
+				mi.set_surface_override_material(i, mt)
+				b.skins.append(mt)
+	var want := Vector4(1.0 if e.chill_t > 0.0 else 0.0, 1.0 if e._burn_t > 0.0 else 0.0, 1.0 if e.status.has("poison") else 0.0, 1.0 if e.mad or e.haste_t > 0.0 else 0.0)
+	var now: Vector4 = b.ills
+	if now != want:
+		b.ills = now.lerp(want, 0.14) if now.distance_to(want) > 0.03 else want
+		for mt: ShaderMaterial in b.skins: mt.set_shader_parameter("ills", b.ills)
+
 const MATT: Dictionary = {"bear": [0.12, 1.25], "wolf": [0.14, 1.3], "stag": [0.2, 1.6], "druid": [0.14, 1.0], "monk": [0.2, 1.1], "mage": [0.3, 1.1], "hunter": [0.25, 0.95]}      ## fur and linen: how little they shine, how much deeper they are under these lamps
 static var _dress: Shader
 static func _dress_shader() -> Shader:

@@ -403,6 +403,12 @@ func _draw_hud() -> void:
 			var z := Vector2(102.0, 102.0 * skull.get_height() / skull.get_width())
 			_canvas.draw_texture_rect(skull, Rect2(Vector2(640.0 - z.x * 0.5, 76.0 - z.y), z), false)
 		_text(Vector2(640, 108), b.title, 20, UiTheme.GOLD, true, true)
+		if b._age < 3.4:      # who it is that comes
+			var seen := smoothstep(0.35, 0.8, b._age) * (1.0 - smoothstep(2.7, 3.4, b._age))
+			var gold := UiTheme.GOLD
+			_text(Vector2(640, 566 - 6.0 * b._age), b.title, 46, Color(gold.r, gold.g, gold.b, seen), true, true)
+			var wide := 250.0 * smoothstep(0.35, 1.1, b._age)
+			_canvas.draw_line(Vector2(640 - wide, 584 - 6.0 * b._age), Vector2(640 + wide, 584 - 6.0 * b._age), Color((b.def.color as Color).r, (b.def.color as Color).g, (b.def.color as Color).b, 0.8 * seen), 2.0)
 		for i in b.phase + 1: _canvas.draw_texture_rect(UiTheme.gem(Color(0.95, 0.1, 0.07)), Rect2(640.0 - (b.phase + 1) * 9.0 + i * 18.0, 113, 16, 16), false)
 		if b.kit != null:
 			_text(Vector2(640, 146), AffixData.names(b.kit.powers), 15, Color(1.0, 0.75, 0.5), true)

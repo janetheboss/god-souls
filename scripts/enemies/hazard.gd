@@ -330,6 +330,8 @@ func _ray(a: Vector2, b: Vector2, w: float, c: Color, on: bool, k: float) -> voi
 		draw_line(a, b, Color(c.r, c.g, c.b, 0.22), w)
 		return
 	if not on:   # a lane that fills
+		_lanes += 1
+		if _burnt(_lanes, 2, a, d, a.distance_to(b), w, k, c): return
 		var n := o * w * 0.5
 		draw_colored_polygon(PackedVector2Array([a - n, a + n, b + n, b - n]), Color(c.r, c.g, c.b, 0.05 + 0.11 * k))
 		draw_line(a, a.lerp(b, k), Color(c.r, c.g, c.b, 0.1 + 0.25 * k), w * (0.5 if w < 60.0 else 0.92) * k + 1.0)
@@ -359,7 +361,14 @@ func _ray(a: Vector2, b: Vector2, w: float, c: Color, on: bool, k: float) -> voi
 		var at := a + d * len * u + o * sin(_s * 13.0 + i * 2.0) * w * 0.55
 		_glow(at, w * 0.7, c, 0.4)
 
+## The same danger, burnt into the floor (Spells.warn). at: from here. False without a stage.
+func _burnt(which: int, shape: int, at: Vector2, d: Vector2, a: float, b: float, k: float, c: Color) -> bool:
+	var sp := Fx.solid(get_parent())
+	if sp != null: sp.warn(self, which, shape, _look(self) + at, d, a, b, k, Telegraph.hue(c))
+	return sp != null
+
 func _patch(r: float, c: Color, k: float) -> void:   # ground about to be struck
+	if _burnt(0, 0, Vector2.ZERO, Vector2.RIGHT, r, 0.0, k, c): return
 	draw_circle(Vector2.ZERO, r, Color(c.r, c.g, c.b, 0.12))
 	draw_circle(Vector2.ZERO, r * k, Color(c.r, c.g, c.b, 0.26))
 	draw_arc(Vector2.ZERO, r, 0.0, TAU, 40, Color(c.r, c.g, c.b, 0.9), 2.5)
@@ -390,7 +399,9 @@ func _strike(r: float, c: Color, u: float) -> void:
 				_glow(at2, w * 1.25, c.lerp(Color(1.0, 0.95, 0.7), 0.6 * (1.0 - v)), 0.5)
 			draw_arc(Vector2.ZERO, r * (0.7 + 0.4 * u), 0.0, TAU, 40, Color(c.r, c.g, c.b, 1.0 - u), 4.0)
 
+var _lanes: int = 0
 func _draw() -> void:
+	_lanes = 0
 	_s = Stage.seen(t)
 	var c := col()
 	var w := warn()
@@ -461,6 +472,7 @@ func _draw() -> void:
 					_glow(q, 60.0 + 20.0 * sin(_s * 3.0 + i), c, 0.3 * fade)
 				draw_rect(b, Color(c.r, c.g, c.b, fade), false, 4.0)
 				return
+			if not on and _burnt(0, 2, Vector2(b.position.x, 0), Vector2.RIGHT, b.size.x, b.size.y, k, c): return
 			_zone(b, c, (0.12 + 0.45 * k) if not on else 0.95 * (1.0 - u))
 			draw_rect(b, Color(c.r, c.g, c.b, 0.9 if not on else 1.0 - u), false, 3.0)
 			if not on:
@@ -489,6 +501,7 @@ func _draw() -> void:
 			_glow(Vector2.ZERO, f("r", 46.0) * 2.4, c, 0.6 * k)
 			draw_circle(Vector2.ZERO, f("r", 46.0) * k, Color(0.02, 0.0, 0.04, 0.95))
 		"cone":
+			if not on and _burnt(0, 1, Vector2.ZERO, Vector2.from_angle(f("a0")), f("len", 300.0), f("arc", 1.0) * 0.5, k, c): return
 			var pts := PackedVector2Array([Vector2.ZERO])
 			for i in 15:
 				pts.append(Vector2.from_angle(f("a0") - f("arc", 1.0) * 0.5 + f("arc", 1.0) * i / 14.0) * f("len", 300.0))

@@ -93,7 +93,9 @@ func _process(delta: float) -> void:
 				Fx.burst(get_parent(), position, Color(0.5, 0.44, 0.38), 5, 26.0)
 			_to = _to.lerp(Vector2.ZERO, 1.0 - exp(-11.0 * delta))
 	modulate = _tint * Color(1, 1, 1).lerp(Color(0.45, 0.4, 0.42, 1.0), clampf(_t / 1.2, 0.0, 1.0) if _go in ["", "lie"] else 0.0)
-	modulate.a = _tint.a * clampf((_lie - _t) / minf(0.7, _lie * 0.8), 0.0, 1.0)
+	modulate.a = _tint.a * clampf((_lie - _t) / (minf(0.7, _lie * 0.8) if not _b.has("skins") else 0.12), 0.0, 1.0)
+	if _b.has("skins") and _lie - _t < 1.1:      # it burns away from the edges
+		for m: ShaderMaterial in _b.skins: m.set_shader_parameter("gone", 1.0 - clampf((_lie - _t) / 1.1, 0.0, 1.0))
 	if _t >= _lie:
 		queue_free()
 	queue_redraw()

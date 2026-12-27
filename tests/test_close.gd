@@ -24,6 +24,7 @@ func foe(at: Vector2) -> Enemy:
 func hurt(e: Enemy) -> float: return 1e9 - e.health.current
 
 func _init() -> void:
+	FoeTricks.still = true
 	SaveService.path = "user://test_close_%d.json" % OS.get_process_id()
 	SaveService.reset()
 	await process_frame

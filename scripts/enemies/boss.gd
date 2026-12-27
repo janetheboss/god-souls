@@ -86,6 +86,36 @@ func _ready() -> void:
 	title = def.get("name", def_id) as String
 	cd = 0.8
 
+const ENTER := 1.5
+var _enter: float = 0.0        ## seconds until he stands there whole
+## He climbs out: the ground breaks, he draws himself up, and roars.
+func enter() -> void:
+	_enter = ENTER
+	grown = 0.05
+	cd = maxf(cd, ENTER + 0.5)
+	var c := def.color as Color
+	var sp := Fx.solid(get_parent())
+	if sp != null:
+		sp.explode(global_position + Vector2(0, 20), 150.0, c)
+		sp.spikes(global_position, 150.0, 11, 95.0, Color(0.27, 0.24, 0.22), 0.0, 1.6)
+		sp.rubble(global_position, 30, 260.0, 9.0)
+		sp.smoke(global_position, 10.0, 16, 190.0, Color(0.3, 0.26, 0.23, 0.5), 1.7)
+	Fx.shake(self, 14.0, 0.8)
+	var hero := player_ref()
+	if hero != null: hero.behold(global_position + Vector2(0, -60), ENTER + 0.5)
+
+func _coming(delta: float) -> void:
+	var was_ := _enter
+	_enter = maxf(_enter - delta, 0.0)
+	var k := 1.0 - _enter / ENTER
+	grown = clampf(1.0 - pow(1.0 - minf(k / 0.62, 1.0), 2.6), 0.05, 1.0)
+	if was_ > ENTER * 0.3 and _enter <= ENTER * 0.3:      # and he roars
+		var c := def.color as Color
+		for i in 3: Fx.ring(get_parent(), global_position, 190.0 + 110.0 * i, c, 0.45 + 0.18 * i)
+		Fx.shake(self, 18.0, 0.7)
+		Sfx.play("boss_phase")
+		_strike_t = STRIKE_B
+
 func _phases() -> Array:
 	return def.phases as Array
 
@@ -98,16 +128,35 @@ func _update_phase() -> void:
 	if np != phase:
 		phase = np
 		_pat_i = 0
-		_stun = 1.0
+		_stun = 1.25
+		mad = true
 		_pending = {}
 		_soon.clear()
 		_leap = []
 		hop = 0.0
 		if gone_t > 0.0: _back()
 		state = "move"
-		Fx.ring(get_parent(), global_position, 260.0, def.color as Color, 0.6)
+		_break_open()
 		Sfx.play("boss_phase")
 		phase_changed.emit(phase)
+
+## His first life is spent: it bursts out of him. Whoever stands near has a second to be elsewhere.
+const WRATH_R := 215.0
+func _break_open() -> void:
+	var c := def.color as Color
+	Hazard.cast(get_parent(), global_position, "circle", {"warn": 1.0, "dur": 0.35, "r": WRATH_R, "dmg": 20.0, "col": c}, self)
+	Fx.ring(get_parent(), global_position, 260.0, c, 0.6)
+	Fx.shake(self, 9.0, 1.0)
+	var sp := Fx.solid(get_parent())
+	if sp == null: return
+	sp.inhale(global_position, WRATH_R, c, 0.95)
+	sp.cracks(global_position, 330.0, c, 7.0)
+	var me := global_position
+	var tw := sp.create_tween()
+	tw.tween_interval(1.0)
+	tw.tween_callback(func() -> void:
+		sp.pillar(me, 120.0, c, 0.9)
+		for i in 5: sp.explode(me + Vector2.from_angle(TAU * i / 5.0) * Vector2(140.0, 100.0), 80.0, c, 0.5))
 
 func _back() -> void:
 	gone_t = 0.0
@@ -128,6 +177,10 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 		gone_t -= delta
 		velocity = Vector2.ZERO
 		if gone_t <= 0.0: _back()
+		return
+	if _enter > 0.0:
+		_coming(delta)
+		velocity = Vector2.ZERO
 		return
 	if _stun > 0.0:
 		_stun -= delta

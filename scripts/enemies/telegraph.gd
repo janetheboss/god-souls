@@ -6,6 +6,16 @@ extends RefCounted
 const RED := Color(1.0, 0.2, 0.14)
 const LABELS: Dictionary = {"charge": "CHARGE", "radial": "BURST", "volley": "VOLLEY", "zones": "MARKED GROUND", "summon": "SUMMONING", "wave": "WAVE - FIND THE GAP"}
 
+## Danger is red, whatever it is made of; a little of its own colour shows.
+static func hue(c: Color) -> Color:
+	return Color(1.0, 0.16, 0.07).lerp(Color(c.r, c.g, c.b), 0.22)
+
+## The shape of a blow, burnt into the floor (Spells.warn). False without a stage: then it is drawn here.
+static func _burnt(e: Enemy, shape: int, at: Vector2, d: Vector2, a: float, b: float, k: float, which: int = 0) -> bool:
+	var sp := Fx.solid(e.get_parent())
+	if sp != null: sp.warn(e, which, shape, Stage.where(e) + at, d, a, b, k, hue(e.def.get("color", RED) as Color))
+	return sp != null
+
 static func _sector(c: CanvasItem, ang: float, half: float, r: float, fill: Color, edge: Color) -> void:
 	var pts := PackedVector2Array([Vector2.ZERO])
 	for i in 17:
@@ -61,25 +71,36 @@ static func draw(e: Enemy) -> void:
 	match beh:
 		"melee":
 			var rr := (e.def.range as float) + 14.0
+			if _burnt(e, 1, Vector2.ZERO, dir, rr, 1.2, k): return
 			_sector(e, dir.angle(), 1.2, rr, Color(RED.r, RED.g, RED.b, 0.08 + 0.05 * k), edge)
 			_sector(e, dir.angle(), 1.2, rr * k, Color(RED.r, RED.g, RED.b, 0.28 + 0.3 * k), Color(0, 0, 0, 0))
 		"charger":
+			if _burnt(e, 2, Vector2.ZERO, dir, (e.def.speed as float) * 5.0 * 0.45 + e.hit_radius, e.hit_radius * 2.0 + 10.0, k): return
 			_lane(e, dir, (e.def.speed as float) * 5.0 * 0.45 + e.hit_radius, e.hit_radius * 2.0 + 10.0, k, RED)
 		"ranged":
 			var w := 1.0 + 4.0 * k
+			if Fx.solid(e.get_parent()) != null:
+				var q := 0
+				for a in e.fan():
+					_burnt(e, 2, dir * e.hit_radius, dir.rotated(a), 460.0, 13.0, k, q)
+					q += 1
+				return
 			for a in e.fan():
 				e.draw_line(dir * e.hit_radius, dir.rotated(a) * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.5 * k), w)
 			e.draw_arc(dir * e.hit_radius * 1.4, 7.0 + 8.0 * (1.0 - k), 0.0, TAU, 16, Color(1, 0.8, 0.3, 0.9), 2.0)
 		"blink":
 			var rr := (e.def.reach as float) + 14.0
+			if _burnt(e, 1, Vector2.ZERO, dir, rr, 1.2, k): return
 			_sector(e, dir.angle(), 1.2, rr, Color(RED.r, RED.g, RED.b, 0.08 + 0.05 * k), edge)
 			_sector(e, dir.angle(), 1.2, rr * k, Color(RED.r, RED.g, RED.b, 0.28 + 0.3 * k), Color(0, 0, 0, 0))
 		"burst":
 			var r := e.def.aoe as float
+			if _burnt(e, 0, Vector2.ZERO, dir, r, 0.0, k): return
 			e.draw_circle(Vector2.ZERO, r, Color(RED.r, RED.g, RED.b, 0.1 + 0.05 * k))
 			e.draw_circle(Vector2.ZERO, r * k, Color(RED.r, RED.g, RED.b, 0.22 + 0.2 * k))
 			e.draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, edge, 2.0)
 		"beam":
+			if _burnt(e, 2, dir * e.hit_radius, dir, 640.0, 15.0, k): return
 			e.draw_line(dir * e.hit_radius, dir * 640.0, Color(RED.r, RED.g, RED.b, 0.2 + 0.4 * k), 1.0 + 3.0 * k)
 		"call", "mend":
 			for x in e.errand:
@@ -99,13 +120,16 @@ static func _draw_boss(b: Boss, k: float) -> void:
 		"slam":   # the landing circle fills in as the key comes down
 			var lp := b.to_local(b.slam_point(pat, dir))
 			var r := pat.radius as float
+			if _burnt(b, 0, lp, dir, r, 0.0, k): return
 			b.draw_circle(lp, r, Color(col.r, col.g, col.b, 0.08 + 0.12 * k))
 			b.draw_circle(lp, r * k, Color(col.r, col.g, col.b, 0.18 + 0.15 * k))
 			b.draw_arc(lp, r, 0.0, TAU, 36, Color(col.r, col.g, col.b, 0.6 + 0.4 * k), 3.0)
 		"charge":
+			if _burnt(b, 2, Vector2.ZERO, dir, Boss.CHARGE_SPEED * Boss.CHARGE_TIME + b.hit_radius, b.hit_radius * 2.0 + 14.0, k): return
 			_lane(b, dir, Boss.CHARGE_SPEED * Boss.CHARGE_TIME + b.hit_radius, b.hit_radius * 2.0 + 14.0, k, col)
 		"volley":
 			var half := deg_to_rad(pat.spread as float) * 0.5 + 0.07
+			if _burnt(b, 1, Vector2.ZERO, dir, 560.0, half, k): return
 			_sector(b, dir.angle(), half, 560.0, Color(col.r, col.g, col.b, 0.06 + 0.1 * k), Color(col.r, col.g, col.b, 0.5 + 0.4 * k))
 			_sector(b, dir.angle(), half, 560.0 * k, Color(col.r, col.g, col.b, 0.14 + 0.1 * k), Color(0, 0, 0, 0))
 		"radial":
@@ -119,6 +143,7 @@ static func _draw_boss(b: Boss, k: float) -> void:
 			if p != null and (pat.mode as String) != "random":
 				var lp := b.to_local(Stage.where(p))
 				var r := (pat.radius as float) * (1.0 + 0.5 * (1.0 - k))
+				if _burnt(b, 0, lp, dir, r, 0.0, k): return
 				b.draw_arc(lp, r, 0.0, TAU, 32, Color(1, 0.85, 0.3, 0.4 + 0.5 * k), 2.0)
 				b.draw_line(lp + Vector2(-r - 8.0, 0), lp + Vector2(r + 8.0, 0), Color(1, 0.85, 0.3, 0.5), 1.5)
 				b.draw_line(lp + Vector2(0, -r - 8.0), lp + Vector2(0, r + 8.0), Color(1, 0.85, 0.3, 0.5), 1.5)

@@ -17,6 +17,7 @@ func frames(n: int) -> void:
 
 func _init() -> void:
 	var cls: String = OS.get_cmdline_user_args()[0]
+	FoeTricks.still = true
 	SaveService.path = "user://test_sets_%s_save.json" % cls
 	SaveService.reset()
 	await process_frame

@@ -20,6 +20,7 @@ func frames(n: int) -> void:
 func _init() -> void:
 	var one := OS.get_cmdline_user_args()
 	var all: Array = [one[0]] if not one.is_empty() else ClassData.ORDER
+	FoeTricks.still = true
 	SaveService.path = "user://test_spells_%s_save.json" % ("all" if one.is_empty() else one[0])
 	SaveService.reset()
 	await process_frame
@@ -160,6 +161,8 @@ func _class(cls: String) -> void:
 				if rc.room.solid_at(p.global_position): stuck += 1
 	check(stuck == 0, "%s: leaps and steps never end in rock (%d)" % [cls, stuck])
 	p.skills.clear()
+	rc.room.packs.clear()      # nobody else within reach: a shot that strikes another is not counted
+	rc.room.kill_all()
 	await frames(60)
 	# Power comes from blows, with every arm
 	var arms := {}      # his own, and those of his sets

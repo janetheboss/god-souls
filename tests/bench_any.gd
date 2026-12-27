@@ -21,6 +21,7 @@ func _init() -> void:
 	for l in FileAccess.get_file_as_string(a[0]).split("\n", false):
 		if i % int(a[2]) == int(a[1]): jobs.append(JSON.parse_string(l))
 		i += 1
+	FoeTricks.still = true
 	SaveService.path = "user://bench_any_%d.json" % OS.get_process_id()
 	SaveService.reset()
 	await process_frame

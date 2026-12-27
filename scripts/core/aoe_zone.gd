@@ -58,6 +58,10 @@ func _draw() -> void:
 	if _bodied:   # only the edge of what still burns
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(color.r, color.g, color.b, 0.7 * clampf((delay + 0.15 + linger - _t) / 0.3, 0.0, 1.0)), 2.0)
 		return
+	var sp := Fx.solid(get_parent())
+	if sp != null and not _fired:
+		sp.warn(self, 0, 0, global_position, Vector2.RIGHT, radius, 0.0, clampf(_t / maxf(delay, 0.01), 0.0, 1.0), Telegraph.hue(color))
+		return
 	if art != "" and _draw_art():
 		return
 	var sz := radius * 2.0 * 70.0 / 54.0 / 1.0

@@ -43,6 +43,7 @@ func amiss(c: Control, id: String, cls: String) -> Array:
 func _init() -> void:
 	var one := OS.get_cmdline_user_args()
 	var all: Array = [one[0]] if not one.is_empty() else ClassData.ORDER
+	FoeTricks.still = true
 	SaveService.path = "user://test_told_%s_save.json" % ("all" if one.is_empty() else one[0])
 	SaveService.reset()
 	await process_frame

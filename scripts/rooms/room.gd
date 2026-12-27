@@ -347,7 +347,7 @@ func _plan_packs() -> void:
 				foes.append({"id": main if _rng.randf() < 0.6 else _common(), "kind": "", "powers": []})
 		for f in foes:
 			total += points_of(f.id as String, f.kind as String)
-		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": []})
+		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": [], "waits": i > 1 and not elite_at.has(i) and posmod(hash([def.get("seed", 1), i, "waits"]), 100) < 28})      # some lie in wait under the ground
 	goal = maxf(total / RiftData.SURPLUS, 1.0)
 	boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level, def.get("depth", 0) as int) + WagerData.plus(terms, "boss"), "boss"))
 
@@ -419,7 +419,7 @@ func _sweep(delta: float) -> void:
 func banish(e: Enemy) -> void:
 	e.banished = true
 	e.uncounted = true
-	e.health.take_damage(1e12)
+	e.perish()
 
 ## A sign on the floor: here he comes.
 func sign_at(p: Vector2, c: Color) -> void:
@@ -481,6 +481,7 @@ func _bring(pk: Dictionary) -> void:
 	var e := add_enemy(f.id as String, map.pos_of(pk.cell as Vector2i) + off, f.kind as String, f.powers as Array)
 	e.points = points_of(f.id as String, f.kind as String)
 	e.asleep = not pk.awake
+	if pk.get("waits", false) and e.asleep: FoeTricks.hide(e)
 	e.titled = i == 0
 	if f.has("name"): e.display_name = f.name
 	if e.kit != null: e.kit.pack = pk.members
@@ -498,12 +499,13 @@ func _wake(pk: Dictionary) -> void:
 	for m in pk.members:
 		if is_instance_valid(m):
 			(m as Enemy).asleep = false
+			if not (m as Enemy).visible: FoeTricks.emerge(m, randf() * 0.45)
 
 func kill_all() -> void:
 	for e in enemies.duplicate():
 		if is_instance_valid(e):
 			e.uncounted = true
-			e.health.take_damage(1e12)
+			e.perish()
 
 # --- where things may go -------------------------------------------------------------------------------------------
 func solid_at(p: Vector2) -> bool:
@@ -598,7 +600,7 @@ func _look_around() -> void:
 			_bring(pk)
 		if pk.spawned and not pk.awake:
 			var d := _flow[map._i(pk.cell as Vector2i)]
-			if d >= 0 and d <= WAKE_CELLS:
+			if d >= 0 and d <= (FoeTricks.LIE if pk.get("waits", false) else WAKE_CELLS):
 				_wake(pk)
 	var art: Color = (fd.accent as Color).lerp(Color.WHITE, 0.55)
 	for y in range(maxi(c.y - 8, 0), mini(c.y + 9, map.h)):
@@ -619,6 +621,7 @@ func _boss_wakes() -> void:
 	b.position = rise_at if rise_at != Vector2.INF else b.arena.position + Vector2(600, 190)
 	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40))).called = true
 	add_child(b)
+	b.enter()
 	if not boss_powers.is_empty():
 		b.empower(boss_powers)
 	boss = b
@@ -632,7 +635,7 @@ func _boss_down() -> void:
 		if is_instance_valid(e) and (e as Enemy).called:
 			e.points = 0.0
 			e.uncounted = true
-			e.health.take_damage(1e12)
+			e.perish()
 	_finish()
 	if upheaval != null: upheaval.fall()
 

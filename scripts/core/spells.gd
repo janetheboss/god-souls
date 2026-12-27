@@ -51,9 +51,11 @@ func _ready() -> void:
 	env.ambient_light_color = Color(0.8, 0.8, 0.95)
 	env.ambient_light_energy = 0.38
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
-	env.glow_bloom = 0.06
-	env.glow_hdr_threshold = 0.85
+	env.glow_intensity = 0.85
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 2.4
 	_eye.environment = env
 	_vp.add_child(_eye)
 	for i in TALLY_MOST:      # so many numbers lie ready: to make them at the first great blow of a floor stopped the game
@@ -133,6 +135,10 @@ func _process(delta: float) -> void:
 			_live.remove_at(i)
 		else:
 			(e[3] as Callable).call(e[0], k)
+	for key in _warns.keys():      # nobody asks for it any more
+		if Engine.get_process_frames() - (_warns[key][1] as int) > 1:
+			(_warns[key][0] as Node).queue_free()
+			_warns.erase(key)
 	for s in _splats:
 		if not (s[0] as Node3D).visible: continue
 		s[1] += delta / 9.0
@@ -314,6 +320,38 @@ void fragment() {
 	float coil = pow(0.5 + 0.5 * sin(UV.x * 12.566 + along * 4.0 + TIME * 24.0), 5.0); float near = (0.5 - UV.y) * 2.0 * a2; float ends = mix(smoothstep(0.1, 2.2, near), smoothstep(0.0, 0.12, near), a1) * smoothstep(0.0, 0.03, UV.y);      // a tube's side runs from 0 at its far end to 0.5
 	ALBEDO = mix(col.rgb * (0.8 + 1.0 * n), vec3(1.25, 1.1, 1.4), a1 * smoothstep(0.45, 0.95, f)); ALPHA = clamp(mix((f * 0.22 + coil * 0.55) * (0.35 + n), f * (0.7 + 0.5 * n), a1) * ends * (1.0 - k), 0.0, 1.0);
 }"""],
+	# a film of gas (tools/fluid.py): it burns in its colour, cools, and is smoke. k: its age, a1: 1 fire, 0 only smoke or something wet
+	"film": ["blend_premul_alpha", """uniform sampler2D film : filter_linear;
+void fragment() {
+	float AGE = k; vec4 TONE = col; float hot = a1;
+	float i_ = clamp(AGE, 0.0, 0.999) * 63.0; vec2 q = clamp(UV, 0.004, 0.996); float a_ = floor(i_); float b_ = min(a_ + 1.0, 63.0);
+	vec4 c = mix(textureLod(film, (vec2(mod(a_, 8.0), floor(a_ / 8.0)) + q) / 8.0, 0.0), textureLod(film, (vec2(mod(b_, 8.0), floor(b_ / 8.0)) + q) / 8.0, 0.0), fract(i_));
+	float h = c.r * hot; float soft_ = c.a * c.a * (1.4 - 0.4 * c.a); float cover = soft_ * TONE.a * mix(1.0, 0.62 - 0.3 * AGE, hot); vec3 t = TONE.rgb;
+	vec3 glow = t * h * h * 0.95 + mix(t, vec3(1.0, 0.8, 0.45), 0.3) * smoothstep(0.45, 1.0, h) * 0.75 + vec3(1.0, 0.9, 0.7) * smoothstep(0.93, 1.0, h) * 0.28;
+	vec3 body = mix(t * 1.5, vec3(0.16, 0.145, 0.14), hot) * (0.12 + 1.05 * c.g * c.g);
+	ALBEDO = body * cover * mix(1.0, 1.0 - 0.75 * smoothstep(0.2, 0.8, h), hot) + glow * c.a * max(TONE.a, 0.6) * hot; ALPHA = cover * mix(1.0, 0.75, hot * smoothstep(0.3, 0.9, h));
+}"""],
+	# danger, burnt into the floor: the ground within goes dark, embers run out from its middle until they reach the rim, and then it falls.
+	# k: how far they are; a1: what shape (0 round, 1 a fan of a2 radians either side, 2 a lane, 3 a ring as wide as a2); size: px either way
+	"warn": ["blend_premul_alpha", """instance uniform vec2 size = vec2(100.0);
+varying vec2 q;
+void vertex() { q = VERTEX.xz * size; }
+void fragment() {
+	float d; float run; float turn_ = atan(q.y, q.x); vec2 o = q;
+	if (a1 < 0.5) { d = size.x - 8.0 - length(q); run = length(q) / (size.x - 8.0); }
+	else if (a1 < 1.5) { float r = length(q); d = min(size.x - 8.0 - r, r * sin(clamp(a2 - abs(turn_), -1.5, 1.5))); if (abs(turn_) > a2 + 1.5) d = -9.0; run = r / (size.x - 8.0); }
+	else if (a1 < 2.5) { o.x += size.x - 8.0; d = min(min(o.x, (size.x - 8.0) * 2.0 - o.x), size.y - 8.0 - abs(q.y)); run = o.x / ((size.x - 8.0) * 2.0); }
+	else { float r = length(q); d = a2 * 0.5 - abs(r - (size.x - 8.0 - a2 * 0.5)); run = 0.5; }
+	if (d < -7.0) discard;
+	float n = texture(noise, q / 260.0 + vec2(0.0, TIME * 0.03)).r; float n2 = texture(noise, q / 90.0 - vec2(TIME * 0.05, 0.0)).r; float in_ = smoothstep(-1.0, 1.5, d);
+	float full = smoothstep(run - 0.05, run + 0.02, k * 1.05); float front = exp(-pow((run - k) * 11.0, 2.0)) * step(0.02, k);
+	float vein = smoothstep(0.045, 0.0, abs(n - 0.5)) * 0.9 + smoothstep(0.03, 0.0, abs(n2 - 0.52)) * 0.4;
+	float rim = exp(-pow(d - 2.0, 2.0) / 3.2) * (0.85 + 0.3 * n2) + exp(-max(d, 0.0) / 9.0) * 0.32 * in_ + exp(-max(-d, 0.0) / 3.0) * (1.0 - in_) * 0.35;
+	float beat = 0.88 + 0.12 * sin(TIME * (9.0 + 16.0 * k));
+	vec3 hot = mix(col.rgb, vec3(1.0, 0.72, 0.4), 0.45);
+	vec3 shine = col.rgb * rim * (0.75 + 0.75 * k) * beat + in_ * (col.rgb * full * (0.1 + 0.16 * k + vein * (0.35 + 0.75 * k)) + hot * front * (0.12 + 0.5 * n + vein * 0.6));
+	float dark = in_ * (0.2 + 0.24 * full); ALBEDO = shine * col.a; ALPHA = dark * col.a;
+}"""],
 	# a disc turning into itself. a1: which way
 	"swirl": ["blend_mix", """varying vec2 p;
 void vertex() { p = VERTEX.xz; }
@@ -326,16 +364,53 @@ void fragment() {
 }"""],
 }
 
+## The same film for every grain of a cloud. INSTANCE_CUSTOM: x how it is turned, y how old it is
+const GRAIN := """shader_type spatial;
+render_mode blend_premul_alpha, unshaded, cull_disabled, depth_draw_never, shadows_disabled;
+uniform sampler2D film : filter_linear;
+uniform float hot = 1.0;
+varying vec4 told;
+void vertex() {
+	told = vec4(COLOR.rgb, COLOR.a); float s = sin(INSTANCE_CUSTOM.x); float c = cos(INSTANCE_CUSTOM.x); mat4 m = mat4(normalize(INV_VIEW_MATRIX[0]), normalize(INV_VIEW_MATRIX[1]), normalize(INV_VIEW_MATRIX[2]), MODEL_MATRIX[3]);
+	m = m * mat4(vec4(c, -s, 0.0, 0.0), vec4(s, c, 0.0, 0.0), vec4(0.0, 0.0, 1.0, 0.0), vec4(0.0, 0.0, 0.0, 1.0)); float z = length(MODEL_MATRIX[0].xyz); VERTEX *= z; UV2 = vec2(INSTANCE_CUSTOM.y, 0.0); MODELVIEW_MATRIX = VIEW_MATRIX * m;
+}
+void fragment() {
+	float AGE = UV2.x; vec4 TONE = told;
+	float i_ = clamp(AGE, 0.0, 0.999) * 63.0; vec2 q = clamp(UV, 0.004, 0.996); float a_ = floor(i_); float b_ = min(a_ + 1.0, 63.0);
+	vec4 c = mix(textureLod(film, (vec2(mod(a_, 8.0), floor(a_ / 8.0)) + q) / 8.0, 0.0), textureLod(film, (vec2(mod(b_, 8.0), floor(b_ / 8.0)) + q) / 8.0, 0.0), fract(i_));
+	float h = c.r * hot; float soft_ = c.a * c.a * (1.4 - 0.4 * c.a); float cover = soft_ * TONE.a * mix(1.0, 0.62 - 0.3 * AGE, hot); vec3 t = TONE.rgb;
+	vec3 glow = t * h * h * 0.95 + mix(t, vec3(1.0, 0.8, 0.45), 0.3) * smoothstep(0.45, 1.0, h) * 0.75 + vec3(1.0, 0.9, 0.7) * smoothstep(0.93, 1.0, h) * 0.28;
+	vec3 body = mix(t * 1.5, vec3(0.16, 0.145, 0.14), hot) * (0.12 + 1.05 * c.g * c.g);
+	ALBEDO = body * cover * mix(1.0, 1.0 - 0.75 * smoothstep(0.2, 0.8, h), hot) + glow * c.a * max(TONE.a, 0.6) * hot; ALPHA = cover * mix(1.0, 0.75, hot * smoothstep(0.3, 0.9, h));
+}"""
+const FILMS: Dictionary = {"fire": ["flame", 1.0], "breath": ["blast", 1.0], "smoke": ["smoke", 0.0]}
+static func film(what: String) -> Texture2D:
+	return load("res://art/fx/film_%s.png" % what) as Texture2D
+
+static func _grain(kind: String) -> ShaderMaterial:
+	if not _mats.has("grain " + kind):
+		if not _shaders.has("grain"):
+			_shaders["grain"] = Shader.new()
+			_shaders["grain"].code = GRAIN
+		var m := ShaderMaterial.new()
+		m.shader = _shaders["grain"]
+		m.set_shader_parameter("film", film(FILMS[kind][0]))
+		m.set_shader_parameter("hot", FILMS[kind][1])
+		_mats["grain " + kind] = m
+	return _mats["grain " + kind]
+
 static var _shaders: Dictionary = {}
 static func _mat(kind: String, over: bool = true) -> ShaderMaterial:
 	var key := kind if over else kind + " below"
 	if not _mats.has(key):
 		if not _shaders.has(kind):
 			_shaders[kind] = Shader.new()
-			_shaders[kind].code = HEAD % ((CODES[kind][0] as String) + ("" if "cull" in CODES[kind][0] else ", cull_disabled")) + (CODES[kind][1] as String)
+			var code: Array = CODES[kind.get_slice(":", 0)]      # "film:splash": the same with another film
+			_shaders[kind].code = HEAD % ((code[0] as String) + ("" if "cull" in code[0] else ", cull_disabled")) + (code[1] as String)
 		var m := ShaderMaterial.new()
 		m.shader = _shaders[kind]
 		m.set_shader_parameter("noise", noise())
+		if kind.begins_with("film"): m.set_shader_parameter("film", film(kind.substr(5) if ":" in kind else "blast"))
 		m.render_priority = 0 if over else 1
 		_mats[key] = m
 	return _mats[key]
@@ -675,6 +750,58 @@ func flash(p: Vector2, up: float, r: float, col: Color, dur: float) -> void:
 		_k(m, k)
 		m.scale = Vector3.ONE * r * U * (0.45 + 0.75 * (1.0 - pow(1.0 - k, 3.0))), col).set_instance_shader_parameter("a1", 1.0)
 
+## One film of gas, facing the eye: r px from its middle to its edge.
+func _billow(kind: String, p: Vector2, up: float, r: float, col: Color, sec: float, hot: float = 1.0, turned: float = 0.0, late: float = 0.0) -> void:
+	var eye := stage.cam.global_basis if stage.cam.is_inside_tree() else Basis.from_euler(Vector3(-Stage.PITCH, 0, 0))
+	var way := 1.0 if randf() < 0.5 else -1.0
+	var n := _put(_sheet(), _mat(kind), p, up, sec, func(m: MeshInstance3D, k: float) -> void:
+		var q := clampf((k - late) / (1.0 - late), 0.0, 1.0)
+		m.visible = k >= late
+		_k(m, q)
+		m.position = Stage.at(p, up + r * 0.3 * q), col)
+	n.basis = eye * Basis(Vector3(0, 0, 1), turned) * Basis.from_scale(Vector3(way * r * U * 2.0, r * U * 2.0, 1.0))
+	n.set_instance_shader_parameter("a1", hot)
+
+static func _sheet() -> Mesh:
+	if not _meshes.has("sheet"): _meshes["sheet"] = QuadMesh.new()
+	return _meshes["sheet"]
+
+## Something goes up in fire: a ball of it that rolls and turns to smoke, embers thrown high, the floor scorched and still glowing.
+func explode(p: Vector2, r: float, col: Color, much: float = 1.0) -> void:
+	if _live.size() - _words > MOST: return
+	flash(p, 20.0, r * 0.34, col.lerp(Color.WHITE, 0.25), 0.08)
+	_billow("film", p + Vector2(0, -r * 0.12), 20.0 + r * 0.18, r * 1.15, Color(col.r, col.g, col.b, 0.85), 0.62 + r * 0.0012, 1.0, randf_range(-0.5, 0.5))
+	for i in (3 if r > 60.0 else 1):
+		var a := TAU * i / 3.0 + randf()
+		_billow("film", p + Vector2(cos(a), sin(a) * 0.7) * r * 0.45, 14.0, r * randf_range(0.5, 0.72), Color(col.r, col.g, col.b, 0.8), 0.6, 1.0, randf() * TAU, randf_range(0.04, 0.16))
+	sparks(p, 16.0, int((14 + r * 0.12) * much), r * 1.5, col.lerp(Color(1.0, 0.85, 0.6), 0.4), Vector2.ZERO, 0.65)
+	cracks(p, r * 0.95, col, 2.6)
+	stage.spark(p, col, r * 3.2, clampf(r / 24.0, 2.5, 8.0), 0.5)
+
+var _warns: Dictionary = {}       ## [whose, which of his] -> [its mesh, the picture it was last asked for in]
+## Danger drawn on the floor, for as long as somebody asks for it with every picture. shape: 0 round (a: px), 1 a fan (a: px, b: radians to either side of d),
+## 2 a lane from p along d (a: px long, b: px wide), 3 a ring (a: px, b: how broad). k: 0-1, how near it is.
+func warn(whose: Object, which: int, shape: int, p: Vector2, d: Vector2, a: float, b: float, k: float, col: Color) -> void:
+	var key := [whose.get_instance_id(), which]
+	if not _warns.has(key):
+		var m := MeshInstance3D.new()
+		m.mesh = mesh("disc")
+		m.material_override = _mat("warn", false)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m)
+		_warns[key] = [m, 0]
+	var n: MeshInstance3D = _warns[key][0]
+	_warns[key][1] = Engine.get_process_frames()
+	var size := Vector2(a + 8.0, a + 8.0) if shape != 2 else Vector2(a * 0.5 + 8.0, b * 0.5 + 8.0)
+	n.visible = true
+	n.basis = Basis.from_scale(Vector3(1.0, 1.0, 1.0 / sin(Stage.PITCH))) * Basis(Vector3.UP, -d.angle()) * Basis.from_scale(Vector3(size.x * U, 1.0, size.y * U))
+	n.position = Stage.at(p + (d * a * 0.5 if shape == 2 else Vector2.ZERO), 0.9 + 0.01 * (which % 40))
+	n.set_instance_shader_parameter("size", size)
+	n.set_instance_shader_parameter("a1", float(shape))
+	n.set_instance_shader_parameter("a2", b)
+	n.set_instance_shader_parameter("col", col)
+	_k(n, k)
+
 ## Points thrust up out of the floor and sinking again, n of them within r.
 func spikes(p: Vector2, r: float, n: int, h: float, col: Color, glow: float, sec: float = 0.8) -> void:
 	for i in n:
@@ -707,7 +834,7 @@ func sparks(p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2 = Ve
 	_emit("spark", p, up, n, r, col, d, sec)
 
 func smoke(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 1.0) -> void:
-	_emit("smoke", p, up, n, r, col, Vector2.ZERO, sec)
+	_emit("smoke", p, up, maxi(n * 2 / 3, 2), r, Color(col.r, col.g, col.b, minf(col.a * 1.25, 0.7)), Vector2.ZERO, sec * 1.3)
 
 const READY: Dictionary = {"blood": 14, "spark": 16, "smoke": 10, "fire": 6}
 const SPLATS := 40
@@ -716,7 +843,8 @@ var _next_splat: int = 0
 
 ## Blood thrown out of a wound: wet drops that fly along d (zero: all ways) and fall, and the blot they leave.
 func blood(p: Vector2, up: float, d: Vector2, n: int, wide: float) -> void:
-	_emit("blood", p, up, n * 2, 95.0, Color(0.42, 0.012, 0.02), d if wide < 3.0 else Vector2.ZERO, 0.55)
+	_emit("blood", p, up, n, 95.0, Color(0.2, 0.004, 0.008), d if wide < 3.0 else Vector2.ZERO, 0.5)
+	if _live.size() - _words < MOST: _billow("film:splash", p + (d * 16.0 if wide < 3.0 else Vector2.ZERO), up, 26.0 + n * 2.4, Color(0.3, 0.008, 0.014, 0.95), 0.42, 0.0, d.angle() * 0.3 if wide < 3.0 else randf() * TAU)
 	var big := clampf(15.0 + n * 2.2, 22.0, 60.0) * randf_range(0.8, 1.2)
 	_next_splat = (_next_splat + 1) % SPLATS
 	var m: MeshInstance3D = _splats[_next_splat][0]
@@ -730,7 +858,7 @@ func blood(p: Vector2, up: float, d: Vector2, n: int, wide: float) -> void:
 	_k(m, 0.0)
 
 func fire(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 0.7) -> void:
-	_emit("fire", p, up, n, r, col, Vector2.ZERO, sec)
+	_emit("fire", p, up, maxi(n * 2 / 3, 3), r, col, Vector2.ZERO, sec * 1.25)      # (each lick is drawn whole now: fewer say more)
 
 ## A cloud of particles from a pool, so a crowded fight makes no new ones.
 func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2, sec: float) -> void:
@@ -759,8 +887,8 @@ func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d:
 		"blood": pm.initial_velocity_min = v * 0.5; pm.initial_velocity_max = v * 1.9; pm.spread = 34.0 if d != Vector2.ZERO else 65.0
 		"breath": pm.initial_velocity_min = v * 0.9; pm.initial_velocity_max = v * 2.3; pm.emission_sphere_radius = 0.1; pm.scale_min = r * U * 0.09; pm.scale_max = r * U * 0.24
 		"spark": pm.initial_velocity_min = v * 0.7; pm.initial_velocity_max = v * 2.4
-		"smoke": pm.initial_velocity_min = v * 0.2; pm.initial_velocity_max = v * 0.7; pm.emission_sphere_radius = r * U * 0.4; pm.scale_min = r * U * 0.5; pm.scale_max = r * U * 1.0
-		"fire": pm.initial_velocity_min = v * 0.3; pm.initial_velocity_max = v * 1.0; pm.emission_sphere_radius = r * U * 0.45; pm.scale_min = r * U * 0.35; pm.scale_max = r * U * 0.8
+		"smoke": pm.initial_velocity_min = v * 0.2; pm.initial_velocity_max = v * 0.7; pm.emission_sphere_radius = r * U * 0.45; pm.scale_min = r * U * 0.7; pm.scale_max = r * U * 1.5
+		"fire": pm.initial_velocity_min = v * 0.1; pm.initial_velocity_max = v * 0.6; pm.emission_sphere_radius = r * U * 0.5; pm.scale_min = r * U * 0.6; pm.scale_max = r * U * 1.35
 	g.position = Stage.at(p, up)
 	g.amount_ratio = clampf(n / float(g.amount), 0.05, 1.0)
 	g.lifetime = sec
@@ -808,31 +936,29 @@ func _cloud(kind: String) -> GPUParticles3D:
 		m.billboard_keep_scale = true
 		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
 		pm.angle_max = 360.0
-		pm.gravity = Vector3(0, 0.9 if kind == "smoke" else 2.6, 0)
+		pm.gravity = Vector3(0, 0.7 if kind == "smoke" else 1.2, 0)
+		if kind == "fire":       # it burns upward
+			pm.angle_min = -24.0
+			pm.angle_max = 24.0
 		pm.damping_min = 0.6
 		pm.damping_max = 1.4
 		m.albedo_texture = _puff()
-		if kind in ["fire", "breath"]:
-			m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-			m.albedo_color = Color(1.05, 1.05, 1.05)
-			fade.set_color(0, Color(1.0, 0.95, 0.85, 0.85))      # white hot, then its colour, then a dark ember
-			fade.set_color(1, Color(0.22, 0.05, 0.03, 0.0))
-			fade.add_point(0.35, Color(0.95, 0.5, 0.3, 0.7))
-	quad.material = m
+		if FILMS.has(kind): fade.set_color(1, Color.WHITE)      # the film knows how it ends
+	quad.material = m if not FILMS.has(kind) else _grain(kind)
 	if _dusts.has(kind):
 		quad = _dusts[kind][0]
 		pm.color_ramp = _dusts[kind][1]
 	g.draw_pass_1 = quad
 	if kind == "blood":      # drops with a body, drawn out along their way
 		var drop := SphereMesh.new()
-		drop.radius = 0.022
-		drop.height = 0.085
+		drop.radius = 0.012
+		drop.height = 0.075
 		drop.radial_segments = 8
 		drop.rings = 5
 		var wet := StandardMaterial3D.new()
 		wet.vertex_color_use_as_albedo = true
-		wet.roughness = 0.12
-		wet.metallic_specular = 0.8
+		wet.roughness = 0.35
+		wet.metallic_specular = 0.4
 		drop.material = wet
 		g.draw_pass_1 = drop
 		g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
@@ -1041,10 +1167,14 @@ func impact(p: Vector2, r: float, col: Color, small: bool = false, el: String = 
 		if not small: cracks(p, r * 0.9, col, 1.6)
 		stage.spark(p, col, r * 3.4, clampf(r / 28.0, 2.0, 7.0), 0.3)
 		return
-	if el == "fire" and small:
-		fire(p, 16.0, 26, r * 0.8, col, 0.5)
-		cracks(p, r * 0.6, col, 1.4)
-		stage.spark(p, col, r * 2.4, 3.0, 0.3)
+	if el == "fire":
+		ring(p, r, col, 0.3)
+		explode(p, r, col, 1.0 if not small else 0.6)
+		if small: return
+		rubble(p, 8 + int(r / 18.0), r, 5.0, Color(0.16, 0.12, 0.1), 0.0)
+		fire(p, 10.0, 12, r * 0.7, col, 0.9)
+		smoke(p, 20.0, 6, r * 0.8, Color(0.12, 0.11, 0.11, 0.35), 1.3)
+		return
 	ring(p, r, col, 0.34)
 	flash(p, 14.0, r * 0.3, col, 0.16)
 	sparks(p, 12.0, 12 if small else 26, r * 1.2, col.lightened(0.3))
@@ -2098,6 +2228,28 @@ func vow(who: Node2D, col: Color, on: Callable) -> Node3D:
 	return out
 
 ## Two walls of earth stand up on either side of p and clap together after sec.
+## A boss is dead: what held him together goes, blow after blow, and last of all a shaft of light.
+func finale(p: Vector2, col: Color) -> void:
+	explode(p, 170.0, col)
+	var tw := create_tween()
+	for i in 6:
+		tw.tween_interval(0.13)
+		tw.tween_callback(func() -> void: explode(p + Vector2(randf_range(-150, 150), randf_range(-100, 70)), randf_range(60.0, 110.0), col, 0.5))
+	tw.tween_callback(func() -> void:
+		pillar(p, 150.0, col, 1.5)
+		for r in 3: ring(p, 180.0 + 130.0 * r, col, 0.5 + 0.2 * r)
+		cracks(p, 300.0, col, 6.0)
+		stage.spark(p, col, 900.0, 9.0, 1.4))
+
+## A boulder torn out at a and thrown to b.
+func boulder(a: Vector2, b: Vector2, sec: float) -> void:
+	var n := Node3D.new()
+	n.add_child(_piece(mesh("rock"), _stuff(Color(0.24, 0.21, 0.19), 0.0, 0.95), Vector3.ZERO, Vector3.ONE * 0.3))
+	rubble(a, 8, 40.0, 6.0)
+	_show(n, sec, func(q: Node3D, k: float) -> void:
+		q.position = Stage.at(a.lerp(b, k), 60.0 * (1.0 - k) + 190.0 * sin(PI * k))
+		q.rotation = Vector3(k * 7.0, k * 3.0, 0.0))
+
 func slabs(p: Vector2, r: float, d: Vector2, col: Color, sec: float) -> void:
 	var side := d.orthogonal()
 	var stone := _stuff(Color(0.34, 0.28, 0.22).lerp(col, 0.1), 0.0)

@@ -15,6 +15,7 @@ const ENEMIES: Dictionary = {
 	"soul_leaper": {"name": "Soul Leaper", "hp": 100.0, "speed": 105.0, "behavior": "charger", "damage": 12.0, "range": 360.0, "tele": 0.5, "cd": 2.2, "radius": 14.0, "color": Color(0.5, 0.35, 1.0)},
 	"infernal_slime": {"name": "Infernal Slime", "hp": 160.0, "speed": 45.0, "behavior": "melee", "damage": 11.0, "range": 44.0, "tele": 0.55, "cd": 1.4, "radius": 17.0, "color": Color(1.0, 0.3, 0.15)},
 	"voidbeast": {"name": "Voidbeast", "hp": 170.0, "speed": 90.0, "behavior": "charger", "damage": 16.0, "range": 340.0, "tele": 0.55, "cd": 2.4, "radius": 17.0, "color": Color(0.55, 0.2, 0.9)},
+	"cinder_hulk": {"name": "Cinder Hulk", "hp": 390.0, "speed": 62.0, "behavior": "quake", "damage": 17.0, "range": 105.0, "tele": 0.85, "cd": 2.3, "aoe": 90.0, "radius": 22.0, "color": Color(1.0, 0.45, 0.12)},
 	# Floor 2 - The Eternal Forge
 	"forge_cultist": {"name": "Forge Cultist", "hp": 100.0, "speed": 80.0, "behavior": "melee", "damage": 12.0, "range": 50.0, "tele": 0.5, "cd": 1.2, "radius": 15.0, "color": Color(0.8, 0.2, 0.25)},
 	"soulforge_mage": {"name": "Soulforge Mage", "hp": 75.0, "speed": 60.0, "behavior": "lobber", "damage": 14.0, "range": 480.0, "pref": 320.0, "tele": 0.9, "cd": 2.6, "aoe": 70.0, "radius": 14.0, "color": Color(0.6, 0.3, 0.9)},

@@ -68,6 +68,14 @@ var aim: Vector2 = Vector2.ZERO
 var leap_v: Vector2 = Vector2.ZERO
 var brood: Array = []           ## who it has bred
 var errand: Array = []          ## where it breeds, or whom it mends
+var trick_cd: float = randf_range(FoeTricks.SOON.x, FoeTricks.SOON.y)      ## until its next trick (FoeTricks)
+var trick_len: float = 1.0
+var haste_t: float = 0.0        ## seconds it is driven on
+var mad: bool = false           ## it has nothing left to lose
+var grown: float = 1.0          ## how much of it is out of the ground
+var side: float = 1.0
+var said: float = -9.0
+var _flank: float = (fposmod(get_instance_id() * 0.618, 1.0) - 0.5) * 1.8       ## from which side it comes at him: a pack closes round, it does not queue
 var _aggro: Node2D = null     ## an ally (summon or pet) this foe is fighting instead of the hero, for a while
 var _aggro_t: float = 0.0
 var _aggro_rest: float = 0.0
@@ -164,7 +172,7 @@ func take_hit(amount: float, from: Vector2) -> bool:
 	var hard := clampf(amount / maxf(health.max_health, 1.0) * 5.0, 0.35, 1.0)
 	struck_by = (global_position - from).normalized() * hard
 	Puppets.struck(self, struck_by, (0.5 + hard) * (0.35 if self is Boss or firm() else 1.0))
-	amount *= taken_mult()
+	amount *= taken_mult() * FoeTricks.share(self, from)
 	return health.take_damage(amount if kit == null else kit.share(amount))
 
 ## 1 + every damage-taken amp on this foe (Sacred Wound, a Succubus' curse, a Crow's mark).
@@ -223,6 +231,11 @@ func ignite(dps: float, dur: float) -> void:
 	_burn_dps = maxf(_burn_dps, dps)
 	_burn_t = dur
 
+## It is gone, whatever protects it: swept away, not slain.
+func perish() -> void:
+	health.invulnerable = false      # one that lies in wait, or is under the ground, cannot be hurt
+	health.take_damage(1e12)
+
 func _on_died() -> void:
 	remove_from_group("damageable")
 	remove_from_group("enemy")
@@ -237,7 +250,9 @@ func _on_died() -> void:
 	if not solid:
 		Fx.ghost(get_parent(), global_position, _sprite_info, 0.9 if self is Boss else 0.45)
 	if self is Boss:
-		Fx.shake(self, 14.0, 0.5)
+		Fx.shake(self, 18.0, 1.1)
+		var sp := Fx.solid(get_parent())
+		if sp != null: sp.finale(global_position, def.color as Color)
 	elif elite:
 		Fx.ring(get_parent(), global_position, hit_radius * 6.0, Color(1.0, 0.85, 0.5), 0.5)
 		Fx.shake(self, 9.0, 0.35)
@@ -294,7 +309,9 @@ func _physics_process(delta: float) -> void:
 		if not _glides: queue_redraw()
 		return
 	state_t -= delta
-	cd -= delta * (0.6 if chill_t > 0.0 else 1.0)
+	cd -= delta * (0.6 if chill_t > 0.0 else 1.0) * (1.25 if haste_t > 0.0 else 1.0)
+	trick_cd -= delta
+	haste_t = maxf(haste_t - delta, 0.0)
 	var hero := player_ref()
 	if hero != null and not _ignores_player:   # the hero's body must never shove an enemy out of the way
 		add_collision_exception_with(hero)
@@ -329,6 +346,7 @@ func _physics_process(delta: float) -> void:
 		_go = velocity.limit_length(def.speed as float)      # out of a dash or charge it carries no more than a walk, or it skids through walls
 	if chill_t > 0.0:
 		velocity *= 0.75 if self is Boss else 0.5
+	if haste_t > 0.0 and state == "move": velocity *= FoeTricks.HASTE
 	var wanted := velocity.length()
 	velocity += _kb + (nudge if state != "charge" else Vector2.ZERO)
 	_kb = _kb.move_toward(Vector2.ZERO, 1500.0 * delta)
@@ -379,6 +397,11 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 		_clear = rm == null or rm.sees(global_position, p.global_position)
 	var clear := _clear
 	var way := dir if clear or state != "move" else _way
+	if state.begins_with("t_"): return FoeTricks.go(self, p, dir, dist, _delta)
+	if state == "move" and trick_cd <= 0.0 and FoeTricks.begin(self, p, dir, dist, clear): return
+	if clear and state == "move" and dist < 420.0:
+		var round_ := dir.rotated(_flank * smoothstep(60.0, 260.0, dist))
+		if rm == null or not rm.solid_at(global_position + round_ * 46.0): way = round_
 	match def.behavior as String:
 		"melee":
 			match state:
@@ -467,6 +490,8 @@ func tele_k() -> float:
 	return 1.0 - clampf((state_t - Stage.late()) / maxf(def.get("tele", 0.7) as float, 0.01), 0.0, 1.0)
 
 func _end_attack() -> void:
+	if def.get("behavior", "") in ["melee", "blink"] and not state.begins_with("t_") and in_sight():      # its blade, or its claws, seen going through the air
+		Fx.slash(get_parent(), global_position, tele_dir, float(def.get("reach", def.get("range", 50.0))) + 16.0, 120.0, (def.color as Color).lerp(Color(0.9, 0.86, 0.82), 0.45), 0.17)
 	if def.get("behavior", "") != "charger":
 		_strike_t = STRIKE
 	state = "move"

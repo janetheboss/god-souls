@@ -241,11 +241,11 @@ static func _beast(e: Enemy, c: Color, m: String, ph: float, k: float, flash: bo
 		_glow(Vector2(15 * stretch, -4 + crouch), 6.0 + 8.0 * k, Color(1.0, 0.2, 0.15))
 
 ## Hero-derived sprite (art/enemies, baked by tools/bake_enemies.py). Returns false if the art is missing.
-## Regular enemies never stand taller than the hero (HERO_PX on screen) nor wider than HERO_PX * 1.8 (long beasts, casting poses); smaller ones keep their size. Bosses are exempt.
+## A creature stands as tall as it weighs (its radius): vermin at his knee, men eye to eye with him, brutes half as tall again. Long beasts are measured by their length. Bosses are exempt.
 const HERO_PX := 86.0
-static func fit_to_hero(h: float, aspect: float) -> float:
-	h = minf(h, HERO_PX)
-	return minf(h, HERO_PX * 1.8 / aspect)
+static func stature(radius: float, aspect: float) -> float:
+	var h := HERO_PX * clampf(pow(radius / 15.0, 1.15), 0.62, 1.8)
+	return minf(h, h * 1.8 / aspect)
 
 static var _anim_meta: Dictionary = {}
 static func _meta(id: String) -> Variant:
@@ -360,7 +360,11 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	if not Puppets.has(e.def_id):
 		return false
 	var pp := Puppets.one(e)
-	var b := pp.body(e, e.def_id, 2 if e is Boss else 1)
+	var fine := 3 if e is Boss else (2 if e.hit_radius * e.size_k >= 20.0 else 1)       # the larger, the more finely it is painted, while there is room
+	var b := pp.body(e, e.def_id, fine)
+	while b.is_empty() and fine > 1:
+		fine -= 1
+		b = pp.body(e, e.def_id, fine)
 	if b.is_empty():
 		return false
 	var boss := e as Boss
@@ -425,6 +429,13 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	elif speed > 10.0:
 		clip = gait
 		t = b.stride
+	if e.state.begins_with("t_"):
+		var c := FoeTricks.clip(e, man)
+		if not c.is_empty():
+			clip = c[0]
+			t = c[1]
+			melt = 0.12
+			if e.state != "t_roll" and is_instance_valid(e._player): to = e._player.global_position - e.global_position
 	if to.length() < 5.0 and e.state != "tele":
 		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
 	var edge := Outline.meant() if is_instance_valid(e._player) and e._player.means(e) else Outline.solid()
@@ -434,7 +445,8 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	b["turn"] = 9.0 if boss != null else 12.0
 	b["go"] = e.velocity if e.state in ["move", "charge", "dash"] else Vector2.ZERO
 	b["wind"] = clampf(e.velocity.length() / 300.0, 0.0, 1.0) if clip != blow[0] else 0.7
-	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, now, col, 2 if boss != null else 1, e._holds)
+	pp.skin(b, e)
+	Puppets.show_on(_ci, e, e.def_id, clip, t, to, h, Vector2(0, feet) + off, now, col, b.span, e._holds)
 	if e.def_id == "grand_organist": pp.pipes(b, now, 1.0 if boss.state == "tele" or boss._strike_t > 0.0 or not e.get_tree().get_nodes_in_group("hazard").is_empty() else 0.0)
 	if BURNS.has(e.def_id) and e._age - (b.get("lit", -1.0) as float) > 0.07:
 		b["lit"] = e._age
@@ -485,7 +497,7 @@ static func _sprite(e: Enemy, moving: bool, ph: float, flash: bool) -> bool:
 	if e is Boss:
 		h = minf(h, 280.0 * clampf(e._age / 0.3, 0.0, 1.0))   # tall bosses (Heart-Tree) must not clip the top of the room
 	else:
-		h = fit_to_hero(h, fig.x / fig.y) * e.size_k
+		h = minf(stature(e.hit_radius, fig.x / fig.y) * e.size_k * clampf(e._age / 0.3, 0.0, 1.0), 200.0) * e.grown
 	var w := fig.x * h / fig.y
 	var bob := -absf(sin(ph)) * 2.0 if moving else sin(e._age * 2.4) * 1.0
 	var feet := e.hit_radius + (14.0 if e is Boss else 6.0) + bob
@@ -588,6 +600,7 @@ static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 		return ["walk", int(b._age * (14.0 if b.state == "dash" else 8.0) * int(counts.walk) / 8.0) % int(counts.walk)]
 	return ["idle", int(b._age * idle / 1.9) % idle]
 
+const TOWERS := 1.24      ## how much taller than they were painted
 static func _boss_rig(b: Boss) -> bool:
 	var dir := "res://art/bosses/%s/" % b.def_id
 	var real := "res://art/bosses_real/%s/" % b.def_id   # the painted boss (tools/install_foes.py) brings its own canvas and frame counts
@@ -608,7 +621,7 @@ static func _boss_rig(b: Boss) -> bool:
 	if tex == null:
 		return false
 	var anchor := Vector2((meta.anchor as Array)[0], (meta.anchor as Array)[1])
-	var fig_h := float(b.def.get("tall", meta.get("screen_h", BOSS_FIG_H)))
+	var fig_h := minf(float(b.def.get("tall", meta.get("screen_h", BOSS_FIG_H))) * TOWERS, 335.0) * b.grown
 	var s := fig_h / float(meta.get("fig_h", 770.0)) * clampf(b._age / 0.3, 0.0, 1.0)   # fig_h: the figure's height in its canvas (the Warden's ~770)
 	var feet := b.hit_radius + 14.0
 	var hue: Color = b.def.color
@@ -651,7 +664,7 @@ static func _boss_rig(b: Boss) -> bool:
 	var tint := HIT if b._flash > 0.0 else (Color(1.12, 0.98, 0.94) if b.phase >= 1 else Color.WHITE)
 	if _solid(b, fig_h * clampf(b._age / 0.3, 0.0, 1.0), feet, Vector2(0, -b.hop) + (Vector2(0, -12.0 - 7.0 * sin(b._age * 1.9)) if meta.get("floats", false) else Vector2.ZERO), tint):
 		var pp := Puppets.one(b)
-		var it := pp.body(b, b.def_id, 2)
+		var it := pp.body(b, b.def_id, 3)
 		for im in b.images:   # likenesses: pale, of the same body
 			var r := pp.region(it)
 			var k: float = it.scale

@@ -139,6 +139,13 @@ func _build_atmosphere() -> void:
 
 const ZOOM := 1.0    ## (the user found 1.22 too close)
 const BOSS_ZOOM := 0.92   ## the boss's arena is seen whole
+var _sight: Vector2
+var _sight_t: float = 0.0
+## The camera goes to p for a moment, and comes back.
+func behold(p: Vector2, sec: float) -> void:
+	_sight = p
+	_sight_t = sec
+
 ## The camera follows the hero, leaning toward where he aims (Camera2D's limits keep it on the map).
 func _lead_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
@@ -153,6 +160,11 @@ func _lead_camera(delta: float) -> void:
 		var mid := rm.arena_rect().get_center() + Vector2(0, 10)
 		want = mid + (here - mid) * 0.1 + aim * 0.09
 		near = BOSS_ZOOM
+	if _sight_t > 0.0:       # something is there that he should see
+		_sight_t -= delta
+		var k := smoothstep(0.0, 0.5, _sight_t)
+		want = want.lerp(_sight, 0.62 * k)
+		near += 0.14 * k
 	cam.zoom = cam.zoom.lerp(Vector2.ONE * near, 1.0 - exp(-2.5 * delta))
 	cam.position = want if cam.position.distance_to(want) > 900.0 else cam.position.lerp(want, 1.0 - exp(-7.0 * delta))
 

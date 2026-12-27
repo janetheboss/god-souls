@@ -103,8 +103,7 @@ static func strike(sp: Spells, p: Vector2, r: float, c: Color, skin: String = ""
 			sp.rubble(p, 5, r, 4.0, GROWN[skin])
 			sp.cracks(p, r, c, 1.2)
 		_:
-			sp.impact(p, r, c, small)
-			sp.fire(p, 14.0, 30, r * 1.05, c, 0.65)
+			sp.impact(p, r, c, small, "fire")
 
 static func orb(sp: Spells, r: float, c: Color) -> Node3D:
 	var u := r * Spells.U

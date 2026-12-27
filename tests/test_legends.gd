@@ -414,6 +414,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 func _init() -> void:
 	var one := OS.get_cmdline_user_args()
 	var whose: Array = [one[0]] if not one.is_empty() else ["all"] + ClassData.ORDER
+	FoeTricks.still = true
 	SaveService.path = "user://test_legends_%s_save.json" % whose[0]
 	SaveService.reset()
 	await process_frame

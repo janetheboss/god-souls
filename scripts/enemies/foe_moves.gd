@@ -27,6 +27,7 @@ static func broken(e: Enemy) -> void:
 	e.marks.clear()
 	e.hop = 0.0
 	if e.state == "gone": _back(e)
+	if e.state.begins_with("t_"): FoeTricks.broken(e)
 
 static func _back(e: Enemy) -> void:
 	e.health.invulnerable = false
@@ -34,6 +35,7 @@ static func _back(e: Enemy) -> void:
 
 ## It has fallen: some go off a moment later, where all can see it coming.
 static func fell(e: Enemy) -> void:
+	FoeTricks.fell(e)
 	if e.uncounted or not e.def.has("last"):
 		return
 	Hazard.cast(e.get_parent(), e.global_position, "circle", {"warn": e.def.last, "dur": 0.35, "r": e.def.aoe, "dmg": e._dmg() * 0.8, "col": e.def.color})

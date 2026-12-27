@@ -8,6 +8,7 @@ func check(ok: bool, name: String) -> void:
 	if not ok: fails += 1
 
 func _init() -> void:
+	FoeTricks.still = true
 	SaveService.path = "user://test_save.json"
 	var room: TestRoom = load("res://scenes/test_room.tscn").instantiate()
 	root.add_child(room)

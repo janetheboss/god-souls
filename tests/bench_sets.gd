@@ -19,6 +19,7 @@ func _init() -> void:
 	var worn := int(a[2]) if a.size() > 2 else 6
 	var secs := float(a[3]) if a.size() > 3 else 45.0
 	await process_frame
+	FoeTricks.still = true
 	SaveService.path = "user://bench_%d.json" % OS.get_process_id()
 	SaveService.reset()
 	var ids: Array = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == w)
