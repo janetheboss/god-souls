@@ -290,7 +290,7 @@ void fragment() {
 	"beam": ["blend_add", """void vertex() { if (a1 > 0.5) { float n = textureLod(noise, vec2(UV.y * 0.8 + k * 3.0, 0.3), 0.0).r - 0.5; float m = textureLod(noise, vec2(UV.y * 2.3 - k * 2.0, 0.7), 0.0).r - 0.5; float e = smoothstep(0.0, 0.12, UV.y) * smoothstep(1.0, 0.88, UV.y); VERTEX.xz += vec2(n + m * 0.5, m - n * 0.4) * a2 * e; } }
 void fragment() {
 	float f = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.6); float n = texture(noise, vec2(UV.x, UV.y * 1.5 - k * 2.5)).r;
-	float air = abs(a1 - 0.6) < 0.1 ? 1.0 : 0.0; float still = a1 < 0.3 ? 1.0 : 0.0; float ends = mix(1.0, smoothstep(0.0, 0.35, UV.y), still); f = mix(f, pow(f, 3.0), still);
+	float air = abs(a1 - 0.6) < 0.1 ? 1.0 : 0.0; float still = a1 < 0.3 ? 1.0 : 0.0; float ray = still * step(0.1, a1); float ends = mix(mix(1.0, smoothstep(0.0, 0.06, UV.y) * smoothstep(1.0, 0.94, UV.y), still), smoothstep(0.0, 0.35, UV.y), ray); f = mix(f, pow(f, 3.0), ray);
 	ALBEDO = mix(col.rgb * (0.7 + 0.9 * n), vec3(1.5), smoothstep(0.72, 0.99, f) * (0.35 + n) * (1.0 - air)); ALPHA = clamp(mix(f, f * f * 0.55, air) * (0.35 + 1.0 * n) * ends * pow(1.0 - k, 0.9), 0.0, 1.0);
 }"""],
 	# burning or shining matter: a ball whose heart boils. a2 0: only the glow round something solid
@@ -731,7 +731,7 @@ func bolt(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, du
 		beam(a + Vector2(randf_range(-30, 30), 0), ha, b + Vector2(randf_range(-26, 26), randf_range(-14, 14)), hb, w * 0.35, col, dur * 0.8, 95.0)
 	star(b, hb, w * 4.5, col, 0.18)
 
-func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, dur: float, jag: float = 0.0) -> void:
+func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, dur: float, jag: float = 0.0, ray := false) -> void:
 	var from := Stage.at(a, ha)
 	var to := Stage.at(b, hb)
 	var l := from.distance_to(to)
@@ -740,7 +740,7 @@ func beam(a: Vector2, ha: float, b: Vector2, hb: float, w: float, col: Color, du
 	for halo in ([0.55, 2.3] if jag > 0.0 else [1.0]):   # lightning: the hot thread, and the air burning round it
 		var n := _put(mesh("rod"), _mat("beam"), a, ha, dur, func(m: MeshInstance3D, k: float) -> void:
 			_k(m, floorf(k * 6.0) / 6.0 if jag > 0.0 else k), col)
-		n.set_instance_shader_parameter("a1", 0.0 if jag <= 0.0 else (1.0 if halo < 1.0 else 0.6))
+		n.set_instance_shader_parameter("a1", (0.2 if ray else 0.0) if jag <= 0.0 else (1.0 if halo < 1.0 else 0.6))
 		n.set_instance_shader_parameter("a2", jag / maxf(w * halo, 1.0) * 2.0)
 		span(n, a, ha, b, hb, w * halo)
 
@@ -1259,7 +1259,9 @@ func impact(p: Vector2, r: float, col: Color, small: bool = false, el: String = 
 func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(170, -60), high_up: float = 620.0, el: String = "") -> void:
 	if el == "arcane": glyph(p, r, col, sec * 1.6)      # its sign stands where it will come down
 	var trail := [0.0]
-	var n := _put(mesh("rock"), _stuff(Color(0.12, 0.07, 0.05), 0.0), p, high_up, sec, func(m: MeshInstance3D, k: float) -> void:
+	var coal := _rock().duplicate() as StandardMaterial3D
+	coal.albedo_color = Color(0.5, 0.36, 0.3)
+	var n := _put(mesh("rock"), coal, p, high_up, sec, func(m: MeshInstance3D, k: float) -> void:
 		var q := k * k * 0.55 + k * 0.45
 		m.position = Stage.at(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.3)
 		m.rotation += Vector3(0.11, 0.07, 0.05)
@@ -1275,6 +1277,7 @@ func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(
 	g.layers = OVER
 	g.scale = Vector3.ONE * 1.35
 	g.set_instance_shader_parameter("col", col)
+	g.set_instance_shader_parameter("a2", 0.0)      # it burns round the stone, it does not hide it
 	g.set_instance_shader_parameter("a1", 1.0)
 	n.add_child(g)
 

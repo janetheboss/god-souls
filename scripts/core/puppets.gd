@@ -258,6 +258,12 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool 
 		w.position = Vector3(0, 0.085, 0)
 		w.rotation_degrees = h[2]
 		at.add_child(w)
+		if h[0] == "w_shield":      # its white enamel would burn out under the lamps he is painted in
+			for m in w.find_children("*", "MeshInstance3D", true, false):
+				for i in (m as MeshInstance3D).mesh.get_surface_count():
+					var skin := (m as MeshInstance3D).get_active_material(i).duplicate() as BaseMaterial3D
+					skin.albedo_color = skin.albedo_color * Color(0.42, 0.42, 0.42)
+					(m as MeshInstance3D).set_surface_override_material(i, skin)
 		if glow != Color.WHITE:
 			for m in w.find_children("*", "MeshInstance3D", true, false):
 				var mt := StandardMaterial3D.new()      # a thin skin of light over the steel

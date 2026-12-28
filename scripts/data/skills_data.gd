@@ -253,7 +253,7 @@ const SKILLS: Dictionary = {
 				{"name": "Masters of Iron", "mods": {"damage": 0.08, "guard": 0.22}, "say": "while he stands, you take 22% less harm"},
 				{"name": "Masters of Breath", "mods": {"damage": 0.08, "power_gain": 0.8, "regen": 0.008}, "say": "while he stands, your life comes back and Power 80% faster"},
 				{"name": "Masters of the Fist", "mods": {"damage": 0.28}, "say": "while he stands, you deal 28% more damage"}]},
-		{"id": "crane_kick", "tag": "strike", "el": "storm", "name": "Roundhouse Kick", "shape": "cone", "cost": 18, "cd": 0.45, "mult": 2.4, "heavy": true, "coef": 0.7, "r": 160.0, "arc": 150.0, "kb": 260.0, "look": "kick", "col": AIR, "move": "kick", "text": "He turns on one heel, and the other clears the space before him.",
+		{"id": "crane_kick", "tag": "strike", "el": "storm", "name": "Roundhouse Kick", "shape": "cone", "cost": 18, "cd": 0.45, "mult": 2.4, "heavy": true, "coef": 0.7, "r": 160.0, "arc": 150.0, "kb": 260.0, "look": "kick", "col": AIR, "move": "kick", "text": "You turn on one heel, and the other clears the space before you.",
 			"runes": [
 				{"name": "Whirlwind Kick", "shape": "whirl", "r": 150.0, "dur": 1.2, "tick": 0.15, "mult": 0.85, "coef": 0.2, "heavy": false, "say": "round and round as you walk, for as long as you hold it"},
 				{"name": "Cutting Heel", "shape": "wave", "n": 1, "w": 150.0, "len": 520.0, "speed": 950.0, "look": "crest", "mult": 2.6, "kb": 160.0, "say": "the wind of it flies on across the room"},

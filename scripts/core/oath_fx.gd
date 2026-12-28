@@ -191,7 +191,7 @@ static func glare(sp: Spells, p: Vector2, d: Vector2, r: float, arc: float, col:
 	var many := 9 if arc < 300.0 else 20
 	for i in many:
 		var way := d.rotated(deg_to_rad(arc) * ((i + 0.5) / many - 0.5))
-		sp.beam(p + way * 34.0, 46.0, p + way * r * randf_range(0.7, 1.0), 14.0, r * randf_range(0.018, 0.04), col, randf_range(0.22, 0.4))
+		sp.beam(p + way * 34.0, 46.0, p + way * r * randf_range(0.7, 1.0), 14.0, r * randf_range(0.018, 0.04), col, randf_range(0.22, 0.4), 0.0, true)
 	sp.flash(p + d * 32.0, 52.0, r * 0.12, col.lightened(0.4), 0.22)
 	sp.sparks(p + d * 40.0, 46.0, 34, r, col.lightened(0.3), d if arc < 300.0 else Vector2.ZERO, 0.5)
 	sp.stage.spark(p + d * r * (0.4 if arc < 300.0 else 0.0), col, r * 2.4, 2.6, 0.4)

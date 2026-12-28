@@ -16,7 +16,7 @@ const GIFTS: Dictionary = {
 const CONVOS: Dictionary = {
 	"ferryman": [
 		{"need": {}, "lines": [
-			"Another soul at the river's edge. You walk like someone who still thinks he can win.",
+			"Another soul at the river's edge. You walk like someone who still thinks they can win.",
 			"Four spells you took from the Altar of Paths, the dead tree in the other quarter. Dash, and for an instant nothing can touch you. Drink, and you live a little longer; once in a while. More your hands know better than I.",
 			"What falls in there is worth having, all of it. Wear two pieces of one set and you will not know yourself in the water.",
 			"The rifts never open on the same place twice. Slay until the ground breaks open, end what climbs out of it, step through the light. Go on."]},
