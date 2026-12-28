@@ -1,0 +1,32 @@
+"""The five heroes painted anew (28 December 2026): heavier, richer, each known at a glance from above; the monk and the demon hunter are women. Front view, arms well
+away from the body, for the model maker. Run (ComfyUI on 127.0.0.1:8188): python tools/comfy/gen_heroes2.py body|face [name...]   -> tools/_gen/heroes2/<what>_<name>_<take>.png
+"""
+import os, sys, zlib
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import sdxl
+OUT = os.path.join(os.path.dirname(os.path.dirname(HERE)), "tools", "_gen", "heroes2")
+POSE = "(plain grey studio background:1.2), full body front view of one single {}, heroic action roguelike player character, standing upright facing the viewer in a wide A-pose, (both arms spread out to the sides far away from the body:1.25), empty open hands, legs apart, feet visible, "
+TAIL = ", character concept sheet, single figure, plain flat grey background, even soft studio light, whole figure in frame with space around it, highly detailed painterly realism, gothic dark fantasy, strong readable silhouette"
+NO = "weapon, sword, shield, staff, bow, crossbow, multiple people, cropped, side view, crossed arms, hands on hips, text, watermark, nude, bare chest, cleavage, bikini armour, bare thighs, high heels, blurry, extra limbs, wings, landscape, scenery, pedestal, base, cartoon, anime, young girl"
+BODY = {
+    "knight": POSE.format("colossal holy crusader") + "(monstrously massive ornate layered plate armour of dark steel and white enamel with thick engraved gold edges:1.45), (closed great helm with a glowing golden cross visor and a crown of golden rays:1.3), (gigantic layered shoulder plates with golden lion heads:1.35), chain mail collar, long white and gold tabard with a sun emblem hanging between the armoured legs, thick chains and a holy book at the belt, heavy gauntlets, short ragged crimson cape hanging behind, broad and immovable",
+    "hunter": "(one adult woman:1.5), (full length, head to feet, boots visible:1.4), " + POSE.format("demon hunter woman, stern feminine face, athletic") + "(her face visible under a deep black pointed hood, pale skin, long black hair, glowing amber eyes:1.3), (solid blackened steel breastplate with bronze edges and high gorget covering chest and throat completely:1.4), black leather armour, large spiked steel shoulder guards, dark red scarf, brown crossed belts with bolts and vials, long gloves and steel bracers, black leather trousers with steel thigh plates, knee high armoured flat boots, long torn dark crimson cloak hanging straight behind",
+    "monk": "(one adult woman:1.5), (full length, head to feet, boots visible:1.4), " + POSE.format("warrior monk woman, feminine face without beard, strong athletic build") + "(long dark hair in a high topknot with a long braid:1.3), (big wooden prayer beads around the neck:1.2), (ornate golden bronze shoulder plates with lion faces and golden bracers:1.3), closed white and saffron orange robe with deep blue trim up to the throat, wide rope sash with a bronze lion disc, white and orange cloth panels hanging between the legs over wide dark blue trousers, golden shin guards, wrapped boots",
+    "mage": POSE.format("battle sorcerer, stern man with long swept back dark hair and short beard") + "(ornate layered armoured robe of deep violet and midnight blue silk with broad golden filigree plates:1.4), tall flared golden collar, glowing arcane blue crystals set in chest, belt and shoulders, wide open sleeves tied back at the elbow over golden bracers, long split coat tails with glowing runes, fitted dark trousers, ornate boots",
+    "druid": POSE.format("human man, giant barrel chested wild druid with a rugged human face and a huge braided red brown beard") + "(human face clearly visible, long wild hair, antler crown on the brow:1.45), thick dark fur pelt over enormous shoulders with bone spikes, layered hide and leather armour with carved bone plates and iron rings, bronze torc, green glowing rune stones on the chest straps, belt with a wolf skull, hanging fur and leather strips, big bronze bracers over fur wrapped forearms, heavy fur boots",
+}
+FACE = "epic dark fantasy oil painting, dramatic half length portrait of {}, rim light, deep shadows, embers in the air, dark blurred background, painterly brush strokes, masterpiece, highly detailed"
+FACES = {
+    "knight": FACE.format("a holy crusader in massive polished steel plate with gold edges, golden lion head on the breastplate, closed golden great helm with small horns, tower shield and flail, crimson cape, golden holy light behind"),
+    "hunter": FACE.format("one adult woman demon hunter, stern feminine face with glowing amber eyes under a deep black hood, black scarf, solid dark steel breastplate with bronze edges and steel shoulder guards, crossbow raised, black cloak, red glow behind"),
+    "monk": FACE.format("one adult woman warrior monk, stern feminine face, black hair in a high topknot with a golden clasp, closed blue robe with broad golden collar plates and orange sash, big wooden prayer beads, fists wreathed in golden light, ghostly golden spirit fists behind her"),
+    "mage": FACE.format("a stern battle sorcerer with swept back dark hair and short beard, golden filigree shoulder plates, violet robe and cloak, one hand with a ball of fire and the other with ice and arcane lightning"),
+    "druid": FACE.format("a giant wild druid with long hair, huge braided beard and an antler crown with a green gem, white fur over the shoulders, green tunic and leather straps, a spectral roaring bear of green light behind him"),
+}
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True); face = sys.argv[1] == "face"; what = FACES if face else BODY
+    for t in [int(q) for q in os.environ.get("TAKES", "0,1,2").split(",")]:
+        for n in sys.argv[2:] or list(what):
+            out = os.path.join(OUT, f"{sys.argv[1]}_{n}_{t}.png")
+            if os.path.exists(out): continue
+            sdxl.t2i(out, what[n] + ("" if face else TAIL), seed=6200 + zlib.crc32(n.encode()) % 9000 + t * 811, w=832 if face or n in ("monk", "hunter") else 1024, h=1024 if face or not n in ("monk", "hunter") else 1216, neg="text, watermark, frame, blurry, deformed hands, extra fingers, multiple people, nude, cleavage" if face else NO + (", man, male, beard, mustache, masculine, close up, half length, cut off legs, dagger, knife" if n in ("monk", "hunter") else ""), style=""); print(n, t, flush=True)

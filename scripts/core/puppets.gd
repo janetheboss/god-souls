@@ -264,7 +264,7 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool 
 				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.07 if weapon in ["staff", "axe"] else 0.22)      # wood would drown in it
+				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.07 if weapon in ["staff", "axe", "claws"] else 0.22)      # wood would drown in it
 				(m as MeshInstance3D).material_overlay = mt
 		held.append(at)
 	if weapon == "orb":          # it hangs over his open hand and burns in its own colour
@@ -433,7 +433,7 @@ func skin(b: Dictionary, e: Enemy) -> void:
 		b.ills = now.lerp(want, 0.14) if now.distance_to(want) > 0.03 else want
 		for mt: ShaderMaterial in b.skins: mt.set_shader_parameter("ills", b.ills)
 
-const MATT: Dictionary = {"bear": [0.12, 1.25], "wolf": [0.14, 1.3], "stag": [0.2, 1.6], "druid": [0.14, 1.0], "monk": [0.2, 1.1], "mage": [0.3, 1.1], "hunter": [0.25, 0.95]}      ## fur and linen: how little they shine, how much deeper they are under these lamps
+const MATT: Dictionary = {"bear": [0.12, 1.25], "wolf": [0.14, 1.3], "stag": [0.2, 1.6], "druid": [0.14, 1.0], "monk": [0.2, 1.1], "mage": [0.3, 1.1], "hunter": [0.25, 1.05]}      ## fur and linen: how little they shine, how much deeper they are under these lamps
 static var _dress: Shader
 static func _dress_shader() -> Shader:
 	if _dress == null:

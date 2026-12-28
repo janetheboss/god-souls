@@ -42,7 +42,7 @@ static func flail(sp: Spells, p: Vector2, d: Vector2, r: float, arc: float, col:
 		var s := sp._piece(Spells.mesh("spike"), light, n * 0.1, Vector3.ONE)
 		s.basis = Basis(Quaternion(Vector3.UP, n)) * Basis.from_scale(Vector3(0.09, 0.2, 0.09))
 		head.add_child(s)
-	head.add_child(sp._halo(0.36, col))
+	head.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("ball"), Vector3.ZERO, Vector3.ONE * 0.24, Vector3.ZERO, col))
 	hub.add_child(head)
 	var side := 1.0 if randf() < 0.5 else -1.0
 	sp._show(hub, sec, func(n: Node3D, k: float) -> void:
@@ -137,6 +137,8 @@ static func ground(sp: Spells, who: Node2D, r: float, col: Color, sec: float) ->
 
 ## Law of Iron: its seal stands up over him in the law's colour.
 static func seal(sp: Spells, who: Node2D, col: Color) -> void:
+	col = Color(1.0, 0.68, 0.2, 0.75)      # the law is written in gold, over his head and under his feet
+	sp.glyph(who.global_position, 120.0, col, 1.4)
 	var hub := Node3D.new()
 	var eye := sp.stage.cam.global_basis
 	var disc := sp._piece(Spells.mesh("disc"), Spells._mat("glyph"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, col)
@@ -150,10 +152,10 @@ static func seal(sp: Spells, who: Node2D, col: Color) -> void:
 	sp._show(hub, 1.25, func(n: Node3D, k: float) -> void:
 		if is_instance_valid(who): home = Stage.where(who)
 		var g := smoothstep(0.0, 0.18, k) * (1.0 - smoothstep(0.75, 1.0, k))
-		n.position = Stage.at(home, lerpf(40.0, 112.0, smoothstep(0.0, 0.35, k)))
+		n.position = Stage.at(home, lerpf(90.0, 168.0, smoothstep(0.0, 0.35, k)))
 		var up := Basis(eye.x, eye.z, eye.y).rotated(eye.z, k * 0.7)
-		disc.basis = up * Basis.from_scale(Vector3.ONE * 0.78 * maxf(g, 0.01))
-		rim.basis = up * Basis.from_scale(Vector3(0.8, 0.07, 0.8) * maxf(g, 0.01))
+		disc.basis = up * Basis.from_scale(Vector3.ONE * 0.62 * maxf(g, 0.01))
+		rim.basis = up * Basis.from_scale(Vector3(0.64, 0.06, 0.64) * maxf(g, 0.01))
 		Spells._k(disc, 1.0 - 0.8 * g))
 	sp.pillar(who.global_position, 34.0, col, 0.6)
 
@@ -169,7 +171,8 @@ static func steel(sp: Spells, who: Node2D, col: Color, on: Callable) -> void:
 			var far: float = [40.0, 37.0, 31.0][q] * Spells.U
 			row.add_child(sp._piece(Spells.mesh("block"), iron, Vector3(cos(a) * far, 0, sin(a) * far), Vector3(0.03, 0.3 - 0.03 * q, 0.2), Vector3(0, -a, 0.16)))
 		hub.add_child(row)
-	hub.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3(0, Spells.high(50.0), 0), Vector3(50.0, 62.0, 50.0) * Spells.U, Vector3.ZERO, col))
+	hub.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3(0, Spells.high(50.0), 0), Vector3(50.0, 62.0, 50.0) * Spells.U, Vector3.ZERO, Color(0.45, 0.6, 0.85)))
+	sp.wisp(who.global_position, 50.0, 90.0, Color(0.55, 0.7, 1.0), 0.6)
 	sp.ring(who.global_position, 90.0, col, 0.3)
 	sp.sparks(who.global_position, 50.0, 24, 90.0, col, Vector2.ZERO, 0.4)
 	sp._worn(who, hub, 0.0, on, func(q: Node2D, delta: float) -> void:

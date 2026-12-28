@@ -230,6 +230,8 @@ func cast(i: int, aim: Vector2) -> bool:
 		s = s.duplicate()
 		for k in ["mult", "worth"]: s[k] = (s[k] as float) * much
 	player.weapons.show_move(s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
+	var sp := Fx.solid(player.get_parent())
+	if sp != null: sp.cast(player.global_position, d, 44.0, s.col as Color, s.get("el", "") as String, 2.0 if s.tag == "great" else 1.0)
 	play(s, d, aim)
 	if s.has("gift"):      # and for a while afterwards he has this
 		_cries["gift_" + (s.id as String)] = [s, s.gift_s as float]
@@ -355,6 +357,8 @@ func damage(s: Dictionary) -> float:
 func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "spell") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool, s.get("el", "") as String)
 	if ok:
+		var sp := Fx.solid(player.get_parent())
+		if sp != null: sp.star(t.global_position, 34.0, 52.0 if s.get("heavy", false) else 36.0, s.get("col", Color.WHITE) as Color, 0.2)
 		sway(t, s)
 		if not s.has("proc"):
 			_splash(t, s)
@@ -948,7 +952,9 @@ func _flip(s: Dictionary, d: Vector2) -> void:
 	var from := player.global_position
 	_flip_way = Input.get_vector("move_left", "move_right", "move_up", "move_down").normalized()
 	if _flip_way == Vector2.ZERO: _flip_way = player.velocity.normalized() if player.velocity.length() > 60.0 else -d
-	player.fling(_reach(_flip_way, s.dist as float) - from, FLIP_S)
+	var to := _reach(_flip_way, s.dist as float)
+	player.fling(to - from, FLIP_S)
+	if Fx.solid(player.get_parent()) != null: Spells.now.wake(from, to, Color(0.75, 0.12, 0.1))
 	_flip_t = FLIP_S
 	Fx.burst(player.get_parent(), from, Color(0.5, 0.45, 0.4), 8, 40.0)
 	_sub(s, "leaves", from, d)

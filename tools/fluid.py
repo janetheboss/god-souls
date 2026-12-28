@@ -1,5 +1,5 @@
 """Fire, smoke and splashes as film strips, computed: a small flow of gas (stable fluids, with vortices kept alive), looked at from the side.
-  python tools/fluid.py [blast smoke flame splash]    -> art/fx/film_<name>.png: 8 x 8 pictures of 128 px, for Spells' clouds.
+  python tools/fluid.py [blast smoke flame splash nova wisp]    -> art/fx/film_<name>.png: 8 x 8 pictures of 128 px, for Spells' clouds.
 R how hot (what glows), G how light falls on it, B how it is torn (a noise that moves with it), A how dense.
 """
 import os, sys
@@ -86,4 +86,22 @@ def splash():      # wet: thrown out in ropes and drops, falling
                     x1, y1 = int(xi) - 6, int(yi) - 6; m = np.exp(-(((X[y1:y1 + 13, x1:x1 + 13] - xi) ** 2 + (Y[y1:y1 + 13, x1:x1 + 13] - yi) ** 2) / rr ** 2)); im[y1:y1 + 13, x1:x1 + 13] += m * w
         d = np.clip((im - .32) * 3.2, 0, 2) * (1 - (i / 63) ** 3); yield d * 0, d, im
 
-for k in sys.argv[1:] or ["blast", "smoke", "flame", "splash"]: film(k, globals()[k]())
+def nova():      # a shock running over the floor, seen from above: a front of gas that rolls outward, folds into tongues and thins; its middle clears at once
+    r = np.random.default_rng(51); R = np.hypot(CX, CY); A = np.arctan2(CY, CX); fine = octaves(r, [(2, 1), (4, 1.3), (8, 1.2)]); tear = octaves(r, [(4, 1), (9, 1.5), (18, 1.2)]); flow = swirls(r, [(13, .7), (7, .8), (3.5, .5)]); T = Trace(); first = 16.0; last = 112.0
+    dens = np.exp(-((R - first) / 7.5) ** 2) * (1 + .3 * np.clip(tear, -1, 2)); was = first
+    for i in range(64):
+        now = first + (last - first) * (1 - (1 - i / 63) ** 2.3)
+        for q in range(2):
+            u, v = flow(i + q * .5); k = (now / was) ** .5; g = (k - 1) * np.exp(-np.clip(R - now, 0, None) / 30); near = np.exp(-((R - now) / 34) ** 2); T.go(CX * g + u * (.16 + .2 * i / 63) * near, CY * g + v * (.16 + .2 * i / 63) * near)
+        was = now; d, f, t = T(dens), T(fine, True), T(tear, True); age = i / 63; gone = -.1 + 1.0 * age ** 1.5; full = ramp(d + .34 * t * min(1, age * 4) + .06, gone, gone + .45) * (d > .003)
+        front = np.exp(-((R - now) / (5 + 9 * age)) ** 2); heat = np.clip(full * (1.1 - .75 * age + .3 * f) + front * (.8 - .6 * age), 0, 1) * (1 - age ** 4); yield heat, full * (.55 + .5 * d) * (1 - age ** 3) + front * .3 * (1 - age), t
+
+def wisp():      # what is neither fire nor smoke: threads of light that wind out of one place and are drawn thin
+    r = np.random.default_rng(67); R = np.hypot(CX, CY); fine = octaves(r, [(3, 1), (7, 1.4)]); flow = swirls(r, [(16, .9), (8, 1.0), (4, .5)]); T = Trace(); A = np.arctan2(CY, CX)
+    dens = np.exp(-(R / 34) ** 2) * (.25 + .75 * np.clip(np.cos(A * 13 + R * .22 + 1.2 * octaves(r, [(12, 1)])), 0, 1) ** 1.5)
+    for i in range(64):
+        for q in range(2):
+            u, v = flow(i + q * .5, .6); T.go(u * .34 + CX * .021 * np.exp(-i / 20) - CY * .02, v * .34 + CY * .021 * np.exp(-i / 20) + CX * .02 - .1)
+        d, f = T(dens), T(fine, True); age = i / 63; full = ramp(d * (1 + .3 * f), .08 + .5 * age, .4 + .5 * age); yield np.clip(full * (1.15 - .5 * age) * (.7 + .3 * f), 0, 1) * (1 - age ** 5), full * (1 - age ** 3) * .9, f
+
+for k in sys.argv[1:] or ["blast", "smoke", "flame", "splash", "nova", "wisp"]: film(k, globals()[k]())

@@ -149,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push", "crumbs")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push", "crumbs", "apart")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -250,6 +250,11 @@ def rig(name, marks):
             pa, pb = [(np.array([*q_, np.polyval(z1, t0)]) - drop) * k for q_, t0 in zip(two, (0, 1))]
         hold.setdefault(skin.index("DEF-" + bone), []).append((pa, pb, r * np.ptp(P[:, 1])))
     who, w = weights(P, F, seg, hold)
+    if marks.get("apart"):       # [x0, y0, x1, y1] of the front view: cloth beside an arm, never moved by it, and no thread between the two
+        limb = np.array(["arm" in n or "hand" in n or "f_" in n or "thumb" in n for n in skin]); q_ = (P0 - lo0) / (hi0 - lo0); free = np.zeros(len(P), bool)
+        for x0, y0, x1, y1 in marks["apart"]: free |= (q_[:, 0] > x0) & (q_[:, 0] < x1) & (1 - q_[:, 1] > y0) & (1 - q_[:, 1] < y1)
+        w = np.where(free[:, None] & limb[who], 0, w); none = w.sum(1) < 1e-6; side = np.where(P[:, 0] < 0, skin.index("DEF-thigh.R"), skin.index("DEF-thigh.L")); who[none, 0] = side[none]; w[none, 0] = 1; w = w / w.sum(1, keepdims=True)
+        armed = np.take_along_axis(limb[who], w.argmax(1)[:, None], 1)[:, 0]; keepf = ~(free[F].any(1) & armed[F].any(1)); F, mats = only(F, mats, keepf)
     if hang:     # what lies as far back as the cape is the cape's alone: it never clings to a boot
         q = np.vstack([[a, b_] for _, a, b_ in hang]); o = np.argsort(q[:, 1]); tall = np.ptp(P[:, 1])
         back = np.interp(P[:, 1], q[o, 1], q[o, 2]); cloth = np.flatnonzero((P[:, 2] < back + 0.045 * tall) & (P[:, 1] < q[:, 1].max() + 0.03 * tall) | (red_at(j, b, U) & (P[:, 2] < J["DEF-hips"][2]) & (P[:, 1] < J["DEF-neck"][1])))
@@ -324,11 +329,11 @@ def _cloth(j, b, base, pic, k):
 
 
 def _hero(pic):
-    """steel, gold and cloth as they were painted (the painting was lifted for the model maker): deeper again, the cape an old crimson"""
-    a = np.asarray(pic).astype(float) / 255; l = a.mean(-1, keepdims=True)      # cloth: redder than anything, and green and blue alike (gold and leather lean to yellow)
-    red = (np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2])) * 16 - 0.5, 0, 1) * (1 - np.clip((a[..., 1] - a[..., 2]) * 14 - 0.5, 0, 1)))[..., None]; red = ndi.uniform_filter(red, (5, 5, 0)); red = np.clip(red * 1.6 - 0.2, 0, 1)
-    gold = np.clip((a[..., :1] - a[..., 2:]) * 6 - 0.5, 0, 1) * (1 - red); out = np.clip(l + (a - l) * 1.25, 0, 1) ** 1.7 * (np.array([0.66, 0.72, 0.82]) * (1 - gold) + np.array([0.86, 0.7, 0.45]) * gold)
-    return Image.fromarray((np.clip(out * (1 - red) + (l ** 1.15 * np.array([1.75, 0.22, 0.26])) * red, 0, 1) * 255).astype(np.uint8))
+    """steel a little blue, gold that is gold, and what is black cloth an old crimson (the painting was lifted for the model maker: deeper again)"""
+    a = np.asarray(pic).astype(float) / 255; l = a.mean(-1, keepdims=True); warm = np.clip((a[..., :1] - a[..., 2:]) * 5 - 0.35, 0, 1); warm = ndi.uniform_filter(warm, (3, 3, 0))
+    steel = np.clip(l, 0, 1) ** 1.45 * np.array([0.8, 0.86, 0.96]); gold = np.clip(l * 1.12, 0, 1) ** 1.3 * np.array([1.12, 0.84, 0.4]); out = steel * (1 - warm) + gold * warm
+    cloth = ndi.uniform_filter(np.clip((0.2 - l) / 0.09, 0, 1), (9, 9, 0)) * (1 - warm); out = out * (1 - cloth) + (0.35 + 4.5 * l) * np.array([0.36, 0.024, 0.036]) * cloth
+    return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
 
 
 def _gilt(pic):
@@ -389,6 +394,13 @@ def _amethyst(pic):
     return Image.fromarray((np.clip(l * np.array([0.42, 0.2, 0.6]) + l ** 5 * np.array([0.5, 0.45, 0.5]), 0, 1) * 255).astype(np.uint8))
 
 
+RICH = {"hunter": (1.12, 1.9, 0.6), "druid": (1.2, 1.35, 0.42), "monk": (1.3, 1.25, 0.46), "mage": (1.6, 1.65, 0.5)}      # how deep, how strong in colour, how bright at most
+def _rich(pic, name):
+    """a class's body: silk, gold and leather as deep and strong in colour as they were painted (the painting was lifted for the model maker), nothing of it burning out"""
+    deep, strong, most = RICH[name]; a = np.asarray(pic).astype(float) / 255; l = a.mean(-1, keepdims=True); out = np.clip(l + (a - l) * strong, 0, 1); v = np.maximum(out.max(-1, keepdims=True), 0.02); out = out / v * v ** deep
+    v = out.max(-1, keepdims=True); out = out * np.minimum(1, (most + 0.3 * np.clip(v - most, 0, 1)) / np.maximum(v, most)); return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+
+
 def _painted(pic, name):
     """a class's body or the druid's beast: light and strength of colour as in the painting it was made from (tools/_gen/classes/cut_<name>.png), which the model maker saw brightened"""
     a = np.asarray(pic).astype(float) / 255; c = np.asarray(Image.open(os.path.join(ROOT, "tools", "_gen", "classes", f"cut_{name}.png")).convert("RGBA")).astype(float) / 255; c = c[c[..., 3] > 0.9][:, :3]
@@ -413,7 +425,7 @@ def _pelt(pic):
 
 
 CLASSES = ("hero", "hunter", "druid", "monk", "mage")
-GRADE = {n: (lambda p, n=n: _painted(p, n)) for n in ("hunter", "druid", "monk", "mage", "bear", "wolf", "stag")} | {"wr_g_jade_shoulders": _pelt, "w_staff": lambda p: _steel(p, 0.4), "w_axe": lambda p: _steel(p, 0.45)} | {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": _steel, "w_spear": lambda p: _steel(p, 0.45),
+GRADE = {n: (lambda p, n=n: _painted(p, n)) for n in ("bear", "wolf", "stag")} | {n: (lambda p, n=n: _rich(p, n)) for n in ("hunter", "druid", "monk", "mage")} | {"wr_g_jade_shoulders": _pelt, "w_staff": lambda p: _steel(p, 0.4), "w_axe": lambda p: _steel(p, 0.45)} | {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": lambda p: _steel(p, 0.3), "w_spear": lambda p: _steel(p, 0.45),
          "w_hammer": lambda p: _steel(p, 0.2), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
 
 
