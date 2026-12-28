@@ -136,10 +136,10 @@ func _chest() -> Array:
 	var p := ItemData.RANKS[2]
 	return [[_thing("r_draupnir", 0, "New"), "What you find", "Walk past it and it is yours: in your bag for the run, and in this chest for good, even if you fall. You put it on in your inventory, never by accident."],
 		[_thing("h_ajax", 0, "", true), "The green arrow", "With this on you would be better off than with what you wear in its place. Point at it: over its stats stands how much damage, toughness and healing you would win or lose."],
-		[_thing("t_achilles", 1), "Ancient, and primal", "An ancient thing has one stat more, and all of them %s times as strong. A primal one has two more, %s times as strong and every one perfect. In an enhanced rift about one thing in %d is ancient, one in %d primal." % [GemData.num(a.mult as float), GemData.num(p.mult as float),
+		[_thing("t_achilles", 1), "Ancient, and primal", "An ancient thing has one stat more, and all of them %s times as strong. A primal one has two more, %s times as strong and every one perfect. In a keystone rift about one thing in %d is ancient, one in %d primal." % [GemData.num(a.mult as float), GemData.num(p.mult as float),
 			roundi(1.0 / ItemData.ancient_odds(1)), roundi(1.0 / ItemData.primal_odds(1))]],
 		[_thing("l_theseus", 0, "Worn"), "Finding something", "Choose a place on the body, a worth, an order. Or type: a name, a stat, a set. “Only mine” hides what your class cannot wear."],
-		[_thing("r_andvari", 0, "Twice"), "Taking apart", "On the page Dismantle things become shards: %d for one from the first enhanced rift, more from deeper ones, %d times as many for an ancient one. What the dungeon gave brings none. What you wear, and what belongs to a build, is safe." % [ItemData.shards({"id": "r_tyr", "level": 1, "rank": 0}), int(a.shards)]],
+		[_thing("r_andvari", 0, "Twice"), "Taking apart", "On the page Dismantle things become shards: %d for one from the first keystone rift, more from deeper ones, %d times as many for an ancient one. What a normal rift gave brings none. What you wear, and what belongs to a build, is safe." % [ItemData.shards({"id": "r_tyr", "level": 1, "rank": 0}), int(a.shards)]],
 		[_pic(WeaponArt.tree_icon("stat_crit"), Color(0.95, 0.4, 0.3)), "A stat you do not like", "Take the thing to the Wager Table. Any stat can become any other the thing does not have yet: you pay in shards, the demon throws two, and you take one of them or keep the old one."]]
 
 func _green() -> Array:

@@ -138,15 +138,14 @@ func _rules() -> void:
 	# who comes up: anybody, nobody twice
 	var rng := RandomNumberGenerator.new()
 	var met := {}
-	var twice := 0
-	for s in 200:
-		rng.seed = s
+	var other := 0
+	for s in 400:
+		rng.seed = s * 7919
 		var who := RunController.make_plan(rng, 0).map(func(d): return d.boss)
-		for b in who:
-			met[b] = true
-			twice += int(who.count(b) > 1)
-	check(met.size() == BossesData.BOSSES.size() and twice == 0, "any of the %d bosses may come up, none twice in a run" % met.size())
-	# the dungeon: the others live, and those on his heels are with him
+		met[who[0]] = true
+		other += int(who.count(who[0]) != who.size())
+	check(met.size() > BossesData.BOSSES.size() * 0.95 and other == 0, "any of the bosses may be the guardian (%d met), one for the whole rift" % met.size())
+	# a normal rift: the others live, and those on his heels are with him
 	await _start(0)
 	rc.rs.floor_i = 3
 	rc.load_room()
@@ -175,7 +174,7 @@ func _rules() -> void:
 	check(out == 0, "nobody leaves the stage while it trembles")
 	await _wait(rm)
 	check(is_instance_valid(near) and is_instance_valid(hunter) and r.has_point(hunter.global_position) and is_instance_valid(sleeper) and not r.has_point(sleeper.global_position), "in the dungeon the others live, and who was on his heels is with him")
-	check(is_equal_approx(rm.threat, calm * RiftData.DEEP_FURY[3]) and not rm.boss.kit.powers.is_empty(), "its boss makes everything hurt more, and has a power of the elites (%s)" % AffixData.names(rm.boss.kit.powers))
+	check(is_equal_approx(rm.threat, calm * RiftData.DEEP_FURY) and not rm.boss.kit.powers.is_empty(), "its boss makes everything hurt more, and has a power of the elites (%s)" % AffixData.names(rm.boss.kit.powers))
 	rm.boss.spawn_cb.call("ash_thrall", rm.boss.global_position)
 	var his: Enemy = rm.enemies.back()
 	rm.boss.health.take_damage(1e12)
@@ -207,12 +206,6 @@ func _rules() -> void:
 			rc.player.health.take_damage(1e9)
 			await frames(200)
 			check(not rc.over and not rc.player.health.is_dead(), "he can fall while it trembles, and rises again")
-			rc.rs.falls = TierData.RISES
-			rc.rs.level = 0
-			rc.player.health._iframes = 0.0
-			rc.player.health.take_damage(1e9)
-			await frames(200)
-			check(rc.over, "and the last time it is over")
 		rc.queue_free()
 		rc = null
 		await frames(5)
@@ -224,4 +217,4 @@ func _rules() -> void:
 	await frames(3)
 	rc._advance()
 	await frames(5)
-	check(rc.rs.floor_i == 1 and rc.room.state == "hunt" and rc.room.upheaval == null, "and the next floor is whole again")
+	check(rc.over and rc.rs.won and rc.rs.floor_i == 0, "the guardian dead, the way out ends the rift")

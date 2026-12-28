@@ -464,7 +464,7 @@ func _as_worn(save: Dictionary, cls: String) -> Modifiers:
 static func _about(sec: float) -> String:
 	return "a second" if sec < 1.5 else ("%d s" % roundi(sec) if sec < 100.0 else ("%d minutes" % roundi(sec / 60.0) if sec < 1800.0 else "forever"))
 
-## The lobby's gate: the dungeon to the left, as hard as he likes, to the right an enhanced rift at a chosen level for one keystone, on the demon's terms or without them.
+## The lobby's gate: to the left a normal rift, as hard as he likes, to the right a keystone rift at a chosen level for one keystone, on the demon's terms or without them.
 func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: int = -1, terms: Array = [], tier: int = -1) -> void:
 	var keys: int = save.keystones
 	var top := Game.opened(save)
@@ -480,8 +480,8 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var row := _page("The Rift Gate", on_back, [], [[KEY, "%d keystone%s" % [keys, "" if keys == 1 else "s"]]])
 	var left := _pane(row, Vector2(380, PAGE.y), "gate")
 	_down(left)
-	left.add_child(UiTheme.head("The dungeon", 19))
-	left.add_child(UiTheme.fit("%d floors, each guarded by someone else. Choose how hard it burns." % RiftData.FLOORS, Color(0.88, 0.83, 0.75), 16, Vector2(352, 44)))
+	left.add_child(UiTheme.head("Normal rift", 19))
+	left.add_child(UiTheme.fit("Slay until the bar is full, then its guardian comes: on whichever of %d floors you are." % RiftData.FLOORS, Color(0.88, 0.83, 0.75), 16, Vector2(352, 44)))
 	var tiers := HBoxContainer.new()
 	tiers.add_theme_constant_override("separation", 6)
 	left.add_child(tiers)
@@ -505,23 +505,23 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 			if on: flames.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -3), c + Vector2(2.4, 3), c + Vector2(0, 6.5), c + Vector2(-2.4, 3)]), Color(1.0, 0.95, 0.7))
 			if i == best_tier: flames.draw_rect(Rect2(c + Vector2(-9, 11), Vector2(18, 2)), Color(0.5, 1.0, 0.55)))
 	left.add_child(flames)
-	var lasts := func(kind: String) -> float: return (RiftData.LASTS[kind][2] as float) * TierData.asks(at) / maxf(minf(deals.elite as float, (deals.boss as float) * 1.6) if kind != "boss" else deals.boss as float, 1.0)
+	var lasts := func(kind: String) -> float: return (RiftData.LASTS[kind] as float) * TierData.asks(at) / maxf(minf(deals.elite as float, (deals.boss as float) * 1.6) if kind != "boss" else deals.boss as float, 1.0)
 	var fits_him := "It fits you as you are." if at == best_tier else ("%s would fit you." % TierData.NAMES[best_tier])
-	for q in [["A leader lasts you about %s, a guardian %s." % [_about(lasts.call("leader")), _about(lasts.call("boss"))], Color(1.0, 0.66, 0.5), 40.0], [fits_him, Color(0.55, 1.0, 0.6) if at == best_tier else Color(1.0, 0.82, 0.45), 21.0],
-			["Up to %d things a floor, ancient ones %s, and %d keystones: with the third and fifth guardian, and for closing it." % [RiftData.MAX_ITEMS + TierData.more(at), "as ever" if TierData.luck(at) == 0 else "%d%% more often" % (25 * TierData.luck(at)), TierData.KEY_FLOORS.size() + TierData.keys(at)], MUTED, 58.0]]:
+	for q in [["A leader lasts you about %s, the guardian %s." % [_about(lasts.call("leader")), _about(lasts.call("boss"))], Color(1.0, 0.66, 0.5), 40.0], [fits_him, Color(0.55, 1.0, 0.6) if at == best_tier else Color(1.0, 0.82, 0.45), 21.0],
+			["Things may fall anywhere, ancient ones %s. The guardian leaves %d more, %s and %d shards." % ["as ever" if TierData.luck(at) == 0 else "%d%% more often" % (25 * TierData.luck(at)), RiftData.guardian_items(0, at), "a keystone" if TierData.keys(at) == 1 else "%d keystones" % TierData.keys(at), roundi(RiftData.guardian_shards(0, at))], MUTED, 58.0]]:
 		left.add_child(UiTheme.fit(q[0], q[1], 15, Vector2(352, q[2])))
 	var waits: bool = save.has("down")
-	var down := _button("Begin the dungeon" if not waits else ("Sure? The other is lost" if sure else "Begin it anew"), func() -> void:
+	var down := _button("Open the rift" if not waits else ("Sure? The other is lost" if sure else "Begin it anew"), func() -> void:
 		if not waits or sure: return on_enter.call(0, [], at)
 		_sure_of = "anew"
 		again.call(lv, terms), left)
 	down.set_meta("point", "anew")
 	if save.has("down"):
-		var goes_on := _button("Go on: floor %d of %d, %s" % [(save.down.floor as int) + 1, RiftData.FLOORS, TierData.NAMES[save.down.tier]], func() -> void: on_enter.call(0, [], -1, true), left)
+		var goes_on := _button("Go on: floor %d, %s, %d%%" % [(save.down.floor as int) + 1, TierData.NAMES[save.down.tier], int((save.down.progress as float) * 100.0)], func() -> void: on_enter.call(0, [], -1, true), left)
 		left.move_child(goes_on, down.get_index())
 		down = goes_on
 	var v := _pane(row, Vector2(806, PAGE.y))
-	v.add_child(UiTheme.head("An enhanced rift", 19))
+	v.add_child(UiTheme.head("Keystone rift", 19))
 	var pick := HBoxContainer.new()
 	pick.alignment = BoxContainer.ALIGNMENT_CENTER
 	pick.add_theme_constant_override("separation", 6)
@@ -541,7 +541,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 		pick.add_child(PadSign.Mark.new(st[2]))
 	_turn = func(by: int) -> void: if clampi(lv + by, 1, top) != lv: again.call(lv + by, terms)
 	_jump = func(by: int) -> void: if clampi(lv + by * 10, 1, top) != lv: again.call(lv + by * 10, terms)
-	var best := UiTheme.fit("Open to you: level 1 to %d of %d" % [top, RiftData.MAX_LEVEL], MUTED, 15, Vector2(778, 20))
+	var best := UiTheme.fit("Open to you: level 1 to %d. Beat level %d in time, and the next one opens." % [top, top] if top < RiftData.MAX_LEVEL else "Open to you: all %d levels" % top, MUTED, 15, Vector2(778, 20))
 	best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(best)
 	var facts := GridContainer.new()
@@ -549,8 +549,8 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	for g in ["h_separation", "v_separation"]: facts.add_theme_constant_override(g, 7)
 	v.add_child(facts)
 	var red := Color(1.0, 0.5, 0.38)
-	for q in [["Enemies' health", "x%.1f" % (RiftData.hp_mult(lv, 0) * WagerData.times(terms, "hp")), red], ["Enemies' damage", "x%.1f" % (RiftData.dmg_mult(lv, 0) * WagerData.times(terms, "threat")), red], ["Level of items", "%d  (+%d%%)" % [lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0)], UiTheme.GOLD],
-			["Powers of elites", str(RiftData.powers(lv) + WagerData.plus(terms, "elite")), red], ["Powers of bosses", str(RiftData.boss_powers(lv) + WagerData.plus(terms, "boss")), red], ["Shards", "+%d%%" % roundi((RiftData.shard_mult(lv) * WagerData.pays(terms) - 1.0) * 100.0), UiTheme.GOLD]]:
+	for q in [["Enemies' health", "x%.1f" % (RiftData.hp_mult(lv) * WagerData.times(terms, "hp")), red], ["Enemies' damage", "x%.1f" % (RiftData.dmg_mult(lv) * WagerData.times(terms, "threat")), red], ["Level of items", "%d  (+%d%%)" % [lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0)], UiTheme.GOLD],
+			["Powers of elites", str(RiftData.powers(lv) + WagerData.plus(terms, "elite")), red], ["Guardian's powers", str(RiftData.boss_powers(lv) + WagerData.plus(terms, "boss")), red], ["Guardian's shards", str(roundi(RiftData.guardian_shards(lv) * WagerData.pays(terms))), UiTheme.GOLD]]:
 		facts.add_child(_fact(q[0], q[1], Vector2(254, 40), q[2]))
 	v.add_child(UiTheme.head("The demon's terms", 17))
 	var how: Array = ["Each makes the rift crueller, pays more shards and gives luckier items. Accept up to three.", "1 accepted: every roll is thrown twice, the best kept.", "2 accepted: every roll is thrown three times, the best kept.", "3 accepted: every roll is thrown four times, the best kept."]
@@ -584,10 +584,10 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 		b.pressed.connect(func() -> void: again.call(lv, terms.filter(func(o: String) -> bool: return o != t) if on else terms + [t]))
 		g.add_child(b)
 	_down(v)
-	var go := _button("Open the enhanced rift (1 keystone)" if keys > 0 else "You need a keystone: close the dungeon first", func() -> void: on_enter.call(lv, terms), v)
+	var go := _button("Open the keystone rift (1 keystone)" if keys > 0 else "You need a keystone: the guardian of a normal rift has one", func() -> void: on_enter.call(lv, terms), v)
 	go.disabled = keys < 1
 	(go if keys > 0 else down).set_meta("first", true)
-	var end := UiTheme.fit("%d minutes for all %d floors. In time, the keystone comes back and the next level opens: up to %d at once, the faster you are." % [int(RiftData.TIME) / 60, RiftData.FLOORS, RiftData.HASTE[0][1]], MUTED, 15, Vector2(778, 22))
+	var end := UiTheme.fit("%d minutes to fill the bar and kill the guardian. Nothing falls before him, then %d things. In time, the keystone comes back." % [int(RiftData.TIME) / 60, RiftData.guardian_items(lv)], MUTED, 15, Vector2(778, 22))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
 
@@ -2064,17 +2064,15 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	var lv: int = summary.level
 	var left := _pane(row, Vector2(560, tall), "scene_victory" if victory else "scene_defeat")
 	_down(left)
-	left.add_child(UiTheme.fit(("Enhanced rift, level %d: " % lv if lv > 0 else "The dungeon: ") + (("closed" + (" in %s" % RiftData.says_time(summary.time) if lv > 0 and summary.has("time") else "")) if victory else "you fell on floor %d of %d" % [(summary.floor as int) + 1, RiftData.FLOORS]), UiTheme.GOLD, 23, Vector2(532, 32)))
+	left.add_child(UiTheme.fit(("Keystone rift, level %d: " % lv if lv > 0 else "Normal rift, %s: " % TierData.NAMES[summary.get("tier", 0)]) + (("closed" + (" in %s" % RiftData.says_time(summary.time) if lv > 0 and summary.has("time") else "")) if victory else "left on floor %d" % ((summary.floor as int) + 1)), UiTheme.GOLD, 23, Vector2(532, 32)))
 	var says := "Whatever you found is yours all the same."
-	if summary.get("left", false) and lv > 0: says = "Half of its shards are yours, and all you found. The keystone is spent."
+	if summary.get("left", false) and lv > 0: says = "Its guardian lives, and he has everything it pays. The keystone is spent."
 	elif lv == 0:
-		var keys := (summary.get("keys", 0) as int) + (TierData.keys(summary.get("tier", 0) as int) if victory else 0)
-		if keys > 0: says = "%s yours: open an enhanced rift with %s." % ["A keystone is" if keys == 1 else "%d keystones are" % keys, "it" if keys == 1 else "them"]
-	elif victory and late: says = "What you found is yours. The keystone is spent."
+		var keys: int = summary.get("keys", 0)
+		if keys > 0: says = "%s yours: open a keystone rift with %s." % ["A keystone is" if keys == 1 else "%d keystones are" % keys, "it" if keys == 1 else "them"]
+	elif victory and late: says = "What the guardian had is yours. But the time was up: the keystone is spent, and no new level opens."
 	elif victory and lv >= RiftData.MAX_LEVEL: says = "Your keystone comes back. There is nothing deeper than this."
-	elif victory:
-		var more := RiftData.opens(summary.get("time", 0.0) as float)
-		says = "Your keystone comes back, and level %d stands open." % (lv + 1) if more == 1 else "So fast that the levels up to %d stand open. The keystone comes back." % mini(lv + more, RiftData.MAX_LEVEL)
+	elif victory: says = "In time. Your keystone comes back, and level %d stands open." % (lv + 1)
 	left.add_child(UiTheme.fit(says, Color(0.9, 0.85, 0.77), 17, Vector2(532, 26)))
 	var found: Array = (summary.found as Array).filter(func(it: Dictionary) -> bool: return save.is_empty() or (save.items as Dictionary).has(it.get("uid", "")))      # what he has taken apart since is gone
 	var v := _pane(row, Vector2(626, tall))
@@ -2082,7 +2080,7 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	var facts := HBoxContainer.new()
 	facts.add_theme_constant_override("separation", 8)
 	v.add_child(facts)
-	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained] if lv > 0 else ["Keystones", "+%d" % ((summary.get("keys", 0) as int) + (TierData.keys(summary.get("tier", 0) as int) if victory else 0))], ["Items", str(found.size())]]: facts.add_child(_fact(q[0], q[1], Vector2(194, 46)))
+	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained], ["Keystones", "+%d" % (summary.get("keys", 0) as int)], ["Items", str(found.size())]].filter(func(q: Array) -> bool: return lv == 0 or q[0] != "Keystones"): facts.add_child(_fact(q[0], q[1], Vector2(194 if lv > 0 else 143, 46)))
 	if not found.is_empty(): _kept(found, v)
 	if not found.is_empty() and not save.is_empty():
 		if chest_ui == null:
@@ -2093,7 +2091,7 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	if next.is_valid() and not save.is_empty():      # what he will most likely want now, without a walk through the town
 		var keys_: int = save.keystones
 		var to := mini(lv + 1, Game.opened(save)) if victory and not late else lv
-		var go: Array = ["Next: rift level %d" % to, to] if lv > 0 and keys_ > 0 else (["Into a rift: level %d" % Game.opened(save), Game.opened(save)] if lv == 0 and victory and keys_ > 0 else ["The dungeon again" if not save.has("down") else "On in the dungeon: floor %d" % ((save.down.floor as int) + 1), 0])
+		var go: Array = ["Keystone rift, level %d" % to, to] if lv > 0 and keys_ > 0 else (["Keystone rift, level %d" % Game.opened(save), Game.opened(save)] if lv == 0 and victory and keys_ > 0 else ["Another normal rift" if not save.has("down") else "On in the normal rift: floor %d" % ((save.down.floor as int) + 1), 0])
 		var b := _button(go[0] as String, func() -> void: next.call(go[1], summary.get("terms", []) if lv > 0 and go[1] > 0 else [], summary.get("tier", -1) if lv == 0 else -1, go[1] == 0 and save.has("down")), _foot)
 		b.custom_minimum_size = Vector2(300, 46)
 		b.set_meta("first", true)

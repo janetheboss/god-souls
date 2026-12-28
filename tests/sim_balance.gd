@@ -189,7 +189,8 @@ func _one_run() -> void:
 			var left := room.packs.filter(func(k): return not k.spawned or (k.members as Array).any(func(m) -> bool: return is_instance_valid(m)))
 			print("  STUCK at %s, stun %s, bar full %s, target %s, hazards %s, packs left %s" % [p.global_position, p.controls_enabled, room.full, field_to, get_nodes_in_group("hazard").map(func(z): return [z.kind, z.global_position, z.t]),
 				left.slice(0, 4).map(func(k): return [k.cell, room.map.dist[room.map._i(k.cell)], k.spawned, (k.members as Array).filter(func(m): return is_instance_valid(m)).map(func(m): return [m.def.get("name", ""), m.global_position, m.asleep, m.state, m.health.current])])])
-		if room.exit_open:
+		var down: bool = not room.way.is_empty() and room.empty()      # nobody left here: on to the way down
+		if down and p.global_position.distance_to(room.portal) < 100.0 or room.exit_open:
 			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.fd.layout, room.def.boss, floor_t, boss_t,
 				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])
 			for k in lasted:
@@ -205,7 +206,7 @@ func _one_run() -> void:
 				told[k] = []
 			floor_t = 0.0; boss_t = 0.0; dmg = 0.0; low = 1.0; most = 0; ms = 0.0
 			fl += 1
-			if fl < floors and not run.last_floor():
+			if fl < floors and not run.rs.won:
 				run._advance()
 				room = run.room
 				field_to = Vector2i(-1, -1)

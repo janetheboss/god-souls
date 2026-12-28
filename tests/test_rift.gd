@@ -41,13 +41,13 @@ func _init() -> void:
 func _clock() -> void:
 	var rc := _run(0)
 	await frames(30)
-	check(rc.rs.clock == 0.0, "the dungeon has no clock")
+	check(rc.rs.clock == 0.0, "a normal rift has no clock")
 	rc.queue_free()
 	rc = _run(0, 5)
 	rc.player.health.god = true
 	for i in 60: await process_frame
 	var t := rc.rs.clock
-	check(t > 0.5, "it runs in an enhanced rift (%.1f s)" % t)
+	check(t > 0.5, "it runs in a keystone rift (%.1f s)" % t)
 	paused = true
 	for i in 30: await process_frame
 	paused = false
@@ -55,7 +55,7 @@ func _clock() -> void:
 	rc.room.state = "cleared"
 	t = rc.rs.clock
 	for i in 30: await process_frame
-	check(rc.rs.clock == t, "and on a floor that is won")
+	check(rc.rs.clock == t, "and when the guardian is dead")
 	rc.room.state = "hunt"
 	var got := []
 	rc.finished.connect(func(won: bool, sum: Dictionary) -> void: got.append([won, sum.time, sum.late]))
@@ -68,7 +68,7 @@ func _clock() -> void:
 	# the dungeon burns as hard as he chose, whatever he deals; what he deals is measured, so that the gate knows where he belongs
 	var rs_ := rc.rs
 	check(range(9).all(func(t): return is_equal_approx(TierData.asks(t + 1), TierData.asks(t) * TierData.STEP) and TierData.threat(t + 1) > TierData.threat(t) and TierData.horde(t + 1) > TierData.horde(t) and TierData.more(t + 1) >= TierData.more(t)) and is_equal_approx(TierData.threat(9), 3.0) and TierData.asks(0) == 1200.0, "ten tiers, each harder than the one before, the last three times as cruel")
-	check(is_equal_approx(RiftData.life_of("leader", 0, 0, TierData.deals(2)), TierData.asks(2) * RiftData.LASTS.leader[0]) and is_equal_approx(RiftData.life_of("boss", 0, 2, TierData.deals(5)), TierData.asks(5) * RiftData.LASTS.boss[2]), "its elites and bosses live so many seconds of what the tier is made for")
+	check(is_equal_approx(RiftData.life_of("leader", 0, TierData.deals(2)), TierData.asks(2) * RiftData.LASTS.leader) and is_equal_approx(RiftData.life_of("boss", 0, TierData.deals(5)), TierData.asks(5) * RiftData.LASTS.boss), "its elites and bosses live so many seconds of what the tier is made for")
 	check([[600.0, 0], [1200.0, 0], [6000.0, 2], [200000.0, 6], [5e6, 9]].all(func(q): return TierData.fits({"elite": q[0], "boss": q[0]}, 99.0) == q[1]) and TierData.fits({"elite": 5e6, "boss": 5e6}, 1.0) <= 4, "who deals much belongs higher, but not one whom a breath knocks over")
 	rs_.deals = RiftData.guess({})
 	var foe_ := rc.room.add_enemy("cursed_sentinel", rc.player.global_position + Vector2(300, 0), "leader")
@@ -79,31 +79,35 @@ func _clock() -> void:
 	rc.room.add_enemy("cursed_sentinel", rc.player.global_position + Vector2(300, 0), "leader").health.take_damage(1e12)
 	check(rs_.deals.elite == known_, "and what the game itself ends says nothing about him")
 	check(RiftData.known({"elite": 800000.0, "boss": 500000.0, "of": 80000.0}, RiftData.guess({})) == {"elite": 12000.0, "boss": 7500.0, "of": 1200.0}, "what is known of him is weighed by what he wears now")
-	check(range(1, 151).all(func(l: int) -> bool: return RiftData.life_of("champion", l, 0, {}) < RiftData.life_of("leader", l, 0, {}) and RiftData.life_of("leader", l, 0, {}) < RiftData.life_of("boss", l, 0, {}) * 0.5 and RiftData.life_of("boss", l, 0, {}) > RiftData.life_of("boss", l - 1, 0, {}) * 0.999 if l > 1 else true), "in the rifts a champion has less than a leader, he less than a boss, and each level more")
-	check(RiftData.fits({"elite": 1000.0, "boss": 1000.0}) == 1 and RiftData.fits({"elite": 4e5, "boss": 4e5}) > 5 and RiftData.fits({"elite": 3e6, "boss": 3e6}) > RiftData.fits({"elite": 4e5, "boss": 4e5}), "the gate stands open as deep as he is strong (400,000 a second: level %d, three million: %d)" % [RiftData.fits({"elite": 4e5, "boss": 4e5}), RiftData.fits({"elite": 3e6, "boss": 3e6})])
-	check([[0.0, 10], [RiftData.TIME - 659.0, 6], [RiftData.TIME - 599.0, 3], [RiftData.TIME - 481.0, 3], [RiftData.TIME - 479.0, 2], [RiftData.TIME - 299.0, 1], [RiftData.TIME - 1.0, 1], [RiftData.TIME, 0], [9999.0, 0]].all(func(q): return RiftData.opens(q[0]) == q[1]), "the faster, the more levels open")
+	check(range(1, 151).all(func(l: int) -> bool: return RiftData.life_of("champion", l, {}) < RiftData.life_of("leader", l, {}) and RiftData.life_of("leader", l, {}) < RiftData.life_of("boss", l, {}) * 0.5 and RiftData.life_of("boss", l, {}) > RiftData.life_of("boss", l - 1, {}) * 0.999 if l > 1 else true), "in the rifts a champion has less than a leader, he less than a boss, and each level more")
+	check(range(6).map(func(b: int) -> int: return Game.opened({"rift_best": b, "class": "mage", "deals": {"mage": {"elite": 4e6, "boss": 4e6, "of": 1200.0}}})) == [1, 2, 3, 4, 5, 6] and Game.opened({"rift_best": 150}) == 150, "only the level behind the last he has beaten stands open, however strong he is")
+	check(range(1, 151).all(func(l: int) -> bool: return RiftData.guardian_shards(l) > RiftData.guardian_shards(0, 9) * 4.0 and RiftData.guardian_items(l) >= 10), "every guardian of a keystone rift pays far more than any of a normal one")
 	var g := Game.new()
 	root.add_child(g)
 	await process_frame
 	g.save = SaveService.defaults()
 	var end := func(level: int, best: int, time: float, won: bool) -> Array:
-		g.save.keystones = 0
+		g.save.keystones = 1
 		g.save.rift_best = best
 		g.save.shards = 0
-		g._on_run_finished(won, {"victory": won, "floor": 6, "level": level, "kills": 0, "shards": 10, "found": [], "time": time, "late": time >= RiftData.TIME})
-		var said := g.screens._box.find_children("*", "Label", true, false).map(func(l): return (l as Label).text)
+		g.go_hub()
+		g.start_run(level)
+		await process_frame
+		g.run.rs.clock = time
+		g.run.finish(won)
+		await process_frame
+		var said := g.screens._box.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return (l as Label).text)
 		return [g.save.keystones, g.save.rift_best, g.save.shards, " | ".join(said)]
-	var in_time: Array = end.call(5, 4, 850.0, true)
-	check(in_time[0] == 1 and in_time[1] == 5 and in_time[2] > 100 and in_time[3].contains("level 6 stands open") and in_time[3].contains("14:10"), "in time: keystone, bonus and the next level (%s)" % [in_time.slice(0, 3)])
-	var fast: Array = end.call(5, 4, 380.0, true)
-	check(fast[0] == 1 and fast[1] == 7 and fast[3].contains("up to 8 stand open"), "far ahead of it: three levels")
-	var flew: Array = end.call(5, 4, 200.0, true)
-	check(flew[1] == 14 and flew[3].contains("up to 15 stand open"), "and one who is far too strong for it is soon where he belongs: ten")
-	var late: Array = end.call(5, 4, 950.0, true)
-	check(late[0] == 0 and late[1] == 4 and late[2] == 10 and late[3].contains("Too Late") and late[3].contains("spent"), "too late: the shards he has, no keystone, no level")
-	check(end.call(3, 40, 100.0, true)[1] == 40 and end.call(150, 149, 100.0, true)[1] == 150, "an easy one takes nothing back, and nothing is deeper than the deepest")
-	var fell: Array = end.call(5, 4, 100.0, false)
-	check(fell[0] == 0 and fell[1] == 4 and fell[2] == 5, "falling spends the keystone")
+	var due := roundi(RiftData.guardian_shards(5))
+	var in_time: Array = await end.call(5, 4, 850.0, true)
+	check(in_time[0] == 1 and in_time[1] == 5 and in_time[2] == due and in_time[3].contains("level 6 stands open") and in_time[3].contains("14:10"), "in time: his shards, the keystone and the next level (%s)" % [in_time.slice(0, 3)])
+	var flew: Array = await end.call(5, 4, 60.0, true)
+	check(flew[0] == 1 and flew[1] == 5, "however fast he was: one level, no more")
+	var late: Array = await end.call(5, 4, 950.0, true)
+	check(late[0] == 0 and late[1] == 4 and late[2] == due and late[3].contains("Too Late") and late[3].contains("no new level"), "too late: what the guardian has, no keystone, no level")
+	check((await end.call(3, 40, 100.0, true))[1] == 40 and (await end.call(150, 149, 100.0, true))[1] == 150, "an easy one takes nothing back, and nothing is deeper than the deepest")
+	var fell: Array = await end.call(5, 4, 100.0, false)
+	check(fell[0] == 0 and fell[1] == 4 and fell[2] == 0 and fell[3].contains("guardian lives"), "leaving spends the keystone, and nothing is paid")
 	g.queue_free()
 	await process_frame
 
@@ -213,7 +217,7 @@ func _powers() -> void:
 		var hp0 := e.health.current
 		if pw == "swift": ok = (e.def.speed as float) > (EnemiesData.get_def("cursed_sentinel").speed as float)
 		var mate: Enemy = null
-		if pw == "hardened": ok = e.health.max_health > RiftData.life_of("leader", rm.def.level, rm.def.depth, rm.deals) * 1.0
+		if pw == "hardened": ok = e.health.max_health > RiftData.life_of("leader", rm.def.level, rm.deals) * 1.0
 		if pw == "horde": ok = true      # it comes with more: _elites
 		if pw in ["firechain", "avenger", "linked", "gravecall"]:
 			mate = rm.add_enemy("cursed_sentinel", p.global_position + Vector2(-120, 0))
@@ -360,17 +364,17 @@ func _saves() -> void:
 	g.save = SaveService.defaults()
 	g.go_hub()
 	g.start_run(1)
-	check(g.run == null, "no enhanced rift without a keystone")
+	check(g.run == null, "no keystone rift without a keystone")
 	g.save.keystones = 1
 	g.start_run(40)
-	check(g.run.rs.level == 1 and g.save.keystones == 0, "the first enhanced rift is level 1 whatever is asked, and takes the keystone")
-	g._on_run_finished(true, {"victory": true, "floor": 2, "level": 1, "kills": 0, "shards": 10, "found": [], "time": 800.0})
+	check(g.run.rs.level == 1 and g.save.keystones == 0, "the first keystone rift is level 1 whatever is asked, and takes the keystone")
+	g.run.finish(true)
 	check(g.save.rift_best == 1 and g.save.keystones == 1, "closing level 1 opens level 2 and returns the keystone")
 	g.go_hub()
 	g.start_run(2)
 	check(g.run.rs.level == 2, "level 2 can be entered")
-	g._on_run_finished(false, {"victory": false, "floor": 0, "level": 2, "kills": 0, "shards": 10, "weapon": "sword", "found": []})
-	check(g.save.rift_best == 1 and g.save.keystones == 0, "falling spends the keystone and opens nothing")
+	g.run.finish(false)
+	check(g.save.rift_best == 1 and g.save.keystones == 0, "leaving spends the keystone and opens nothing")
 	g.queue_free()
 
 ## The demon's bets: terms change the rift and pay for it; the table never makes an item it should not.
@@ -411,8 +415,7 @@ func _wagers() -> void:
 	for rc in two: rc.rs.equip("m_jarn", rc.player, "", geared.items[his.m_jarn])
 	check(two[0].player.health.max_health > 125.0 and at_first and shares.call(), "Pound of Flesh and Hollow Hands take their share of a geared hero too, whatever he puts on later")
 	for rc in two: rc.queue_free()
-	made[0]._pay(100); made[1]._pay(100)
-	check(made[1].rs.shards == roundi(100 * RiftData.shard_mult(30) * 1.95) and made[1].rs.shards > made[0].rs.shards, "and the rift pays for it")
+	check(absi(made[1].pays() - roundi(RiftData.guardian_shards(30) * 1.95 * (1.0 + made[1].player.mods.total("shards")))) <= 1 and made[1].pays() > made[0].pays(), "and its guardian pays for it")
 	var orbs := func(rc: RunController) -> int: return rc.room.get_children().filter(func(n): return n is BloodOrb).size()
 	for rc in [made[0], made[2]]:
 		var e: Enemy = rc.room.add_enemy("cursed_sentinel", rc.room.entry, "leader")
@@ -434,7 +437,7 @@ func _wagers() -> void:
 	rc0._process(2.9)
 	var alive := rc0.streak == 12
 	rc0._process(0.2)
-	check(alive and rc0.streak == 0 and full_p == RunController.STREAK_POWER and rc0.rs.shards == roundi(6 * RiftData.shard_mult(30)), "Slaughter: the tenth kill gives Power, the end of it shards")
+	check(alive and rc0.streak == 0 and full_p == RunController.STREAK_POWER and rc0.rs.shards == 0, "Slaughter: the tenth kill gives Power")
 	for i in Remains.MOST + 20: Remains.leave(rc0.room, rc0.room.entry, {}, Color.WHITE, 12.0)
 	check(rc0.room.remains.size() == Remains.MOST, "the floor keeps only the last remains")
 	for rc in made: rc.queue_free()
@@ -483,9 +486,9 @@ func _balance() -> void:
 	for lv in [0, 1, 50, 100, 150]:
 		var m := Modifiers.new()
 		for id in ["g_waste_head", "g_waste_torso", "g_waste_shoulders", "t_karna", "a_brisingamen"]: m.add_all(RiftData.item_mods(id, lv))
-		share[lv] = 12.0 * RiftData.dmg_mult(lv, 0) * (1.0 - minf(m.total("armor"), 0.6)) / (100.0 * (1.0 + m.total("max_health")))
-	check(share[150] < 0.5 and share[150] > share[1] and share[1] > share[0], "blows hurt more with every level but never kill at once (%.0f%% of his life in the dungeon, %.0f%% at 1, %.0f%% at 150)" % [share[0] * 100.0, share[1] * 100.0, share[150] * 100.0])
+		share[lv] = 12.0 * RiftData.dmg_mult(lv) * (1.0 - minf(m.total("armor"), 0.6)) / (100.0 * (1.0 + m.total("max_health")))
+	check(share[150] < 0.7 and share[150] > share[1] and share[1] > share[0], "blows hurt more with every level but never kill at once (%.0f%% of his life in the dungeon, %.0f%% at 1, %.0f%% at 150)" % [share[0] * 100.0, share[1] * 100.0, share[150] * 100.0])
 	var up := true
 	for lv in range(0, 150):
-		up = up and RiftData.hp_mult(lv + 1, 0) > RiftData.hp_mult(lv, 0) and RiftData.dmg_mult(lv + 1, 0) > RiftData.dmg_mult(lv, 0)
-	check(up, "every level is harder than the last, and level 1 than the dungeon")
+		up = up and RiftData.hp_mult(lv + 1) > RiftData.hp_mult(lv) and RiftData.dmg_mult(lv + 1) > RiftData.dmg_mult(lv)
+	check(up, "every level is harder than the last, and level 1 than a normal rift")

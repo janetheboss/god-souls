@@ -336,13 +336,13 @@ func _runs() -> void:
 		match how:
 			"dies":
 				run.player.health.god = false
-				run.rs.falls = TierData.RISES
 				run.player.health.take_damage(1e6)
-				await create_timer(1.3).timeout
-				check(g.screens.open and run.over, "he is dead")
+				await create_timer(0.3).timeout
+				run.finish(false)
+				check(g.screens.open and run.over, "he falls, and has enough of it")
 			"abandons": g.go_hub()
 			"wins":
-				run.rs.floor_i = RiftData.FLOORS - 1
+				run._on_cleared()
 				run._advance()
 		for i in 6: await process_frame
 		if how != "abandons": g.go_hub()
@@ -380,7 +380,7 @@ func _runs() -> void:
 		for q in 100: r2._on_enemy_died(_foe(r2, ""))
 		for q in 5: r2._on_enemy_died(_foe(r2, "champion"))
 		for q in 2: r2._on_enemy_died(_foe(r2, "leader"))
-		check(r2.dropped >= 1 and r2.dropped <= RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS and r2.found.size() == before, "a floor drops %d things before its boss" % r2.dropped)
+		check(r2.dropped >= 1 and r2.dropped <= r2.most_items() and r2.found.size() == before, "a floor drops %d things" % r2.dropped)
 	g2.queue_free()
 	await process_frame
 

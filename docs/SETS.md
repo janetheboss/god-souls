@@ -2,7 +2,7 @@
 
 Written by tools/item_lists.gd from the game's data. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in; what it does (its power) is the same at every level. Every copy also rolls **3 random stats** of its kind.
 
-Six in a hundred that fall in the first enhanced rift are **ancient**: every stat half again as strong, and a fourth rolled one. Four in a thousand are **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often in deeper rifts (about 15 and 1.6 in a hundred at level 150) and on the demon's terms, and hardly ever in the dungeon.
+Six in a hundred that fall in the first keystone rift are **ancient**: every stat half again as strong, and a fourth rolled one. Four in a thousand are **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often in deeper rifts (about 15 and 1.6 in a hundred at level 150) and on the demon's terms, and hardly ever in the dungeon.
 
 Nothing else falls: only legendaries and pieces of sets. Everything found lies in the chest in the lobby.
 

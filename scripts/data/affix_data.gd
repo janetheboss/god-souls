@@ -1,6 +1,6 @@
 class_name AffixData
 extends RefCounted
-## The powers elites carry (and bosses of enhanced rifts). Each is telegraphed by EliteKit, which runs them.
+## The powers elites carry (and guardians). Each is telegraphed by EliteKit, which runs them.
 
 ## name, colour, seconds between uses (0 = passive), what it does (shown nowhere yet but here), who may not have it
 const POWERS: Dictionary = {

@@ -1,6 +1,6 @@
 extends SceneTree
-## The round he goes, again and again: how hard the dungeon burns is his choice, a dungeon he leaves waits for him, who falls rises again and pays for it, a keystone
-## comes on the way, and after a run he goes straight on into the next.
+## The round he goes, again and again: how hard a normal rift burns is his choice, one he leaves waits for him, who falls rises again, the guardian leaves a keystone,
+## and with it he goes straight on into a keystone rift, where only the guardian pays.
 
 var fails := 0
 var g: Game
@@ -28,6 +28,11 @@ func _init() -> void:
 	for raw in [null, 5, {}, {"plan": []}, {"cls": "mage", "plan": [1, 2, 3, 4, 5, 6, 7]}, {"cls": "nobody", "plan": range(7).map(func(i): return {"theme": i, "boss": "gate_warden", "seed": 1})}]:
 		if SaveService.validate({"version": 8, "down": raw}).has("down"): check(false, "no dungeon out of %s" % [raw])
 	check(SaveService.validate({"version": 8, "tier": {"mage": 99, "knight": "x", "druid": 2, "nobody": 3}}).tier == {"mage": 9, "druid": 2} and SaveService.validate({"version": 8, "tier": 4}).tier == {} and SaveService.validate({}).tier == {}, "each class has its tier, one of ten, or none yet")
+	var old := {"cls": "mage", "tier": 3, "floor": 5, "found": [], "plan": range(7).map(func(i): return {"theme": i, "boss": ["gate_warden", "god_king"][i % 2], "seed": i + 1})}
+	var read: Dictionary = SaveService.validate({"version": 8, "down": old}).down
+	check(read.floor == 4 and is_equal_approx(read.progress, 0.8) and read.plan.map(func(f): return f.theme) == [1, 2, 3, 4, 5] and read.plan.all(func(f): return f.boss == read.plan[0].boss), "a rift from when there were seven floors is cut to five around where he was, with one guardian")
+	old["progress"] = NAN
+	check(is_equal_approx(SaveService.validate({"version": 8, "down": old}).down.progress, 0.8), "and a bar that is no number is none")
 	g = Game.new()
 	root.add_child(g)
 	await frames(3)
@@ -36,20 +41,22 @@ func _init() -> void:
 	# the gate: as hard as he likes
 	g._on_interact("gate")
 	await frames(3)
-	check(button("Begin the dungeon") != null and button("Go on") == null, "nothing waits for him yet")
+	check(button("Open the rift") != null and button("Go on") == null, "nothing waits for him yet")
 	for i in 4:
 		button(">").pressed.emit()
 		await frames(2)
-	button("Begin the dungeon").pressed.emit()
+	button("Open the rift").pressed.emit()
 	await frames(3)
 	var run := g.run
 	check(run.rs.tier == 4 and g.save.tier == {"knight": 4} and is_equal_approx(run.room.deals.boss, TierData.asks(4)), "he goes down where he chose to (%s)" % TierData.NAMES[run.rs.tier])
-	check(is_equal_approx(run.room.threat, RiftData.dmg_mult(0, 0) * TierData.threat(4)) and is_equal_approx(run.room.hp_scale, RiftData.hp_mult(0, 0) * TierData.horde(4)), "and everything there is as hard as that")
+	check(is_equal_approx(run.room.threat, RiftData.dmg_mult(0) * TierData.threat(4)) and is_equal_approx(run.room.hp_scale, RiftData.hp_mult(0) * TierData.horde(4)), "and everything there is as hard as that")
 	# some floors down, with a blessing and a find
 	quiet()
 	run.player.boons.bless("might")
 	run.keep(ItemData.of(3, "r_tyr"))
-	for i in 3: run._advance()
+	for i in 3:
+		run.room.progress = 0.2 * (i + 1)      # so much he has slain up there
+		run._advance()
 	await frames(3)
 	quiet()
 	run.player.health.take_damage(1e9)
@@ -58,10 +65,7 @@ func _init() -> void:
 	check(g.save.has("down") and g.save.down.floor == 3 and SaveService.load_data().get("down", {}).get("floor", 0) == 3, "it is written down at the start of each floor")
 	check(g.save.down.falls == 1 and SaveService.load_data().down.falls == 1, "a fall is written down at once: leaving does not undo it")
 	run.rs.paid = true
-	run.room.fill_bar()      # its guardian falls: from now on the next floor waits
-	run.room.state = "cleared"
-	run._on_cleared()
-	check(g.save.down.floor == 4 and not g.save.down.paid, "the guardian down, it goes on from the next floor")
+	run.room.progress = 0.8      # half a floor further, and he leaves
 	g.screens.pause(g.screens.close, g.screens.close, g.leave_run, run, g.save)
 	await frames(3)
 	button("Back to the town").pressed.emit()
@@ -73,7 +77,7 @@ func _init() -> void:
 	g.save["class"] = "druid"
 	g._on_interact("gate")
 	await frames(3)
-	check(button("Go on: floor 5 of 7, Blaze") != null and button("Begin it anew") != null, "the gate knows where he was")
+	check(button("Go on: floor 4, Blaze, 60%") != null and button("Begin it anew") != null, "the gate knows where he was")
 	button("Begin it anew").pressed.emit()
 	await frames(3)
 	check(g.run == null and button("Sure? The other is lost") != null, "beginning anew asks first")
@@ -89,16 +93,16 @@ func _init() -> void:
 	g.run.auto_pick = true
 	g.run.finish(true)
 	await frames(3)
-	check(g.save.has("down") and g.save.down.floor == 4, "a rift in between, and it still waits")
+	check(g.save.has("down") and g.save.down.floor == 3, "a rift in between, and it still waits")
 	g.save.keystones = 0
-	g.screens.end_screen(true, {"level": 1, "floor": 6, "kills": 1, "shards": 0, "found": [], "time": 950.0, "late": true}, 0, g.screens.close, g.save, func(l, t, q, on) -> void: g.start_run(l, t, q, on))
+	g.screens.end_screen(true, {"level": 1, "floor": 3, "kills": 1, "shards": 0, "found": [], "time": 950.0, "late": true}, 0, g.screens.close, g.save, func(l, t, q, on) -> void: g.start_run(l, t, q, on))
 	await frames(3)
-	check(button("On in the dungeon: floor 5") != null, "and the way on leads there")
-	button("On in the dungeon").pressed.emit()
+	check(button("On in the normal rift: floor 4") != null, "and the way on leads there")
+	button("On in the normal rift").pressed.emit()
 	await frames(3)
 	run = g.run
-	check(run.rs.floor_i == 4 and run.rs.tier == 4 and run.rs.falls == 1 and run.rs.cls == "knight" and run.player.boons.blessed == {"might": 1} and run.found.size() == 1 and run.found[0].id == "r_tyr"
-		and range(7).all(func(i): return run.plan[i].theme == plan[i].theme and run.plan[i].boss == plan[i].boss and run.plan[i].seed == plan[i].seed), "and it is the same: floor, places, guardians, blessing, finds, as who he was")
+	check(run.rs.floor_i == 3 and is_equal_approx(run.room.progress, 0.6) and run.rs.tier == 4 and run.rs.falls == 1 and run.rs.cls == "knight" and run.player.boons.blessed == {"might": 1} and run.found.size() == 1 and run.found[0].id == "r_tyr"
+		and range(5).all(func(i): return run.plan[i].theme == plan[i].theme and run.plan[i].boss == plan[i].boss and run.plan[i].seed == plan[i].seed), "and it is the same: floor, bar, places, guardian, blessing, finds, as who he was")
 	# he falls, and rises
 	quiet()
 	var deaths: int = g.save.stats.deaths
@@ -112,32 +116,31 @@ func _init() -> void:
 		run.player.health._iframes = 0.0
 		run.player.health.take_damage(1e9)
 		await steps(130)
-	check(run.rs.falls == 4 and run.over and g.screens.open and not g.save.has("down"), "the fourth time the dungeon is over, and nothing waits any more")
-	# the third and the fifth guardian leave a keystone
-	g.go_hub()
-	await frames(2)
-	g.start_run(0, [], 0)
-	run = g.run
-	run.auto_pick = true
+	check(run.rs.falls == 4 and not run.over and not run.player.health.is_dead(), "as often as he falls")
+	# the guardian falls: everything is paid at once, and once
 	run.player.health.god = true
 	var had: int = g.save.keystones
-	var after := []
-	for f in 7:
-		run.jump(run.plan[f].theme, true, "gate_warden")
-		await steps(3)
-		run.room.boss.health.take_damage(1e12)
-		await steps(3)
-		after.append(g.save.keystones - had)
-		if f < 6: run._advance()
-		await steps(2)
-	check(after == [0, 0, 1, 1, 2, 2, 3] and not g.save.has("down"), "a keystone with the third and the fifth guardian, and one for closing it %s" % [after])
-	await frames(3)
+	var rich: int = g.save.shards
+	var won: int = g.save.stats.wins
+	run.auto_pick = false      # he is asked, as in the game
+	run.dropped = 0
+	run.jump(run.plan[3].theme, true, "gate_warden")
+	await steps(3)
+	run.room.boss.health.take_damage(1e12)
+	await steps(3)
+	var disk := SaveService.load_data()
+	var due := [had + TierData.keys(4), rich + roundi(RiftData.guardian_shards(0, 4)), won + 1]
+	check(not run.over and [disk.keystones, disk.shards, disk.stats.wins] == due and not disk.has("down"), "the guardian dead, keystone, shards and victory are on disk, and nothing waits any more: who closes the game now has them, and meets him no second time")
+	check(run.room.things.filter(func(t): return t.has("loot")).size() == RiftData.guardian_items(0, 4), "his things lie there")
+	g.leave_run()
+	await frames(4)
+	check(run.over and g.screens._title == "Victory" and [g.save.keystones, g.save.shards, g.save.stats.wins] == due and run.found.size() >= RiftData.guardian_items(0, 4), "who leaves by the menu then has won all the same, everything once, and what lay there too")
 	# straight on
-	check(button("Into a rift") != null and button("To the town") != null, "from its end a way leads straight into a rift")
-	button("Into a rift").pressed.emit()
+	check(button("Keystone rift, level") != null and button("To the town") != null, "from its end a way leads straight into a rift")
+	button("Keystone rift, level").pressed.emit()
 	await frames(3)
 	run = g.run
-	check(run != null and run.rs.level >= 1 and g.hub == null and g.save.keystones == had + 2, "through it, for one keystone (level %d)" % run.rs.level)
+	check(run != null and run.rs.level >= 1 and g.hub == null and g.save.keystones == due[0] - 1, "through it, for one keystone (level %d)" % run.rs.level)
 	# in a rift the clock pays for each fall, more each time
 	quiet()
 	check(range(1, 9).map(func(n): return RunController.toll_of(n)) == [5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 30.0, 30.0], "five seconds, ten, up to thirty")
@@ -147,12 +150,12 @@ func _init() -> void:
 		run.player.health.take_damage(1e9)
 		await steps(130)
 	check(not run.over and not run.player.health.is_dead() and run.rs.clock > clock + 74.0 and not g.save.has("down"), "he may fall as often as he likes, and pays with time (%.0f s for five)" % (run.rs.clock - clock))
-	run.rs.shards = 400
 	var shards: int = g.save.shards
+	g.save.keystones = 1
 	g.leave_run()
 	await frames(4)
-	check(run.over and g.save.shards == shards + 200 and g.screens._title == "Left", "who leaves a rift has half of its shards")
-	check(button("Next: rift level %d" % run.rs.level) != null, "and may try it again at once")
+	check(run.over and g.save.shards == shards and g.screens._title == "Left", "who leaves a keystone rift before its guardian is dead has nothing of it")
+	check(button("Keystone rift, level %d" % run.rs.level) != null, "and may try it again at once")
 	# in time: the next level, on the same terms
 	g.go_hub()
 	await frames(2)
@@ -164,17 +167,82 @@ func _init() -> void:
 	g.run.rs.clock = RiftData.TIME - 100.0
 	g.run.finish(true)
 	await frames(3)
-	check(button("Next: rift level 8") != null, "closed in time, the next level is one press away")
-	button("Next: rift level 8").pressed.emit()
+	check(button("Keystone rift, level 8") != null, "closed in time, the next level is one press away")
+	button("Keystone rift, level 8").pressed.emit()
 	await frames(3)
 	check(g.run.rs.level == 8 and g.run.rs.terms == ["glass"], "on the same terms")
-	check(Game.opened(g.save.merged({"deals": {"knight": {"elite": 4e5, "boss": 4e5, "of": RiftData.guess(Chest.state(g.save, "knight").seen()).elite}}}, true)) > 8, "who deals far more than his levels ask finds deeper ones open")
+	await _only_him()
+	await _past()
 	await _strength()
 	await _debtor()
 	await _blind()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
+
+## A keystone rift: whoever falls, nothing falls out of them, the tree gives a blessing, no Debtor sleeps there; the guardian has it all.
+func _only_him() -> void:
+	var asleep := 0
+	for i in 12:
+		g.go_hub()
+		g.save.keystones = 1
+		g.save.rift_best = 30
+		g.start_run(20)
+		await frames(1)
+		asleep += int(g.run.room.debtor != null)
+	check(asleep == 0, "no Debtor in twelve of them")
+	var run := g.run
+	run.player.health.god = true
+	run.room.packs.clear()
+	for k in ["", "champion", "leader"]: for i in 60:
+		var e := run.room.add_enemy("cursed_sentinel", run.player.global_position + Vector2(300, 0), k)
+		e.points = 0.01
+		e.health.take_damage(1e12)
+	await steps(4)
+	run._event()
+	await frames(2)
+	check(run.rs.kills == 180 and run.found.is_empty() and not run.room.things.any(func(t): return t.has("loot")) and run.rs.shards == 0 and not g.screens.open and run.player.boons.blessed.size() == 1, "180 slain, 120 of them elites: not one thing, not one shard, and the tree gives a blessing")
+	var rich: int = g.save.shards
+	run.room._strike_t = 9999.0
+	run.jump(run.plan[0].theme, true, "gate_warden")
+	await steps(3)
+	run.room.boss.health.take_damage(1e12)
+	await steps(4)
+	check(run.room.things.filter(func(t): return t.has("loot")).size() == RiftData.guardian_items(20) and g.save.shards == rich + run.pays() and run.pays() > 5000 and g.save.rift_best == 30 and g.save.keystones == 1, "the guardian: %d things and %d shards" % [RiftData.guardian_items(20), run.pays()])
+	g.leave_run()
+	await frames(3)
+
+## He runs past everybody on four floors: on the last one the bar can be filled all the same, but it costs him as many foes as it would have above.
+func _past() -> void:
+	g.go_hub()
+	g.start_run(0, [], 0)
+	await frames(2)
+	var run := g.run
+	run.auto_pick = true
+	run.player.health.god = true
+	for i in 4: run._advance()
+	await frames(2)
+	var rm := run.room
+	check(run.rs.floor_i == 4 and rm.progress == 0.0 and rm.way.is_empty(), "past everybody, down to the last floor with an empty bar")
+	run._advance()
+	check(run.room == rm, "from there no way leads on")
+	var waves := 1
+	var seen := 0      # how many came into being before his eyes
+	for i in 400:
+		if rm.full: break
+		var next := rm.packs.filter(func(pk): return not pk.spawned)
+		if next.is_empty():
+			rm.kill_all()
+			await steps(34)
+			if rm.packs.any(func(pk): return not pk.spawned):
+				waves += 1
+				for pk in rm.packs: seen += int(rm.map.pos_of(pk.cell).distance_to(run.player.global_position) < Room.SPAWN_PX * 0.98)
+			continue
+		rm.place_hero(rm.map.pos_of(next[0].cell))
+		await steps(8)
+		rm.kill_all()
+		await steps(1)
+	check(rm.full and rm.state == "rising" and waves == 4 and seen == 0, "others come, out of his sight, until it is full: %d times as many as the floor holds (%d seen coming)" % [waves, seen])
 
 ## He sleeps, he runs and never strikes, he drops what he owes, and he is gone after a while.
 func _debtor() -> void:
@@ -184,7 +252,7 @@ func _debtor() -> void:
 		dice.seed = i * 977 + 77
 		some += int(dice.randf() < Debtor.CHANCE)
 	check(some > 3 and some < 30, "on some floors, not on every one (%d of 60)" % some)
-	for level in [0, 5]:
+	for level in [0]:
 		g.go_hub()
 		await frames(2)
 		g.save.keystones = 5
@@ -214,7 +282,7 @@ func _debtor() -> void:
 		d.health.take_damage(d.health.max_health * 0.3, true)
 		d.health.take_damage(1e9, true)
 		await steps(3)
-		check(run.found.size() == had[0] + 4 and run.dropped == had[2] and (run.rs.shards > had[1] if level > 0 else run.rs.shards == 0), "four things in all, on top of what the floor has to give%s" % (", and shards" if level > 0 else ", and no shards in the dungeon"))
+		check(run.found.size() == had[0] + 4 and run.dropped == had[2] and run.rs.shards == had[1], "four things in all, on top of what the floor has to give")
 		rm._build_debtor(true)
 		var other := rm.debtor
 		other.wake_up()
@@ -264,13 +332,12 @@ func _strength() -> void:
 	g.save.erase("down")
 	var of: float = RiftData.guess(Chest.state(g.save, "mage").seen()).elite
 	g.save.deals["mage"] = {"elite": 4e5, "boss": 4e5, "of": of}
-	var open := Game.opened(g.save)
 	g.start_run(0, [], 0)
 	await frames(2)
 	quiet()
 	for i in 6: g.run.room.add_enemy("cursed_sentinel", g.run.player.global_position + Vector2(300, 0), "leader").health.take_damage(1e9)
 	await steps(3)
-	check(g.save.deals.mage.elite == 4e5 and Game.opened(g.save) == open and open > 8, "leaders of Candle fallen at one blow close no rift to him (level %d, now %d, %s)" % [open, Game.opened(g.save), g.save.deals.mage])
+	check(g.save.deals.mage.elite == 4e5, "leaders of Candle fallen at one blow say nothing about him (%s)" % g.save.deals.mage)
 	var slow := g.run.room.add_enemy("cursed_sentinel", g.run.player.global_position + Vector2(300, 0), "leader")
 	slow.health.max_health = 1e6
 	slow.health.current = 1e6

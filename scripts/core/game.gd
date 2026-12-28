@@ -162,11 +162,10 @@ func _on_interact(id: String) -> void:
 			if news: screens.dialogue(GuideUi.NAME[id] as String, lines, func() -> void: screens.guide(save, id, "", screens.close), 0, screens.close)
 			else: screens.guide(save, id, lines[0] as String, screens.close)
 
-## The deepest enhanced rift that stands open to him: one beyond the last he closed, or where what he deals belongs.
-static func opened(from: Dictionary) -> int:
-	return clampi(maxi((from.rift_best as int) + 1, RiftData.fits(RiftData.known((from.get("deals", {}) as Dictionary).get(from["class"], {}) as Dictionary, RiftData.guess(Chest.state(from, from["class"] as String).seen())))), 1, RiftData.MAX_LEVEL)
+## The deepest keystone rift that stands open to him: the one behind the last he has beaten in time.
+static func opened(from: Dictionary) -> int: return clampi((from.rift_best as int) + 1, 1, RiftData.MAX_LEVEL)
 
-## level 0: the dungeon, at a tier (-1: as it fits him). 1 and up: an enhanced rift, which takes a keystone. on: the dungeon he has left goes on.
+## level 0: a normal rift, at a tier (-1: as it fits him). 1 and up: a keystone rift, which takes a keystone. on: the rift he has left goes on.
 func start_run(level: int = 0, terms: Array = [], tier: int = -1, on: bool = false) -> void:
 	level = clampi(level, 0, opened(save))
 	var from: Dictionary = save.get("down", {}) if on and level == 0 else {}
@@ -182,6 +181,7 @@ func start_run(level: int = 0, terms: Array = [], tier: int = -1, on: bool = fal
 	run.screens = screens
 	run.veil = behind
 	_swap(run)
+	run.won.connect(_credit)
 	run.finished.connect(_on_run_finished)
 	run.room_loaded.connect(func(r: Room) -> void:
 		audio.set_mood(r.def.theme as int)
@@ -192,27 +192,25 @@ func start_run(level: int = 0, terms: Array = [], tier: int = -1, on: bool = fal
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)
 
-func _on_run_finished(victory: bool, summary: Dictionary) -> void:
-	var conv := ProgressionData.VICTORY_CONVERSION if victory else ProgressionData.DEATH_CONVERSION
-	var level: int = summary.level
-	var late: bool = summary.get("late", false)
-	var gained := int((summary.shards as int) * conv) + (roundi(ProgressionData.VICTORY_BONUS * RiftData.shard_mult(level) * WagerData.pays(summary.get("terms", []) as Array)) if victory and level > 0 and not late else 0)
-	if victory and level == 0:
-		save.keystones = (save.keystones as int) + TierData.keys(summary.get("tier", 0) as int)
-	elif victory and not late:   # an enhanced rift closed in time gives its keystone back: the climb goes on, the faster the farther
+## The guardian is dead: his shards, and for a keystone rift closed in time the keystone comes back and the next level opens. (The keystones of a normal rift he has already.)
+func _credit(summary: Dictionary) -> void:
+	save.shards = (save.shards as int) + (summary.shards as int)
+	if summary.level > 0 and not summary.late:
 		save.keystones = (save.keystones as int) + 1
-		save.rift_best = mini(maxi(save.rift_best as int, level + RiftData.opens(summary.get("time", 0.0) as float) - 1), RiftData.MAX_LEVEL)
-	save.shards = (save.shards as int) + gained
-	var st: Dictionary = save.stats
-	st.kills += summary.kills as int
-	st.best_floor = maxi(st.best_floor as int, (summary.floor as int) + (1 if victory else 0))
-	if victory: st.wins += 1      # (how often he fell, RunController has counted)
+		save.rift_best = maxi(save.rift_best as int, summary.level as int)
+	save.stats.wins += 1
 	SaveService.save_data(save)
-	screens.end_screen(victory, summary, gained, behind.bind(go_hub), save, func(l: int, terms: Array, tier: int, on: bool) -> void: behind(start_run.bind(l, terms, tier, on)))
 
-## Back to the town. A dungeon waits for him at the start of this floor; an enhanced rift does not: he gets of its shards what falling out of it would leave him.
+func _on_run_finished(victory: bool, summary: Dictionary) -> void:
+	var st: Dictionary = save.stats      # (how often he fell, RunController has counted)
+	st.kills += summary.kills as int
+	st.best_floor = maxi(st.best_floor as int, (summary.floor as int) + 1)
+	SaveService.save_data(save)
+	screens.end_screen(victory, summary, summary.shards as int, behind.bind(go_hub), save, func(l: int, terms: Array, tier: int, on: bool) -> void: behind(start_run.bind(l, terms, tier, on)))
+
+## Back to the town. A normal rift waits for him at the start of this floor; a keystone rift does not, and one whose guardian is dead is closed.
 func leave_run() -> void:
-	if run.rs.level > 0: run.finish(false)
+	if run.rs.level > 0 or run.rs.won: run.finish(false)
 	else: behind(go_hub)
 
 func _open_sheet(at: String = "") -> void:

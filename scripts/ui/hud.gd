@@ -249,7 +249,8 @@ func _draw_rift(rm: Room) -> void:
 				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-big, 0), Vector2(0, -big * 0.24), Vector2(big, 0), Vector2(0, big * 0.24)]), Auras.HOLY)
 			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
-			if t.has("mark"):      # a stone that helps, once he has seen where it stands
+			if t.has("way"): dot.call(t.pos, 3.6 + 0.8 * sin(_t * 5.0), Color(0.6, 0.8, 1.0))
+			elif t.has("mark"):      # a stone that helps, once he has seen where it stands
 				var m: Vector2 = o + (t.pos as Vector2) / RiftMap.CELL * k
 				for q in [[5.6, Color.BLACK], [4.2, t.mark]]: _canvas.draw_colored_polygon(PackedVector2Array([m + Vector2(0, -q[0]), m + Vector2(q[0] * 0.7, 0), m + Vector2(0, q[0]), m + Vector2(-q[0] * 0.7, 0)]), q[1])
 			else: dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
@@ -257,7 +258,7 @@ func _draw_rift(rm: Room) -> void:
 	if rm.state == "cleared": dot.call(goal, 4.0 + sin(_t * 5.0), Color(0.6, 0.8, 1.0))
 	dot.call(player.global_position, 3.5, Color.BLACK)
 	dot.call(player.global_position, 2.5, Color.WHITE)
-	if rm.state == "cleared" and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
+	if (rm.state == "cleared" or not rm.way.is_empty() and rm.empty()) and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
 		var d := (goal - player.global_position).normalized()
 		var p := Vector2(640, 350) + d * Vector2(300, 220)
 		var sd := d.orthogonal()
@@ -276,11 +277,11 @@ func _draw_rift(rm: Room) -> void:
 		_text(Vector2(640 + (18 if InputSetup.pad else 0), 526), says, 17, Color(1, 0.95, 0.7), true)
 		if InputSetup.pad: PadSign.draw(_canvas, "interact", Vector2(662.0 - wide * 0.5, 520), 12.0)
 
-## An enhanced rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how far he is (the stone).
+## A keystone rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how full the bar is (the stone).
 func _draw_clock(rm: Room) -> void:
 	var left := RiftData.TIME - rs.clock
 	var gone := clampf(rs.clock / RiftData.TIME, 0.0, 1.0)
-	var done := (rs.floor_i + (1.0 if rm.state == "cleared" else rm.progress * 0.8)) / RiftData.FLOORS      # the boss is the rest of a floor
+	var done := 1.0 if rm.state == "cleared" else rm.progress * 0.85      # the guardian is the rest
 	var c := UiTheme.GOLD if done >= gone else Color(1.0, 0.6, 0.3)
 	if left <= 0.0: c = Color(0.75, 0.45, 0.4)
 	elif left < 60.0: c = Color(1.0, 0.22, 0.15).lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 8.0))
@@ -290,7 +291,6 @@ func _draw_clock(rm: Room) -> void:
 	var line := Rect2(1044, 174, 210, 4)
 	_canvas.draw_rect(line.grow(1.0), Color(0, 0, 0, 0.75))
 	_canvas.draw_rect(Rect2(line.position, Vector2(line.size.x * gone, line.size.y)), c.darkened(0.25))
-	for i in range(1, RiftData.FLOORS): _canvas.draw_rect(Rect2(line.position.x + line.size.x * i / RiftData.FLOORS, line.position.y - 1.0, 1.0, 6.0), Color(0.75, 0.62, 0.4, 0.8))
 	var at := Vector2(line.position.x + line.size.x * done, line.get_center().y)
 	for q in [[7.0, Color.BLACK], [5.0, Color(0.55, 0.9, 1.0)]]: _canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0] * 0.7, 0), at + Vector2(0, q[0]), at + Vector2(-q[0] * 0.7, 0)]), q[1])
 
@@ -344,7 +344,7 @@ func _draw_hud() -> void:
 	var rc: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relic).rarity] if relic != "" else Color(0.85, 0.85, 0.9)
 	var line2: String
 	if rs != null:
-		line2 = "%s  ·  Floor %d/%d%s" % ["Rift %d" % rs.level if rs.level > 0 else "Dungeon, %s" % TierData.NAMES[rs.tier], rs.floor_i + 1, RiftData.FLOORS, "  ·  Shards %d" % rs.shards if rs.level > 0 else ("" if rs.falls == 0 else "  ·  Falls %d/%d" % [rs.falls, TierData.RISES + 1])]
+		line2 = "%s  ·  Floor %d/%d%s" % ["Keystone rift %d" % rs.level if rs.level > 0 else "Rift, %s" % TierData.NAMES[rs.tier], rs.floor_i + 1, RiftData.FLOORS, "" if rs.falls == 0 else "  ·  Falls %d" % rs.falls]
 		if not rs.terms.is_empty():
 			line2 += "  ·  " + WagerData.names(rs.terms)
 	else:

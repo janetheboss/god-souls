@@ -42,7 +42,7 @@ const CONVOS: Dictionary = {
 	"keeper": [
 		{"need": {}, "lines": [
 			"A new face at my table. Everyone down here has already lost; the only question is how much.",
-			"Shards come from the enhanced rifts, and what you carry out is yours. Half of them if you fall; all, and a bounty, if you close the rift. Spend them on your spells, your things, the powers of the altar. And if you want to know what any of it does: ask me."]},
+			"A rift is up to five floors and one guardian. Slay until the bar is full, and he comes. A normal rift gives you things on the way, and he leaves a keystone. With that you open a keystone rift, against the clock: nothing falls there until its guardian does, but he has the shards. Beat one level, and the next one opens. Spend them on your spells, your things, the powers of the altar. And if you want to know what any of it does: ask me."]},
 		{"need": {"runs": 2}, "gift": "loaded_die", "lines": [
 			"You keep coming back to the table. I respect that in a gambler, and pity it in everyone else.",
 			"A loaded die. Do not ask what it is loaded with. Roll it in your pocket before every swing."]},

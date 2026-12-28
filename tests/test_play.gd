@@ -65,13 +65,13 @@ func _init() -> void:
 	await frames(3)
 	await press_e()
 	check(g.screens.open, "E at the gate opens it")
-	check(not await click("You need a keystone"), "no enhanced rift without a keystone")
-	check(await click("Begin the dungeon") and g.run != null and g.run.rs.level == 0, "the dungeon is entered")
+	check(not await click("You need a keystone"), "no keystone rift without a keystone")
+	check(await click("Open the rift") and g.run != null and g.run.rs.level == 0, "a normal rift is entered")
 	var run := g.run
 	var p := run.player
 	p.health.god = true
 	var took := ""
-	for f in RiftData.FLOORS:
+	for f in 2:
 		var rm := run.room
 		rm.packs.clear()
 		rm.kill_all()
@@ -79,7 +79,7 @@ func _init() -> void:
 		await frames(2)
 		for l in _loot(rm):   # what the foes at the entrance left
 			l.queue_free()
-		rm.things = rm.things.filter(func(t): return (t.label as String).contains("Burning Tree"))
+		rm.things = rm.things.filter(func(t): return (t.label as String).contains("Burning Tree") or t.has("way"))
 		await frames(1)
 		if f == 0:   # everything loot can do
 			var mine := func(id: String) -> Array: return (g.save.items as Dictionary).values().filter(func(it): return it.id == id)
@@ -125,15 +125,25 @@ func _init() -> void:
 			p.boons.blessed.clear()
 			run.event_choice("blessing")
 			check(p.boons.blessed.size() == 1, "chance picks one")
-		run.dropped = 0        # what this test threw down itself, and luck at the entrance, must not use up the boss's share
+			for l in _loot(rm):
+				rm.things = rm.things.filter(func(t): return (t.pos as Vector2) != l.position)
+				l.queue_free()
+			await frames(2)
+			check(run.room.way.size() > 0, "the way down stands there from the start")
+			p.global_position = rm.portal
+			await frames(3)
+			await press_e()
+			await frames(3)
+			check(run.rs.floor_i == 1 and run.room != rm and p.get_parent() == run.room and p.boons.blessed.size() == 1, "it leads to the second floor, and the blessing comes along")
+			continue
 		rm.fill_bar()
 		for i in 60:
 			if rm.state != "rising": break
 			await frames(5)
-		check(rm.boss != null, "floor %d: the bar is full and a boss comes up" % (f + 1))
+		check(rm.boss != null, "the bar is full on the second floor, and the guardian comes up there")
 		rm.boss.health.take_damage(1e12)
 		await frames(4)
-		check(_loot(rm).size() >= 1 and rm.exit_open and not run.over, "floor %d: the boss leaves items and a portal; there is time to pick them up" % (f + 1))
+		check(_loot(rm).size() == RiftData.guardian_items(0, run.rs.tier) and rm.exit_open and not run.over and g.save.stats.wins == 1 and g.save.shards > 0, "he leaves things and a way out; what he pays is paid, and there is time to pick them up")
 		for l in _loot(rm):   # out of the way of the portal
 			rm.things = rm.things.filter(func(t): return (t.pos as Vector2) != l.position)
 			l.queue_free()
@@ -141,11 +151,9 @@ func _init() -> void:
 		await frames(3)
 		await press_e()
 		await frames(3)
-		if f < RiftData.FLOORS - 1:
-			check(run.rs.floor_i == f + 1 and run.room != rm and p.get_parent() == run.room and p.boons.blessed.size() == 1, "the portal leads to floor %d, and the blessing comes along" % (f + 2))
-	check(run.over and g.screens.open, "the last portal ends the run")
+	check(run.over and g.screens.open, "his portal ends the rift")
 	check(await click("To the town") and g.hub != null and not paused, "back in the lobby")
-	check(g.save.keystones == 2 + TierData.keys(g.save.tier.knight) and (g.save.stats as Dictionary).wins == 1, "with its keystones")
+	check(g.save.keystones == TierData.keys(g.save.tier.knight) and (g.save.stats as Dictionary).wins == 1, "with its keystones")
 	var s0_shards := 0
 	g.hub.player.global_position = _at("cube")
 	await frames(3)
@@ -253,7 +261,7 @@ func _init() -> void:
 		await term(t)
 	check(not await term("crowned"), "three terms at most")
 	check(await term("dry") and await term("mortal"), "a term can be put back and another taken")
-	check(await click("Open the enhanced rift") and g.run != null and g.run.rs.level == Game.opened(g.save) and g.save.keystones == 1 + TierData.keys(g.save.tier.knight), "a keystone opens the deepest level that stands open to him (%d)" % g.run.rs.level)
+	check(await click("Open the keystone rift") and g.run != null and g.run.rs.level == Game.opened(g.save) and g.save.keystones == TierData.keys(g.save.tier.knight) - 1, "a keystone opens the deepest level that stands open to him (%d)" % g.run.rs.level)
 	check(g.run.rs.terms == ["restless", "glass", "mortal"] and g.run.room.terms == g.run.rs.terms, "on the terms he accepted")
 	check(g.run.rs.relics.size() == wears.size() and g.run.rs.items.values().any(func(it): return it.uid == pick), "he goes down in all he wears")
 	var disk := SaveService.load_data()

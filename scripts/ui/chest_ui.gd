@@ -88,7 +88,7 @@ func show() -> void:
 			said = ""
 			show()])
 	var title: String = {"chest": "The Chest", "builds": "The Wardrobe", "break": "Dismantle"}[tab]
-	if run != null: title = "%s, %s" % [ClassData.get_def(cls()).name, "rift %d" % run.rs.level if run.rs.level > 0 else "the dungeon"]
+	if run != null: title = "%s, %s" % [ClassData.get_def(cls()).name, "keystone rift %d" % run.rs.level if run.rs.level > 0 else "normal rift"]
 	var purse: Array = [[Screens.SHARD, "%d shards" % (save.shards if run == null else run.rs.shards)]] if run == null or run.rs.level > 0 else []
 	if run == null: purse.append([Color(0.95, 0.7, 0.2), "%d items" % (save.items as Dictionary).size()])
 	var row := s._page(title, done, tabs, purse, not _foot.is_empty())
@@ -174,7 +174,7 @@ func _look(v: VBoxContainer) -> void:
 	side.add_child(UiTheme.fit("Point at an item to see what it gives.", Screens.MUTED, 16, Vector2(330, 24)))
 	if tab == "break":
 		side.add_child(UiTheme.head("What it is worth"))
-		side.add_child(UiTheme.fit("Shards for one from the first enhanced rift; from a deeper one, more. What the dungeon gave brings none. An ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
+		side.add_child(UiTheme.fit("Shards for one from the first keystone rift; from a deeper one, more. What a normal rift gave brings none. An ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
 		for i in 3:
 			var h := HBoxContainer.new()
 			side.add_child(h)
@@ -417,7 +417,7 @@ func _break(it: Dictionary) -> void:
 	if not held.is_empty(): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(held)]
 	elif _sure != it.uid:
 		_ask(it.uid as String)
-		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)] if ItemData.shards(it) > 0 else "Dismantle %s? It is from the dungeon and brings no shards. Press it once more." % ItemData.title(it)
+		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)] if ItemData.shards(it) > 0 else "Dismantle %s? It is from a normal rift and brings no shards. Press it once more." % ItemData.title(it)
 	else:
 		_sure = ""
 		var name := ItemData.title(it)

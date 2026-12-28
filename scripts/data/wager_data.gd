@@ -1,6 +1,6 @@
 class_name WagerData
 extends RefCounted
-## The demon's bets. Terms: cruelties a hero may accept before an enhanced rift, each paying shards and luckier rolls.
+## The demon's bets. Terms: cruelties a hero may accept before a keystone rift, each paying shards and luckier rolls.
 ## The Wager Table: shards staked on one line of an item, and the Last Bet that seals it.
 
 const MOST := 3                   ## terms in one rift

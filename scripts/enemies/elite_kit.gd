@@ -1,6 +1,6 @@
 class_name EliteKit
 extends Node2D
-## Runs an elite's (or an enhanced boss's) powers: a child of the enemy that uses each on its own clock while it is awake,
+## Runs an elite's (or a guardian's) powers: a child of the enemy that uses each on its own clock while it is awake,
 ## and draws what the hero must see. Every harmful one is announced on the ground before it hurts.
 
 var powers: Array[String] = []

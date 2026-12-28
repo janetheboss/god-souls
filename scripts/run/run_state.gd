@@ -3,15 +3,17 @@ extends RefCounted
 ## Run-only data. Discarded at run end except shards (converted to persistent currency).
 
 var cls: String = "knight"
-var level: int = 0             ## rift level: 0 = the normal dungeon, 1-150 = enhanced
+var level: int = 0             ## rift level: 0 = a normal rift, 1-150 = a keystone rift
 var terms: Array = []          ## the demon's terms accepted for this rift (WagerData)
-var tier: int = 0              ## how hard the dungeon burns (TierData); 0 in an enhanced rift
+var tier: int = 0              ## how hard a normal rift burns (TierData); 0 in a keystone rift
 var falls: int = 0             ## how often he has fallen in this run
-var keys: int = 0              ## keystones it has already given him
+var keys: int = 0              ## keystones it has given him
+var progress: float = 0.0      ## how full the bar was when he came to this floor
+var won: bool = false          ## the guardian is dead: the rift is closed, and what it pays is his
 var paid: bool = false         ## the Debtor of this floor has lost something to him: he is here only once
 var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
-var clock: float = 0.0             ## seconds spent of an enhanced rift's time (RiftData.TIME)
+var clock: float = 0.0             ## seconds spent of a keystone rift's time (RiftData.TIME)
 var kills: int = 0
 var relics: Dictionary = {}    ## slot -> relic id (RelicsData.SLOTS)
 var items: Dictionary = {}     ## slot -> the copy he wears there (ItemData)

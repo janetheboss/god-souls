@@ -47,21 +47,20 @@ func _init() -> void:
 	check(run.player.health.max_health > 100.0, "what is learned applies to the run")
 	check(run.player.weapons.cls == "druid" and run.player.weapons.weapon_id == RelicsData.get_def(run.rs.relics.weapon).weapon and run.rs.relics.size() == 3, "the chosen class goes down, with its three relics")
 	var themes := {}
-	var guards := {}
 	var quiet_ok := true
 	var reckoned_ok := true
+	var last := 0.0
+	run.player.health.god = true
 	for f in RiftData.FLOORS:
 		await frames(5)
 		var room := run.room
 		themes[room.def.theme] = true
-		guards[room.def.boss] = true
-		run.player.health.god = true
-		check(run.rs.floor_i == f and room.state == "hunt" and room.boss == null and not room.exit_open, "floor %d begins, and no boss is seen" % (f + 1))
+		check(run.rs.floor_i == f and room.state == "hunt" and room.boss == null and not room.exit_open and is_equal_approx(room.progress, last) and room.way.is_empty() == (f == 4), "floor %d begins with the bar as it was (%d%%), and no guardian is seen" % [f + 1, last * 100.0])
 		room.place_hero(room.arena_rect().get_center())   # not even in the great hall, before the bar is full
 		await frames(20)
 		quiet_ok = quiet_ok and room.boss == null and room.state == "hunt"
 		var guard := 0
-		while not room.full and guard < 60:   # clear pack after pack along the way
+		while not room.full and not room.empty() and guard < 60:   # clear pack after pack along the way
 			guard += 1
 			for pk in room.packs:
 				if not pk.spawned:
@@ -70,36 +69,42 @@ func _init() -> void:
 			await frames(3)
 			room.kill_all()
 			await frames(1)
-		check(room.full and room.progress == 1.0 and room.state == "rising", "floor %d: slaying packs fills the bar, and the ground trembles (%d packs of %d)" % [f + 1, room.packs.filter(func(p): return p.spawned).size(), room.packs.size()])
-		check(run.dropped <= RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS, "floor %d keeps items back for its boss" % (f + 1))
-		var stood := run.player.global_position
-		for i in 300:
-			if room.state != "rising": break
-			await physics_frame
-		check(room.boss != null and room.boss.def_id == room.def.boss and room.state == "sealed_in" and room.arena_rect().has_point(stood), "floor %d: %s comes up where he stands" % [f + 1, room.def.boss])
-		await frames(20)
-		room.kill_all()
-		await frames(3)
-		check(room.exit_open and run.dropped <= RiftData.MAX_ITEMS and run.dropped >= 1, "floor %d: boss dead, portal open, %d items" % [f + 1, run.dropped])
-		if f < RiftData.FLOORS - 1:
-			var gate: Dictionary = room.things.filter(func(t): return (t.label as String).contains("portal"))[0]
-			var job := Room._next
-			room.use(gate)
-			reckoned_ok = reckoned_ok and job.has("got") and is_same(run.room.map, job.got[0]) and run.rs.floor_i == f + 1
-	check(quiet_ok, "no boss before the bar is full")
+		check(run.dropped <= run.most_items(), "floor %d: %d things on the way" % [f + 1, run.dropped])
+		if room.full: break
+		check(absf(room.progress - last - RiftData.SURPLUS / RiftData.FLOORS) < 0.02, "floor %d: all of it slain, the bar is at %d%%" % [f + 1, room.progress * 100.0])
+		last = room.progress
+		var gate: Dictionary = room.way
+		var job := Room._next
+		room.use(gate)
+		reckoned_ok = reckoned_ok and job.has("got") and is_same(run.room.map, job.got[0]) and run.rs.floor_i == f + 1
+	var room := run.room
+	check(run.rs.floor_i == 3 and room.full and room.progress == 1.0 and room.state == "rising" and room.way.is_empty(), "on the fourth floor the bar is full: the ground trembles, and no way leads on")
+	run._advance()
+	check(run.room == room, "nobody slips away now")
+	var stood := run.player.global_position
+	for i in 300:
+		if room.state != "rising": break
+		await physics_frame
+	check(room.boss != null and room.boss.def_id == room.def.boss and room.state == "sealed_in" and room.arena_rect().has_point(stood), "%s comes up where he stands" % room.def.boss)
+	check(game.save.has("down") and game.save.shards == 100, "until he is dead nothing is paid")
+	await frames(20)
+	var had := run.found.size()
+	room.kill_all()
+	await frames(3)
+	check(quiet_ok, "no guardian before the bar is full")
 	check(reckoned_ok, "every floor is the one that was reckoned while he still fought on the one before")
-	check(themes.size() == RiftData.FLOORS and guards.size() == RiftData.FLOORS, "every floor of a run is a different place with a different boss")
-	var again := 0
+	check(themes.size() == 4, "every floor of a rift is a different place")
+	check(run.over and run.found.size() - had >= RiftData.guardian_items(0, run.rs.tier), "with the guardian it is over, whichever floor that is, and he leaves %d things" % (run.found.size() - had))
+	var bad := 0
 	var dice := RandomNumberGenerator.new()
 	dice.seed = 1
-	for i in 4000:
-		var seen := {}
-		for q in RunController.make_plan(dice, 1): seen[q.boss] = true
-		again += int(seen.size() < RiftData.FLOORS)
-	check(again == 0, "in 4000 runs nobody is met twice (%d)" % again)
-	check(run.over and run.rs.floor_i == RiftData.FLOORS - 1, "the last boss ends the run")
-	check(game.save.shards == 100 and run.rs.shards == 0 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == 3 and run.rs.keys == 2, "the dungeon gives a keystone with its third and fifth guardian and one for closing it, and no shards")
-	check((game.save.items as Dictionary).size() > 30 and (game.save.worn.druid as Dictionary).size() >= 9 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
+	for i in 1000:
+		var plan := RunController.make_plan(dice, 1)
+		bad += int(plan.size() != 5 or plan.any(func(q): return q.boss != plan[0].boss) or range(5).any(func(k): return range(k).any(func(o): return plan[o].theme == plan[k].theme)))
+	check(bad == 0, "in 1000 rifts five different places and one guardian (%d)" % bad)
+	var few := roundi(RiftData.guardian_shards(0, run.rs.tier))
+	check(game.save.shards == 100 + few and few < RiftData.guardian_shards(1) / 4.0 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == TierData.keys(run.rs.tier) and run.rs.keys == game.save.keystones and not game.save.has("down"), "the guardian of a normal rift leaves a keystone and a few shards (%d)" % few)
+	check((game.save.items as Dictionary).size() > 22 and (game.save.worn.druid as Dictionary).size() >= 7 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
 	check(["legendary", "set"].all(func(w): return game.save.items.values().any(func(it): return RelicsData.get_def(it.id).rarity == w)), "legendaries and pieces of sets among them")
 	check((game.save.gems.druid.own as Dictionary).size() == SkillsData.of("druid").size() * 2, "permanent progress kept after the run")
 	(game.save.worn as Dictionary).clear()
@@ -113,12 +118,12 @@ func _init() -> void:
 	var other := Room._next
 	game.run.jump(3)
 	check(not is_same(game.run.room.map, other.got[0]) and game.run.room.map.grid == RiftMap.generate(FloorsData.get_floor(3).layout, game.run.room.def.seed).grid, "sent to another floor than that, he is there")
-	game.run.rs.shards = 40
 	game.run.rs.equip("r_tyr", game.run.player)   # worn for this run only: not taken as an item
-	game.run.rs.falls = TierData.RISES
 	game.run.player.health.take_damage(9999.0)
-	await create_timer(1.3).timeout
-	check(game.run.over and (game.save.stats as Dictionary).deaths == 1 and game.save.shards == before + 20, "death banks 50%% of run shards (got +%d)" % (game.save.shards - before))
+	await create_timer(0.3).timeout
+	check(not game.run.over and (game.save.stats as Dictionary).deaths == 1, "a fall is counted, and ends nothing")
+	game.run.finish(false)
+	check(game.run.over and game.save.shards == before and (game.save.stats as Dictionary).wins == 1, "and who leaves before the guardian is dead has no shards of it")
 	game.go_hub()
 	await frames(2)
 	game.start_run()

@@ -93,3 +93,18 @@ Bear, Explosive Strike (Seven Sides), Old Masters (what he withstands), Unshackl
 Shield walls, boulders, howls, diggers and packs that lie in wait came in without a change to life or harm (`FoeTricks`). One player's classes, a whole dungeon each, by the bot (before -> now): druid 599 -> 500 s,
 monk 374 -> 417 s, hunter 248 -> 337 s, mage 403 s; life at its lowest 33-60%, nobody fell. A guard lets 45% of a blow through from the front for 1.8 s, all of it from the side; at first it was 25% for 2.2 s, and great spells died on it.
 Tests and benches that measure blows switch the tricks off (`FoeTricks.still`).
+
+## One guardian (28 December 2026)
+
+A rift is up to five floors and one bar (`RiftData.SURPLUS / FLOORS`: a floor slain clean is 28% of it), so it ends on the fourth floor for whoever leaves nobody standing. Strength is the
+same on every floor, for the guardian comes wherever the bar is full: a normal rift's foes have what the old second to third floor had, its guardian lives 32 s of what the tier is made for;
+a keystone rift's only guardian has a little more life than the old seventh one of that level (`RIFT_BOSS`), its foes what the old third floor had.
+
+| Bot | Time | Falls | Things | Shards |
+|---|---|---|---|---|
+| Five beginners, Candle, first rift | 4-6½ min | 0-1 | 13-14 | 150 |
+| One player's mage, Inferno / monk, Blaze | 3 / 3½ min | 0 | 18 / 15 | 400 / 350 |
+| The same, keystone rift level 4 | 3 min | 0 | 10, all from the guardian | 3,720 |
+
+The same player's mage and monk against the guardian alone: level 10 1 s, level 30 14 s, level 60 40-50 s, down to a third of their life; the last tier's guardian 81-104 s.
+Before, a dungeon of seven floors took them 4½-7 min for about 32 things. Shards for a keystone rift: 3,000 times the level's bonus (before about 6,000 for twice the time).

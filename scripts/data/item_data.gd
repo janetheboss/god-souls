@@ -160,7 +160,7 @@ static func sort_of(it: Dictionary) -> String:
 static func color(it: Dictionary) -> Color:
 	return RelicsData.RARITY_COLOR[RelicsData.get_def(it.id as String).rarity]
 
-## What it is worth broken down. What the dungeon gave (level 0) brings nothing: shards come from the enhanced rifts alone.
+## What it is worth broken down. What a normal rift gave (level 0) brings nothing: shards come from the keystone rifts, and a few from a normal rift's guardian.
 static func shards(it: Dictionary) -> int:
 	return 0 if level(it) == 0 else roundi(RelicsData.SALVAGE * RiftData.shard_mult(level(it)) * (RANKS[rank_of(it)].shards as float))
 

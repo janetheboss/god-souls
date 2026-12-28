@@ -58,9 +58,10 @@ func _init() -> void:
 	check(g.hub != null and not g.screens.open and g.save.stats.deaths == 1, "he left before the end was told: no end screen in the lobby")
 	g.start_run()
 	await process_frame
-	g.run.rs.falls = TierData.RISES
 	g.run.player.health.take_damage(1e6)
-	await create_timer(1.2).timeout
+	await create_timer(0.3).timeout
+	g.run.finish(false)
+	await process_frame
 	check(g.screens.open and g.save.stats.deaths == 2, "and staying, he is told")
 	g.show_menu()
 	await process_frame

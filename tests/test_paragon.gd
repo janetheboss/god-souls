@@ -94,9 +94,7 @@ func _go() -> void:
 	for much in [0.0, 0.25]:
 		run.player.mods.values.erase("shards")
 		run.player.mods.add("shards", much)
-		var had := run.rs.shards
-		run._pay(1000.0)
-		paid.append(run.rs.shards - had)
+		paid.append(run.pays())
 	check(absf(paid[1] / float(paid[0]) - 1.25) < 0.01 and run.player.mods.values.has("own_might"), "shards found, and down there he has his points %s" % [paid])
 	# the page
 	g.go_hub()

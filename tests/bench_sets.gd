@@ -63,8 +63,8 @@ func _bench(w: String, lvl: int, sid: String, worn: int, secs: float) -> void:
 	p.weapons.hit_landed.connect(func(_t, amount, _c) -> void: by[p.weapons.source] = by.get(p.weapons.source, 0.0) + amount)
 	var crowd := await _fight(lvl, secs, false)
 	var boss := await _fight(lvl, secs, true)
-	var bare := RiftData.hp_mult(lvl, 0) / RiftData.RIFT_HP[0] * RiftData.DEEP_HP[0]      # in foes of the dungeon's first floor, whatever the rifts' curve
-	print("BENCH %s %s L%d x%d crowd %.0f boss %.0f both %.0f tough %.0f heal %.1f"  % [w, sid, lvl, worn, crowd[0] / bare, boss[0] / bare, sqrt(crowd[0] * boss[0]) / bare, (crowd[1] + boss[1]) * 0.5 / RiftData.dmg_mult(lvl, 0), (crowd[2] + boss[2]) * 50.0])
+	var bare := RiftData.hp_mult(lvl) / RiftData.RIFT_HP * 0.9      # in foes of the dungeon's first floor, whatever the rifts' curve
+	print("BENCH %s %s L%d x%d crowd %.0f boss %.0f both %.0f tough %.0f heal %.1f"  % [w, sid, lvl, worn, crowd[0] / bare, boss[0] / bare, sqrt(crowd[0] * boss[0]) / bare, (crowd[1] + boss[1]) * 0.5 / RiftData.dmg_mult(lvl), (crowd[2] + boss[2]) * 50.0])
 	var all: float = (crowd[0] + boss[0]) * secs
 	var names := by.keys()
 	names.sort_custom(func(x, y) -> bool: return by[x] > by[y])

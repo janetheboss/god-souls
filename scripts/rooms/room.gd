@@ -1,14 +1,15 @@
 class_name Room
 extends Node2D
-## One rift floor: a long map (RiftMap) with packs that wake as the hero comes near and a bar that fills with every kill. When it is full the
-## ground breaks open where he stands (Upheaval) and a boss climbs out; its death opens the portal. Everything walkable is decided by `map`.
+## One floor of a rift: a long map (RiftMap) with packs that wake as the hero comes near, a bar that fills with every kill and goes on from floor to floor, and at the
+## far end the way down. When the bar is full the ground breaks open where he stands (Upheaval) and the guardian climbs out; his death opens the way out of the rift.
+## Everything walkable is decided by `map`.
 
 signal cleared                    ## the boss is dead
-signal exit_entered               ## the hero steps through the portal
+signal exit_entered               ## the hero steps through a portal: down, or out when the guardian is dead
 signal enemy_died(e: Enemy)
 signal seal_broken                ## the bar is full
 
-var def: Dictionary = {}          ## theme, boss, level, depth, seed
+var def: Dictionary = {}          ## theme, boss, level, depth, seed, progress
 var fd: Dictionary = {}
 var map: RiftMap
 var stage: Stage                  ## the 3D world under it all
@@ -16,16 +17,17 @@ var _tall: Array = []             ## [prop node, half its width, its height]: th
 var player: Player
 var state: String = "hunt"        ## hunt | rising (the ground breaks open) | sealed_in (the boss fight) | cleared
 var type: String = "rift"
-var exit_open: bool = false
+var exit_open: bool = false       ## the guardian is dead
+var way: Dictionary = {}          ## the way down, one of `things`; {} on the last floor, and when the bar is full
 var enemies: Array[Enemy] = []    ## alive and on the map
 var packs: Array = []             ## waiting: {cell, foes: [{id, kind, powers}], spawned, awake, members}
 var boss: Boss
 var boss_powers: Array[String] = []
-var progress: float = 0.0
-var goal: float = 1.0
+var progress: float = 0.0         ## of the whole rift's bar
+var goal: float = 1.0             ## what fills all of it, in this floor's foes
 var full: bool = false
 var threat: float = 1.0           ## everything that hurts here is multiplied by this (level and depth)
-var _calm_threat: float = 1.0     ## the same while no boss of the dungeon lives
+var _calm_threat: float = 1.0     ## the same while no guardian of a normal rift lives
 var hp_scale: float = 1.0
 var terms: Array = []             ## the demon's terms this rift was entered on (WagerData)
 var bounds: Rect2
@@ -40,7 +42,7 @@ var dressing: Dressing
 var paving: MeshInstance3D        ## the round paving of the hall; it goes where a boss comes up
 var upheaval: Upheaval
 var rise_at := Vector2.INF        ## where he climbs out
-var _wave: float = -1.0           ## how far the wave has run that sweeps the others away (an enhanced rift, once the bar is full)
+var _wave: float = -1.0           ## how far the wave has run that sweeps the others away (a keystone rift, once the bar is full)
 var _floor_sign: Sprite2D      ## the great sign on the floor, spent when the way opens
 var fog: Image                    ## the minimap: floor cells seen so far
 var fog_tex: ImageTexture
@@ -62,17 +64,18 @@ const PROP_H: Dictionary = {"column": 138.0, "brazier": 78.0, "statue": 126.0, "
 	"13_column": 150.0, "13_statue": 92.0, "13_pot": 84.0, "13_rune": 120.0, "13_brazier": 66.0, "14_rune": 58.0, "14_crystal": 96.0, "15_root": 104.0, "15_rune": 104.0, "15_statue": 118.0, "16_rune": 84.0, "16_pot": 76.0, "16_statue": 104.0}
 const LAMPS: Dictionary = {"13_column": Color(0.55, 1.0, 0.4), "14_rune": Color(0.75, 0.5, 1.0), "15_pot": Color(1.0, 0.3, 0.25), "16_rune": Color(1.0, 0.75, 0.4)}   ## these shine too
 
-var deals: Dictionary = TierData.deals(0)      ## what the dungeon's elites and bosses are made for, by its tier
+var deals: Dictionary = TierData.deals(0)      ## what a normal rift's elites and guardian are made for, by its tier
 
 func setup(room_def: Dictionary, p: Player) -> void:
 	def = room_def
 	player = p
 	fd = FloorsData.get_floor(def.theme as int)
 	terms = def.get("terms", [])
-	threat = RiftData.dmg_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "threat")
+	progress = def.get("progress", 0.0)
+	threat = RiftData.dmg_mult(def.get("level", 0) as int) * WagerData.times(terms, "threat")
 	if (def.get("level", 0) as int) == 0: threat *= TierData.threat(def.get("tier", 0) as int)
 	_calm_threat = threat
-	hp_scale = RiftData.hp_mult(def.get("level", 0) as int, def.get("depth", 0) as int) * WagerData.times(terms, "hp") * (TierData.horde(def.get("tier", 0) as int) if (def.get("level", 0) as int) == 0 else 1.0)
+	hp_scale = RiftData.hp_mult(def.get("level", 0) as int) * WagerData.times(terms, "hp") * (TierData.horde(def.get("tier", 0) as int) if (def.get("level", 0) as int) == 0 else 1.0)
 
 # What of a floor is only numbers (its map, the walls nobody passes, the shape of its rock) is reckoned on another core while he still fights on the one before:
 # done when he steps through the portal it held the game up for a fifth of a second.
@@ -117,6 +120,7 @@ func _ready() -> void:
 	_build_debtor()
 	_build_stones()
 	_build_decor()
+	_build_way()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
 	fog_tex = ImageTexture.create_from_image(fog)
 	var cam := Camera2D.new()
@@ -178,6 +182,7 @@ func _build_hazards() -> void:
 		if not ok:
 			continue
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
+		if r.grow(170.0).has_point(portal): continue      # nor where the way down stands
 		var had := stage.get_child_count()
 		Dressing.pool(stage, r, art, hz.color as Color)
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color, "made": range(had, stage.get_child_count()).map(func(k: int) -> Node: return stage.get_child(k))})
@@ -256,7 +261,7 @@ func _build_dust() -> void:
 var shrine_used: Callable = Callable()
 var shrine_at := Vector2.INF
 func _build_shrine() -> void:
-	var at := map.spots(_rng, 20.0, 3).map(map.pos_of)
+	var at := map.spots(_rng, 20.0, 3).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(portal) > 260.0)      # (not on the way down: one key would mean both)
 	var dry := at.filter(func(p: Vector2) -> bool: return not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(110.0).has_point(p)))
 	if at.is_empty():
 		return
@@ -272,7 +277,7 @@ func _build_shrine() -> void:
 		Auras.shrine(n, Spells.now, func() -> bool: return lit[0])
 	else:
 		n.draw.connect(func() -> void: put_tex(n, WeaponArt.prop("brazier", fd.art as int), Vector2.ZERO, 96.0, false))
-	var shrine := {"pos": p, "label": "The Burning Tree: a thing, or a blessing", "sign": true}
+	var shrine := {"pos": p, "label": "The Burning Tree: a blessing" if (def.get("level", 0) as int) > 0 else "The Burning Tree: a thing, or a blessing", "sign": true}
 	shrine["act"] = func() -> void:   # answered it goes dark; left alone it waits
 		lit[0] = false
 		light.visible = false
@@ -283,17 +288,17 @@ func _build_shrine() -> void:
 				things.append(shrine))
 	things.append(shrine)
 
-## Now and then somebody sleeps on a floor who is worth the chase (Debtor). Dice of its own: what else the floor holds stays the same with him or without.
+## Now and then somebody sleeps on a floor of a normal rift who is worth the chase (Debtor). Dice of its own: what else the floor holds stays the same with him or without.
 var debtor: Debtor = null
 func _build_debtor(sure: bool = false) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = (def.get("seed", 1) as int) + 77
-	if not sure and dice.randf() >= Debtor.CHANCE: return
+	if not sure and (dice.randf() >= Debtor.CHANCE or (def.get("level", 0) as int) > 0): return
 	var at := map.spots(dice, 14.0, 9).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(entry) > 700.0 and p.distance_to(shrine_at) > 200.0 and not arena_rect().grow(200.0).has_point(p))
 	if at.is_empty(): return
 	debtor = Debtor.new()
 	debtor.setup("carrion_rat", true)
-	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, def.get("depth", 0) as int, deals, WagerData.times(terms, "hp")) * Debtor.LIFE
+	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, deals, WagerData.times(terms, "hp")) * Debtor.LIFE
 	debtor.position = at[dice.randi() % at.size()]
 	add_child(debtor)
 	_track(debtor)
@@ -301,7 +306,7 @@ func _build_debtor(sure: bool = false) -> void:
 ## Two stones on the way, one early and one late, that help at a touch (Boons), each once. Not beside the shrine, and not in a pool.
 var stones: Array = []        ## where they stand
 func _build_stones() -> void:
-	var at := map.spots(_rng, 18.0, 7).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(shrine_at) > 420.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(90.0).has_point(p)))
+	var at := map.spots(_rng, 18.0, 7).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(shrine_at) > 420.0 and p.distance_to(portal) > 260.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(90.0).has_point(p)))
 	var kinds := Boons.KINDS.keys()
 	for i in ([at.size() / 3, at.size() - 1] if at.size() > 1 else range(at.size())):
 		var p: Vector2 = at[i]
@@ -321,9 +326,27 @@ func _build_stones() -> void:
 
 # --- packs ---------------------------------------------------------------------------------------------------------
 func _plan_packs() -> void:
+	goal = maxf(_people(map.spots(_rng, RiftData.PACK_GAP, RiftData.PACKS)) / RiftData.SURPLUS * RiftData.FLOORS, 1.0)
+	boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(def.get("level", 0) as int) + WagerData.plus(terms, "boss"), "boss"))
+
+func last_floor() -> bool: return (def.get("depth", 0) as int) >= RiftData.FLOORS - 1
+
+## Nobody left of all who were here.
+func empty() -> bool:
+	return packs.all(func(pk: Dictionary) -> bool: return pk.spawned and (pk.members as Array).size() == (pk.foes as Array).size() and not (pk.members as Array).any(func(m: Variant) -> bool: return is_instance_valid(m) and not (m as Enemy).health.is_dead()))
+
+## From the last floor no way leads on. Has he killed all of them and the bar is not full, because he ran past the ones above, others come, out of his sight: it can
+## always be filled, and running past saves him nothing.
+func _more_come() -> void:
+	var at := map.spots(_rng, RiftData.PACK_GAP, RiftData.PACKS)
+	var far := at.filter(func(c: Vector2i) -> bool: return map.pos_of(c).distance_to(player.global_position) > SPAWN_PX)
+	packs.clear()
+	_people(far if not far.is_empty() else at)
+
+## Packs for these places; what they are worth on the bar, together.
+func _people(spots: Array) -> float:
 	var level := def.get("level", 0) as int
 	var all := EnemiesData.ENEMIES.keys().filter(func(id: String) -> bool: return EnemiesData.ready(id) and EnemiesData.get_def(id).behavior != "burst")   # a champion does not blow itself up
-	var spots := map.spots(_rng, RiftData.PACK_GAP, RiftData.PACKS)
 	var elite_at: Dictionary = {}
 	for k in RiftData.ELITE_PACKS:   # spread along the way
 		elite_at[clampi(roundi((k + 0.6) * spots.size() / RiftData.ELITE_PACKS), 0, spots.size() - 1)] = true
@@ -332,7 +355,7 @@ func _plan_packs() -> void:
 		var foes: Array = []
 		if elite_at.has(i):
 			var id: String = all[_rng.randi() % all.size()]
-			var pw := AffixData.roll(_rng, RiftData.powers(level, def.get("depth", 0) as int) + WagerData.plus(terms, "elite"), id)
+			var pw := AffixData.roll(_rng, RiftData.powers(level) + WagerData.plus(terms, "elite"), id)
 			var many := 5 if pw.has("horde") else 3
 			if _rng.randf() < RiftData.LEADER_CHANCE:
 				foes.append({"id": id, "kind": "leader", "powers": pw, "name": AffixData.name_of(_rng)})
@@ -348,8 +371,7 @@ func _plan_packs() -> void:
 		for f in foes:
 			total += points_of(f.id as String, f.kind as String)
 		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": [], "waits": i > 1 and not elite_at.has(i) and posmod(hash([def.get("seed", 1), i, "waits"]), 100) < 28})      # some lie in wait under the ground
-	goal = maxf(total / RiftData.SURPLUS, 1.0)
-	boss_powers.assign(AffixData.roll(_rng, RiftData.boss_powers(level, def.get("depth", 0) as int) + WagerData.plus(terms, "boss"), "boss"))
+	return total
 
 func _common() -> String:
 	var pool: Array = (fd.enemies as Array) + (fd.get("guests", []) as Array).filter(EnemiesData.ready)
@@ -366,7 +388,7 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	e.setup(id, kind != "")
 	e.kind = kind
 	e.hp_mult = hp_scale * RiftData.HOME_HP[RiftData.home_of(id)]
-	if kind != "": e.life = RiftData.life_of(kind, def.get("level", 0) as int, def.get("depth", 0) as int, deals, WagerData.times(terms, "hp"))
+	if kind != "": e.life = RiftData.life_of(kind, def.get("level", 0) as int, deals, WagerData.times(terms, "hp"))
 	e.dmg_mult = RiftData.HOME_DMG[RiftData.home_of(id)]
 	e.position = _free(pos)
 	add_child(e)
@@ -399,9 +421,10 @@ func fill_bar() -> void:
 		return
 	full = true
 	state = "rising"
+	close_way()
 	Sfx.play("boss_phase")
 	Fx.shake(self, 8.0, 0.4)
-	if (def.get("level", 0) as int) > 0:   # in an enhanced rift nobody else is left: it is between the two of them
+	if (def.get("level", 0) as int) > 0:   # in a keystone rift nobody else is left: it is between the two of them
 		packs.clear()
 		_wave = 0.0
 		Fx.ring(self, player.global_position, 900.0, (fd.accent as Color).lightened(0.2), 0.9)
@@ -562,6 +585,7 @@ func _physics_process(delta: float) -> void:
 	if Engine.get_physics_frames() % 3 == 0:
 		_see_through()
 	if _wave >= 0.0: _sweep(delta)
+	if Engine.get_physics_frames() % 30 == 0 and state == "hunt" and last_floor() and not packs.is_empty() and empty(): _more_come()
 
 ## Nobody walks through the Burning Tree: its trunk pushes them aside, so that they come round it (a solid body would stop whoever walks straight at it).
 ## A dash or a leap passes it, as it passes everything but the walls.
@@ -609,7 +633,7 @@ func _look_around() -> void:
 				fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
 	fog_tex.update(fog)
 
-## In the dungeon he is fiercer than what guards an enhanced rift (RiftData.LASTS, DEEP_FURY), and whoever is on the stage fights on beside him.
+## In a normal rift he is fiercer than what guards a keystone rift (RiftData.LASTS, DEEP_FURY), and whoever is on the stage fights on beside him.
 func _boss_wakes() -> void:
 	state = "sealed_in"
 	stage.dim(0.42, 1.2)
@@ -617,7 +641,7 @@ func _boss_wakes() -> void:
 	var b := Boss.new()
 	b.setup(def.boss as String, false)
 	b.arena = arena_rect()
-	b.hp_mult = RiftData.life_of("boss", level, def.get("depth", 0) as int, deals, WagerData.times(terms, "hp")) / (BossesData.get_def(def.boss as String).hp as float)
+	b.hp_mult = RiftData.life_of("boss", level, deals, WagerData.times(terms, "hp")) / (BossesData.get_def(def.boss as String).hp as float)
 	b.position = rise_at if rise_at != Vector2.INF else b.arena.position + Vector2(600, 190)
 	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40))).called = true
 	add_child(b)
@@ -626,7 +650,7 @@ func _boss_wakes() -> void:
 		b.empower(boss_powers)
 	boss = b
 	_track(b)
-	if level == 0: threat = _calm_threat * RiftData.DEEP_FURY[mini(def.get("depth", 0) as int, RiftData.FLOORS - 1)]
+	if level == 0: threat = _calm_threat * RiftData.DEEP_FURY
 	b.died.connect(func(_x: Enemy) -> void: _boss_down())
 
 func _boss_down() -> void:
@@ -644,9 +668,29 @@ func _finish() -> void:
 	exit_open = true
 	stage.dim(1.0, 1.5)
 	create_tween().tween_property(_floor_sign, "modulate:a", 0.12, 1.0)
+	_gate("Step out of the rift")
+	cleared.emit()
+
+## The way down stands at the far end from the start: he goes when he likes.
+func _build_way() -> void:
+	if last_floor(): return
+	way = _gate("Down to floor %d" % ((def.get("depth", 0) as int) + 2))
+	way["way"] = true
+
+## The guardian comes: nobody leaves now.
+func close_way() -> void:
+	if way.is_empty(): return
+	things.erase(way)
+	for n in [_gate_node, _portal_light]: if is_instance_valid(n): n.queue_free()
+	way = {}
+
+## A standing ring of light where `portal` is now.
+var _gate_node: Node2D
+func _gate(label: String) -> Dictionary:
 	_portal_light = TexLayer.light(self, portal, 210.0, (fd.accent as Color).lerp(Color(0.6, 0.7, 1.0), 0.5), 0.9 if Fx.solid(self) == null else 0.32, 0.2)
 	var gate := Node2D.new()
 	var tex := WeaponArt.fx("rune")
+	_gate_node = gate
 	gate.position = portal
 	gate.draw.connect(func() -> void:   # a standing ring of light
 		if Fx.solid(self) != null: return   # Auras.portal
@@ -665,8 +709,9 @@ func _finish() -> void:
 	gate.add_child(tm)
 	add_child(gate)
 	if Fx.solid(self) != null: Auras.portal(gate, Spells.now, (fd.accent as Color).lightened(0.3))
-	things.append({"pos": portal, "label": "Step through the portal", "act": func() -> void: exit_entered.emit()})
-	cleared.emit()
+	var t := {"pos": portal, "label": label, "act": func() -> void: exit_entered.emit()}
+	things.append(t)
+	return t
 
 ## The nearest thing he could use, or {}.
 func near_thing() -> Dictionary:

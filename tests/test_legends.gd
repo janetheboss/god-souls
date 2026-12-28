@@ -547,8 +547,8 @@ func _everyones() -> void:
 			rs.cls = ClassData.ORDER[r % 5]
 			for id in (["r_proteus"] if ring else ["r_draupnir"]) + ["a_khepri", "l_theseus"]: rs.relics[rs.auto_slot(id)] = id
 			for fl in RiftData.FLOORS:
-				for k in RiftData.MAX_ITEMS:   # the last two from the boss, the first of those a set piece
-					var id := RewardRoller.roll(rs.cls, rs.relics, rng, k == RiftData.MAX_ITEMS - RiftData.BOSS_ITEMS)
+				for k in RiftData.MAX_ITEMS:   # (the guardian's things come on top, the first of every three of them a set piece)
+					var id := RewardRoller.roll(rs.cls, rs.relics, rng, false)
 					strange += int(not RelicsData.class_of(id) in ["", rs.cls])
 					if rs.can_take(id) and not rs.spoils(id): rs.relics[rs.auto_slot(id)] = id
 				var most := 0
