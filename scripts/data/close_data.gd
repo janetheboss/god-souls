@@ -27,7 +27,7 @@ const SPELLS: Dictionary = {
 	"leaping_light": {"id": "leaping_light", "close": true, "tag": "strike", "el": "storm", "name": "Chain Lightning", "shape": "cone", "cost": 18, "cd": 0.3, "mult": 2.7, "coef": 0.45, "times": 1, "gap": 0.1, "r": 190.0, "arc": 360.0, "look": "chains", "leaves": {"shape": "chain", "mult": 0.9, "coef": 0.15, "n": 3, "r": 200.0}, "col": THUNDER, "move": "swing",
 		"text": "Both chains, full of lightning, whirl once about you, and it leaps on through three more.",
 		"runes": [
-			{"name": "Without End", "leaves": {"shape": "chain", "mult": 1.0, "coef": 0.15, "n": 10, "r": 240.0}, "say": "it leaps on through ten"},
+			{"name": "Far Leaps", "leaves": {"shape": "chain", "mult": 1.0, "coef": 0.15, "n": 10, "r": 240.0}, "say": "it leaps on through ten"},
 			{"name": "Ball Lightning", "shape": "orbit", "n": 3, "r": 125.0, "dur": 6.0, "tick": 0.3, "mult": 0.95, "coef": 0.12, "cost": 26, "cd": 3.0, "say": "three balls of lightning on your chains circle you for 6 s and strike whoever is near"},
 			{"name": "Forked", "times": 3, "mult": 1.35, "leaves": {"shape": "chain", "mult": 0.5, "coef": 0.1, "n": 3, "r": 200.0}, "say": "three whirls, one after another"},
 			{"name": "The Open Current", "shape": "whirl", "r": 180.0, "dur": 0.55, "tick": 0.11, "mult": 0.95, "coef": 0.15, "sway": "stun", "say": "the chains go on whirling as long as you hold it, and stun"}]},
@@ -37,7 +37,7 @@ const SPELLS: Dictionary = {
 			{"name": "Three Rays", "n": 3, "spread": 70.0, "mult": 0.62, "say": "three blades"},
 			{"name": "Arcane Bolts", "shape": "strikes", "n": 7, "r": 270.0, "hit_r": 95.0, "free": true, "mult": 1.7, "coef": 0.3, "say": "seven blows of arcane light, each on somebody near you"},
 			{"name": "Black Star", "shape": "pull", "r": 330.0, "look": "chains", "mult": 7.0, "cost": 30, "cd": 1.2, "say": "a small star in your fist: it drags everyone near to you and bursts"},
-			{"name": "Pillar of Light", "w": 185.0, "mult": 1.45, "cost": 30, "say": "a blade twice as broad"}]},
+			{"name": "The Wide Ray", "w": 185.0, "mult": 1.45, "cost": 30, "say": "a blade twice as broad"}]},
 	"ring_of_frost": {"id": "ring_of_frost", "close": true, "tag": "power", "el": "frost", "name": "Frost Nova", "shape": "pull", "cost": 12, "cd": 7.0, "mult": 10.0, "r": 330.0, "look": "chains", "sway": "chill", "col": FROST, "move": "swing",
 		"text": "Chains of ice catch everyone around you and drag them in; then the cold breaks out of you.",
 		"runes": [
@@ -64,8 +64,8 @@ const SPELLS: Dictionary = {
 		"runes": [
 			{"name": "Meteor Shower", "mult": 11.0, "leaves": {"shape": "rain", "n": 8, "r": 190.0, "dur": 1.6, "hit_r": 105.0, "mult": 3.6, "coef": 0.35}, "say": "eight smaller ones come down around you after you have landed"},
 			{"name": "Molten Ground", "leaves": {"shape": "field", "mult": 0.7, "coef": 0.08, "r": 190.0, "dur": 7.0, "tick": 0.5}, "say": "the floor you land on burns for 7 s"},
-			{"name": "The Rolling Sun", "shape": "whirl", "r": 185.0, "dur": 2.6, "tick": 0.3, "mult": 4.2, "coef": 0.2, "pull": 120.0, "look": "chains", "say": "no leap: for 2.6 s you turn like a burning wheel, dragging them in"},
-			{"name": "Two Suns", "charges": 2, "mult": 16.5, "say": "two leaps, whenever you like"}]},
+			{"name": "The Rolling Meteor", "shape": "whirl", "r": 185.0, "dur": 2.6, "tick": 0.3, "mult": 4.2, "coef": 0.2, "pull": 120.0, "look": "chains", "say": "no leap: for 2.6 s you turn like a burning wheel, dragging them in"},
+			{"name": "Two Meteors", "charges": 2, "mult": 16.5, "say": "two leaps, whenever you like"}]},
 	"magic_circle": {"id": "magic_circle", "close": true, "tag": "power", "el": "arcane", "name": "Magic Circle", "shape": "field", "cost": 20, "cd": 10.0, "mult": 0.3, "coef": 0.08, "r": 175.0, "dur": 9.0, "tick": 0.5, "round": true, "shelter": {"skill_dmg": 0.4}, "look": "circle", "col": Color(0.85, 0.88, 1.0), "move": "swing",
 		"text": "The circle goes where you go. As long as it burns your spells deal 40% more damage.",
 		"runes": [

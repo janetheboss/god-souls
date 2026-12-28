@@ -355,4 +355,6 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Three great sets and two small ones for each class, ten small ones for everybody (28 December 2026, the user's wish); what was cut lives on: Cyber Samurai, Tempest and Unshackled Star as small sets, all other pieces of the seven as legendaries under the same ids, so no chest lost anything
 - [x] 72 more legendaries, each for certain spells (50 out of those sets, 22 new with icons of their own); thirteen whole outfits without a set for the Dream of Morpheus (`tests/outfits.json`, `tests/test_sets.gd`, measured in docs/BALANCE.md); the gate counts the Dream as it counts a set (`RunState.dream`)
 - [x] A whole great set grows with ancient and primal items as the Dream of Morpheus does (`RelicsData.RISE`); all 15 great sets and 13 outfits without one brought together at every rank (docs/BALANCE.md)
+- [x] What a normal rift gave is worth shards too (10, half of the first keystone rift's 21); the result stands large where he pressed
+- [x] Every spell, enhancement, set and item gone through, name against effect and picture: 18 enhancements, 15 items and the slots renamed, cards name the spell a hit must come from and count knives, arrows, stones by their name
 - [ ] Played by hand by the user, on keyboard and on both controllers

@@ -43,7 +43,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Consecration: -60% cooldown. Fist of Heaven: -60% cost. When you hit with Fist of Heaven: 0.5 s off the cooldown of Pillar of Heaven (every 0.2 s at most)
 - **4 pieces:** +15% max health. While you stand on your Consecration: take 35% less damage. When you hit with Consecration: healing 1.2% of your life (every 0.5 s at most)
-- **6 pieces:** +10% crit chance. Fist of Heaven: +1200% damage, 2 more strikes. Pillar of Heaven: +2100% damage. Consecration: +1900% damage. While you stand on your Consecration: deal 400% more damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
+- **6 pieces:** +10% crit chance. Fist of Heaven: +1200% damage, 2 more fists. Pillar of Heaven: +2100% damage. Consecration: +1900% damage. While you stand on your Consecration: deal 400% more damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Symphony of Destruction: The Metalhead
 
@@ -148,7 +148,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Cover of Night: all four of its enhancements at once. When you use Cover of Night: deal 80% more damage for 12 s
 - **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
-- **6 pieces:** +10% crit chance. Knife Throw: +800% damage, 2 more shots. Fan of Knives: +3100% damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
+- **6 pieces:** +10% crit chance. Knife Throw: +800% damage, 2 more knives. Fan of Knives: +3100% damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Monk
 
@@ -208,14 +208,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Blindfold of the Bursting Fist** | Helm | +8% crit chance, +12% spell damage |
-| **Fuses of the Bursting Fist** | Pauldrons | +15% spell damage, spell cooldowns -6% |
+| **Blindfold of the Explosive Strike** | Helm | +8% crit chance, +12% spell damage |
+| **Fuses of the Explosive Strike** | Pauldrons | +15% spell damage, spell cooldowns -6% |
 | **Left Hand, the Spark** | Left Arm | +12% attack speed, +8% damage |
 | **Right Hand, the Flame** | Right Arm | +12% attack speed, +6% crit chance |
-| **Powder Belt of the Bursting Fist** | Girdle | +10% max health, +12% Power gained |
+| **Powder Belt of the Explosive Strike** | Girdle | +10% max health, +12% Power gained |
 | **Now and Then** | Daggers | +20% damage, +10% spell damage |
-| **Keg of the Bursting Fist** | Armor | -5% damage taken, +12% max health |
-| **Embers of the Bursting Fist** | Boots | +10% move speed, +10% dash distance |
+| **Keg of the Explosive Strike** | Armor | -5% damage taken, +12% max health |
+| **Embers of the Explosive Strike** | Boots | +10% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. Thousand Punches: every punch leaves the mark of Marked Strike: it explodes when you strike on, and when a marked foe dies it passes to four others
 - **4 pieces:** +15% max health. Bursting marks: +100% damage, and each passes to the 3 nearest foes. When you use Thousand Punches: take 50% less damage for 4 s
@@ -230,7 +230,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Fire Lance of Nezha** | Staff | +12% damage |
 | **The Universe Ring** | Ring | +8% spell damage |
 
-- **2 pieces:** Ice Lance: +180% damage. When you use a power spell: Ice Lance goes off too, for nothing
+- **2 pieces:** Fireball: +180% damage. When you use a power spell: Fireball goes off too, for nothing
 
 ## The Unshackled Star
 
@@ -255,8 +255,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Hooves of the Seventh Circle** | Boots | +10% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. Elemental: -40% cooldown, +50% duration, it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck
-- **4 pieces:** +15% max health. Take 50% less damage for each helper at your side (1 at most). The Elemental's great power comes 50% more often
-- **6 pieces:** +10% crit chance. Deal 1250% more damage for each helper at your side (1 at most). When you use a strike: every helper of yours does the same (90% of its damage). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
+- **4 pieces:** +15% max health. While there is a helper at your side: take 50% less damage. The Elemental's great power comes 50% more often
+- **6 pieces:** +10% crit chance. While there is a helper at your side: deal 1250% more damage. When you use a strike: every helper of yours does the same (90% of its damage). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## The Phoenix Ledger
 
@@ -264,7 +264,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 |---|---|---|
 | **Crest of the Phoenix Ledger** | Helm | +8% crit chance, +12% spell damage |
 | **Pinions of the Phoenix Ledger** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Breast of the Phoenix Ledger** | Armor | -5% damage taken, +12% max health |
+| **Breastplate of the Phoenix Ledger** | Armor | -5% damage taken, +12% max health |
 | **The Ember Clause** | Amulet | +10% damage, +6% crit chance |
 | **Quill of the Phoenix Ledger** | Left Arm | +12% attack speed, +8% damage |
 | **Talons of the Phoenix Ledger** | Boots | +10% move speed, +10% dash distance |
@@ -301,7 +301,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Ame-no-Nuhoko** | Spear | +12% damage |
 | **Ring of Izanami** | Ring | +5% crit chance |
 
-- **2 pieces:** Cutting Gale: +150% damage, 2 more strikes. When a foe dies: 25% chance of a burst of frost (500% damage) (every 0.5 s at most)
+- **2 pieces:** Cutting Gale: +150% damage, 2 more gales. When a foe dies: 25% chance of a burst of frost (500% damage) (every 0.5 s at most)
 
 ## The Lioness
 

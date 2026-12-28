@@ -174,11 +174,14 @@ func _look(v: VBoxContainer) -> void:
 	side.add_child(UiTheme.fit("Point at an item to see what it gives.", Screens.MUTED, 16, Vector2(330, 24)))
 	if tab == "break":
 		side.add_child(UiTheme.head("What it is worth"))
-		side.add_child(UiTheme.fit("Shards for one from the first keystone rift; from a deeper one, more. What a normal rift gave brings none. An ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
+		side.add_child(UiTheme.fit("Shards for one from a normal rift, and for one from the first keystone rift; from a deeper one, more. An ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
+		var heads := HBoxContainer.new()
+		side.add_child(heads)
+		for q in [["", 150.0], ["Normal", 60.0], ["Keystone", 80.0]]: heads.add_child(UiTheme.fit(q[0], Screens.MUTED, 15, Vector2(q[1], 20)))
 		for i in 3:
 			var h := HBoxContainer.new()
 			side.add_child(h)
-			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "level": 1, "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
+			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "level": 0, "rank": i})), 60.0], [str(ItemData.shards({"id": "r_tyr", "level": 1, "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
 		return
 	if p != null:
 		side.add_child(UiTheme.head("Your numbers"))
@@ -330,7 +333,7 @@ func _marks(v: VBoxContainer) -> void:
 	v.add_child(none)
 	var worth: int = marked.keys().reduce(func(a: int, u: String) -> int: return a + ItemData.shards(items[u] as Dictionary), 0)
 	var old := marked.keys().filter(func(u: String) -> bool: return ItemData.rank_of(items[u]) > 0).size()
-	v.add_child(UiTheme.fit("%d marked: +%d shards" % [marked.size(), worth], UiTheme.GOLD, 20, Vector2(272, 30), true))
+	v.add_child(UiTheme.fit(said if said != "" and marked.is_empty() else "%d marked: +%d shards" % [marked.size(), worth], UiTheme.GOLD, 20, Vector2(272, 30), true))
 	v.add_child(UiTheme.fit("%d of them ancient or primal" % old if old > 0 else "", Color(1.0, 0.6, 0.35), 15, Vector2(272, 20)))
 	var go := s._take(v, "Gone for good: sure?" if _sure == "melt" else "Dismantle them", func() -> void:
 		if _sure != "melt":
@@ -417,7 +420,7 @@ func _break(it: Dictionary) -> void:
 	if not held.is_empty(): said = "%s stays: it is %s." % [ItemData.title(it), " and ".join(held)]
 	elif _sure != it.uid:
 		_ask(it.uid as String)
-		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)] if ItemData.shards(it) > 0 else "Dismantle %s? It is from a normal rift and brings no shards. Press it once more." % ItemData.title(it)
+		said = "Dismantle %s for %d shards? Press it once more." % [ItemData.title(it), ItemData.shards(it)]
 	else:
 		_sure = ""
 		var name := ItemData.title(it)

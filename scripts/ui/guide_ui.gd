@@ -139,7 +139,7 @@ func _chest() -> Array:
 		[_thing("t_achilles", 1), "Ancient, and primal", "An ancient thing has one stat more, and all of them %s times as strong. A primal one has two more, %s times as strong and every one perfect. In a keystone rift about one thing in %d is ancient, one in %d primal." % [GemData.num(a.mult as float), GemData.num(p.mult as float),
 			roundi(1.0 / ItemData.ancient_odds(1)), roundi(1.0 / ItemData.primal_odds(1))]],
 		[_thing("l_theseus", 0, "Worn"), "Finding something", "Choose a place on the body, a worth, an order. Or type: a name, a stat, a set. “Only mine” hides what your class cannot wear."],
-		[_thing("r_andvari", 0, "Twice"), "Taking apart", "On the page Dismantle things become shards: %d for one from the first keystone rift, more from deeper ones, %d times as many for an ancient one. What a normal rift gave brings none. What you wear, and what belongs to a build, is safe." % [ItemData.shards({"id": "r_tyr", "level": 1, "rank": 0}), int(a.shards)]],
+		[_thing("r_andvari", 0, "Twice"), "Taking apart", "On the page Dismantle things become shards: %d for one from a normal rift, %d from the first keystone rift, more from deeper ones, %d times as many for an ancient one. What you wear, and what belongs to a build, is safe." % [ItemData.shards({"id": "r_tyr", "level": 0, "rank": 0}), ItemData.shards({"id": "r_tyr", "level": 1, "rank": 0}), int(a.shards)]],
 		[_pic(WeaponArt.tree_icon("stat_crit"), Color(0.95, 0.4, 0.3)), "A stat you do not like", "Take the thing to the Wager Table. Any stat can become any other the thing does not have yet: you pay in shards, the demon throws two, and you take one of them or keep the old one."]]
 
 func _green() -> Array:

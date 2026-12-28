@@ -69,9 +69,9 @@ power spell, storm. 22 Wrath, 1.4 s cooldown, 260% damage. Heaven strikes where 
 
 | Enhancement | What it changes |
 |---|---|
-| **The Well of Light** | it leaps on from foe to foe instead, six times |
-| **Storm Without End** | a storm of light stays there for 5 s instead |
-| **The Splitting Sky** | it runs along the floor in a long line and stuns all along it |
+| **The Leaping Light** | it leaps on from foe to foe instead, six times |
+| **The Storm Stays** | a storm of light stays there for 5 s instead |
+| **The Floor Splits** | it runs along the floor in a long line and stuns all along it |
 | **Three Fists** | three fists, one after another, over a wider ground |
 
 ## Pillar of Heaven
@@ -82,7 +82,7 @@ power spell, storm. 26 Wrath, 8 s cooldown, 62% damage. A shaft of light as wide
 |---|---|
 | **Three Pillars** | three smaller ones, and each goes its own way |
 | **The Last Word** | it stays only 4 s, and then it bursts over everyone near |
-| **No Way Past** | it stuns whoever it touches and pushes him before it |
+| **No Way Past** | it stuns whoever it touches and pushes them before it |
 | **It Stays at Your Side** | it goes where you go, and burns whoever comes near you |
 
 ## Condemn
@@ -94,7 +94,7 @@ power spell, storm. 22 Wrath, 7 s cooldown, 900% damage. You condemn them. A bre
 | **Dragged to Judgment** | it drags every foe around to your feet at once, and falls on them there |
 | **No Delay** | it is carried out at once |
 | **Mercy for One** | it heals 15% of your life, and for 6 s you strike 18% harder |
-| **It Shatters** | farther, and whoever it throws back is stunned and weak |
+| **Shattering Blast** | farther, and whoever it throws back is stunned and weak |
 
 ## Consecration
 
@@ -114,7 +114,7 @@ guard spell, frost. 15 Wrath, 16 s cooldown. As long as it lies on your bar you 
 | Enhancement | What it changes |
 |---|---|
 | **Law of Hope** | your life comes back slowly all the time; spoken aloud, it also heals 30% at once |
-| **Law of Valor** | 10% attack speed all the time, and more critical blows; spoken aloud, 30%, and you strike a tenth harder |
+| **Law of Valor** | 10% attack speed all the time, and more critical blows; spoken aloud, 30%, you strike a tenth harder and take 30% less harm |
 | **Law of Thorns** | whoever strikes you is struck back; spoken aloud, four times as hard |
 | **Law of Justice** | 15% less harm all the time; spoken aloud, 60%, a quarter more life and a greater ward |
 
@@ -124,7 +124,7 @@ guard spell, frost. 12 Wrath, 13 s cooldown. Your skin turns to steel: for 5 s y
 
 | Enhancement | What it changes |
 |---|---|
-| **Thorns of Steel** | whoever strikes you cuts himself badly on it |
+| **Thorns of Steel** | whoever strikes you is badly cut by it |
 | **Well Tempered** | it holds for 8 s |
 | **Bursting Skin** | when it is over it flies apart, strikes everyone around you and stuns them |
 | **Quicksilver** | you run half again as fast, and nothing holds, stuns or frightens you |
@@ -146,7 +146,7 @@ movement spell, storm. 10 Wrath, 9 s cooldown, 42% damage. A horse of light come
 
 | Enhancement | What it changes |
 |---|---|
-| **The Long Road** | 3.8 s, and it costs nothing |
+| **A Longer Ride** | 3.8 s, and it costs nothing |
 | **Nightmare** | its hooves set the floor alight |
 | **Dragged Behind** | chains at your saddle: whoever you pass is dragged along |
 | **Spiked Barding** | iron on its breast: it strikes far harder, stuns and throws them aside |
@@ -179,10 +179,10 @@ great spell, fire. 0 Wrath, 38 s cooldown, 1600% damage. Six great burning stone
 
 | Enhancement | What it changes |
 |---|---|
-| **One Mountain** | three mountains instead of six stones |
+| **Three Mountains** | three mountains instead of six stones |
 | **Hail of Stones** | eighteen smaller stones over a wide ground |
 | **Stones of the North** | stones of ice that stun |
-| **It Walks with You** | for 6 s twelve stones fall around you, each on somebody |
+| **The Stones Follow** | for 6 s twelve stones fall around you, each on somebody |
 
 ## Champion of Light
 
@@ -306,7 +306,7 @@ guard spell, shadow. brings 45 Fury, 16 s cooldown. The dark closes over you and
 
 | Enhancement | What it changes |
 |---|---|
-| **Bottomless** | it gives you all of your Fury back |
+| **Full Fury** | it gives you all of your Fury back |
 | **The Longer Night** | nobody sees you for 4.5 s |
 | **The Kind Dark** | it also heals a quarter of your life, and goes on healing while it lasts |
 | **Night Breaks Out** | it bursts out of you: whoever stands near is struck, slowed and left weak |
@@ -423,9 +423,9 @@ summoning spell, shadow. 20 Power, 16 s cooldown. You bow, and an old master ans
 | Enhancement | What it changes |
 |---|---|
 | **The First Master** | the founder of the temple himself: taller, his fists strike everyone around, and stun |
-| **Masters of Iron** | while he stands, you take 22% less harm |
-| **Masters of Breath** | while he stands, your life comes back and Power 80% faster |
-| **Masters of the Fist** | while he stands, you deal 28% more damage |
+| **Master of Iron** | while he stands, you take 22% less harm |
+| **Master of Breath** | while he stands, your life comes back and Power 80% faster |
+| **Master of the Fist** | while he stands, you deal 28% more damage |
 
 ## Roundhouse Kick
 
@@ -446,8 +446,8 @@ power spell, storm. 28 Power, 9 s cooldown, 230% damage. A temple bell on a pill
 |---|---|
 | **Dragon Pillar** | a dragon winds round it and breathes fire on everyone near: enormous damage |
 | **Tiger Pillar** | lightning leaps from the tiger into four foes at a time, and stuns them |
-| **The Tortoise** | the ground shakes: they are slow and weak on it, and you take 40% less harm there and heal |
-| **Wind Dragon** | a dragon of wind drags everyone to the pillar and will not let them go |
+| **Turtle Pillar** | the ground shakes: they are slow and weak on it, and you take 40% less harm there and heal |
+| **Wind Dragon Pillar** | a dragon of wind drags everyone to the pillar and will not let them go |
 
 ## Ground Strike
 
@@ -523,7 +523,7 @@ power spell, arcane. 20 Power, 10 s cooldown, 22% damage. A circle on the floor.
 
 ## Ice Lance
 
-strike, frost. 20 Power, 0.3 s cooldown, 500% damage. A lance of ice into the first foe in its way.
+strike, frost. 20 Power, 0.3 s cooldown, 500% damage. A lance of ice into the first foe in its way. It slows whoever it strikes.
 
 | Enhancement | What it changes |
 |---|---|
@@ -545,7 +545,7 @@ power spell, frost. 12 Power, 7 s cooldown, 850% damage. Ice breaks out of the f
 
 ## Teleport
 
-movement spell, arcane. 10 Power, 3 s cooldown, 240% damage. You are here, and then you are there.
+movement spell, arcane. 10 Power, 3 s cooldown, 240% damage. You are here, and then you are there, and whoever stands there is struck.
 
 | Enhancement | What it changes |
 |---|---|
@@ -562,12 +562,12 @@ great spell, arcane. 0 Power, 45 s cooldown. For 15 s far more magic runs throug
 |---|---|
 | **Become Fire** | you stand in flames: all your spells also cost 45% less and are ready 45% sooner |
 | **Become Ice** | you turn to ice: also half the harm, 40% more life and a ward |
-| **Become Light** | nothing but power: your spells deal 340% more damage instead |
+| **Become Arcane** | nothing but power: your spells deal 340% more damage instead |
 | **Become Thunder** | every spell leaps on: 70% of its damage strikes those beside whom it hits |
 
 ## Frost Armor
 
-guard spell, frost. 15 Power, 14 s cooldown. Plates of ice close around you. For 9 s you take 35% less harm.
+guard spell, frost. 15 Power, 14 s cooldown. Plates of ice close around you: a ward worth 20% of your life, and for 9 s you take 35% less harm.
 
 | Enhancement | What it changes |
 |---|---|
@@ -595,8 +595,8 @@ power spell, fire. 30 Power, 8 s cooldown, 1600% damage. A burning stone out of 
 |---|---|
 | **Meteor Shower** | eight smaller ones over a wide ground |
 | **Molten Ground** | the floor it lands on burns for 7 s |
-| **The Rolling Sun** | it rolls on over everyone in its way, and bursts at the end |
-| **Two Suns** | two of them, whenever you like |
+| **The Rolling Meteor** | it rolls on over everyone in its way, and bursts at the end |
+| **Two Meteors** | two of them, whenever you like |
 
 ## Chain Lightning
 
@@ -604,7 +604,7 @@ strike, storm. 18 Power, 0.3 s cooldown, 260% damage. Lightning from your hand t
 
 | Enhancement | What it changes |
 |---|---|
-| **Without End** | it leaps through eleven |
+| **Far Leaps** | it leaps through eleven |
 | **Ball Lightning** | a slow ball of lightning that lashes out at everyone near it |
 | **Forked** | three bolts at once, each through four foes |
 | **The Open Current** | lightning that pours from your hand as long as you hold it, and stuns |
@@ -618,7 +618,7 @@ strike, arcane. 22 Power, 0.4 s cooldown, 100% damage. A ray that goes through e
 | **Three Rays** | three rays |
 | **Arcane Bolts** | seven bolts that each find somebody by themselves |
 | **Black Star** | a small star that drags everyone in and bursts |
-| **Pillar of Light** | a ray three times as wide |
+| **The Wide Ray** | a ray three times as wide |
 
 # Druid, The Many-Shaped
 

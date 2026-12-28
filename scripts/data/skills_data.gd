@@ -109,7 +109,7 @@ const SKILLS: Dictionary = {
 				{"name": "Never Again", "mods": {"power_regen": 8.0}, "col": FIRE, "saves": {"life": 0.25, "grace": 4.0, "all": true, "mods": {"power_regen": 45.0, "move_speed": 0.3, "attack_speed": 0.4}, "s": 10.0}, "say": "8 Fury more every second while it lies upon you, and when it saves you every spell is ready, your Fury is full, and for 10 s it hardly runs out"}]},
 		{"id": "cover_of_night", "tag": "guard", "el": "shadow", "name": "Cover of Night", "shape": "cry", "cost": 0, "cd": 16.0, "gain": 45.0, "mult": 0.0, "r": 0.0, "dur": 3.0, "hide": 1.5, "mods": {"move_speed": 0.15}, "look": "dark", "col": SHADE, "move": "special", "text": "The dark closes over you and gives you back 45 Fury. For a moment nobody sees you, and the blow you come back with strikes for 2.5 times as much.",
 			"runes": [
-				{"name": "Bottomless", "gain": 100.0, "cd": 20.0, "col": FIRE, "say": "it gives you all of your Fury back"},
+				{"name": "Full Fury", "gain": 100.0, "cd": 20.0, "col": FIRE, "say": "it gives you all of your Fury back"},
 				{"name": "The Longer Night", "dur": 4.5, "hide": 4.5, "say": "nobody sees you for 4.5 s"},
 				{"name": "The Kind Dark", "heal": 0.25, "mods": {"move_speed": 0.15, "regen": 0.03}, "col": LEAF, "say": "it also heals a quarter of your life, and goes on healing while it lasts"},
 				{"name": "Night Breaks Out", "sway": "chill weak", "also": {"shape": "nova", "mult": 3.4, "r": 270.0}, "say": "it bursts out of you: whoever stands near is struck, slowed and left weak"}]},
@@ -250,9 +250,9 @@ const SKILLS: Dictionary = {
 		{"id": "spirit_host", "tag": "summon", "el": "shadow", "name": "Masters of the Temple", "shape": "hunt", "cost": 20, "cd": 16.0, "mult": 0.0, "n": 1, "dur": 18.0, "kind": "spirit", "mods": {"damage": 0.08}, "col": HOLY, "move": "pray", "text": "You bow, and an old master answers. He fights beside you, and under his eyes you grow stronger.",
 			"runes": [
 				{"name": "The First Master", "kind": "abbot", "say": "the founder of the temple himself: taller, his fists strike everyone around, and stun"},
-				{"name": "Masters of Iron", "mods": {"damage": 0.08, "guard": 0.22}, "say": "while he stands, you take 22% less harm"},
-				{"name": "Masters of Breath", "mods": {"damage": 0.08, "power_gain": 0.8, "regen": 0.008}, "say": "while he stands, your life comes back and Power 80% faster"},
-				{"name": "Masters of the Fist", "mods": {"damage": 0.28}, "say": "while he stands, you deal 28% more damage"}]},
+				{"name": "Master of Iron", "mods": {"damage": 0.08, "guard": 0.22}, "say": "while he stands, you take 22% less harm"},
+				{"name": "Master of Breath", "mods": {"damage": 0.08, "power_gain": 0.8, "regen": 0.008}, "say": "while he stands, your life comes back and Power 80% faster"},
+				{"name": "Master of the Fist", "mods": {"damage": 0.28}, "say": "while he stands, you deal 28% more damage"}]},
 		{"id": "crane_kick", "tag": "strike", "el": "storm", "name": "Roundhouse Kick", "shape": "cone", "cost": 18, "cd": 0.45, "mult": 2.4, "heavy": true, "coef": 0.7, "r": 160.0, "arc": 150.0, "kb": 260.0, "look": "kick", "col": AIR, "move": "kick", "text": "You turn on one heel, and the other clears the space before you.",
 			"runes": [
 				{"name": "Whirlwind Kick", "shape": "whirl", "r": 150.0, "dur": 1.2, "tick": 0.15, "mult": 0.85, "coef": 0.2, "heavy": false, "say": "round and round as you walk, for as long as you hold it"},
@@ -263,8 +263,8 @@ const SKILLS: Dictionary = {
 			"runes": [
 				{"name": "Dragon Pillar", "el": "fire", "sway": "burn", "look": "dragon", "r": 235.0, "dur": 6.0, "tick": 0.3, "mult": 0.85, "coef": 0.12, "kb": 0.0, "col": FIRE, "say": "a dragon winds round it and breathes fire on everyone near: enormous damage"},
 				{"name": "Tiger Pillar", "look": "tiger", "n": 4, "r": 400.0, "dur": 6.0, "tick": 0.35, "mult": 1.35, "coef": 0.2, "kb": 0.0, "col": THUNDER, "say": "lightning leaps from the tiger into four foes at a time, and stuns them"},
-				{"name": "The Tortoise", "el": "frost", "sway": "chill weak", "look": "turtle", "r": 215.0, "dur": 9.0, "tick": 0.9, "mult": 0.9, "coef": 0.2, "kb": 0.0, "shelter": {"guard": 0.4}, "mend": 0.015, "col": STONE, "say": "the ground shakes: they are slow and weak on it, and you take 40% less harm there and heal"},
-				{"name": "Wind Dragon", "el": "frost", "sway": "", "look": "wind", "r": 250.0, "dur": 6.0, "tick": 0.25, "mult": 0.62, "coef": 0.1, "pull": 280.0, "kb": 0.0, "col": LEAF, "say": "a dragon of wind drags everyone to the pillar and will not let them go"}]},
+				{"name": "Turtle Pillar", "el": "frost", "sway": "chill weak", "look": "turtle", "r": 215.0, "dur": 9.0, "tick": 0.9, "mult": 0.9, "coef": 0.2, "kb": 0.0, "shelter": {"guard": 0.4}, "mend": 0.015, "col": STONE, "say": "the ground shakes: they are slow and weak on it, and you take 40% less harm there and heal"},
+				{"name": "Wind Dragon Pillar", "el": "frost", "sway": "", "look": "wind", "r": 250.0, "dur": 6.0, "tick": 0.25, "mult": 0.62, "coef": 0.1, "pull": 280.0, "kb": 0.0, "col": LEAF, "say": "a dragon of wind drags everyone to the pillar and will not let them go"}]},
 		{"id": "ground_strike", "tag": "power", "el": "frost", "name": "Ground Strike", "shape": "nova", "cost": 20, "cd": 4.0, "mult": 3.5, "heavy": true, "r": 195.0, "kb": 120.0, "col": STONE, "move": "quake", "text": "Your fist goes into the floor, and the floor goes into them.",
 			"runes": [
 				{"name": "Fissure", "shape": "wave", "n": 1, "w": 120.0, "len": 700.0, "speed": 1000.0, "sway": "stun", "look": "fissure", "mult": 5.5, "kb": 0.0, "say": "the floor tears open in a long line and stuns all along it"},
@@ -302,7 +302,7 @@ const SKILLS: Dictionary = {
 				{"name": "Circle of Fire", "el": "fire", "sway": "burn", "shelter": {"skill_dmg": 0.1, "el_fire": 0.7}, "col": FIRE, "say": "in it your fire deals 70% more damage, everything else 10%"},
 				{"name": "Circle of Thunder", "el": "storm", "shelter": {"skill_dmg": 0.1, "el_storm": 0.7}, "mult": 0.3, "col": THUNDER, "say": "in it your thunder deals 70% more damage, everything else 10%"},
 				{"name": "Arcane Circle", "shelter": {"skill_dmg": 0.1, "el_arcane": 0.7}, "mult": 0.26, "col": ARCANE, "say": "in it your arcane spells deal 70% more damage, everything else 10%"}]},
-		{"id": "ice_teeth", "tag": "strike", "el": "frost", "name": "Ice Lance", "shape": "volley", "cost": 20, "cd": 0.35, "mult": 5.0, "coef": 0.6, "n": 1, "spread": 0.0, "speed": 1250.0, "pierce": 0, "life": 0.7, "size": 1.0, "look": "lance", "sway": "chill", "heavy": true, "col": FROST, "move": "shot", "text": "A lance of ice into the first foe in its way.",
+		{"id": "ice_teeth", "tag": "strike", "el": "frost", "name": "Ice Lance", "shape": "volley", "cost": 20, "cd": 0.35, "mult": 5.0, "coef": 0.6, "n": 1, "spread": 0.0, "speed": 1250.0, "pierce": 0, "life": 0.7, "size": 1.0, "look": "lance", "sway": "chill", "heavy": true, "col": FROST, "move": "shot", "text": "A lance of ice into the first foe in its way. It slows whoever it strikes.",
 			"runes": [
 				{"name": "Black Ice", "mult": 7.5, "say": "half again as much damage"},
 				{"name": "Glacier Lance", "size": 2.8, "pierce": 5, "mult": 4.6, "speed": 950.0, "say": "a far bigger lance, that goes through everyone"},
@@ -314,7 +314,7 @@ const SKILLS: Dictionary = {
 				{"name": "Quick Frost", "cd": 3.2, "say": "ready again in less than half the time"},
 				{"name": "Frozen Solid", "sway": "stun", "mult": 9.5, "say": "it freezes them where they stand: they are stunned instead of slowed"},
 				{"name": "Bitter Cold", "sway": "chill weak", "say": "and for 4 s they are weak: they deal a third less damage and take a fifth more"}]},
-		{"id": "thunderstep", "tag": "move", "el": "arcane", "name": "Teleport", "shape": "blink", "cost": 10, "cd": 3.0, "mult": 2.4, "dist": 380.0, "r": 120.0, "col": ARCANE, "move": "shot", "text": "You are here, and then you are there.",
+		{"id": "thunderstep", "tag": "move", "el": "arcane", "name": "Teleport", "shape": "blink", "cost": 10, "cd": 3.0, "mult": 2.4, "dist": 380.0, "r": 120.0, "col": ARCANE, "move": "shot", "text": "You are here, and then you are there, and whoever stands there is struck.",
 			"runes": [
 				{"name": "Frost Dash", "shape": "rush", "el": "frost", "w": 80.0, "look": "air", "col": FROST, "leaves": {"shape": "nova", "mult": 2.6, "r": 190.0, "kb": 0.0, "sway": "chill"}, "say": "a dash instead, and a frost nova where you land that slows everyone"},
 				{"name": "Thunder Dash", "shape": "rush", "el": "storm", "w": 80.0, "look": "air", "col": THUNDER, "leaves": {"shape": "nova", "mult": 2.6, "r": 190.0, "kb": 0.0, "sway": "stun"}, "say": "a dash instead, and a burst of lightning where you land that stuns everyone"},
@@ -324,9 +324,9 @@ const SKILLS: Dictionary = {
 			"runes": [
 				{"name": "Become Fire", "el": "fire", "sway": "burn", "mods": {"skill_dmg": 1.5, "special_cd": 0.45, "cost_red": 0.45}, "col": FIRE, "say": "you stand in flames: all your spells also cost 45% less and are ready 45% sooner"},
 				{"name": "Become Ice", "el": "frost", "sway": "chill", "mods": {"skill_dmg": 1.5, "guard": 0.5, "max_health": 0.4}, "ward": 0.4, "col": FROST, "say": "you turn to ice: also half the harm, 40% more life and a ward"},
-				{"name": "Become Light", "mods": {"skill_dmg": 3.4}, "col": ARCANE, "say": "nothing but power: your spells deal 340% more damage instead"},
+				{"name": "Become Arcane", "mods": {"skill_dmg": 3.4}, "col": ARCANE, "say": "nothing but power: your spells deal 340% more damage instead"},
 				{"name": "Become Thunder", "el": "storm", "sway": "stun", "mods": {"skill_dmg": 1.4, "splash": 0.7}, "col": THUNDER, "say": "every spell leaps on: 70% of its damage strikes those beside whom it hits"}]},
-		{"id": "mail_of_frost", "tag": "guard", "el": "frost", "name": "Frost Armor", "shape": "cry", "cost": 15, "cd": 14.0, "mult": 0.0, "r": 150.0, "dur": 9.0, "ward": 0.2, "sway": "chill", "mods": {"guard": 0.35}, "look": "icemail", "col": FROST, "move": "shot", "text": "Plates of ice close around you. For 9 s you take 35% less harm.",
+		{"id": "mail_of_frost", "tag": "guard", "el": "frost", "name": "Frost Armor", "shape": "cry", "cost": 15, "cd": 14.0, "mult": 0.0, "r": 150.0, "dur": 9.0, "ward": 0.2, "sway": "chill", "mods": {"guard": 0.35}, "look": "icemail", "col": FROST, "move": "shot", "text": "Plates of ice close around you: a ward worth 20% of your life, and for 9 s you take 35% less harm.",
 			"runes": [
 				{"name": "Thorns of Ice", "mods": {"guard": 0.35, "thorn_chill": 1.0, "thorns": 1.6}, "say": "whoever strikes you is cut by the ice and chilled"},
 				{"name": "Shattering Armor", "dur": 5.0, "cd": 9.0, "leaves": {"shape": "nova", "mult": 5.0, "r": 230.0, "kb": 160.0, "sway": "stun"}, "say": "after 5 s it bursts, and the pieces strike and stun everyone around"},
@@ -342,11 +342,11 @@ const SKILLS: Dictionary = {
 			"runes": [
 				{"name": "Meteor Shower", "n": 8, "r": 240.0, "dur": 2.2, "hit_r": 105.0, "mult": 4.4, "coef": 0.35, "say": "eight smaller ones over a wide ground"},
 				{"name": "Molten Ground", "leaves": {"shape": "field", "mult": 0.6, "coef": 0.08, "r": 190.0, "dur": 7.0, "tick": 0.5}, "say": "the floor it lands on burns for 7 s"},
-				{"name": "The Rolling Sun", "shape": "orb", "speed": 300.0, "dur": 2.6, "r": 92.0, "tick": 0.3, "mult": 4.0, "coef": 0.2, "end": 14.0, "end_r": 170.0, "look": "sun", "say": "it rolls on over everyone in its way, and bursts at the end"},
-				{"name": "Two Suns", "charges": 2, "mult": 14.0, "say": "two of them, whenever you like"}]},
+				{"name": "The Rolling Meteor", "shape": "orb", "speed": 300.0, "dur": 2.6, "r": 92.0, "tick": 0.3, "mult": 4.0, "coef": 0.2, "end": 14.0, "end_r": 170.0, "look": "sun", "say": "it rolls on over everyone in its way, and bursts at the end"},
+				{"name": "Two Meteors", "charges": 2, "mult": 14.0, "say": "two of them, whenever you like"}]},
 		{"id": "leaping_light", "tag": "strike", "el": "storm", "name": "Chain Lightning", "shape": "chain", "cost": 18, "cd": 0.3, "mult": 2.6, "coef": 0.45, "n": 5, "r": 300.0, "col": THUNDER, "move": "shot", "text": "Lightning from your hand that leaps through five foes.",
 			"runes": [
-				{"name": "Without End", "n": 11, "say": "it leaps through eleven"},
+				{"name": "Far Leaps", "n": 11, "say": "it leaps through eleven"},
 				{"name": "Ball Lightning", "shape": "orb", "n": 1, "speed": 170.0, "dur": 3.4, "r": 165.0, "tick": 0.25, "mult": 0.68, "coef": 0.12, "cost": 26, "look": "spark", "say": "a slow ball of lightning that lashes out at everyone near it"},
 				{"name": "Forked", "forks": 3, "n": 4, "mult": 2.4, "say": "three bolts at once, each through four foes"},
 				{"name": "The Open Current", "shape": "ray", "n": 1, "spread": 0.0, "w": 60.0, "len": 430.0, "dur": 0.55, "tick": 0.11, "mult": 0.9, "coef": 0.15, "sway": "stun", "say": "lightning that pours from your hand as long as you hold it, and stuns"}]},
@@ -355,7 +355,7 @@ const SKILLS: Dictionary = {
 				{"name": "Three Rays", "n": 3, "spread": 44.0, "mult": 0.45, "say": "three rays"},
 				{"name": "Arcane Bolts", "shape": "volley", "n": 7, "spread": 130.0, "speed": 620.0, "pierce": 0, "life": 1.5, "seek": 7.0, "look": "letter", "mult": 1.25, "coef": 0.3, "say": "seven bolts that each find somebody by themselves"},
 				{"name": "Black Star", "shape": "orb", "speed": 190.0, "dur": 2.6, "r": 140.0, "tick": 0.22, "pull": 230.0, "mult": 0.72, "coef": 0.12, "end": 3.2, "end_r": 190.0, "look": "star", "cost": 30, "cd": 1.2, "say": "a small star that drags everyone in and bursts"},
-				{"name": "Pillar of Light", "w": 125.0, "mult": 1.1, "cost": 30, "say": "a ray three times as wide"}]}],
+				{"name": "The Wide Ray", "w": 125.0, "mult": 1.1, "cost": 30, "say": "a ray three times as wide"}]}],
 	"knight": [
 		{"id": "righteous_blow", "tag": "strike", "el": "storm", "name": "Punish", "shape": "cone", "cost": 0, "cd": 0.55, "gain": 10.0, "mult": 0.9, "coef": 0.5, "r": 145.0, "arc": 125.0, "kb": 0.0, "look": "hammerfall", "gift": {"guard": 0.12}, "gift_s": 4.0, "col": HOLY, "move": "swing", "text": "A hammer of light falls where you strike. It costs nothing and brings 10 Wrath, and for 4 s you take 12% less harm.",
 			"runes": [
@@ -389,22 +389,22 @@ const SKILLS: Dictionary = {
 				{"name": "They Stay with You", "shape": "orbit", "n": 4, "r": 125.0, "dur": 7.0, "tick": 0.4, "mult": 0.95, "coef": 0.2, "cost": 24, "cd": 4.0, "look": "hammer", "say": "four hammers circle you for 7 s"}]},
 		{"id": "heaven_fist", "tag": "power", "el": "storm", "name": "Fist of Heaven", "shape": "rain", "cost": 22, "cd": 1.4, "mult": 2.6, "coef": 0.6, "heavy": true, "r": 4.0, "n": 1, "dur": 0.2, "hit_r": 105.0, "look": "sky", "leaves": {"shape": "volley", "mult": 0.5, "coef": 0.1, "n": 6, "spread": 360.0, "speed": 720.0, "pierce": 1, "life": 0.5, "look": "bolt"}, "col": HOLY, "move": "cut3", "text": "Heaven strikes where you point, and six bolts of light fly on from there.",
 			"runes": [
-				{"name": "The Well of Light", "leaves": {"shape": "chain", "mult": 1.7, "coef": 0.2, "n": 6, "r": 300.0}, "say": "it leaps on from foe to foe instead, six times"},
-				{"name": "Storm Without End", "leaves": {"shape": "field", "mult": 0.2, "coef": 0.06, "r": 135.0, "dur": 5.0, "tick": 0.4, "look": "spark"}, "say": "a storm of light stays there for 5 s instead"},
-				{"name": "The Splitting Sky", "shape": "wave", "n": 1, "w": 130.0, "len": 700.0, "speed": 1000.0, "look": "fissure", "sway": "stun", "mult": 4.2, "say": "it runs along the floor in a long line and stuns all along it"},
+				{"name": "The Leaping Light", "leaves": {"shape": "chain", "mult": 1.7, "coef": 0.2, "n": 6, "r": 300.0}, "say": "it leaps on from foe to foe instead, six times"},
+				{"name": "The Storm Stays", "leaves": {"shape": "field", "mult": 0.2, "coef": 0.06, "r": 135.0, "dur": 5.0, "tick": 0.4, "look": "spark"}, "say": "a storm of light stays there for 5 s instead"},
+				{"name": "The Floor Splits", "shape": "wave", "n": 1, "w": 130.0, "len": 700.0, "speed": 1000.0, "look": "fissure", "sway": "stun", "mult": 4.2, "say": "it runs along the floor in a long line and stuns all along it"},
 				{"name": "Three Fists", "n": 3, "r": 130.0, "dur": 0.75, "mult": 1.5, "leaves": {"shape": "volley", "mult": 0.3, "coef": 0.05, "n": 4, "spread": 360.0, "speed": 720.0, "pierce": 1, "life": 0.5, "look": "bolt"}, "say": "three fists, one after another, over a wider ground"}]},
 		{"id": "heaven_ray", "tag": "power", "el": "storm", "name": "Pillar of Heaven", "shape": "orb", "cost": 26, "cd": 8.0, "mult": 0.62, "coef": 0.08, "n": 1, "spread": 0.0, "hunts": true, "speed": 230.0, "dur": 6.0, "r": 95.0, "tick": 0.25, "look": "heaven", "col": HOLY, "move": "cut3", "text": "A shaft of light as wide as a gate comes down out of the sky. For 6 s it goes from one of them to the next, and burns them.",
 			"runes": [
 				{"name": "Three Pillars", "n": 3, "spread": 360.0, "r": 72.0, "mult": 0.34, "say": "three smaller ones, and each goes its own way"},
 				{"name": "The Last Word", "dur": 4.0, "mult": 0.68, "end": 8.0, "end_r": 200.0, "say": "it stays only 4 s, and then it bursts over everyone near"},
-				{"name": "No Way Past", "kb": 260.0, "sway": "stun", "mult": 0.58, "say": "it stuns whoever it touches and pushes him before it"},
+				{"name": "No Way Past", "kb": 260.0, "sway": "stun", "mult": 0.58, "say": "it stuns whoever it touches and pushes them before it"},
 				{"name": "It Stays at Your Side", "round": true, "hunts": false, "r": 125.0, "mult": 0.62, "say": "it goes where you go, and burns whoever comes near you"}]},
 		{"id": "deep_pull", "tag": "power", "el": "storm", "name": "Condemn", "shape": "nova", "cost": 22, "cd": 7.0, "mult": 9.0, "heavy": true, "wait": 1.4, "r": 235.0, "kb": 0.0, "col": HOLY, "move": "slam", "text": "You condemn them. A breath later light tears up out of the floor under everyone around you.",
 			"runes": [
 				{"name": "Dragged to Judgment", "shape": "pull", "r": 345.0, "sway": "stun", "mult": 8.5, "col": SHADE, "say": "it drags every foe around to your feet at once, and falls on them there"},
 				{"name": "No Delay", "wait": 0.0, "mult": 8.5, "say": "it is carried out at once"},
 				{"name": "Mercy for One", "heal": 0.15, "gift": {"damage": 0.18}, "gift_s": 6.0, "col": LEAF, "say": "it heals 15% of your life, and for 6 s you strike 18% harder"},
-				{"name": "It Shatters", "r": 290.0, "kb": 420.0, "sway": "stun weak", "say": "farther, and whoever it throws back is stunned and weak"}]},
+				{"name": "Shattering Blast", "r": 290.0, "kb": 420.0, "sway": "stun weak", "say": "farther, and whoever it throws back is stunned and weak"}]},
 		{"id": "hallowed_ground", "tag": "power", "el": "fire", "name": "Consecration", "shape": "field", "cost": 24, "cd": 9.0, "mult": 0.36, "coef": 0.12, "r": 185.0, "dur": 7.0, "tick": 0.5, "shelter": {"guard": 0.2}, "look": "holy", "sway": "burn", "col": HOLY, "move": "slam", "text": "Golden light breaks out of the floor and stays for 7 s. It burns them, and on it you take a fifth less harm.",
 			"runes": [
 				{"name": "Sanctuary", "shelter": {"guard": 0.45}, "say": "on it you take 45% less harm"},
@@ -414,12 +414,12 @@ const SKILLS: Dictionary = {
 		{"id": "iron_vow", "tag": "guard", "el": "frost", "name": "Law of Iron", "shape": "cry", "cost": 15, "cd": 16.0, "mult": 0.0, "r": 0.0, "dur": 6.0, "ward": 0.35, "aura": {"guard": 0.08}, "mods": {"guard": 0.45}, "look": "seal", "col": STEEL, "move": "swing", "text": "As long as it lies on your bar you take 8% less harm. Speak it aloud: a ward worth 35% of your life, and for 6 s nearly half the harm.",
 			"runes": [
 				{"name": "Law of Hope", "aura": {"regen": 0.006}, "heal": 0.3, "col": BLOOD, "say": "your life comes back slowly all the time; spoken aloud, it also heals 30% at once"},
-				{"name": "Law of Valor", "aura": {"attack_speed": 0.1, "crit": 0.05}, "mods": {"guard": 0.3, "attack_speed": 0.3, "crit": 0.12, "damage": 0.1}, "col": FIRE, "say": "10% attack speed all the time, and more critical blows; spoken aloud, 30%, and you strike a tenth harder"},
+				{"name": "Law of Valor", "aura": {"attack_speed": 0.1, "crit": 0.05}, "mods": {"guard": 0.3, "attack_speed": 0.3, "crit": 0.12, "damage": 0.1}, "col": FIRE, "say": "10% attack speed all the time, and more critical blows; spoken aloud, 30%, you strike a tenth harder and take 30% less harm"},
 				{"name": "Law of Thorns", "aura": {"thorns": 0.5}, "mods": {"guard": 0.45, "thorns": 1.5}, "col": STEEL, "say": "whoever strikes you is struck back; spoken aloud, four times as hard"},
 				{"name": "Law of Justice", "aura": {"guard": 0.15}, "mods": {"guard": 0.6, "max_health": 0.25}, "ward": 0.5, "col": STORM, "say": "15% less harm all the time; spoken aloud, 60%, a quarter more life and a greater ward"}]},
 		{"id": "iron_skin", "tag": "guard", "el": "frost", "name": "Iron Skin", "shape": "cry", "cost": 12, "cd": 13.0, "mult": 0.0, "r": 0.0, "dur": 5.0, "mods": {"guard": 0.6}, "look": "steel", "col": STEEL, "move": "swing", "text": "Your skin turns to steel: for 5 s you take 60% less harm.",
 			"runes": [
-				{"name": "Thorns of Steel", "mods": {"guard": 0.6, "thorns": 2.5}, "say": "whoever strikes you cuts himself badly on it"},
+				{"name": "Thorns of Steel", "mods": {"guard": 0.6, "thorns": 2.5}, "say": "whoever strikes you is badly cut by it"},
 				{"name": "Well Tempered", "dur": 8.0, "say": "it holds for 8 s"},
 				{"name": "Bursting Skin", "leaves": {"shape": "nova", "mult": 7.0, "r": 230.0, "kb": 200.0, "sway": "stun"}, "say": "when it is over it flies apart, strikes everyone around you and stuns them"},
 				{"name": "Quicksilver", "mods": {"guard": 0.6, "move_speed": 0.5, "free": 1.0}, "say": "you run half again as fast, and nothing holds, stuns or frightens you"}]},
@@ -431,7 +431,7 @@ const SKILLS: Dictionary = {
 				{"name": "A Long Night", "arc": 200.0, "hold": 4.0, "say": "it reaches far to both sides, and they are blind for twice as long"}]},
 		{"id": "iron_charge", "tag": "move", "el": "storm", "name": "War Horse", "shape": "ride", "cost": 10, "cd": 9.0, "mult": 0.42, "coef": 0.12, "heavy": true, "dur": 2.2, "speed": 1.15, "r": 74.0, "tick": 0.12, "col": HOLY, "move": "swing", "text": "A horse of light comes up under you. For 2.2 s you ride twice as fast as you run, through all of them.",
 			"runes": [
-				{"name": "The Long Road", "cost": 0, "dur": 3.8, "say": "3.8 s, and it costs nothing"},
+				{"name": "A Longer Ride", "cost": 0, "dur": 3.8, "say": "3.8 s, and it costs nothing"},
 				{"name": "Nightmare", "el": "fire", "sway": "burn", "col": FIRE, "trail": {"shape": "field", "mult": 0.15, "coef": 0.05, "r": 62.0, "dur": 3.0, "tick": 0.5}, "say": "its hooves set the floor alight"},
 				{"name": "Dragged Behind", "pull": 420.0, "mult": 0.5, "say": "chains at your saddle: whoever you pass is dragged along"},
 				{"name": "Spiked Barding", "mult": 1.1, "kb": 320.0, "sway": "stun", "col": STEEL, "say": "iron on its breast: it strikes far harder, stuns and throws them aside"}]},
@@ -449,10 +449,10 @@ const SKILLS: Dictionary = {
 				{"name": "For the Banner", "mods": {"guard": 0.08, "damage": 0.2}, "say": "while they stand you deal 20% more damage"}]},
 		{"id": "day_of_stones", "tag": "great", "el": "fire", "name": "Bombardment", "shape": "rain", "cost": 0, "cd": 38.0, "mult": 16.0, "heavy": true, "r": 210.0, "n": 6, "dur": 2.4, "hit_r": 135.0, "sway": "burn", "col": FIRE, "move": "quake", "text": "Six great burning stones out of the sky, one after another.",
 			"runes": [
-				{"name": "One Mountain", "n": 3, "mult": 38.0, "hit_r": 215.0, "say": "three mountains instead of six stones"},
+				{"name": "Three Mountains", "n": 3, "mult": 38.0, "hit_r": 215.0, "say": "three mountains instead of six stones"},
 				{"name": "Hail of Stones", "n": 18, "mult": 10.5, "hit_r": 101.0, "r": 290.0, "dur": 3.0, "say": "eighteen smaller stones over a wide ground"},
 				{"name": "Stones of the North", "el": "frost", "sway": "stun", "mult": 17.0, "col": FROST, "say": "stones of ice that stun"},
-				{"name": "It Walks with You", "round": true, "hunts": true, "n": 12, "mult": 9.0, "dur": 6.0, "r": 300.0, "hit_r": 110.0, "say": "for 6 s twelve stones fall around you, each on somebody"}]},
+				{"name": "The Stones Follow", "round": true, "hunts": true, "n": 12, "mult": 9.0, "dur": 6.0, "r": 300.0, "hit_r": 110.0, "say": "for 6 s twelve stones fall around you, each on somebody"}]},
 		{"id": "oath_kept", "tag": "great", "el": "storm", "name": "Champion of Light", "shape": "cry", "cost": 0, "cd": 40.0, "mult": 0.0, "r": 240.0, "dur": 13.0, "mods": {"damage": 0.9, "attack_speed": 0.3, "guard": 0.15, "power_regen": 8.0}, "answer": {"rest": 0.35, "shape": "chain", "mult": 0.8, "coef": 0.0, "n": 3, "r": 260.0}, "look": "champion", "sway": "stun", "col": HOLY, "move": "cut2", "text": "For 13 s you are what the oath spoke of, on wings of light: you strike harder and faster, little touches you, Wrath pours in, and light leaps from your blows through three more.",
 			"runes": [
 				{"name": "Fury of Light", "mods": {"damage": 0.8, "attack_speed": 0.3, "guard": 0.15, "splash": 0.35, "power_regen": 8.0}, "say": "35% of every spell's damage leaps on to those beside"},

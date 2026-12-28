@@ -60,7 +60,7 @@ func _items() -> void:
 		var n := [0, 0, 0]
 		for k in 40000: n[ItemData.rank_roll(rng, lv)] += 1
 		check(absf(n[1] / 40000.0 - ItemData.ancient_odds(lv)) < 0.01 and absf(n[2] / 40000.0 - ItemData.primal_odds(lv)) < 0.005, "rift %d: %.1f%% ancient, %.2f%% primal" % [lv, n[1] / 400.0, n[2] / 400.0])
-	check(ItemData.shards(primal) > ItemData.shards(ItemData.roll(rng, "r_tyr", 10)) * 15 and ItemData.shards(ItemData.roll(rng, "r_tyr", 0, 0, 2)) == 0, "what is rarer is worth more shards, what the dungeon gave is worth none")
+	check(ItemData.shards(primal) > ItemData.shards(ItemData.roll(rng, "r_tyr", 10)) * 15 and ItemData.shards(ItemData.roll(rng, "r_tyr", 0)) == 10 and ItemData.shards(ItemData.roll(rng, "r_tyr", 1)) > 20, "what is rarer is worth more shards, and what a normal rift gave half as much as a keystone rift's")
 
 func _drops() -> void:
 	for c in ClassData.ORDER:

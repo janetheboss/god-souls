@@ -165,7 +165,7 @@ ITEMS = {
     "w_hammer_bhima": "a huge golden mace with a fluted round bulb head and a spike on top, red silk tassels",
     "w_hammer_kanabo": "a heavy studded grey iron tetsubo that widens to its top, rows of round iron studs, red cord wrapped handle",
     "w_hammer_mjolnir": "a massive square grey iron block head carved with knotwork, crackling with blue lightning, leather wrapped handle",
-    "w_hammer_perun": "a heavy double headed axe of dark iron with golden lightning marks, oak handle, storm sparks",
+    "w_hammer_perun": "a massive square dark iron block head with a golden lightning bolt inlaid on its side, thick oak wood handle with copper rings, golden storm sparks",
     "g_bell_weapon": "a giant bronze bell clapper used as a war hammer, heavy bronze ball head with golden script, sound rings",
     "g_metal_weapon": "a brutal black iron block head with silver spikes and a silver skull on its side, chains, violet electricity",
     "g_rev_weapon": "a colossal black iron anvil as its head, wrapped in chains, crimson runes, green ghost fire",

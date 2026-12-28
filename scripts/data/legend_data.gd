@@ -415,7 +415,7 @@ const PAIRS: Dictionary = {
 	"bargain": [{"tune": {"spell": "iron_charge", "mult": 4.0}}, {"on": "cast", "of": "iron_charge", "buff": {"might": 1.3}, "dur": 6.0}],
 	"mallet": [{"tune": {"spell": "circling_bells", "mult": 2.0, "add": {"n": 1}}}, {"on": "hit", "by": "circling_bells", "chance": 0.12, "icd": 0.6, "cast": "dread", "mult": 4.0}],
 	"exile": [{"tune": {"spell": "tumble", "times": {"cost": 0.5}}}, {"on": "cast", "of": "tumble", "buff": {"might": 1.8}, "dur": 5.0}],
-	"lotus": [{"tune": {"spell": "ice_teeth", "mult": 2.8}}, {"on": "cast", "of": "tag:power", "play": "ice_teeth", "mult": 1.0}],
+	"lotus": [{"tune": {"spell": "fireball", "mult": 2.8}}, {"on": "cast", "of": "tag:power", "play": "fireball", "mult": 1.0}],
 	"serpent": [{"on": "hit", "by": "open_palm", "sway": "poison"}, {"vs": "poisoned", "more": 1.2}, {"tune": {"spell": "open_palm", "mult": 2.2}}],
 	"bridge": [{"tune": {"spell": "cutting_gale", "mult": 2.5, "add": {"n": 2}, "set": {"spread": 26.0}}}, {"on": "kill", "chance": 0.25, "icd": 0.5, "cast": "frost", "mult": 5.0}],
 	"tempest": [{"tune": {"spell": "running_fire", "mult": 2.0, "times": {"cost": 0.5}}}, {"on": "hit", "by": "running_fire", "cool": ["avatar_of_vengeance", 0.2]}, {"while": "great", "mods": {"might": 0.8}}],
@@ -588,6 +588,7 @@ static func marked(p: Dictionary) -> String:
 		return _tuned(p.tune as Dictionary)
 	if p.has("while"):
 		if p.has("per"):
+			if int(p.cap) == 1: return "While there is a %s: %s" % [_per(p.per), _stats(p.mods)]
 			return "%s for each %s (%d at most)" % [_cap(_stats(p.mods)), _per(p.per), p.cap]
 		return "%s: %s" % [_cap(_cond(p["while"])), _stats(p.mods)]
 	if p.has("mods"):
@@ -606,7 +607,7 @@ static func marked(p: Dictionary) -> String:
 	if p.has("need"):
 		head += " " + _cond(p.need)
 	if p.has("n"):
-		var what: String = ("plain blow" if p.get("by", "") == "plain" else "hit") if on == "hit" else _spell(p.get("of", "*")).replace("¦a ", "¦") if on == "cast" else "kill"
+		var what: String = ("plain blow" if p.get("by", "") == "plain" else "hit" + (" with " + _spell(p.by) if p.has("by") else "")) if on == "hit" else _spell(p.get("of", "*")).replace("¦a ", "¦") if on == "cast" else "kill"
 		head = "Every %d%s %s" % [p.n, "rd" if int(p.n) == 3 else "th", what] + (" " + _cond(p.need) if p.has("need") else "")
 	if p.has("chance"):
 		out.append("%s chance of" % _pc(p.chance))
@@ -648,6 +649,9 @@ static func marked(p: Dictionary) -> String:
 
 const KEYS: Dictionary = {"cd": "cooldown", "cost": "cost", "r": "area", "hit_r": "size of each", "dist": "distance", "w": "width", "len": "reach", "dur": "duration", "spread": "spread", "rate": "time between shots", "hide": "time unseen", "heal": "healing", "gain": "Power from it", "venom": "poison",
 	"ward": "ward", "end": "damage where it breaks", "n": "", "turns_s": "", "arc": "width", "size": "size"}
+## What more of one spell's own count is called, where its shape alone would name it wrongly.
+const MORE_OF: Dictionary = {"thrown_knife": ["knife", "knives"], "knife_fan": ["knife", "knives"], "ice_teeth": ["lance", "lances"], "splinter_volley": ["arrow", "arrows"], "triple_shot": ["arrow", "arrows"], "laden_arrow": ["arrow", "arrows"], "running_fire": ["arrow at a time", "arrows at a time"],
+	"cutting_gale": ["gale", "gales"], "open_palm": ["hand", "hands"], "fireball": ["fireball", "fireballs"], "whirlwind_child": ["whirlwind", "whirlwinds"], "rolling_stone": ["stone", "stones"], "storm_call": ["bolt", "bolts"], "day_of_stones": ["stone", "stones"], "heaven_fist": ["fist", "fists"]}
 ## What more of a count is called, for one and for many.
 const COUNT_OF: Dictionary = {"wave": ["strike", "strikes"], "spiral": ["hammer", "hammers"], "rain": ["strike", "strikes"], "volley": ["shot", "shots"], "chain": ["leap", "leaps"], "strikes": ["strike", "strikes"], "strafe": ["shot at a time", "shots at a time"],
 	"bomb": ["at a time", "at a time"], "orb": ["at a time", "at a time"], "ray": ["ray", "rays"], "max": ["may stand at once", "may stand at once"], "heads": ["head", "heads"], "row": ["length of wall", "lengths of wall"], "times": ["blow", "blows"],
@@ -667,7 +671,7 @@ static func _tuned(t: Dictionary) -> String:
 			continue
 		if KEYS[k] != "": parts.append("%s%s %s" % ["+" if v > 1.0 else "-", _pc(v - 1.0), (KEYS[k] as String).replace("Power", ClassData.fuel.name as String)])
 	for k in t.get("add", {}):
-		var word: Array = COUNT_OF[k if k != "n" else s.get("kind", s.shape)]
+		var word: Array = COUNT_OF[k if k != "n" else s.get("kind", s.shape)] if k != "n" or not MORE_OF.has(t.spell) else MORE_OF[t.spell]
 		parts.append("%d more %s" % [t.add[k], word[1 if int(t.add[k]) > 1 else 0]])
 	var sw: Variant = (t.get("set", {}) as Dictionary).get("sway")
 	if t.has("say"): parts.append(t.say as String)
