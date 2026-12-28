@@ -519,7 +519,7 @@ func _outfits(cls: String) -> void:
 		check(is_equal_approx(rc.rs.dream(), now) and RiftData.guess(rc.rs.seen(), rc.rs.dream()).boss == RiftData.guess(_six(cls)).boss, "%s: the gate takes him for one in a whole set" % of)
 		check(p.weapons.second() > bare * 4.0, "%s: his blows alone are x%.1f" % [of, p.weapons.second() / bare])
 
-## The Dream of Morpheus: worth more for every legendary, far more for ancient and primal ones; nothing beside a set.
+## The Dream of Morpheus: worth more for every thing worn, pieces of sets as well, far more for ancient and primal ones; nothing beside an active set bonus.
 func _dream(cls: String) -> void:
 	var mine := RelicsData.all().keys().filter(func(id): return RelicsData.all()[id].set == "" and RelicsData.class_of(id) in ["", cls])
 	check(mine.all(func(id): return Cube.all_for(cls).has(id)) and mine.has("a_morpheus") and mine.has("r_proteus") and Cube.PLACES.size() == 3, "all %d legendaries can be unlocked at the altar with shards, three of them chosen" % mine.size())
@@ -541,10 +541,14 @@ func _dream(cls: String) -> void:
 	check(rc.rs.would(worse, "head")[0] < -0.05, "the comparison knows what an ordinary copy costs the Dream (%d%%)" % roundi(rc.rs.would(worse, "head")[0] * 100.0))
 	var sid: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]
 	var pcs := RewardRoller.missing(sid, {}).filter(func(id): return RelicsData.get_def(id).kind != "amulet")
-	rc.rs.equip(pcs[0], p)
-	var one: float = p.mods.total("might")
-	check(one > 0.0, "one piece of a set does not wake him")
+	var dreamt := func() -> float: return p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now
+	var primal := func(id: String) -> void: rc.rs.equip(id, p, "", {"id": id, "level": 0, "rank": 2, "lines": [], "sealed": false})
+	primal.call(pcs[0])
+	check(is_equal_approx(dreamt.call(), 11.0 * each[2]), "one primal piece of a set counts like any other primal")
+	var other: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[1]
+	primal.call(RewardRoller.missing(other, {}).filter(func(id): return not RelicsData.get_def(id).kind in ["amulet", RelicsData.get_def(pcs[0]).kind, RelicsData.get_def(pcs[1]).kind])[0])
+	check(is_equal_approx(dreamt.call(), 11.0 * each[2]), "and so do two of different sets: no set bonus is active")
 	rc.rs.equip(pcs[1], p)
-	check(p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now == 0.0, "two do: a set bonus is at work")
+	check(p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now == 0.0, "two of the same set end it: its bonus is active")
 	wear("faces", 0, [places.head, places.torso], ["a_morpheus"])
 	check(is_equal_approx(p.mods.total("might"), 2.0 * each[0]), "from the altar it counts what he wears, not itself")

@@ -163,13 +163,13 @@ func refresh(player: Player) -> void:
 	player.relics = seen().duplicate()
 	player._dress()
 
-## What the Dream of Morpheus is worth, worn or at the altar: each legendary he wears, by its rank; nothing while any set gives him anything.
+## What the Dream of Morpheus is worth, worn or at the altar: each thing he wears, by its rank, pieces of sets as well; nothing while any set gives him anything.
 func dream(on: Dictionary = relics, of: Dictionary = items) -> float:
 	if not cube.has("a_morpheus") and not on.values().has("a_morpheus"): return 0.0
 	var all := RelicsData.with_joker(on, cube)
 	if RelicsData.SETS.keys().any(func(sid: String) -> bool: return RelicsData.set_count(all, sid) >= 2): return 0.0
 	var each: Array = LegendData.of_item("a_morpheus")[0].dream
-	return on.keys().reduce(func(a: float, sl: String) -> float: return a + ((each[ItemData.rank_of(of.get(sl, 0))] as float) if RelicsData.get_def(on[sl] as String).rarity == "legendary" else 0.0), 0.0)
+	return on.keys().reduce(func(a: float, sl: String) -> float: return a + (each[ItemData.rank_of(of.get(sl, 0))] as float), 0.0)
 
 func shard_total() -> int:
 	return shards

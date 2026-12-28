@@ -15,7 +15,7 @@ extends RefCounted
 ##   lift+per+each+cap   these spells strike so much harder for each stack ("stack:<id>"), helper, turret, foe near, or point of Fury
 ##   spend+of+each   that spell uses all stacks up and strikes so much harder for each        swirl+each   a tornado about him while there are stacks: each strikes for so much
 ##   blast [+r, +pass_on]   his marks burst so much harder, farther, and pass to so many of the nearest
-##   blade   plain blows hand to hand (WeaponController)      blows   plain blows strike so many times as hard      dream   more damage for each legendary, ancient and primal worn, while no set is at work (RunState)
+##   blade   plain blows hand to hand (WeaponController)      blows   plain blows strike so many times as hard      dream   more damage for each thing worn, legendary or of a set, by its rank, while no set bonus is active (RunState)
 ##   while+mods [+per, cap]   stats lent as long as a condition holds, or per helper / sentry / burning foe
 ##   vs+more    more damage against foes in a state            tune   what it changes about a spell (SkillRunner.tune)
 ##   wheel+every   the element of the hour: so much more damage of it   joker   one more piece of every set worn (RelicsData.set_count)
@@ -566,7 +566,7 @@ static func marked(p: Dictionary) -> String:
 		return "Death is refused once every %d s: you rise with %s of your life" % [int(p.cd), _pc(p.save)]
 	if p.has("joker"):
 		return "Counts as one more piece of every six-piece set you wear a piece of"
-	if p.has("dream"): return "While no set bonus is at work: +%s damage for each legendary you wear, +%s if it is ancient, +%s if it is primal" % p.dream.map(func(v: float) -> String: return _pc(v))
+	if p.has("dream"): return "+%s damage for each legendary or set item you wear, +%s if ancient, +%s if primal. Sleeps while a set bonus is active (2 pieces of one set)" % p.dream.map(func(v: float) -> String: return _pc(v))
 	if p.has("blows"): return "Your plain blows strike %s harder" % _pc((p.blows as float) - 1.0)
 	if p.has("blade"): return "You fight hand to hand: your plain blows are two burning chains that strike everyone before you"
 	if p.has("close"): return "Your spells are struck at arm's length, with chains, and each enhancement with them: " + _list(CloseData.SPELLS.keys().map(func(id: String) -> String: return _mark("close:" + id, CloseData.SPELLS[id].name as String)))

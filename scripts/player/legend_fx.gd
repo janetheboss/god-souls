@@ -183,7 +183,7 @@ func clocks() -> Array:
 		if is_instance_valid(a) and a.def.has("gift"): out.append([a.def.gift_name, a.def.color, 1.0 - clampf(a._gift_t / a.gift_every(), 0.0, 1.0), a._gift_t <= 0.0])
 	for k in powers:
 		var much: float = powers[k].get("now", 0.0)
-		if powers[k].has("dream"): out.append(["DREAM" if much > 0.0 else "NO DREAM: A SET IS AT WORK", Color(0.7, 0.6, 1.0), 1.0, much > 0.0, "a_morpheus", "+%d%%" % roundi(much * 100.0) if much > 0.0 else ""])
+		if powers[k].has("dream"): out.append(["DREAM" if much > 0.0 else "NO DREAM: A SET BONUS IS ACTIVE", Color(0.7, 0.6, 1.0), 1.0, much > 0.0, "a_morpheus", "+%d%%" % roundi(much * 100.0) if much > 0.0 else ""])
 	if not _wheel.is_empty():
 		var every: float = _wheel.every
 		out.append([hour().to_upper(), SkillsData.EL_COL[hour()], 1.0 - fmod(_t, every) / every, true])

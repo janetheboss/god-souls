@@ -15,7 +15,7 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Ring of the Nibelung** | Ring | +8% crit chance, +5% damage | When you hit: 30% chance of 0.8 s off all cooldowns (every 0.4 s at most) |
 | **Ring of Proteus** | Ring | +6% damage, +6% max health | Counts as one more piece of every six-piece set you wear a piece of |
 | **Scarab of Khepri** | Amulet | +13.2% max health | Death is refused once every 75 s: you rise with 50% of your life. Below 40% life: take 25% less damage |
-| **The Dream of Morpheus** | Amulet | +15% damage, +15% spell damage, +8% crit chance, +8% attack speed, +15% max health, -5% damage taken | While no set bonus is at work: +30% damage for each legendary you wear, +70% if it is ancient, +170% if it is primal |
+| **The Dream of Morpheus** | Amulet | +15% damage, +15% spell damage, +8% crit chance, +8% attack speed, +15% max health, -5% damage taken | +30% damage for each legendary or set item you wear, +70% if ancient, +170% if primal. Sleeps while a set bonus is active (2 pieces of one set) |
 | **Brisingamen** | Amulet | +14% max health, heal 1.5% of damage dealt | When you hit: 15% chance of a pool of lava, every half second (80% damage) (every 1 s at most) |
 | **Gorgoneion** | Amulet | +7% damage, slain foes burst for 18 damage | On a critical hit: 25% chance of a stunning shock (600% damage) (every 1.2 s at most) |
 | **Crown of Ariadne** | Helm | +8% crit chance | +80% damage to chilled or stunned foes |

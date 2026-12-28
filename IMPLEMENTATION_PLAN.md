@@ -362,4 +362,5 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The Knife in the Dark level with the hunter's other sets at every rank (its knives ready sooner)
 - [x] All 67 spells, their 268 enhancements and the Phoenix Ledger's 9 chain spells explained anew (28 December 2026): what happens, to whom, how hard, how far, how long, what it costs. The words stand in `SpellWords`, every number in them comes from the spell itself; `tests/test_words.gd` holds them to it
 - [x] The monk's right leg and the hunter's left one run again (29 December 2026): in the models they stand back, and had been hung on the sash and the cloak. A point now goes with whatever is nearer to it through the body (`legs` in `rig_marks.json`); the druid's and mage's back legs bend where they really are; `tests/test_legs.gd` holds all five to it
+- [x] The Dream of Morpheus counts pieces of sets as well, by their rank; only an active set bonus (two pieces of one set) puts it to sleep (the user's rule, 29 December 2026)
 - [ ] Played by hand by the user, on keyboard and on both controllers
