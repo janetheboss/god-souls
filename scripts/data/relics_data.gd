@@ -629,6 +629,19 @@ static func set_mods(equipped: Dictionary) -> Dictionary:
 					out[k] = (out.get(k, 0.0) as float) + (m[k] as float)
 	return out
 
+## While a great set is whole, he deals so much more for each thing he wears, by its rank: with ancient and primal ones a set grows as the Dream of Morpheus does.
+const RISE: Array[float] = [0.0, 0.09, 0.325]
+
+## What that is worth with these things on ({slot: id}; of: the copies; altar: the powers with him).
+static func rise(on: Dictionary, of: Dictionary, altar: Array) -> float:
+	var all := with_joker(on, altar)
+	if not SETS.keys().any(func(sid: String) -> bool: return set_size(sid) > 2 and set_count(all, sid) >= set_size(sid)): return 0.0
+	return on.keys().reduce(func(a: float, sl: String) -> float: return a + RISE[ItemData.rank_of(of.get(sl, 0))], 0.0)
+
+## What he wears, and with it the Ring of Proteus if its power comes from the altar: it is counted among the pieces of a set.
+static func with_joker(on: Dictionary, altar: Array) -> Dictionary:
+	return on.merged({"cube": JOKER}) if altar.has(JOKER) and not on.values().has(JOKER) else on
+
 ## Worn, it is one more piece of every great set of which he wears at least one. Not of a pair: one half would be the whole.
 const JOKER := "r_proteus"
 

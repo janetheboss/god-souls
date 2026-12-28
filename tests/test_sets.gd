@@ -38,6 +38,7 @@ func _init() -> void:
 	await _ring(cls)
 	await _dream(cls)
 	await _outfits(cls)
+	_rise(cls)
 	rc.queue_free()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
@@ -308,7 +309,7 @@ func _druid() -> void:
 	await one.call("rending_claws")
 	await one.call("rending_claws")
 	var scents := p.legend.stack("scent")
-	check(scents >= 6 and p.legend.lift(p.skills.made("rending_claws")) > 1.0 + scents * 0.4 and p.legend.lift(p.skills.made("crushing_paws")) == 1.0, "every hit as the wolf is a scent of blood, and his spells grow with it (%d, x%.1f)" % [scents, p.legend.lift(p.skills.made("rending_claws"))])
+	check(scents >= 6 and p.legend.lift(p.skills.made("rending_claws")) > 1.0 + scents * 0.19 and p.legend.lift(p.skills.made("crushing_paws")) == 1.0, "every hit as the wolf is a scent of blood, and his spells grow with it (%d, x%.1f)" % [scents, p.legend.lift(p.skills.made("rending_claws"))])
 	check(p.mods.total("guard") > calm + 0.45, "as the wolf he takes half")
 	var pack := false
 	for i in 12:
@@ -346,7 +347,7 @@ func _druid() -> void:
 	for id in ["clashing_earth", "clashing_earth", "whirlwind_child", "cutting_gale"]:
 		await one.call(id)
 		seen.append(p.legend.stack("nature"))
-	check(seen == [1, 1, 2, 3] and is_equal_approx(p.skills.made("clashing_earth").mult, SkillsData.find("clashing_earth").mult * 9.0) and p.skills.made("crushing_paws").mult == SkillsData.find("crushing_paws").mult, "each different one of his spells counts once, and none of the bear's is stronger %s" % [seen])
+	check(seen == [1, 1, 2, 3] and is_equal_approx(p.skills.made("clashing_earth").mult, SkillsData.find("clashing_earth").mult * 10.0) and p.skills.made("crushing_paws").mult == SkillsData.find("crushing_paws").mult, "each different one of his spells counts once, and none of the bear's is stronger %s" % [seen])
 	var man := p.mods.total("guard")
 	await one.call("crushing_paws")
 	check(p.skills.form == "bear" and p.mods.total("guard") < man, "as a beast he is without the dragon's scales")
@@ -460,6 +461,25 @@ func _ring(cls: String) -> void:
 		var altar := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
 		check(five == 0 and worn == LegendData.SETS[sid][2].size() and altar == worn, "%s: five pieces and the ring are the whole set" % RelicsData.SETS[sid].name)
 
+## A whole great set grows with the rank of all he wears, as the Dream does; five pieces, or two small sets, do not.
+func _rise(cls: String) -> void:
+	var them: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/outfits.json"))[cls]
+	for of in them:
+		var o: Dictionary = them[of]
+		if not o.has("set"): continue
+		var got := []
+		for rank in 3:
+			wear("faces", 0, o.items, o.cube, o.bar)
+			for sl in rc.rs.items: rc.rs.items[sl].rank = rank
+			rc.rs.refresh(p)
+			got.append(p.mods.layer("relics").get("rise", 0.0))
+		check(rc.rs.relics.size() == 11 and RelicsData.set_count(rc.rs.seen(), o.set) == 6 and is_equal_approx(got[0], 0.0) and is_equal_approx(got[1], 11.0 * RelicsData.RISE[1]) and is_equal_approx(got[2], 11.0 * RelicsData.RISE[2]), "%s whole: all ancient +%d%%, all primal +%d%%" % [o.set, roundi(got[1] * 100.0), roundi(got[2] * 100.0)])
+		var with: float = p.mods.total("might")
+		rc.rs.cube = []
+		rc.rs.refresh(p)
+		check(not p.mods.layer("relics").has("rise") and p.mods.total("might") < with * 0.5, "and with five pieces nothing of it")
+	check(LegendData.tier_text(LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0], 2).contains("primal"), "its card says so")
+
 func _six(cls: String) -> Dictionary:
 	var on := {}
 	for id in RelicsData.pieces(LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]).slice(0, 6): on[id] = id
@@ -470,6 +490,7 @@ func _outfits(cls: String) -> void:
 	var them: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/outfits.json"))[cls]
 	for of in them:
 		var o: Dictionary = them[of]
+		if o.has("set"): continue
 		wear("faces", 0, [], [], o.bar)
 		var bare := p.weapons.second()
 		wear("faces", 0, o.items, o.cube, o.bar)
@@ -496,6 +517,8 @@ func _dream(cls: String) -> void:
 	var each: Array = LegendData.of_item("a_morpheus")[0].dream
 	check(places.size() == 11 and range(3).all(func(r): return is_equal_approx(got[r], 11.0 * each[r])), "the Dream: +%.0f%%, all ancient +%.0f%%, all primal +%.0f%%" % (got.map(func(g): return g * 100.0)))
 	check(p.mods.total("might") >= got[2] - 0.01, "and nothing cuts it short")
+	var worse := ItemData.of(0, places.head)
+	check(rc.rs.would(worse, "head")[0] < -0.05, "the comparison knows what an ordinary copy costs the Dream (%d%%)" % roundi(rc.rs.would(worse, "head")[0] * 100.0))
 	var sid: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]
 	var pcs := RewardRoller.missing(sid, {}).filter(func(id): return RelicsData.get_def(id).kind != "amulet")
 	rc.rs.equip(pcs[0], p)

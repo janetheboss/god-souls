@@ -109,21 +109,46 @@ a keystone rift's only guardian has a little more life than the old seventh one 
 The same player's mage and monk against the guardian alone: level 10 1 s, level 30 14 s, level 60 40-50 s, down to a third of their life; the last tier's guardian 81-104 s.
 Before, a dungeon of seven floors took them 4½-7 min for about 32 things. Shards for a keystone rift: 3,000 times the level's bonus (before about 6,000 for twice the time).
 
-## Without a set: the Dream of Morpheus (28 December 2026)
+## Sets and the Dream of Morpheus side by side (28 December 2026)
 
-Thirteen outfits of eleven legendaries (`tests/outfits.json`), the Dream and two more powers at the altar, against each great set with six pieces, five other legendaries and
-three powers. `tests/bench_any.gd`, level 50, 14 s a fight, half of all enhancements on both sides; damage to a crowd and to one foe taken together, in seconds of the class's own plain blows.
+The user: a hero in a whole set, all of it primal, should match one in primal legendaries with the Dream of Morpheus, "or something close to that".
 
-| Class | Without a set | Its great sets | Without a set, ancient | Sets, ancient | Without a set, primal | Sets, primal |
-|---|---|---|---|---|---|---|
-| Knight | Phalanx 13,100, Flail and Bash 6,800, Champion 6,200 | 2,600-8,700 | 13,200-27,400 | 3,100-11,900 | 29,200-64,700 | 4,000-17,300 |
-| Hunter | Laden Arrow 9,800, Running Fire 7,200 | 11,600-16,200 | 17,600-19,600 | 15,100-24,500 | 43,600-55,200 | 16,100-38,300 |
-| Monk | Flying Kick 12,400, Pushing Palm 4,900 | 6,500-10,400 | 9,900-26,400 | 12,100-21,100 | 20,000-36,500 | 18,700-21,600 |
-| Mage | Lightning 19,000, Ice 18,500, Arcane Ray 16,000 | 6,600-8,000 | 37,200-41,000 | 8,300-12,400 | 81,800-96,000 | 10,800-15,900 |
-| Druid | Great Hunt 11,400, Rabid Bite 10,000, Whirlwind 9,500 | 2,900-13,000 | 19,900-24,200 | 3,200-17,600 | 34,200-56,000 | 3,700-24,200 |
+- **A whole great set grows with the rank of everything worn** (`RelicsData.RISE`): +9% damage for each ancient thing, +32.5% for each primal, multiplied on its own. Over eleven
+  things that is what the Dream gains from ancient and primal ones, so both keep the same distance at every rank. An ordinary set is what it was.
+- Then all 28 builds were brought together, the weak raised; Iron Eye and Howling Moon, far above the rest, lowered. The Monkey King's numbers are the user's and stay.
+- Within a class each great set stands between about 0.7 and 1.3 times the middle of its outfits without a set.
 
-- The bot takes the first enhancement of every spell here, and that is a poor one for Holy Corpse, Dragon Sovereign and the Pushing Palm. With other spells and enhancements
-  `tests/bench_sets.gd` finds Holy Corpse and Dragon Sovereign level with the others (9,700-11,500).
-- That the Dream runs away with ancient and primal items is the user's own rule.
-- **The mage without a set is about twice as strong as his sets.** With only the legendaries that were there before he stood at 10,700-15,000 already, so the new ones were kept
-  small; to bring him down his old staves, or to bring his sets up, would be a change of its own.
+`tests/outfits.json`: every build with its spells and the best enhancement of each (all four tried). Sets wear five pieces, six legendaries and at the altar the Ring of Proteus and two
+powers; the others eleven legendaries, the Dream and two powers. `tests/bench_any.gd`, level 50, 14 s a fight; crowd and one foe taken together, in seconds of the class's own plain blows.
+One run each: 10-20% either way is chance. Half of the difference between ranks are the items' own stats.
+
+| Class | Build | Ordinary | Ancient | Primal |
+|---|---|---|---|---|
+| knight | champion | 42,700 | 105,000 | 295,000 |
+| knight | flail | 22,900 | 75,000 | 293,000 |
+| knight | phalanx | 41,900 | 101,000 | 256,000 |
+| knight | set: bell | 40,200 | 112,000 | 362,000 |
+| knight | set: holy | 39,300 | 100,000 | 274,000 |
+| knight | set: metal | 36,900 | 116,000 | 357,000 |
+| hunter | laden | 40,200 | 102,000 | 317,000 |
+| hunter | strafe | 40,300 | 100,000 | 293,000 |
+| hunter | set: eye | 38,300 | 111,000 | 370,000 |
+| hunter | set: knives | 28,800 | 109,000 | 339,000 |
+| hunter | set: wildhunt | 48,600 | 127,000 | 303,000 |
+| monk | kick | 41,800 | 108,000 | 449,000 |
+| monk | palm | 52,200 | 148,000 | 391,000 |
+| monk | set: faces | 50,200 | 128,000 | 366,000 |
+| monk | set: names | 48,700 | 141,000 | 352,000 |
+| monk | set: storms | 59,900 | 160,000 | 524,000 |
+| mage | ice | 36,700 | 96,000 | 312,000 |
+| mage | lightning | 52,700 | 144,000 | 428,000 |
+| mage | ray | 32,500 | 105,000 | 361,000 |
+| mage | set: demon | 53,300 | 137,000 | 383,000 |
+| mage | set: phoenix | 36,600 | 110,000 | 349,000 |
+| mage | set: verdict | 32,300 | 95,000 | 331,000 |
+| druid | bite | 29,300 | 85,000 | 233,000 |
+| druid | hunt | 34,900 | 92,000 | 250,000 |
+| druid | whirl | 35,900 | 96,000 | 305,000 |
+| druid | set: dragon | 43,700 | 111,000 | 340,000 |
+| druid | set: jade | 34,600 | 95,000 | 318,000 |
+| druid | set: moon | 42,400 | 104,000 | 327,000 |

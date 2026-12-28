@@ -43,7 +43,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Consecration: -60% cooldown. Fist of Heaven: -60% cost. When you hit with Fist of Heaven: 0.5 s off the cooldown of Pillar of Heaven (every 0.2 s at most)
 - **4 pieces:** +15% max health. While you stand on your Consecration: take 35% less damage. When you hit with Consecration: healing 1.2% of your life (every 0.5 s at most)
-- **6 pieces:** +10% crit chance. Fist of Heaven: +220% damage, 2 more strikes. Pillar of Heaven: +450% damage. Consecration: +400% damage. While you stand on your Consecration: deal 140% more damage
+- **6 pieces:** +10% crit chance. Fist of Heaven: +1200% damage, 2 more strikes. Pillar of Heaven: +2100% damage. Consecration: +1900% damage. While you stand on your Consecration: deal 400% more damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Symphony of Destruction: The Metalhead
 
@@ -60,7 +60,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. When you use a spell: a note, 10 at most, gone after 8 s without a spell. Deal 10% more damage for each note (10 at most)
 - **4 pieces:** +15% max health. Take 4% less damage for each note (10 at most). When you use Condemn: a ward worth 30% of your life
-- **6 pieces:** +10% crit chance. Condemn uses up all your notes and strikes 150% harder for each. Condemn: -60% cooldown. Deal 55% more damage for each note (10 at most)
+- **6 pieces:** +10% crit chance. Condemn uses up all your notes and strikes 190% harder for each. Condemn: -60% cooldown. Deal 75% more damage for each note (10 at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Choir of the Falling Bell
 
@@ -77,7 +77,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Hammers of Light: -50% cost, 2 more hammers. When you hit with Hammers of Light: 0.3 s off the cooldown of Sword from Heaven
 - **4 pieces:** +15% max health. When you use Sword from Heaven: Hammers of Light goes off too, for nothing (200% of its damage). When you use Sword from Heaven: take 45% less damage for 8 s
-- **6 pieces:** +10% crit chance. Hammers of Light: +260% damage, +30% area. Sword from Heaven: +300% damage. When you hit with Hammers of Light: a toll, 20 at most, gone after 8 s without a hammer that strikes. Sword from Heaven uses up all your tolls and strikes 20% harder for each
+- **6 pieces:** +10% crit chance. Hammers of Light: +350% damage, +30% area. Sword from Heaven: +400% damage. When you hit with Hammers of Light: a toll, 20 at most, gone after 8 s without a hammer that strikes. Sword from Heaven uses up all your tolls and strikes 20% harder for each. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Demon Hunter
 
@@ -114,7 +114,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Multishot: +210% damage, -50% cost
 - **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +95% damage for each helper at your side (6 at most). Take 10% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Multishot: +5% damage for each point of Fury you have. Multishot: -50% cost. Cover of Night: -50% cooldown
+- **6 pieces:** +10% crit chance. Multishot: +10% damage for each point of Fury you have. Multishot: -50% cost. Cover of Night: -50% cooldown. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Wardens of the Iron Eye
 
@@ -131,7 +131,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Turret: +50% damage, -60% cooldown, 2 more may stand at once
 - **4 pieces:** +15% max health. Turret: +100% damage, 1 more may stand at once. Take 13% less damage for each turret standing (5 at most)
-- **6 pieces:** +10% crit chance. Turret: +60% damage, 1 more may stand at once. Deal 100% more damage for each turret standing (8 at most). When you use a strike: every turret of yours does the same
+- **6 pieces:** +10% crit chance. Turret: +60% damage, 1 more may stand at once. Deal 55% more damage for each turret standing (8 at most). When you use a strike: every turret of yours does the same. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## The Knife in the Dark
 
@@ -148,7 +148,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Cover of Night: all four of its enhancements at once. When you use Cover of Night: deal 80% more damage for 12 s
 - **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
-- **6 pieces:** +10% crit chance. Knife Throw: +220% damage, 2 more shots. Fan of Knives: +1000% damage
+- **6 pieces:** +10% crit chance. Knife Throw: +800% damage, 2 more shots. Fan of Knives: +3100% damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Monk
 
@@ -185,7 +185,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. On a critical hit: a stack of Grace, 20 at most, gone after 5 s without dealing damage. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +5% damage for each stack of Grace (20 at most)
 - **4 pieces:** +15% max health. Grace stays for 20 s. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +10% damage for each stack of Grace (20 at most). A tornado turns about you while you have Grace: twice a second each stack deals 15% damage to everyone around. Take 3% less damage for each stack of Grace (20 at most)
-- **6 pieces:** +10% crit chance. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +80% damage for each stack of Grace (20 at most)
+- **6 pieces:** +10% crit chance. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +80% damage for each stack of Grace (20 at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Circle of the Old Masters
 
@@ -202,7 +202,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Masters of the Temple: +50% duration, 1 more spirit. Deal 15% more damage for each helper at your side (10 at most)
 - **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 8% less damage for each helper at your side (10 at most)
-- **6 pieces:** +10% crit chance. Masters of the Temple: 2 more spirits. Deal 120% more damage for each helper at your side (10 at most)
+- **6 pieces:** +10% crit chance. Masters of the Temple: 2 more spirits. Deal 210% more damage for each helper at your side (10 at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Explosive Strike
 
@@ -219,7 +219,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Thousand Punches: every punch leaves the mark of Marked Strike: it explodes when you strike on, and when a marked foe dies it passes to four others
 - **4 pieces:** +15% max health. Bursting marks: +100% damage, and each passes to the 3 nearest foes. When you use Thousand Punches: take 50% less damage for 4 s
-- **6 pieces:** +10% crit chance. Strike of Seven Sides: +160% damage, -50% cooldown. When you use Strike of Seven Sides: every mark bursts at once. When you hit with Strike of Seven Sides: the mark on them bursts at once. Bursting marks: +420% damage
+- **6 pieces:** +10% crit chance. Strike of Seven Sides: +220% damage, -50% cooldown. When you use Strike of Seven Sides: every mark bursts at once. When you hit with Strike of Seven Sides: the mark on them bursts at once. Bursting marks: +530% damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Mage
 
@@ -256,7 +256,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Elemental: -40% cooldown, +50% duration, it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck
 - **4 pieces:** +15% max health. Take 50% less damage for each helper at your side (1 at most). The Elemental's great power comes 50% more often
-- **6 pieces:** +10% crit chance. Deal 1100% more damage for each helper at your side (1 at most). When you use a strike: every helper of yours does the same (90% of its damage)
+- **6 pieces:** +10% crit chance. Deal 1250% more damage for each helper at your side (1 at most). When you use a strike: every helper of yours does the same (90% of its damage). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## The Phoenix Ledger
 
@@ -273,7 +273,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Your spells are struck at arm's length, with chains, and each enhancement with them: Fireball, Ice Lance, Chain Lightning, Arcane Ray, Frost Nova, Teleport, Thunder Strike, Meteor and Magic Circle. You fight hand to hand: your plain blows are two burning chains that strike everyone before you. 2% of all damage you deal heals you, up to 12% of your life a second (twice as much below 40% life)
 - **4 pieces:** +15% max health. When you use a spell: a freed chain, 3 at most, gone after 6 s without a spell. A plain blow that hits uses up one freed chain: both chains whirl about you and strike everyone around (400% damage). Another 2% of your damage heals you, and up to 8% more of your life a second. Take 10% less damage for each foe close by (5 at most). Death is refused once every 60 s: you rise with 60% of your life
-- **6 pieces:** +10% crit chance. +400% damage to foes within arm's reach. When you hit with a plain blow: 0.4 s off all cooldowns (every 0.25 s at most)
+- **6 pieces:** +10% crit chance. +570% damage to foes within arm's reach. When you hit with a plain blow: 0.4 s off all cooldowns (every 0.25 s at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## The Threefold Verdict
 
@@ -290,7 +290,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. When you use a spell: its element counts for 8 s. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (100% damage)
 - **4 pieces:** +15% max health. Take 14% less damage for each element used in the last 8 s (4 at most)
-- **6 pieces:** +10% crit chance. Deal 380% more damage for each element used in the last 8 s (4 at most)
+- **6 pieces:** +10% crit chance. Deal 680% more damage for each element used in the last 8 s (4 at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Druid
 
@@ -327,7 +327,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. When you use Rolling Stone: Storm Call goes off too, for nothing (50% of its damage). When you use Storm Call: Rolling Stone goes off too, for nothing. Cutting Gale: +100% Spirit from it
 - **4 pieces:** +15% max health. While you are neither wolf nor bear: take 45% less damage. Storm Call: -40% cooldown. Rolling Stone: -40% cooldown. The Uprooting: -40% cooldown
-- **6 pieces:** +10% crit chance. Every nature spell: +800% damage. When you use a nature spell: it counts for 8 s, each spell once. Deal 15% more damage for each different nature spell you used in the last 8 s (5 at most)
+- **6 pieces:** +10% crit chance. Every nature spell: +900% damage. When you use a nature spell: it counts for 8 s, each spell once. Deal 15% more damage for each different nature spell you used in the last 8 s (5 at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Weight of the Mountain Bear
 
@@ -344,7 +344,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Every bear spell: -50% cost, -50% cooldown. Every 1 s near foes in the shape of the bear: a stack of wrath, 10 at most, gone after 4 s with no foe near or in another shape. +3% max health for each stack of wrath (10 at most)
 - **4 pieces:** +15% max health. In the shape of the bear: take 50% less damage. When you are struck in the shape of the bear: a ward worth 20% of your life (every 4 s at most)
-- **6 pieces:** +10% crit chance. Every bear spell: +170% damage for each stack of wrath (10 at most). Every 4th bear spell: the mountain comes down: an earthquake all around that stuns (2700% damage)
+- **6 pieces:** +10% crit chance. Every bear spell: +200% damage for each stack of wrath (10 at most). Every 4th bear spell: the mountain comes down: an earthquake all around that stuns (2700% damage). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Skin of the Howling Moon
 
@@ -361,7 +361,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Every wolf spell: -50% cost, -50% cooldown. When you hit in the shape of the wolf: a scent of blood, 20 at most, gone after 6 s without dealing damage. +1.5% attack speed for each scent of blood (20 at most)
 - **4 pieces:** +15% max health. In the shape of the wolf: take 50% less damage, +15% move speed. When you hit in the shape of the wolf: healing 1.2% of your life (every 0.5 s at most)
-- **6 pieces:** +10% crit chance. Every wolf spell: +45% damage for each scent of blood (20 at most). Every 14th hit in the shape of the wolf: the pack comes out of the moonlight and tears at them nine times, each (600% damage)
+- **6 pieces:** +10% crit chance. Every wolf spell: +20% damage for each scent of blood (20 at most). Every 14th hit in the shape of the wolf: the pack comes out of the moonlight and tears at them nine times, each (600% damage). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Pairs for every class
 

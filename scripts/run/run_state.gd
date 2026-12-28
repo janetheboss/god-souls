@@ -22,9 +22,8 @@ var seed: int = 0
 var deals: Dictionary = RiftData.guess({})      ## what he deals in a second to one foe, as the last elites and the last boss felt it
 var _applied: Dictionary = {}  ## the relic + set-bonus stats currently added to the player's mods
 
-## What he wears, and with it the Ring of Proteus if its power comes from the altar: it is counted among the pieces of a set.
 func seen() -> Dictionary:
-	return relics.merged({"cube": RelicsData.JOKER}) if cube.has(RelicsData.JOKER) and not relics.values().has(RelicsData.JOKER) else relics
+	return RelicsData.with_joker(relics, cube)
 
 ## The weapon's form (its art, name and aura) follows the weapon relic.
 func form_index() -> int:
@@ -108,7 +107,9 @@ func take_off(slot: String, player: Player) -> void:
 
 ## All the stats these things give: each its own, and what the sets among them add. altar: the powers that go with him.
 static func stats_of(on: Dictionary, of: Dictionary, altar: Array) -> Dictionary:
-	var out := RelicsData.set_mods(on.merged({"cube": RelicsData.JOKER}) if altar.has(RelicsData.JOKER) and not on.values().has(RelicsData.JOKER) else on)
+	var out := RelicsData.set_mods(RelicsData.with_joker(on, altar))
+	var rise := RelicsData.rise(on, of, altar)
+	if rise > 0.0: out["rise"] = rise
 	for s in on:
 		var m := ItemData.total(on[s] as String, of.get(s, 0))
 		for k in m: out[k] = (out.get(k, 0.0) as float) + (m[k] as float)
@@ -132,6 +133,8 @@ func would(copy: Dictionary, slot: String = "") -> Array:
 	var of := items.merged({slot: copy}, true)
 	var m := hero.mods.copy()
 	m.set_layer("relics", stats_of(on, of, cube))
+	var much := dream(on, of)
+	m.set_layer("legend_a_morpheus/0", {"might": much} if much > 0.0 else {})
 	var now := numbers(hero.mods)
 	var then := numbers(m)
 	return range(3).map(func(i: int) -> float: return (then[i] as float) / (now[i] as float) - 1.0)
@@ -149,7 +152,7 @@ func refresh(player: Player) -> void:
 		for i in LegendData.of_item(id).size(): powers["%s/%d" % [id, i]] = LegendData.of_item(id)[i]
 	for k in powers:
 		if not powers[k].has("dream"): continue
-		var much := _dream(powers[k].dream as Array)
+		var much := dream()
 		powers[k] = {"dream": powers[k].dream, "now": much, "mods": {"might": much}}
 	player.legend.wear(powers)
 	var life := player.health.current   # changing clothes heals nobody (a hero at full stays at full)
@@ -160,13 +163,13 @@ func refresh(player: Player) -> void:
 	player.relics = seen().duplicate()
 	player._dress()
 
-## What the Dream of Morpheus is worth now: each legendary he wears, by its rank; nothing while any set gives him anything.
-func dream() -> float:
-	return _dream(LegendData.of_item("a_morpheus")[0].dream as Array) if cube.has("a_morpheus") or relics.values().has("a_morpheus") else 0.0
-
-func _dream(each: Array) -> float:
-	if RelicsData.SETS.keys().any(func(sid: String) -> bool: return RelicsData.set_count(seen(), sid) >= 2): return 0.0
-	return relics.keys().reduce(func(a: float, sl: String) -> float: return a + ((each[ItemData.rank_of(items.get(sl, 0))] as float) if RelicsData.get_def(relics[sl] as String).rarity == "legendary" else 0.0), 0.0)
+## What the Dream of Morpheus is worth, worn or at the altar: each legendary he wears, by its rank; nothing while any set gives him anything.
+func dream(on: Dictionary = relics, of: Dictionary = items) -> float:
+	if not cube.has("a_morpheus") and not on.values().has("a_morpheus"): return 0.0
+	var all := RelicsData.with_joker(on, cube)
+	if RelicsData.SETS.keys().any(func(sid: String) -> bool: return RelicsData.set_count(all, sid) >= 2): return 0.0
+	var each: Array = LegendData.of_item("a_morpheus")[0].dream
+	return on.keys().reduce(func(a: float, sl: String) -> float: return a + ((each[ItemData.rank_of(of.get(sl, 0))] as float) if RelicsData.get_def(on[sl] as String).rarity == "legendary" else 0.0), 0.0)
 
 func shard_total() -> int:
 	return shards

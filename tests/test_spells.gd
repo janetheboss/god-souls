@@ -78,7 +78,7 @@ func _data() -> void:
 		for q in LegendData.ITEMS[id]:
 			for k in ["of", "by"]:
 				if q.has(k) and q[k] != "plain" and not (q[k] as String).begins_with("tag:") and (SkillsData.spell(RelicsData.class_of(id), q[k]).is_empty()): bad.append("%s: %s %s is not a spell of its class" % [id, k, q[k]])
-			if q.has("tune") and SkillsData.spell(RelicsData.class_of(id), q.tune.spell).is_empty(): bad.append("%s: %s is not a spell of its class" % [id, q.tune.spell])
+			if q.has("tune") and not SkillsData.of(RelicsData.class_of(id)).any(func(s: Dictionary) -> bool: return SkillsData.meant(q.tune.spell, s)): bad.append("%s: %s is not a spell of its class" % [id, q.tune.spell])
 			if q.has("play") and SkillsData.spell(RelicsData.class_of(id), q.play).is_empty(): bad.append("%s plays %s" % [id, q.play])
 	for sid in LegendData.SETS.keys() + LegendData.PAIRS.keys():
 		var c: String = RelicsData.SETS[sid].cls

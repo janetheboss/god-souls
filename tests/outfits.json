@@ -24,7 +24,13 @@
     "shield_bash",
     "iron_skin",
     "oath_kept"
-   ]
+   ],
+   "runes": {
+    "reaping_circle": 2,
+    "iron_skin": 0,
+    "oath_kept": 0,
+    "shield_bash": 2
+   }
   },
   "champion": {
    "items": [
@@ -50,7 +56,13 @@
     "shield_throw",
     "iron_charge",
     "oath_kept"
-   ]
+   ],
+   "runes": {
+    "righteous_blow": 1,
+    "iron_charge": 2,
+    "oath_kept": 0,
+    "shield_throw": 3
+   }
   },
   "phalanx": {
    "items": [
@@ -76,7 +88,112 @@
     "day_of_stones",
     "reaping_circle",
     "righteous_blow"
-   ]
+   ],
+   "runes": {
+    "day_of_stones": 0,
+    "righteous_blow": 0,
+    "reaping_circle": 1,
+    "old_guard": 0
+   }
+  },
+  "SET holy": {
+   "set": "holy",
+   "items": [
+    "g_holy_head",
+    "g_holy_arml",
+    "g_holy_armr",
+    "g_holy_amulet",
+    "g_holy_pants",
+    "s_atlas",
+    "w_sword_caladbolg",
+    "t_beowulf",
+    "l_theseus",
+    "r_olifant",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_sword_joyeuse",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "heaven_fist",
+    "heaven_ray",
+    "hallowed_ground",
+    "righteous_blow"
+   ],
+   "runes": {
+    "heaven_ray": 1,
+    "righteous_blow": 3,
+    "hallowed_ground": 2,
+    "heaven_fist": 0
+   }
+  },
+  "SET bell": {
+   "set": "bell",
+   "items": [
+    "g_bell_head",
+    "g_bell_torso",
+    "g_bell_armr",
+    "g_bell_legs",
+    "g_bell_shoulders",
+    "w_hammer_sharur",
+    "a_isis",
+    "m_hector",
+    "p_gilgamesh",
+    "r_draupnir",
+    "r_olifant"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_hammer_bhima",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "circling_bells",
+    "falling_star",
+    "righteous_blow",
+    "oath_kept"
+   ],
+   "runes": {
+    "righteous_blow": 3,
+    "circling_bells": 1,
+    "oath_kept": 0,
+    "falling_star": 1
+   }
+  },
+  "SET metal": {
+   "set": "metal",
+   "items": [
+    "g_metal_head",
+    "g_metal_amulet",
+    "g_metal_torso",
+    "g_metal_arml",
+    "g_metal_ring",
+    "w_hammer_kanabo",
+    "l_ajax",
+    "m_hephaestus",
+    "p_hippolyta",
+    "s_medusa",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_hammer_vajra",
+    "s_empedocles"
+   ],
+   "bar": [
+    "deep_pull",
+    "circling_bells",
+    "righteous_blow",
+    "oath_kept"
+   ],
+   "runes": {
+    "deep_pull": 3,
+    "righteous_blow": 3,
+    "oath_kept": 0,
+    "circling_bells": 0
+   }
   }
  },
  "hunter": {
@@ -104,7 +221,13 @@
     "triple_shot",
     "avatar_of_vengeance",
     "shadow_cloak"
-   ]
+   ],
+   "runes": {
+    "running_fire": 2,
+    "shadow_cloak": 3,
+    "triple_shot": 1,
+    "avatar_of_vengeance": 3
+   }
   },
   "laden": {
    "items": [
@@ -130,7 +253,112 @@
     "triple_shot",
     "avatar_of_vengeance",
     "shadow_cloak"
-   ]
+   ],
+   "runes": {
+    "triple_shot": 1,
+    "shadow_cloak": 3,
+    "avatar_of_vengeance": 2,
+    "laden_arrow": 2
+   }
+  },
+  "SET wildhunt": {
+   "set": "wildhunt",
+   "items": [
+    "g_hunt_head",
+    "g_hunt_amulet",
+    "g_hunt_arml",
+    "g_hunt_torso",
+    "g_hunt_legs",
+    "w_bow_odysseus",
+    "s_garuda",
+    "r_polycrates",
+    "r_atalanta",
+    "p_hippolyta",
+    "m_hephaestus"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_bow_gandiva",
+    "h_minos"
+   ],
+   "bar": [
+    "night_companions",
+    "splinter_volley",
+    "triple_shot",
+    "avatar_of_vengeance"
+   ],
+   "runes": {
+    "splinter_volley": 3,
+    "triple_shot": 1,
+    "night_companions": 1,
+    "avatar_of_vengeance": 2
+   }
+  },
+  "SET knives": {
+   "set": "knives",
+   "items": [
+    "g_knives_head",
+    "g_knives_shoulders",
+    "g_knives_torso",
+    "g_knives_armr",
+    "g_knives_legs",
+    "w_daggers_skadi",
+    "a_horus",
+    "m_arachne",
+    "p_hippolyta",
+    "r_atalanta",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_daggers_meleager",
+    "s_garuda"
+   ],
+   "bar": [
+    "cover_of_night",
+    "thrown_knife",
+    "knife_fan",
+    "triple_shot"
+   ],
+   "runes": {
+    "cover_of_night": 2,
+    "knife_fan": 1,
+    "triple_shot": 0,
+    "thrown_knife": 0
+   }
+  },
+  "SET eye": {
+   "set": "eye",
+   "items": [
+    "g_eye_head",
+    "g_eye_shoulders",
+    "g_eye_arml",
+    "g_eye_torso",
+    "g_eye_legs",
+    "w_bow_failnot",
+    "p_orion",
+    "r_atalanta",
+    "r_draupnir",
+    "a_khepri",
+    "m_hephaestus"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_bow_pinaka",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "watcher",
+    "splinter_volley",
+    "triple_shot",
+    "avatar_of_vengeance"
+   ],
+   "runes": {
+    "watcher": 1,
+    "triple_shot": 2,
+    "avatar_of_vengeance": 3,
+    "splinter_volley": 2
+   }
   }
  },
  "monk": {
@@ -158,7 +386,13 @@
     "open_palm",
     "waking_hour",
     "temple_aura"
-   ]
+   ],
+   "runes": {
+    "open_palm": 1,
+    "temple_aura": 2,
+    "waking_hour": 1,
+    "flying_kick": 1
+   }
   },
   "palm": {
    "items": [
@@ -184,7 +418,112 @@
     "ground_strike",
     "waking_hour",
     "temple_aura"
-   ]
+   ],
+   "runes": {
+    "ground_strike": 2,
+    "temple_aura": 1,
+    "waking_hour": 3,
+    "open_palm": 2
+   }
+  },
+  "SET storms": {
+   "set": "storms",
+   "items": [
+    "g_storms_head",
+    "g_storms_torso",
+    "g_storms_legs",
+    "g_storms_pants",
+    "g_storms_amulet",
+    "w_claws_roc",
+    "s_hanuman",
+    "m_witching",
+    "m_hermes",
+    "r_fillet",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_claws_garuda",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "crane_kick",
+    "great_bell",
+    "five_beasts",
+    "waking_hour"
+   ],
+   "runes": {
+    "five_beasts": 3,
+    "crane_kick": 2,
+    "waking_hour": 1,
+    "great_bell": 2
+   }
+  },
+  "SET faces": {
+   "set": "faces",
+   "items": [
+    "g_faces_head",
+    "g_faces_shoulders",
+    "g_faces_torso",
+    "g_faces_pants",
+    "g_faces_ring",
+    "w_claws_fenrir",
+    "l_league",
+    "a_lugh",
+    "m_witching",
+    "m_hermes",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_claws_sphinx",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "spirit_host",
+    "hundred_fists",
+    "waking_hour",
+    "seven_gates"
+   ],
+   "runes": {
+    "spirit_host": 2,
+    "waking_hour": 1,
+    "seven_gates": 1,
+    "hundred_fists": 1
+   }
+  },
+  "SET names": {
+   "set": "names",
+   "items": [
+    "g_names_head",
+    "g_names_shoulders",
+    "g_names_arml",
+    "g_names_armr",
+    "g_names_torso",
+    "w_daggers_fragarach",
+    "l_bodhidharma",
+    "p_hippolyta",
+    "a_khepri",
+    "r_gyges",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_daggers_medea",
+    "m_hermes"
+   ],
+   "bar": [
+    "seven_gates",
+    "hundred_fists",
+    "bursting_palm",
+    "flying_kick"
+   ],
+   "runes": {
+    "seven_gates": 1,
+    "flying_kick": 2,
+    "hundred_fists": 0,
+    "bursting_palm": 3
+   }
   }
  },
  "mage": {
@@ -212,7 +551,13 @@
     "thunderstep",
     "spell_boost",
     "magic_circle"
-   ]
+   ],
+   "runes": {
+    "thunderstep": 0,
+    "magic_circle": 3,
+    "spell_boost": 1,
+    "unmaking_ray": 1
+   }
   },
   "ice": {
    "items": [
@@ -238,7 +583,13 @@
     "ring_of_frost",
     "spell_boost",
     "mail_of_frost"
-   ]
+   ],
+   "runes": {
+    "ring_of_frost": 3,
+    "spell_boost": 1,
+    "ice_teeth": 1,
+    "mail_of_frost": 3
+   }
   },
   "lightning": {
    "items": [
@@ -264,7 +615,112 @@
     "thunder_strike",
     "spell_boost",
     "mail_of_frost"
-   ]
+   ],
+   "runes": {
+    "leaping_light": 1,
+    "spell_boost": 0,
+    "mail_of_frost": 0,
+    "thunder_strike": 0
+   }
+  },
+  "SET demon": {
+   "set": "demon",
+   "items": [
+    "g_demon_head",
+    "g_demon_arml",
+    "g_demon_armr",
+    "g_demon_torso",
+    "g_demon_pants",
+    "w_staff_circe",
+    "s_empedocles",
+    "l_theseus",
+    "a_harmonia",
+    "r_solomon",
+    "r_apollonius"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_staff_was",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "elemental",
+    "unmaking_ray",
+    "spell_boost",
+    "magic_circle"
+   ],
+   "runes": {
+    "elemental": 0,
+    "spell_boost": 3,
+    "magic_circle": 3,
+    "unmaking_ray": 1
+   }
+  },
+  "SET phoenix": {
+   "set": "phoenix",
+   "items": [
+    "g_phoenix_head",
+    "g_phoenix_torso",
+    "g_phoenix_amulet",
+    "g_phoenix_arml",
+    "g_phoenix_pants",
+    "s_surt",
+    "w_orb_phanes",
+    "l_hermod",
+    "m_nuada",
+    "r_apollonius",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_orb_urania",
+    "p_megin"
+   ],
+   "bar": [
+    "fireball",
+    "thunder_strike",
+    "falling_sun",
+    "spell_boost"
+   ],
+   "runes": {
+    "thunder_strike": 3,
+    "spell_boost": 0,
+    "falling_sun": 0,
+    "fireball": 3
+   }
+  },
+  "SET verdict": {
+   "set": "verdict",
+   "items": [
+    "g_verdict_head",
+    "g_verdict_amulet",
+    "g_verdict_ring",
+    "g_verdict_torso",
+    "g_verdict_legs",
+    "s_empedocles",
+    "p_hippolyta",
+    "w_orb_lapis",
+    "m_witching",
+    "m_nuada",
+    "r_apollonius"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_staff_was",
+    "h_tarnhelm"
+   ],
+   "bar": [
+    "fireball",
+    "ice_teeth",
+    "leaping_light",
+    "unmaking_ray"
+   ],
+   "runes": {
+    "ice_teeth": 3,
+    "unmaking_ray": 1,
+    "leaping_light": 3,
+    "fireball": 3
+   }
   }
  },
  "druid": {
@@ -292,7 +748,13 @@
     "rending_claws",
     "the_uprooting",
     "stone_bulwark"
-   ]
+   ],
+   "runes": {
+    "the_uprooting": 2,
+    "great_hunt": 0,
+    "stone_bulwark": 1,
+    "rending_claws": 2
+   }
   },
   "bite": {
    "items": [
@@ -318,7 +780,13 @@
     "rending_claws",
     "great_bear",
     "stone_bulwark"
-   ]
+   ],
+   "runes": {
+    "rabid_bite": 2,
+    "great_bear": 2,
+    "stone_bulwark": 2,
+    "rending_claws": 2
+   }
   },
   "whirl": {
    "items": [
@@ -344,7 +812,112 @@
     "clashing_earth",
     "storm_call",
     "the_uprooting"
-   ]
+   ],
+   "runes": {
+    "whirlwind_child": 3,
+    "the_uprooting": 1,
+    "clashing_earth": 0,
+    "storm_call": 2
+   }
+  },
+  "SET jade": {
+   "set": "jade",
+   "items": [
+    "g_jade_head",
+    "g_jade_shoulders",
+    "g_jade_torso",
+    "g_jade_legs",
+    "g_jade_arml",
+    "w_axe_pangu",
+    "a_khepri",
+    "p_hippolyta",
+    "r_lycaon",
+    "r_freyja",
+    "m_grendel"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_axe_parashu",
+    "h_awe"
+   ],
+   "bar": [
+    "crushing_paws",
+    "trample",
+    "great_bear",
+    "cutting_gale"
+   ],
+   "runes": {
+    "trample": 3,
+    "cutting_gale": 2,
+    "great_bear": 0,
+    "crushing_paws": 0
+   }
+  },
+  "SET moon": {
+   "set": "moon",
+   "items": [
+    "g_moon_head",
+    "g_moon_shoulders",
+    "g_moon_torso",
+    "g_moon_arml",
+    "g_moon_legs",
+    "w_spear_lugh",
+    "p_enkidu",
+    "a_jormungandr",
+    "r_freyja",
+    "r_lycaon",
+    "m_grendel"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_axe_labrys",
+    "p_hippolyta"
+   ],
+   "bar": [
+    "rending_claws",
+    "rabid_bite",
+    "cutting_gale",
+    "great_hunt"
+   ],
+   "runes": {
+    "rabid_bite": 2,
+    "cutting_gale": 3,
+    "rending_claws": 2,
+    "great_hunt": 2
+   }
+  },
+  "SET dragon": {
+   "set": "dragon",
+   "items": [
+    "g_dragon_head",
+    "g_dragon_torso",
+    "g_dragon_arml",
+    "g_dragon_ring",
+    "g_dragon_legs",
+    "w_spear_areadbhar",
+    "s_tlaloc",
+    "m_jarn",
+    "p_yaga",
+    "a_khepri",
+    "r_draupnir"
+   ],
+   "cube": [
+    "r_proteus",
+    "w_axe_ukko",
+    "t_boar"
+   ],
+   "bar": [
+    "storm_call",
+    "rolling_stone",
+    "clashing_earth",
+    "cutting_gale"
+   ],
+   "runes": {
+    "storm_call": 2,
+    "clashing_earth": 1,
+    "cutting_gale": 1,
+    "rolling_stone": 2
+   }
   }
  }
 }

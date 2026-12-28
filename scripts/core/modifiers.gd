@@ -53,6 +53,7 @@ func total(stat: String) -> float:
 	if stat == "crit" or stat == "crit_dmg":   # the Witching Hour passes them
 		most += _lent.get("past_" + stat, 0.0) as float
 	var all := minf((values.get(stat, 0.0) as float) + (_lent.get(stat, 0.0) as float), most)
+	if stat == "might": all = (1.0 + all) * (1.0 + (_lent.get("rise", 0.0) as float)) - 1.0      # a whole set in ancient and primal things (RelicsData.RISE): beside what it does
 	return (1.0 + all) * (1.0 + (values["own_" + stat] as float)) - 1.0 if values.has("own_" + stat) else all      # Paragon without an end: beside all that is worn, and beside its cap
 
 ## The base only: what is lent belongs to whoever lent it.
