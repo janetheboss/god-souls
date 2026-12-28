@@ -237,7 +237,7 @@ func cast(i: int, aim: Vector2) -> bool:
 	if much > 1.0:
 		s = s.duplicate()
 		for k in ["mult", "worth"]: s[k] = (s[k] as float) * much
-	player.weapons.show_move(s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
+	player.weapons.show_move("paw_l" if s.move == "paw" and _paw > 0.0 else s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
 	var sp := Fx.solid(player.get_parent())
 	if sp != null: sp.cast(player.global_position, d, 44.0, s.col as Color, s.get("el", "") as String, 2.0 if s.tag == "great" else 1.0)
 	play(s, d, aim)
@@ -379,6 +379,7 @@ func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 				Fx.ring(player.get_parent(), player.global_position, 46.0, s.col as Color, 0.25)
 	return ok
 
+var _paw: float = 1.0      ## with which paw he struck last
 var _signs: Dictionary = {}      ## what an enhancement has laid about him (RuneFx): its sign -> the thing itself
 var _splash_t: float = 0.0
 ## Under the thunder's boost every spell leaps on from whom it strikes to those beside.
@@ -617,7 +618,8 @@ func _rush(s: Dictionary, d: Vector2) -> void:
 	_later(0.12, func() -> void:
 		var l := from.distance_to(to) + 40.0
 		var sp := Fx.solid(player.get_parent())
-		if sp and s.get("look", "") in ["kick", "air", "hook"]: sp.rush_of_air(from, d, l, s.w as float, s.col as Color)
+		if sp and s.get("look", "") == "stampede": BearFx.stampede(sp, from, d, l, s.w as float, s.col as Color)
+		elif sp and s.get("look", "") in ["kick", "air", "hook"]: sp.rush_of_air(from, d, l, s.w as float, s.col as Color)
 		elif sp:   # the blade's path through them: two long cuts, and the floor torn open under it
 			for i in 5: sp.cracks(from + d * l * (i + 0.5) / 5.0, (s.w as float) * 0.62, s.col as Color, 1.3)
 			sp.slash(from + d * l * 0.5, d, l * 0.55, 120.0, s.col as Color, 0.24, 1.0, 0.55, 30.0)
@@ -629,8 +631,10 @@ func _rush(s: Dictionary, d: Vector2) -> void:
 			var r := player.weapons._radius_of(t)
 			if rel.dot(d) > -r and rel.dot(d) < l + r and absf(rel.cross(d)) < (s.w as float) * 0.5 + r:
 				hit(t, s, from)
+				if s.has("haul") and t is Enemy and not t is Boss: _draw_in(t as Enemy, to + d * 70.0)
 		for i in 4 if s.has("trail") else 0: _sub(s, "trail", from + d * l * (i + 0.5) / 4.0, d)
-		_sub(s, "leaves", to, d)
+		if s.has("haul"): _later(0.3, _sub.bind(s, "leaves", to + d * 50.0, d))      # when they are there too
+		else: _sub(s, "leaves", to, d)
 		Fx.shake(player, 6.0, 0.2))
 
 func _blink(s: Dictionary, d: Vector2, aim: Vector2) -> void:
@@ -655,6 +659,9 @@ func _nova(s: Dictionary) -> void:
 		var go := func() -> void:
 			var at := _from(s)
 			if s.get("look", "") == "chains" and Fx.solid(player.get_parent()) != null: ChainFx.lash(Spells.now, at, player.facing, s.r as float, 360.0, s.col as Color, 0.36)
+			elif s.get("look", "") == "slam" and Fx.solid(player.get_parent()) != null:
+				BearFx.slam(Spells.now, at, s.r as float, s.col as Color, s.has("proc"))
+				Fx.shake(player, 4.0 if s.has("proc") else 11.0, 0.24)
 			else: _boom(at, s.r as float, s.col as Color, s.has("proc"), s.get("el", ""))
 			area(at, s.r as float, s, s.get("kb", 0.0) as float)
 			if i == 0: _sub(s, "leaves", at, player.facing)
@@ -688,6 +695,10 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 		for i in 3: Fx.slash(player.get_parent(), o + d.orthogonal() * (i - 1) * 17.0, d.rotated(rng.randf_range(-0.25, 0.25)), (s.r as float) * (0.82 + 0.09 * i), (s.arc as float) * 0.7, s.col as Color if i != 1 else Color.WHITE, 0.2)
 	elif s.get("look", "") == "hammerfall" and Fx.solid(player.get_parent()) != null: OathFx.hammerfall(Spells.now, o, d, s.r as float, s.col as Color)
 	elif s.get("look", "") == "bash" and Fx.solid(player.get_parent()) != null: OathFx.bash(Spells.now, o, d, s.r as float, s.col as Color)
+	elif s.get("look", "") == "paw" and Fx.solid(player.get_parent()) != null:
+		_paw = -_paw
+		BearFx.paw(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color, _paw)
+		Fx.shake(player, 6.0, 0.16)
 	elif s.get("look", "") == "flail" and Fx.solid(player.get_parent()) != null: OathFx.flail(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
 	elif s.get("look", "") == "glare" and Fx.solid(player.get_parent()) != null: OathFx.glare(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color)
 	elif s.get("look", "") == "chains" and Fx.solid(player.get_parent()) != null: ChainFx.lash(Spells.now, o, d, s.r as float, s.arc as float, s.col as Color, 0.3)
@@ -852,6 +863,7 @@ func _pull(s: Dictionary) -> void:
 	var at := _from(s)
 	var air: bool = s.get("look", "") == "breath" and Fx.solid(player.get_parent()) != null
 	if air: Spells.now.inhale(at, s.r as float, s.col as Color, 0.4)
+	elif s.get("look", "") == "stone" and Fx.solid(player.get_parent()) != null: BearFx.rake(Spells.now, at, s.r as float, 0.4)
 	elif s.get("look", "") == "chains" and Fx.solid(player.get_parent()) != null: ChainFx.drag(Spells.now, at, s.r as float, s.col as Color)
 	else: Fx.ring(player.get_parent(), at, s.r as float, s.col as Color, 0.3)
 	for t in player.weapons._targets():
@@ -861,6 +873,9 @@ func _pull(s: Dictionary) -> void:
 	_later(0.4, func() -> void:
 		var c: Vector2 = s.at if s.has("at") else player.global_position
 		if air: Spells.now.exhale(c, 165.0, s.col as Color)
+		elif s.get("look", "") == "stone" and Fx.solid(player.get_parent()) != null:
+			BearFx.slam(Spells.now, c, 150.0, s.col as Color, s.has("proc"))
+			Fx.shake(player, 10.0, 0.24)
 		else: _boom(c, 165.0, s.col as Color)
 		if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float))
 		area(c, 165.0, s))
@@ -941,6 +956,13 @@ func _cry_start(s: Dictionary) -> void:
 		if WeaponController.gap(t, player.global_position) <= (s.get("r", 0.0) as float):
 			sway(t, s)
 	Fx.shake(player, 7.0, 0.3)
+
+## How big the bear is: the great one a head taller, and still growing if his enhancement says so; and heavier with every stack of the bear's set.
+func girth() -> float:
+	var much := 1.0 + 0.024 * player.legend.stack("wrath")
+	if _beast_hold > 0.0: much += 0.24
+	if _cries.has("great_bear") and _cries.great_bear[0].has("grows"): much += 0.022 * ((_cries.great_bear[0].dur as float) - (_cries.great_bear[1] as float))
+	return much
 
 ## The druid as a beast, or ("") himself again: how he strikes, what he is made of and how he looks change with it.
 func change(to: String) -> void:

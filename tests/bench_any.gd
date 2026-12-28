@@ -97,8 +97,8 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 			left -= 1
 	for id in j.get("items", []): rc.rs.equip(id, p, "", {"id": id, "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
 	for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
-	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.helpers.rng]: s.seed = 7
-	seed(7)
+	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.helpers.rng]: s.seed = int(j.get("seed", 7))
+	seed(int(j.get("seed", 7)))
 	p.skills.cd.clear()
 	for i in p.skills.bar.size(): if p.skills.def(i).tag == "great": p.skills.cd[p.skills.def(i).id] = p.skills.cooldown(i) * 0.35
 	p.weapons.power = 60.0

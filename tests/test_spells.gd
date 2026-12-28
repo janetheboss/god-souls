@@ -49,7 +49,7 @@ func _data() -> void:
 				for q in o: if not q in SkillsData.READS[o.shape] + SkillsData.ALL_READ: bad.append("%s, %s: %s" % [s.id, k, q])
 			if (s.runes as Array).size() != SkillsData.RUNES: bad.append("%s: %d enhancements" % [s.id, s.runes.size()])
 			for r in s.runes:
-				var own: Array = SkillsData.READS[r.get("shape", s.shape)] + SkillsData.ALL_READ      # it may make another shape of it
+				var own: Array = SkillsData.READS[r.get("shape", s.shape)] + SkillsData.ALL_READ + ["move"]      # it may make another shape of it
 				for k in r: if not k in own: bad.append("%s / %s: %s" % [s.id, r.name, k])
 				for k in ["leaves", "also", "trail", "answer", "salvo", "burst"]:
 					var o: Dictionary = r.get(k, {}) if k != "burst" else r.get("saves", {}).get(k, {})

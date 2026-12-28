@@ -86,6 +86,7 @@ func theirs(who: String) -> Array:
 	return SkillsData.of(p.weapons.cls).map(func(s: Dictionary) -> String: return s.id).filter(func(id: String) -> bool: return SkillsData.meant(who, p.skills.made(id)))
 
 func in_shape(need: String) -> void:
+	if need == "heavy": for i in 10: p.legend._add_stack({"stack": "wrath", "max": 10, "stay": 30.0})
 	if need in ["bear", "wolf", "stag"] and p.skills.form != need:
 		p.skills.change(need)
 	if need == "beast" and p.skills.form == "": p.skills.change("bear")

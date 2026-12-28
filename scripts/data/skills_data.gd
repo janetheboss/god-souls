@@ -44,7 +44,7 @@ const TAG_SAY: Dictionary = {"strike": "strike", "move": "movement spell", "powe
 const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "say", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand", "gain", "next", "cools", "frees", "fixed", "turns", "turns_s", "hold", "venom", "close"]
 const READS: Dictionary = {
 	"whirl": ["r", "dur", "tick", "pull", "look"], "wave": ["n", "spread", "w", "len", "speed", "look", "kb", "times", "once"], "ray": ["n", "spread", "w", "len", "dur", "tick"], "volley": ["n", "spread", "speed", "pierce", "life", "look", "seek", "size", "shards", "leaves", "back", "once"],
-	"leap": ["dist", "r", "heal", "leaves", "look", "air"], "rush": ["dist", "w", "look", "leaves", "trail"], "blink": ["dist", "r", "leave", "leaves"], "nova": ["r", "kb", "heal", "wait", "times", "leaves", "look"], "ring": ["r", "dur", "kb", "look"],
+	"leap": ["dist", "r", "heal", "leaves", "look", "air"], "rush": ["dist", "w", "look", "leaves", "trail", "haul"], "blink": ["dist", "r", "leave", "leaves"], "nova": ["r", "kb", "heal", "wait", "times", "leaves", "look"], "ring": ["r", "dur", "kb", "look"],
 	"cone": ["r", "arc", "kb", "look", "times", "gap", "leaves", "step"], "pull": ["r", "heal", "look"], "smoke": ["r", "dur", "hide"], "chain": ["n", "r", "forks", "look", "leaves"], "orbit": ["n", "r", "dur", "tick", "swarm", "look"],
 	"cry": ["r", "dur", "mods", "heal", "ward", "look", "leaves", "hide", "answer", "salvo", "grows", "saves"], "spiral": ["n", "r", "dur", "size"], "strikes": ["n", "r", "hit_r", "free", "leaves"], "hunt": ["n", "dur", "kind", "mods", "heal"],
 	"field": ["r", "dur", "tick", "n", "kb", "pull", "row", "shelter", "mend", "round", "look"], "rain": ["r", "n", "dur", "hit_r", "below", "leaves", "round", "look", "hunts"], "sentry": ["dur", "rate", "r", "speed", "max", "heads", "round"],
@@ -144,12 +144,12 @@ const SKILLS: Dictionary = {
 				{"name": "Rotten Claws", "sway": "poison", "venom": 1.8, "col": VENOM, "say": "the wounds fester: a strong poison"},
 				{"name": "Storm in the Claws", "el": "storm", "col": THUNDER, "leaves": {"shape": "chain", "mult": 1.5, "coef": 0.2, "n": 4, "r": 240.0}, "say": "lightning leaps on from them through four more"},
 				{"name": "The Pounce", "shape": "leap", "dist": 400.0, "r": 145.0, "mult": 3.4, "coef": 0.5, "say": "you spring on them from across the room"}]},
-		{"id": "crushing_paws", "tag": "strike", "el": "frost", "name": "Crushing Paws", "shape": "nova", "turns": "bear", "cost": 25, "cd": 0.75, "mult": 2.2, "coef": 0.6, "heavy": true, "r": 168.0, "kb": 140.0, "col": STONE, "move": "quake", "text": "You are the bear: you rear up, and both paws come down on everyone around.",
+		{"id": "crushing_paws", "tag": "strike", "el": "frost", "name": "Crushing Paws", "shape": "cone", "turns": "bear", "cost": 22, "cd": 0.7, "mult": 2.7, "coef": 0.6, "heavy": true, "r": 190.0, "arc": 165.0, "kb": 170.0, "step": 40.0, "look": "paw", "col": STONE, "move": "paw", "text": "You are the bear. One paw, as wide as a cart, goes through all of them, and teeth of rock stand up out of the floor behind it.",
 			"runes": [
-				{"name": "Three Times", "times": 3, "mult": 1.0, "say": "the ground shakes three times"},
-				{"name": "Broken Ground", "leaves": {"shape": "field", "mult": 0.15, "coef": 0.06, "r": 165.0, "dur": 4.0, "tick": 0.5, "look": "earth"}, "say": "the floor goes on breaking under them for 4 s"},
-				{"name": "Stunning Weight", "sway": "stun", "say": "whoever it strikes is stunned"},
-				{"name": "Thick Hide", "sway": "weak", "gift": {"guard": 0.3}, "gift_s": 5.0, "say": "it leaves them weak, and for 5 s you take 30% less harm"}]},
+				{"name": "The Floor Rises", "shape": "wave", "n": 1, "w": 165.0, "len": 600.0, "speed": 950.0, "kb": 120.0, "look": "teeth", "mult": 2.6, "say": "the blow runs on through the floor: rows of rock teeth across the whole room"},
+				{"name": "Both Paws", "shape": "nova", "r": 215.0, "kb": 60.0, "sway": "stun", "look": "slam", "mult": 3.2, "move": "quake", "say": "you rear up and both paws come down: everyone around you is struck and stunned"},
+				{"name": "Bear Hug", "shape": "pull", "r": 340.0, "look": "stone", "heal": 0.03, "mult": 5.4, "cd": 1.0, "move": "quake", "col": Color(0.95, 0.55, 0.4), "say": "you rake them all in from far around and crush them against your chest, and it heals 3% of your life"},
+				{"name": "Left, Right, Left", "times": 3, "gap": 0.17, "mult": 1.25, "gift": {"lifesteal": 0.03}, "gift_s": 3.0, "col": BLOOD, "say": "three blows, one paw after the other, and for 3 s your blows heal you"}]},
 		{"id": "clashing_earth", "tag": "strike", "el": "frost", "name": "Clashing Earth", "shape": "rain", "cost": 20, "cd": 0.5, "mult": 2.2, "coef": 0.6, "heavy": true, "r": 4.0, "n": 1, "dur": 0.24, "hit_r": 98.0, "look": "slabs", "col": STONE, "move": "special", "text": "Two walls of earth stand up on either side of them, and clap shut.",
 			"runes": [
 				{"name": "It Goes on Shaking", "sway": "chill", "leaves": {"shape": "field", "mult": 0.12, "coef": 0.06, "r": 120.0, "dur": 3.5, "tick": 0.5, "look": "earth"}, "say": "the floor there heaves for 3.5 s more, and slows them"},
@@ -180,12 +180,12 @@ const SKILLS: Dictionary = {
 				{"name": "Everyone Is Bitten", "shape": "nova", "r": 255.0, "mult": 2.4, "say": "you are among all of them at once: everyone around you is sick"},
 				{"name": "It Eats at Them", "sway": "plague weak chill", "say": "the sick are slow, weak, and take more harm"},
 				{"name": "Mad with It", "gift": {"attack_speed": 0.25, "damage": 0.1}, "gift_s": 6.0, "col": BLOOD, "say": "it is in you as well: for 6 s you strike 25% faster and 10% harder"}]},
-		{"id": "trample", "tag": "move", "el": "frost", "name": "Trampling Bear", "shape": "rush", "turns": "bear", "cost": 12, "cd": 4.0, "mult": 3.0, "coef": 0.5, "heavy": true, "dist": 370.0, "w": 115.0, "sway": "stun", "look": "air", "col": STONE, "move": "dash", "text": "You are the bear, and you do not go round them. Whoever you run over is stunned.",
+		{"id": "trample", "tag": "move", "el": "frost", "name": "Trampling Bear", "shape": "rush", "turns": "bear", "cost": 12, "cd": 4.0, "mult": 3.4, "coef": 0.5, "heavy": true, "dist": 430.0, "w": 135.0, "sway": "stun", "look": "stampede", "col": STONE, "move": "dash", "text": "You are the bear, and you do not go round them. The floor breaks up on both sides of your way, and whoever you run over is stunned.",
 			"runes": [
-				{"name": "Twice", "charges": 2, "say": "two charges, one after the other"},
-				{"name": "Where You End", "leaves": {"shape": "nova", "mult": 3.6, "r": 195.0, "kb": 260.0}, "say": "the ground breaks where you come to a stand"},
-				{"name": "Torn Floor", "trail": {"shape": "field", "mult": 0.25, "coef": 0.06, "r": 64.0, "dur": 4.0, "tick": 0.5, "look": "earth"}, "say": "the floor goes on breaking behind you"},
-				{"name": "Nothing Stops You", "gift": {"guard": 0.35, "move_speed": 0.2}, "gift_s": 5.0, "say": "for 5 s afterwards you take 35% less harm and run 20% faster"}]},
+				{"name": "Avalanche", "also": {"shape": "orb", "look": "stone", "n": 3, "spread": 44.0, "speed": 430.0, "dur": 1.5, "r": 62.0, "tick": 0.3, "mult": 1.0, "coef": 0.1, "kb": 160.0}, "say": "three boulders break loose and roll on ahead of you"},
+				{"name": "Dragged Along", "haul": true, "leaves": {"shape": "nova", "look": "slam", "mult": 4.6, "r": 205.0}, "say": "whoever you run into goes with you to the end, and there you smash them all into the floor"},
+				{"name": "Torn Floor", "trail": {"shape": "field", "mult": 0.32, "coef": 0.06, "r": 74.0, "dur": 4.0, "tick": 0.5, "look": "earth"}, "say": "the floor goes on breaking behind you for 4 s"},
+				{"name": "Nothing Stops You", "charges": 2, "gift": {"guard": 0.3, "free": 1.0}, "gift_s": 4.0, "say": "two charges, one after the other; for 4 s after each you take 30% less harm and nothing holds or stuns you"}]},
 		{"id": "stone_bulwark", "tag": "guard", "el": "frost", "name": "Living Stone", "shape": "cry", "cost": 15, "cd": 14.0, "mult": 0.0, "r": 0.0, "dur": 6.0, "ward": 0.35, "mods": {"guard": 0.35}, "look": "rocks", "col": STONE, "move": "special", "text": "Stones get up out of the floor and turn about you: a ward worth 35% of your life, and for 6 s a third less harm.",
 			"runes": [
 				{"name": "It Bursts", "leaves": {"shape": "nova", "mult": 4.5, "r": 235.0, "kb": 220.0, "sway": "stun"}, "say": "when it is over the stones fly out: they strike and stun everyone around"},
@@ -198,11 +198,11 @@ const SKILLS: Dictionary = {
 				{"name": "The Dire Pack", "n": 2, "mods": {"attack_speed": 0.15, "minion_dmg": 1.4}, "say": "two wolves, each far stronger"},
 				{"name": "Ravens of the Wood", "n": 5, "kind": "crow", "mods": {"crit": 0.08}, "say": "five spirit ravens instead: they mark their prey from the air, and you strike critically 8% more often"},
 				{"name": "The Strangling Vine", "shape": "rain", "cd": 12.0, "mult": 1.7, "coef": 0.2, "n": 14, "r": 330.0, "dur": 1.0, "hit_r": 72.0, "round": true, "hunts": true, "below": true, "sway": "stun poison", "venom": 2.0, "col": VENOM, "say": "the wood itself comes instead: vines break out under everyone near, hold them and poison them"}]},
-		{"id": "great_bear", "tag": "great", "el": "frost", "name": "The Great Bear", "shape": "cry", "turns": "bear", "turns_s": 12.0, "cost": 0, "cd": 45.0, "mult": 0.0, "r": 220.0, "dur": 12.0, "sway": "stun", "mods": {"damage": 0.7, "guard": 0.2, "attack_speed": 0.15}, "col": Color(1.0, 0.45, 0.25), "move": "special", "text": "For 12 s you are the oldest bear there is, a head taller than any other, and nothing turns you back.",
+		{"id": "great_bear", "tag": "great", "el": "frost", "name": "The Great Bear", "shape": "cry", "turns": "bear", "turns_s": 12.0, "cost": 0, "cd": 45.0, "mult": 0.0, "r": 220.0, "dur": 12.0, "sway": "stun", "mods": {"damage": 0.7, "guard": 0.2, "attack_speed": 0.15}, "answer": {"rest": 0.5, "shape": "nova", "look": "slam", "mult": 1.1, "coef": 0.0, "r": 165.0}, "col": Color(1.0, 0.45, 0.25), "move": "special", "text": "For 12 s you are the oldest bear there is, a head taller than any other, and the ground breaks under every blow you land.",
 			"runes": [
-				{"name": "It Grows", "grows": {"damage": 0.12}, "say": "with every second you deal 12% more damage"},
+				{"name": "It Grows", "grows": {"damage": 0.13}, "say": "with every second you grow, and deal 13% more damage"},
 				{"name": "Too Old to Die", "mods": {"damage": 0.5, "guard": 0.45, "attack_speed": 0.15}, "saves": {"life": 0.4, "grace": 2.0}, "col": STONE, "say": "you take 45% less harm, and once in that time death is refused: you rise with 40% of your life"},
-				{"name": "Every Blow an Earthquake", "answer": {"rest": 0.45, "shape": "nova", "mult": 1.3, "coef": 0.0, "r": 190.0}, "say": "the ground breaks under every blow you land"},
+				{"name": "The Mountain Comes Along", "salvo": {"every": 0.9, "shape": "rain", "look": "boulder", "n": 1, "r": 420.0, "hunts": true, "dur": 0.5, "hit_r": 125.0, "mult": 3.2, "coef": 0.0, "sway": "stun"}, "col": STONE, "say": "all the while boulders come down, one after another, each on somebody near you, and stun"},
 				{"name": "Moon-Mad", "shape": "strikes", "turns": "wolf", "turns_s": 6.0, "cd": 34.0, "mult": 5.0, "heavy": true, "n": 11, "r": 460.0, "hit_r": 105.0, "col": Color(0.75, 0.85, 1.0), "say": "the wolf instead: you are gone, and eleven times you tear at them out of nowhere"}]},
 		{"id": "the_uprooting", "tag": "great", "el": "storm", "name": "The Uprooting", "shape": "rain", "cost": 0, "cd": 38.0, "mult": 4.0, "coef": 0.2, "r": 270.0, "n": 34, "dur": 6.0, "hit_r": 105.0, "round": true, "sway": "stun", "col": LEAF, "move": "special", "text": "Everything that grows and storms breaks loose around you, and walks with you.",
 			"runes": [

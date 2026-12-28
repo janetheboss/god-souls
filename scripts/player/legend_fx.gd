@@ -212,6 +212,7 @@ func holds(cond: String) -> bool:
 		"knife": return player.weapons.weapon_id == "daggers"
 		"ground": return player.mods.layer("shelter") == player.skills.made("hallowed_ground").get("shelter", {}) and player.mods.layer("shelter") != {}
 		"crowd": return _near >= 4
+		"heavy": return stack("wrath") >= 10
 		"rich": return player.weapons.power >= 75.0
 		"unhurt": return _t - _hurt_at > 4.0
 		"great": return in_great()

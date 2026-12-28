@@ -442,6 +442,9 @@ func _warm_up() -> void:
 	var all: Array = []
 	for kind in CODES: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
 	for glow in [0.0, 1.0]: for over in [true, false]: for m in ["rock", "spike", "star", "block"]: all.append([mesh(m), _stuff(Color.WHITE, glow), over])
+	for m in ["rock", "spike"]: for over in [true, false]: all.append([mesh(m), BearFx.stone(), over])
+	for c in [SkillsData.FIRE, SkillsData.FROST, SkillsData.THUNDER, SkillsData.ARCANE]: for m in [ChainFx.link(), ChainFx.blade()]: all.append([m, ChainFx.iron(c), true])
+	all.append([ChainFx.blade(), ChainFx.wake(SkillsData.FIRE), true])
 	for q in Auras.tree(): for over in [true, false]: all.append([q[0], q[1], over])
 	for ch in "0123456789+-%!": all.append([_letter(ch)[0], _ink(Color.WHITE), true])
 	for q in all: _put(q[0], q[1], Vector2.ZERO, 0.0, 0.3, tiny, Color.WHITE, q[2])
@@ -1378,6 +1381,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			h.position.y = -0.2
 			n.add_child(h)
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.55, 0, 0), Vector3(0.16, 1.0, 0.16), -LIE, col))
+		"teeth": pass      # it runs under the floor: what it throws up is all there is to see
 		"fissure":
 			n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3.ZERO, Vector3(w * u * 0.4, high(26.0), w * u * 0.4 / sin(Stage.PITCH)), Vector3.ZERO, col))
 		"palm":
@@ -1406,6 +1410,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 	var last := [0.0]
 	var from := who.global_position
 	var lead := 0.0
+	if n.get_child_count() == 0: n.add_child(Node3D.new())
 	var tail := n.get_child(-1) as Node3D
 	var long := tail.scale.y
 	var end := tail.position.x + long * 0.5
@@ -1441,6 +1446,11 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 					smoke(q.global_position, high_up, 2, 24.0 * t.scale.x, Color(0.75, 0.9, 1.0, 0.25), 0.7)
 					sparks(q.global_position, high_up, 2, 30.0, Color(0.85, 0.95, 1.0), -d, 0.4)
 				else: sparks(q.global_position, high_up, 2, 26.0, col, -d, 0.2)
+		elif kind == "teeth":
+			last[0] += delta
+			if last[0] > 0.045:
+				last[0] = 0.0
+				BearFx.row(self, q.global_position, d, w)
 		elif kind == "fissure":
 			last[0] += delta
 			if last[0] > 0.035:
@@ -1566,7 +1576,7 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			n.add_child(rim)
 		"stone":
 			up = r * 0.62
-			n.add_child(_piece(mesh("rock"), _rock(), Vector3.ZERO, Vector3.ONE * r * U * 0.66))
+			n.add_child(_piece(mesh("rock"), BearFx.stone(), Vector3.ZERO, Vector3.ONE * r * U * 0.66))
 			if col.s > 0.6: n.add_child(_halo(r * U * 0.8, col))      # one that burns
 		_:
 			up = 44.0

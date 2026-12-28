@@ -320,19 +320,39 @@ func _druid() -> void:
 	check(p.skills.form == "" and p.mods.total("guard") < calm + 0.1, "himself again he is without all that")
 	# the bear
 	wear("jade", 6, [], [], ["crushing_paws", "trample", "rending_claws", "cutting_gale"])
-	foe(p.global_position + Vector2(120, 0))
+	var small := p.skills.girth()
 	await one.call("crushing_paws")
-	await frames(190)
-	var wrath := p.legend.stack("wrath")
-	check(wrath >= 3 and wrath <= 5 and p.legend.lift(p.skills.made("crushing_paws")) >= 1.0 + wrath * 1.4 and p.legend.lift(p.skills.made("rending_claws")) == 1.0, "the longer he is the bear, the heavier his paws (%d, x%.1f)" % [wrath, p.legend.lift(p.skills.made("crushing_paws"))])
-	var far := foe(rm.map.pos_of(rm.map.arena.get_center()) + Vector2(265, 0))      # his paws do not reach there
-	for i in 2: await one.call("crushing_paws")
-	var spared := far.health.current == far.health.max_health
-	await one.call("crushing_paws")
-	check(spared and far.health.current < far.health.max_health and far.stun_t > 0.0, "with every fourth of his spells the mountain comes down")
-	await one.call("cutting_gale")
-	await frames(260)
-	check(p.legend.stack("wrath") == 0, "and his wrath is gone when he is somebody else")
+	await frames(10)
+	var one_ := p.legend.stack("wrath")
+	check(p.skills.form == "bear" and one_ >= 1 and one_ <= 3 and is_equal_approx(p.legend.lift(p.skills.made("crushing_paws")), 1.0 + one_ * 1.6) and p.legend.lift(p.skills.made("rending_claws")) == 1.0, "each blow of the bear makes him heavier (%d, x%.1f)" % [one_, p.legend.lift(p.skills.made("crushing_paws"))])
+	var there := rm.get_children().filter(func(q): return q is SkillField and q.s.get("look", "") == "boulder").size()
+	for i in 14:
+		await one.call("crushing_paws")
+		await frames(9)
+		if p.legend.stack("wrath") >= 10: break
+	check(p.legend.stack("wrath") == 10 and p.skills.girth() > small + 0.2, "ten stacks, and he has grown (x%.2f)" % p.skills.girth())
+	p.legend._rest.clear()
+	var far := foe(p.global_position + Vector2(-330, 0))      # behind him, where no paw reaches
+	var before := far.health.current
+	var dazed := false
+	for i in 24:
+		if i % 4 == 0:
+			p.legend._rest.clear()
+			await one.call("crushing_paws")
+		await frames(15)
+		dazed = dazed or far.stun_t > 0.0
+	check(there == 0 and far.health.current < before and dazed, "at full weight the mountain comes down, on those far from him too")
+	p.legend._rest.clear()
+	var near := foes[0] as Enemy
+	near.global_position = p.global_position + Vector2(90, 0)
+	await frames(2)
+	before = near.health.current
+	p.health._iframes = 0.0
+	p.hurt(5.0, p.global_position + Vector2(20, 0))
+	await frames(6)
+	check(near.health.current < before and p.health.ward > 0.0, "struck, rock breaks out of his hide")
+	await frames(560)
+	check(p.legend.stack("wrath") == 0, "and his weight is gone when he strikes nobody")
 	# neither: storm and stone
 	wear("dragon", 2, [], [], ["rolling_stone", "storm_call", "clashing_earth", "cutting_gale"])
 	await cast("rolling_stone")

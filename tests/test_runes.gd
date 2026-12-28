@@ -56,8 +56,8 @@ func _init() -> void:
 	# its colour: the enhancement's own, else that of what it does; and an item that gives all four leaves the picked one its colour
 	var raw: Dictionary = SkillsData.of("druid").filter(func(s: Dictionary) -> bool: return s.id == "crushing_paws")[0]
 	var plain: Color = raw.col
-	tree.own["crushing_paws:2"] = true
-	tree.pick["crushing_paws"] = 2
+	tree.own["crushing_paws:1"] = true
+	tree.pick["crushing_paws"] = 1
 	p.skills.setup("druid", tree)
 	check(p.skills.made("crushing_paws").col != plain and raw.col == plain, "one without a colour of its own takes that of what it does")
 	for c in ["mage", "knight"]: for s in SkillsData.of(c): for r in s.runes:

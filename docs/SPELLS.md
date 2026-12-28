@@ -650,14 +650,14 @@ strike, shadow. 20 Spirit, 0.4 s cooldown, 125% damage. You are the wolf: you th
 
 ## Crushing Paws
 
-strike, frost. 25 Spirit, 0.8 s cooldown, 220% damage. You are the bear: you rear up, and both paws come down on everyone around.
+strike, frost. 22 Spirit, 0.7 s cooldown, 270% damage. You are the bear. One paw, as wide as a cart, goes through all of them, and teeth of rock stand up out of the floor behind it.
 
 | Enhancement | What it changes |
 |---|---|
-| **Three Times** | the ground shakes three times |
-| **Broken Ground** | the floor goes on breaking under them for 4 s |
-| **Stunning Weight** | whoever it strikes is stunned |
-| **Thick Hide** | it leaves them weak, and for 5 s you take 30% less harm |
+| **The Floor Rises** | the blow runs on through the floor: rows of rock teeth across the whole room |
+| **Both Paws** | you rear up and both paws come down: everyone around you is struck and stunned |
+| **Bear Hug** | you rake them all in from far around and crush them against your chest, and it heals 3% of your life |
+| **Left, Right, Left** | three blows, one paw after the other, and for 3 s your blows heal you |
 
 ## Clashing Earth
 
@@ -716,14 +716,14 @@ power spell, shadow. 20 Spirit, 3.5 s cooldown, 250% damage. The wolf bites, and
 
 ## Trampling Bear
 
-movement spell, frost. 12 Spirit, 4 s cooldown, 300% damage. You are the bear, and you do not go round them. Whoever you run over is stunned.
+movement spell, frost. 12 Spirit, 4 s cooldown, 340% damage. You are the bear, and you do not go round them. The floor breaks up on both sides of your way, and whoever you run over is stunned.
 
 | Enhancement | What it changes |
 |---|---|
-| **Twice** | two charges, one after the other |
-| **Where You End** | the ground breaks where you come to a stand |
-| **Torn Floor** | the floor goes on breaking behind you |
-| **Nothing Stops You** | for 5 s afterwards you take 35% less harm and run 20% faster |
+| **Avalanche** | three boulders break loose and roll on ahead of you |
+| **Dragged Along** | whoever you run into goes with you to the end, and there you smash them all into the floor |
+| **Torn Floor** | the floor goes on breaking behind you for 4 s |
+| **Nothing Stops You** | two charges, one after the other; for 4 s after each you take 30% less harm and nothing holds or stuns you |
 
 ## Living Stone
 
@@ -749,13 +749,13 @@ summoning spell, shadow. 0 Spirit, 26 s cooldown. Three spirit wolves hunt at yo
 
 ## The Great Bear
 
-great spell, frost. 0 Spirit, 45 s cooldown. For 12 s you are the oldest bear there is, a head taller than any other, and nothing turns you back.
+great spell, frost. 0 Spirit, 45 s cooldown. For 12 s you are the oldest bear there is, a head taller than any other, and the ground breaks under every blow you land.
 
 | Enhancement | What it changes |
 |---|---|
-| **It Grows** | with every second you deal 12% more damage |
+| **It Grows** | with every second you grow, and deal 13% more damage |
 | **Too Old to Die** | you take 45% less harm, and once in that time death is refused: you rise with 40% of your life |
-| **Every Blow an Earthquake** | the ground breaks under every blow you land |
+| **The Mountain Comes Along** | all the while boulders come down, one after another, each on somebody near you, and stun |
 | **Moon-Mad** | the wolf instead: you are gone, and eleven times you tear at them out of nowhere |
 
 ## The Uprooting

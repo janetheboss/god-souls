@@ -321,8 +321,8 @@
     "triple_shot"
    ],
    "runes": {
-    "cover_of_night": 2,
-    "knife_fan": 1,
+    "cover_of_night": 3,
+    "knife_fan": 3,
     "triple_shot": 0,
     "thrown_knife": 0
    }
@@ -847,9 +847,9 @@
     "cutting_gale"
    ],
    "runes": {
-    "trample": 3,
+    "trample": 1,
     "cutting_gale": 2,
-    "great_bear": 0,
+    "great_bear": 2,
     "crushing_paws": 0
    }
   },

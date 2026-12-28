@@ -1439,7 +1439,7 @@ const MOVES3: Dictionary = {
 	"stag": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1]},
 }
 ## A spell's own move, before what its shape asks: [clip, where it starts, where it lands, where it is over].
-const BY_MOVE: Dictionary = {"flurry": ["Flurry", 0.0, 0.05, 0.44], "palm": ["Palm", 0.0, 0.1, 0.5], "kick": ["KickTurn", 0.0, 0.11, 0.44], "breath": ["Breath", 0.0, 0.04, 0.9], "pray": ["Pray", 0.0, 0.05, 1.3], "lotus": ["Lotus", 0.0, 0.05, 1.0], "quake": ["Slam", 0.5, 0.6, 1.0], "throw": ["KnifeThrow", 0.0, 0.08, 0.42]}
+const BY_MOVE: Dictionary = {"flurry": ["Flurry", 0.0, 0.05, 0.44], "palm": ["Palm", 0.0, 0.1, 0.5], "kick": ["KickTurn", 0.0, 0.11, 0.44], "breath": ["Breath", 0.0, 0.04, 0.9], "pray": ["Pray", 0.0, 0.05, 1.3], "lotus": ["Lotus", 0.0, 0.05, 1.0], "quake": ["Slam", 0.5, 0.6, 1.0], "paw": ["ClawR", 0.0, 0.05, 0.34], "paw_l": ["ClawL", 0.0, 0.05, 0.34], "throw": ["KnifeThrow", 0.0, 0.08, 0.42]}
 const SADDLE := 46.0      ## how high he sits on the war horse
 const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0, "axe": 13.0, "staff": 5.0, "orb": 3.0}   ## px he leans into a blow (or back from a shot)
 const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "vow": ["Call", 0.2, 0.6, 1.4], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
@@ -1578,7 +1578,7 @@ func _draw_solid() -> void:
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
 	if clip in ["Leap", "Dash", "Spin", "KickFly", "Roll", "Ride"]: b["wind"] = 1.25
-	var tall := HERO3_H * (TALL.get(who, 1.0) as float) * (1.24 if who == "bear" and skills != null and skills._beast_hold > 0.0 else 1.0)      # the great bear
+	var tall := HERO3_H * (TALL.get(who, 1.0) as float) * (skills.girth() if who == "bear" and skills != null else 1.0)
 	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
 	_show_edge(pp, b, Vector2(0, 17.0 - lift) + surge)
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:

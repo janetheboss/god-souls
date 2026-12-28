@@ -147,8 +147,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **The Waving Hand** | Left Arm | +12% attack speed, +8% damage |
 
 - **2 pieces:** +10% damage. Cover of Night: all four of its enhancements at once. When you use Cover of Night: deal 80% more damage for 12 s
-- **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
-- **6 pieces:** +10% crit chance. Knife Throw: +800% damage, 2 more knives. Fan of Knives: +3100% damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
+- **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. Knife Throw: -35% cooldown. Fan of Knives: -35% cooldown. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
+- **6 pieces:** +10% crit chance. Knife Throw: +520% damage, 2 more knives. Fan of Knives: +2000% damage. For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 # Monk
 
@@ -342,9 +342,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Paw of the Mountain Bear** | Left Arm | +12% attack speed, +8% damage |
 | **Girdle of the Mountain Bear** | Girdle | +10% max health, +12% Spirit gained |
 
-- **2 pieces:** +10% damage. Every bear spell: -50% cost, -50% cooldown. Every 1 s near foes in the shape of the bear: a stack of wrath, 10 at most, gone after 4 s with no foe near or in another shape. +3% max health for each stack of wrath (10 at most)
-- **4 pieces:** +15% max health. In the shape of the bear: take 50% less damage. When you are struck in the shape of the bear: a ward worth 20% of your life (every 4 s at most)
-- **6 pieces:** +10% crit chance. Every bear spell: +200% damage for each stack of wrath (10 at most). Every 4th bear spell: the mountain comes down: an earthquake all around that stuns (2700% damage). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
+- **2 pieces:** +10% damage. Every bear spell: -50% cost, -40% cooldown. When you hit with a bear spell: a stack of weight, 10 at most, gone after 8 s without dealing damage, and you grow with each. +4% max health for each stack of weight (10 at most)
+- **4 pieces:** +15% max health. Take 5% less damage for each stack of weight (10 at most). When you are struck in the shape of the bear: rock breaks out of your hide and strikes everyone near (600% damage) and a ward worth 8% of your life (every 1.5 s at most)
+- **6 pieces:** +10% crit chance. Every bear spell: +160% damage for each stack of weight (10 at most). When you use a bear spell at ten stacks of weight: five boulders come down, each on somebody, and stun (1400% damage) (every 1.2 s at most). For each ancient item you wear, of any kind, +9% damage, for each primal +32.5%
 
 ## Skin of the Howling Moon
 

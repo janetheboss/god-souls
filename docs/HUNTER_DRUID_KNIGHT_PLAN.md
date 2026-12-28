@@ -65,6 +65,11 @@ Power has a name for each: **Fury** (hunter: comes back by itself faster, plain 
 | Grizzly Rage, Lacerate | **The Great Bear**, Lacerate one of its enhancements |
 | Cataclysm, Petrify | **The Uprooting**, Petrify one of its enhancements |
 
+**The bear anew (28 December 2026, "I dont like the bear spells ... rework both").** Crushing Paws: one sweep of a paw, teeth of rock behind it; The Floor Rises (the blow runs on through the
+floor), Both Paws (all around, stuns), Bear Hug (rakes them in and crushes them, heals), Left, Right, Left (three blows, they heal). Trampling Bear: slabs fly up on both sides; Avalanche (three
+boulders roll ahead), Dragged Along (he takes them to the end and smashes them), Torn Floor, Nothing Stops You (two charges). The Great Bear: the ground breaks under every blow; It Grows, Too Old
+to Die, The Mountain Comes Along (boulders on somebody all the while), Moon-Mad.
+
 ## Knight (after the crusader of Diablo 3)
 
 | Theirs | Ours |

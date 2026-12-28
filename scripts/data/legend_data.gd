@@ -54,7 +54,8 @@ const PROCS: Dictionary = {
 	"chains": {"el": "fire", "shape": "nova", "r": 215.0, "sway": "burn", "look": "chains", "col": Color(1.0, 0.45, 0.12), "say": "both chains whirl about you and strike everyone around"},
 	"bells": {"el": "storm", "shape": "spiral", "n": 1, "r": 260.0, "dur": 1.6, "size": 32.0, "col": Color(1.0, 0.86, 0.45), "say": "a ringing hammer that winds outward"},
 	"pack": {"el": "shadow", "shape": "rain", "n": 9, "r": 460.0, "dur": 0.9, "hit_r": 80.0, "hunts": true, "look": "claws", "col": Color(0.78, 0.87, 1.0), "say": "the pack comes out of the moonlight and tears at them nine times, each"},
-	"mountain": {"el": "frost", "shape": "nova", "r": 300.0, "sway": "stun", "kb": 180.0, "heavy": true, "col": Color(0.85, 0.62, 0.36), "say": "the mountain comes down: an earthquake all around that stuns"},
+	"mountain": {"el": "frost", "shape": "rain", "n": 5, "r": 380.0, "dur": 0.7, "hit_r": 125.0, "hunts": true, "look": "boulder", "sway": "stun", "heavy": true, "col": Color(0.85, 0.62, 0.36), "say": "five boulders come down, each on somebody, and stun"},
+	"hide": {"el": "frost", "shape": "nova", "look": "slam", "r": 175.0, "kb": 60.0, "col": Color(0.85, 0.62, 0.36), "say": "rock breaks out of your hide and strikes everyone near"},
 	"hole": {"el": "shadow", "shape": "field", "r": 150.0, "dur": 1.6, "tick": 0.3, "pull": 240.0, "col": Color(0.65, 0.35, 1.0), "say": "a hole that drags foes in, every third of a second"},
 }
 
@@ -65,7 +66,7 @@ const STACKS: Dictionary = {
 	"star": {"name": "STARS", "one": "lit star", "icon": "g_star_head", "col": Color(0.9, 0.85, 1.0), "gone": "without a spell", "whole": "When all seven are lit"},
 	"element": {"name": "ELEMENTS", "one": "element used in the last 8 s", "icon": "g_verdict_head", "col": Color(0.75, 0.6, 1.0), "of": "element", "counts": "its element counts for %s s"},
 	"scent": {"name": "SCENT OF BLOOD", "one": "scent of blood", "icon": "g_moon_head", "col": Color(0.95, 0.35, 0.35), "fed": true, "gone": "without dealing damage"},
-	"wrath": {"name": "WRATH", "one": "stack of wrath", "icon": "g_jade_head", "col": Color(1.0, 0.65, 0.28), "gone": "with no foe near or in another shape"},
+	"wrath": {"name": "WEIGHT", "one": "stack of weight", "icon": "g_jade_head", "col": Color(1.0, 0.65, 0.28), "fed": true, "gone": "without dealing damage, and you grow with each"},
 	"nature": {"name": "NATURE", "one": "different nature spell you used in the last 8 s", "icon": "g_dragon_head", "col": Color(0.45, 0.95, 0.55), "of": "spell", "counts": "it counts for %s s, each spell once"},
 	"toll": {"name": "TOLLS", "one": "toll", "icon": "g_bell_head", "col": Color(1.0, 0.86, 0.45), "gone": "without a hammer that strikes"},
 	"reap": {"name": "REAPED", "one": "stack of the harvest", "icon": "g_waste_head", "col": Color(1.0, 0.45, 0.3), "gone": "without a strike"},
@@ -75,7 +76,7 @@ const STACKS: Dictionary = {
 
 ## condition -> how a card says it
 const COND: Dictionary = {"moving": "while you move", "still": "while you stand still", "hurt": "below 40% life", "whole": "above 85% life", "crowd": "with four foes close by",
-	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with knives in your hands", "ground": "while you stand on your Consecration",
+	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with knives in your hands", "heavy": "at ten stacks of weight", "ground": "while you stand on your Consecration",
 	"beast": "in the shape of a beast", "man": "in your own shape", "bear": "in the shape of the bear", "wolf": "in the shape of the wolf", "stag": "in the shape of the stag", "caster": "while you are neither wolf nor bear"}
 const VS: Dictionary = {"burning": "burning", "poisoned": "poisoned", "held": "chilled or stunned", "whole": "unhurt", "dying": "nearly dead", "elite": "elite", "doomed": "mortally wounded", "far": "distant", "near": "within arm's reach of you", "marked": "marked"}
 const PER: Dictionary = {"ally": "helper at your side", "sentry": "turret standing", "burning": "burning foe nearby", "near": "foe close by", "fuel": "point of Power you have"}
@@ -361,15 +362,15 @@ const SETS: Dictionary = {
 	"moon": [[{"tune": {"spell": "form:wolf", "times": {"cost": 0.5, "cd": 0.5}}}, {"on": "hit", "need": "wolf", "stack": "scent", "max": 20, "stay": 6.0}, {"while": "per", "per": "stack:scent", "cap": 20, "mods": {"attack_speed": 0.015}}],
 		[{"while": "wolf", "mods": {"guard": 0.5, "move_speed": 0.15}}, {"on": "hit", "need": "wolf", "icd": 0.5, "heal": 0.012}],
 		[{"lift": ["form:wolf"], "per": "stack:scent", "each": 0.2, "cap": 20}, {"on": "hit", "need": "wolf", "n": 14, "cast": "pack", "mult": 6.0}]],
-	"jade": [[{"tune": {"spell": "form:bear", "times": {"cost": 0.5, "cd": 0.5}}}, {"on": "tick", "every": 1.0, "need": "bear", "stack": "wrath", "max": 10, "stay": 4.0}, {"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"max_health": 0.03}}],
-		[{"while": "bear", "mods": {"guard": 0.5}}, {"on": "hurt", "need": "bear", "icd": 4.0, "ward": 0.2}],
-		[{"lift": ["form:bear"], "per": "stack:wrath", "each": 2.0, "cap": 10}, {"on": "cast", "of": "form:bear", "n": 4, "cast": "mountain", "mult": 27.0}]],
+	"jade": [[{"tune": {"spell": "form:bear", "times": {"cost": 0.5, "cd": 0.6}}}, {"on": "hit", "by": "form:bear", "icd": 0.12, "stack": "wrath", "max": 10, "stay": 8.0}, {"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"max_health": 0.04}}],
+		[{"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"guard": 0.05}}, {"on": "hurt", "need": "bear", "icd": 1.5, "cast": "hide", "mult": 6.0, "at": "me", "ward": 0.08}],
+		[{"lift": ["form:bear"], "per": "stack:wrath", "each": 1.6, "cap": 10}, {"on": "cast", "of": "form:bear", "need": "heavy", "icd": 1.2, "cast": "mountain", "mult": 14.0}]],
 	"dragon": [[{"on": "cast", "of": "rolling_stone", "play": "storm_call", "mult": 0.5}, {"on": "cast", "of": "storm_call", "play": "rolling_stone", "mult": 1.0}, {"tune": {"spell": "cutting_gale", "times": {"gain": 2.0}}}],
 		[{"while": "caster", "mods": {"guard": 0.45}}, {"tune": {"spell": "storm_call", "times": {"cd": 0.6}}}, {"tune": {"spell": "rolling_stone", "times": {"cd": 0.6}}}, {"tune": {"spell": "the_uprooting", "times": {"cd": 0.6}}}],
 		[{"tune": {"spell": "form:nature", "mult": 10.0}}, {"on": "cast", "of": "form:nature", "stack": "nature", "max": 5, "stay": 8.0}, {"while": "per", "per": "stack:nature", "cap": 5, "mods": {"might": 0.15}}]],
 	"knives": [[{"tune": {"spell": "cover_of_night", "all": true}}, {"on": "cast", "of": "cover_of_night", "buff": {"might": 0.8}, "dur": 12.0}],
-		[{"while": "knife", "mods": {"guard": 0.4}}, {"on": "cast", "of": "thrown_knife", "refund": 1.0}, {"on": "cast", "of": "knife_fan", "refund": 1.0}],
-		[{"tune": {"spell": "thrown_knife", "mult": 9.0, "add": {"n": 2}, "set": {"spread": 18.0}}}, {"tune": {"spell": "knife_fan", "mult": 32.0}}]],
+		[{"while": "knife", "mods": {"guard": 0.4}}, {"tune": {"spell": "thrown_knife", "times": {"cd": 0.65}}}, {"tune": {"spell": "knife_fan", "times": {"cd": 0.65}}}, {"on": "cast", "of": "thrown_knife", "refund": 1.0}, {"on": "cast", "of": "knife_fan", "refund": 1.0}],
+		[{"tune": {"spell": "thrown_knife", "mult": 6.2, "add": {"n": 2}, "set": {"spread": 18.0}}}, {"tune": {"spell": "knife_fan", "mult": 21.0}}]],
 	# --- monk
 	"storms": [[{"on": "crit", "stack": "grace", "max": 20, "stay": 5.0}, {"lift": ["crane_kick", "great_bell", "five_beasts"], "per": "stack:grace", "each": 0.05, "cap": 20}],
 		[{"keep": "grace", "stay": 20.0}, {"lift": ["crane_kick", "great_bell", "five_beasts"], "per": "stack:grace", "each": 0.1, "cap": 20}, {"swirl": "grace", "each": 0.15}, {"while": "per", "per": "stack:grace", "cap": 20, "mods": {"guard": 0.03}}],
@@ -643,7 +644,7 @@ static func marked(p: Dictionary) -> String:
 	if p.has("refund"): does.append("you get %s back" % ("its cost" if is_equal_approx(p.refund, 1.0) else _pc(p.refund) + " of its cost"))
 	if p.has("pop"): does.append(("every %s bursts at once" if on == "cast" else "the %s on them bursts at once") % _mark("marks", "mark"))
 	var txt := head + ": " + (" ".join(out) + " " if not out.is_empty() else "") + " and ".join(does)
-	if p.has("icd"):
+	if (p.get("icd", 0.0) as float) >= 0.15:
 		txt += " (every %s s at most)" % _sec(p.icd)
 	return txt
 

@@ -311,14 +311,16 @@ class Hanging extends Node3D:
 			w.mesh = ChainFx.link()
 			w.material_override = iron
 			w.scale = Vector3(0.17, 0.12, 0.26)
+			w.set_instance_shader_parameter("warm", 0.25)
 			w.position = Vector3(0, 0.03 - 0.035 * i, 0)
 			w.rotation = Vector3(0.15 * i, 0.5 * i, 0.1)
 			add_child(w)
 		for i in 6:
 			var l := MeshInstance3D.new()
-			l.mesh = ChainFx.link()
+			l.mesh = ChainFx.link() if i < 5 else ChainFx.blade()
 			l.material_override = iron
-			l.scale = Vector3(0.095, 0.075, 0.075) if i < 5 else Vector3(0.13, 0.12, 0.16)
+			l.set_instance_shader_parameter("warm", 0.1 + 0.13 * i)
+			l.scale = Vector3(0.105, 0.085, 0.085)
 			add_child(l)
 	func _process(delta: float) -> void:
 		var at := global_position
@@ -335,7 +337,7 @@ class Hanging extends Node3D:
 			var y := z.cross(x)
 			var s := l.scale
 			p += way * (0.074 if i < 5 else 0.09) * big
-			l.global_transform = Transform3D((Basis(x, y, z) if i % 2 == 0 else Basis(x, z, -y)) * Basis.from_scale(Vector3(0.095, 0.075, 0.075) * big if i < 5 else Vector3(0.13, 0.12, 0.16) * big), at + p - way * 0.03 * big)
+			l.global_transform = Transform3D((Basis(x, y, z) if i % 2 == 0 else Basis(x, z, -y)) * Basis.from_scale(Vector3(0.095, 0.075, 0.075) * big if i < 5 else Vector3(0.3, 0.42, 0.3) * big), at + p - way * (0.03 if i < 5 else 0.07) * big)
 
 ## A seer's stone, one unit through.
 static func ball(c: Color) -> MeshInstance3D:

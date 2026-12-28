@@ -596,7 +596,10 @@ func _druid() -> void:
 	await frames(3)
 	p.weapons.hit_with(foes[0], 1.0, o, "", 1.0)
 	await frames(6)
-	check(foes.all(func(e): return lost(e) > p.weapons.second()), "one blow, and the ground breaks under all of them")
+	check(foes.all(func(e): return lost(e) > p.weapons.second() * 0.5), "one blow, and the ground breaks under all of them")
+	for e in foes: e.health.current = e.health.max_health
+	await frames(170)
+	check(foes.filter(func(e): return lost(e) > p.weapons.second()).size() >= 2, "and boulders come down on them all the while")
 	foes = await lay("great_bear", 3, 6, 120.0)
 	p.skills.cast(0, Vector2(100, 0))
 	await frames(100)

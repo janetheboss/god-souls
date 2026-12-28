@@ -357,4 +357,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] A whole great set grows with ancient and primal items as the Dream of Morpheus does (`RelicsData.RISE`); all 15 great sets and 13 outfits without one brought together at every rank (docs/BALANCE.md)
 - [x] What a normal rift gave is worth shards too (10, half of the first keystone rift's 21); the result stands large where he pressed
 - [x] Every spell, enhancement, set and item gone through, name against effect and picture: 18 enhancements, 15 items and the slots renamed, cards name the spell a hit must come from and count knives, arrows, stones by their name
+- [x] The bear anew at the user's wish (28 December 2026): Crushing Paws, Trampling Bear and The Great Bear with new enhancements and a look of their own, the floor breaking under him (`BearFx`); his set: every blow makes him heavier and bigger, struck his hide breaks open, at full weight boulders come down
+- [x] The battle mage's chains forged anew (`ChainFx`): dark links lit from within, a hooked blade, the motion of a whip, fire along the blade's own way
+- [x] The Knife in the Dark level with the hunter's other sets at every rank (its knives ready sooner)
 - [ ] Played by hand by the user, on keyboard and on both controllers

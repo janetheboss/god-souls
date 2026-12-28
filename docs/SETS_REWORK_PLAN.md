@@ -56,3 +56,7 @@ Two of the bot's fifteen rift runs at 40 and one at 90 still ended in death, non
 "make the sets of each one back down to 3 and maybe make 2 small sets per class and ones that are outside of the classes as well"; legendaries "to boost specific abilities
 since we want to make a build that will work with the" Dream of Morpheus. Kept: the three of each class in the tables above. Cyber Samurai (monk), Tempest (hunter) and
 Unshackled Star (mage) are small sets now; the other pieces of those and of Berserker, Iron Revenant, Red Waste and Loom Mother are legendaries with the same ids.
+
+## The bear's set anew (the user, 28 December 2026)
+**Weight of the Mountain Bear** (`jade`): (2) each blow of a bear spell is a stack of weight, ten at most, more life for each, and he grows with it before everyone's eyes; (4) less harm for each, and
+struck, rock breaks out of his hide; (6) his spells far stronger for each, and at ten stacks each of them brings five boulders down.

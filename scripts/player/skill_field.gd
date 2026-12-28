@@ -44,6 +44,12 @@ func _solid() -> void:
 				if s.get("look", "") == "slabs":      # two walls of earth, that clap shut as it lands
 					get_tree().create_timer(maxf((m[1] as float) - 0.2, 0.0), false).timeout.connect(func() -> void:
 						if Spells.ready() and is_instance_valid(self): Spells.now.slabs(global_position + (m[0] as Vector2), s.hit_r as float, go if go != Vector2.ZERO else Vector2.RIGHT, c, 0.2))
+				elif s.get("look", "") == "boulder":      # it is meant for somebody, and comes down where he stands as it begins to fall
+					var sec := minf(m[1] as float, 0.42)
+					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
+						if not Spells.ready() or not is_instance_valid(self): return
+						if s.get("hunts", false) and _aim_at(m): m.append(true)
+						BearFx.boulder(Spells.now, global_position + (m[0] as Vector2), s.hit_r as float, sec))
 				elif (s.hit_r as float) > 100.0 and not s.get("below", false) and s.get("look", "") != "sky":   # a stone or a sun
 					var sec := minf(m[1] as float, 0.75)
 					var at := global_position + (m[0] as Vector2)
@@ -95,6 +101,13 @@ func _ready() -> void:
 
 func _process(_d: float) -> void:
 	if Stage.smooth: queue_redraw()
+
+## What rains down finds somebody. False when there is nobody.
+func _aim_at(m: Array) -> bool:
+	var foes := runner.player.weapons._targets().filter(func(t: Node2D) -> bool: return t.global_position.distance_to(global_position) < (s.r as float) + 40.0 and not (t is Enemy and (t as Enemy).asleep))
+	if foes.is_empty(): return false
+	m[0] = (foes[runner.rng.randi() % foes.size()] as Node2D).global_position - global_position
+	return true
 
 ## He stands on it, or he does not: what it shelters him with (one ground at a time).
 func _shelter(on: bool) -> void:
@@ -170,15 +183,13 @@ func _physics_process(delta: float) -> void:
 			for m in _marks:
 				if not m[2] and _t >= (m[1] as float):
 					m[2] = true
-					if s.get("hunts", false):      # it finds somebody
-						var foes := runner.player.weapons._targets().filter(func(t: Node2D) -> bool: return t.global_position.distance_to(global_position) < (s.r as float) + 40.0 and not (t is Enemy and (t as Enemy).asleep))
-						if foes.is_empty(): continue
-						m[0] = (foes[runner.rng.randi() % foes.size()] as Node2D).global_position - global_position
+					if s.get("hunts", false) and m.size() < 4 and not _aim_at(m): continue
 					var at := global_position + (m[0] as Vector2)
 					var big: bool = (s.hit_r as float) > 100.0
 					var sp := Fx.solid(get_parent())
 					var el: String = s.get("el", "")
 					if sp and s.get("look", "") == "sky": sp.skybolt(at, s.hit_r as float, s.col as Color)
+					elif sp and s.get("look", "") == "boulder": BearFx.slam(sp, at, (s.hit_r as float) * 0.95, s.col as Color, true)
 					elif sp and s.get("look", "") == "slabs": sp.impact(at, s.hit_r as float, s.col as Color, (s.n as int) > 1)
 					elif s.get("look", "") == "claws":      # teeth out of nowhere: three gashes, and breath in the moonlight
 						var way := Vector2.from_angle(runner.rng.randf() * TAU)
@@ -196,7 +207,7 @@ func _physics_process(delta: float) -> void:
 							Fx.beam(get_parent(), at + Vector2((k - 1) * 16.0, 8.0), Vector2((k - 1) * 0.25, -1).normalized(), 70.0, 7.0, s.col as Color, 0.22)
 					else:
 						Fx.beam(get_parent(), at + Vector2(0, -260), Vector2.DOWN, 260.0, 14.0 if (s.hit_r as float) > 100.0 else 7.0, s.col as Color, 0.16)
-					if not (sp and (big or s.get("look", "") in ["sky", "slabs", "claws"])):
+					if not (sp and (big or s.get("look", "") in ["sky", "slabs", "claws", "boulder"])):
 						Fx.ring(get_parent(), at, s.hit_r as float, s.col as Color, 0.25)
 						Fx.burst(get_parent(), at, s.col as Color, 16 if big else 5, (s.hit_r as float) * 0.8)
 					Fx.shake(self, 12.0 if big else 2.0, 0.3 if big else 0.08)
