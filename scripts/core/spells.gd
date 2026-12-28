@@ -1301,7 +1301,7 @@ func _piece(m: Mesh, mat: Material, at: Vector3, sc: Vector3, rot: Vector3 = Vec
 	return n
 
 ## Bare steel and wood leave no light: such a shot burns at its edge like an ember.
-static func _ember(col: Color) -> Color: return Color(1.0, 0.52, 0.2) if col.s < 0.18 else col
+static func _ember(col: Color) -> Color: return Color(1.0, 0.84, 0.6) if col.s < 0.18 else col
 
 const LIE := Vector3(0, 0, PI * 0.5)   ## a tube's own up, laid back along -x
 

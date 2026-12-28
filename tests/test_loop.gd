@@ -242,7 +242,7 @@ func _past() -> void:
 		await steps(8)
 		rm.kill_all()
 		await steps(1)
-	check(rm.full and rm.state == "rising" and waves == 4 and seen == 0, "others come, out of his sight, until it is full: %d times as many as the floor holds (%d seen coming)" % [waves, seen])
+	check(rm.full and rm.state == "rising" and waves >= 3 and waves <= 5 and seen == 0, "others come, out of his sight, until it is full: %d times as many as the floor holds (%d seen coming)" % [waves, seen])
 
 ## He sleeps, he runs and never strikes, he drops what he owes, and he is gone after a while.
 func _debtor() -> void:

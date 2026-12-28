@@ -8,7 +8,7 @@ func check(ok: bool, what: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + what)
 
 func raw_col(id: String, k: int) -> Color:
-	for s in SkillsData.of("druid"): if s.id == id: return s.runes[k].get("col", RuneFx.hue(s.col, RuneFx.signs(s, s.runes[k])))
+	for s in SkillsData.of("druid"): if s.id == id: return s.runes[k].get("col", RuneFx.hue(s, RuneFx.signs(s, s.runes[k])))
 	return Color.BLACK
 
 func _init() -> void:
@@ -60,6 +60,8 @@ func _init() -> void:
 	tree.pick["crushing_paws"] = 2
 	p.skills.setup("druid", tree)
 	check(p.skills.made("crushing_paws").col != plain and raw.col == plain, "one without a colour of its own takes that of what it does")
+	for c in ["mage", "knight"]: for s in SkillsData.of(c): for r in s.runes:
+		if s.col == SkillsData.FIRE and RuneFx.hue(s, RuneFx.signs(s, r)) != s.col: check(false, "fire stays fire: %s" % r.name)
 	p.skills.tunes = [{"spell": "rending_claws", "all": true}]
 	p.skills.setup("druid", tree)
 	check(p.skills.made("rending_claws").col == raw_col("rending_claws", 0), "with all four at once the picked one gives the colour")

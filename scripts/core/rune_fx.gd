@@ -49,9 +49,13 @@ static func signs(raw: Dictionary, rune: Dictionary) -> Array[String]:
 	if much.has("blood"): add.call("on_feed")
 	return out
 
-## The spell's colour under these signs: an element it strikes with speaks louder than a gift.
-static func hue(col: Color, shown: Array[String]) -> Color:
-	for q in ["on_burn", "on_chill", "on_poison", "on_stun"] + shown: if shown.has(q) and HUES.has(q): return col.lerp(HUES[q] as Color, 0.62)
+## The spell's colour under these signs: an element it strikes with speaks louder than a gift. Fire stays fire and ice ice: only light, steel, stone and wind
+## take another's colour; and that it is ready sooner or lasts longer colours only what lies upon him.
+static func hue(s: Dictionary, shown: Array[String]) -> Color:
+	var col: Color = s.col
+	if not col in [SkillsData.HOLY, SkillsData.STEEL, SkillsData.STONE, SkillsData.AIR]: return col
+	for q in ["on_burn", "on_chill", "on_poison", "on_stun"] + shown:
+		if shown.has(q) and HUES.has(q) and (s.shape == "cry" or not q in ["time", "well", "ready"]): return col.lerp(HUES[q] as Color, 0.62)
 	return col
 
 static func tint(q: String, s: Dictionary) -> Color:
@@ -197,12 +201,16 @@ static func thread(sp: Spells, a: Vector2, ha: float, who: Node2D, hb: float, w:
 		Spells.span(m, tail[0], tail[1], head[0], head[1], w), c)
 
 static var _seen: Dictionary = {}      ## foe -> when it last showed what befell it: a storm of small blows would bury it
+static var _wave: Array[int] = [0, 0]      ## when the present blow began, and how many have shown it: a blow among forty shows it on ten
 ## It has struck t.
 static func struck(sp: Spells, who: Node2D, t: Node2D, s: Dictionary) -> void:
 	if sp._live.size() - sp._words > Spells.MOST: return
 	var id := t.get_instance_id()
 	var now := Time.get_ticks_msec()
 	if now - (_seen.get(id, -9999) as int) < 380: return
+	if now - _wave[0] > 120: _wave = [now, 0]
+	_wave[1] += 1
+	if _wave[1] > 10: return
 	if _seen.size() > 300: _seen.clear()
 	_seen[id] = now
 	var p := t.global_position

@@ -76,14 +76,14 @@ func refresh() -> void:
 		mine = tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, s))      # (an enhancement may make another beast's of it)
 		tune(s, mine)
 		if mine.any(func(t: Dictionary) -> bool: return t.get("stand", false)): s["kind"] = HelpersData.STANDS.get(s.kind, s.kind)
-		var by: Array = range(SkillsData.RUNES) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else [SkillsData.rune_of(raw.id as String, gems)]
+		var mark := SkillsData.rune_of(raw.id as String, gems)
+		var by: Array = [mark] + (range(SkillsData.RUNES) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else [])      # the picked one first: only two are shown on him
 		var shown: Array[String] = []      # what can be seen of its enhancement (RuneFx)
 		for k in by:
 			if k < 0 or k >= (raw.runes as Array).size(): continue
 			for q in RuneFx.signs(raw as Dictionary, raw.runes[k] as Dictionary): if not shown.has(q): shown.append(q)
 		if not shown.is_empty(): s["signs"] = shown
-		var mark := SkillsData.rune_of(raw.id as String, gems)
-		if mark >= 0 and s.col == raw.col: s["col"] = raw.runes[mark].get("col", RuneFx.hue(s.col as Color, RuneFx.signs(raw as Dictionary, raw.runes[mark] as Dictionary)))
+		if mark >= 0 and s.col == raw.col: s["col"] = raw.runes[mark].get("col", RuneFx.hue(raw as Dictionary, RuneFx.signs(raw as Dictionary, raw.runes[mark] as Dictionary)))
 		_made[s.id] = s
 	var all := {}      # what lies on the bar and has an aura lends it all the time
 	_aura = {}
