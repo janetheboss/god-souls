@@ -531,13 +531,13 @@ func _everyones() -> void:
 	check(unseen.is_empty(), "every helm and pauldron is seen on him %s" % [unseen])
 	unseen = all.keys().filter(func(id): return WeaponArt.relic_icon(id) == null)
 	check(unseen.is_empty(), "every item has its picture %s" % [unseen])
-	# drops: a set begun is finished in one rift
+	# drops: a set begun in the first rift is whole after the second or third (what he found stays his)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
 	for ring in [false, true]:
 		var after := []
 		var full := []
-		for f in RiftData.FLOORS:
+		for f in 4:
 			after.append(0.0)
 			full.append(0)
 		var runs := 280
@@ -546,17 +546,17 @@ func _everyones() -> void:
 			var rs := RunState.new()
 			rs.cls = ClassData.ORDER[r % 5]
 			for id in (["r_proteus"] if ring else ["r_draupnir"]) + ["a_khepri", "l_theseus"]: rs.relics[rs.auto_slot(id)] = id
-			for fl in RiftData.FLOORS:
-				for k in RiftData.MAX_ITEMS:   # (the guardian's things come on top, the first of every three of them a set piece)
-					var id := RewardRoller.roll(rs.cls, rs.relics, rng, false)
+			for fl in 4:      # rifts: things on four floors, then the guardian's, every third of them a set piece
+				for k in 4 * RiftData.MAX_ITEMS + RiftData.guardian_items(0):
+					var id := RewardRoller.roll(rs.cls, rs.relics, rng, k >= 4 * RiftData.MAX_ITEMS and (k - 4 * RiftData.MAX_ITEMS) % 3 == 0)
 					strange += int(not RelicsData.class_of(id) in ["", rs.cls])
 					if rs.can_take(id) and not rs.spoils(id): rs.relics[rs.auto_slot(id)] = id
 				var most := 0
 				for s in LegendData.SETS: most = maxi(most, RelicsData.set_count(rs.relics, s))
 				after[fl] += most / float(runs)
 				if most >= 6: full[fl] += 1
-		print("  three legendaries%s: pieces after each floor %s; whole in %% of rifts %s" % [" (the Ring of Proteus one of them)" if ring else "", after.map(func(v): return snappedf(v, 0.1)), full.map(func(v): return v * 100 / runs)])
-		check(strange == 0 and after[0] >= 1.5 and full[1] < runs / 3 and full[3] > runs * 0.6 and full[4] > runs * 0.9, "from nothing: a set begun on the first floor, whole for the last two or three; nothing falls for another class (%d)" % strange)
+		print("  three legendaries%s: pieces after each rift %s; whole in %% of rifts %s" % [" (the Ring of Proteus one of them)" if ring else "", after.map(func(v): return snappedf(v, 0.1)), full.map(func(v): return v * 100 / runs)])
+		check(strange == 0 and after[0] >= 3.0 and full[0] < runs * 0.7 and full[1] > runs * 0.6 and full[2] > runs * 0.9, "from nothing: a set begun in the first rift, whole after the second or third; nothing falls for another class (%d)" % strange)
 
 ## The ring that is a piece of anything, the mantle that turns, the hour that strikes, and the two bonuses that multiply on their own.
 func _new_ones() -> void:
