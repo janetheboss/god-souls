@@ -37,7 +37,7 @@ func amiss(c: Control, id: String, cls: String) -> Array:
 		for q in LegendData.parts(LegendData.marked(p)):
 			for s in LegendData.stands_for(q[0], cls):
 				for name in [s.name] + s.get("by", []): if not words.contains(name): bad.append("%s: %s is not named" % [id, name])
-			if not SkillsData.find(q[0]).is_empty() and not told.contains(SkillsData.find(q[0]).text as String): bad.append("%s: %s is not explained" % [id, q[1]])
+			if not SkillsData.find(q[0]).is_empty() and not told.contains(SpellWords.text(SkillsData.find(q[0]))): bad.append("%s: %s is not explained" % [id, q[1]])
 	return bad
 
 func _init() -> void:

@@ -229,7 +229,7 @@ func sets_in_full() -> void:
 		root.push_input(ev, true)
 		await frames(3)
 		if at.x > 2.0: told = " ".join(s._card.find_children("*", "Label", true, false).map(func(l: Label) -> String: return l.text)) if s._card != null else ""
-	check(told.contains("Knife Throw") and told.contains("Fury 14") and told.contains(SkillsData.find("thrown_knife").text as String) and s._card == null, "the mouse on a spell in it tells what that spell does, and off it again it goes (%s)" % told.left(60))
+	check(told.contains("Knife Throw") and told.contains("Fury 14") and told.contains(SpellWords.text(SkillsData.find("thrown_knife"))) and s._card == null, "the mouse on a spell in it tells what that spell does, and off it again it goes (%s)" % told.left(60))
 	g.save["class"] = "druid"
 	s.close()
 

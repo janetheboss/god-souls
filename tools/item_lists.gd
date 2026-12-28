@@ -9,8 +9,8 @@ func _init() -> void:
 		var d := ClassData.get_def(c)
 		t += "\n# %s, %s\n\n%s\n\nWeapons: %s. Starts with: %s.\n" % [d.name, d.title, d.blurb, " and ".join(ClassData.ARMS.keys().filter(func(a): return ClassData.ARMS[a] == c).map(func(a): return WeaponsData.get_def(a).family)), ", ".join((d.start as Array).map(func(i): return all[i].name))]
 		for s in SkillsData.of(c):
-			t += "\n## %s\n\n%s, %s. %s, %s s cooldown%s. %s\n\n| Enhancement | What it changes |\n|---|---|\n" % [s.name, SkillsData.TAG_SAY[s.tag], s.get("el", "no element"), ("brings %d %s" if s.has("gain") else "%d %s") % [s.get("gain", s.cost), ClassData.fuel_of(c).name], GemData.num(s.cd), ", %d%% damage" % roundi(s.mult * 100.0) if s.get("mult", 0.0) > 0.0 else "", s.text]
-			for r in s.runes: t += "| **%s** | %s |\n" % [r.name, r.say]
+			t += "\n## %s\n\n%s, %s. %s, %s s cooldown%s. %s\n\n| Enhancement | What it changes |\n|---|---|\n" % [s.name, SkillsData.TAG_SAY[s.tag], s.get("el", "no element"), ("brings %d %s" if s.has("gain") else "%d %s") % [s.get("gain", s.cost), ClassData.fuel_of(c).name], GemData.num(s.cd), ", %d%% damage" % roundi(s.mult * 100.0) if s.get("mult", 0.0) > 0.0 else "", SpellWords.text(s)]
+			for k in SkillsData.RUNES: t += "| **%s** | %s |\n" % [s.runes[k].name, SpellWords.says(s, k)]
 	_write("SPELLS", t)
 	# --- sets
 	t = "# All sets\n\n" + HEAD + "\nA great set has eight pieces, each for another place, and **any six make it whole**. So a small set of two always fits beside it: leave out the two pieces that would sit in its places.\n"

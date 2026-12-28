@@ -360,4 +360,5 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The bear anew at the user's wish (28 December 2026): Crushing Paws, Trampling Bear and The Great Bear with new enhancements and a look of their own, the floor breaking under him (`BearFx`); his set: every blow makes him heavier and bigger, struck his hide breaks open, at full weight boulders come down
 - [x] The battle mage's chains forged anew (`ChainFx`): dark links lit from within, a hooked blade, the motion of a whip, fire along the blade's own way
 - [x] The Knife in the Dark level with the hunter's other sets at every rank (its knives ready sooner)
+- [x] All 67 spells, their 268 enhancements and the Phoenix Ledger's 9 chain spells explained anew (28 December 2026): what happens, to whom, how hard, how far, how long, what it costs. The words stand in `SpellWords`, every number in them comes from the spell itself; `tests/test_words.gd` holds them to it
 - [ ] Played by hand by the user, on keyboard and on both controllers

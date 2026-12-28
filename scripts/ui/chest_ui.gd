@@ -603,7 +603,7 @@ func _build(i: int, b: Dictionary) -> Control:
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		ic.set_meta("spell", sp.id)
-		s._tip(ic, "%s: %s\n%s\n%s" % [InputSetup.word("skill_%d" % (k + 1)), sp.name, sp.text, "%s: %s" % [sp.runes[rn].name, sp.runes[rn].say] if rn >= 0 else "No enhancement"])
+		s._tip(ic, "%s: %s\n%s\n%s" % [InputSetup.word("skill_%d" % (k + 1)), sp.name, SpellWords.text(sp), "%s: %s" % [sp.runes[rn].name, SpellWords.says(sp, rn)] if rn >= 0 else "No enhancement"])
 		v.add_child(Screens.socket(ic, 46.0, sp.col as Color))
 		for q in [[sp.name, UiTheme.INK, 34.0], [sp.runes[rn].name if rn >= 0 else "", Color(0.75, 0.66, 0.53), 16.0]]:
 			var l := UiTheme.fit(q[0], q[1], 13, Vector2(86, q[2]))

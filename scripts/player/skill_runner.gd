@@ -7,7 +7,7 @@ extends Node2D
 signal cast_done(s: Dictionary)
 
 const SWAY := {"burn": 0.35, "poison": 0.3, "plague": 0.3, "doom": 0.8, "stun": 1.3, "chill": 2.5, "weak": 4.0, "brand": 6.0}   ## seconds of blows (a second, or at death), or seconds
-const DOOM_R := 125.0
+const DOOM_R: float = SpellWords.SAME.wound
 
 var player: Player
 var bar: Array[String] = []        ## the ids on Q W E R
@@ -389,8 +389,8 @@ func _splash(t: Node2D, s: Dictionary) -> void:
 	_splash_t = _t + 0.1
 	var at := t.global_position
 	var worth := maxf(s.get("mult", 0.0) as float, 0.5) * much
-	var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o.global_position.distance_to(at) < 190.0)
-	for o in near.slice(0, 4):
+	var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o.global_position.distance_to(at) < (SpellWords.SAME.beside as float))
+	for o in near.slice(0, SpellWords.SAME.beside_n as int):
 		if Fx.solid(player.get_parent()) != null: Spells.now.beam(at, 40.0, o.global_position, 40.0, 5.0, SkillsData.EL_COL.storm, 0.18, 26.0)
 		hit(o, {"mult": worth, "el": "storm", "proc": true, "coef": 0.0}, at)
 
@@ -404,18 +404,18 @@ func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 	var v: float = (SWAY[how] as float) * (s.get("hold" if how in ["stun", "chill"] else "venom" if how in ["poison", "plague"] else "", 1.0) as float)
 	var sec := player.weapons.second()
 	match how:
-		"burn": e.ignite(sec * v * player.legend.swell("fire"), 3.0)
-		"poison": e.add_status("poison", sec * v * player.legend.swell("shadow"), 4.0)
+		"burn": e.ignite(sec * v * player.legend.swell("fire"), SpellWords.SAME.burn_s)
+		"poison": e.add_status("poison", sec * v * player.legend.swell("shadow"), SpellWords.SAME.poison_s)
 		"plague":
-			e.add_status("poison", sec * v * player.legend.swell("shadow"), 4.0)
+			e.add_status("poison", sec * v * player.legend.swell("shadow"), SpellWords.SAME.poison_s)
 			e.add_status("plague", 0.0, 4.0)
-		"doom": e.add_status("doom", 0.0, 5.0)
+		"doom": e.add_status("doom", 0.0, SpellWords.SAME.doom_s)
 		"stun": e.stun(v)
 		"chill": e.chill_t = maxf(e.chill_t, v)
 		"weak":
-			e.add_status("weak", 0.2, v)      # it strikes with a third less (Enemy._dmg), and takes a fifth more
+			e.add_status("weak", SpellWords.SAME.takes, v)      # it strikes with a third less (Enemy._dmg), and takes a fifth more
 		"brand":      # whatever strikes him next strikes harder; the rest is the enhancement's (_on_landed, _on_killed)
-			e.add_status("mark", 0.4, v)
+			e.add_status("mark", SpellWords.SAME.mark, v)
 			var marks := (s.get("brand", "") as String).split(" ", false)
 			if not marks.is_empty() or not e.has_meta("brand"): e.set_meta("brand", s)      # whose mark it is, foe by foe
 			for b in marks: e.add_status("brand_" + b, 0.0, v)
@@ -434,11 +434,11 @@ func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
 	var e := t as Enemy
 	if e == null: return
 	if e.status.has("brand_feed"):
-		player.weapons.power = minf(player.weapons.power + 2.5 * player.weapons.coef, WeaponController.POWER_MAX)
-		player.health.heal(player.health.max_health * 0.005 * player.weapons.coef)
+		player.weapons.power = minf(player.weapons.power + SpellWords.FEED[1] * player.weapons.coef, WeaponController.POWER_MAX)
+		player.health.heal(player.health.max_health * SpellWords.FEED[0] * player.weapons.coef)
 	if e.status.has("brand_burst"):
 		e.status.brand_burst[0] = (e.status.brand_burst[0] as float) + player.weapons.coef
-		if (e.status.brand_burst[0] as float) >= 3.0: _burst(e)
+		if (e.status.brand_burst[0] as float) >= (SpellWords.SAME.burst_n as int): _burst(e)
 
 ## legend.blast: how much harder his marks burst, how far, and to how many of the nearest they pass on.
 func _burst(e: Enemy) -> void:
@@ -448,8 +448,8 @@ func _burst(e: Enemy) -> void:
 	var how := player.legend.blast
 	var who := e.get_instance_id()      # he may be gone by then
 	_later(0.03, func() -> void:
-		_boom(at, 150.0 * (how.r as float), SkillsData.FIRE, false, "fire")
-		area(at, 150.0 * (how.r as float), {"mult": 1.8 * (s.get("worth", 1.0) as float) * (how.mult as float), "sway": "burn", "id": "burst", "el": "fire", "coef": 0.0, "heavy": true}, 160.0)
+		_boom(at, (SpellWords.SAME.burst_r as float) * (how.r as float), SkillsData.FIRE, false, "fire")
+		area(at, (SpellWords.SAME.burst_r as float) * (how.r as float), {"mult": (SpellWords.SAME.burst as float) * (s.get("worth", 1.0) as float) * (how.mult as float), "sway": "burn", "id": "burst", "el": "fire", "coef": 0.0, "heavy": true}, 160.0)
 		if int(how.pass_on) > 0: _pass_on(s, instance_from_id(who) as Enemy, at, int(how.pass_on), 320.0))
 
 ## A mark goes from one foe to the n nearest that do not bear it.
@@ -476,7 +476,7 @@ func _on_killed(t: Node2D, _src: String) -> void:
 			_boom(at, DOOM_R, SkillsData.BLOOD)
 			area(at, DOOM_R, {"mult": SWAY.doom, "sway": "doom", "id": "wound", "el": "fire", "coef": 0.2}))
 	if e.status.has("brand_burst"): _burst(e)
-	if e.status.has("brand_spread"): _pass_on(e.get_meta("brand", {}) as Dictionary, e, at, 4, 260.0)
+	if e.status.has("brand_spread"): _pass_on(e.get_meta("brand", {}) as Dictionary, e, at, SpellWords.SAME.pass_n, 260.0)
 	if e.status.has("plague"):
 		for o in player.weapons._targets():
 			if o != t and o is Enemy and o.global_position.distance_to(at) < 170.0:
@@ -768,7 +768,7 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 			if i == n - 1: _sub(s, "leaves", last[0] as Vector2, player.facing))
 
 # --- unseen --------------------------------------------------------------------------------------------------------
-const AMBUSH := 2.5            ## how much harder the blow he comes out of hiding with
+const AMBUSH: float = 1.0 + SpellWords.SAME.ambush            ## how much harder the blow he comes out of hiding with
 var _hide_t: float = 0.0       ## seconds he is still unseen
 var _shown: bool = false       ## he has struck: seen again once this blow is over
 
@@ -878,7 +878,7 @@ func _pull(s: Dictionary) -> void:
 			Fx.shake(player, 10.0, 0.24)
 		else: _boom(c, 165.0, s.col as Color)
 		if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float))
-		area(c, 165.0, s))
+		area(c, SpellWords.SAME.smash, s))
 
 func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var done := {}

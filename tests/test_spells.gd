@@ -54,7 +54,6 @@ func _data() -> void:
 				for k in ["leaves", "also", "trail", "answer", "salvo", "burst"]:
 					var o: Dictionary = r.get(k, {}) if k != "burst" else r.get("saves", {}).get(k, {})
 					for q in o: if not q in SkillsData.READS[o.shape] + SkillsData.ALL_READ + {"answer": ["rest"], "salvo": ["every"]}.get(k, []): bad.append("%s / %s, %s: %s" % [s.id, r.name, k, q])
-				if (r.say as String) == "": bad.append("%s / %s says nothing" % [s.id, r.name])
 	check(ids.size() == 67, "sixty-seven different spells")
 	var magic := SkillsData.of("mage")
 	check(SkillsData.MAGIC.all(func(e): return magic.filter(func(s): return s.el == e).size() >= 2) and magic.all(func(s): return s.el in SkillsData.MAGIC and s.runes.all(func(r): return r.get("el", "fire") in SkillsData.MAGIC)), "the mage: fire, ice, thunder and the arcane, two spells of each at least")

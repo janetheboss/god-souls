@@ -288,7 +288,7 @@ func _strike(t: Node2D) -> void:
 			(t as Enemy).state = "move"
 			(t as Enemy).cd = maxf((t as Enemy).cd, 0.6)
 	if def.get("curse", false) and t is Enemy:
-		(t as Enemy).add_status("curse", 0.10, 4.0)
+		(t as Enemy).add_status("curse", SpellWords.SAME.curse, SpellWords.SAME.curse_s)
 
 func _shoot(dir: Vector2) -> void:
 	_n += 1
@@ -307,7 +307,7 @@ func _shoot(dir: Vector2) -> void:
 	var marks: bool = def.get("mark", false)
 	Projectile.spawn(get_parent(), global_position + dir * 10.0, dir * 520.0, power(), def.color as Color, false, pierce,
 		func(t: Node2D, amount: float) -> void:
-			if t.take_hit(amount, me) and marks and t is Enemy: (t as Enemy).add_status("mark", 0.10, 3.0))
+			if t.take_hit(amount, me) and marks and t is Enemy: (t as Enemy).add_status("mark", SpellWords.SAME.curse, SpellWords.SAME.crow_s))
 	if def.get("hole", false) and _target != null and randf() < 0.35:   # Void Lord: a small black hole pulls foes and hurts them
 		_black_hole(_target.global_position)
 

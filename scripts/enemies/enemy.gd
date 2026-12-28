@@ -189,11 +189,13 @@ func add_status(key: String, value: float, dur: float) -> void:
 	status[key] = [maxf(old[0] as float, value), maxf(old[1] as float, dur)]
 
 ## Bosses only flinch; everyone else is held, then left alone for a while.
+const ELITE_STUN := 0.6      ## how much of a stun an elite feels
+const STUN_REST := 1.8       ## and how long nobody can be stunned again after one
 func stun(sec: float) -> void:
 	if firm() or self is Boss or _stun_rest > 0.0 or health.is_dead():
 		return
-	stun_t = sec * (0.6 if elite else 1.0)
-	_stun_rest = stun_t + 1.8
+	stun_t = sec * (ELITE_STUN if elite else 1.0)
+	_stun_rest = stun_t + STUN_REST
 	_strike_t = 0.0
 	if state != "move":   # whatever it was doing is lost
 		FoeMoves.broken(self)
@@ -470,7 +472,7 @@ func fan() -> Array:
 	return range(n).map(func(i: int) -> float: return 0.0 if n == 1 else deg_to_rad(def.spread as float) * (float(i) / (n - 1) - 0.5))
 
 func _dmg() -> float:
-	return (def.damage as float) * dmg_mult * (KIND_DMG.get(kind, 1.0) as float) * (0.65 if status.has("weak") else 1.0)
+	return (def.damage as float) * dmg_mult * (KIND_DMG.get(kind, 1.0) as float) * (1.0 - (SpellWords.SAME.deals as float) if status.has("weak") else 1.0)
 
 func _begin_tele(dir: Vector2) -> void:
 	state = "tele"

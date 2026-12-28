@@ -1082,7 +1082,7 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 				if e.is_action_pressed("ui_other"): _lay(save, on_done, cls, q.id as String, run))
 			line.add_child(b)
 	var many := (tree.own as Dictionary).size()
-	v.add_child(UiTheme.fit("%d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree, cls)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 50)))
+	v.add_child(UiTheme.fit("100%% damage is what your plain attacks deal in one second. %d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree, cls)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 68)))
 	_spell_side(save, on_done, spell, _pane(row, Vector2(576, PAGE.y), "", (SkillsData.spell(cls, spell).col as Color).lerp(Color(0.34, 0.26, 0.16), 0.6)), cls, run)
 
 ## The key, or the gamepad's button, that casts what lies on place i.
@@ -1169,8 +1169,7 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContain
 	var tree := GemData.of(save, cls)
 	var raw := SkillsData.spell(cls, id)
 	if _strikes_close(save, cls, run) and CloseData.SPELLS.has(id):      # with that set on it is another spell, and so it is told
-		raw = CloseData.of(raw).duplicate()
-		raw["text"] = "With The Phoenix Ledger on: " + (raw.text as String)
+		raw = CloseData.of(raw)
 	var rune := SkillsData.rune_of(id, tree)
 	var s := SkillsData.with_rune(raw, rune)
 	var head := HBoxContainer.new()
@@ -1194,7 +1193,7 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContain
 	lay.custom_minimum_size = Vector2(240, 30)
 	lay.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	words.add_child(lay)
-	v.add_child(UiTheme.fit(raw.text as String, Color(0.9, 0.85, 0.77), 16, Vector2(548, 72), true))
+	v.add_child(UiTheme.fit(("With The Phoenix Ledger on: " if raw.get("close", false) else "") + SpellWords.text(raw), Color(0.9, 0.85, 0.77), 16, Vector2(548, 72), true))
 	v.add_child(UiTheme.head("Enhancements: one in use at a time"))
 	for k in SkillsData.RUNES:
 		var r: Dictionary = raw.runes[k]
@@ -1216,7 +1215,7 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContain
 		var called := UiTheme.fit(r.name as String, UiTheme.GOLD if on else (UiTheme.INK if has else Color(0.74, 0.69, 0.63)), 17, Vector2(340, 24))
 		called.position = Vector2(68, 5)
 		plate.add_child(called)
-		var does := UiTheme.fit((r.say as String).left(1).to_upper() + (r.say as String).substr(1), Color(0.83, 0.78, 0.71) if has else Color(0.63, 0.59, 0.55), 15, Vector2(470, 52))
+		var does := UiTheme.fit(SpellWords.says(raw, k), Color(0.83, 0.78, 0.71) if has else Color(0.63, 0.59, 0.55), 15, Vector2(470, 52))
 		does.position = Vector2(68, 35)
 		plate.add_child(does)
 		var price := GemData.cost(tree, id)
@@ -1669,14 +1668,14 @@ func _spell_row(s: Dictionary, wide: float, whole: bool = false) -> Control:
 		l.size_flags_vertical = Control.SIZE_SHRINK_END
 		called.add_child(l)
 	v.add_child(UiTheme.fit("    ".join(facts.slice(1)), STAT_BLUE, 13, Vector2(wide - 56.0, 18)))
-	v.add_child(_line(s.text as String, Color(0.86, 0.81, 0.73), 14))
-	for r in s.runes if whole else []: v.add_child(_words("⟦rune¦%s⟧: %s" % [r.name, r.say], Color(0.78, 0.74, 0.67), 13, wide - 56.0))
+	v.add_child(_line(SpellWords.text(s), Color(0.86, 0.81, 0.73), 14))
+	for k in SkillsData.RUNES if whole else 0: v.add_child(_words("⟦rune¦%s⟧: %s" % [s.runes[k].name, SpellWords.says(s, k)], Color(0.78, 0.74, 0.67), 13, wide - 56.0))
 	return h
 
 ## How high that stands.
 static func _row_tall(s: Dictionary, wide: float, whole: bool) -> float:
 	var f := UiTheme.get_theme().default_font
-	return maxf(46.0, f.get_height(16) + 18.0 + UiTheme.tall(s.text as String, f, 14, wide - 56.0) + (s.runes.reduce(func(a: float, r: Dictionary) -> float: return a + _words_tall("⟦rune¦%s⟧: %s" % [r.name, r.say], 13, wide - 56.0), 0.0) if whole else 0.0))
+	return maxf(46.0, f.get_height(16) + 18.0 + UiTheme.tall(SpellWords.text(s), f, 14, wide - 56.0) + (range(SkillsData.RUNES).reduce(func(a: float, k: int) -> float: return a + _words_tall("⟦rune¦%s⟧: %s" % [s.runes[k].name, SpellWords.says(s, k)], 13, wide - 56.0), 0.0) if whole else 0.0))
 
 ## Its kind, what it costs or brings, its cooldown, its damage.
 static func _spell_facts(s: Dictionary) -> String:

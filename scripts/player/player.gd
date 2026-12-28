@@ -285,7 +285,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 	hurt_taken.emit(health.hit_taken)
 	if mods.total("thorn_chill") + mods.total("thorns") > 0.0:      # the winter bear, the mail of ice, a vow of thorns
 		for t in weapons._targets():
-			if t is Enemy and t.global_position.distance_to(global_position) < 150.0:
+			if t is Enemy and t.global_position.distance_to(global_position) < (SpellWords.SAME.thorny as float):
 				if mods.total("thorn_chill") > 0.0: skills.sway(t, {"sway": "chill"})
 				if mods.total("thorns") > 0.0: skills.hit(t, {"mult": mods.total("thorns"), "el": "frost", "proc": true, "coef": 0.0}, global_position)
 	Puppets.struck(self, global_position - from, 0.8)

@@ -121,12 +121,13 @@ func _how() -> Array:
 	var of := func(tags: Array) -> Array: return SkillsData.of(cls).filter(func(q: Dictionary) -> bool: return q.tag in tags)
 	var brings: Array = of.call(["strike"]).filter(func(q: Dictionary) -> bool: return q.has("gain"))
 	var strikes: Array = brings if not brings.is_empty() else of.call(["strike"])
+	var paid: Array = of.call(["strike"]).filter(func(q: Dictionary) -> bool: return not q.has("gain"))
 	var great: Array = of.call(["summon", "great"])
 	var stone := s._stone(0, (SkillsData.find(spell).col as Color), true)
 	var cost := GemData.COST
-	return [[_spell_pic(strikes[0].id), "Strikes bring %s" % fuel, "%s cost%s nothing and fill%s the orb on your right. Hold the button, and the strikes go on by themselves." % ([_names(strikes)] + (["s", "s"] if strikes.size() == 1 else ["", ""]))],
-		[_spell_pic(of.call(["power"])[0].id), "Powers spend it", "%s take %s and strike far harder. The number under a spell's name says how much. Is the orb empty, strike again." % [_names(of.call(["power"])), fuel]],
-		[_spell_pic(of.call(["guard", "move"])[0].id), "Guard and movement", "%s keep you alive. In a fight you need one of them on your bar: four places, and one belongs to your life." % _names(of.call(["guard", "move"]))],
+	return [[_spell_pic(strikes[0].id), "Where %s comes from" % fuel, "Your plain attacks bring %s and fill the orb on your right; a little also comes back by itself. %s100%% damage is what your plain attacks deal in one second." % [fuel, "" if brings.is_empty() else "%s cost%s nothing and bring%s some too. " % ([_names(brings)] + (["s", "s"] if brings.size() == 1 else ["", ""]))]],
+		[_spell_pic(of.call(["power"])[0].id), "What %s is for" % fuel, "Strikes like %s cost %s but need almost no rest: hold the button, and they go on by themselves. Powers like %s hit far harder and then must rest." % [_names(paid), fuel, _names(of.call(["power"]))]],
+		[_spell_pic(of.call(["guard", "move"])[0].id), "Guard, movement and stuns", "%s keep you alive. In a fight you need one of them on your bar. Bosses cannot be stunned and are slowed only by a quarter; elites are stunned for %s of the time told. Whoever was stunned cannot be again for %s s." % [_names(of.call(["guard", "move"])), SpellWords.pc(Enemy.ELITE_STUN), GemData.num(Enemy.STUN_REST)]],
 		[_spell_pic(great[-1].id), "Summons and great spells", "Whoever you call comes along to the next floor. Great spells rest longest and turn a whole fight: %s." % _names(great)],
 		[stone, "Enhancements", "Each spell has four, one in use at a time, and each makes something else of the spell. Learn them at the Altar of Paths: %d shards for a spell's first, then %d, %d and %d. The Paragon Stone beside it turns shards into raw strength without an end." % [cost[0], cost[1], cost[2], cost[3]]],
 		[_thing(RelicsData.pieces(sid)[0]), "Sets multiply them", "A set names two or three spells. With six of its pieces on, those strike many times harder. So choose the set first, then the spells it names: the next two pages show which belong together."]]
@@ -240,7 +241,7 @@ func _spells(row: HBoxContainer) -> void:
 			b.set_meta("does", "Explain it")
 			if q.id == spell: b.set_meta("first", true)
 			line.add_child(b)
-	v.add_child(UiTheme.fit("Press a spell: to the right stands what it does, what each enhancement makes of it, and which sets and legendaries are made for it.", Screens.MUTED, 15, Vector2(368, 64)))
+	v.add_child(UiTheme.fit("Press a spell: to the right stands what it does, what each enhancement makes of it, and what makes it stronger. 100% damage is what your plain attacks deal in one second.", Screens.MUTED, 15, Vector2(368, 64)))
 	var q := SkillsData.spell(cls, spell)
 	var r := s._pane(row, Vector2(790, Screens.PAGE.y), "", (q.col as Color).lerp(Color(0.34, 0.26, 0.16), 0.6))
 	var top := HBoxContainer.new()
@@ -255,7 +256,7 @@ func _spells(row: HBoxContainer) -> void:
 	top.add_child(words)
 	words.add_child(UiTheme.fit(q.name as String, UiTheme.GOLD, 21, Vector2(660, 27)))
 	words.add_child(UiTheme.fit(Screens._spell_facts(q), Screens.STAT_BLUE, 15, Vector2(660, 19)))
-	words.add_child(UiTheme.fit(q.text as String, Color(0.9, 0.85, 0.77), 15, Vector2(660, 42)))
+	words.add_child(UiTheme.fit(SpellWords.text(q), Color(0.9, 0.85, 0.77), 15, Vector2(660, 63)))
 	r.add_child(UiTheme.head("What each enhancement makes of it", 15))
 	var four := GridContainer.new()
 	four.columns = 2
@@ -266,21 +267,21 @@ func _spells(row: HBoxContainer) -> void:
 		var has := GemData.has(tree, spell, k)
 		var p := Panel.new()
 		p.set_meta("rune", k)
-		p.custom_minimum_size = Vector2(378, 76)
+		p.custom_minimum_size = Vector2(378, 100)
 		var face := UiTheme.pane_box(0.0, Color(0.6, 0.47, 0.27) if has else Color(0.27, 0.21, 0.15))
 		face.corner = 0.0
 		p.add_theme_stylebox_override("panel", face)
 		four.add_child(p)
 		var stone := s._stone(k, e.get("col", q.col) as Color, has)
-		stone.position = Vector2(6, 14)
+		stone.position = Vector2(6, 26)
 		stone.size = Vector2(48, 48)
 		p.add_child(stone)
-		for w in [[e.name, UiTheme.GOLD if has else UiTheme.INK, 16, Rect2(60, 3, 312, 21)], [(e.say as String).left(1).to_upper() + (e.say as String).substr(1), Color(0.83, 0.78, 0.71), 14, Rect2(60, 23, 312, 51)]]:
+		for w in [[e.name, UiTheme.GOLD if has else UiTheme.INK, 16, Rect2(60, 3, 312, 21)], [SpellWords.says(q, k), Color(0.83, 0.78, 0.71), 14, Rect2(60, 24, 312, 73)]]:
 			var l := UiTheme.fit(w[0], w[1], w[2], (w[3] as Rect2).size)
 			l.position = (w[3] as Rect2).position
 			p.add_child(l)
 	r.add_child(UiTheme.head("What makes it stronger", 15))
-	var list := _book(r, Vector2(762, 230))
+	var list := _book(r, Vector2(762, 161))
 	var kinds := false
 	for h in helps(cls, spell):
 		if not h.named and not kinds:
