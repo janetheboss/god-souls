@@ -226,18 +226,18 @@ func _init() -> void:
 	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_andvari", "a third ring replaces the first by default")
 	check(rs.equip("r_nibelung", p, "ring_2") and rs.relics.ring_2 == "r_nibelung", "the player can choose which ring to replace")
 	check(not rs.equip("m_pollux", p, "head"), "a relic can't go in the wrong slot")
-	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 0 and RelicsData.form_of("g_cyber_weapon") == 6 and rs.equip("w_hammer_dagda", p) and p.weapons.weapon_id == "hammer" and p.weapons.cls == "knight", "each weapon relic gives the weapon its own form")
-	for id in ["g_berserk_head", "g_berserk_torso"]: rs.equip(id, p)
-	var tiers := func() -> int: return p.legend.powers.keys().filter(func(k): return (k as String).begins_with("berserker:") and (k as String).ends_with("/0")).size()
+	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 0 and RelicsData.form_of("g_bell_weapon") == 6 and rs.equip("w_hammer_dagda", p) and p.weapons.weapon_id == "hammer" and p.weapons.cls == "knight", "each weapon relic gives the weapon its own form")
+	for id in ["g_bell_head", "g_bell_torso"]: rs.equip(id, p)
+	var tiers := func() -> int: return p.legend.powers.keys().filter(func(k): return (k as String).begins_with("bell:") and (k as String).ends_with("/0")).size()
 	check(tiers.call() == 1, "two set pieces give the 2-piece bonus")
-	check(rs.equip("g_berserk_arml", p) and rs.equip("g_berserk_armr", p) and tiers.call() == 2, "four set pieces add the 4-piece bonus")
-	check(rs.equip("g_berserk_pants", p) and rs.equip("g_berserk_legs", p) and tiers.call() == 3, "all six pieces add the (6) bonus on top")
+	check(rs.equip("g_bell_shoulders", p) and rs.equip("g_bell_armr", p) and tiers.call() == 2, "four set pieces add the 4-piece bonus")
+	check(rs.equip("g_bell_pants", p) and rs.equip("g_bell_legs", p) and tiers.call() == 3, "all six pieces add the (6) bonus on top")
 	rs.equip("h_ajax", p)
 	rs.equip("p_gilgamesh", p)
 	rs.equip("l_achilles", p)
 	check(tiers.call() == 1, "breaking the set takes the (4) and (6) away (3 pieces keep the 2-piece bonus)")
 	check(rs.equip("c_huginn", p, "ring_1") and p.mods.total("pair_thought") == 0.0 and rs.equip("c_muninn", p, "ring_2") and p.mods.total("pair_thought") == RelicsData.SETS.thought.two.pair_thought, "a pair (two rings) gives its bonus only together")
-	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("berserker") == 6 and RelicsData.pool("hunter").has("c_huginn") and RelicsData.pool("mage").has("c_huginn"), "pairs have 2 pieces, most drop for every class; sets have 6")
+	check(RelicsData.set_size("thought") == 2 and RelicsData.set_size("bell") == 6 and RelicsData.pool("hunter").has("c_huginn") and RelicsData.pool("mage").has("c_huginn"), "pairs have 2 pieces, most drop for every class; sets have 6")
 	var m := Modifiers.new()
 	for i in 100: m.add("attack_speed", 0.15)
 	check(m.total("attack_speed") == Modifiers.CAPS.attack_speed, "stat cap enforced")
@@ -249,17 +249,17 @@ func _init() -> void:
 			var got := RewardRoller.roll(wid, {}, rng, i % 3 == 0)
 			if not RelicsData.class_of(got) in ["", wid] or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
 	for arm in ClassData.ARMS:
-		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == (12 if arm == "daggers" else 8), "%s has its legendaries: eight, and four knives that are the hunter's" % arm)
+		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == {"daggers": 12, "sword": 10, "hammer": 9, "bow": 9, "orb": 9, "claws": 9}.get(arm, 8), "%s has its legendaries" % arm)
 	for kind in ["ring", "amulet", "head", "shoulders", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
 			var d: Dictionary = RelicsData.get_def(id)
 			if (d.kind as String).trim_suffix("_l") == kind and d.rarity != "set": n2[d.rarity] = (n2.get(d.rarity, 0) as int) + 1
-		var many: int = {"ring": 14, "shoulders": 10, "arm": 9, "amulet": 9, "legs": 9}.get(kind, 8)
+		var many: int = {"ring": 21, "shoulders": 12, "arm": 18, "amulet": 15, "head": 15}.get(kind, 19)
 		check(n2 == {"legendary": many}, "%s: %d legendaries" % [kind, many])
 	check(bad == 0, "rewards never offer another class's relics")
-	var worn2 := {"head": "g_waste_head", "torso": "g_waste_torso"}
-	check(RewardRoller.calling(worn2) == "waste" and range(60).all(func(_i): var got := RewardRoller.roll("knight", worn2, rng, true); return RelicsData.get_def(got).set == "waste" and not worn2.values().has(got)), "a set of which two pieces are worn calls for the ones still missing")
+	var worn2 := {"head": "g_bell_head", "torso": "g_bell_torso"}
+	check(RewardRoller.calling(worn2) == "bell" and range(60).all(func(_i): var got := RewardRoller.roll("knight", worn2, rng, true); return RelicsData.get_def(got).set == "bell" and not worn2.values().has(got)), "a set of which two pieces are worn calls for the ones still missing")
 	var dead := 0
 	for id in RelicsData.all():
 		var d: Dictionary = RelicsData.get_def(id)

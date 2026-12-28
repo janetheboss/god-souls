@@ -346,7 +346,7 @@ strike, storm. 24 Fury, 0.4 s cooldown, 62% damage. Shoot as you run, at whoever
 
 # Monk, The Open Hand
 
-Fists, heels and breath: he kicks his way in, strikes faster than the eye, and the old masters of his temple fight at his side.
+Fists, heels and breath: she kicks her way in, strikes faster than the eye, and the old masters of her temple fight at her side.
 
 Weapons: Elemental Claws and Daggers. Starts with: Claws of the Sphinx, Seven-League Boots, Laurel of Apollo.
 
@@ -429,7 +429,7 @@ summoning spell, shadow. 20 Power, 16 s cooldown. You bow, and an old master ans
 
 ## Roundhouse Kick
 
-strike, storm. 18 Power, 0.5 s cooldown, 240% damage. He turns on one heel, and the other clears the space before him.
+strike, storm. 18 Power, 0.5 s cooldown, 240% damage. You turn on one heel, and the other clears the space before you.
 
 | Enhancement | What it changes |
 |---|---|

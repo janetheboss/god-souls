@@ -143,12 +143,13 @@ func _chest() -> Array:
 		[_pic(WeaponArt.tree_icon("stat_crit"), Color(0.95, 0.4, 0.3)), "A stat you do not like", "Take the thing to the Wager Table. Any stat can become any other the thing does not have yet: you pay in shards, the demon throws two, and you take one of them or keep the old one."]]
 
 func _green() -> Array:
-	var small := RelicsData.SETS.keys().filter(func(q: String) -> bool: return RelicsData.set_size(q) == 2)
+	var small := RelicsData.SETS.keys().filter(func(q: String) -> bool: return RelicsData.set_size(q) == 2 and RelicsData.SETS[q].cls == cls)
+	var shared := RelicsData.SETS.values().filter(func(q: Dictionary) -> bool: return q.cls == "").size()
 	var on := Chest.ids(save)
 	var mine := RelicsData.SETS.keys().filter(func(q: String) -> bool: return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) > 2)
 	var far := mine.map(func(q: String) -> String: return "%s: %d of %d" % [RelicsData.SETS[q].name, RelicsData.pieces(q).filter(func(id: String) -> bool: return on.has(id)).size(), RelicsData.pieces(q).size()])
 	return [[_thing(RelicsData.pieces(mine[0])[0]), "Green belongs to a set", "A great set is made for one class and has %d pieces. Any six of them are the whole of it: two give you something, four more, and with six its spells break whatever stands before you." % RelicsData.pieces(mine[0]).size()],
-		[_thing(RelicsData.pieces(small[0])[0]), "Small sets", "Two pieces, for every class: %s and %d more. A great set always leaves room for a small one: wear both." % [", ".join(small.slice(0, 3).map(func(q: String) -> String: return RelicsData.SETS[q].name)), small.size() - 3]],
+		[_thing(RelicsData.pieces(small[0])[0]), "Small sets", "Two pieces. The %s's own: %s. %d more fit every class. A great set always leaves room for a small one: wear both." % [ClassData.get_def(cls).name, " and ".join(small.map(func(q: String) -> String: return RelicsData.SETS[q].name)), shared]],
 		[_thing(RelicsData.JOKER), RelicsData.get_def(RelicsData.JOKER).name as String, "It counts as one more piece of every set you have begun, so five are six. Lay its power on the Altar of Powers and both your ring fingers stay free."],
 		[_thing(RelicsData.pieces(mine[-1])[0], 0, "New"), "A set calls its own", "Wear one piece of a set, and when a piece of a set falls it is one you still lack. So put on the first piece of the set you want."],
 		[_pic(WeaponArt.tree_icon("stat_power_gain"), RelicsData.RARITY_COLOR.set), "What the %s has" % ClassData.get_def(cls).name, "\n".join(far)],

@@ -319,14 +319,14 @@ func _init() -> void:
 	var rm := g.run.room
 	rm.packs.clear()
 	g.run.player.health.god = true
-	for id in ["c_feast", "g_waste_head", "g_waste_torso"]: g.run.rs.equip(id, g.run.player)
+	for id in ["c_feast", "g_bell_head", "g_bell_torso"]: g.run.rs.equip(id, g.run.player)
 	await esc()   # the pause menu, in a rift
 	await frames(3)
 	for t in g.screens.find_children("*", "Control", true, false).filter(func(c): return c.has_meta("hover") and not c.is_queued_for_deletion()): await point(t, "pause menu")
 	await esc()
 	# the longest texts there are: whole sets worn, in the pause menu and on a find
 	var real := g.run.rs.relics
-	for sid in ["berserker", "waste", "storms"]:
+	for sid in ["metal", "bell", "storms"]:
 		var dressed := {}
 		for id in RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == sid) + ["c_pilgrim", "c_needle", "c_feast"]:
 			for sl in RelicsData.slots_for(RelicsData.get_def(id).kind):

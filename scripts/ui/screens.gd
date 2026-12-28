@@ -471,7 +471,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var lv := clampi(level if level > 0 else top, 1, top)
 	var cls: String = save["class"]
 	var worn := Chest.state(save, cls)
-	var deals := RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(worn.seen()))
+	var deals := RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(worn.seen(), worn.dream()))
 	var best_tier := TierData.fits(deals, RunState.numbers(_as_worn(save, cls))[1])
 	var at := clampi(tier if tier >= 0 else (save.get("tier", {}) as Dictionary).get(cls, best_tier) as int, 0, TierData.NAMES.size() - 1)
 	var again := func(l: int, t: Array, q: int = at) -> void: rift_gate(save, on_enter, on_back, clampi(l, 1, top), t, q)
@@ -2198,20 +2198,20 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	many.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(many)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(766, 5 * 58 - 6)      # five rows hold every power of a class
+	scroll.custom_minimum_size = Vector2(766, 6 * 51 - 6)      # six rows hold every power of a class (90)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	right.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 13
+	grid.columns = 15
 	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 6)
 	scroll.add_child(grid)
-	var says := _reading(right, Vector2(766, 242))
+	var says := _reading(right, Vector2(766, 226))
 	says.add_child(UiTheme.fit(said if said != "" else "Point at a power to read it. Each costs %d shards, once and for good; press it to choose it or to put it back. Legendaries only: what a set does is won by wearing it." % Cube.COST, UiTheme.GOLD if said != "" else MUTED, 17, Vector2(740, 80), true))
 	for id in all:
 		var mine := Cube.has(save, id)
 		var chosen: bool = Cube.on(save, cls).values().has(id)
-		var b := _item_tile(ItemData.of(0, id), "Chosen" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 52.0)
+		var b := _item_tile(ItemData.of(0, id), "Chosen" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 45.0)
 		b.set_meta("power", id)
 		b.set_meta("does", "Unlock it: %d shards" % Cube.COST if not mine else ("Put it back" if chosen else "Take it along"))
 		if id == all[0]: b.set_meta("first", true)

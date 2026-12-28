@@ -27,6 +27,29 @@ SETS = {
 }
 
 ITEMS = {
+    # made for one spell each
+    "a_wujing": "a string of nine small ivory carved skulls on a thick red cord, dark river green gem in the middle",
+    "r_erlang": "a broad green jade archer's thumb ring with one open golden eye carved on the front",
+    "t_wutugu": "a breastplate of woven golden brown rattan strips, black lacquer edges, glossy with oil, red cords",
+    "m_jingwei": "grey river pebbles set in white silver plates, small blue and white bird feathers at the cuff",
+    "p_zhongkui": "wide crimson and black leather belt, big round bronze buckle shaped like a snarling horned demon face",
+    "l_fengbo": "white cloud patterned cloth boots with bronze soles, swirling pale wind around the ankles",
+    "a_snowqueen": "one long jagged splinter of mirror ice as a pendant, frosted silver chain, cold blue glow",
+    "r_boreas": "a silver ring of frozen swirling wind with a pale blue ice crystal, icicles hanging from the band",
+    "m_yuki": "white silk and pale blue ice plates, delicate frost flowers, long ice nails",
+    "t_morozko": "a thick blue and white fur coat breastplate with silver embroidery, frost on the collar, ice blue gems",
+    "p_raijin": "wide dark blue belt with a row of small round golden drums, each with a swirl mark, yellow lightning sparks",
+    "l_raiju": "boots of blue white wolf fur with sharp golden claws, yellow lightning crackling along them",
+    "a_stymphalian": "three long sharp bronze feathers hanging from a dark leather cord, red gem where they meet",
+    "r_houyi": "a broad golden archer's thumb ring engraved with nine small black suns and one burning red sun",
+    "t_actaeon": "a brown deer hide breastplate, green cloak clasp, antler points as ribs, dark leather straps",
+    "m_philoctetes": "worn dark leather archer's bracer wrapped in stained linen bandage, bronze lion studs, bowstring cord",
+    "p_chiron": "wide brown leather belt with a small quiver of arrows at the side, bronze horseshoe buckle",
+    "l_ceryneian": "slender golden brown hide boots with polished golden hooves, small bronze antlers at the ankles",
+    "a_jormungandr": "a dark green sea serpent biting its own tail as a round amulet, a glowing green venom drop in the middle",
+    "m_grendel": "a huge mossy dark green monster hand with black claws, torn iron shackle at the wrist",
+    "p_yaga": "wide old black cloth belt with a small skull buckle with glowing orange eyes, hanging chicken bones and herbs",
+    "t_cernunnos": "a breastplate of dark green moss, brown bark and deer hide, a golden torc across the chest, small antlers",
     # rings
     "r_tyr": "a broad iron ring with a tiny severed armoured hand gripping a sword as its crest, rune engraving",
     "r_olifant": "carved white ivory with gold rims, its crest a small curved battle horn, one deep glowing crack",

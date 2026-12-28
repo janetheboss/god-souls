@@ -45,23 +45,6 @@ A great set has eight pieces, each for another place, and **any six make it whol
 - **4 pieces:** +15% max health. While you stand on your Consecration: take 35% less damage. When you hit with Consecration: healing 1.2% of your life (every 0.5 s at most)
 - **6 pieces:** +10% crit chance. Fist of Heaven: +220% damage, 2 more strikes. Pillar of Heaven: +450% damage. Consecration: +400% damage. While you stand on your Consecration: deal 140% more damage
 
-## Berserker Armour
-
-| Piece | Slot | Stats |
-|---|---|---|
-| **Helm of the Dread Beast** | Helm | +10% max health, +8% crit chance |
-| **Living Armour of Ruin** | Armor | -12% damage taken, +10% max health |
-| **Gauntlet of the Unbroken** | Left Arm | -8% damage taken, +10% damage |
-| **Fist of the Blood Beast** | Right Arm | +10% Wrath gained, +12% attack speed |
-| **Legguards of Endless Suffering** | Girdle | +10% max health, +10% damage |
-| **Greaves of the Last Stand** | Boots | +8% healing received, +10% move speed |
-| **Brand of the Dread Beast** | Amulet | +10% damage, +6% crit chance |
-| **Nail of the Endless Fight** | Ring | +8% damage, +25% critical damage |
-
-- **2 pieces:** +10% damage. For 12 s after a great spell: spells cost -50%, +25% attack speed. When you hit with a plain blow: 0.4 s off the cooldown of Champion of Light
-- **4 pieces:** +15% max health. For 12 s after a great spell: take 45% less damage. When you use a strike: 0.4 s off the cooldown of Champion of Light
-- **6 pieces:** +10% crit chance. Champion of Light: -40% cooldown. For 12 s after a great spell: deal 560% more damage
-
 ## Symphony of Destruction: The Metalhead
 
 | Piece | Slot | Stats |
@@ -77,41 +60,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. When you use a spell: a note, 10 at most, gone after 8 s without a spell. Deal 10% more damage for each note (10 at most)
 - **4 pieces:** +15% max health. Take 4% less damage for each note (10 at most). When you use Condemn: a ward worth 30% of your life
-- **6 pieces:** +10% crit chance. Condemn uses up all your notes and strikes 120% harder for each. Condemn: -60% cooldown. Deal 35% more damage for each note (10 at most)
-
-## Emperor of the Forsaken: Iron Revenant
-
-| Piece | Slot | Stats |
-|---|---|---|
-| **Crown of the Iron Emperor** | Helm | +12% max health, +8% crit chance |
-| **Soul Chain of the Fallen** | Amulet | +15% summon duration, +15% minion damage |
-| **Armour of the Eternal Prison** | Armor | -15% damage taken, +8% max health |
-| **Gauntlet of the Soul King** | Left Arm | +15% damage, +10% minion attack speed |
-| **Shackles of the Damned** | Girdle | +10% move speed, +8% max health |
-| **Worldbreaker of the Dead** | Hammer | +20% damage, +15% minion damage |
-| **Right Hand of the Dead Empire** | Right Arm | +12% attack speed, +6% crit chance |
-| **March of the Buried Legion** | Boots | +10% move speed, +10% dash distance |
-
-- **2 pieces:** +10% damage. Phalanx: +60% duration, 2 more knights of light
-- **4 pieces:** +15% max health. Take 9% less damage for each helper at your side (6 at most)
-- **6 pieces:** +10% crit chance. Deal 100% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (25% of its damage)
-
-## Reapers of the Red Waste
-
-| Piece | Slot | Stats |
-|---|---|---|
-| **Skull of the Red Waste** | Helm | +8% crit chance, +12% spell damage |
-| **Spines of the Red Waste** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Hide of the Red Waste** | Armor | -5% damage taken, +12% max health |
-| **Grip of the Red Waste** | Left Arm | +12% attack speed, +8% damage |
-| **Tread of the Red Waste** | Boots | +10% move speed, +10% dash distance |
-| **The Endless Harvest** | Sword | +20% damage, +10% spell damage |
-| **Wrappings of the Red Waste** | Girdle | +10% max health, +12% Wrath gained |
-| **The Last Grain** | Ring | +8% damage, +25% critical damage |
-
-- **2 pieces:** +10% damage. Sweeping Flail: -50% cost, +15% area. Shield Bash: -50% cost, +15% area. When you hit with a strike: 0.5 s off the cooldown of a guard spell (every 0.3 s at most)
-- **4 pieces:** +15% max health. When you use Sweeping Flail: a stack of the harvest, 8 at most, gone after 6 s without a flail or a bash. When you use Shield Bash: a stack of the harvest, 8 at most, gone after 6 s without a flail or a bash. Take 6% less damage for each stack of the harvest (8 at most)
-- **6 pieces:** +10% crit chance. Sweeping Flail: +440% damage. Shield Bash: +440% damage. Deal 20% more damage for each stack of the harvest (8 at most)
+- **6 pieces:** +10% crit chance. Condemn uses up all your notes and strikes 150% harder for each. Condemn: -60% cooldown. Deal 55% more damage for each note (10 at most)
 
 ## Choir of the Falling Bell
 
@@ -128,7 +77,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Hammers of Light: -50% cost, 2 more hammers. When you hit with Hammers of Light: 0.3 s off the cooldown of Sword from Heaven
 - **4 pieces:** +15% max health. When you use Sword from Heaven: Hammers of Light goes off too, for nothing (200% of its damage). When you use Sword from Heaven: take 45% less damage for 8 s
-- **6 pieces:** +10% crit chance. Hammers of Light: +260% damage, +30% area. Sword from Heaven: +300% damage. When you hit with Hammers of Light: a toll of a hammer, 20 at most, gone after 8 s without a hammer that strikes. Sword from Heaven uses up all your toll of a hammers and strikes 20% harder for each
+- **6 pieces:** +10% crit chance. Hammers of Light: +260% damage, +30% area. Sword from Heaven: +300% damage. When you hit with Hammers of Light: a toll, 20 at most, gone after 8 s without a hammer that strikes. Sword from Heaven uses up all your tolls and strikes 20% harder for each
 
 # Demon Hunter
 
@@ -140,6 +89,15 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Rama's Token** | Ring | +5% crit chance |
 
 - **2 pieces:** Back Flip: -50% cost. When you use Back Flip: deal 180% more damage for 5 s
+
+## Tempest of a Thousand Arrows
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Quiver of Infinite Arrows** | Right Arm | +15% attack speed, +10% projectile speed |
+| **Ring of a Thousand Winds** | Ring | +15% damage of power and great spells |
+
+- **2 pieces:** Running Fire: +100% damage, -50% cost. When you hit with Running Fire: 0.2 s off the cooldown of Avatar of Vengeance. For 12 s after a great spell: deal 80% more damage
 
 ## Pact of the Wild Hunt
 
@@ -154,26 +112,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Falconer of the Wild Hunt** | Right Arm | +12% attack speed, +6% crit chance |
 | **Whistle Ring of the Pack** | Ring | +8% damage, +25% critical damage |
 
-- **2 pieces:** +10% damage. Multishot: +170% damage, -50% cost
-- **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +75% damage for each helper at your side (6 at most). Take 8% less damage for each helper at your side (6 at most)
+- **2 pieces:** +10% damage. Multishot: +210% damage, -50% cost
+- **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +95% damage for each helper at your side (6 at most). Take 10% less damage for each helper at your side (6 at most)
 - **6 pieces:** +10% crit chance. Multishot: +5% damage for each point of Fury you have. Multishot: -50% cost. Cover of Night: -50% cooldown
-
-## Tempest of a Thousand Arrows
-
-| Piece | Slot | Stats |
-|---|---|---|
-| **Crown of the Endless Storm** | Helm | +12% crit chance, +10% damage of power and great spells |
-| **Quiver of Infinite Arrows** | Right Arm | +15% attack speed, +10% projectile speed |
-| **Ring of a Thousand Winds** | Ring | +15% damage of power and great spells |
-| **Cloak of the Tempest** | Armor | -12% damage taken, +10% move speed |
-| **Boots of the Wind Reaper** | Boots | +15% move speed, +10% dash distance |
-| **Bow of Absolute Chaos** | Bow | +20% damage, +10% damage of power and great spells |
-| **Bracer of the Drawn Breath** | Left Arm | +12% attack speed, +8% damage |
-| **Sash of the Falling Barometer** | Girdle | +10% max health, +12% Fury gained |
-
-- **2 pieces:** +10% damage. Running Fire: -55% cost. When you hit with a strike: 0.3 s off the cooldown of Avatar of Vengeance
-- **4 pieces:** +15% max health. When you use a strike: take 50% less damage, +15% move speed for 3 s
-- **6 pieces:** +10% crit chance. Running Fire: +650% damage, 1 more shot at a time. Multishot: +600% damage. For 12 s after a great spell: deal 120% more damage
 
 ## Wardens of the Iron Eye
 
@@ -224,18 +165,10 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Visor of the Storm** | Helm | +12% crit chance, +10% attack speed |
-| **Exoskeleton of the Ronin** | Armor | -12% damage taken, +10% move speed |
 | **Cybernetic Blade Arm** | Left Arm | +15% damage, dash cooldown -10% |
-| **Servo Greaves** | Boots | +15% dash distance, +1 dash charge |
 | **Circuit of the Fallen** | Ring | +15% spell damage, +10% Power gained |
-| **Katana of the Last Protocol** | Sword | +20% damage, +6% crit chance |
-| **Coolant Fist of the Ronin** | Right Arm | +12% attack speed, +6% crit chance |
-| **Hakama of the Ninth Reboot** | Girdle | +10% max health, +12% Power gained |
 
-- **2 pieces:** +10% damage. Law of the Bell: -35% cooldown, +40% duration. While you move: +40% Power gained
-- **4 pieces:** +15% max health. When you use Law of the Bell: take 45% less damage for 9 s
-- **6 pieces:** +10% crit chance. Law of the Bell: +400% damage. When you use Law of the Bell: deal 420% more damage for 9 s. When you hit with Law of the Bell: 50% chance of lightning that leaps between five foes (900% damage) (every 0.8 s at most)
+- **2 pieces:** Flying Kick: +100% damage, -40% cooldown. When you use Flying Kick: deal 120% more damage for 5 s. When you hit with Flying Kick: lightning that leaps between five foes (500% damage) (every 0.5 s at most)
 
 ## Monkey King's Grace
 
@@ -268,7 +201,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Breath of the Seventh Master** | Amulet | +10% damage, +6% crit chance |
 
 - **2 pieces:** +10% damage. Masters of the Temple: +50% duration, 1 more spirit. Deal 15% more damage for each helper at your side (10 at most)
-- **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 6% less damage for each helper at your side (10 at most)
+- **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 8% less damage for each helper at your side (10 at most)
 - **6 pieces:** +10% crit chance. Masters of the Temple: 2 more spirits. Deal 120% more damage for each helper at your side (10 at most)
 
 ## Explosive Strike
@@ -286,7 +219,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Thousand Punches: every punch leaves the mark of Marked Strike: it explodes when you strike on, and when a marked foe dies it passes to four others
 - **4 pieces:** +15% max health. Bursting marks: +100% damage, and each passes to the 3 nearest foes. When you use Thousand Punches: take 50% less damage for 4 s
-- **6 pieces:** +10% crit chance. Strike of Seven Sides: -50% cooldown. When you use Strike of Seven Sides: every mark bursts at once. When you hit with Strike of Seven Sides: the mark on them bursts at once. Bursting marks: +300% damage
+- **6 pieces:** +10% crit chance. Strike of Seven Sides: +160% damage, -50% cooldown. When you use Strike of Seven Sides: every mark bursts at once. When you hit with Strike of Seven Sides: the mark on them bursts at once. Bursting marks: +420% damage
 
 # Mage
 
@@ -298,6 +231,15 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **The Universe Ring** | Ring | +8% spell damage |
 
 - **2 pieces:** Ice Lance: +180% damage. When you use a power spell: Ice Lance goes off too, for nothing
+
+## The Unshackled Star
+
+| Piece | Slot | Stats |
+|---|---|---|
+| **Broken Links of the Star** | Pauldrons | +15% spell damage, spell cooldowns -6% |
+| **The Seventh Shackle** | Amulet | +10% damage, +6% crit chance |
+
+- **2 pieces:** When you use a spell: a lit star, 7 at most, gone after 10 s without a spell. When all seven are lit: all of them fall, each on somebody (900% damage) and deal 100% more damage, take 30% less damage for 6 s
 
 ## Demon Sovereign: Master of the Forsaken
 
@@ -329,9 +271,9 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Tailfeathers of the Phoenix Ledger** | Girdle | +10% max health, +12% Power gained |
 | **The Second Signature** | Ring | +8% damage, +25% critical damage |
 
-- **2 pieces:** +10% damage. You fight hand to hand: your plain blows are a blade of fire that strikes everyone before you. When you hit with a plain blow: 0.4 s off all cooldowns (every 0.25 s at most)
-- **4 pieces:** +15% max health. Take 10% less damage for each foe close by (5 at most). When you hit with a plain blow: healing 1% of your life (every 0.25 s at most). Death is refused once every 60 s: you rise with 60% of your life
-- **6 pieces:** +10% crit chance. +260% damage to foes within arm's reach. Your plain blows strike 2100% harder. Every 4th plain blow: a burst of fire (1200% damage)
+- **2 pieces:** +10% damage. Your spells are struck at arm's length, with chains, and each enhancement with them: Fireball, Ice Lance, Chain Lightning, Arcane Ray, Frost Nova, Teleport, Thunder Strike, Meteor and Magic Circle. You fight hand to hand: your plain blows are two burning chains that strike everyone before you. 2% of all damage you deal heals you, up to 12% of your life a second (twice as much below 40% life)
+- **4 pieces:** +15% max health. When you use a spell: a freed chain, 3 at most, gone after 6 s without a spell. A plain blow that hits uses up one freed chain: both chains whirl about you and strike everyone around (400% damage). Another 2% of your damage heals you, and up to 8% more of your life a second. Take 10% less damage for each foe close by (5 at most). Death is refused once every 60 s: you rise with 60% of your life
+- **6 pieces:** +10% crit chance. +400% damage to foes within arm's reach. When you hit with a plain blow: 0.4 s off all cooldowns (every 0.25 s at most)
 
 ## The Threefold Verdict
 
@@ -347,25 +289,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | **Paces of the Threefold Verdict** | Boots | +10% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. When you use a spell: its element counts for 8 s. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (100% damage)
-- **4 pieces:** +15% max health. Take 12% less damage for each element used in the last 8 s (4 at most)
+- **4 pieces:** +15% max health. Take 14% less damage for each element used in the last 8 s (4 at most)
 - **6 pieces:** +10% crit chance. Deal 380% more damage for each element used in the last 8 s (4 at most)
-
-## The Unshackled Star
-
-| Piece | Slot | Stats |
-|---|---|---|
-| **Halo of the Unshackled Star** | Helm | +8% crit chance, +12% spell damage |
-| **Broken Links of the Star** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Heart of the Unshackled Star** | Armor | -5% damage taken, +12% max health |
-| **Belt of the Unshackled Star** | Girdle | +10% max health, +12% Power gained |
-| **Steps of the Unshackled Star** | Boots | +10% move speed, +10% dash distance |
-| **Dawn, in One Stone** | Orb | +20% damage, +10% spell damage |
-| **The Seventh Shackle** | Amulet | +10% damage, +6% crit chance |
-| **Orbit of the Unshackled Star** | Ring | +8% damage, +25% critical damage |
-
-- **2 pieces:** +10% damage. When you use a spell: a lit star, 7 at most, gone after 10 s without a spell. Deal 10% more damage for each lit star (7 at most)
-- **4 pieces:** +15% max health. Take 6% less damage for each lit star (7 at most)
-- **6 pieces:** +10% crit chance. When all seven are lit: all of them fall, each on somebody (2000% damage) and deal 240% more damage, spells cost -50%, take 40% less damage for 6 s
 
 # Druid
 
@@ -419,24 +344,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 - **2 pieces:** +10% damage. Every bear spell: -50% cost, -50% cooldown. Every 1 s near foes in the shape of the bear: a stack of wrath, 10 at most, gone after 4 s with no foe near or in another shape. +3% max health for each stack of wrath (10 at most)
 - **4 pieces:** +15% max health. In the shape of the bear: take 50% less damage. When you are struck in the shape of the bear: a ward worth 20% of your life (every 4 s at most)
-- **6 pieces:** +10% crit chance. Every bear spell: +150% damage for each stack of wrath (10 at most). Every 4th bear spell: the mountain comes down: an earthquake all around that stuns (2000% damage)
-
-## Brood of the Loom Mother
-
-| Piece | Slot | Stats |
-|---|---|---|
-| **Eyes of the Loom Mother** | Helm | +8% crit chance, +12% spell damage |
-| **Legs of the Loom Mother** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Cocoon of the Loom Mother** | Armor | -5% damage taken, +12% max health |
-| **Spinneret of the Loom Mother** | Left Arm | +12% attack speed, +8% damage |
-| **Egg Sac of the Loom Mother** | Girdle | +10% max health, +12% Spirit gained |
-| **Fangs of the Loom Mother** | Elemental Claws | +20% damage, +10% spell damage |
-| **Threadwalkers of the Loom Mother** | Boots | +10% move speed, +10% dash distance |
-| **Wedding Band of the Loom Mother** | Ring | +8% damage, +25% critical damage |
-
-- **2 pieces:** +10% damage. The Great Hunt: wolves and ravens together, with all their blessings. Every 4 s near foes: a child of the Loom Mother at your side for 14 s
-- **4 pieces:** +15% max health. Take 6% less damage for each helper at your side (10 at most)
-- **6 pieces:** +10% crit chance. Deal 50% more damage for each helper at your side (10 at most). When you use a strike: every helper of yours does the same (10% of its damage). When you use The Great Hunt: The Loom Mother at your side for 14 s
+- **6 pieces:** +10% crit chance. Every bear spell: +170% damage for each stack of wrath (10 at most). Every 4th bear spell: the mountain comes down: an earthquake all around that stuns (2700% damage)
 
 ## Skin of the Howling Moon
 

@@ -49,7 +49,7 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		if room != null and not over and (screens == null or not screens.open):
 			room.use(t))
 	save_ref = save
-	rs.deals = RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(rs.seen()))
+	rs.deals = RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(rs.seen(), rs.dream()))
 	if level == 0:
 		rs.tier = tier if tier >= 0 else TierData.fits(rs.deals, RunState.numbers(player.mods)[1])
 		save.erase("down")      # there is one at a time
@@ -209,7 +209,7 @@ func _measure(e: Enemy) -> void:
 	var much := e.health.taken / maxf(e.health.fought, 1.0)
 	if e.health.fought < 3.0 and much < (rs.deals[k] as float): return      # it fell too soon to say how much he could: he plays far below his strength
 	rs.deals[k] = maxf(lerpf(rs.deals[k] as float, much, 0.6), 200.0)
-	rs.deals["of"] = RiftData.guess(rs.seen()).elite
+	rs.deals["of"] = RiftData.guess(rs.seen(), rs.dream()).elite
 	if save_ref != null and save_ref.has("deals"): save_ref.deals[rs.cls] = rs.deals.duplicate()
 
 func _streak_up() -> void:

@@ -37,6 +37,7 @@ func _init() -> void:
 	await call("_" + cls)
 	await _ring(cls)
 	await _dream(cls)
+	await _outfits(cls)
 	rc.queue_free()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
@@ -349,12 +350,12 @@ func _druid() -> void:
 	var man := p.mods.total("guard")
 	await one.call("crushing_paws")
 	check(p.skills.form == "bear" and p.mods.total("guard") < man, "as a beast he is without the dragon's scales")
-	wear("brood", 6, [], [], ["great_hunt", "rending_claws", "cutting_gale", "crushing_paws"])
+	wear("moon", 0, ["g_brood_head", "g_brood_shoulders", "g_brood_weapon", "g_brood_ring"], [], ["great_hunt", "rending_claws", "cutting_gale", "crushing_paws"])
 	var alone := p.weapons.second()
 	await cast("great_hunt")
 	await frames(20)
 	check(p.helpers.of_kind("hound") >= 3 and p.helpers.of_kind("crow") >= 3 and p.helpers.of_kind("loom_mother") == 1 and p.helpers.allies.size() <= HelpersData.MOST, "wolves, ravens and the Loom Mother together (%d)" % p.helpers.allies.size())
-	check(p.weapons.second() > alone * 2.5, "and he is stronger for each (x%.1f)" % (p.weapons.second() / alone))
+	check(p.weapons.second() > alone * 1.8, "and he is stronger for each (x%.1f)" % (p.weapons.second() / alone))
 
 func _mage() -> void:
 	wear("verdict", 6, [], [], ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"])
@@ -433,7 +434,7 @@ func _mage() -> void:
 	await cast("elemental")
 	await frames(3)
 	check(p.helpers.allies[0].kind == "elemental", "without the set it is the elemental it was")
-	wear("star", 6, [], [], ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"])
+	wear("star", 2, [], [], ["fireball", "ice_teeth", "leaping_light", "unmaking_ray"])
 	var seen := []
 	for i in 7:
 		p.skills.cd.clear()
@@ -445,7 +446,7 @@ func _mage() -> void:
 		if i == 6:
 			await frames(110)
 			seen.append(lost() - was)
-	check(seen.slice(0, 7) == [1, 2, 3, 4, 5, 6, 0] and seen[7] > p.weapons.second() * 40.0, "seven spells light seven stars, and all of them fall %s" % [seen])
+	check(seen.slice(0, 7) == [1, 2, 3, 4, 5, 6, 0] and seen[7] > p.weapons.second() * 15.0, "seven spells light seven stars, and all of them fall %s" % [seen])
 
 ## The Ring of Proteus: five pieces and the ring are six, worn or from the altar.
 func _ring(cls: String) -> void:
@@ -458,6 +459,24 @@ func _ring(cls: String) -> void:
 		wear(sid, 5, [], ["r_proteus"])
 		var altar := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
 		check(five == 0 and worn == LegendData.SETS[sid][2].size() and altar == worn, "%s: five pieces and the ring are the whole set" % RelicsData.SETS[sid].name)
+
+func _six(cls: String) -> Dictionary:
+	var on := {}
+	for id in RelicsData.pieces(LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]).slice(0, 6): on[id] = id
+	return on
+
+## Whole outfits without a set (tests/outfits.json): eleven legendaries he can wear together, the Dream awake at the altar, and the spell they are for far stronger.
+func _outfits(cls: String) -> void:
+	var them: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/outfits.json"))[cls]
+	for of in them:
+		var o: Dictionary = them[of]
+		wear("faces", 0, [], [], o.bar)
+		var bare := p.weapons.second()
+		wear("faces", 0, o.items, o.cube, o.bar)
+		var now: float = p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now
+		check(rc.rs.relics.size() == 11 and (o.items as Array).all(func(id): return rc.rs.relics.values().has(id)) and is_equal_approx(now, 3.3) and not p.legend.powers.keys().any(func(k): return (k as String).contains(":")), "%s: eleven legendaries, no set, the Dream awake (+%d%%)" % [of, roundi(now * 100.0)])
+		check(is_equal_approx(rc.rs.dream(), now) and RiftData.guess(rc.rs.seen(), rc.rs.dream()).boss == RiftData.guess(_six(cls)).boss, "%s: the gate takes him for one in a whole set" % of)
+		check(p.weapons.second() > bare * 4.0, "%s: his blows alone are x%.1f" % [of, p.weapons.second() / bare])
 
 ## The Dream of Morpheus: worth more for every legendary, far more for ancient and primal ones; nothing beside a set.
 func _dream(cls: String) -> void:

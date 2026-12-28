@@ -148,6 +148,11 @@ own, so a set is worth the same at level 10 and 150. The owner's nine keep their
 - Claws: NEW Jade Teeth (Jade Harvester, Helltooth), NEW Loom Mother's Brood (Arachyr, Zunimassa), NEW Howling Moon (Mundunugu, Trag'Oul).
 - The three pairs take the small sets: Focus and Restraint, Endless Walk, Legacy of Nightmares.
 
+Since 28 December 2026 (the user): three great sets and two small ones for each class, ten small ones for everybody. Great: knight Holy Corpse, Metalhead,
+Falling Bell; hunter Wild Hunt, Knife in the Dark, Iron Eye; monk Monkey King's Grace, Old Masters, Explosive Strike; mage Demon Sovereign, Phoenix Ledger,
+Threefold Verdict; druid Howling Moon, Mountain Bear, Dragon Sovereign. The pieces of the seven others became legendaries for single spells, for whoever
+wears no set and the Dream of Morpheus (tests/outfits.json). docs/SETS.md and docs/LEGENDARIES.md list everything.
+
 Looks
 - With two pieces of a set on, he is dressed in it live: his cloth and steel take the set's colours in the form shader, and a
   painted crown or horns, pauldrons and a back piece sit on him, pinned to where his head and shoulders are in every frame

@@ -487,20 +487,6 @@ static func _set_aura(sp: Spells, sid: String, on: bool, p: Player, hub: Node3D,
 				for i in 5:
 					_orbit(horns[i], t * 1.4 + TAU * i / 5.0, 40.0, 4.0 + 5.0 * sin(t * 3.0 + i))
 					(horns[i] as Node3D).scale = Vector3(0.45, 0.34 if on else 0.24, 0.45))
-		"berserker":   # rage that smokes off him
-			var b := breath(sp, "fire", Color(1.0, 0.12, 0.05, 0.45), 34.0 if on else 24.0, 20 if on else 10, 0.8)
-			b.position = Vector3(0, Spells.high(46.0), 0)
-			hub.add_child(b)
-			if on: shell.call(Color(0.85, 0.06, 0.04), 48.0, 0.55)
-		"cyber":   # bands of current that run up and down him
-			var bands: Array = ring.call(3, func(_i: int) -> Node3D:
-				var h := Node3D.new()
-				h.add_child(band(sp, 26.0, 2.5, Color(0.35, 0.8, 1.0), 0.5, 0, 1.6 if on else 0.9))
-				h.scale.z = SQUASH
-				return h)
-			moves.append(func(t: float) -> void:
-				for i in 3:
-					(bands[i] as Node3D).position.y = Spells.high(52.0 + 40.0 * sin(t * (3.0 if on else 1.6) + i * 2.1)))
 		"metal":   # a chain that circles him
 			var links: Array = ring.call(12, func(_i: int) -> Node3D:
 				var tm := TorusMesh.new()
@@ -516,13 +502,6 @@ static func _set_aura(sp: Spells, sid: String, on: bool, p: Player, hub: Node3D,
 					(links[i] as Node3D).rotation = Vector3(PI * 0.5 * (i % 2), -a, 0)
 					(links[i] as Node3D).scale = Vector3(1.0, 1.0, 1.7))
 			if on: shell.call(Color(0.85, 0.3, 0.9), 54.0, 0.7)
-		"revenant":   # what he has buried rises round him
-			var b := breath(sp, "fire", Color(0.25, 0.9, 0.5, 0.8), 24.0 if on else 16.0, 14 if on else 7, 1.1)
-			b.position = Vector3(0, Spells.high(14.0), 0)
-			hub.add_child(b)
-			var souls: Array = ring.call(4 if on else 2, func(_i: int) -> Node3D: return spirit(sp, Color(0.45, 1.0, 0.6), 0.55))
-			moves.append(func(t: float) -> void:
-				for i in souls.size(): _orbit(souls[i], t * 1.3 + TAU * i / souls.size(), 48.0, 46.0 + 10.0 * sin(t * 2.0 + i * 2.0)))
 		"wildhunt":   # leaves and thorns run after him
 			var leaves: Array = ring.call(9 if on else 6, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("chunk"), Spells._stuff(Color(0.25, 0.6, 0.25), 0.25), Vector3.ZERO, Vector3.ONE))
 			moves.append(func(t: float) -> void:
@@ -530,14 +509,6 @@ static func _set_aura(sp: Spells, sid: String, on: bool, p: Player, hub: Node3D,
 					_orbit(leaves[i], t * (2.4 + 0.3 * (i % 3)) + i * 2.4, 34.0 + 5.0 * (i % 3), 10.0 + 26.0 * (0.5 + 0.5 * sin(t * 1.7 + i)))
 					(leaves[i] as Node3D).rotation = Vector3(t * 3.0 + i, t * 2.0, i)
 					(leaves[i] as Node3D).scale = Vector3(0.075, 0.014, 0.036))
-		"tempest":
-			if on:   # arrows of storm standing round him, points outward
-				var rods: Array = ring.call(8, func(_i: int) -> Node3D: return sp._piece(Spells.mesh("lance"), Spells._mat("lance"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, Color(0.45, 0.6, 1.0)))
-				moves.append(func(_t: float) -> void:
-					for i in 8:
-						var a := p._t * 3.0 + TAU * i / 8.0
-						_orbit(rods[i], a, 50.0, 56.0)
-						(rods[i] as Node3D).basis = Basis(Quaternion(Vector3.UP, Vector3(cos(a), 0.0, sin(a) * SQUASH).normalized())) * Basis.from_scale(Vector3(0.05, 0.42, 0.05)))
 
 ## A grenade on the floor and the band that closes as it goes off.
 static func grenade(sp: Spells, at: Vector2, r: float, c: Color, sec: float) -> void:

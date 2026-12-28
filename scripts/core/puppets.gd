@@ -487,8 +487,8 @@ func wear(b: Dictionary, head: String, pads: String, back: Texture2D) -> bool:
 		if has("wr_h_laurel"):
 			var ring: Node3D = _of_his("wr_h_laurel").instantiate()
 			var sid := RelicsData.get_def(head).set as String
-			if sid != "":
-				var m: Color = LookData.SETS[sid].metal
+			if sid != "" or LookData.CROWN_METAL.has(head):
+				var m: Color = LookData.SETS[sid].metal if sid != "" else LookData.CROWN_METAL[head]
 				for mi in ring.find_children("*", "MeshInstance3D", true, false):
 					var mt := ((mi as MeshInstance3D).mesh.surface_get_material(0) as BaseMaterial3D).duplicate() as BaseMaterial3D
 					mt.albedo_texture = null

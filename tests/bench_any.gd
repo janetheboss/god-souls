@@ -1,6 +1,6 @@
 extends SceneTree
 ## What a thing is worth in a fight, measured the same way for a spell, an enhancement, an item or a set: the bot fights a crowd and then one great
-## foe with it. Jobs are lines of a file, each a Dictionary: {"n": name, "c": class, "bar": [spells], "runes": {spell: k}, "items": [ids], "sets": {set: pieces},
+## foe with it. Jobs are lines of a file, each a Dictionary: {"n": name, "c": class, "bar": [spells], "runes": {spell: k}, "filled": share of all enhancements he has, "items": [ids], "sets": {set: pieces},
 ## "lvl": item level, "rank": 0-2, "s": seconds of each fight, "hp": seconds of plain blows one of the crowd lives (14: bare hands; 150: a set)}. Prints  R name | crowd | boss | tough | heal   (damage in seconds of his own plain blows)
 ## and  C name | {spell: how often he cast it, crowd and boss together}.
 ## Run: godot --headless --fixed-fps 60 --path . -s tests/bench_any.gd -- <file> <part> <of parts>
@@ -72,7 +72,7 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 	p.legend.clear()
 	p.helpers.clear_all()
 	p.skills.clear()
-	var tree := GemData.fresh(j.c)
+	var tree := GemData.filled(j.c, j.get("filled", 0.0))
 	tree.bar = BOT.bar(j.c, j.sets.keys()[0]) if j.get("bar") is String else j.get("bar", tree.bar)      # "auto": what the set speaks of
 	for id in j.get("runes", {}):
 		tree.own["%s:%d" % [id, j.runes[id]]] = 1

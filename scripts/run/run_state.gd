@@ -161,6 +161,9 @@ func refresh(player: Player) -> void:
 	player._dress()
 
 ## What the Dream of Morpheus is worth now: each legendary he wears, by its rank; nothing while any set gives him anything.
+func dream() -> float:
+	return _dream(LegendData.of_item("a_morpheus")[0].dream as Array) if cube.has("a_morpheus") or relics.values().has("a_morpheus") else 0.0
+
 func _dream(each: Array) -> float:
 	if RelicsData.SETS.keys().any(func(sid: String) -> bool: return RelicsData.set_count(seen(), sid) >= 2): return 0.0
 	return relics.keys().reduce(func(a: float, sl: String) -> float: return a + ((each[ItemData.rank_of(items.get(sl, 0))] as float) if RelicsData.get_def(relics[sl] as String).rarity == "legendary" else 0.0), 0.0)

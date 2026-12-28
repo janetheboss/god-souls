@@ -33,14 +33,14 @@ func _init() -> void:
 func _items() -> void:
 	check(RelicsData.all().values().all(func(d): return d.rarity in ["legendary", "set"] and (d.set != "") == (d.rarity == "set")) and RelicsData.RARITY_NAME.keys() == ["legendary", "set"], "nothing but legendaries and pieces of sets (%d)" % RelicsData.all().size())
 	var ok := true
-	for id in ["r_tyr", "g_waste_head", "w_sword_gram"]:
+	for id in ["r_tyr", "g_bell_head", "w_sword_gram"]:
 		for k in 30:
 			var it := ItemData.roll(rng, id, k * 5)
 			var stats := (it.lines as Array).map(func(l): return l[0])
 			ok = ok and it.lines.size() == ItemData.LINES and stats.all(func(s): return stats.count(s) == 1 and s in ItemData.pool(id)) and ItemData.title(it) == RelicsData.get_def(id).name
 	check(ok, "three stats are thrown on each of them, none twice")
 	# the ranks: the same lines, stronger
-	for q in ["r_tyr", "g_waste_head", "w_sword_gram"]:
+	for q in ["r_tyr", "g_bell_head", "w_sword_gram"]:
 		var a := {"id": q, "level": 40, "rank": 0, "lines": [["crit", 50, 0]], "sealed": false}
 		var sums := range(3).map(func(k): return ItemData.total(q, a.merged({"rank": k}, true)))
 		var good := true
@@ -75,14 +75,14 @@ func _drops() -> void:
 		check(ok and kinds.size() == 9 and sorts.legendary > 100 and sorts.set > 100, "%s: only what he can wear falls, legendaries and pieces of sets, for every place %s" % [c, sorts])
 	# a whole set worn: its pieces fall again, for a better copy
 	var whole := {}
-	for id in RewardRoller.missing("waste", {}).slice(0, 6):
+	for id in RewardRoller.missing("bell", {}).slice(0, 6):
 		whole[RelicsData.slots_for(RelicsData.get_def(id).kind).filter(func(sl): return not whole.has(sl))[0]] = id
 	var again := 0
 	for k in 1500: if whole.values().has(RewardRoller.roll("knight", whole, rng)): again += 1
 	check(again > 10, "with a whole set on, its pieces still fall (%d of 1500)" % again)
 	var part := whole.duplicate()
-	part.erase("legs")
-	var need := RewardRoller.missing("waste", part)
+	part.erase("pants")
+	var need := RewardRoller.missing("bell", part)
 	check(range(60).all(func(_k): return RewardRoller.roll("knight", part, rng, true) in need), "one short of it, a set piece is one of those he lacks")
 
 # --- wearing -------------------------------------------------------------------------------------------------------
@@ -127,26 +127,26 @@ func _wearing() -> void:
 	check(got[0] == 1 and got[1] > 0 and s.shards == had + got[1] and s.items.has(held) and not s.items.has(free), "what is worn cannot be broken down, the rest gives shards")
 	# what he has twice: the best copy stays, and what is worn stays even if it is a poor one
 	var d := SaveService.defaults()
-	var poor := _put(d, "g_waste_head", 10)
-	var good := _put(d, "g_waste_head", 90, 2)
-	var mid := _put(d, "g_waste_head", 60, 1)
-	_put(d, "g_waste_torso", 10)
+	var poor := _put(d, "g_bell_head", 10)
+	var good := _put(d, "g_bell_head", 90, 2)
+	var mid := _put(d, "g_bell_head", 60, 1)
+	_put(d, "g_bell_torso", 10)
 	Chest.wear(d, "knight", poor, "head")
 	check(Chest.doubles(d) == [mid], "of three helms the best and the worn one stay, the third is a double %s" % [Chest.doubles(d)])
 	Chest.take_off(d, "knight", "head")
 	var two := Chest.doubles(d)
 	check(two.size() == 2 and not two.has(good), "taken off, two of them are doubles, and never the best")
 	Chest.break_down(d, two)
-	check(d.items.values().filter(func(it): return it.id == "g_waste_head").size() == 1 and d.items.has(good) and Chest.doubles(d).is_empty(), "and then he has each thing once")
+	check(d.items.values().filter(func(it): return it.id == "g_bell_head").size() == 1 and d.items.has(good) and Chest.doubles(d).is_empty(), "and then he has each thing once")
 
 # --- saves ---------------------------------------------------------------------------------------------------------
 func _old_saves() -> void:
-	var six := {"version": 6, "shards": 70, "class": "monk", "items": {"r_tyr": {"level": 7, "lines": [["damage", 88, 0], ["crit", 40, 1]], "sealed": true}, "l_league": {"level": 3, "lines": [["max_health", 10, 0]], "sealed": false, "wagered": true}, "g_waste_head": 4, "junk": 1, "s_surt": {"level": 0, "lines": []}},
+	var six := {"version": 6, "shards": 70, "class": "monk", "items": {"r_tyr": {"level": 7, "lines": [["damage", 88, 0], ["crit", 40, 1]], "sealed": true}, "l_league": {"level": 3, "lines": [["max_health", 10, 0]], "sealed": false, "wagered": true}, "g_bell_head": 4, "junk": 1, "s_surt": {"level": 0, "lines": []}},
 		"worn": {"monk": {"legs": "l_league"}, "knight": {"ring_1": "r_tyr", "head": "nothing"}, "mage": {"shoulders": "s_surt"}}, "gems": {}}
 	SaveService.save_data(six)
 	var a := SaveService.load_data()
 	var ids := (a.items as Dictionary).values().map(func(it): return it.id)
-	check(["r_tyr", "l_league", "g_waste_head", "s_surt"].all(func(i): return ids.count(i) == 1) and not ids.has("junk") and a.shards == 70, "the one of each from before is in the chest, once")
+	check(["r_tyr", "l_league", "g_bell_head", "s_surt"].all(func(i): return ids.count(i) == 1) and not ids.has("junk") and a.shards == 70, "the one of each from before is in the chest, once")
 	var tyr: Dictionary = (a.items as Dictionary).values().filter(func(it): return it.id == "r_tyr")[0]
 	check(tyr.level == 7 and tyr.lines == [["damage", 88, 0], ["crit", 40, 1]] and tyr.sealed and tyr.rank == 0 and a.items[tyr.uid] == tyr, "as it was: level, stats, seal")
 	check(Chest.get_item(a, a.worn.monk.legs).id == "l_league" and Chest.get_item(a, a.worn.monk.legs).wagered and Chest.get_item(a, a.worn.knight.ring_1).id == "r_tyr" and a.worn.knight.size() == 1 and a.worn.mage.size() == 1 and a.worn.druid.size() == 3, "who wore what still wears it; who never chose has his first three")
@@ -203,8 +203,8 @@ func _cube() -> void:
 	s.shards = Cube.COST * 4 + 10
 	for c in ClassData.ORDER:
 		var all := Cube.all_for(c)
-		check(all.size() == {"knight": 53, "hunter": 57, "monk": 54, "mage": 53, "druid": 54}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.PLACES.keys().all(func(p): return all.any(func(id): return Cube.place_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some for each place" % [c, all.size()])
-	check(not Cube.unlock(s, "knight", "g_waste_head") and not Cube.unlock(s, "knight", "nothing") and s.shards == Cube.COST * 4 + 10, "no set piece, nothing that is not there")
+		check(all.size() == {"knight": 77, "hunter": 69, "monk": 66, "mage": 65, "druid": 66}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.PLACES.keys().all(func(p): return all.any(func(id): return Cube.place_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some for each place" % [c, all.size()])
+	check(not Cube.unlock(s, "knight", "g_bell_head") and not Cube.unlock(s, "knight", "nothing") and s.shards == Cube.COST * 4 + 10, "no set piece, nothing that is not there")
 	check(Cube.unlock(s, "knight", "r_draupnir") and Cube.on(s, "knight") == {"jewel": "r_draupnir"} and s.shards == Cube.COST * 3 + 10 and not Cube.unlock(s, "knight", "r_draupnir"), "unlocked once, for shards, and chosen at once")
 	check(Cube.unlock(s, "knight", "r_andvari") and Cube.on(s, "knight").jewel == "r_draupnir", "a second jewel waits")
 	Cube.choose(s, "knight", "r_andvari")
@@ -223,8 +223,8 @@ func _cube() -> void:
 	check(worn and p.legend.powers.keys().filter(func(k): return k.begins_with("r_andvari")).size() == 1, "worn as well, it works once")
 	# the Ring of Proteus from the altar counts as a piece
 	rs.cube = ["r_proteus"]
-	for id in ["g_waste_head", "g_waste_torso", "g_waste_shoulders"]: rs.equip(id, p)
-	check(RelicsData.set_count(rs.seen(), "waste") == 4 and p.legend.powers.keys().any(func(k): return k.begins_with("waste:1")) and not rs.relics.has("cube"), "Proteus at the altar: three pieces count as four")
+	for id in ["g_bell_head", "g_bell_torso", "g_bell_shoulders"]: rs.equip(id, p)
+	check(RelicsData.set_count(rs.seen(), "bell") == 4 and p.legend.powers.keys().any(func(k): return k.begins_with("bell:1")) and not rs.relics.has("cube"), "Proteus at the altar: three pieces count as four")
 	p.queue_free()
 	Chest.save_build(s, "With powers")
 	Cube.choose(s, "knight", "h_minos")
@@ -240,21 +240,21 @@ func _cube() -> void:
 	t.worn = {}
 	t.builds = []
 	var put := func(id: String, rank: int = 0) -> String: return Chest.put(t, ItemData.roll(rng, id, 40, 0, rank))
-	var helm: String = put.call("g_waste_head")
+	var helm: String = put.call("g_bell_head")
 	Chest.wear(t, "knight", helm, "head")
 	t.shards = 0
 	check(Cube.transmute(t, "reforge", helm, "knight", rng) == "" and t.items.size() == 1, "nothing without shards")
 	t.shards = 1000000
-	WagerData.offer(rng, "g_waste_head", t.items[helm], 0)
+	WagerData.offer(rng, "g_bell_head", t.items[helm], 0)
 	WagerData.take(t.items[helm], 0)
-	WagerData.last_bet(rng, "g_waste_head", t.items[helm])
+	WagerData.last_bet(rng, "g_bell_head", t.items[helm])
 	var was: String = str(t.items[helm].lines)
 	var ranks := {}
 	for i in 60:
 		check(Cube.transmute(t, "reforge", helm, "knight", rng) == helm, "reforged") if i == 0 else Cube.transmute(t, "reforge", helm, "knight", rng)
 		ranks[ItemData.rank_of(t.items[helm])] = true
 	var anew: Dictionary = t.items[helm]
-	check(str(anew.lines) != was and anew.id == "g_waste_head" and anew.uid == helm and anew.level == 40 and not anew.sealed and not anew.has("wagered") and not anew.has("made") and Chest.worn(t, "knight").head == helm and ranks.size() >= 2 and t.shards == 1000000 - 60 * Cube.price("reforge", anew), "the same thing where he wears it, everything on it anew, now and then ancient (%s)" % [ranks.keys()])
+	check(str(anew.lines) != was and anew.id == "g_bell_head" and anew.uid == helm and anew.level == 40 and not anew.sealed and not anew.has("wagered") and not anew.has("made") and Chest.worn(t, "knight").head == helm and ranks.size() >= 2 and t.shards == 1000000 - 60 * Cube.price("reforge", anew), "the same thing where he wears it, everything on it anew, now and then ancient (%s)" % [ranks.keys()])
 	check(Cube.transmute(t, "another", helm, "knight", rng) == "" and Cube.transmute(t, "other", helm, "knight", rng) == "" and t.items.has(helm), "what is worn is never used up")
 	var bad := []
 	var got := {}
@@ -287,20 +287,20 @@ func _cube() -> void:
 			var out: float = p2 * one.call(2) + p1 * one.call(1) + (1.0 - p1 - p2) * one.call(0)
 			if out >= Cube.price(r, x) + ItemData.shards(x): poor.append("%s at %d: %.0f for %d" % [r, lv, out, Cube.price(r, x) + ItemData.shards(x)])
 	check(poor.is_empty(), "no recipe makes shards %s" % [poor])
-	check(Cube.clean({"own": {"h_minos": 1, "g_waste_head": 1, "zzz": 1}, "on": {"knight": {"armor": "h_minos", "jewel": "h_minos", "weapon": "w_hammer_sharur"}, "wizard": {}}}) == {"own": {"h_minos": 1}, "on": {"knight": {"armor": "h_minos"}}}, "a broken altar is mended")
+	check(Cube.clean({"own": {"h_minos": 1, "g_bell_head": 1, "zzz": 1}, "on": {"knight": {"armor": "h_minos", "jewel": "h_minos", "weapon": "w_hammer_sharur"}, "wizard": {}}}) == {"own": {"h_minos": 1}, "on": {"knight": {"armor": "h_minos"}}}, "a broken altar is mended")
 
 func _search() -> void:
 	var s := SaveService.defaults()
 	s.items = {}
 	var ids := {}
-	for q in [["r_andvari", 3, 0], ["r_andvari", 9, 2], ["g_waste_head", 5, 1], ["r_tyr", 1, 0], ["w_bow_odysseus", 2, 0], ["w_bow_apollo", 8, 0]]: ids["%s %d" % [q[0], q[1]]] = _put(s, q[0], q[1], q[2])
+	for q in [["r_andvari", 3, 0], ["r_andvari", 9, 2], ["g_bell_head", 5, 1], ["r_tyr", 1, 0], ["w_bow_odysseus", 2, 0], ["w_bow_apollo", 8, 0]]: ids["%s %d" % [q[0], q[1]]] = _put(s, q[0], q[1], q[2])
 	s.items[ids["r_tyr 1"]].lines = [["lifesteal", 50, 0]]
 	var f := func(w: Dictionary) -> Array: return Chest.find(s, w).map(func(u): return ids.find_key(u))
-	check(f.call({"text": "primal"}) == ["r_andvari 9"] and f.call({"ranks": [1, 2]}).size() == 2 and f.call({"text": "red waste"}) == ["g_waste_head 5"], "search: a rank, a set's name")
+	check(f.call({"text": "primal"}) == ["r_andvari 9"] and f.call({"ranks": [1, 2]}).size() == 2 and f.call({"text": "falling bell"}) == ["g_bell_head 5"], "search: a rank, a set's name")
 	check(f.call({"text": "tyr ring"}) == ["r_tyr 1"] and f.call({"text": "BOW odysseus"}) == ["w_bow_odysseus 2"] and f.call({"text": "heal of damage"}).has("r_tyr 1"), "two words in any order, large or small, a stat")
 	check(f.call({"kind": "ring"}).size() == 3 and f.call({"rarities": ["set"]}).size() == 1 and f.call({"cls": "knight"}).size() == 4 and f.call({"cls": "hunter"}).size() == 4, "by place, by worth, by class")
 	check(f.call({"sort": 1})[0] == "r_andvari 9" and f.call({"sort": 2})[1] == "w_bow_apollo 8" and f.call({})[0] == "w_bow_apollo 8", "best first, highest level first, newest first")
-	for k in 1500: _put(s, ["r_andvari", "h_ajax", "w_sword_gram", "r_tyr", "g_waste_head"][k % 5], k % 150)
+	for k in 1500: _put(s, ["r_andvari", "h_ajax", "w_sword_gram", "r_tyr", "g_bell_head"][k % 5], k % 150)
 	var t0 := Time.get_ticks_msec()
 	Chest.find(s, {"text": "crit", "sort": 1})
 	var t1 := Time.get_ticks_msec()
@@ -398,7 +398,7 @@ func _screens() -> void:
 	var g := Game.new()
 	root.add_child(g)
 	await process_frame
-	for k in 140: _put(g.save, ["r_tyr", "h_ajax", "w_hammer_sharur", "r_andvari", "g_waste_head", "w_bow_apollo"][k % 6], k)
+	for k in 140: _put(g.save, ["r_tyr", "h_ajax", "w_hammer_sharur", "r_andvari", "g_bell_head", "w_bow_apollo"][k % 6], k)
 	g.go_hub()
 	g._on_interact("chest")
 	await process_frame
@@ -459,7 +459,7 @@ func _screens() -> void:
 	ui.show()
 	await process_frame
 	check(bs.call("item").all(func(b): return RelicsData.get_def(g.save.items[b.get_meta("item")].id).rarity == "set"), "only pieces of sets")
-	var many: int = g.save.items.values().filter(func(it): return it.id == "g_waste_head").size()
+	var many: int = g.save.items.values().filter(func(it): return it.id == "g_bell_head").size()
 	var sh: int = g.save.shards
 	ui.want.rarities = []
 	ui.want.mine = false
@@ -481,8 +481,8 @@ func _screens() -> void:
 	for k in 2:
 		bs.call("melt")[0].pressed.emit()
 		await process_frame
-		if k == 0: check(g.save.items.values().filter(func(it): return it.id == "g_waste_head").size() == many, "the first press only asks")
-	check(g.save.items.values().filter(func(it): return it.id == "g_waste_head").size() == 1 and g.save.items.has(stays) and g.save.shards > sh and ui.marked.is_empty(), "the second dismantles what was marked, and nothing else")
+		if k == 0: check(g.save.items.values().filter(func(it): return it.id == "g_bell_head").size() == many, "the first press only asks")
+	check(g.save.items.values().filter(func(it): return it.id == "g_bell_head").size() == 1 and g.save.items.has(stays) and g.save.shards > sh and ui.marked.is_empty(), "the second dismantles what was marked, and nothing else")
 	# the wager table: what this class wears and what lies in the chest, nothing that somebody else wears; and a fixed stat rerolled with a press
 	var items: Dictionary = g.save.items
 	g.save["class"] = "monk"

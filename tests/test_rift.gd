@@ -485,7 +485,7 @@ func _balance() -> void:
 	var share := {}
 	for lv in [0, 1, 50, 100, 150]:
 		var m := Modifiers.new()
-		for id in ["g_waste_head", "g_waste_torso", "g_waste_shoulders", "t_karna", "a_brisingamen"]: m.add_all(RiftData.item_mods(id, lv))
+		for id in ["g_bell_head", "g_bell_torso", "g_bell_shoulders", "t_karna", "a_brisingamen"]: m.add_all(RiftData.item_mods(id, lv))
 		share[lv] = 12.0 * RiftData.dmg_mult(lv) * (1.0 - minf(m.total("armor"), 0.6)) / (100.0 * (1.0 + m.total("max_health")))
 	check(share[150] < 0.7 and share[150] > share[1] and share[1] > share[0], "blows hurt more with every level but never kill at once (%.0f%% of his life in the dungeon, %.0f%% at 1, %.0f%% at 150)" % [share[0] * 100.0, share[1] * 100.0, share[150] * 100.0])
 	var up := true

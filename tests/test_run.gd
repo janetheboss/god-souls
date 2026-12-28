@@ -224,7 +224,7 @@ func _init() -> void:
 	game.screens.end_screen(true, {"floor": 2, "level": 3, "kills": 1, "found": [ItemData.of(0, "r_tyr"), ItemData.of(0, "r_gyges")]}, 5, game.screens.close)
 	game.screens.pause(game.screens.close, game.screens.close, game.screens.close)
 	var rsd := RunState.new()
-	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "g_berserk_head", "weapon": "w_sword_excalibur"}
+	rsd.relics = {"ring_1": "r_tyr", "ring_2": "r_freyja", "head": "g_metal_head", "weapon": "w_sword_excalibur"}
 	var rcp := RunController.new()
 	game.add_child(rcp)
 	rcp.auto_pick = true
@@ -249,13 +249,13 @@ func _init() -> void:
 	alive.call("Button", "slot")[1].pressed.emit()
 	check(picked == ["ring_2"], "taking off the second ring puts the new one there")
 	picked.clear()
-	for worn in [{}, {"head": "h_ajax"}, {"head": "g_berserk_head", "torso": "g_berserk_torso"}]:   # the whole set is shown, whatever he wears, and how much of it he has
+	for worn in [{}, {"head": "h_ajax"}, {"head": "g_metal_head", "torso": "g_metal_torso"}]:   # the whole set is shown, whatever he wears, and how much of it he has
 		var rse := RunState.new()
 		rse.relics = worn
-		game.screens.swap(ItemData.of(12, "g_berserk_head"), rse, func(sl): picked.append(sl), func(): pass)
+		game.screens.swap(ItemData.of(12, "g_metal_head"), rse, func(sl): picked.append(sl), func(): pass)
 		var pieces: Array = alive.call("Label", "piece").map(func(l): return l.get_meta("piece"))
 		var has := 2 if worn.has("torso") else 1
-		check(pieces.size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "berserker").size() and pieces.filter(func(q): return q[1]).size() == has and alive.call("Label", "set")[0].get_meta("set") == [has, 6], "a set piece shows all of its set, %d/6 with it, wearing %s" % [has, worn.keys()])
+		check(pieces.size() == RelicsData.all().keys().filter(func(q): return RelicsData.get_def(q).set == "metal").size() and pieces.filter(func(q): return q[1]).size() == has and alive.call("Label", "set")[0].get_meta("set") == [has, 6], "a set piece shows all of its set, %d/6 with it, wearing %s" % [has, worn.keys()])
 		check(alive.call("TextureRect", "icon").size() == (1 if worn.is_empty() else 2), "and beside it what he wears there, or nothing")
 	press.call("Wear the new one")
 	check(picked == ["head"], "a better copy of what he wears goes where that sits")
@@ -267,13 +267,13 @@ func _init() -> void:
 	sv.worn = {}
 	sv.items = {}
 	var has := {}
-	for q in [["w_sword_excalibur", 0], ["a_isis", 7], ["g_berserk_head", 0], ["w_bow_apollo", 0]]: has[q[0]] = Chest.put(sv, ItemData.of(q[1], q[0]))
-	for q in [["w_sword_excalibur", "weapon"], ["a_isis", "amulet"], ["g_berserk_head", "head"]]: Chest.wear(sv, "knight", has[q[0]], q[1])
-	check(sv.worn == {"knight": {"weapon": has.w_sword_excalibur, "amulet": has.a_isis, "head": has.g_berserk_head}}, "owned items are worn by the chosen class, set pieces too")
+	for q in [["w_sword_excalibur", 0], ["a_isis", 7], ["g_metal_head", 0], ["w_bow_apollo", 0]]: has[q[0]] = Chest.put(sv, ItemData.of(q[1], q[0]))
+	for q in [["w_sword_excalibur", "weapon"], ["a_isis", "amulet"], ["g_metal_head", "head"]]: Chest.wear(sv, "knight", has[q[0]], q[1])
+	check(sv.worn == {"knight": {"weapon": has.w_sword_excalibur, "amulet": has.a_isis, "head": has.g_metal_head}}, "owned items are worn by the chosen class, set pieces too")
 	check(not Chest.wear(sv, "knight", has.w_bow_apollo, "weapon") and not Chest.wear(sv, "knight", "77", "ring_1") and (sv.worn.knight as Dictionary).size() == 3, "another class's item, or one not owned, can't be worn")
 	game.screens.sheet(sv, game.hub.player if game.hub != null else spare, game.screens.close)
 	var rel := game.screens._buttons().filter(func(b): return b.has_meta("item"))
-	check(rel.map(func(b): return b.get_meta("item")) == [has.g_berserk_head, has.a_isis, has.w_sword_excalibur], "the chest shows what fits the class, the newest first %s" % [rel.map(func(b): return sv.items.get(b.get_meta("item"), {}).get("id", "?"))])
+	check(rel.map(func(b): return b.get_meta("item")) == [has.g_metal_head, has.a_isis, has.w_sword_excalibur], "the chest shows what fits the class, the newest first %s" % [rel.map(func(b): return sv.items.get(b.get_meta("item"), {}).get("id", "?"))])
 	var full := sv.duplicate(true)
 	for id in RelicsData.all(): Chest.put(full, ItemData.of(0, id))
 	game.screens.sheet(full, game.hub.player if game.hub != null else spare, game.screens.close)
@@ -286,7 +286,7 @@ func _init() -> void:
 	game.add_child(rk)
 	rk.auto_pick = true
 	rk.start(sv, "knight", 3)
-	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and rk.rs.relics.get("head", "") == "g_berserk_head" and rk.player.mods.total("damage") >= 0.12, "a run begins wearing all of it")
+	check(rk.rs.relics.get("weapon", "") == "w_sword_excalibur" and rk.rs.relics.get("head", "") == "g_metal_head" and rk.player.mods.total("damage") >= 0.12, "a run begins wearing all of it")
 	rk.take_item("r_tyr", 0)
 	check(sv.items.values().any(func(it): return it.id == "r_tyr") and rk.rs.relics.values().has("r_tyr") and Chest.get_item(sv, sv.worn.knight.ring_1).id == "r_tyr", "an item taken in a run is owned at once, and worn in the next one too")
 	rk.queue_free()

@@ -352,4 +352,6 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Every enhancement can be seen: all 268 photographed and gone through; each shows what it does on the hero and on whom it strikes (RuneFx) and spells of light, steel, stone and wind take the colour of what the enhancement does (fire stays fire, ice stays ice); test_runes
 - [x] Sharper maps: ground, rock and walls at 2048 px from the original scans, 4x edge smoothing; the stone of places left behind is let go
 - [x] The game opens borderless over the whole screen
+- [x] Three great sets and two small ones for each class, ten small ones for everybody (28 December 2026, the user's wish); what was cut lives on: Cyber Samurai, Tempest and Unshackled Star as small sets, all other pieces of the seven as legendaries under the same ids, so no chest lost anything
+- [x] 72 more legendaries, each for certain spells (50 out of those sets, 22 new with icons of their own); thirteen whole outfits without a set for the Dream of Morpheus (`tests/outfits.json`, `tests/test_sets.gd`, measured in docs/BALANCE.md); the gate counts the Dream as it counts a set (`RunState.dream`)
 - [ ] Played by hand by the user, on keyboard and on both controllers

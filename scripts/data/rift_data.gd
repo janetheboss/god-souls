@@ -77,8 +77,9 @@ static func ease_in(level: int) -> float: return pow(0.1, 1.0 - clampf((level - 
 ## How much harder than in the first tier it may hurt one who can take so much (RunState.numbers, his toughness: 1 with nothing on).
 static func answers(toughness: float) -> float: return clampf(toughness / 1.2, 1.0, 8.0)
 
-static func guess(on: Dictionary) -> Dictionary:
-	var most := 0
+## dream: what the Dream of Morpheus is worth now (RunState.dream): awake over eleven legendaries it is worth a whole set.
+static func guess(on: Dictionary, dream: float = 0.0) -> Dictionary:
+	var most := mini(int(dream), 3)
 	for sid in RelicsData.SETS: if RelicsData.set_size(sid) == 6: most = maxi(most, mini(RelicsData.set_count(on, sid), 6) / 2)
 	return {"elite": GUESS[most], "boss": GUESS[most] * 0.8, "of": GUESS[most]}
 

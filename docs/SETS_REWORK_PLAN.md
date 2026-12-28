@@ -51,3 +51,8 @@ New words a power may use (`LegendData`): `stack` (STACKS: what is counted, how 
 Every set at six pieces between about 6,000 and 10,500 in `tests/bench_sets.gd` at level 50 (they were 2,300 to 3,600). The user's numbers, one check each: `tests/test_sets.gd -- <class>`.
 Whole floors played by the bot, one run each, before and after: the dungeon's first floor 30-38 s and now 24-32 s. In the rifts heroes in a whole set now kill several times faster: the last boss at rift 40 in 10-20 s instead of about 77, at rift 150 (all primal) in 4-21 s instead of 29-41.
 Two of the bot's fifteen rift runs at 40 and one at 90 still ended in death, none at 150. The enemies (`RiftData`) are as they were: the user asked for massive damage.
+
+## Fewer sets, more legendaries (the user, 28 December 2026)
+"make the sets of each one back down to 3 and maybe make 2 small sets per class and ones that are outside of the classes as well"; legendaries "to boost specific abilities
+since we want to make a build that will work with the" Dream of Morpheus. Kept: the three of each class in the tables above. Cyber Samurai (monk), Tempest (hunter) and
+Unshackled Star (mage) are small sets now; the other pieces of those and of Berserker, Iron Revenant, Red Waste and Loom Mother are legendaries with the same ids.

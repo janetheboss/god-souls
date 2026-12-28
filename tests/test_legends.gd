@@ -121,7 +121,7 @@ func trigger(pw: Dictionary) -> void:
 		"orb": p.orb_taken.emit()
 		"change": p.skills.change("wolf" if p.skills.form != "wolf" else "bear")
 		"full":
-			for i in LegendData.SETS.values().reduce(func(a, s): return a + s[0] + s[1] + s[2], []).filter(func(q): return q.get("stack", "") == pw.full)[0].max: p.legend._add_stack({"stack": pw.full, "max": 7, "stay": 9.0})
+			for i in (LegendData.PAIRS.values() + LegendData.SETS.values().map(func(s): return s[0] + s[1] + s[2])).reduce(func(a, s): return a + s, []).filter(func(q): return q.get("stack", "") == pw.full)[0].max: p.legend._add_stack({"stack": pw.full, "max": 7, "stay": 9.0})
 		"cast":
 			p.skills.bar[0] = meant(pw.get("of", "*")).id
 			p.skills.cd.erase(p.skills.bar[0])
@@ -448,7 +448,8 @@ func _class(cls: String) -> void:
 		if RelicsData.class_of(id) != cls: continue
 		for pw in LegendData.of_item(id): await try_power(all[id].name, pw, cls)
 	var sets := LegendData.SETS.keys().filter(func(sid): return RelicsData.SETS[sid].cls == cls)
-	check(sets.size() >= 3, "%s has three great sets at least %s" % [cls, sets])
+	var small := LegendData.PAIRS.keys().filter(func(sid): return RelicsData.SETS[sid].cls == cls)
+	check(sets.size() == 3 and small.size() == 2, "%s: three great sets %s, two small ones %s" % [cls, sets, small])
 	for sid in sets:
 		check(all.values().filter(func(d): return d.set == sid).map(func(d): return d.kind).reduce(func(a, k): return a if a.has(k) else a + [k], []).size() == 8, "%s: eight pieces, each for another place" % RelicsData.SETS[sid].name)
 		for tier in 3:
@@ -462,18 +463,18 @@ func _class(cls: String) -> void:
 		if mine.is_empty() and not place in ["legs", "boots"]: check(false, "%s has a legendary for %s" % [cls, place])
 	await _band(cls)
 
-## Those he calls make HIM stronger by his set, not themselves (but the druid's set brings the Dire Pack's strength, as all of its enhancements); the boots, the sets and the enhancement bring more of them.
+## Those he calls make HIM stronger by what he wears, not themselves (but the druid's set brings the Dire Pack's strength, as all of its enhancements); the boots, the sets and the enhancement bring more of them.
 func _band(cls: String) -> void:
-	var how: Dictionary = {"monk": ["faces", "spirit_host", "l_league"], "druid": ["brood", "great_hunt", "s_veles"], "knight": ["revenant", "old_guard", "s_atlas"]}
+	var how: Dictionary = {"monk": ["faces", "spirit_host", "l_league"], "druid": [["g_brood_weapon", "g_brood_torso"], "great_hunt", "s_veles"], "knight": [["g_rev_weapon", "g_rev_head"], "old_guard", "s_atlas"]}
 	if not how.has(cls): return
-	var sid: String = how[cls][0]
+	var his: Array = how[cls][0] if how[cls][0] is Array else RewardRoller.missing(how[cls][0], {}).slice(0, 6)
 	var spell: String = how[cls][1]
 	var item: String = how[cls][2]
 	var got: Array = []
 	for step in 4:
 		stage({}, cls)
 		var on := {}
-		if step >= 1: for id in RewardRoller.missing(sid, {}).slice(0, 6): on[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = id
+		if step >= 1: for id in his: on[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = id
 		if step >= 2: on[RelicsData.slots_for(RelicsData.get_def(item).kind)[-1] if not on.has(RelicsData.slots_for(RelicsData.get_def(item).kind)[-1]) else "extra"] = item
 		var tree := GemData.fresh(cls)
 		if step >= 3:
@@ -492,7 +493,7 @@ func _band(cls: String) -> void:
 		var a: Ally = p.helpers.allies[0]
 		got.append([p.helpers.allies.size(), p.weapons.second() / alone, a.power() / p.weapons.second()])
 	print("   %s: %s" % [spell, got.map(func(g): return "%d of them, he x%.2f, one of them %.3f of him" % g)])
-	check(got[1][1] > got[0][1] * 1.8 and got[2][0] > got[1][0] and got[3][0] >= got[2][0] and got[2][1] >= got[1][1], "%s: his set gives him their strength, and more of them more" % cls)
+	check(got[1][1] > got[0][1] * 1.7 and got[2][0] > got[1][0] and got[3][0] >= got[2][0] and got[2][1] >= got[1][1], "%s: what he wears gives him their strength, and more of them more" % cls)
 	check(got.all(func(g): return g[0] <= HelpersData.MOST and g[2] <= got[0][2] * (2.45 if cls == "druid" else 1.05)), "%s: and they themselves are what they were" % cls)
 
 func _pair(sid: String) -> void:
@@ -526,7 +527,7 @@ func _everyones() -> void:
 		var on := {}
 		for id in RewardRoller.missing(sid, {}).slice(0, 6): on[RelicsData.slots_for(all[id].kind)[0]] = id
 		check(LookData.dressed(on) == sid and LookData.SETS.has(sid) and WeaponArt.worn(LookData.worn(on, "head")) != null and WeaponArt.worn(LookData.worn(on, "shoulders")) != null and WeaponArt.worn("back_" + sid) != null, "%s dresses him: helm, pauldrons, back" % sid)
-	check(LookData.dressed({"head": "g_waste_head"}) == "" and LookData.worn({"head": "h_ajax"}, "head") == "h_ajax", "one piece dresses nobody; a legendary helm is worn as it is")
+	check(LookData.dressed({"head": "g_bell_head"}) == "" and LookData.worn({"head": "h_ajax"}, "head") == "h_ajax", "one piece dresses nobody; a legendary helm is worn as it is")
 	var unseen: Array = all.keys().filter(func(id): return all[id].kind in ["head", "shoulders"] and WeaponArt.worn(id) == null)
 	check(unseen.is_empty(), "every helm and pauldron is seen on him %s" % [unseen])
 	unseen = all.keys().filter(func(id): return WeaponArt.relic_icon(id) == null)
@@ -560,16 +561,16 @@ func _everyones() -> void:
 
 ## The ring that is a piece of anything, the mantle that turns, the hour that strikes, and the two bonuses that multiply on their own.
 func _new_ones() -> void:
-	var six := RewardRoller.missing("waste", {})
+	var six := RewardRoller.missing("bell", {})
 	for case in [[0, 0], [1, 2], [2, 3], [3, 4], [5, 6], [6, 6]]:
 		var on := {"ring_1": "r_proteus"}
 		for i in case[0]: on[RelicsData.slots_for(RelicsData.get_def(six[i]).kind)[0]] = six[i]
-		var n := RelicsData.set_count(on, "waste")
-		var tiers := LegendData.worn(on).keys().filter(func(k): return k.ends_with("/0") and k.begins_with("waste")).size()
+		var n := RelicsData.set_count(on, "bell")
+		var tiers := LegendData.worn(on).keys().filter(func(k): return k.ends_with("/0") and k.begins_with("bell")).size()
 		var bare := on.duplicate()
 		bare.erase("ring_1")
-		check(n == case[1] and tiers == case[1] / 2 and RelicsData.set_count(bare, "waste") == case[0], "Ring of Proteus: %d pieces count as %d, and as %d without it" % [case[0], n, RelicsData.set_count(bare, "waste")])
-	check(RewardRoller.calling({"head": "g_waste_head"}) == "waste" and RewardRoller.calling({"ring_1": "r_proteus"}) == "", "the ring alone calls no set")
+		check(n == case[1] and tiers == case[1] / 2 and RelicsData.set_count(bare, "bell") == case[0], "Ring of Proteus: %d pieces count as %d, and as %d without it" % [case[0], n, RelicsData.set_count(bare, "bell")])
+	check(RewardRoller.calling({"head": "g_bell_head"}) == "bell" and RewardRoller.calling({"ring_1": "r_proteus"}) == "", "the ring alone calls no set")
 	# the mantle: each element its five seconds, and only blows of it are better
 	stage(LegendData.ITEMS.s_empedocles[0], "mage")
 	var seen := {}
