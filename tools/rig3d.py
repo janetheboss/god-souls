@@ -128,7 +128,7 @@ def weights(P, F, bones, hold):
             W[on] = 0; W[on, i] = 1
     W = np.nan_to_num(W); keep = np.argsort(-W, 1)[:, :4]; V = np.take_along_axis(W, keep, 1); V[V < 0.02] = 0; V[V.sum(1) <= 0, 0] = 1; short = 4 - keep.shape[1]
     keep, V = np.pad(keep, ((0, 0), (0, short))), np.pad(V, ((0, 0), (0, short)))      # the file wants four a point, be there four bones or not
-    return keep, V / V.sum(1, keepdims=True)
+    return keep, V / V.sum(1, keepdims=True), D
 
 
 def depth(P, x, y, z, span):
@@ -149,7 +149,7 @@ PARTS = [("upper_arm", "elbow"), ("forearm", "wrist"), ("hand", "fingers"), ("th
 def fit(name, marks, P):
     """The library's joints placed in this body. Returns {bone: (where, which way)} and the bones that carry skin."""
     lo, hi = P.min(0), P.max(0); H = hi[1] - lo[1]
-    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push", "crumbs", "apart")}
+    at = {k: np.array([lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, lo[2] + v[2] * (hi[2] - lo[2])]) if len(v) > 3 else depth(P, lo[0] + v[0] * (hi[0] - lo[0]), hi[1] - v[1] * H, v[2] if len(v) > 2 else None, H) for k, v in marks.items() if k not in ("hold", "cape", "glow", "wing", "hips_turn", "mirror", "cut", "push", "crumbs", "apart", "legs")}
     J = {"DEF-hips": at["hips"], "DEF-neck": at["neck"], "DEF-head": at["head"], "top": at["top"]}
     for i, f in ((1, 0.18), (2, 0.42), (3, 0.70)): J[f"DEF-spine.00{i}"] = at["hips"] * (1 - f) + at["neck"] * f
     for s in SIDES:
@@ -249,7 +249,7 @@ def rig(name, marks):
                 res = abs(np.polyval(z1, t_[on]) - P0[on, 2]); good = res < max(np.percentile(res, 70), 0.012 * size[1]); z1 = np.polyfit(t_[on][good], P0[on, 2][good], 1)
             pa, pb = [(np.array([*q_, np.polyval(z1, t0)]) - drop) * k for q_, t0 in zip(two, (0, 1))]
         hold.setdefault(skin.index("DEF-" + bone), []).append((pa, pb, r * np.ptp(P[:, 1])))
-    who, w = weights(P, F, seg, hold)
+    who, w, far_ = weights(P, F, seg, hold)
     if marks.get("apart"):       # [x0, y0, x1, y1] of the front view: cloth beside an arm, never moved by it, and no thread between the two
         limb = np.array(["arm" in n or "hand" in n or "f_" in n or "thumb" in n for n in skin]); q_ = (P0 - lo0) / (hi0 - lo0); free = np.zeros(len(P), bool)
         for x0, y0, x1, y1 in marks["apart"]: free |= (q_[:, 0] > x0) & (q_[:, 0] < x1) & (1 - q_[:, 1] > y0) & (1 - q_[:, 1] < y1)
@@ -258,6 +258,9 @@ def rig(name, marks):
     if hang:     # what lies as far back as the cape is the cape's alone: it never clings to a boot
         q = np.vstack([[a, b_] for _, a, b_ in hang]); o = np.argsort(q[:, 1]); tall = np.ptp(P[:, 1])
         back = np.interp(P[:, 1], q[o, 1], q[o, 2]); cloth = np.flatnonzero((P[:, 2] < back + 0.045 * tall) & (P[:, 1] < q[:, 1].max() + 0.03 * tall) | (red_at(j, b, U) & (P[:, 2] < J["DEF-hips"][2]) & (P[:, 1] < J["DEF-neck"][1])))
+        if marks.get("legs"):    # a leg that stands back is still a leg: what is nearer to it, felt through the body, than to the cloth is never the cloth's
+            low = [i for i, n in enumerate(skin) if n[4:-2] in ("thigh", "shin", "foot", "toe")]; own = far_[:, :len(hang)].min(1); leg_ = far_[:, low].min(1) < own; cloth = np.union1d(cloth[~leg_[cloth]], np.flatnonzero((own < far_[:, len(hang):].min(1)) & (P[:, 1] < J["DEF-hips"][1])))
+            w = np.where(leg_[:, None] & (who < len(hang)), 0, w); none = w.sum(1) < 1e-6; who[none, 0] = np.array(low)[far_[none][:, low].argmin(1)]; w[none, 0] = 1; w = w / w.sum(1, keepdims=True)
         A_, B_ = np.array([h_[1] for h_ in hang]), np.array([h_[2] for h_ in hang]); D_ = []
         for a_, b_ in zip(A_, B_):
             t_ = np.clip((P[cloth] - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1); D_.append(np.linalg.norm(P[cloth] - a_ - t_[:, None] * (b_ - a_), axis=1))
@@ -561,7 +564,7 @@ def rig_free(name, marks):
         for i in range(len(q) - 1):
             names.append(f"{ch}{i}"); par.append(p if i == 0 else len(names) - 2); pos.append(q[i]); seg.append((q[i], q[i + 1])); bones[f"{ch}{i}"] = (ch, i, len(q) - 1)
     P2 = go(P); N2 = N @ face.T
-    who, w = weights(P2, F, seg[1:], {})
+    who, w, _ = weights(P2, F, seg[1:], {})
     who = who + 1
     if "stiff" in marks:         # wood does not bend: all between these two sides moves with one bone
         x_ = (P[:, 0] - lo[0]) / (hi[0] - lo[0]); on = (x_ > marks["stiff"][0]) & (x_ < marks["stiff"][1]); who[on] = names.index(marks["stiff"][2]); w[on] = [1, 0, 0, 0]
