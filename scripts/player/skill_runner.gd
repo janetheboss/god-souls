@@ -76,6 +76,14 @@ func refresh() -> void:
 		mine = tunes.filter(func(t: Dictionary) -> bool: return SkillsData.meant(t.spell as String, s))      # (an enhancement may make another beast's of it)
 		tune(s, mine)
 		if mine.any(func(t: Dictionary) -> bool: return t.get("stand", false)): s["kind"] = HelpersData.STANDS.get(s.kind, s.kind)
+		var by: Array = range(SkillsData.RUNES) if mine.any(func(t: Dictionary) -> bool: return t.get("all", false)) else [SkillsData.rune_of(raw.id as String, gems)]
+		var shown: Array[String] = []      # what can be seen of its enhancement (RuneFx)
+		for k in by:
+			if k < 0 or k >= (raw.runes as Array).size(): continue
+			for q in RuneFx.signs(raw as Dictionary, raw.runes[k] as Dictionary): if not shown.has(q): shown.append(q)
+		if not shown.is_empty(): s["signs"] = shown
+		var mark := SkillsData.rune_of(raw.id as String, gems)
+		if mark >= 0 and s.col == raw.col: s["col"] = raw.runes[mark].get("col", RuneFx.hue(s.col as Color, RuneFx.signs(raw as Dictionary, raw.runes[mark] as Dictionary)))
 		_made[s.id] = s
 	var all := {}      # what lies on the bar and has an aura lends it all the time
 	_aura = {}
@@ -237,6 +245,9 @@ func cast(i: int, aim: Vector2) -> bool:
 		_cries["gift_" + (s.id as String)] = [s, s.gift_s as float]
 		player.mods.set_layer("cry_gift_" + (s.id as String), s.gift as Dictionary)
 	if s.has("grace"): player.health.grace(s.grace as float)
+	if sp != null and s.has("signs"):
+		var key: String = "gift_" + (s.id as String) if s.has("gift") else s.id as String
+		RuneFx.cast(sp, player, s, (func() -> bool: return _cries.has(key)) if _cries.has(key) else Callable(), _signs)
 	Sfx.play("special_" + player.weapons.weapon_id)
 	cast_done.emit(s)
 	return true
@@ -359,6 +370,7 @@ func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 	if ok:
 		var sp := Fx.solid(player.get_parent())
 		if sp != null: sp.star(t.global_position, 34.0, 52.0 if s.get("heavy", false) else 36.0, s.get("col", Color.WHITE) as Color, 0.2)
+		if sp != null and s.has("signs"): RuneFx.struck(sp, player, t, s)
 		sway(t, s)
 		if not s.has("proc"):
 			_splash(t, s)
@@ -367,6 +379,7 @@ func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 				Fx.ring(player.get_parent(), player.global_position, 46.0, s.col as Color, 0.25)
 	return ok
 
+var _signs: Dictionary = {}      ## what an enhancement has laid about him (RuneFx): its sign -> the thing itself
 var _splash_t: float = 0.0
 ## Under the thunder's boost every spell leaps on from whom it strikes to those beside.
 func _splash(t: Node2D, s: Dictionary) -> void:

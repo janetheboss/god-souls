@@ -116,7 +116,6 @@ static func ground(sp: Spells, who: Node2D, r: float, col: Color, sec: float) ->
 		t0[0] += delta
 		var on := smoothstep(0.0, 0.25, t0[0]) * (1.0 - smoothstep(sec - 0.3, sec, t0[0]))
 		Spells._k(sign, 1.0 - 0.75 * on)
-		sign.rotation.y += delta * 0.25
 		rim.rotation.y -= delta * 0.18
 		rim.scale = Vector3(1, 1, 1.0 / sin(Stage.PITCH))
 		for i in rim.get_child_count():
@@ -137,7 +136,7 @@ static func ground(sp: Spells, who: Node2D, r: float, col: Color, sec: float) ->
 
 ## Law of Iron: its seal stands up over him in the law's colour.
 static func seal(sp: Spells, who: Node2D, col: Color) -> void:
-	col = Color(1.0, 0.68, 0.2, 0.75)      # the law is written in gold, over his head and under his feet
+	col = Color(1.0, 0.68, 0.2, 0.75) if col.s < 0.15 else Color(col, 0.75)      # the plain law is written in gold, over his head and under his feet
 	sp.glyph(who.global_position, 120.0, col, 1.4)
 	var hub := Node3D.new()
 	var eye := sp.stage.cam.global_basis
@@ -171,8 +170,8 @@ static func steel(sp: Spells, who: Node2D, col: Color, on: Callable) -> void:
 			var far: float = [40.0, 37.0, 31.0][q] * Spells.U
 			row.add_child(sp._piece(Spells.mesh("block"), iron, Vector3(cos(a) * far, 0, sin(a) * far), Vector3(0.03, 0.3 - 0.03 * q, 0.2), Vector3(0, -a, 0.16)))
 		hub.add_child(row)
-	hub.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3(0, Spells.high(50.0), 0), Vector3(50.0, 62.0, 50.0) * Spells.U, Vector3.ZERO, Color(0.45, 0.6, 0.85)))
-	sp.wisp(who.global_position, 50.0, 90.0, Color(0.55, 0.7, 1.0), 0.6)
+	hub.add_child(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3(0, Spells.high(50.0), 0), Vector3(50.0, 62.0, 50.0) * Spells.U, Vector3.ZERO, Color(0.45, 0.6, 0.85) if col.s < 0.15 else col))
+	sp.wisp(who.global_position, 50.0, 90.0, Color(0.55, 0.7, 1.0) if col.s < 0.15 else col, 0.6)
 	sp.ring(who.global_position, 90.0, col, 0.3)
 	sp.sparks(who.global_position, 50.0, 24, 90.0, col, Vector2.ZERO, 0.4)
 	sp._worn(who, hub, 0.0, on, func(q: Node2D, delta: float) -> void:

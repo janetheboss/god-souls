@@ -267,6 +267,7 @@ static func pictures(d: Dictionary) -> Array:
 
 static func build(m: RiftMap, floor_def: Dictionary, stage: Stage = null, laid: Terrain = null) -> Node3D:
 	WeaponArt.fetch(pictures(floor_def), true)
+	WeaponArt.forget_places(pictures(floor_def))
 	var t := laid if laid != null else lay(m, floor_def)
 	var root := Node3D.new()
 	root.name = "Terrain"

@@ -156,6 +156,13 @@ static func fetch(jobs: Array, now: bool) -> void:
 	if now: WorkerThreadPool.wait_for_group_task_completion(id)
 	else: _tasks.append(id)
 
+## The stone of every place but these is let go (its pictures are large, and a long evening sees all of them). The lobby's stays.
+static func forget_places(keep: Array) -> void:
+	var names := keep.map(func(j: Array) -> String: return j[0] as String)
+	for key: String in _cache.keys():
+		var n := key.get_file().get_basename() if key.begins_with("res://art/world/") else key.get_slice("~", 0)
+		if n.get_slice("_", 0) in ["ground", "face", "roof"] and n.get_slice("_", 1) != "hub" and not names.has(n): _cache.erase(key)
+
 ## A prop: the floor's own painted one, else the shared painted one, else the original sheet's.
 static func prop(name: String, floor_i: int = -1) -> Texture2D:
 	var t: Texture2D = null

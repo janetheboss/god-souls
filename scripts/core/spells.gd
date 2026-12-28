@@ -1556,17 +1556,18 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			(n.get_child(2) as MeshInstance3D).set_instance_shader_parameter("k", 0.4)
 		"heaven":      # a shaft of light out of the sky, wide and faint about, narrow and bright within; on the floor its rim
 			var tall := high(1500.0)
-			for w: Array in [[1.0, 0.8], [0.62, 0.9], [0.24, 1.6]]:
+			for w: Array in [[1.0, 0.2], [0.62, 0.3], [0.24, 1.3]]:
 				var rod := _piece(mesh("rod"), _mat("shaft"), Vector3(0, tall * 0.5 - 0.1, 0), Vector3(r * U * w[0], tall, r * U * w[0]), Vector3.ZERO, col)
 				rod.set_instance_shader_parameter("a2", w[1])
 				n.add_child(rod)
 			var rim := _piece(mesh("disc"), _mat("glyph", false), Vector3(0, 0.03, 0), flat(r), Vector3.ZERO, col)
 			rim.set_instance_shader_parameter("k", 0.3)
-			rim.set_instance_shader_parameter("a2", 1.4)
+			rim.set_instance_shader_parameter("a2", 0.8)
 			n.add_child(rim)
 		"stone":
 			up = r * 0.62
 			n.add_child(_piece(mesh("rock"), _rock(), Vector3.ZERO, Vector3.ONE * r * U * 0.66))
+			if col.s > 0.6: n.add_child(_halo(r * U * 0.8, col))      # one that burns
 		_:
 			up = 44.0
 			if look == "spark":
@@ -1597,7 +1598,7 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 				n.add_child(_piece(mesh("spike"), _stuff(Color(0.7, 0.88, 1.0), 0.25, 0.08, 0.1), Vector3(cos(a), 0.0, sin(a)) * r * U * 0.55, Vector3(0.14, 0.55, 0.1), Vector3(PI * 0.5, 0, -a)))
 	var last := [0.0]
 	var f := who as SkillField
-	var floor_ := n.get_child(-1) as MeshInstance3D if look == "star" else null
+	var floor_ := n.get_child(-1) as MeshInstance3D if look in ["star", "heaven"] else null
 	ride(who, n, up, func(t: Node3D, q: Node2D, delta: float) -> void:
 		var k := clampf(f._t / 0.15, 0.01, 1.0) * clampf(((f.s.dur as float) + 0.2 - f._t) / 0.2, 0.01, 1.0)
 		t.scale = Vector3.ONE * k
@@ -1605,15 +1606,15 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			for i in 2: (t.get_child(3 + i) as Node3D).rotate_object_local(Vector3.UP, delta * (5.0 - 11.0 * i))
 			(t.get_child(0) as Node3D).rotate(Vector3(0.4, 1, 0.2).normalized(), delta * 4.0)
 		elif look in ["stone", "sun"]: (t.get_child(0) as Node3D).rotate(Vector3(d.y, 0, -d.x).normalized(), delta * f.go.length() / maxf(r * 0.66, 1.0))
-		else: t.rotation.y -= delta * (9.0 if look == "wind" else 20.0 if look == "sword" else 7.0)
+		elif look != "heaven": t.rotation.y -= delta * (9.0 if look == "wind" else 20.0 if look == "sword" else 7.0)
 		last[0] -= delta
 		if last[0] > 0.0 or f._t > (f.s.dur as float): return
 		last[0] = 0.07
 		var at := q.global_position + Vector2.from_angle(randf() * TAU) * r * 0.5 * Vector2(1, 0.7)
 		if look == "heaven":
-			cracks(q.global_position, r * 0.7, col, 1.4)
+			if randf() < 0.18: cracks(q.global_position, r * 0.7, col, 1.0)      # (they add up: more would hide whom it burns)
 			sparks(at, 12.0, 6, r, col.lightened(0.3), Vector2.ZERO, 0.5)
-			return stage.spark(q.global_position, col, r * 3.0, 2.0, 0.14)
+			return stage.spark(q.global_position, col, r * 3.0, 0.9, 0.14)
 		if look == "star": sparks(q.global_position, 44.0, 3, 60.0, col.lightened(0.3), Vector2.ZERO, 0.35)
 		elif look == "spark": for i in 3: puff("storm", q.global_position, 44.0, 46.0, col)
 		elif look == "sun":
@@ -1625,6 +1626,9 @@ func wander(who: Node2D, look: String, r: float, col: Color, d: Vector2) -> void
 			smoke(at, 6.0, 2, r * 0.4, Color(0.45, 0.4, 0.33, 0.35), 0.7)
 		elif look == "stone":
 			rubble(q.global_position, 2, r * 0.9, 6.0)
+			if col.s > 0.6:
+				fire(q.global_position, r * 0.6, 9, r * 0.75, col, 0.55)
+				cracks(q.global_position, r * 0.7, col, 1.5)
 			smoke(q.global_position, 4.0, 2, r * 0.5, Color(0.4, 0.36, 0.32, 0.45), 0.8)
 		else:
 			spikes(at, 8.0, 1, 30.0, col.lerp(Color(0.6, 0.75, 0.95), 0.5), 0.05, 0.5)
@@ -2350,7 +2354,7 @@ func boulder(a: Vector2, b: Vector2, sec: float) -> void:
 
 func slabs(p: Vector2, r: float, d: Vector2, col: Color, sec: float) -> void:
 	var side := d.orthogonal()
-	var stone := _stuff(Color(0.34, 0.28, 0.22).lerp(col, 0.1), 0.0)
+	var stone := _stuff(Color(0.34, 0.28, 0.22).lerp(col, 0.28), 0.0)
 	var hub := Node3D.new()
 	for i in 2:
 		var wall_ := Node3D.new()

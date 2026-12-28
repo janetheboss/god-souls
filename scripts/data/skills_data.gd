@@ -458,7 +458,7 @@ const SKILLS: Dictionary = {
 				{"name": "Fury of Light", "mods": {"damage": 0.8, "attack_speed": 0.3, "guard": 0.15, "splash": 0.35, "power_regen": 8.0}, "say": "35% of every spell's damage leaps on to those beside"},
 				{"name": "Iron Fury", "mods": {"damage": 0.75, "attack_speed": 0.2, "guard": 0.45, "power_regen": 8.0}, "ward": 0.4, "saves": {"life": 0.4, "grace": 2.0}, "say": "45% less harm and a ward, and once in that time death is refused: you rise with 40% of your life"},
 				{"name": "Swift Fury", "mods": {"damage": 0.6, "attack_speed": 0.6, "guard": 0.1, "move_speed": 0.3, "special_cd": 0.3, "power_regen": 8.0}, "say": "far faster hands and feet, and all spells ready 30% sooner"},
-				{"name": "Red Fury", "mods": {"damage": 1.6, "attack_speed": 0.3, "lifesteal": 0.02, "power_regen": 8.0}, "say": "+160% damage, and every blow heals you"}]}],
+				{"name": "Red Fury", "col": BLOOD, "mods": {"damage": 1.6, "attack_speed": 0.3, "lifesteal": 0.02, "power_regen": 8.0}, "say": "+160% damage, and every blow heals you"}]}],
 }
 
 ## Spells that made way for others (25 and 26 December 2026): what was learned for one is learned for the other, on the bar, in a build, wherever it stands

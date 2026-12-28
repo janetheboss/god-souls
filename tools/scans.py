@@ -1,14 +1,14 @@
 """What the rifts are built of: real stone, sand, snow, wood and iron, photographed by Poly Haven (polyhaven.com, all CC0: free for any use).
   python tools/scans.py fetch            the originals -> tools/_gen/scans/ (not in the repository)
   python tools/scans.py ground [art...]  -> art/world/ground_<art>_<a|b>.jpg, face_<art>.jpg, roof_<art>.jpg and their reliefs <name>_n.jpg
-Every material goes through one hand: fine grain is gathered into strokes (a Kuwahara filter), the light is evened out so that its repeat is not
+Every material goes through one hand: its finest noise is calmed a little (a Kuwahara filter), its own grain stays and is sharpened, the light is evened out so that its repeat is not
 seen, and its colours are drawn into the few of its place, quieter than whoever fights on it.
 """
 import concurrent.futures as cf, json, os, sys, urllib.request
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = os.path.join(ROOT, "tools", "_gen", "scans"); OUT = os.path.join(ROOT, "art", "world")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = os.path.join(ROOT, "tools", "_gen", "scans"); OUT = os.environ.get("OUT_DIR") or os.path.join(ROOT, "art", "world")
 AGENT = {"User-Agent": "game-asset-fetch/1.0"}
 
 # art -> what lies there: a, b the two grounds, face the wall or cliff, roof its top: [scan, colour it leans to, how much, mean light, contrast, saturation]
@@ -60,27 +60,27 @@ def kuwahara(a, r):
             m = sh(l); v = sh(l * l) - m * m; w = v < best; best = np.where(w, v, best); out = np.where(w[..., None], np.stack([sh(a[..., i]) for i in range(3)], -1), out)
     return out
 
-def material(scan, tint, lean, mean, contrast, sat, side=1024):
+def material(scan, tint, lean, mean, contrast, sat, side=2048):
     a = np.asarray(Image.open(os.path.join(RAW, scan, "Diffuse.jpg")).convert("RGB").resize((side, side), Image.LANCZOS)).astype(float) / 255
     ao = os.path.join(RAW, scan, "AO.jpg")
     if os.path.exists(ao): a = a * (0.45 + 0.55 * np.asarray(Image.open(ao).convert("L").resize((side, side), Image.LANCZOS))[..., None] / 255.0)
-    a = kuwahara(a, 3) * .8 + a * .2
+    a = kuwahara(a, 2) * .3 + a * .7; g = a @ (.3, .59, .11); a = np.clip(a * (1 + .65 * (g - ndi.gaussian_filter(g, 1.6 * side / 1024, mode="wrap")) / np.maximum(g, .06))[..., None], 0, 1)      # every chip and grain of it
     l = a @ (.3, .59, .11); wide = ndi.gaussian_filter(l, side / 7, mode="wrap"); a *= (l.mean() / wide)[..., None] ** .75
     l = (a @ (.3, .59, .11))[..., None]; c = l + (a - l) * sat; t = np.array(tint) / 255.0; t = t / (t @ (.3, .59, .11)); c = c * (1 - lean) + l * t * lean
     s = l.std() or 1; want = mean + (l - l.mean()) / s * min(s / l.mean(), .38) * mean * contrast      # as deep as it was, and no deeper than this place wants
     c *= np.clip(want, .015, 1) / np.maximum(l, .01)
     n = Image.open(os.path.join(RAW, scan, "nor_gl.jpg")).convert("RGB").resize((side, side), Image.LANCZOS)
-    nn = np.asarray(n).astype(float); nn = np.stack([ndi.gaussian_filter(nn[..., i], 1.0, mode="wrap") for i in range(3)], -1)
+    nn = np.asarray(n).astype(float); nn = np.stack([ndi.gaussian_filter(nn[..., i], .6, mode="wrap") for i in range(3)], -1)
     return Image.fromarray((np.clip(c, 0, 1) * 255).astype("uint8")), Image.fromarray(nn.astype("uint8"))
 
 def extra():
     for name, row in (("bark", ("bark_willow_02", (112, 96, 82), .4, .28, 1.0, .5)), ("wood", ("old_wood_floor", (98, 78, 60), .5, .2, 1.0, .5))):
-        pic, nrm = material(*row, 512); pic.save(os.path.join(OUT, name + ".jpg"), quality=90); nrm.save(os.path.join(OUT, name + "_n.jpg"), quality=92)
+        pic, nrm = material(*row, 512); pic.save(os.path.join(OUT, name + ".jpg"), quality=86); nrm.save(os.path.join(OUT, name + "_n.jpg"), quality=86)
 
 def ground(art):
     for part, row in G[art].items():
         name = f"ground_{art}_{part}" if part in "ab" else f"{part}_{art}"
-        pic, nrm = material(*row); pic.save(os.path.join(OUT, name + ".jpg"), quality=90); nrm.save(os.path.join(OUT, name + "_n.jpg"), quality=92)
+        pic, nrm = material(*row); pic.save(os.path.join(OUT, name + ".jpg"), quality=86); nrm.save(os.path.join(OUT, name + "_n.jpg"), quality=86)
     return art
 
 if __name__ == "__main__":
@@ -90,4 +90,4 @@ if __name__ == "__main__":
             for n in e.map(fetch_model, MODELS): print(n, flush=True)
     else:
         extra()
-        with cf.ProcessPoolExecutor(4) as e: print(list(e.map(ground, [int(q) if q.isdigit() else q for q in sys.argv[2:]] or list(G))))
+        with cf.ProcessPoolExecutor(int(os.environ.get("JOBS", 4))) as e: print(list(e.map(ground, [int(q) if q.isdigit() else q for q in sys.argv[2:]] or list(G))))

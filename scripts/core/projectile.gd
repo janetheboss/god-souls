@@ -48,7 +48,13 @@ func _physics_process(delta: float) -> void:
 	if not _solid and Fx.solid(get_parent()):
 		_solid = true
 		var kind := look if look != "" else ("crest" if wave > 0.0 else "orb")
-		Spells.now.shot(self, kind, vel.normalized(), color, wave if wave > 0.0 else radius, func(p: Node2D) -> float: return (p as Projectile).lift + (6.0 if kind == "crest" else 24.0) - (24.0 if (p as Projectile).lift > 0.0 else 0.0) + (24.0 * (1.0 - minf((p as Projectile).lift / 24.0, 1.0)) if (p as Projectile).lift > 0.0 else 0.0)).scale = Vector3.ONE * size
+		var n := Spells.now.shot(self, kind, vel.normalized(), color, wave if wave > 0.0 else radius, func(p: Node2D) -> float: return (p as Projectile).lift + (6.0 if kind == "crest" else 24.0) - (24.0 if (p as Projectile).lift > 0.0 else 0.0) + (24.0 * (1.0 - minf((p as Projectile).lift / 24.0, 1.0)) if (p as Projectile).lift > 0.0 else 0.0))
+		var big := size if size < 1.6 else 1.6 + (size - 1.6) * 0.2      # what is six times as large to strike with must not hide the fight
+		n.scale = Vector3.ONE * big
+		if big > 1.2:      # and its tail stays that of a common one
+			var tail := n.get_child(-1) as Node3D
+			tail.position.x += tail.scale.y * 0.5 * (1.0 - 1.2 / big)
+			tail.scale *= 1.2 / big
 	if seek > 0.0: _turn(delta)
 	position += vel * delta
 	lift = move_toward(lift, 0.0, 48.0 / LIFT_TIME * delta)
