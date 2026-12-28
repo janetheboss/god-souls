@@ -133,7 +133,7 @@ One run each: 10-20% either way is chance. Half of the difference between ranks 
 | hunter | laden | 40,200 | 102,000 | 317,000 |
 | hunter | strafe | 40,300 | 100,000 | 293,000 |
 | hunter | set: eye | 38,300 | 111,000 | 370,000 |
-| hunter | set: knives | 28,800 | 109,000 | 339,000 |
+| hunter | set: knives | 45,900 | 130,000 | 363,000 |
 | hunter | set: wildhunt | 48,600 | 127,000 | 303,000 |
 | monk | kick | 41,800 | 108,000 | 449,000 |
 | monk | palm | 52,200 | 148,000 | 391,000 |
@@ -150,5 +150,5 @@ One run each: 10-20% either way is chance. Half of the difference between ranks 
 | druid | hunt | 34,900 | 92,000 | 250,000 |
 | druid | whirl | 35,900 | 96,000 | 305,000 |
 | druid | set: dragon | 43,700 | 111,000 | 340,000 |
-| druid | set: jade | 34,600 | 95,000 | 318,000 |
+| druid | set: jade | 43,500 | 134,000 | 360,000 |
 | druid | set: moon | 42,400 | 104,000 | 327,000 |
