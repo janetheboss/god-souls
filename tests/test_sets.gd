@@ -505,7 +505,7 @@ func _thrift(cls: String) -> void:
 
 ## A whole great set grows with the rank of all he wears, as the Dream does; five pieces, or two small sets, do not.
 func _rise(cls: String) -> void:
-	var them: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/outfits.json"))[cls]
+	var them: Dictionary = OutfitsData.ALL[cls]
 	for of in them:
 		var o: Dictionary = them[of]
 		if not o.has("set"): continue
@@ -527,9 +527,9 @@ func _six(cls: String) -> Dictionary:
 	for id in RelicsData.pieces(LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]).slice(0, 6): on[id] = id
 	return on
 
-## Whole outfits without a set (tests/outfits.json): eleven legendaries he can wear together, the Dream awake at the altar, and the spell they are for far stronger.
+## Whole outfits without a set (OutfitsData): eleven legendaries he can wear together, the Dream awake at the altar, and the spell they are for far stronger.
 func _outfits(cls: String) -> void:
-	var them: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://tests/outfits.json"))[cls]
+	var them: Dictionary = OutfitsData.ALL[cls]
 	for of in them:
 		var o: Dictionary = them[of]
 		if o.has("set"): continue

@@ -56,7 +56,7 @@ func _init() -> void:
 	if g.hub == null: g.go_hub()
 	await frames(2)
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(5, id))
-	for id in ["gate", "altar", "paragon", "table", "chest", "cube", "ferryman"]:
+	for id in ["gate", "altar", "paragon", "table", "chest", "cube", "ferryman", "veteran"]:
 		g._on_interact(id)
 		await frames(3)
 		var first := on()

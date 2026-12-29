@@ -85,10 +85,6 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		add.call("shield", _set_a(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("shielding")), 0.0, 1.0))
 	if has.call(["avenger"]):
 		add.call("anger", breath(sp, "fire", Color(1.0, 0.1, 0.06, 0.6), r * 1.5, 16, 0.7))
-	if has.call(["arcane"]):
-		var wheel := Node3D.new()
-		for i in 3: wheel.add_child(_set_a(sp._piece(Spells.mesh("rod"), Spells._mat("beam"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("arcane")), 0.6, 0.0))
-		add.call("wheel", wheel)
 	if has.call(["vortex"]):
 		var pull := Node3D.new()
 		for i in 4: pull.add_child(band(sp, 100.0, 12.0 if i else 7.0, kit._col("vortex")))
@@ -151,13 +147,6 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 			sh.scale = Vector3(s, s * 1.25, s)
 			sh.position = Vector3(0, Spells.high(r * 2.0), 0)
 			sh.set_instance_shader_parameter("a2", clampf(kit.shield * 5.0, 0.0, 1.0))
-		if parts.has("wheel"):
-			parts.wheel.visible = kit._wheel > 0.0
-			for i in 3 if kit._wheel > 0.0 else 0:
-				var d := Vector2.from_angle(kit._wheel_a + EliteKit.WHEEL * Stage.late() + TAU * i / 3.0)
-				var m := parts.wheel.get_child(i) as MeshInstance3D
-				Spells.span(m, d * r, 20.0, d * 420.0, 20.0, 26.0)
-				Spells._k(m, 0.35 + 0.1 * sin(tt * 20.0 + i))
 		if parts.has("pull"):
 			parts.pull.visible = kit._pull >= 0.0
 			for i in 4 if kit._pull >= 0.0 else 0:   # one stands where it reaches, three close in

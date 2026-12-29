@@ -432,7 +432,7 @@ func skin(b: Dictionary, e: Enemy) -> void:
 				var mt := ShaderMaterial.new()
 				mt.shader = _foe
 				for q: Array in [["skin", own.albedo_texture], ["orm", own.metallic_texture], ["bumps", own.normal_texture], ["noise", Spells.noise()], ["tint", Vector3(tint.r, tint.g, tint.b)], ["ember", Color(EMBER[e.def_id]) if EMBER.has(e.def_id) else Color(0, 0, 0, 0)],
-					["edge", {"champion": Color(0.35, 0.6, 1.0, 0.9), "leader": Color(1.0, 0.72, 0.2, 0.9)}.get(e.kind, Color(0, 0, 0, 0))]]: mt.set_shader_parameter(q[0], q[1])
+					["edge", {"champion": Color(0.35, 0.6, 1.0, 0.9), "leader": Color(1.0, 0.72, 0.2, 0.9), "guard": Color(0.85, 0.5, 0.2, 0.5)}.get(e.kind, Color(0, 0, 0, 0))]]: mt.set_shader_parameter(q[0], q[1])
 				mi.set_surface_override_material(i, mt)
 				b.skins.append(mt)
 	var want := Vector4(1.0 if e.chill_t > 0.0 else 0.0, 1.0 if e._burn_t > 0.0 else 0.0, 1.0 if e.status.has("poison") else 0.0, (0.3 if e is Boss else 0.8) if e.mad or e.haste_t > 0.0 else 0.0)

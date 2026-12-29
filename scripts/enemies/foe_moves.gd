@@ -84,7 +84,7 @@ static func think(e: Enemy, p: Node2D, to: Vector2, way: Vector2, clear: bool) -
 		"beam":
 			match e.state:
 				"move":
-					_keep(e, way, dir, dist, clear)
+					_keep(e, way, dist, clear)
 					if ready: e._begin_tele(dir)
 				"tele":
 					if e.state_t > HOLD: e.tele_dir = dir
@@ -143,7 +143,7 @@ static func think(e: Enemy, p: Node2D, to: Vector2, way: Vector2, clear: bool) -
 		"call", "mend":
 			match e.state:
 				"move":
-					_keep(e, way, dir, dist, clear)
+					_keep(e, way, dist, clear)
 					if not ready: return
 					e._begin_tele(dir)
 					e.errand = _errand(e)
@@ -156,13 +156,9 @@ static func think(e: Enemy, p: Node2D, to: Vector2, way: Vector2, clear: bool) -
 						e.errand = []
 						e._end_attack()
 
-## Back when he comes near, after him when he goes, round him between.
-static func _keep(e: Enemy, way: Vector2, dir: Vector2, dist: float, clear: bool) -> void:
-	var pref := e.def.pref as float
-	var spd := e.def.speed as float
-	if dist > pref + 40.0 or not clear: e.velocity = way * spd
-	elif dist < pref - 70.0: e.velocity = -dir * spd
-	else: e.velocity = dir.orthogonal() * spd * 0.5
+## After him when he goes; else it stands its ground.
+static func _keep(e: Enemy, way: Vector2, dist: float, clear: bool) -> void:
+	e.velocity = way * (e.def.speed as float) if dist > (e.def.pref as float) + 40.0 or not clear else Vector2.ZERO
 
 ## What it could do better than throw something: the places of its brood, or who needs mending.
 static func _errand(e: Enemy) -> Array:

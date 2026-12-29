@@ -183,6 +183,7 @@ func _reset(b: Boss, p: Player, arena: Rect2) -> void:
 	b._stun = 0.0
 	b.cd = 99.0
 	b._next_dash = 99.0
+	b._swing_t = 99.0
 	p.health.reset()
 	p.health.invulnerable = false
 	p.velocity = Vector2.ZERO
@@ -202,6 +203,7 @@ func _fire(b: Boss, p: Player, i: int, pat: Dictionary, n: int, stop_at_cast: bo
 		p.global_position = pos
 		p.velocity = Vector2.ZERO
 		b._next_dash = 99.0
+		b._swing_t = 99.0
 		await physics_frame
 		if b.state != "tele" and f > 2:
 			fired = true
@@ -217,6 +219,7 @@ func _hold(p: Player, n: int, b: Boss) -> void:
 		p.global_position = pos
 		p.velocity = Vector2.ZERO
 		b._next_dash = 99.0
+		b._swing_t = 99.0
 		if b.state != "tele":   # only this attack: no next one while the bars fall
 			b.cd = 99.0
 			b.velocity = Vector2.ZERO

@@ -8,16 +8,16 @@ const FLOORS := 5                ## places in one rift at most, each another one
 const MAX_LEVEL := 150
 const MAX_ITEMS := 3             ## what the foes of one floor of a normal rift can drop
 const GUARDIAN_ITEMS := 4        ## and its guardian
-const DROPS: Dictionary = {"leader": 0.65, "champion": 0.22, "": 0.01}      ## who falls -> the chance that he leaves something
+const DROPS: Dictionary = {"leader": 0.65, "champion": 0.22, "guard": 0.03, "": 0.008}      ## who falls -> the chance that he leaves something
 const SURPLUS := 1.4             ## all the foes of all the floors are worth this many full bars: about three and a half floors fill it
-const ORB_CHANCE := 0.03         ## a common foe's chance to spill a healing orb
+const ORB_CHANCE := 0.025         ## a common foe's chance to spill a healing orb
 const ELITE_ORB := 0.3           ## a champion's (a leader always does)
-const HORDE := Vector2i(3, 6)    ## foes in a common pack
+const HORDE := Vector2i(4, 7)    ## foes in a common pack: small ones round a strong one
 const PACK_GAP := 5.5            ## cells between packs
 const PACKS := 22                ## packs on a floor at most
 const ELITE_PACKS := 5
-const POINTS: Dictionary = {"champion": 6.0, "leader": 15.0}   ## what an elite adds to the bar; others add by their health
-const LEADER_CHANCE := 0.45      ## an elite pack is one leader with minions, else three champions
+const POINTS: Dictionary = {"champion": 6.0, "leader": 13.0, "guard": 2.0}   ## what an elite adds to the bar; others add by their health
+const LEADER_CHANCE := 0.45      ## an elite pack is one leader with a guard of its own kind, else three champions
 const HOME_HP: Array[float] = [0.8, 0.8, 0.72, 0.64, 0.52]    ## enemies were tuned for floors 1-5 in order; any of them can now
 const HOME_DMG: Array[float] = [1.15, 1.0, 0.82, 0.76, 0.62]    ## turn up anywhere, so each is brought back to one common strength
 
@@ -53,7 +53,7 @@ static func item_mods(id: String, rank: int = 0) -> Dictionary:
 const DEEP_HP := 1.5
 const DEEP_DMG := 1.2
 ## A normal rift's elites and its guardian live that many seconds of what their tier is made for (TierData; docs/BALANCE.md).
-const LASTS: Dictionary = {"boss": 32.0, "leader": 8.5, "champion": 3.8}
+const LASTS: Dictionary = {"boss": 32.0, "leader": 8.5, "champion": 3.8, "guard": 1.3}
 const GUESS: Array[float] = [1200.0, 3000.0, 8000.0, 80000.0]      ## what he may deal while nobody has measured it: nothing, two, four, six pieces of a set on him
 const DEEP_FURY := 1.25           ## how much harder everything hurts there while its guardian lives
 
@@ -61,7 +61,7 @@ const MORE_LIFE := 0.5            ## for each hero more in the rift all foes liv
 const RIFT_HP := 2.9
 const RIFT_DMG := 1.65
 const RIFT_BOSS := 24.0           ## a keystone rift's only guardian, against BOSS_HP and the level's health
-const SHARE: Dictionary = {"boss": 1.0, "leader": 0.175, "champion": 0.075}      ## and of his life, an elite's
+const SHARE: Dictionary = {"boss": 1.0, "leader": 0.175, "champion": 0.075, "guard": 0.026}      ## and of his life, an elite's
 
 ## The life of an elite or a guardian. deals: in a normal rift, the damage a second to one foe that its tier is made for ("elite", "boss").
 static func life_of(kind: String, level: int, deals: Dictionary, terms_hp: float = 1.0) -> float:

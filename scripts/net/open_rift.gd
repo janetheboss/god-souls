@@ -97,7 +97,9 @@ func _enter(first: bool) -> void:
 	net.mind(run.player)
 	if not _shot.is_empty() and in_it.is_empty() and int(_shot.floor) == int(rift.floor): net.restore(_shot)
 	_shot = {}
-	if same: run.room.place(run.player, run.room._free(_spot.at as Vector2))
+	if same:
+		run.room.place(run.player, run.room._free(_spot.at as Vector2))
+		run.recall(run.floors[run.rs.floor_i])
 	if not first: run.player.health.grace(2.0)      # he steps into a fight that goes on
 	party.say_all({"t": "in", "id": rift.id, "p": run.player.global_position})
 	changed.emit()
@@ -109,7 +111,8 @@ func leave() -> void:
 	if run.rs.won: return run.finish(false)
 	var last := insiders().is_empty()
 	run.sweep()
-	_spot = {"floor": run.rs.floor_i, "at": run.player.global_position, "blessed": run.player.boons.blessed.duplicate(), "found": run.found.duplicate(), "kills": run.rs.kills}
+	run.note_floor()
+	_spot = {"floor": run.rs.floor_i, "at": run.player.global_position, "blessed": run.player.boons.blessed.duplicate(), "found": run.found.duplicate(), "kills": run.rs.kills, "floors": run.floors}
 	rift.floor = run.rs.floor_i
 	rift.progress = run.room.progress
 	if last: _shot = RiftNet.shot_of(run)

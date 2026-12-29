@@ -578,7 +578,7 @@ const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
 
 ## The pose for what the boss is doing: winding up (by attack), striking, charging, staggered, walking or idle.
 ## Phase two and on uses the "broken" set. Returns [pose, frame].
-const BODY_MOVES: Array[String] = ["charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale",
+const BODY_MOVES: Array[String] = ["blow", "charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale",
 	"toll", "crystal_strafe", "swallow", "four_cleavers", "falling_bells", "skull_bowling", "the_lash", "snapping_jaws"]
 static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t

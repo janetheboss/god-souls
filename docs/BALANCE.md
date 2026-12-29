@@ -118,7 +118,7 @@ The user: a hero in a whole set, all of it primal, should match one in primal le
 - Then all 28 builds were brought together, the weak raised; Iron Eye and Howling Moon, far above the rest, lowered. The Monkey King's numbers are the user's and stay.
 - Within a class each great set stands between about 0.7 and 1.3 times the middle of its outfits without a set.
 
-`tests/outfits.json`: every build with its spells and the best enhancement of each (all four tried). Sets wear five pieces, six other things and at the altar the Ring of Proteus and two
+`OutfitsData` (scripts/data): every build with its spells and the best enhancement of each (all four tried). Sets wear five pieces, six other things and at the altar the Ring of Proteus and two
 powers; the others eleven things of which no two are of one set, the Dream and two powers. `tests/bench_any.gd`, level 50, 14 s a fight; crowd and one foe taken together, in seconds of the
 class's own plain blows. One run each: 10-20% either way is chance (the kick build up to 30%). Half of the difference between ranks are the items' own stats.
 
@@ -195,3 +195,27 @@ The user: "remove levels of items just make the chance to get ancient and primal
 
 Each of the demon's terms makes that a quarter more. The whole primal outfits deal 300 to 940 million a second to a guardian (with levels, at 150: 360 to 920), so `STEEP` stays.
 A thing broken down is worth 20 shards, an ancient one 80, a primal one 400; a reroll costs 60. The altar and the unknown throw for ancient and primal as in the deepest rift closed, and cost by it.
+
+## Foes that act (30 December 2026)
+
+The user: "make the enemies better as well as all elite enemies and bosses make them act in the same way as in diablo 3". There were powers enough; they came too late, and nobody chose.
+With one player's own things a leader lived 1.1 s and a champion 1.8 s, while the first power came after 2 to 6 s.
+
+- **Elites** use their first power half a second after waking, the next 1.1 s later; of three champions each begins with another (`EliteKit.plan`). A leader's guard is of its own kind and has
+  the powers of its body (`AffixData.GUARD`, `Enemy.kind` "guard"). Arcane is a sentry beside the hero whose ray sweeps round.
+- **Guardians** come on, strike whoever is within reach once a second (`Boss.BLOW`), take of their moves the one that fits the distance and has rested longest (`choose`), and leap no more about at
+  random but close in on whoever keeps away. Great moves come at 0.85 of the data's cadence instead of 0.6, for there are blows between them. Stuns add up: at 5 s they stagger for 2.6 s, each time
+  it takes 1.4 times as much.
+- **Common packs** are 4-7 instead of 3-6: small ones round a strong one, and they scatter for a second when it falls. Who shoots stands its ground; of rolling, blinking and fading away only one of
+  all may do it every 2.5 s.
+
+The bot, ten runs each, medians, before -> now:
+
+| | A floor | Leader lives | Hurt on it | Foes at once | Guardian |
+|---|---|---|---|---|---|
+| Nothing on, first tier | 117 -> 110 s | 6.0 -> 8.7 s | 105 -> 100 | 27 -> 34 | 24 -> 24 s |
+| One player's things, the tier that fits | 73 -> 72 s | 1.1 -> 2.6 s | 10 -> 54 | 27 -> 32 | 2 -> 2 s |
+| The same, level 15 | 68 -> 67 s | 0.3 -> 0.4 s | 22 -> 0 | 25 -> 32 | 1 -> 1 s |
+| Best primal outfits, level 100 | 66 -> 65 s | 3.9 -> 3.1 s | 88 -> 116 | 32 -> 32 | 13 -> 12 s |
+
+Nobody fell. A horde of 24 / 32 / 40 / 48 awake costs 12.5 / 14.7 / 16.5 / 18.4 ms a frame at 1920x1080 on the RTX 3060 laptop: that is why packs are not larger.

@@ -165,7 +165,7 @@ func _one_run() -> void:
 		most = maxi(most, room.enemies.size())
 		if room.boss != null and is_instance_valid(room.boss): boss_t += dt
 		for e in room.enemies:      # how long an elite lasts once it bleeds
-			if not is_instance_valid(e) or e.kind == "": continue
+			if not is_instance_valid(e) or not e.kind in ["leader", "champion"]: continue
 			if not blows.has(e):
 				var tale := [e.health.max_health, 0, 0.0]      # its life, how many hits it took, the greatest of them
 				blows[e] = tale
@@ -191,7 +191,7 @@ func _one_run() -> void:
 				left.slice(0, 4).map(func(k): return [k.cell, room.map.dist[room.map._i(k.cell)], k.spawned, (k.members as Array).filter(func(m): return is_instance_valid(m)).map(func(m): return [m.def.get("name", ""), m.global_position, m.asleep, m.state, m.health.current])])])
 		var down: bool = not room.way.is_empty() and room.empty()      # nobody left here: on to the way down
 		if down and p.global_position.distance_to(room.portal) < 100.0 or room.exit_open:
-			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.fd.layout, room.def.boss, floor_t, boss_t,
+			print("  %s (%s, %s): %.0f s, boss %.0f s of it, %d packs of %d, hurt %.0f, lowest %.0f%%, %d items, %d foes at once, %.1f ms a frame" % [room.fd.name, room.map.layout, room.def.boss, floor_t, boss_t,
 				room.packs.filter(func(k): return k.awake).size(), room.packs.size(), dmg, low * 100.0, run.dropped, most, ms / (floor_t * 60.0)])
 			for k in lasted:
 				if not (lasted[k] as Array).is_empty(): print("    %ss: %d, %.0f s each" % [k, lasted[k].size(), (lasted[k] as Array).reduce(func(x: float, y: float) -> float: return x + y, 0.0) / lasted[k].size()])

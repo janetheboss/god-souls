@@ -64,6 +64,7 @@ const CONVOS: Dictionary = {
 const IDLE: Dictionary = {
 	"ferryman": ["The river is quiet today. That is never a good sign.", "Mind the current.", "Fare is paid. Go."],
 	"keeper": ["The table is always open.", "Odds are odds. Lose slower.", "Spend your shards. They are no good to the dead."],
+	"veteran": ["I wore every one of these. I died in fewer of them than you would think.", "Luck finds you the thing. Knowing what goes with it, that is the trade.", "Look as long as you like. Then go and take it from them."],
 }
 
 

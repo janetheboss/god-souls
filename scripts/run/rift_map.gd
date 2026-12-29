@@ -3,16 +3,18 @@ extends RefCounted
 ## One rift floor as plain data: a grid of cells (1 = floor, 0 = rock), generated from a seed. The start lies at one end and
 ## a great hall behind a narrow door at the other. Everything else reads this grid: collision, drawing, spawning, pathing.
 ## Where a boss is called up the ground is opened for him (stage_for, carve; Upheaval): from then on `arena` is that place.
-## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "open" (country broken by groves, rocks or gaps), "city" (streets
-## between blocks, some barred, squares where they meet), "isles" (islands joined by bridges), "warren" (a knot of tunnels),
-## "stacks" (great halls full of shelves).
+## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "city" (streets between blocks, some barred, squares where they meet), "isles" (islands
+## joined by bridges), "warren" (a knot of tunnels), "stacks" (great halls full of shelves); and two that are open from end to end, where the great hall is only a
+## place like any other: "plain" and "court" (made by hands). Every second time a place is one of these (kind_for).
 
 const CELL := 60.0
 const ARENA := Vector2i(20, 11)          ## cells: 1200 x 660, the size every boss pattern is tuned for
-const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "open": Vector2i(104, 50), "city": Vector2i(116, 50),
+const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "plain": Vector2i(86, 56), "court": Vector2i(86, 54), "city": Vector2i(116, 50),
 	"isles": Vector2i(120, 54), "warren": Vector2i(112, 50), "stacks": Vector2i(122, 54)}
-const BUILT: Array[String] = ["dungeon", "city", "stacks"]   ## made by hands: walls run straight
+const BUILT: Array[String] = ["dungeon", "city", "stacks", "court"]   ## made by hands: walls run straight
 const LONG := 95                         ## steps to the arena at least
+const FAR := 60                          ## and in the open
+const WIDE: Dictionary = {"cave": "plain", "isles": "plain", "warren": "plain", "dungeon": "court", "city": "court", "stacks": "court"}
 const PIECE := 16                        ## cells: walls are kept in pieces of this size, so that a few can be changed
 
 var layout: String
@@ -23,6 +25,15 @@ var start := Vector2i.ZERO
 var arena := Rect2i()                    ## the hall's floor cells; where a boss has come up, his stage's
 var door := Rect2i()                     ## the passage into the hall
 var dist := PackedInt32Array()           ## steps from the start (-1 = rock), through the door
+
+## What a place is this time: its own kind, or open. The seed says, so it is the same on every machine.
+static func kind_for(own: String, seed_val: int) -> String:
+	return WIDE.get(own, own) if hash([seed_val, "wide"]) % 100 < 50 else own
+
+func open() -> bool: return layout in ["plain", "court"]
+
+## Cells between packs: in the open they see him from all sides, so they stand farther apart.
+func apart() -> float: return 8.0 if open() else RiftData.PACK_GAP
 
 static func generate(kind: String, seed_val: int) -> RiftMap:
 	var m := RiftMap.new()
@@ -63,7 +74,7 @@ func floor_near(p: Vector2, otherwise: Vector2) -> Vector2:
 	return otherwise
 
 func valid() -> bool:
-	return at(start) == 1 and dist[_i(door.position)] > w / 2 and dist[_i(arena.get_center())] >= LONG and grid.count(1) > w * h / 6
+	return at(start) == 1 and dist[_i(door.position)] > w / 2 and dist[_i(arena.get_center())] >= (FAR if open() else LONG) and grid.count(1) > w * h / 6
 
 func _i(c: Vector2i) -> int:
 	return c.y * w + c.x
@@ -148,10 +159,11 @@ func _build(rng: RandomNumberGenerator) -> void:
 		"isles": _isles(rng, last)
 		"warren": _warren(rng, last)
 		"stacks": _stacks(rng, last)
-		_: _open(rng, last)
+		"court": _court(rng, last)
+		_: _plain(rng, last)
 	_blob(start, 3)
-	# the arena: walled off all round but for its door
-	var ring := arena.grow(3)
+	# the arena: walled off all round but for its door; in the open only level ground
+	var ring := arena.grow(0 if open() else 3)
 	for y in range(ring.position.y, ring.end.y):
 		for x in range(ring.position.x, ring.end.x):
 			_put(Vector2i(x, y), 1 if arena.has_point(Vector2i(x, y)) else 0)
@@ -175,11 +187,11 @@ func _mirror() -> void:
 	door.position.x = w - door.end.x
 	dist = flow_from(start, 1 << 30)
 
-func _blob(c: Vector2i, r: int) -> void:
+func _blob(c: Vector2i, r: int, v: int = 1) -> void:
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			if x * x + y * y <= r * r + 1:
-				_put(c + Vector2i(x, y))
+				_put(c + Vector2i(x, y), v)
 
 func _line(a: Vector2i, b: Vector2i, r: int) -> void:
 	var n := maxi(absi(b.x - a.x), absi(b.y - a.y))
@@ -253,37 +265,59 @@ func _hall(c: Vector2i, r: Vector2i, rng: RandomNumberGenerator) -> void:
 			for sy in [-1, 1]:
 				_put(c + Vector2i(sx * (r.x - 2), sy * (r.y - 2)), 0)
 
-func _open(rng: RandomNumberGenerator, last: Vector2i) -> void:
+## Wide country: he goes where he likes. A ragged edge, and groves, rocks or holes strewn over it, each with room to go round.
+func _plain(rng: RandomNumberGenerator, _last: Vector2i) -> void:
 	var nz := FastNoiseLite.new()
 	nz.seed = rng.randi()
-	nz.frequency = 0.075
-	nz.fractal_octaves = 2
-	for y in range(3, h - 3):
-		for x in range(3, w - 3):
+	nz.frequency = 0.09
+	for y in range(3, h - 2):
+		for x in range(2, w - 2):
 			var edge := mini(mini(x, w - 1 - x), mini(y, h - 1 - y))
-			if nz.get_noise_2d(x, y * 1.15) < 0.26 - 0.14 * maxf(0.0, 6.0 - edge):
-				grid[y * w + x] = 1
-	# ridges across the country with one pass each, high then low: he has to go round
-	var high := rng.randf() < 0.5
-	var x0 := start.x + 14
-	while x0 < last.x - 6:
-		var gap := rng.randi_range(6, h / 4) if high else rng.randi_range(h * 3 / 4, h - 7)
-		for y in range(2, h - 2):
-			var wob := roundi(nz.get_noise_1d(y * 3.0 + x0 * 50.0) * 5.0)
-			for t in 3:
-				if absi(y - gap) > 4:
-					_put(Vector2i(x0 + wob + t, y), 0)
-				else:
-					_put(Vector2i(x0 + wob + t, y), 1)
-		high = not high
-		x0 += rng.randi_range(17, 21)
-	_blob(last, 4)
-	var g := grid.duplicate()   # drop lone specks
+			if edge + nz.get_noise_2d(x, y) * 7.0 > 4.0: _put(Vector2i(x, y))
+	for p in _strewn(rng, 11):
+		var big := rng.randf() < 0.2
+		for i in 5 if big else rng.randi_range(1, 3):
+			_blob(p + Vector2i(rng.randi_range(-3, 3), rng.randi_range(-2, 2)) * int(i > 0), rng.randi_range(2, 3) if big else rng.randi_range(1, 2), 0)
+	var g := grid.duplicate()   # no lone specks
 	for y in range(3, h - 3):
 		for x in range(3, w - 3):
 			var n := g[(y - 1) * w + x] + g[(y + 1) * w + x] + g[y * w + x - 1] + g[y * w + x + 1]
 			if n >= 3 and g[y * w + x] == 0: grid[y * w + x] = 1
 			elif n <= 1 and g[y * w + x] == 1: grid[y * w + x] = 0
+
+## The same made by hands: one great court under the sky, bays along its walls, and in it what is left standing: houses, four pillars, corners of walls.
+func _court(rng: RandomNumberGenerator, _last: Vector2i) -> void:
+	for y in range(4, h - 4):
+		for x in range(3, w - 3): _put(Vector2i(x, y))
+	for side in 2:
+		var x := 4
+		while x < w - 12:
+			var long := rng.randi_range(5, 10)
+			if rng.randf() < 0.55:
+				var deep := rng.randi_range(2, 4)
+				for dx in long: for dy in deep: _put(Vector2i(x + dx, 4 + dy if side == 0 else h - 5 - dy), 0)
+			x += long + rng.randi_range(4, 8)
+	for p in _strewn(rng, 13):
+		match rng.randi() % 4:
+			0, 1:
+				var r := Vector2i(rng.randi_range(2, 3), rng.randi_range(1, 2))
+				for y in range(-r.y, r.y + 1): for x in range(-r.x, r.x + 1): _put(p + Vector2i(x, y), 0)
+			2:
+				for sx in [-2, 2]: for sy in [-2, 2]: _put(p + Vector2i(sx, sy), 0)
+			3:
+				var out := Vector2i(1 if rng.randf() < 0.5 else -1, 1 if rng.randf() < 0.5 else -1)
+				for i in 6: for t in 2:
+					_put(p + Vector2i(i * out.x, t * out.y), 0)
+					if i < 4: _put(p + Vector2i(t * out.x, i * out.y), 0)
+
+## Places for what stands about in the open: about every `far` cells, some left out, none where one comes in or where the way down is.
+func _strewn(rng: RandomNumberGenerator, far: int) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	for y in range(8, h - 6, far):
+		for x in range(10, w - 6, far):
+			var p := Vector2i(x + rng.randi_range(-3, 3), y + rng.randi_range(-2, 2))
+			if rng.randf() < 0.8 and Vector2(p - start).length() > 9.0 and not arena.grow(5).has_point(p): out.append(p)
+	return out
 
 ## Places on a loose lattice of nx by ny between the start and the arena, tied into one winding way: [places, ties as [from, to]].
 ## A walk that turns back only when it is stuck makes long ways and dead ends; `loops` of the other ties are opened besides.

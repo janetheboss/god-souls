@@ -66,12 +66,11 @@ func _init() -> void:
 	kit.powers.assign(["arcane"])
 	el.kit = kit
 	el.add_child(kit)
-	kit._wheel = 2.0; kit._shot = 0.0
 	kit._cd["arcane"] = 0.1
 	el.stun(2.0)
 	for q in rm.get_children(): if q is Projectile: q.queue_free()
 	await ticks(40)
-	check(el.stun_t > 0.0 and kit._wheel == 0.0 and not rm.get_children().any(func(c): return c is Projectile and c.hostile), "a stunned elite uses none of its powers")
+	check(el.stun_t > 0.0 and not rm.get_children().any(func(c): return c is Hazard), "a stunned elite uses none of its powers")
 	el.queue_free()
 
 	# he himself

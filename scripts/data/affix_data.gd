@@ -15,11 +15,11 @@ const POWERS: Dictionary = {
 	"electrified": {"name": "Electrified", "color": Color(0.45, 0.75, 1.0), "every": 0.0, "text": "sparks fly when it is struck"},
 	"mortar": {"name": "Mortar", "color": Color(1.0, 0.6, 0.25), "every": 4.0, "text": "lobs fire at those who keep away"},
 	"blighted": {"name": "Blighted", "color": Color(0.6, 0.9, 0.2), "every": 6.0, "text": "poisons the ground under you"},
-	"arcane": {"name": "Arcane", "color": Color(0.9, 0.45, 1.0), "every": 8.0, "text": "a turning wheel of bolts"},
+	"arcane": {"name": "Arcane", "color": Color(0.9, 0.45, 1.0), "every": 7.0, "text": "a sentry beside you whose ray sweeps round"},
 	"thunder": {"name": "Thunderstorm", "color": Color(0.62, 0.8, 1.0), "every": 6.0, "text": "lightning falls on you, again and again, and stuns", "holds": true},
 	"orbiter": {"name": "Orbiting", "color": Color(0.5, 0.72, 1.0), "every": 8.0, "text": "electric orbs circle where you stood"},
 	"erupting": {"name": "Erupting", "color": Color(1.0, 0.4, 0.08), "every": 6.5, "text": "plumes of lava run along the ground"},
-	"firechain": {"name": "Fire Chains", "color": Color(1.0, 0.5, 0.12), "every": 5.0, "text": "burning chains between it and its pack"},
+	"firechain": {"name": "Fire Chains", "color": Color(1.0, 0.5, 0.12), "every": 4.4, "text": "burning chains between it and its pack"},
 	"walling": {"name": "Walling", "color": Color(0.72, 0.66, 0.6), "every": 7.5, "text": "raises a wall at your back", "holds": true},
 	"pulsing": {"name": "Frost Pulse", "color": Color(0.6, 0.9, 1.0), "every": 7.0, "text": "a slow heart of ice follows you"},
 	"toxic": {"name": "Toxic", "color": Color(0.55, 0.95, 0.25), "every": 6.0, "text": "four streams of poison"},
@@ -39,6 +39,9 @@ const POWERS: Dictionary = {
 	"doom": {"name": "Doom", "color": Color(0.95, 0.12, 0.14), "every": 9.0, "text": "a mark follows you, and then it falls"},
 }
 const HOLDS := 2      ## of those that take his feet from him ("holds") one foe has at most so many: more would be no fight
+
+## What a leader's guard has of its powers: those of the body. What lies on the ground is the leader's alone, or nobody could stand anywhere.
+const GUARD: Array[String] = ["molten", "teleporter", "shielding", "vampiric", "swift", "electrified", "firechain", "thorned", "unstoppable", "hurling"]
 
 ## A leader has a name of its own.
 const FIRST: Array = ["Grave", "Bone", "Rot", "Ash", "Gloom", "Thorn", "Dusk", "Cinder", "Hollow", "Marrow", "Night", "Iron", "Blood", "Frost", "Worm", "Soot", "Raven", "Pale", "Black", "Storm", "Ember", "Gall", "Salt", "Moss"]

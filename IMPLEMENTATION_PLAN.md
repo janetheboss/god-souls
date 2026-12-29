@@ -372,6 +372,10 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Up to four in one rift over the network (docs/COOP_PLAN.md, the user's ten rules): party, invitations through Steam, own drops, keystones, leaving and coming back, the vote, looking at each other, trading; tested with two programs on one computer (`tests/test_net.gd`)
 - [x] The gate lets him in again (29 December 2026): a rift asked for in the dark between two places was thrown away like a second press, so none could be entered from the gate; the tests went without that dark. `tests/test_gate.gd` goes with it, through every button of the gate
 - [x] A build saved without a name is called by its set, or the Dream, and the two spells it strikes with (`Chest.called`); the name has a line of its own on the card, and the chosen class stands first
+- [x] Foes act (the user's wish, 30 December 2026): elites use their powers at once, a leader has a guard of its own kind, guardians strike, choose by distance and stagger, small ones scatter when the strong one falls (`EliteKit.plan`, `Boss.choose`, `Enemy.scatter`, `tests/test_packs.gd`, docs/BALANCE.md "Foes that act")
+- [x] Open maps besides the labyrinths, and a way back to every earlier floor, which stands as it was left, in a party too (`RiftMap.kind_for`, `RunController.floors`, `tests/test_floors.gd`, docs/MAPS_PLAN.md)
+- [x] The Veteran of the Rifts, in the Smiths' Yard: the best builds of every class, each thing, power, spell and enhancement by name, and which of them one has (the user's wish, 30 December 2026; `OutfitsData`, `GuideUi._outfits`)
+- [x] The game no longer falls over at the start: one start in six did on a busy machine, in the engine's picture reader, while other cores made the town ready (`Game.show_menu`)
 - [ ] The same between two Steam accounts, through Spacewar
 - [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses

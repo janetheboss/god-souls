@@ -10,7 +10,7 @@ signal stirred                 ## a sleeping foe was struck: its pack wakes
 var def_id: String = ""
 var def: Dictionary = {}
 var elite: bool = false
-var kind: String = ""          ## "" | "champion" | "leader"
+var kind: String = ""          ## "" | "champion" | "leader" | "guard": of the leader's own kind, with some of its powers, but no elite
 var asleep: bool = false        ## waits with its pack until the hero comes near
 var points: float = 0.0         ## what its death adds to the rift bar
 var uncounted: bool = false       ## swept away with its master, not slain: sets nothing off
@@ -76,6 +76,7 @@ var errand: Array = []          ## where it breeds, or whom it mends
 var trick_cd: float = randf_range(FoeTricks.SOON.x, FoeTricks.SOON.y)      ## until its next trick (FoeTricks)
 var trick_len: float = 1.0
 var haste_t: float = 0.0        ## seconds it is driven on
+var flee_t: float = 0.0         ## seconds it runs from him: the strong one of its pack has fallen
 var mad: bool = false           ## it has nothing left to lose
 var grown: float = 1.0          ## how much of it is out of the ground
 var side: float = 1.0
@@ -135,8 +136,8 @@ func _process(_d: float) -> void:
 	if _glides and (not _holds or state == "tele"):
 		queue_redraw()      # in a horde each is posed every other frame; it still glides, and its warning still fills, on every one
 
-const KIND_DMG := {"champion": 1.7, "leader": 1.95}
-const KIND_SIZE := {"champion": 1.12, "leader": 1.35}
+const KIND_DMG := {"champion": 1.7, "leader": 1.95, "guard": 1.15}
+const KIND_SIZE := {"champion": 1.12, "leader": 1.35, "guard": 1.0}
 
 ## Gives it elite powers (AffixData ids). Call after add_child.
 func empower(powers: Array) -> void:
@@ -234,6 +235,14 @@ func lose() -> void:
 	cd = maxf(cd, 0.6)
 	Fx.popup(get_parent(), WeaponController.center_of(self) - Vector2(0, 40), "?", Color(0.8, 0.85, 1.0))
 
+## The strong one of its pack has fallen: the small ones run, and think better of it.
+const SMALL := 130.0
+func scatter() -> void:
+	if asleep or elite or kind != "" or mirror or (def.get("hp", 0.0) as float) > SMALL or def.get("behavior", "") == "burst" or not visible: return
+	if state != "move": return      # what it has begun it ends
+	flee_t = randf_range(0.8, 1.4)
+	cd = maxf(cd, flee_t)
+
 func is_burning() -> bool:
 	return _burn_t > 0.0
 
@@ -261,7 +270,7 @@ func ignite(dps: float, dur: float) -> void:
 ## It is gone, whatever protects it: swept away, not slain.
 func perish() -> void:
 	health.invulnerable = false      # one that lies in wait, or is under the ground, cannot be hurt
-	health.take_damage(1e12)
+	health.take_damage(health.max_health * 2.0 + 1e12)
 
 func _on_died() -> void:
 	remove_from_group("damageable")
@@ -452,6 +461,12 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 	var clear := _clear
 	var way := dir if clear or state != "move" else _way
 	if state.begins_with("t_"): return FoeTricks.go(self, p, dir, dist, _delta)
+	if state == "move" and flee_t > 0.0:
+		flee_t -= _delta
+		var off := (-dir).rotated(_flank * 0.6)
+		if rm != null and rm.solid_at(global_position + off * 60.0): off = off.orthogonal() * signf(_flank)
+		velocity = off * spd * 1.3
+		return
 	if state == "move" and trick_cd <= 0.0 and FoeTricks.begin(self, p, dir, dist, clear): return
 	if clear and state == "move" and dist < 420.0:
 		var round_ := dir.rotated(_flank * smoothstep(60.0, 260.0, dist))
@@ -474,8 +489,7 @@ func _think(_delta: float, p: Node2D, to: Vector2) -> void:
 			match state:
 				"move":
 					if dist > pref + 40.0 or not clear: velocity = way * spd
-					elif dist < pref - 70.0: velocity = -dir * spd
-					else: velocity = dir.orthogonal() * spd * 0.5
+					else: velocity = Vector2.ZERO      # it stands its ground: he can get at it (its trick is what it has against that)
 					if dist <= (def.range as float) and cd <= 0.0 and clear:
 						_begin_tele(dir)
 						if def.behavior == "lobber":  # lobbed blast is aimed now; it lands after the telegraph

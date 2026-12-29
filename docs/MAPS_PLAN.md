@@ -57,3 +57,12 @@ Holds: the grid, `_rise` (nothing hides floor), lay() numbers only, WeaponArt.fe
 - Light: a cold ambient and sun ("sky"), fires in their own colour ("fire"), ambient shadow (SSAO, 1 ms of 5 on the RTX 3060 laptop at 1080p), materials far less tinted (`tools/scans.py`).
 - Every hall its own floor (`Dressing.ROUND`, STYLE), pools with a far bank and stones round them (`Dressing.POOL`: molten, liquid, split plates, a hole, sand), props photographed again in the new stone.
 - tests/test_terrain.gd: no path is cut by the depth, its lines are closed, nothing hides a floor.
+
+# Open country, and the way back (user, 2026-12-30: "we can have open maps not only these big labirints and make it so the players can go back to the earlier floors")
+
+- Two shapes that are open from end to end (`RiftMap`): `plain` (a ragged edge, groves, rocks or holes strewn over it) and `court` (made by hands: bays along the walls, houses, pillars, corners of
+  walls). Every place is one of them every second time, its seed says which (`kind_for`); Thornwild, Astral Citadel and Bone Dunes, whose ridges made a labyrinth of them, always.
+- Packs stand 8 cells apart there instead of 5.5, for one is seen from all sides (`apart`).
+- Where he came in a portal leads back to the floor before (`Room.up`). A floor stands as he left it (`RunController.floors`, the shot that co-op already had: `RiftNet.shot_of`, `restore`): who lives,
+  what he has seen, whether its tree has answered. Bar, clock and falls belong to the rift. All of a party go together; take two of them two ways at once, all end up where the head is.
+- `tests/test_floors.gd`, `tests/net_peer.gd`, `tests/test_rift_map.gd`.

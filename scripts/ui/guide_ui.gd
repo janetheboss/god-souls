@@ -2,12 +2,13 @@ class_name GuideUi
 extends RefCounted
 ## What the two in the town explain. The Keeper of Wagers: how spells work, every spell of a class with its enhancements and with the sets and legendaries that
 ## make it stronger, and every set with the spells it is about; of one of them he gives a piece, once for each class. The Ferryman: the chest, sets, the Altar of
-## Powers, the wardrobe. All of it with pictures, and every number and every name from where the game itself has it: nothing here can grow old.
+## Powers, the wardrobe. The Veteran: the strongest outfits of every class, thing by thing (OutfitsData). All of it with pictures, and every number and every name from where the game itself has it: nothing here can grow old.
 ## Screens (s) lends it its page, tiles and cards.
 
-const NAME: Dictionary = {"keeper": "Keeper of Wagers", "ferryman": "Ferryman"}
+const NAME: Dictionary = {"keeper": "Keeper of Wagers", "ferryman": "Ferryman", "veteran": "Veteran of the Rifts"}
 const TABS: Dictionary = {"keeper": [["how", "How spells work"], ["spells", "Your spells"], ["sets", "Their sets"]],
-	"ferryman": [["chest", "The Chest"], ["green", "Sets"], ["powers", "Altar of Powers"], ["wardrobe", "The Wardrobe"]]}
+	"ferryman": [["chest", "The Chest"], ["green", "Sets"], ["powers", "Altar of Powers"], ["wardrobe", "The Wardrobe"]],
+	"veteran": [["outfits", "The best builds"]]}
 const WORDS: Dictionary = {
 	"how": "Everyone loses at my table. The ones who lose slowest know their own hand. So sit, and look at yours.",
 	"chest": "I carry the souls. The chest carries the rest, and it has never once asked me for a coin.",
@@ -25,6 +26,7 @@ var greets: String = ""
 var cls: String = "knight"
 var spell: String = ""
 var sid: String = ""
+var outfit: String = ""           ## which of the Veteran's (OutfitsData)
 var said: String = ""
 
 func open(to_save: Dictionary, npc: String, words: String, on_done: Callable) -> void:
@@ -40,6 +42,7 @@ func _of(c: String) -> void:
 	cls = c
 	spell = (GemData.of(save, cls).bar as Array)[0]
 	sid = RelicsData.SETS.keys().filter(func(q: String) -> bool: return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) > 2)[0]
+	outfit = OutfitsData.ALL[cls].keys()[0]
 	said = ""
 
 func show() -> void:
@@ -52,6 +55,7 @@ func show() -> void:
 	match tab:
 		"spells": _spells(row)
 		"sets": _sets(row)
+		"outfits": _outfits(row)
 		_: _blocks(row, call("_" + tab) as Array)
 
 # --- pages of fields -----------------------------------------------------------------------------------------------
@@ -127,7 +131,7 @@ func _how() -> Array:
 	var cost := GemData.COST
 	return [[_spell_pic(strikes[0].id), "Where %s comes from" % fuel, "Your plain attacks bring %s and fill the orb on your right; a little also comes back by itself. %s100%% damage is what your plain attacks deal in one second." % [fuel, "" if brings.is_empty() else "%s cost%s nothing and bring%s some too. " % ([_names(brings)] + (["s", "s"] if brings.size() == 1 else ["", ""]))]],
 		[_spell_pic(of.call(["power"])[0].id), "What %s is for" % fuel, "Strikes like %s cost %s but need almost no rest: hold the button, and they go on by themselves. Powers like %s hit far harder and then must rest." % [_names(paid), fuel, _names(of.call(["power"]))]],
-		[_spell_pic(of.call(["guard", "move"])[0].id), "Guard, movement and stuns", "%s keep you alive. In a fight you need one of them on your bar. Bosses cannot be stunned and are slowed only by a quarter; elites are stunned for %s of the time told. Whoever was stunned cannot be again for %s s." % [_names(of.call(["guard", "move"])), SpellWords.pc(Enemy.ELITE_STUN), GemData.num(Enemy.STUN_REST)]],
+		[_spell_pic(of.call(["guard", "move"])[0].id), "Guard, movement and stuns", "%s keep you alive. In a fight you need one of them on your bar. A guardian is only slowed, by a quarter, but stuns add up on him: when the gold line under his life is full he staggers; elites are stunned for %s of the time told. Whoever was stunned cannot be again for %s s." % [_names(of.call(["guard", "move"])), SpellWords.pc(Enemy.ELITE_STUN), GemData.num(Enemy.STUN_REST)]],
 		[_spell_pic(great[-1].id), "Summons and great spells", "Whoever you call comes along to the next floor. Great spells rest longest and turn a whole fight: %s." % _names(great)],
 		[stone, "Enhancements", "Each spell has four, one in use at a time, and each makes something else of the spell. Learn them at the Altar of Paths: %d shards for a spell's first, then %d, %d and %d. The Paragon Stone beside it turns shards into raw strength without an end." % [cost[0], cost[1], cost[2], cost[3]]],
 		[_thing(RelicsData.pieces(sid)[0]), "Sets multiply them", "A set names two or three spells. With six of its pieces on, those strike many times harder. So choose the set first, then the spells it names: the next two pages show which belong together."]]
@@ -172,6 +176,85 @@ func _wardrobe() -> Array:
 		[_thing("w_sword_gram", 0, "Kept"), "What is in it is safe", "A thing that belongs to a build can be neither taken apart nor lost at the altar. It says “Kept” in the chest."],
 		[_spell_pic(spell), "Changing one", "Wear it, change what you like, and press “Save over it”. Or save it anew beside the old one and try both."],
 		[_pic(WeaponArt.tree_icon("stat_range"), Color(0.6, 0.47, 0.27)), "Finding one", "Type a name, a class, a thing or a spell: only the builds that have it stay in the list."]]
+
+# --- the Veteran ---------------------------------------------------------------------------------------------------
+## To the left the outfits of a class, by the set and the spells they strike with; to the right all that belongs to the one chosen, by name, and what of it he has.
+func _outfits(row: HBoxContainer) -> void:
+	var v := s._pane(row, Vector2(396, Screens.PAGE.y))
+	_classes(v, 368.0)
+	v.add_child(UiTheme.head("The best builds of the %s" % ClassData.get_def(cls).name))
+	for id: String in OutfitsData.ALL[cls]:
+		var q := OutfitsData.build(cls, id)
+		var words := Chest.called(q[0], q[1]).split(": ")
+		var b := Button.new()
+		b.set_meta("outfit", id)
+		b.set_meta("does", "Show it")
+		if id == outfit: b.set_meta("first", true)
+		b.custom_minimum_size = Vector2(368, 60)
+		Screens._tile(b, RelicsData.RARITY_COLOR.set if OutfitsData.ALL[cls][id].has("set") else RelicsData.RARITY_COLOR.legendary, id == outfit)
+		for w in [[words[0], UiTheme.GOLD if id == outfit else UiTheme.INK, 17, Rect2(14, 7, 340, 24)], [words[1], Color(0.83, 0.78, 0.71), 14, Rect2(14, 32, 340, 20)]]:
+			var l := UiTheme.fit(w[0], w[1], w[2], (w[3] as Rect2).size)
+			l.position = (w[3] as Rect2).position
+			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(l)
+		b.pressed.connect(func() -> void:
+			outfit = id
+			show())
+		v.add_child(b)
+	s._down(v)
+	v.add_child(UiTheme.fit("“%s”" % greets if greets != "" else "", Screens.MUTED, 15, Vector2(368, 44)))
+	var o: Dictionary = OutfitsData.ALL[cls][outfit]
+	var got := OutfitsData.build(cls, outfit)
+	var has := {}      # what he owns: id -> the best rank of it
+	for it in (save.items as Dictionary).values(): has[it.id] = maxi(has.get(it.id, 0), ItemData.rank_of(it))
+	var r := s._pane(row, Vector2(790, Screens.PAGE.y))
+	var mine: int = (o.items as Array).filter(func(id: String) -> bool: return has.has(id)).size()
+	r.add_child(UiTheme.fit(Chest.called(got[0], got[1]), UiTheme.GOLD, 20, Vector2(762, 27)))
+	r.add_child(UiTheme.fit(("Five pieces of the set: the Ring of Proteus on the altar makes them six. " if o.has("set") else "No set bonus is active, so the Dream of Morpheus on the altar strengthens every one of these. ") + "You have %d of the %d things." % [mine, o.items.size()], Screens.MUTED, 15, Vector2(762, 20)))
+	r.add_child(UiTheme.head("What to wear", 15))
+	var worn: Dictionary = got[1].worn
+	r.add_child(_named(RelicsData.SLOTS.filter(func(sl: String) -> bool: return worn.has(sl)).map(func(sl: String) -> Array:
+		var id: String = worn[sl]
+		var d := RelicsData.get_def(id)
+		var say := "%s, not found yet" % RelicsData.SLOT_NAME[sl]
+		if has.has(id): say = "%s, you have it%s" % [RelicsData.SLOT_NAME[sl], ["", ": ancient", ": primal"][has[id]]]
+		return [_thing(id, 2), d.name, RelicsData.RARITY_COLOR[d.rarity], say, has.has(id)]), 3))
+	r.add_child(UiTheme.head("On the Altar of Powers", 15))
+	r.add_child(_named((o.cube as Array).map(func(id: String) -> Array:
+		var own := Cube.has(save, id)
+		return [_thing(id), RelicsData.get_def(id).name, RelicsData.RARITY_COLOR.legendary, "%s, %s" % [Cube.PLACES[Cube.place_of(id)][0], "unlocked" if own else "not unlocked yet"], own]), 3))
+	r.add_child(UiTheme.head("Spells, and the enhancement of each (green: learned)", 15))
+	r.add_child(_named((o.bar as Array).map(func(id: String) -> Array:
+		var q := SkillsData.spell(cls, id)
+		var k := int(o.runes[id])
+		var own := GemData.has(GemData.of(save, cls), id, k)
+		return [s._spell_tile(q, GemData.of(save, cls), 50.0, -1, false, func() -> void: pass), q.name, UiTheme.INK, q.runes[k].name, own]), 4))
+
+## Things side by side, each a picture, its name, and a word on whether he has it. all: [the picture, name, its colour, the word, has he].
+func _named(all: Array, across: int) -> GridContainer:
+	var g := GridContainer.new()
+	g.columns = across
+	for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 6)
+	var wide := (762.0 - 6.0 * (across - 1)) / across
+	var high := 62.0 if across < 4 else 76.0      # (four side by side: their names take two lines)
+	for q in all:
+		var p := Panel.new()
+		p.custom_minimum_size = Vector2(wide, high)
+		var face := UiTheme.pane_box(0.0, Color(0.5, 0.42, 0.24) if q[4] else Color(0.25, 0.2, 0.15))
+		face.corner = 0.0
+		p.add_theme_stylebox_override("panel", face)
+		g.add_child(p)
+		var pic: Control = q[0]
+		pic.custom_minimum_size = Vector2(50, 50)
+		pic.position = Vector2(6, (high - 50.0) * 0.5)
+		pic.set_deferred("size", Vector2(50, 50))
+		pic.focus_mode = Control.FOCUS_NONE
+		p.add_child(pic)
+		for w in [[q[1], q[2], 15, Rect2(63, 3, wide - 68, 36)], [q[3], Color(0.55, 0.95, 0.6) if q[4] else Screens.MUTED, 13, Rect2(63, 40, wide - 68, high - 43)]]:
+			var l := UiTheme.fit(w[0], w[1], w[2], (w[3] as Rect2).size, true)
+			l.position = (w[3] as Rect2).position
+			p.add_child(l)
+	return g
 
 # --- the Keeper's two books ----------------------------------------------------------------------------------------
 ## The five faces: whose spells and sets are shown. It changes nothing about who he is.

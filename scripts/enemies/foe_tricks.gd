@@ -22,7 +22,10 @@ const OF: Dictionary = {
 	"cinder_hulk": "rock", "iron_scribe": "volley", "fallen_champion": "frenzy"}
 const REST: Dictionary = {"wall": 8.0, "roll": 5.0, "howl": 11.0, "rock": 7.0, "frenzy": 1.0, "dig": 8.0, "shade": 8.0, "part": 7.0, "volley": 8.0}
 static var still: bool = false       ## nobody plays any (where blows are measured)
-const SOON := Vector2(2.0, 6.0)      ## its first one, seconds after it has woken
+const SLY: Array[String] = ["roll", "part", "shade"]      ## ways to slip from him: one of all of them at a time, or he only runs after them
+const SLY_REST := 150                ## ticks till the next may
+static var _sly_at: int = 0
+const SOON := Vector2(1.2, 4.5)      ## its first one, seconds after it has woken
 const GUARD := 0.45                  ## what gets through a guard from the front
 const HASTE := 1.35
 const RISE := 0.6                    ## seconds it takes to climb out of the ground
@@ -48,6 +51,7 @@ static func _enter(e: Enemy, state: String, sec: float) -> bool:
 static func begin(e: Enemy, p: Node2D, dir: Vector2, dist: float, clear: bool) -> bool:
 	var what: String = OF.get(e.def_id, "")
 	if what == "" or what == "split" or not clear or still: return false
+	if what in SLY and _sly_at > Engine.get_physics_frames(): return false
 	var rm := e.get_parent() as Room
 	var did := false
 	match what:
@@ -90,6 +94,7 @@ static func begin(e: Enemy, p: Node2D, dir: Vector2, dist: float, clear: bool) -
 		"volley": did = dist < 420.0 and _enter(e, "t_volley", 0.95)
 	if did:
 		e.trick_cd = REST[what]
+		if what in SLY: _sly_at = Engine.get_physics_frames() + SLY_REST
 		if e.state in ["t_howl", "t_roar", "t_volley", "t_rock"]: Sfx.play("enemy_telegraph")
 	return did
 

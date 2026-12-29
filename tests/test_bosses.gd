@@ -20,6 +20,8 @@ func wake(id: String) -> Boss:
 	rm.enemies.clear()
 	rm.def.boss = id
 	rm.state = "hunt"
+	rm.boss_powers.clear()      # only the move, and no pool of the floor under him
+	rm.hazards.clear()
 	rm._boss_wakes()
 	var b := rm.boss
 	b.health.max_health = 1e9
@@ -27,6 +29,7 @@ func wake(id: String) -> Boss:
 	b.set_physics_process(true)
 	b.cd = 9999.0
 	b._next_dash = 9999.0
+	b._swing_t = 9999.0
 	return b
 
 ## Casts one move and lets it play. how: "stand" (or walk, for what punishes moving), "read" (steps to the nearest safe spot).
@@ -56,6 +59,7 @@ func play(id: String, move: String, amp: bool, how: String, at0: Vector2 = Vecto
 	for i in 900:
 		b.cd = 9999.0
 		b._next_dash = 9999.0
+		b._swing_t = 9999.0
 		var had := p.health.current
 		var hz := hazards()
 		p.controls_enabled = false

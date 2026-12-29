@@ -118,6 +118,7 @@ func _do(k: String, a: Variant) -> void:
 			zones = 0
 			run.room.child_entered_tree.connect(func(n: Node) -> void: if n is Hazard or n is AoeZone or n is Projectile and n.hostile: zones += 1)
 		"down": run._advance()
+		"up": run._advance(false, run.rs.floor_i - 1)
 		"quit": party.leave()
 
 func _host(other: int) -> void:
@@ -193,6 +194,32 @@ func _host(other: int) -> void:
 	await until(func() -> bool: return false, 1.2)
 	them = await ask("foes")
 	check(them.size() > 0 and them.size() == alive().size(), "packs that come here come there (%d, %d)" % [them.size(), alive().size()])
+	# up again by his word, and down by the head's: every floor as they left it, for both
+	var ids := func(q: Array) -> Array:
+		var out := q.map(func(f): return [f[1], snappedf(f[3], 0.05)])
+		out.sort()
+		return out
+	var stood: Array = ids.call(_tell("foes"))
+	bid("up")
+	check(await until(func() -> bool: return run.rs.floor_i == 0), "he goes back up: both go")
+	await until(func() -> bool: return false, 1.0)
+	check((await ask("map")).slice(0, 2) == mine.slice(0, 2) and (await ask("rift"))[0] == 0 and (await ask("foes")).size() == alive().size(), "to the floor they have been on, as they left it (%d, %d)" % [(await ask("foes")).size(), alive().size()])
+	run._advance()
+	await until(func() -> bool: return false, 1.2)
+	rm = run.room
+	them = await ask("foes")
+	var here: Array = ids.call(_tell("foes"))
+	check((await ask("rift"))[0] == 1 and stood.all(func(f): return here.count(f) >= 1) and ids.call(them) == here, "and down again: the same foes for both (%d then, %d, %d now)" % [stood.size(), here.size(), them.size()])
+	# two take two ways at once: all end up where the head is
+	bid("up")
+	run._advance()
+	var both := false
+	for i in 12:
+		both = (await ask("rift"))[0] == run.rs.floor_i
+		if both: break
+		await until(func() -> bool: return false, 0.5)
+	check(both, "each takes another way at once: both end on floor %d" % (run.rs.floor_i + 1))
+	rm = run.room
 	# the guardian
 	run.dropped = 99
 	rm.fill_bar()

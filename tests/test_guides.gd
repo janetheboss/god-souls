@@ -56,7 +56,7 @@ func _init() -> void:
 	var bad := []
 	var alone := []
 	var n := 0
-	for who in ["keeper", "ferryman"]:
+	for who in ["keeper", "ferryman", "veteran"]:
 		for cls in ClassData.ORDER:
 			g.save["class"] = cls
 			ui.open(g.save, who, "Odds are odds. Lose slower.", s.close)
@@ -75,6 +75,19 @@ func _init() -> void:
 						for w in wrong(): bad.append("%s: %s" % [q.name, w])
 						if GuideUi.helps(cls, q.id).filter(func(h): return h.named).is_empty(): alone.append(q.id)
 						if s._box.find_children("*", "HBoxContainer", true, false).filter(func(c): return c.has_meta("helps") and not c.is_queued_for_deletion()).size() != GuideUi.helps(cls, q.id).size(): bad.append("%s: not all that helps it is shown" % q.id)
+				elif t[0] == "outfits":
+					for id in OutfitsData.ALL[cls]:
+						ui.outfit = id
+						ui.show()
+						await frames(2)
+						n += 1
+						for w in wrong(): bad.append("%s %s: %s" % [cls, id, w])
+						var o: Dictionary = OutfitsData.ALL[cls][id]
+						var told: Array = s._box.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
+						for it in o.items + o.cube: if not told.has(RelicsData.get_def(it).name): bad.append("%s %s: %s is not named" % [cls, id, it])
+						for sp in o.bar: if not told.has(SkillsData.spell(cls, sp).name): bad.append("%s %s: %s is not named" % [cls, id, sp])
+						var q := OutfitsData.build(cls, id)
+						if q[1].worn.size() != 11 or q[1].cube.size() != 3 or Chest.called(q[0], q[1]) == "": bad.append("%s %s: not whole" % [cls, id])
 				elif t[0] == "sets":
 					for sid in RelicsData.SETS.keys().filter(func(q): return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) > 2):
 						ui.sid = sid

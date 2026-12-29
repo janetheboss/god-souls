@@ -9,10 +9,6 @@ var shield: float = 0.0            ## seconds of immunity left
 var _cd: Dictionary = {}
 var _spark: float = 0.0
 var _pull: float = -1.0            ## vortex wind-up
-var _wheel: float = 0.0            ## arcane: seconds of the wheel left
-const WHEEL := 1.9                 ## radians a second its rays turn
-var _wheel_a: float = 0.0
-var _shot: float = 0.0
 var _t: float = 0.0
 var thorns: float = 0.0           ## seconds what strikes it is struck back
 var anger: int = 0                ## avenger: how many of its pack have fallen
@@ -30,8 +26,7 @@ static var wards: Array[EliteKit] = []      ## in whose air his shots crawl
 func _ready() -> void:
 	foe = get_parent() as Enemy
 	show_behind_parent = true
-	for p in powers:
-		_cd[p] = (AffixData.POWERS[p].every as float) * randf_range(0.35, 0.8)
+	plan(0)
 	foe.died.connect(_on_death)
 	if not foe is Boss:
 		_tag = Node2D.new()
@@ -46,6 +41,14 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	wards.erase(self)
+
+## When it uses each for the first time: one at once, the rest close behind. turn: which of its pack it is. Each begins with another power, a moment after the one before,
+## so that three champions open with three different ones and never all with the same.
+const FIRST := 0.45
+const NEXT := 1.1
+func plan(turn: int) -> void:
+	var own := powers.filter(func(p: String) -> bool: return AffixData.POWERS[p].every > 0.0)
+	for i in own.size(): _cd[own[(i + turn) % own.size()]] = FIRST + NEXT * i + 0.4 * turn + randf() * 0.3 + (Boss.ENTER + 1.0 if foe is Boss else 0.0)
 
 ## How fast a shot of his flies at p: 1, or nearly not at all.
 static func hush(p: Vector2) -> float:
@@ -102,7 +105,6 @@ func mourn(dead: Enemy = null) -> void:
 ## Stunned: what it was about to do, or was doing itself, is lost.
 func broken() -> void:
 	_pull = -1.0
-	_wheel = 0.0
 	_soon.clear()
 
 ## As much as the wound was worth to him, a fifth of that to it: his whole life would give it a fifth of its own. (By the wound, not by the blow: burning ground
@@ -140,7 +142,6 @@ func _physics_process(delta: float) -> void:
 	if foe.mirror:      # its powers are at work elsewhere; here only the light of them runs on
 		shield = maxf(shield - delta, 0.0)
 		thorns = maxf(thorns - delta, 0.0)
-		_wheel_a += delta * WHEEL
 		return
 	if foe.asleep or foe.health.is_dead() or foe.stun_t > 0.0:   # stunned: none of its powers either
 		return
@@ -164,15 +165,6 @@ func _physics_process(delta: float) -> void:
 			if to.length() < PULL_R and not hero.is_dashing():
 				hero.drag(-to.normalized() * maxf(to.length() - 60.0, 0.0))
 				Sfx.play("special_hammer")
-	if _wheel > 0.0:
-		_wheel -= delta
-		_wheel_a += delta * WHEEL
-		_shot -= delta
-		if _shot <= 0.0:
-			_shot = 0.16
-			for i in 3:
-				var d := Vector2.from_angle(_wheel_a + TAU * i / 3.0)
-				Projectile.spawn(foe.get_parent(), foe.global_position + d * foe.hit_radius, d * 210.0, K.arcane, _col("arcane"), true)
 	for p in powers:
 		var every := AffixData.POWERS[p].every as float
 		if every <= 0.0:
@@ -216,9 +208,13 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 		"blighted":
 			_zone(hero.global_position, 82.0, 1.0, K.blighted, p, {"dur": 3.6})
 		"arcane":
-			_wheel = 2.4
-			_wheel_a = randf() * TAU
-			_shot = 0.7   # the glow turns before the first bolts
+			var rm3 := foe.get_parent() as Room      # it stands beside him, and its ray begins on the side away from him
+			var side := Vector2.from_angle(randf() * TAU) * 120.0
+			var by_him := hero.global_position + side
+			if rm3 != null: by_him = rm3._free(by_him)
+			var sp3 := Fx.solid(foe.get_parent())
+			if sp3 != null: sp3.glyph(by_him, 40.0, _col(p), 7.0)
+			_more("beam", by_him, {"warn": 0.9, "dur": 6.0, "n": 1, "a0": side.angle(), "spin": 1.05 if randf() < 0.5 else -1.05, "len": 320.0, "w": 22.0, "skip": 10.0, "tick": 0.5}, p)
 		"thunder":
 			for i in 5:
 				_later(0.55 * i, func() -> void:
@@ -326,11 +322,6 @@ func _draw() -> void:
 			draw_arc(Vector2.ZERO, PULL_R * (1.0 - fmod(k + i / 3.0, 1.0)), 0.0, TAU, 48, Color(vc.r, vc.g, vc.b, 0.6), 3.0)
 		draw_arc(Vector2.ZERO, PULL_R, 0.0, TAU, 48, Color(vc.r, vc.g, vc.b, 0.9), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if _wheel > 0.0:
-		var ac := _col("arcane")
-		for i in 3:
-			var d := Vector2.from_angle(_wheel_a + TAU * i / 3.0)
-			draw_line(d * r, d * 420.0, Color(ac.r, ac.g, ac.b, 0.28), 6.0)
 	if powers.has("electrified") or powers.has("thunder") or powers.has("orbiter"):   # lightning crawls over it
 		var ec := _col("electrified")
 		for i in 2:

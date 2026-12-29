@@ -121,6 +121,9 @@ static func _draw_boss(b: Boss, k: float) -> void:
 	var col := Color(RED.r, RED.g, RED.b)
 	var dir := b.shown_dir()
 	match t:
+		"blow":
+			if _burnt(b, 1, Vector2.ZERO, dir, b.reach() + 14.0, pat.arc, k): return
+			_sector(b, dir.angle(), pat.arc, b.reach() + 14.0, Color(col.r, col.g, col.b, 0.06 + 0.1 * k), Color(col.r, col.g, col.b, 0.5 + 0.4 * k))
 		"slam":   # the landing circle fills in as the key comes down
 			var lp := b.to_local(b.slam_point(pat, dir))
 			var r := pat.radius as float

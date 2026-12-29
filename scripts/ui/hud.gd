@@ -247,7 +247,7 @@ func _draw_rift(rm: Room) -> void:
 	_canvas.draw_texture_rect(rm.fog_tex, Rect2(o, Vector2(rm.map.w, rm.map.h) * k), false)
 	var dot := func(p: Vector2, r: float, col: Color) -> void: _canvas.draw_circle(o + p / RiftMap.CELL * k, r, col)
 	for e in rm.enemies:
-		if is_instance_valid(e) and e.kind != "" and not e.asleep:
+		if is_instance_valid(e) and e.elite and not e.asleep:
 			dot.call(e.global_position, 2.5, Color(1.0, 0.8, 0.3) if e.kind == "leader" else Color(0.45, 0.7, 1.0))
 	for t in rm.things:
 		if t.has("sign"):   # the Burning Tree is on the map from the start: a gold star that beats
@@ -259,7 +259,7 @@ func _draw_rift(rm: Room) -> void:
 				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-big, 0), Vector2(0, -big * 0.24), Vector2(big, 0), Vector2(0, big * 0.24)]), Auras.HOLY)
 			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		elif rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
-			if t.has("way"): dot.call(t.pos, 3.6 + 0.8 * sin(_t * 5.0), Color(0.6, 0.8, 1.0))
+			if t.has("way") or t.has("back"): dot.call(t.pos, 3.6 + 0.8 * sin(_t * 5.0), Color(0.6, 0.8, 1.0) if t.has("way") else Color(0.95, 0.78, 0.45))
 			else: dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
 	var goal := rm.portal
 	if rm.state == "cleared": dot.call(goal, 4.0 + sin(_t * 5.0), Color(0.6, 0.8, 1.0))
@@ -435,6 +435,8 @@ func _draw_hud() -> void:
 		var q := Rect2(inner.position, Vector2(inner.size.x * br, inner.size.y))
 		_canvas.draw_polygon(PackedVector2Array([q.position, Vector2(q.end.x, q.position.y), q.end, Vector2(q.position.x, q.end.y)]), PackedColorArray([Color(1.0, 0.16, 0.1), Color(1.0, 0.16, 0.1), Color(0.3, 0.0, 0.02), Color(0.3, 0.0, 0.02)]))
 		_canvas.draw_line(q.position + Vector2(0, 3), Vector2(q.end.x, q.position.y + 3), Color(1, 0.8, 0.7, 0.4), 1.5)
+		if b.daze > 0.0:      # how near he is to staggering: a thread of gold under his life
+			_canvas.draw_rect(Rect2(inner.position.x, inner.end.y + 3.0, inner.size.x * clampf(b.daze / b.firm_at, 0.0, 1.0), 4.0), UiTheme.GOLD)
 		var skull := _tex("skull")       # over its middle the horned skull; under it his name, and a stone for each phase he is in
 		if skull != null:
 			var z := Vector2(102.0, 102.0 * skull.get_height() / skull.get_width())

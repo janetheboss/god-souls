@@ -29,9 +29,8 @@ func _foe(rm: Room, at: Vector2) -> Enemy:
 	e.asleep = false
 	return e
 
-## Rock between him and a foe near by: round the corner (a few steps on foot) they go to it, on their feet; where the way is long they leave it alone.
-func _walls(rm: Room, p: Player) -> void:
-	var m := rm.map
+## [near ones, far ones] on this map.
+func _pairs(m: RiftMap) -> Array:
 	var cells: Array = range(m.grid.size()).filter(func(i: int) -> bool: return m.grid[i] == 1 and m._roomy(Vector2i(i % m.w, i / m.w))).map(func(i: int) -> Vector2i: return Vector2i(i % m.w, i / m.w))
 	var near := []      # [he, the foe]
 	var far := []
@@ -46,6 +45,14 @@ func _walls(rm: Room, p: Player) -> void:
 		var n := m.flow_from(a, 60)[m._i(b)]
 		if n > 0 and n <= Ally.STEPS - 1 and near.size() < 3: near.append([m.pos_of(a), m.pos_of(b)])
 		elif (n < 0 or n > Ally.STEPS + 4) and far.size() < 2: far.append([m.pos_of(a), m.pos_of(b)])
+	return [near, far]
+
+## Rock between him and a foe near by: round the corner (a few steps on foot) they go to it, on their feet; where the way is long they leave it alone.
+func _walls(rm: Room, p: Player) -> void:
+	var m := rm.map
+	var both := _pairs(m)
+	var near: Array = both[0]
+	var far: Array = both[1]
 	check(near.size() == 3 and far.size() == 2, "places with rock between are found (%d, %d)" % [near.size(), far.size()])
 	for q in near.map(func(x): return x + [true]) + far.map(func(x): return x + [false]):
 		var kinds := HelpersData.ALLIES.keys()
@@ -162,6 +169,12 @@ func _init() -> void:
 	for theme in FloorsData.FLOORS.size():      # a place with walls, long ones
 		if FloorsData.FLOORS[theme].get("chasm", false) or not FloorsData.FLOORS[theme].layout in RiftMap.BUILT: continue
 		rc.jump(theme)
+		var own: String = FloorsData.FLOORS[theme].layout
+		for sd in 200:      # one that is no open court, and has both kinds of place
+			if RiftMap.kind_for(own, sd) != own or _pairs(RiftMap.generate(own, sd)).map(func(q: Array) -> int: return q.size()) != [3, 2]: continue
+			rc.plan[rc.rs.floor_i].seed = sd
+			rc.load_room()
+			break
 		break
 	rm = rc.room
 	rm.packs.clear()

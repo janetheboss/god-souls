@@ -24,6 +24,7 @@ var _foes_t: float = 0.0
 var _bar_t: float = 0.0
 var _blows: Array = []          ## to the head: [number, how much, from where]
 var _deeds: Array = []          ## [number, what, with what]
+var _astray: int = 0            ## how often the head has spoken of another floor
 var _hearing: bool = false      ## what is done now has come over the network
 var _seen: Dictionary = {}      ## how a foe was told last, so that what stands still is not told again and again
 
@@ -101,11 +102,11 @@ func _tell_foes() -> void:
 		var f := e as Enemy
 		if f.asleep and _seen.get(n) == "asleep": continue
 		var q: Array = [n, f.global_position, f.state, f.state_t, f.tele_dir, f._strike_t, f.hop, f.health.current / maxf(f.health.max_health, 1.0), int(f.asleep) | int(f.visible) << 1 | int(f.health.invulnerable) << 2, f.velocity, f.stun_t, f.chill_t, f.size_k]
-		if f.kit != null: q.append([f.kit.shield, f.kit.thorns, f.kit._pull, f.kit._wheel, f.kit._wheel_a])
+		if f.kit != null: q.append([f.kit.shield, f.kit.thorns, f.kit._pull])
 		if f is Boss:
 			var b := f as Boss
 			if f.kit == null: q.append([])
-			q.append([b.phase, pack(b._pending), b._wind, b._wind_total, b._radial_off, b._wave_gap, b.last_t, b.gone_t, b.images])
+			q.append([b.phase, pack(b._pending), b._wind, b._wind_total, b._radial_off, b._wave_gap, b.last_t, b.gone_t, b.images, b.daze / b.firm_at])
 		_seen[n] = "asleep" if f.asleep else ""
 		out.append(q)
 		if out.size() >= A_PACKET:
@@ -196,9 +197,12 @@ func _heard(from: int, m: Dictionary) -> void:
 		"a": _act(from, m)
 		"b": if leads() and m.get("n") == run.rs.floor_i: _take(m)
 		"?": if leads() and m.get("n") == run.rs.floor_i: party.say(from, {"t": "!", "n": run.rs.floor_i, "s": snapshot()})
-		"d": run.go_down(int(m.get("n")))
+		"d": if from == head or absi(int(m.get("n")) - run.rs.floor_i) == 1: run.go_to(int(m.get("n")))      # (two have gone two ways at once: where the head is, all are)
 		"fell": if leads(): run.fallen(float(m.get("toll", 0.0)))
 		"o": if from == head: _suffer(str(m.get("m")), m.get("a", []) as Array)
+		"r" when from == head and m.get("n") != run.rs.floor_i:
+			_astray += 1
+			if _astray > 6: run.go_to(int(m.get("n")))
 		_: if from == head and m.get("n") == run.rs.floor_i:
 			match m.t:
 				"!": restore(m.s as Dictionary)
@@ -207,6 +211,7 @@ func _heard(from: int, m: Dictionary) -> void:
 				"x": _lose(m)
 				"z": _catch(m)
 				"r":
+					_astray = 0
 					run.room.progress = clampf(float(m.p), 0.0, 1.0)
 					run.rs.clock = maxf(float(m.c), 0.0)
 					run.rs.falls = maxi(int(m.f), 0)
@@ -313,12 +318,10 @@ func _see_foe(q: Array) -> void:
 	e.stun_t = q[10]
 	e.chill_t = q[11]
 	e.size_k = q[12]
-	if q.size() > 13 and e.kit != null and (q[13] as Array).size() == 5:
+	if q.size() > 13 and e.kit != null and (q[13] as Array).size() == 3:
 		e.kit.shield = q[13][0]
 		e.kit.thorns = q[13][1]
 		e.kit._pull = q[13][2]
-		e.kit._wheel = q[13][3]
-		e.kit._wheel_a = q[13][4]
 	if q.size() > 14 and e is Boss:
 		var b := e as Boss
 		var k: Array = q[14]
@@ -331,6 +334,7 @@ func _see_foe(q: Array) -> void:
 		b.last_t = k[6]
 		b.gone_t = k[7]
 		b.images = k[8]
+		b.daze = float(k[9]) * b.firm_at
 
 func _lose(m: Dictionary) -> void:
 	var v: Variant = foes.get(int(m.e))
@@ -373,6 +377,11 @@ func arrived() -> void:
 	_blows.clear()
 	_deeds.clear()
 	if not leads(): party.say(head, {"t": "?", "n": run.rs.floor_i})
+
+## A floor he comes back to: the head sets it up as it was, and tells whoever is there before him.
+func stand_as(s: Dictionary) -> void:
+	restore(s)
+	_all({"t": "!", "n": run.rs.floor_i, "s": snapshot()})
 
 ## Another hero is in the rift, dressed as his card says.
 func enter(id: int, at: Vector2 = Vector2.INF) -> void:

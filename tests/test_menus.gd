@@ -295,7 +295,7 @@ func _init() -> void:
 	await steady()
 	await sets_in_full()
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))
-	for id in ["gate", "altar", "paragon", "table", "chest", "cube", "ferryman", "keeper"]:
+	for id in ["gate", "altar", "paragon", "table", "chest", "cube", "ferryman", "keeper", "veteran"]:
 		g._on_interact(id)
 		await frames(1)
 		var was := g.screens.open

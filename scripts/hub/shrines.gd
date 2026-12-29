@@ -6,7 +6,7 @@ extends Node3D
 ## A place wakes as he comes near (Hub.near): the gold of its round stone glows, and it does what it does.
 
 const U := Stage.U
-const REACH: Dictionary = {"cube": 122.0, "altar": 128.0, "paragon": 106.0, "chest": 78.0, "table": 80.0, "ferryman": 58.0, "keeper": 58.0, "fire": 74.0}      ## a place -> how far its round stone reaches, px (where: Hub.AT)
+const REACH: Dictionary = {"cube": 122.0, "altar": 128.0, "paragon": 106.0, "chest": 78.0, "table": 80.0, "ferryman": 58.0, "veteran": 58.0, "keeper": 58.0, "fire": 74.0}      ## a place -> how far its round stone reaches, px (where: Hub.AT)
 const TALL: Dictionary = {"powers": 150.0, "paths": 188.0, "paragon": 172.0, "chest": 74.0, "wager": 66.0, "gate": 192.0, "pillar": 158.0, "brazier": 40.0}      ## px each stands above the floor
 
 var hub: Hub

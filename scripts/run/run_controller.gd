@@ -22,6 +22,7 @@ var over: bool = false
 var streak: int = 0               ## Slaughter: kills with no pause between them
 var streak_t: float = 0.0
 var save_ref = null               ## the save this run was started from: items go into it the moment they are taken
+var floors: Dictionary = {}       ## floor -> {"shot": how he left it (RiftNet.shot_of), "fog": what he has seen of it, "asked": has he been at its tree}: so it stands when he comes back
 var plan: Array = []              ## one def per floor: theme, boss (the same on all), level, depth, seed
 var dropped: int = 0              ## items this floor has dropped
 var found: Array[Dictionary] = [] ## items taken this run
@@ -127,11 +128,11 @@ func on_word(what: String, with: Array) -> void:
 		"orb": BloodOrb.spill(room, with[0] as Vector2)
 		"key": _give_key(with[0] as Vector2)
 
-## All go down together, whoever has taken the way.
-func go_down(to: int) -> void:
-	if over or rs.won or to != rs.floor_i + 1: return
-	if veil.is_valid(): veil.call(_advance.bind(true))
-	else: _advance(true)
+## All go together, whoever has taken the way.
+func go_to(to: int) -> void:
+	if over or rs.won or to == rs.floor_i or to < 0 or to >= plan.size(): return
+	if veil.is_valid(): veil.call(_advance.bind(true, to))
+	else: _advance(true, to)
 
 ## One of the others has fallen: it costs the clock its toll.
 func fallen(toll: float) -> void:
@@ -220,6 +221,7 @@ func load_room() -> void:
 	add_child(room)
 	room.cleared.connect(_on_cleared)
 	room.exit_entered.connect(_leave)
+	room.back_entered.connect(func() -> void: _leave(rs.floor_i - 1))
 	room.enemy_died.connect(_on_enemy_died)
 	if room.debtor != null and rs.paid:      # he was here before, and has met him
 		room.enemies.erase(room.debtor)
@@ -304,7 +306,7 @@ func end_streak() -> void:
 
 func _on_enemy_died(e: Enemy) -> void:
 	if e.banished: return
-	if e is Boss or e.kind != "": _measure(e)
+	if e is Boss or e.elite: _measure(e)
 	rs.kills += 1
 	if e is Boss or e.points > 0.0 or e.kind != "":   # not what a boss calls up: that could be farmed
 		_streak_up()
@@ -316,7 +318,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
 	if not RiftNet.leads(): return      # what falls, the head says
-	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.kind != "" else RiftData.ORB_CHANCE) else 0:
+	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.elite else RiftData.ORB_CHANCE) else 0:
 		var at_ := room._free(e.global_position + Vector2(i * 30.0, 0))
 		BloodOrb.spill(room, at_)
 		if RiftNet.now != null: RiftNet.now.word("orb", [at_])
@@ -490,20 +492,39 @@ func _win() -> void:
 func pays() -> int: return roundi(RiftData.guardian_shards(rs.level, rs.tier) * WagerData.pays(rs.terms) * (1.0 + player.mods.total("shards")))
 
 ## Through a portal: down to the next floor, which is made while it is dark, or out of a rift that is closed.
-func _leave() -> void:
-	if veil.is_valid() and not over and not rs.won: veil.call(_advance)
-	else: _advance()
+func _leave(to: int = -1) -> void:
+	if veil.is_valid() and not over and not rs.won: veil.call(_advance.bind(false, to))
+	else: _advance(false, to)
 
-func _advance(told: bool = false) -> void:
+## to: which floor, -1: the next one. One he has been on is as he left it; the bar, the clock and his falls are the rift's.
+func _advance(told: bool = false, to: int = -1) -> void:
 	if over: return
 	if rs.won: return finish(true)
-	if last_floor() or room.full: return
-	if RiftNet.now != null and not told: RiftNet.now._all({"t": "d", "n": rs.floor_i + 1})
+	if to < 0: to = rs.floor_i + 1
+	if room.full or to >= plan.size() or to == rs.floor_i: return
+	if RiftNet.now != null and not told: RiftNet.now._all({"t": "d", "n": to})
+	note_floor()
+	var back := to < rs.floor_i
 	rs.progress = room.progress
-	rs.floor_i += 1
+	rs.floor_i = to
 	rs.paid = false
-	for m in party: (m.p as Player).health.heal((m.p as Player).health.max_health * 0.3)
+	var was: Dictionary = floors.get(to, {})
+	if was.is_empty(): for m in party: (m.p as Player).health.heal((m.p as Player).health.max_health * 0.3)
 	load_room()
+	if back: room.place_hero(room._free(room.portal + Vector2(0, 125)))      # he comes out where the way down is
+	if was.is_empty(): return
+	recall(was)
+	if RiftNet.leads():      # (without a net, in tests alone, it is a new floor)
+		if RiftNet.now != null: RiftNet.now.stand_as((was.shot as Dictionary).merged({"progress": rs.progress, "clock": rs.clock, "falls": rs.falls}, true))
+
+func note_floor() -> void: floors[rs.floor_i] = {"shot": RiftNet.shot_of(self), "fog": room.fog, "asked": room.asked}
+
+## What of a floor is his own: what he has seen of it, and whether its tree has answered him.
+func recall(was: Dictionary) -> void:
+	room.fog.copy_from(was.fog as Image)
+	if was.asked and room.quench.is_valid():
+		room.asked = true
+		room.quench.call()
 
 ## He falls, and rises again, as often as he likes. In a keystone rift the clock runs on each time, further than the last.
 const RISE_S := 1.7

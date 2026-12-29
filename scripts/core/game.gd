@@ -110,8 +110,8 @@ func show_menu() -> void:
 	run = null
 	_swap(null)
 	hud.visible = false
-	Hub.ahead()      # he will be there in a moment
 	screens.main_menu(SaveService.exists(), behind.bind(go_hub, "Loading"), behind.bind(_new_game, "Loading"), _settings_from_menu, func() -> void: get_tree().quit())
+	Hub.ahead()      # he will be there in a moment. (Not before the title has read its pictures: with the other cores at it from the first moment one start in six fell over in the engine's picture reader)
 
 func _exit_tree() -> void: Hub.joined()
 
@@ -183,7 +183,7 @@ func _on_interact(id: String) -> void:
 				hub.refresh_hero())
 		"chest":
 			_open_sheet()
-		"ferryman", "keeper":
+		"ferryman", "keeper", "veteran":
 			var news := StoryData.has_new(save, id)
 			var lines := StoryData.talk(save, id)   # next story beat (and its gift) or an idle line
 			SaveService.save_data(save)
@@ -224,6 +224,7 @@ func enter_rift(r: RunController, here: Dictionary, spot: Dictionary) -> void:
 	run.start(save, save["class"] as String, -1, here.level, here.terms, here.tier, from, [], here)
 	if not spot.is_empty():
 		run.rs.kills = spot.kills
+		run.floors = spot.floors
 		run.found.assign((spot.found as Array).filter(func(it: Dictionary) -> bool: return (save.items as Dictionary).has(it.get("uid", ""))))
 		for it in run.found: if not run.bag.any(func(o: Dictionary) -> bool: return is_same(o, it)): run.bag.append(it)
 		run.player.boons.blessed = (spot.blessed as Dictionary).duplicate()

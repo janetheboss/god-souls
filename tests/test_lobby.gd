@@ -24,7 +24,7 @@ func _init() -> void:
 		for o in h.spots: check(o == s or not (o.box as Rect2).intersects(s.box), "%s and %s do not share a click" % [s.id, o.id])
 	check(h.thing_at(Hub.START + Vector2(0, 90)).is_empty(), "a click on the bare floor means nothing")
 	var on_foot := func(id: String) -> Vector2: return h.spots.filter(func(s: Dictionary) -> bool: return s.id == id)[0].pos
-	var things: Array = ["chest", "cube", "table", "ferryman"].map(on_foot)
+	var things: Array = ["chest", "cube", "table", "ferryman", "veteran"].map(on_foot)
 	var spells: Array = ["altar", "paragon", "keeper"].map(on_foot) + [Hub.AT.dummy]
 	check(things.all(func(p_: Vector2) -> bool: return p_.x < 960.0) and spells.all(func(p_: Vector2) -> bool: return p_.x > 1920.0), "everything about things in one yard, everything about spells in the other")
 	for s in h.spots: check(h.map.at(h.map.cell_of(s.pos)) == 1 and h.map.dist[h.map._i(h.map.cell_of(s.pos))] >= 0 and Hub.START.distance_to(s.pos) < p.stats.move_speed * 3.6, "%s stands where one can walk, no farther than three and a half seconds" % s.id)

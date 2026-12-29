@@ -166,7 +166,7 @@ func _packs() -> void:
 			sizes[key] = k.foes.size()
 			if f.kind == "leader" and not (f.get("name", "") as String).contains(" "): sizes["nameless"] = 1
 		r2.free()
-	check(sizes == {"leader": 5, "leader horde": 7, "champion": 3, "champion horde": 5}, "a leader has a name of its own and four with it; a horde is more %s" % [sizes])
+	check(sizes == {"leader": 4, "leader horde": 6, "champion": 3, "champion horde": 5}, "a leader has a name of its own and three with it; a horde is more %s" % [sizes])
 	var alive := rm.enemies.size()
 	check(alive < 45, "only packs near the hero exist (%d foes)" % alive)
 	rm.packs.clear()
@@ -273,7 +273,7 @@ func _powers() -> void:
 					if i == 2: e.kit.mourn()
 					ok = ok or e.dmg_mult > dmg0
 				"molten", "frozen", "mortar", "blighted": ok = ok or p.health.current < p.health.max_health or (pw == "molten" and rm.get_children().any(func(n): return n is Hazard))
-				"arcane": ok = ok or rm.get_children().any(func(n): return n is Projectile and n.hostile)
+				"arcane": ok = ok or p.health.current < p.health.max_health and rm.get_children().any(func(n): return n is Hazard and n.kind == "beam" and n.f("spin") != 0.0 and n.global_position.distance_to(p.global_position) < 200.0)
 				"vortex": ok = ok or p.global_position.distance_to(e.global_position) < 120.0
 				"jailer": ok = ok or p.root_t > 0.0
 				"teleporter": ok = ok or p.global_position.distance_to(e.global_position) < 140.0

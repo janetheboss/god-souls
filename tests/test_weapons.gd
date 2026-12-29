@@ -507,7 +507,7 @@ func _init() -> void:
 	bb.pull_to(Vector2(500, 500))
 	check(bb._kb == Vector2.ZERO, "bosses cannot be knocked back or pulled")
 	bb.free()
-	check(Boss.CADENCE_K < 0.7 and Boss.SPEED_K > 1.5 and BossesData.get_def("gate_warden").hp >= 5000.0, "bosses attack faster, move faster and are tankier")
+	check(Boss.CADENCE_K < 1.0 and Boss.SPEED_K > 1.5 and BossesData.get_def("gate_warden").hp >= 5000.0, "bosses attack faster, move faster and are tankier")
 	check(absf(p._run_rate(340.0) - 340.0 / 16.0) < 0.01 and p._run_rate(0.0) == 8.0 and p._run_rate(9999.0) == 26.0, "run cycle rate follows speed within bounds")
 	var b0: Array = Player.rig_hold(Player.BOW_RIG, "draw_00")
 	var b5: Array = Player.rig_hold(Player.BOW_RIG, "draw_05")

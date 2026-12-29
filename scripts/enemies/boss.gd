@@ -1,6 +1,8 @@
 class_name Boss
 extends Enemy
 ## Multi-phase boss driven by BossesData patterns. Each phase has its own cadence and pattern list.
+## He comes on, and strikes whoever is within his reach (blow); between that he uses his great moves, each where it makes sense (choose): what has the right distance and was
+## not used for the longest time. Whoever keeps away he closes with in one bound. Stuns do not hold him, but they add up (stun): then he staggers.
 
 signal phase_changed(phase: int)
 
@@ -8,7 +10,13 @@ var phase: int = 0
 var arena: Rect2 = Rect2(0, 0, 1200, 660)
 var spawn_cb: Callable = Callable()   ## (enemy_id: String, pos: Vector2) -> void, set by the Room
 var title: String = ""
-var _pat_i: int = 0
+var _pat_i: int = -1           ## which move he must use next; -1: he chooses
+var _used: Dictionary = {}     ## move -> when, by its place in the phase's list
+var _call_t: float = 0.0       ## until he may call others again
+var _swing_t: float = 0.6      ## until his next plain blow
+var daze: float = 0.0          ## seconds of stun he has gathered,
+var firm_at: float = FIRM      ## and how many make him stagger: each time more
+var _daze_rest: float = 0.0
 var _wind: float = 0.0
 var _pending: Dictionary = {}
 var _stun: float = 0.0
@@ -17,7 +25,7 @@ var _wind_total: float = 0.9
 var _radial_off: float = 0.0   ## burst angle offset and wave gap are rolled when the wind-up starts so they can be shown
 var _wave_gap: int = 0
 var _dash_dir: Vector2 = Vector2.ZERO
-var _next_dash: float = 1.2
+var _next_dash: float = 2.0
 var last_mark: Vector2 = Vector2.ZERO   ## where a mark on the hero fell (BossMoves)
 var _soon: Array = []          ## [seconds, callable]: the rest of a move; ends with him
 var _leap: Array = []          ## [from, to, seconds, how high, what happens where he lands]
@@ -28,13 +36,20 @@ var gone_t: float = 0.0        ## seconds he is not here: unseen, untouchable
 var images: Array = []         ## [where, seconds left]: likenesses of him that only shoot
 var last_t: String = ""   ## the pattern that fired last (drives the strike pose)
 
-## Bosses are fast and relentless: attacks come at 0.6x the data cadence, wind-ups are short, and between attacks they dash around the arena.
-const CADENCE_K := 0.6
+## The great moves come at this share of the data's cadence, for between them he strikes.
+const CADENCE_K := 0.85
 const STRIKE_B := 0.5
-const SPEED_K := 1.7
+const SPEED_K := 2.7
 const DASH_SPEED := 640.0
-const DASH_TIME := 0.26
-const DASH_TOUCH_DMG := 10.0
+const LUNGE := 340.0          ## px: from there on he closes with him in one bound
+const BLOW := {"t": "blow", "label": "", "dmg": 15.0, "arc": 1.05, "wind": 0.42}      ## arc: half of it
+const REACH := 92.0           ## px beyond his own body
+const EVERY := 1.05
+## Which distances (px) a move is made for; what is not here goes from anywhere.
+const RANGE: Dictionary = {"slam": [0.0, 300.0], "radial": [0.0, 380.0], "volley": [130.0, 9999.0], "charge": [190.0, 9999.0]}
+const CALL_REST := 13.0
+const FIRM := 5.0
+const STAGGER := 2.6
 const CHARGE_SPEED := 720.0
 const CHARGE_TIME := 0.7   ## a charge covers CHARGE_SPEED * CHARGE_TIME (the telegraph lane shows exactly that)
 
@@ -64,6 +79,43 @@ func vanish(sec: float) -> void:
 func image(at: Vector2, sec: float) -> void:
 	images.append([at, sec])
 	Fx.ring(get_parent(), at, 60.0, def.color as Color, 0.4)
+
+func reach() -> float: return hit_radius + REACH
+
+## Of the moves of this phase the one that fits the distance and has rested longest.
+func choose(pats: Array, dist: float) -> int:
+	var best := -1
+	var least := INF
+	for fits in [true, false]:
+		for i in pats.size():
+			var t: String = pats[i].t
+			if t == "summon" and _call_t > 0.0: continue
+			var r: Array = RANGE.get(t, [0.0, 9999.0])
+			if fits and (dist < (r[0] as float) or dist > (r[1] as float)): continue
+			var at: float = _used.get(i, -100.0 + i)
+			if at < least:
+				least = at
+				best = i
+		if best >= 0: return best
+	return 0
+
+## He is not stunned as others are, but each stun counts; when it is enough he staggers, and the next time it takes more.
+func stun(sec: float) -> void:
+	if _told("stun", [sec]) or health.is_dead() or _stun > 0.0 or _daze_rest > 0.0 or gone_t > 0.0 or _enter > 0.0 or state in ["leap", "charge", "bounce"]: return
+	_daze_rest = 0.35      # a hail of blows is one stun
+	daze += minf(sec, 2.0)
+	if daze < firm_at: return
+	daze = 0.0
+	firm_at *= 1.4
+	_stun = STAGGER
+	_pending = {}
+	_soon.clear()
+	state = "move"
+	if kit != null: kit.broken()
+	Fx.popup(get_parent(), WeaponController.center_of(self), "Staggered", Color(1.0, 0.85, 0.4), true)
+	Fx.ring(get_parent(), global_position, 170.0, Color(1.0, 0.85, 0.4), 0.5)
+	Fx.shake(self, 6.0, 0.3)
+	Sfx.play("special_hammer")
 
 ## Bosses are immovable: no knockback, and the player's body never shoves them (see _think).
 func knockback(_v: Vector2) -> void:
@@ -127,7 +179,8 @@ func _update_phase() -> void:
 			np = i
 	if np != phase:
 		phase = np
-		_pat_i = 0
+		_pat_i = -1
+		_used.clear()
 		_stun = 1.25
 		mad = true
 		_pending = {}
@@ -182,35 +235,37 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 		_coming(delta)
 		velocity = Vector2.ZERO
 		return
+	daze = maxf(daze - delta * 0.12, 0.0)
+	_daze_rest = maxf(_daze_rest - delta, 0.0)
 	if _stun > 0.0:
 		_stun -= delta
 		velocity = Vector2.ZERO
 		return
+	_call_t -= delta
+	_swing_t -= delta
 	var ph: Dictionary = _phases()[phase]
 	var dist := to.length()
 	match state:
 		"move":
-			velocity = to.normalized() * (def.speed as float) * (SPEED_K + 0.3 * phase) if dist > 90.0 else Vector2.ZERO
+			velocity = to.normalized() * (def.speed as float) * (SPEED_K + 0.3 * phase) if dist > hit_radius + 46.0 else Vector2.ZERO
 			_next_dash -= delta
-			if _next_dash <= 0.0 and cd > 0.35:   # a repositioning dash: flank the player, or peel away when crowded
-				_dash_dir = to.normalized().rotated(randf_range(0.7, 1.4) * (1.0 if randf() < 0.5 else -1.0))
-				if dist < 120.0:
-					_dash_dir = -to.normalized().rotated(randf_range(-0.6, 0.6))
+			if cd <= 0.0: pass      # a great move is due
+			elif dist < reach() and _swing_t <= 0.0 and cd > 0.3:
+				_begin(BLOW, to)
+				return
+			elif _next_dash <= 0.0 and dist > LUNGE:
+				_dash_dir = to.normalized()
+				tele_dir = _dash_dir
 				state = "dash"
-				state_t = DASH_TIME
-				_hit_done = false
+				state_t = minf((dist - hit_radius - 60.0) / DASH_SPEED, 0.75)
+				Sfx.play("enemy_telegraph")
 			if cd <= 0.0:
 				var pats: Array = ph.patterns
-				_pending = pats[_pat_i % pats.size()] as Dictionary
-				_pat_i += 1
-				state = "tele"
-				_wind_total = float(_pending.get("wind", BossMoves.MOVES[_pending.t][2] if BossMoves.MOVES.has(_pending.t) else (0.55 if phase == 0 else 0.42)))
-				_wind = _wind_total
-				tele_dir = to.normalized()
-				_radial_off = randf() * TAU
-				if (_pending.t as String) == "wave":
-					_wave_gap = randi() % maxi((_pending.n as int) - (_pending.gap as int), 1)
-				Sfx.play("enemy_telegraph")
+				var i: int = _pat_i % pats.size() if _pat_i >= 0 else choose(pats, dist)
+				_pat_i = -1
+				_used[i] = _age
+				if pats[i].t == "summon": _call_t = CALL_REST
+				_begin(pats[i], to)
 		"tele":
 			velocity = Vector2.ZERO
 			_wind -= delta
@@ -220,11 +275,10 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 				_cast(p)
 		"dash":
 			velocity = _dash_dir * DASH_SPEED
-			if not _hit_done and global_position.distance_to(p.global_position) < hit_radius + 14.0:
-				_hit_done = _strike(p, DASH_TOUCH_DMG, global_position)
-			if state_t <= 0.0 or not arena.grow(-hit_radius).has_point(global_position):
+			if state_t <= 0.0 or dist < reach() * 0.8 or not arena.grow(-hit_radius).has_point(global_position):
 				state = "move"
-				_next_dash = randf_range(0.8, 1.6) / (1.0 + 0.3 * phase)
+				_next_dash = randf_range(3.0, 4.5) / (1.0 + 0.3 * phase)
+				_swing_t = minf(_swing_t, 0.05)
 		"leap":
 			velocity = Vector2.ZERO
 			var k := 1.0 - clampf(state_t / maxf(_leap[2] as float, 0.01), 0.0, 1.0)
@@ -260,6 +314,17 @@ func _think(delta: float, p: Node2D, to: Vector2) -> void:
 		_:
 			state = "move"
 
+func _begin(pat: Dictionary, to: Vector2) -> void:
+	_pending = pat
+	state = "tele"
+	_wind_total = float(pat.get("wind", BossMoves.MOVES[pat.t][2] if BossMoves.MOVES.has(pat.t) else (0.55 if phase == 0 else 0.42)))
+	_wind = _wind_total
+	tele_dir = to.normalized()
+	_radial_off = randf() * TAU
+	if (pat.t as String) == "wave":
+		_wave_gap = randi() % maxi((pat.n as int) - (pat.gap as int), 1)
+	Sfx.play("enemy_telegraph")
+
 ## Off the wall and at him again.
 func _turn(p: Node2D) -> void:
 	_bounces -= 1
@@ -273,11 +338,18 @@ func _cast(p: Node2D) -> void:
 	var ph: Dictionary = _phases()[phase]
 	var pat := _pending
 	var par := get_parent()
-	cd = _cadence_of(ph)
+	if pat.t != "blow": cd = _cadence_of(ph)
 	_strike_t = STRIKE_B
 	state = "move"
 	last_t = pat.t as String
+	_swing_t = EVERY if phase == 0 else EVERY * 0.8
 	match pat.t as String:
+		"blow":
+			for h in Player.here:
+				var off := h.global_position - global_position
+				if not h.health.is_dead() and off.length() < reach() + 14.0 and absf(tele_dir.angle_to(off)) < (pat.arc as float): _strike(h, pat.dmg, global_position)
+			Fx.slash(par, global_position, tele_dir, reach() + 14.0, rad_to_deg(pat.arc as float) * 2.0, (def.color as Color).lerp(Color(0.95, 0.9, 0.85), 0.4), 0.2)
+			Fx.shake(self, 2.5, 0.12)
 		"slam":
 			var at := slam_point(pat)
 			var blow := AoeZone.spawn(par, at, pat.radius as float, 0.05, pat.dmg as float, def.color as Color)

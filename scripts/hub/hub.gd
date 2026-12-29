@@ -1,7 +1,7 @@
 class_name Hub
 extends Node2D
 ## The town between two runs. What builds the rifts builds it (Terrain), from a plan drawn by hand: in the middle the square with the Rift Gate and a fire; to the
-## left the Smiths' Yard with everything about things: the Chest with the Wardrobe, the Altar of Powers, the Wager Table, and the Ferryman, who explains them; to
+## left the Smiths' Yard with everything about things: the Chest with the Wardrobe, the Altar of Powers, the Wager Table, the Ferryman, who explains them, and the Veteran, who shows the best builds; to
 ## the right the Masters' Yard with everything about spells: the Altar of Paths, the practice dummy, and the Keeper of Wagers, who explains those.
 
 signal interacted(id: String)
@@ -33,7 +33,7 @@ const PLAN: Array[String] = [
 	"################################################"]
 const START := Vector2(1440, 420)
 ## Where everything has its middle; all else is reckoned from here (Shrines, tests).
-const AT: Dictionary = {"gate": Vector2(1440, 197), "fire": Vector2(1440, 660), "chest": Vector2(320, 440), "cube": Vector2(570, 420), "table": Vector2(820, 430), "ferryman": Vector2(850, 715),
+const AT: Dictionary = {"gate": Vector2(1440, 197), "fire": Vector2(1440, 660), "chest": Vector2(320, 440), "cube": Vector2(570, 420), "table": Vector2(820, 430), "ferryman": Vector2(850, 715), "veteran": Vector2(500, 700),
 	"altar": Vector2(2256, 405), "paragon": Vector2(2500, 402), "keeper": Vector2(2030, 715), "dummy": Vector2(2560, 660)}
 ## What can be used: where he stands for it, what of the screen belongs to it (a click there means it), what it says, its colour.
 const PLACES: Dictionary = {
@@ -43,11 +43,12 @@ const PLACES: Dictionary = {
 	"cube": [Vector2(0, 72), Rect2(-108, -226, 216, 284), "The Altar of Powers: three powers for the run", Color(1.0, 0.55, 0.12)],
 	"chest": [Vector2(0, 58), Rect2(-74, -94, 148, 130), "The Chest and the Wardrobe", Color(1.0, 0.72, 0.28)],
 	"ferryman": [Vector2(76, 8), Rect2(-50, -130, 100, 150), "Ferryman: chest, sets, altar, wardrobe", Color(0.6, 0.66, 0.85)],
+	"veteran": [Vector2(76, 8), Rect2(-50, -130, 100, 150), "Veteran of the Rifts: the best builds of every class", Color(0.8, 0.62, 0.4)],
 	"keeper": [Vector2(-76, 8), Rect2(-50, -130, 100, 150), "Keeper of Wagers: spells and their sets", Color(0.85, 0.5, 0.7)],
 	"table": [Vector2(0, 60), Rect2(-72, -92, 144, 130), "The Wager Table: another stat, or the unknown", Color(1.0, 0.35, 0.25)]}
 ## What he cannot walk through: the feet of all that stands there.
 const SOLID: Dictionary = {"gate": [Rect2(-128, -32, 50, 74), Rect2(78, -32, 50, 74), Rect2(-216, 6, 56, 40), Rect2(160, 6, 56, 40)], "fire": [Rect2(-34, -22, 68, 44)], "cube": [Rect2(-88, -44, 176, 88)],
-	"altar": [Rect2(-74, -58, 148, 116)], "paragon": [Rect2(-68, -50, 136, 98)], "chest": [Rect2(-58, -32, 116, 66)], "table": [Rect2(-54, -28, 108, 62)], "ferryman": [Rect2(-17, -14, 34, 24)], "keeper": [Rect2(-17, -14, 34, 24)]}
+	"altar": [Rect2(-74, -58, 148, 116)], "paragon": [Rect2(-68, -50, 136, 98)], "chest": [Rect2(-58, -32, 116, 66)], "table": [Rect2(-54, -28, 108, 62)], "ferryman": [Rect2(-17, -14, 34, 24)], "veteran": [Rect2(-17, -14, 34, 24)], "keeper": [Rect2(-17, -14, 34, 24)]}
 ## What makes it a town: [painting, where its foot stands, how tall, whether it stands against a wall]. "column" is a street lamp, and burns.
 const THINGS: Array = [
 	["f13_column", Vector2(1166, 474), 150.0, false], ["f13_column", Vector2(1714, 474), 150.0, false], ["f13_column", Vector2(1168, 838), 150.0, false], ["f13_column", Vector2(1712, 838), 150.0, false],
@@ -59,7 +60,7 @@ const THINGS: Array = [
 	["f16_rune", Vector2(2136, 272), 66.0, true], ["f16_statue", Vector2(2590, 268), 108.0, true], ["f16_pot", Vector2(2646, 262), 116.0, true],
 	["f16_candelabra", Vector2(2672, 560), 92.0, false], ["f16_rune", Vector2(2650, 826), 74.0, false], ["f16_rune", Vector2(1972, 540), 58.0, false], ["statue", Vector2(2310, 842), 104.0, false],
 	["f16_candelabra", Vector2(2196, 836), 92.0, false], ["f16_candelabra", Vector2(2424, 836), 92.0, false]]
-const SIGNS: Array = [[Vector2(1050, 424), "Smiths' Yard", "chest, powers, wagers"], [Vector2(1830, 424), "Masters' Yard", "spells, Paragon, practice"]]
+const SIGNS: Array = [[Vector2(1050, 424), "Smiths' Yard", "chest, powers, builds"], [Vector2(1830, 424), "Masters' Yard", "spells, Paragon, practice"]]
 
 var player: Player
 var map: RiftMap              ## where one can walk: the plan without what stands about in it (Mover)
@@ -86,7 +87,7 @@ static func ahead() -> void:
 	if _laid.is_empty() and _task < 0: _task = WorkerThreadPool.add_task(func() -> void: _laid = _reckon(), false, "the town")
 	WeaponArt.fetch(Terrain.pictures(FloorsData.get_floor(THEME)), false)      # and its pictures and models are read meanwhile
 	for id in Shrines.TALL: ResourceLoader.load_threaded_request("res://art/models/p_%s.glb" % id)
-	Puppets.expect(["ferryman", "keeper"])
+	Puppets.expect(["ferryman", "keeper", BODY.veteran])
 
 static func joined() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
@@ -131,7 +132,7 @@ func _ready() -> void:
 	for t in THINGS: _set_out(t[0] as String, t[1] as Vector2, t[2] as float, t[3] as bool)
 	for l in [[(AT.gate as Vector2) + Vector2(0, -20), 250.0, Color(1.0, 0.2, 0.1), 0.4], [AT.fire, 260.0, FIRE, 0.42], [AT.cube, 230.0, FIRE, 0.26], [AT.altar, 240.0, Color(1.0, 0.24, 0.14), 0.3], [AT.table, 150.0, Color(1.0, 0.4, 0.25), 0.24]]:
 		TexLayer.light(self, l[0] as Vector2, l[1] as float, l[2] as Color, l[3] as float).z_index = 5
-	for id in ["ferryman", "keeper"]: _npc(id)
+	for id in ["ferryman", "keeper", "veteran"]: _npc(id)
 	player = Player.new()
 	player.position = START
 	stage.shade(player, player.position, 13.0, 78.0)
@@ -256,7 +257,8 @@ func _set_out(what: String, p: Vector2, h: float, back: bool) -> void:
 		l.z_index = 6
 
 const NPC_H := 146.0
-## One of the two who live here, sorted by depth with everybody else. They turn to whoever comes; the lantern, the card stay in their hand.
+const BODY: Dictionary = {"veteran": "dread_knight"}      ## whose model he shares
+## One of those who live here, sorted by depth with everybody else. They turn to whoever comes; the lantern, the card stay in their hand.
 func _npc(id: String) -> void:
 	var n := Node2D.new()
 	n.name = id
@@ -269,9 +271,10 @@ func _npc(id: String) -> void:
 		for i in 3: n.draw_circle(Vector2.ZERO, 30.0 * (0.9 + i * 0.16), Color(0, 0, 0, 0.2))
 		n.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		var to_him := player.global_position - n.position
-		if Puppets.has(id): Puppets.show_on(n, n, id, "Idle", t, to_him if to_him.length() < 170.0 else Vector2(signf(START.x - n.position.x) * 0.5, 1.0), NPC_H, Vector2.ZERO, t, lit)
+		var body: String = BODY.get(id, id)
+		if Puppets.has(body): Puppets.show_on(n, n, body, "Idle", t, to_him if to_him.length() < 170.0 else Vector2(signf(START.x - n.position.x) * 0.5, 1.0), NPC_H, Vector2.ZERO, t, lit)
 		else:
-			var tex := WeaponArt.npc(id, 0)
+			var tex := WeaponArt.npc(id if not BODY.has(id) else "keeper", 0)
 			var h := NPC_H + sin(t * 2.0 + n.position.x) * 1.5
 			n.draw_texture_rect(tex, Rect2(-tex.get_width() * h / tex.get_height() * 0.5, -h, tex.get_width() * h / tex.get_height(), h), false, lit)
 		var f := UiTheme.display()
