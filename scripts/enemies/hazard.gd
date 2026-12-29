@@ -49,6 +49,7 @@ static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Ene
 	if k in ["ball", "fling"] or d.has("from") or d.get("mark", false): Stage.actor(z)
 	else: z.was = at
 	z._owned = maker != null
+	if RiftNet.now != null: RiftNet.now.thrown(z)
 	return z
 
 func _ready() -> void:
@@ -223,6 +224,7 @@ func _physics_process(delta: float) -> void:
 		"well":
 			if live():
 				for him in Player.here:
+					if him.far: continue
 					var to := global_position - him.global_position
 					if not him.is_dashing() and to.length() < f("reach", 700.0) and to.length() > 8.0:
 						him.drag(to.normalized() * minf(f("pull", 90.0) * delta, to.length()))
@@ -232,7 +234,7 @@ func _physics_process(delta: float) -> void:
 				return
 	if live() and _rest <= 0.0:
 		for him in Player.here:
-			if not him.health.is_dead(): _touch(him)
+			if not him.far and not him.health.is_dead(): _touch(him)
 	if t >= warn() and not has_meta("went"):   # the moment it falls
 		set_meta("went", true)
 		var sp := Fx.solid(get_parent())

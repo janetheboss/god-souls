@@ -9,3 +9,4 @@ tools/_review/
 # drawn out of the .glb beside them by the import
 art/models/*_[0-9].jpg
 art/models/*_[0-9].png
+~lib*.dll

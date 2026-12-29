@@ -301,7 +301,7 @@ func _arc(origin: Vector2, d: Vector2, rng_len: float, arc_deg: float, dmg: floa
 		var g := gap(t, origin)
 		if g <= rng_len and (arc_deg >= 360.0 or g <= 12.0 or absf(d.angle_to(to)) <= half + asin(clampf(_radius_of(t) / maxf(to.length(), 1.0), 0.0, 1.0))):   # the body's angular width counts
 			if _hit(t, dmg, origin, burn) and pull_stop > 0.0 and t.has_method("pull_to"):
-				t.pull_to(origin + d * pull_stop)
+				if not player.far: t.pull_to(origin + d * pull_stop)
 
 func _line(d: Vector2, length: float, width: float, dmg: float) -> void:
 	var o := player.global_position
@@ -321,7 +321,7 @@ func _circle(center: Vector2, radius: float, dmg: float, kb: float) -> int:
 		if gap(t, center) <= radius and _hit(t, dmg, center):
 			hits += 1
 			if t.has_method("knockback"):
-				t.knockback((t.global_position - center).normalized() * kb)
+				player.shove(t, (t.global_position - center).normalized() * kb)
 	return hits
 
 ## Hammer weight: every slam shakes the screen and throws up a shock ring and debris; a slam that connects freezes for a beat.
@@ -343,7 +343,7 @@ func _feel(t: Node2D, amount: float, from: Vector2) -> void:
 	Fx.burst(player.get_parent(), at, Color(1.0, 0.95, 0.85), int(6 * s), 30.0 * s)
 	Fx.shake(player, (f.shake as float) * s, 0.14 + 0.05 * s)
 	if t.has_method("knockback"):
-		t.knockback((t.global_position - from).normalized() * (f.kb as float) * s)
+		player.shove(t, (t.global_position - from).normalized() * (f.kb as float) * s)
 
 ## 1 for a plain hit; finishers, crits, dash hits and charged shots go up to 2.5.
 static func feel_scale(amount: float, base: float) -> float:
@@ -427,6 +427,7 @@ func _gain_power() -> void:
 func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: bool = false) -> bool:
 	if not is_instance_valid(t) or not t.has_method("take_hit"):
 		return false
+	if player.far: return true      # for show: his own machine has struck it
 	var crit := rng.randf() < _m("crit")
 	last_heavy = _heavy_src if skill_hit else is_heavy()
 	var amount := dmg * (2.0 + _m("crit_dmg") if crit else 1.0) * (player.boons.times() if player.boons != null else 1.0)

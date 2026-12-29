@@ -98,7 +98,7 @@ func show() -> void:
 	else:
 		_items(row)
 		s._turn = turn
-	for q in _foot: s._take(s._foot, q[0], q[1]).custom_minimum_size = Vector2(230, 0)
+	for q in _foot: s._take(s._foot, q[0], q[1]).custom_minimum_size = Vector2(230 if _foot.size() < 5 else 218, 0)
 	if not _foot.is_empty(): s._foot.get_child(0).set_meta("first", true)      # Start, and A: on he goes
 
 # --- the chest -----------------------------------------------------------------------------------------------------
@@ -383,6 +383,7 @@ func press(it: Dictionary, at_once: bool = false) -> void:
 	else: _wear(it, rs.auto_slot(id))
 
 func _wear(it: Dictionary, sl: String) -> void:
+	if _sealed(): return
 	if run != null: run.wear(it, sl)
 	else:
 		Chest.wear(save, cls(), it.uid as String, sl)
@@ -391,6 +392,7 @@ func _wear(it: Dictionary, sl: String) -> void:
 	show()
 
 func _take_off(sl: String) -> void:
+	if _sealed(): return
 	var it: Dictionary = state().items[sl]
 	if run != null:
 		run.rs.take_off(sl, p)
@@ -407,6 +409,13 @@ func _dressed() -> void:
 	var fresh := RunState.new()
 	fresh.cls = cls()
 	RunController.dress(p, save, fresh)
+
+## In a keystone rift he goes on as he came.
+func _sealed() -> bool:
+	if run == null or not run.sealed or run.rs.won: return false
+	said = "In a keystone rift nobody changes what he wears or can do."
+	show()
+	return true
 
 func _ask(what: String) -> void:
 	_sure = what

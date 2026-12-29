@@ -42,6 +42,7 @@ func wake_up() -> void:
 	Fx.popup(get_parent(), global_position + Vector2(0, -110), "The Debtor! Get him!", Color(1.0, 0.82, 0.35), true)
 
 func _physics_process(delta: float) -> void:
+	if mirror: return super._physics_process(delta)
 	if asleep and not health.is_dead():
 		var hero := player_ref()
 		var rm := get_parent() as Room

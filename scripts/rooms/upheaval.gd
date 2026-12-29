@@ -11,6 +11,7 @@ const BUDGET := 1500           ## microseconds of building in one picture
 const WALLS_A_STEP := 40
 
 var room: Room
+var told: Array = []           ## the head has chosen: [stage, where he climbs out] (RiftNet)
 var rect: Rect2i               ## the stage, in cells
 var rise_at: Vector2           ## where the boss climbs out
 var _was: PackedByteArray      ## the floor as it was
@@ -31,9 +32,10 @@ func _ready() -> void:
 	var map := room.map
 	_was = map.grid.duplicate()
 	rect = map.stage_for(map.cell_of(room.player.global_position), room.things.map(func(t: Dictionary) -> Vector2i: return map.cell_of(t.pos as Vector2)))
+	if told.size() == 2: rect = told[0]
 	map.arena = rect      # the camera goes there now; the ground follows
 	var r := map.world_rect(rect)
-	rise_at = _place(r, room.player.global_position)
+	rise_at = _place(r, room.player.global_position) if told.size() != 2 else told[1]
 	_edge = StaticBody2D.new()
 	_edge.collision_layer = Room.WALL_LAYER
 	_edge.collision_mask = 0

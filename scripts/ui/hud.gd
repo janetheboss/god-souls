@@ -43,6 +43,7 @@ var _canvas: Control
 var _back: Control                 ## what the orbs lie in: sculptures and the bar
 var _orbs: Array[ShaderMaterial] = []
 var _fuel: Dictionary = {}
+var _said: Array = []              ## [words, when]: news he should read, under the top of the screen
 var _t: float = 0.0
 var _hp_trail: float = 1.0
 var _boss_trail: float = 1.0
@@ -124,6 +125,15 @@ func _draw_feed() -> void:
 		_canvas.draw_string(f, at, says, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, c)
 		var ic := WeaponArt.relic_icon(it.id as String)
 		if ic != null: _canvas.draw_texture_rect(ic, Rect2(1241.0, at.y - 17.0, 23, 23), false, Color(1, 1, 1, c.a))
+
+func say(words: String) -> void:
+	_said.append([words, _t])
+	if _said.size() > 4: _said.pop_front()
+
+const SAID_S := 7.0
+func _draw_said() -> void:
+	while not _said.is_empty() and _t - (_said[0][1] as float) > SAID_S: _said.pop_front()
+	for i in _said.size(): _text(Vector2(640, 176 + 24 * i), _said[i][0], 17, Color(1.0, 0.9, 0.68, clampf((SAID_S - _t + (_said[i][1] as float)) / 0.8, 0.0, 1.0)), true)
 
 # --- drawing -------------------------------------------------------------------------------------------------------
 func _tex(name: String) -> Texture2D:
@@ -306,7 +316,7 @@ func _draw_mates() -> void:
 		if face != null: _canvas.draw_texture_rect_region(face, Rect2(box.position + Vector2(3, 3), Vector2(54, 66)), Rect2(face.get_width() * 0.2, 0, face.get_width() * 0.6, face.get_width() * 0.733), Color(0.4, 0.3, 0.3) if fallen else Color.WHITE)
 		_canvas.draw_rect(Rect2(box.position + Vector2(3, 3), Vector2(54, 66)), c, false, 1.5)
 		var f := UiTheme.display()
-		_canvas.draw_string(f, box.position + Vector2(64, 15), "Fallen" if fallen else ClassData.get_def(p.weapons.cls).name as String, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.45, 0.35) if fallen else c.lerp(Color.WHITE, 0.25))
+		_canvas.draw_string(f, box.position + Vector2(64, 15), ("Fallen: " if fallen else "") + (p.called if p.called != "" else ClassData.get_def(p.weapons.cls).name as String).left(20), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.45, 0.35) if fallen else c.lerp(Color.WHITE, 0.25))
 		UiTheme.bar(_canvas, Rect2(box.position + Vector2(64, 21), Vector2(156, 10)), clampf(p.health.current / maxf(p.health.max_health, 0.001), 0.0, 1.0), Color(0.85, 0.08, 0.06))
 		UiTheme.bar(_canvas, Rect2(box.position + Vector2(64, 34), Vector2(156, 6)), p.weapons.power / WeaponController.POWER_MAX, p.weapons.fuel.col if p.weapons.fuel.name != "Power" else Color(0.2, 0.45, 1.0))
 		for i in SkillsData.BAR + 1:
@@ -391,6 +401,7 @@ func _draw_hud() -> void:
 	_draw_streak()
 	_draw_feed()
 	_draw_mates()
+	_draw_said()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(0, hr, _hp_trail, "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])

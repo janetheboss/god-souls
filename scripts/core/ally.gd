@@ -262,7 +262,7 @@ func _throw() -> void:
 	_n += 1
 	var d := (_target.global_position - global_position).normalized()
 	var me := global_position
-	var p := Projectile.spawn(get_parent(), global_position + d * 16.0, d.rotated(randf_range(-0.7, 0.7)) * 640.0, power(), def.color as Color, false, 0, func(t: Node2D, amount: float) -> void: t.take_hit(amount, me))
+	var p := Projectile.spawn(get_parent(), global_position + d * 16.0, d.rotated(randf_range(-0.7, 0.7)) * 640.0, power(), def.color as Color, false, 0, func(t: Node2D, amount: float) -> void: player.smite(t, amount, me))
 	p.lift = 60.0
 	p.seek = 8.0
 	p.life = 1.3
@@ -299,7 +299,7 @@ func _fight(_delta: float, spd: float) -> void:
 
 func _strike(t: Node2D) -> void:
 	_n += 1
-	if not t.has_method("take_hit") or not t.take_hit(power(t), global_position):
+	if not t.has_method("take_hit") or not player.smite(t, power(t), global_position):
 		return
 	Fx.burst(get_parent(), t.global_position, def.color as Color, 4, 16.0)
 	if def.has("sway"): player.skills.sway(t, {"sway": def.sway, "col": def.color})
@@ -312,27 +312,27 @@ func _strike(t: Node2D) -> void:
 	if def.has("wide"):
 		if solid: Spells.now.impact(t.global_position, def.wide as float, def.color as Color, def.ai != "stand", "frost" if def.ai == "stand" else "")
 		for o in player.weapons._targets():
-			if o != t and WeaponController.gap(o, t.global_position) < (def.wide as float) and o.take_hit(power(o) * 0.7, global_position): player.skills.sway(o, {"sway": def.sway})
+			if o != t and WeaponController.gap(o, t.global_position) < (def.wide as float) and player.smite(o, power(o) * 0.7, global_position): player.skills.sway(o, {"sway": def.sway})
 	if def.has("leaps"):
 		var near := player.weapons._targets().filter(func(o: Node2D) -> bool: return o != t and o.global_position.distance_to(t.global_position) < 200.0)
 		for o in near.slice(0, def.leaps as int):
 			if solid: Spells.now.beam(t.global_position, 40.0, (o as Node2D).global_position, 40.0, 5.0, def.color as Color, 0.12, 24.0)
-			o.take_hit(power(o) * 0.6, global_position)
+			player.smite(o, power(o) * 0.6, global_position)
 	if def.has("knock") and t.has_method("knockback"):
-		t.knockback((t.global_position - global_position).normalized() * (def.knock as float))
+		player.shove(t, (t.global_position - global_position).normalized() * (def.knock as float))
 		if t is Enemy and not t is Boss and (t as Enemy).state == "tele":   # the hound's bite breaks a wind-up
 			(t as Enemy).state = "move"
 			(t as Enemy).cd = maxf((t as Enemy).cd, 0.6)
 	if def.get("curse", false) and t is Enemy:
-		(t as Enemy).add_status("curse", SpellWords.SAME.curse, SpellWords.SAME.curse_s)
+		player.curse(t, "curse", SpellWords.SAME.curse, SpellWords.SAME.curse_s)
 
 func _shoot(dir: Vector2) -> void:
 	_n += 1
 	var pierce: int = def.get("pierce", 0) as int
 	if def.ai == "support":   # Succubus: curses the foe (it takes more damage) and drains it, healing the summons around
 		if _target is Enemy:
-			(_target as Enemy).add_status("curse", 0.15, 4.0)
-		if _target.take_hit(power(_target), global_position):
+			player.curse(_target, "curse", 0.15, 4.0)
+		if player.smite(_target, power(_target), global_position):
 			Fx.beam(get_parent(), global_position, dir, global_position.distance_to(_target.global_position), 3.0, def.color as Color, 0.18)
 			for a in get_tree().get_nodes_in_group("ally"):
 				var al := a as Ally
@@ -343,7 +343,7 @@ func _shoot(dir: Vector2) -> void:
 	var marks: bool = def.get("mark", false)
 	Projectile.spawn(get_parent(), global_position + dir * 10.0, dir * 520.0, power(), def.color as Color, false, pierce,
 		func(t: Node2D, amount: float) -> void:
-			if t.take_hit(amount, me) and marks and t is Enemy: (t as Enemy).add_status("mark", SpellWords.SAME.curse, SpellWords.SAME.crow_s))
+			if player.smite(t, amount, me) and marks and t is Enemy: player.curse(t, "mark", SpellWords.SAME.curse, SpellWords.SAME.crow_s))
 	if def.get("hole", false) and _target != null and randf() < 0.35:   # Void Lord: a small black hole pulls foes and hurts them
 		_black_hole(_target.global_position)
 
@@ -352,9 +352,9 @@ func _black_hole(at: Vector2) -> void:
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var n := e as Node2D
 		if n.global_position.distance_to(at) < 90.0:
-			n.take_hit(power() * 0.6, at)
+			player.smite(n, power() * 0.6, at)
 			if n.has_method("knockback") and not n is Boss:
-				n.knockback((at - n.global_position).normalized() * 220.0)
+				player.shove(n, (at - n.global_position).normalized() * 220.0)
 
 func _draw() -> void:
 	if is_queued_for_deletion(): return      # (as with foes)

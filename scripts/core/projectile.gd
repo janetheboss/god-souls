@@ -39,6 +39,7 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 	p.z_index = 15
 	parent.add_child(p)
 	Stage.actor(p)
+	if is_hostile and RiftNet.now != null: RiftNet.now.thrown(p)
 	return p
 
 func _physics_process(delta: float) -> void:
@@ -75,7 +76,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if hostile:
 		for pl in Player.here:
-			if position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):
+			if not pl.far and position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):
 				if is_instance_valid(maker) and maker.kit != null: maker.kit.landed(pl)
 				queue_free()
 				return

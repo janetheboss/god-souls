@@ -399,7 +399,7 @@ func sway(t: Node2D, s: Dictionary) -> void:
 
 func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 	var e := t as Enemy
-	if e == null or e.health.is_dead():
+	if e == null or e.health.is_dead() or player.far:
 		return
 	var v: float = (SWAY[how] as float) * (s.get("hold" if how in ["stun", "chill"] else "venom" if how in ["poison", "plague"] else "", 1.0) as float)
 	var sec := player.weapons.second()
@@ -411,7 +411,7 @@ func _sway(t: Node2D, how: String, s: Dictionary) -> void:
 			e.add_status("plague", 0.0, 4.0)
 		"doom": e.add_status("doom", 0.0, SpellWords.SAME.doom_s)
 		"stun": e.stun(v)
-		"chill": e.chill_t = maxf(e.chill_t, v)
+		"chill": e.chill(v)
 		"weak":
 			e.add_status("weak", SpellWords.SAME.takes, v)      # it strikes with a third less (Enemy._dmg), and takes a fifth more
 		"brand":      # whatever strikes him next strikes harder; the rest is the enhancement's (_on_landed, _on_killed)
@@ -495,7 +495,7 @@ func area(at: Vector2, r: float, s: Dictionary, kb: float = 0.0) -> int:
 		if WeaponController.gap(t, at) <= r and hit(t, s, at):
 			n += 1
 			if kb > 0.0 and t.has_method("knockback"):
-				t.knockback((t.global_position - at).normalized() * kb)
+				player.shove(t, (t.global_position - at).normalized() * kb)
 	return n
 
 func _later(sec: float, cb: Callable) -> void:
@@ -533,7 +533,7 @@ func _wave_once(s: Dictionary, d: Vector2) -> void:
 		var o := _from(s)
 		var p := Projectile.spawn(player.get_parent(), o + w * 30.0, w * (s.speed as float), 0.0, s.col as Color, false, 999,
 			func(t: Node2D, _a: float) -> void:
-				if hit(t, s, o) and s.has("kb") and t is Enemy and not t is Boss: (t as Enemy).knockback(w * (s.kb as float)))      # carried off with it, or (less than nothing) dragged back
+				if hit(t, s, o) and s.has("kb") and t is Enemy and not t is Boss: player.shove((t as Enemy), w * (s.kb as float)))      # carried off with it, or (less than nothing) dragged back
 		p.radius = (s.w as float) * 0.5
 		p.wave = s.w as float
 		if s.get("once", false): p._hit_ids = all
@@ -716,7 +716,7 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 		if WeaponController.gap(t, o) <= (s.r as float) and (half >= PI or WeaponController.gap(t, o) < 10.0 or absf(d.angle_to(WeaponController.center_of(t) - o)) <= half + 0.2) and hit(t, s, o):
 			n += 1
 			var kb: float = s.get("kb", 0.0)
-			if kb > 0.0 and t.has_method("knockback"): t.knockback((t.global_position - o).normalized() * kb)
+			if kb > 0.0 and t.has_method("knockback"): player.shove(t, (t.global_position - o).normalized() * kb)
 			elif kb < 0.0 and t is Enemy and not t is Boss: _draw_in(t as Enemy, o)
 	if n > 0: Fx.shake(player, 3.0, 0.1)
 
@@ -802,7 +802,7 @@ func vanish(sec: float) -> void:
 	_hide_t = sec
 	_shown = false
 	for t in player.weapons._targets():
-		if t is Enemy: (t as Enemy).lose()
+		if t is Enemy and not player.far: (t as Enemy).lose()
 
 ## They come, and as long as one of them stands he has what the spell lends him. Called again, new ones take the old ones' places.
 func _hunt(s: Dictionary) -> void:
@@ -857,7 +857,7 @@ func unpack(was: Dictionary) -> void:
 
 ## To his feet: knockback slows by 1500 a second, so this lands it there, and walls stop it.
 func _draw_in(e: Enemy, at: Vector2) -> void:
-	e.knockback((at - e.global_position).normalized() * sqrt(3000.0 * maxf(at.distance_to(e.global_position) - 55.0, 0.0)))
+	player.shove(e, (at - e.global_position).normalized() * sqrt(3000.0 * maxf(at.distance_to(e.global_position) - 55.0, 0.0)))
 
 func _pull(s: Dictionary) -> void:
 	var at := _from(s)
@@ -1220,7 +1220,7 @@ func _physics_process(delta: float) -> void:
 			if _ride.has("pull"):      # chained to his saddle
 				for t in player.weapons._targets():
 					var away := player.global_position - t.global_position
-					if t is Enemy and not t is Boss and away.length() < (_ride.r as float) * 2.4 and away.length() > 50.0: (t as Enemy).knockback(away.normalized() * minf(_ride.pull as float, away.length() * 7.0))
+					if t is Enemy and not t is Boss and away.length() < (_ride.r as float) * 2.4 and away.length() > 50.0: player.shove((t as Enemy), away.normalized() * minf(_ride.pull as float, away.length() * 7.0))
 			_sub(_ride, "trail", player.global_position, player.facing)
 			Fx.shake(player, 2.5, 0.08)
 		if _ride_t <= 0.0:
@@ -1264,7 +1264,7 @@ func _physics_process(delta: float) -> void:
 			if _whirl.has("pull"):
 				for t in player.weapons._targets():
 					var away := player.global_position - t.global_position
-					if t is Enemy and not t is Boss and away.length() < (_whirl.r as float) * 2.2 and away.length() > 60.0: (t as Enemy).knockback(away.normalized() * (_whirl.pull as float))
+					if t is Enemy and not t is Boss and away.length() < (_whirl.r as float) * 2.2 and away.length() > 60.0: player.shove((t as Enemy), away.normalized() * (_whirl.pull as float))
 		if _whirl_t <= 0.0:
 			_whirl = {}
 	for k in _orbits.keys():

@@ -141,7 +141,7 @@ func _physics_process(delta: float) -> void:
 					for t in runner.player.weapons._targets():
 						var away := global_position - t.global_position
 						if t is Enemy and not t is Boss and away.length() < (s.r as float) * 1.25 and away.length() > 24.0:
-							(t as Enemy).knockback(away.normalized() * minf(s.pull as float, away.length() * 5.0))
+							runner.player.shove((t as Enemy), away.normalized() * minf(s.pull as float, away.length() * 5.0))
 		"orb":
 			var rm := get_parent() as Room
 			if s.get("hunts", false) and _nearest(460.0) != null: go = go.lerp((_nearest(460.0).global_position - global_position).normalized() * (s.speed as float), minf(5.0 * delta, 1.0))
@@ -154,10 +154,10 @@ func _physics_process(delta: float) -> void:
 					if WeaponController.gap(t, global_position) > (s.r as float) or not runner.hit(t, s, global_position): continue
 					if s.get("look", "") in ["star", "spark"] and Fx.solid(get_parent()) != null: Spells.now.lash(global_position, WeaponController.center_of(t), s.col as Color)
 					if t is Boss or not t is Enemy: continue
-					if s.has("kb"): (t as Enemy).knockback(go.normalized() * (s.kb as float))
+					if s.has("kb"): runner.player.shove((t as Enemy), go.normalized() * (s.kb as float))
 					elif s.has("pull"):
 						var away := global_position + go * 0.2 - t.global_position
-						(t as Enemy).knockback(away.normalized() * minf(s.pull as float, away.length() * 5.0))
+						runner.player.shove((t as Enemy), away.normalized() * minf(s.pull as float, away.length() * 5.0))
 			if _t >= (s.dur as float) and not _over:
 				_over = true
 				if s.has("end"):
@@ -172,7 +172,7 @@ func _physics_process(delta: float) -> void:
 				var far := WeaponController.gap(t, global_position)
 				if _t < (s.dur as float) and not _seen.has(t) and far <= edge and far > edge - 80.0:
 					_seen[t] = 0.0
-					if runner.hit(t, s, global_position) and s.has("kb") and t.has_method("knockback"): t.knockback((t.global_position - global_position).normalized() * (s.kb as float))
+					if runner.hit(t, s, global_position) and s.has("kb") and t.has_method("knockback"): runner.player.shove(t, (t.global_position - global_position).normalized() * (s.kb as float))
 		"spiral":
 			var at := _bell()
 			for t in runner.player.weapons._targets():

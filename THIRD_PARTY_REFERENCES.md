@@ -19,3 +19,6 @@ Review each README first; tell me when one is installed and I will use it.
 
 ## Installed (project skills)
 21 markdown-only skills from `gamedev-agent-skills` were copied into `.claude/skills/` (godot-* x15, roguelike, procedural-gen, shader-programming, game-feel, level-design, game-ui-ux). Their bundled scripts (`create-game-assets`) were NOT installed. aseprite-mcp: your `claude mcp add` failed because PowerShell swallowed `--`; retry with `claude mcp add aseprite --env "ASEPRITE_MCP_WORKSPACE=D:/Demon's Wager/art" --% -- uv --directory "D:/Demon's Wager/third_party/aseprite-mcp" run aseprite-mcp`.
+
+## In the game
+- GodotSteam 4.24 (GDExtension, MIT, `addons/godotsteam/license.md`), from https://codeberg.org/godotsteam/godotsteam/releases/tag/v4.24-gde, only its Windows 64-bit files; with it Valve's `steam_api64.dll` (Steamworks SDK 1.65).

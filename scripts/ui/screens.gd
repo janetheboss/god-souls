@@ -17,6 +17,7 @@ var _trail: Array = []        ## [milliseconds, place] of the mouse, of late
 var _side: Control = null    ## where the card of the item pointed at is shown, on screens that keep a place for it; else it floats beside the mouse
 var guide_ui: GuideUi = null ## what the Keeper and the Ferryman explain
 var _reads: ScrollContainer = null   ## a long text on a page, that the right stick moves too
+var party_ui: PartyUi = null ## who plays with him; what they trade
 var chest_ui: ChestUi = null ## kept, so that a search and a page are still there when he comes back
 
 func _ready() -> void:
@@ -132,7 +133,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		_back.call()
 
+static var live: bool = false      ## the game goes on behind the pages (OpenRift)
 func close() -> void:
+	var was_open := open
 	for c in get_children():
 		c.queue_free()
 	open = false
@@ -140,6 +143,7 @@ func close() -> void:
 	_side = null
 	_back = Callable()
 	get_tree().paused = false
+	if live and was_open: for p in Player.here: if p.lead: p.notification(NOTIFICATION_UNPAUSED)      # what is still held was meant for the page
 
 ## What every screen begins with: the last one gone, the game held, the world dark behind it.
 func _begin(title: String, back: Callable) -> void:
@@ -161,7 +165,7 @@ func _begin(title: String, back: Callable) -> void:
 	_jump = Callable()
 	_tabs = []
 	_back = back
-	get_tree().paused = true
+	get_tree().paused = not live
 	var bg := ColorRect.new()
 	bg.color = Color(0, 0, 0, 0.7)
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -441,13 +445,14 @@ func settings(save: Dictionary, on_back: Callable) -> void:
 	_button("Back", on_back)
 
 ## Esc. In a run it is the inventory, with these three ways on at its foot (ChestUi); elsewhere a small menu.
-func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, run: RunController = null, save: Dictionary = {}) -> void:
+func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, run: RunController = null, save: Dictionary = {}, more: Array = []) -> void:
 	if run != null:
-		sheet(save, run.player, on_resume, run, [["Resume", on_resume], ["Settings", on_settings], ["Back to the town" if run.rs.level == 0 else "Leave the rift", on_hub]])
+		sheet(save, run.player, on_resume, run, [["Resume", on_resume], ["Settings", on_settings], ["Back to the town", on_hub]] + more)
 		return
 	_panel("Paused", 560.0, on_resume, "pause", 210.0)
 	_button("Resume", on_resume)
 	_button("Settings", on_settings)
+	for q in more: _button(q[0], q[1])
 	_button("Leave to the title screen", on_hub)
 
 ## His stats in what he wears, without him: for pages that only want to know what he is worth.

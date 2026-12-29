@@ -65,6 +65,11 @@ var _death_t: float = 0.0
 var _form_mat: ShaderMaterial
 
 static var here: Array[Player] = []      ## all heroes there are
+signal acted(what: String, i: int, aim: Vector2)      ## a blow, a spell, a dash, a drink has begun (RiftNet tells the others)
+var far: bool = false                    ## he is played on another machine: here he is only shown
+var called: String = ""                  ## and by whom
+var net_at: Vector2 = Vector2.INF        ## where he is there
+var net_v: Vector2 = Vector2.ZERO
 var pilot := Pilot.new()                 ## who plays him
 var lead: bool = true                    ## he who sits at this computer; false: another player's hero, as he is told of over the network
 
@@ -90,6 +95,50 @@ static func near(n: Node2D) -> Player:
 
 ## Is it the foe that one of them means?
 static func meant(t: Node2D) -> bool: return here.any(func(p: Player) -> bool: return p.means(t))
+
+## A blow of his, by whatever way: one who is only shown strikes nobody.
+func smite(t: Node2D, amount: float, from: Vector2) -> bool: return not far and t.has_method("take_hit") and t.take_hit(amount, from)
+func shove(t: Node2D, v: Vector2) -> void: if not far and t.has_method("knockback"): t.knockback(v)
+
+func curse(t: Node2D, what: String, much: float, sec: float) -> void: if not far and t is Enemy: (t as Enemy).add_status(what, much, sec)
+
+## What he has done there, done again here.
+func again(what: String, i: int, aim: Vector2) -> void:
+	match what:
+		"blow":
+			weapons._cd = 0.0
+			weapons.reload_left = 0.0
+			if weapons.def.has("mag"): weapons.ammo = weapons.def.mag
+			weapons.press_primary(aim)
+		"cast":
+			if i < 0 or i >= SkillsData.BAR or skills.def(i).is_empty(): return
+			_dash_left = 0.0
+			_fling_t = 0.0
+			weapons.power = WeaponController.POWER_MAX
+			skills.cd.erase(skills.def(i).id)
+			skills.cast(i, aim)
+		"dash":
+			dash_cooldown_left = 0.0
+			_dash_left = 0.0
+			try_dash(aim)
+		"drink": Fx.ring(get_parent(), global_position, 70.0, Color(1.0, 0.2, 0.2), 0.4)
+
+## Where he is there, a little behind, without a jerk.
+func _follow(delta: float) -> void:
+	was = global_position
+	net_at += net_v * delta
+	velocity = net_v
+	var off := net_at - global_position
+	global_position += off * minf(delta * 14.0, 1.0) + net_v * delta * 0.85
+	if is_dashing():
+		_dash_left -= delta
+		_trail.append(global_position)
+	elif not _trail.is_empty(): _trail.pop_front()
+	_fling_t = maxf(_fling_t - delta, 0.0)
+	_lunge_left = 0.0
+	stun_t = maxf(stun_t - delta, 0.0)
+	health.invulnerable = false
+	if not Stage.smooth: queue_redraw()
 
 func _ready() -> void:
 	InputSetup.ensure()
@@ -266,6 +315,7 @@ func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
 	collision_mask = 8
 	Sfx.play("dash")
 	dashed.emit()
+	acted.emit("dash", 0, _dash_dir)
 	return true
 
 ## Short burst of movement (attack lunges, recoil).
@@ -296,6 +346,9 @@ func _land() -> void:
 
 ## Hostile damage entry point. Returns true if the hit landed.
 func hurt(amount: float, from: Vector2) -> bool:
+	if far:
+		if RiftNet.now != null: RiftNet.now.befalls(self, "hurt", [amount, from])
+		return not health.is_dead() and not is_dashing()
 	if is_dashing() and not _parried and dash_since < 0.12:
 		_parried = true   # a dash that meets the blow as it lands: a perfect parry: nothing lands
 		parried.emit(from)
@@ -321,9 +374,15 @@ func hurt(amount: float, from: Vector2) -> bool:
 	Fx.shake(self, 5.0, 0.22)
 	return true
 
+## He is played elsewhere: there it befalls him.
+func _elsewhere(what: String, with: Array) -> bool:
+	if far and RiftNet.now != null: RiftNet.now.befalls(self, what, with)
+	return far
+
 ## What a blow leaves on him: "chill" slows him, "root" holds him where he stands (he can still fight), "stun" takes everything from him:
 ## no step, no blow, no spell, no dash, until it passes.
 func hinder(how: String) -> void:
+	if _elsewhere("hinder", [how]): return
 	if health.is_dead():
 		return
 	if mods.total("free") > 0.0:
@@ -351,6 +410,7 @@ func hinder(how: String) -> void:
 
 ## Pulled along by a vortex, stopping at walls.
 func drag(by: Vector2) -> void:
+	if _elsewhere("drag", [by]): return
 	move_and_collide(by)
 
 ## Where the cursor points, in the world.
@@ -369,6 +429,7 @@ func drink() -> bool:
 	Fx.burst(get_parent(), global_position + Vector2(0, -30), Color(1.0, 0.25, 0.25), 12, 50.0)
 	Sfx.play("potion")
 	drank.emit()
+	acted.emit("drink", 0, Vector2.ZERO)
 	return true
 
 ## Screens and fight share their buttons (B closes the one and casts in the other). What is still held as a screen closes belonged to the screen: to him it is
@@ -503,14 +564,16 @@ func reset_for_run() -> void:
 	velocity = Vector2.ZERO
 
 ## A blow throws him `far` px.
-func thrown(d: Vector2, far: float) -> void:
+func thrown(d: Vector2, how_far: float) -> void:
+	if _elsewhere("thrown", [d, how_far]): return
 	if mods.total("free") > 0.0 or is_dashing() or flying() or health.is_dead(): return
 	mover.clear()
 	_thrown_t = 0.2
-	_thrown_v = d * far / 0.2
+	_thrown_v = d * how_far / 0.2
 
 ## He runs from where that is, and can do nothing else; then nothing frightens him for a while.
 func frighten(from: Vector2, sec: float = 1.2) -> void:
+	if _elsewhere("frighten", [from, sec]): return
 	if mods.total("free") > 0.0 or _fear_rest > 0.0 or flying() or health.is_dead(): return
 	fear_t = sec
 	_fear_rest = sec + 5.0
@@ -524,12 +587,14 @@ func frighten(from: Vector2, sec: float = 1.2) -> void:
 
 ## A door has taken him (EliteKit).
 func sent(to: Vector2, c: Color) -> void:
+	if _elsewhere("sent", [to, c]): return
 	Fx.burst(get_parent(), global_position, c, 14, 70.0)
 	(get_parent() as Room).place(self, to)
 	Fx.ring(get_parent(), to, 90.0, c, 0.4)
 	Sfx.play("dash")
 
 func _physics_process(delta: float) -> void:
+	if far and net_at != Vector2.INF: return _follow(delta)
 	pilot.look()
 	was = global_position
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
@@ -616,7 +681,8 @@ func _physics_process(delta: float) -> void:
 		if pilot.pressed("attack") and not _hush and mover.thing.is_empty() and not skills.riding():
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not pilot.pad else null
 			if (foe == null or pilot.pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
-				weapons.press_primary(_ahead(aim, weapons.def))
+				var at_ := _ahead(aim, weapons.def)
+				if weapons.press_primary(at_): acted.emit("blow", 0, at_)
 		if _told("potion"):
 			drink()
 		if _told("reload"):
@@ -629,7 +695,9 @@ func _physics_process(delta: float) -> void:
 		if _want >= 0 and _short(): _want_t = 0.2      # as soon as he is there
 		elif _want >= 0:
 			var way := pilot.vector("move_left", "move_right", "move_up", "move_down") if pilot.pad and stick == Vector2.ZERO and skills.def(_want).get("tag", "") == "move" else Vector2.ZERO
-			if skills.cast(_want, _ahead(aim, skills.def(_want)) if way == Vector2.ZERO else way.normalized() * 400.0):      # a leap goes where the left stick points, not at the nearest foe
+			var at_ := _ahead(aim, skills.def(_want)) if way == Vector2.ZERO else way.normalized() * 400.0
+			if skills.cast(_want, at_):      # a leap goes where the left stick points, not at the nearest foe
+				acted.emit("cast", _want, at_)
 				_want = -1
 				mover.clear()
 			elif _want_t <= 0.0:

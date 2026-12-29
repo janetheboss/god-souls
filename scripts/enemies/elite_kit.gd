@@ -76,6 +76,7 @@ func landed(hero: Player) -> void:
 
 ## One of its pack fell: Grave Call, Avenger.
 func mourn(dead: Enemy = null) -> void:
+	if foe.mirror: return
 	if powers.has("gravecall") and dead != null and not dead.raised and not dead.banished and not foe.health.is_dead():
 		var rm := foe.get_parent() as Room
 		var at := dead.global_position
@@ -107,7 +108,7 @@ func broken() -> void:
 ## As much as the wound was worth to him, a fifth of that to it: his whole life would give it a fifth of its own. (By the wound, not by the blow: burning ground
 ## wounds many times a second, and it stood there for ever.)
 func _drink(amount: float) -> void:
-	if is_instance_valid(foe) and not foe.asleep and not foe.health.is_dead() and foe.global_position.distance_to(foe.player_ref().global_position) < 520.0:
+	if is_instance_valid(foe) and not foe.mirror and not foe.asleep and not foe.health.is_dead() and foe.global_position.distance_to(foe.player_ref().global_position) < 520.0:
 		foe.health.heal(foe.health.max_health * (0.07 if foe is Boss else 0.2) * minf(amount / foe.player_ref().health.max_health, 1.0))
 		Fx.ring(foe.get_parent(), foe.global_position, 46.0, _col("vampiric"), 0.35)
 
@@ -136,6 +137,11 @@ func _physics_process(delta: float) -> void:
 	if not _bodied and Fx.solid(foe.get_parent()) != null and Stage.turn():
 		_bodied = true
 		Auras.elite(self, Spells.now)
+	if foe.mirror:      # its powers are at work elsewhere; here only the light of them runs on
+		shield = maxf(shield - delta, 0.0)
+		thorns = maxf(thorns - delta, 0.0)
+		_wheel_a += delta * WHEEL
+		return
 	if foe.asleep or foe.health.is_dead() or foe.stun_t > 0.0:   # stunned: none of its powers either
 		return
 	shield = maxf(shield - delta, 0.0)
@@ -287,7 +293,7 @@ func struck() -> bool:
 	return true
 
 func _on_death(_e: Enemy) -> void:
-	if powers.has("molten"):
+	if not foe.fading and powers.has("molten"):
 		_zone(foe.global_position, 120.0, 1.3, K.burst, "molten")
 
 func _draw_tag() -> void:

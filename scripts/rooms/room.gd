@@ -175,6 +175,32 @@ static func next_to(p: Vector2, i: int, ground: RiftMap) -> Vector2:
 			if not ground.solid_at(q) and ground.clear_line(p, q): return q
 	return p
 
+## One more, or one less, while the fight goes on.
+func welcome(p: Player, at: Vector2 = Vector2.INF) -> void:
+	heroes.append(p)
+	if p.get_parent() != null: p.get_parent().remove_child(p)
+	add_child(p)
+	var where := at if at != Vector2.INF else beside(player.global_position, heroes.size() - 1)
+	stage.shade(p, where, 13.0, 78.0)
+	_put(p, where)
+	var lamp := stage.lamp.duplicate() as OmniLight3D
+	stage.add_child(lamp)
+	_lamps[p] = lamp
+	_count()
+
+func farewell(p: Player) -> void:
+	heroes.erase(p)
+	if _lamps.has(p):
+		(_lamps[p] as Node).queue_free()
+		_lamps.erase(p)
+	_count()
+
+## Foes that come from now on live as long as so many heroes ask for.
+func _count() -> void:
+	var now_ := 1.0 + RiftData.MORE_LIFE * (heroes.size() - 1)
+	hp_scale *= now_ / more_life
+	more_life = now_
+
 ## How far the nearest of them is from there who stands.
 func gap(p: Vector2) -> float:
 	var out := INF
@@ -328,7 +354,7 @@ var debtor: Debtor = null
 func _build_debtor(sure: bool = false) -> void:
 	var dice := RandomNumberGenerator.new()
 	dice.seed = (def.get("seed", 1) as int) + 77
-	if not sure and (dice.randf() >= Debtor.CHANCE or (def.get("level", 0) as int) > 0): return
+	if not sure and (not RiftNet.leads() or dice.randf() >= Debtor.CHANCE or (def.get("level", 0) as int) > 0): return
 	var at := map.spots(dice, 14.0, 9).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(entry) > 700.0 and p.distance_to(shrine_at) > 200.0 and not arena_rect().grow(200.0).has_point(p))
 	if at.is_empty(): return
 	debtor = Debtor.new()
@@ -416,6 +442,7 @@ func _free(pos: Vector2) -> Vector2: return map.floor_near(pos, entry)
 
 func _track(e: Enemy) -> void:
 	enemies.append(e)
+	if RiftNet.now != null: RiftNet.now.born(e, _pack_i)
 	stage.shade(e, e.position, e.hit_radius * 0.8, e.hit_radius * 4.2)
 	var haste := WagerData.times(terms, "speed")
 	if haste != 1.0:
@@ -423,13 +450,14 @@ func _track(e: Enemy) -> void:
 		e.def["speed"] = (e.def.get("speed", 0.0) as float) * haste
 	e.died.connect(func(x: Enemy) -> void:
 		enemies.erase(x)
-		if x.points > 0.0 and not full:
+		if x.points > 0.0 and not full and not x.fading:
 			progress += x.points / goal
 			if progress >= 1.0:
 				fill_bar()
 		enemy_died.emit(x))
 
-func fill_bar() -> void:
+## stage_at: [the stage in cells, where he climbs out], as the head has it.
+func fill_bar(stage_at: Array = []) -> void:
 	progress = 1.0
 	if full:
 		return
@@ -443,14 +471,16 @@ func fill_bar() -> void:
 		_wave = 0.0
 		Fx.ring(self, player.global_position, 900.0, (fd.accent as Color).lightened(0.2), 0.9)
 	upheaval = Upheaval.new(self)
+	upheaval.told = stage_at
 	add_child(upheaval)
+	if RiftNet.now != null and stage_at.is_empty(): RiftNet.now.word("full", [upheaval.rect, upheaval.rise_at])
 	seal_broken.emit()
 
 ## The wave that sweeps them away: no kill, no shards, nothing left behind.
 func _sweep(delta: float) -> void:
 	_wave += delta * 1500.0
 	for e in enemies.duplicate():
-		if is_instance_valid(e) and not e is Boss and e.global_position.distance_to(player.global_position) < _wave: banish(e)
+		if is_instance_valid(e) and not e is Boss and not e.mirror and e.global_position.distance_to(player.global_position) < _wave: banish(e)
 	if _wave > 6000.0: _wave = -1.0
 
 func banish(e: Enemy) -> void:
@@ -498,10 +528,12 @@ func gather(r: Rect2) -> void:
 		n.global_position = n.global_position.clamp(inner.position, inner.end)
 		Stage.jumped(n)
 	for h in heroes:
+		if h.far: continue
 		if not r.has_point(h.global_position): place(h, h.global_position.clamp(inner.position, inner.end))
 		for a in h.helpers.allies: if is_instance_valid(a) and not r.has_point(a.global_position): into.call(a)
 	for e in enemies.duplicate():
 		if not is_instance_valid(e): continue
+		if e.mirror: continue
 		if (def.get("level", 0) as int) > 0: banish(e)
 		elif not r.has_point(e.global_position) and (solid_at(e.global_position) or not e.asleep and gap(e.global_position) < 1100.0): into.call(e)
 	for t in things:
@@ -510,8 +542,14 @@ func gather(r: Rect2) -> void:
 			t.pos = (t.loot as Node2D).global_position
 
 ## The next foe of a pack: they come one a step, still out of sight, for a whole pack at once held the game up.
+var _pack_i: int = -1      ## of whose pack the one is that comes now
 func _bring(pk: Dictionary) -> void:
 	pk.spawned = true
+	_pack_i = packs.find(pk)
+	_bring_one(pk)
+	_pack_i = -1
+
+func _bring_one(pk: Dictionary) -> void:
 	var i := (pk.members as Array).size()
 	if i >= (pk.foes as Array).size(): return
 	var f: Dictionary = pk.foes[i]
@@ -596,17 +634,18 @@ func _physics_process(delta: float) -> void:
 	if _tick <= 0.0:
 		_tick = 0.2
 		_look_around()
-	for pk in packs:
+	var led := RiftNet.leads()      # else another machine looks after all of them
+	if led: for pk in packs:
 		if pk.spawned and (pk.members as Array).size() < (pk.foes as Array).size() and Stage.turn(): _bring(pk)
-	_spread_out()
+	if led: _spread_out()
 	_round_the_trunk()
 	_hazards(delta)
-	_strikes(delta)
+	if led: _strikes(delta)
 	Outline.light(player.global_position + Vector2(0, -30))
 	if Engine.get_physics_frames() % 3 == 0:
 		_see_through()
 	if _wave >= 0.0: _sweep(delta)
-	if Engine.get_physics_frames() % 30 == 0 and state == "hunt" and last_floor() and not packs.is_empty() and empty(): _more_come()
+	if led and Engine.get_physics_frames() % 30 == 0 and state == "hunt" and last_floor() and not packs.is_empty() and empty(): _more_come()
 
 ## Nobody walks through the Burning Tree: its trunk pushes them aside, so that they come round it (a solid body would stop whoever walks straight at it).
 ## A dash or a leap passes it, as it passes everything but the walls.
@@ -640,7 +679,7 @@ func _spread_out() -> void:
 func _look_around() -> void:
 	var cells := heroes.map(func(h: Player) -> Vector2i: return map.cell_of(h.global_position))
 	_flow = map.flow_from(cells[0] as Vector2i, 26, Rect2i(), Vector2i(-1, -1), cells.slice(1))
-	for pk in packs:
+	if RiftNet.leads(): for pk in packs:
 		if not pk.spawned and gap(map.pos_of(pk.cell as Vector2i)) < SPAWN_PX:
 			_bring(pk)
 		if pk.spawned and not pk.awake:
@@ -658,6 +697,10 @@ func _look_around() -> void:
 ## In a normal rift he is fiercer than what guards a keystone rift (RiftData.LASTS, DEEP_FURY), and whoever is on the stage fights on beside him.
 func _boss_wakes() -> void:
 	state = "sealed_in"
+	if RiftNet.leads() and not is_instance_valid(boss): raise_boss()      # else the head tells of him
+
+func raise_boss() -> Boss:
+	state = "sealed_in"
 	stage.dim(0.42, 1.2)
 	var level := def.get("level", 0) as int
 	var b := Boss.new()
@@ -674,11 +717,12 @@ func _boss_wakes() -> void:
 	_track(b)
 	if level == 0: threat = _calm_threat * RiftData.DEEP_FURY
 	b.died.connect(func(_x: Enemy) -> void: _boss_down())
+	return b
 
 func _boss_down() -> void:
 	threat = _calm_threat
 	for e in enemies.duplicate():   # whom he called goes with him
-		if is_instance_valid(e) and (e as Enemy).called:
+		if is_instance_valid(e) and (e as Enemy).called and not (e as Enemy).mirror:
 			e.points = 0.0
 			e.uncounted = true
 			e.perish()
@@ -784,7 +828,7 @@ func _hazards(delta: float) -> void:
 		var d: Dictionary = h
 		var hot := false
 		for h_ in heroes:
-			if not burns(d, h_.global_position) or h_.is_dashing(): continue
+			if h_.far or not burns(d, h_.global_position) or h_.is_dashing(): continue
 			h_.slow = minf(h_.slow, d.slow as float)
 			if (d.dps as float) > 0.0 and _hz_tick <= 0.0:
 				h_.health.take_damage((d.dps as float) * 0.4 * threat, true)

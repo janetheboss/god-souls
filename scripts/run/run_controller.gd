@@ -10,6 +10,8 @@ signal room_loaded(room: Room)
 
 var rs := RunState.new()
 var player: Player
+var sealed: bool = false          ## a keystone rift: what he wears and what he can do stay as they are until it is over
+var together: bool = false        ## others are in it, or may come: nothing of it is written into the save as a rift that waits
 var party: Array[Dictionary] = []   ## all who are in it, he first: {"p": Player, "rs": what he wears (RunState), "id": who he is on the network}
 var room: Room
 var screens: Screens = null       ## null => what falls is his at once, and the tree gives what it likes (tests / headless)
@@ -27,7 +29,8 @@ var bag: Array[Dictionary] = []   ## what he may wear in this run: what he came 
 
 ## tier: how hard a normal rift burns (-1: as it fits him). from: a rift he left, at the start of the floor it says (kept).
 ## mates: the other players in it, [{"id": who he is on the network, "save": what of his save tells how his hero is dressed (Party.card)}].
-func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = [], tier: int = -1, from: Dictionary = {}, mates: Array = []) -> void:
+## shared: a rift that is open already (Game.rift): {"plan", "tier", "floor", ...}.
+func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, terms: Array = [], tier: int = -1, from: Dictionary = {}, mates: Array = [], shared: Dictionary = {}) -> void:
 	if seed_val < 0:
 		rng.randomize()
 	else:
@@ -54,7 +57,12 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 	rs.deals = RiftData.known((save.get("deals", {}) as Dictionary).get(cls, {}) as Dictionary, RiftData.guess(rs.seen(), rs.dream()))
 	if level == 0:
 		rs.tier = tier if tier >= 0 else TierData.fits(rs.deals, RunState.numbers(player.mods)[1])
-		save.erase("down")      # there is one at a time
+		if shared.is_empty(): save.erase("down")      # there is one at a time
+	if not shared.is_empty():
+		plan = (shared.plan as Array).duplicate(true)
+		rs.progress = shared.get("progress", 0.0)
+		rs.floor_i = clampi(int(shared.floor), 0, plan.size() - 1)
+	together = not shared.is_empty() and not shared.get("alone", false)
 	if not from.is_empty():
 		rs.tier = from.tier
 		rs.floor_i = from.floor
@@ -87,11 +95,54 @@ func _enter(save: Dictionary, state: RunState) -> Player:
 			room.use(t))
 	return p
 
+## Another player's hero comes in (RiftNet.enter); at: where he stands there.
+func admit(id: int, card: Dictionary, at: Vector2) -> void:
+	var his := RunState.new()
+	his.cls = card["class"]
+	his.level = rs.level
+	his.terms = rs.terms
+	var p := _enter(card, his)
+	p.health.died.disconnect(_on_player_died)
+	p.lead = false
+	p.far = true
+	p.pilot = Pilot.new(true)
+	party.append({"p": p, "rs": his, "id": id})
+	room.welcome(p, at)
+
+func dismiss(id: int) -> void:
+	for m in party.duplicate():
+		if m.id != id or m.p == player: continue
+		party.erase(m)
+		var p: Player = m.p
+		p.helpers.clear_all()
+		p.skills.clear(true)
+		room.farewell(p)
+		p.queue_free()
+
+## A word of the head's (RiftNet.word).
+func on_word(what: String, with: Array) -> void:
+	match what:
+		"full": room.fill_bar(with)
+		"drop": _drop(with[0] as Vector2, with[1] as bool)
+		"orb": BloodOrb.spill(room, with[0] as Vector2)
+		"key": _give_key(with[0] as Vector2)
+
+## All go down together, whoever has taken the way.
+func go_down(to: int) -> void:
+	if over or rs.won or to != rs.floor_i + 1: return
+	if veil.is_valid(): veil.call(_advance.bind(true))
+	else: _advance(true)
+
+## One of the others has fallen: it costs the clock its toll.
+func fallen(toll: float) -> void:
+	rs.falls += 1
+	if rs.level > 0: rs.clock += toll
+
 func hero_of(p: Player) -> int: return party.find_custom(func(m: Dictionary) -> bool: return m.p == p)
 
 ## What has happened since then and stays so, whether he leaves or not: his falls, the keystones, what he found, a Debtor who has paid.
 func _note() -> void:
-	if save_ref == null or rs.level > 0 or not save_ref.has("down") or over or rs.won: return
+	if save_ref == null or together or rs.level > 0 or not save_ref.has("down") or over or rs.won: return
 	save_ref.down.merge({"falls": rs.falls, "keys": rs.keys, "paid": rs.paid, "found": found.map(func(it: Dictionary) -> String: return it.get("uid", ""))}, true)
 	_write()
 
@@ -161,7 +212,7 @@ func load_room() -> void:
 	fl["tier"] = rs.tier
 	fl["progress"] = rs.progress
 	room.deals = TierData.deals(rs.tier)
-	if rs.level == 0 and save_ref != null:
+	if rs.level == 0 and save_ref != null and not together:
 		save_ref["down"] = kept()
 		_write()
 	room.setup(fl, player, party.slice(1).map(func(m: Dictionary) -> Player: return m.p))
@@ -176,6 +227,7 @@ func load_room() -> void:
 		room.debtor = null
 	if room.debtor != null: room.debtor.spilled.connect(_spill)
 	room_loaded.emit(room)
+	if RiftNet.now != null: RiftNet.now.arrived()
 	for i in party.size(): (party[i].p as Player).skills.unpack(called[i])
 	# the next floor's pictures, and all who live here and there, are made ready while he fights
 	var met := {fl.boss: true, "carrion_rat": true}
@@ -218,6 +270,7 @@ func _process(delta: float) -> void:
 			end_streak()
 
 func _tick_clock(delta: float) -> void:
+	if not RiftNet.leads(): return      # the head counts it
 	if rs.level == 0 or over or room == null or room.state == "cleared" or party.all(func(m: Dictionary) -> bool: return (m.p as Player).health.is_dead()): return
 	var was := RiftData.TIME - rs.clock
 	rs.clock += delta
@@ -255,14 +308,18 @@ func _on_enemy_died(e: Enemy) -> void:
 	rs.kills += 1
 	if e is Boss or e.points > 0.0 or e.kind != "":   # not what a boss calls up: that could be farmed
 		_streak_up()
+	if e is Boss and not RiftNet.leads(): return
 	if e is Boss:
 		for i in RiftData.guardian_items(rs.level, rs.tier): _drop(e.global_position, i % 3 == 0)
 		return
-	if e is Debtor and not e.uncounted: return _settle(e)
+	if e is Debtor and not e.uncounted and RiftNet.leads(): return _settle(e)
 	if e.points <= 0.0 and e.kind == "":
 		return   # called up by a boss: worth nothing
+	if not RiftNet.leads(): return      # what falls, the head says
 	for i in 0 if rs.terms.has("dry") else 1 if e.kind == "leader" or rng.randf() < (RiftData.ELITE_ORB if e.kind != "" else RiftData.ORB_CHANCE) else 0:
-		BloodOrb.spill(room, room._free(e.global_position + Vector2(i * 30.0, 0)))
+		var at_ := room._free(e.global_position + Vector2(i * 30.0, 0))
+		BloodOrb.spill(room, at_)
+		if RiftNet.now != null: RiftNet.now.word("orb", [at_])
 	if rs.level == 0 and dropped < most_items() and rng.randf() < (RiftData.DROPS[e.kind] as float) * (1.0 + TierData.more(rs.tier) / 3.0): _drop(e.global_position)
 
 ## The Debtor, in normal rifts only: something falls out of his sack each time he has lost a third of his life, and the rest where he falls, now and then a keystone with
@@ -284,6 +341,7 @@ func most_items() -> int: return RiftData.MAX_ITEMS + TierData.more(rs.tier)
 
 ## A keystone, his at once, whatever becomes of him down here.
 func _give_key(at: Vector2) -> void:
+	if RiftNet.now != null and not rs.won and RiftNet.leads(): RiftNet.now.word("key", [at])      # (the guardian's everybody has already)
 	rs.keys += 1
 	if save_ref != null: save_ref.keystones = (save_ref.keystones as int) + 1
 	_write()
@@ -291,8 +349,10 @@ func _give_key(at: Vector2) -> void:
 	Fx.popup(room, at + Vector2(0, -150), "A keystone", Color(0.45, 0.7, 1.0), true)
 	Fx.ring(room, at, 150.0, Color(0.35, 0.6, 1.0), 0.6)
 
+var _shares: bool = true
 func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
+	if RiftNet.now != null and RiftNet.leads() and _shares: RiftNet.now.word("drop", [from, set_piece])      # where something falls, it falls for each of them
 	var luck := rs.terms.size()      # each term accepted is another throw for every line, and better odds of something ancient
 	var called := RewardRoller.calling(rs.seen())
 	var id := RewardRoller.roll(rs.cls, rs.seen(), rng, set_piece)
@@ -342,13 +402,14 @@ func keep(copy: Dictionary) -> void:
 
 ## Puts on something he has with him. slot "" = the automatic choice (an empty slot, else the weaker of a pair).
 func wear(copy: Dictionary, slot: String = "") -> bool:
+	if sealed and not rs.won: return false
 	if not rs.equip(copy.id as String, player, slot, copy): return false
 	remember()
 	return true
 
 ## Nobody who has seen him is near: he may change what he can do.
 func calm() -> bool:
-	return room != null and not over and not room.state in ["rising", "sealed_in"] and not room.enemies.any(func(e: Enemy) -> bool:
+	return not (sealed and not rs.won) and room != null and not over and not room.state in ["rising", "sealed_in"] and not room.enemies.any(func(e: Enemy) -> bool:
 		return is_instance_valid(e) and not e.asleep and not e.health.is_dead() and e.global_position.distance_to(player.global_position) < 900.0)
 
 ## Other spells or enhancements from now on, as the save has them. What was cooling down goes on; what is new on the bar must first cool down, or each change would be a cast for nothing.
@@ -398,11 +459,13 @@ func _event(leave: Callable = Callable()) -> void:
 func event_choice(id: String) -> void:
 	match id:
 		"item":
+			_shares = false      # the tree answers each by himself
 			_drop(player.global_position + Vector2(0, 110), rng.randf() < 0.5)
+			_shares = true
 			dropped -= 1      # on top of what the floor has to give
 		"blessing":
 			var what: String = Boons.BLESSINGS.keys()[rng.randi() % Boons.BLESSINGS.size()]
-			for m in party: (m.p as Player).boons.bless(what)
+			player.boons.bless(what)
 
 # --- the way down --------------------------------------------------------------------------------------------------
 func last_floor() -> bool:
@@ -418,7 +481,7 @@ func _win() -> void:
 	rs.won = true
 	rs.shards += pays()
 	if rs.level == 0:
-		if save_ref != null: save_ref.erase("down")
+		if save_ref != null and not together: save_ref.erase("down")
 		for i in TierData.keys(rs.tier): _give_key(room.boss.global_position if is_instance_valid(room.boss) else player.global_position)
 	Fx.popup(room, player.global_position + Vector2(0, -190), "+%d shards" % rs.shards, UiTheme.GOLD, true)
 	won.emit(_summary())
@@ -431,10 +494,11 @@ func _leave() -> void:
 	if veil.is_valid() and not over and not rs.won: veil.call(_advance)
 	else: _advance()
 
-func _advance() -> void:
+func _advance(told: bool = false) -> void:
 	if over: return
 	if rs.won: return finish(true)
 	if last_floor() or room.full: return
+	if RiftNet.now != null and not told: RiftNet.now._all({"t": "d", "n": rs.floor_i + 1})
 	rs.progress = room.progress
 	rs.floor_i += 1
 	rs.paid = false
@@ -454,8 +518,10 @@ func _on_player_died(him: Player = player) -> void:
 	if save_ref != null: save_ref.stats.deaths = (save_ref.stats.deaths as int) + 1
 	_note()
 	_rise_t[him] = RISE_S
+	var toll_ := toll_of(rs.falls)
+	if not RiftNet.leads(): RiftNet.now.party.say(RiftNet.now.head, {"t": "fell", "toll": toll_})
 	if rs.level > 0:
-		var toll := toll_of(rs.falls)
+		var toll := toll_
 		rs.clock += toll
 		Fx.popup(room, him.global_position + Vector2(0, -130), "You fell: %d seconds gone" % int(toll), Color(1.0, 0.45, 0.3), true)
 	else:
@@ -485,7 +551,7 @@ func finish(victory: bool) -> void:
 	end_streak()
 	if victory: _win()
 	sweep()
-	if save_ref != null and rs.level == 0: save_ref.erase("down")      # (a keystone rift leaves the one alone that waits for him)
+	if save_ref != null and rs.level == 0 and not together: save_ref.erase("down")      # (a keystone rift leaves the one alone that waits for him)
 	_write()
 	over = true
 	finished.emit(rs.won, _summary())

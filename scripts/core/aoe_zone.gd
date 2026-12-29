@@ -23,6 +23,7 @@ static func spawn(parent: Node, pos: Vector2, r: float, d: float, dmg: float, c:
 	z.color = c
 	z.z_index = 1
 	parent.add_child(z)
+	if RiftNet.now != null: RiftNet.now.thrown(z)
 	return z
 
 func _process(delta: float) -> void:
@@ -35,7 +36,7 @@ func _process(delta: float) -> void:
 			HazardBody.strike(sp, global_position, radius, color, {"chill": "ice", "root": "thorn"}.get(effect, ""))
 			if linger > 0.5: sp.patch(self, radius * 0.95, color, {"chill": "ice", "root": "rot"}.get(effect, "fire"), linger)
 		for pl in Player.here:
-			if pl.global_position.distance_to(global_position) <= radius and pl.hurt(damage, global_position) and effect != "":
+			if not pl.far and pl.global_position.distance_to(global_position) <= radius and pl.hurt(damage, global_position) and effect != "":
 				pl.hinder(effect)
 		for a in get_tree().get_nodes_in_group("ally"):
 			if (a as Node2D).global_position.distance_to(global_position) <= radius:
@@ -47,7 +48,7 @@ func _process(delta: float) -> void:
 		if _again >= 0.5:
 			_again = 0.0
 			for hero in Player.here:
-				if hero.global_position.distance_to(global_position) <= radius: hero.hurt(damage * 0.6, global_position)
+				if not hero.far and hero.global_position.distance_to(global_position) <= radius: hero.hurt(damage * 0.6, global_position)
 	if _t >= delay + 0.15 + linger:
 		queue_free()
 	queue_redraw()

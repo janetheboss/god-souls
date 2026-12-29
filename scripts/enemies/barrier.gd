@@ -11,6 +11,7 @@ var _ang: float
 static func raise(room: Room, at: Vector2, ang: float, col: Color) -> void:
 	if room.solid_at(at) or not room.get_tree().get_nodes_in_group("barrier").is_empty():
 		return
+	if RiftNet.now != null: RiftNet.now.wall(at, ang, col)
 	var b := Barrier.new()
 	b.position = at
 	b._ang = ang

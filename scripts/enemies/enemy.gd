@@ -22,6 +22,11 @@ var _way: Vector2 = Vector2.ZERO
 var _clear: bool = true
 var chill_t: float = 0.0          ## seconds slowed by the hero's cold, or
 var stun_t: float = 0.0           ## seconds it cannot act
+var n: int = 0                    ## its number in a rift that is shared (RiftNet)
+var mirror: bool = false          ## another machine looks after it: here it is only shown, and what strikes it is told there
+var fading: bool = false          ## it falls because it has fallen there
+var net_at: Vector2 = Vector2.ZERO
+var net_v: Vector2 = Vector2.ZERO
 var _barred: bool = false        ## Auras shows its life
 var _marked: bool = false        ## Auras shows its stun, chill and fire in 3D
 var _stun_rest: float = 0.0       ## then for a while it cannot be stunned again
@@ -173,6 +178,9 @@ func take_hit(amount: float, from: Vector2) -> bool:
 	if _age - _flashed > 0.24:      # four times a second at most: under a hail of blows it was white all the time, and nothing of it to be seen
 		_flash = 0.07
 		_flashed = _age
+	if mirror and RiftNet.now != null:
+		RiftNet.now.blow(self, amount, from)
+		return true
 	var hard := clampf(amount / maxf(health.max_health, 1.0) * 5.0, 0.35, 1.0)
 	struck_by = (global_position - from).normalized() * hard
 	Puppets.struck(self, struck_by, (0.5 + hard) * (0.35 if self is Boss or firm() else 1.0))
@@ -189,13 +197,23 @@ func taken_mult() -> float:
 
 ## Adds or refreshes a status: the stronger value and the longer time win (re-applying never stacks it up).
 func add_status(key: String, value: float, dur: float) -> void:
+	if mirror and RiftNet.now != null: RiftNet.now.deed(self, "add_status", [key, value, dur])
 	var old: Array = status.get(key, [0.0, 0.0])
 	status[key] = [maxf(old[0] as float, value), maxf(old[1] as float, dur)]
 
 ## Bosses only flinch; everyone else is held, then left alone for a while.
 const ELITE_STUN := 0.6      ## how much of a stun an elite feels
 const STUN_REST := 1.8       ## and how long nobody can be stunned again after one
+func chill(sec: float) -> void:
+	if not _told("chill", [sec]): chill_t = maxf(chill_t, sec)
+
+## Its own machine does it.
+func _told(what: String, with: Array) -> bool:
+	if mirror and RiftNet.now != null: RiftNet.now.deed(self, what, with)
+	return mirror
+
 func stun(sec: float) -> void:
+	if _told("stun", [sec]): return
 	if firm() or self is Boss or _stun_rest > 0.0 or health.is_dead():
 		return
 	stun_t = sec * (ELITE_STUN if elite else 1.0)
@@ -209,7 +227,7 @@ func stun(sec: float) -> void:
 
 ## The hero has gone up in smoke: whatever it was doing is lost, and it has nobody to fight (_target).
 func lose() -> void:
-	if self is Boss or asleep or health.is_dead(): return
+	if self is Boss or asleep or health.is_dead() or _told("lose", []): return
 	if state != "move":
 		FoeMoves.broken(self)
 		state = "move"
@@ -223,6 +241,7 @@ func is_poisoned() -> bool:
 	return status.has("poison")
 
 func knockback(v: Vector2) -> void:
+	if _told("knockback", [v]): return
 	if not firm():
 		_kb = v
 
@@ -231,9 +250,11 @@ func firm() -> bool:
 	return kit != null and kit.powers.has("unstoppable")
 
 func pull_to(pos: Vector2) -> void:
+	if _told("pull_to", [pos]): return
 	global_position = pos
 
 func ignite(dps: float, dur: float) -> void:
+	if mirror and RiftNet.now != null: RiftNet.now.deed(self, "ignite", [dps, dur])
 	_burn_dps = maxf(_burn_dps, dps)
 	_burn_t = dur
 
@@ -264,10 +285,12 @@ func _on_died() -> void:
 		Fx.shake(self, 9.0, 0.35)
 	else:
 		Fx.shake(self, 1.8, 0.1)
+	if RiftNet.now != null: RiftNet.now.fell(self)
 	var hero := player_ref()
-	if hero != null and not uncounted:
+	for q in Player.here: if q.lead: hero = q      # whoever was in the fight has part in it, each on his own machine
+	if hero != null and not uncounted and hero.global_position.distance_to(global_position) < 1200.0:
 		hero.weapons.killed.emit(self, hero.weapons.source)
-	FoeMoves.fell(self)
+	if not fading: FoeMoves.fell(self)
 	died.emit(self)
 	queue_free()
 
@@ -279,6 +302,7 @@ func _physics_process(delta: float) -> void:
 	_flash = maxf(_flash - delta, 0.0)
 	_strike_t = maxf(_strike_t - delta, 0.0)
 	_age += delta
+	if mirror: return _reflect(delta)
 	if _burn_t > 0.0:
 		_burn_t -= delta
 		health.take_damage(_burn_dps * delta)
@@ -364,6 +388,30 @@ func _physics_process(delta: float) -> void:
 	if not _glides: queue_redraw()
 
 ## Who this foe fights: the hero, or for a few seconds a summon or pet that came close (bosses never turn away from the hero).
+## It glides to where it is there, and looks where it goes or strikes.
+func _reflect(delta: float) -> void:
+	_burn_t = maxf(_burn_t - delta, 0.0)
+	for k in status.keys():
+		status[k][1] -= delta
+		if status[k][1] <= 0.0: status.erase(k)
+	stun_t = maxf(stun_t - delta, 0.0)
+	chill_t = maxf(chill_t - delta, 0.0)
+	state_t -= delta
+	if asleep: return queue_redraw()
+	net_at += net_v * delta
+	velocity = net_v
+	global_position += net_v * delta * 0.85 + (net_at - global_position) * minf(delta * 12.0, 1.0)
+	if self is Boss:
+		var b := self as Boss
+		b._wind -= delta
+		b.gone_t = maxf(b.gone_t - delta, 0.0)
+		if b._enter > 0.0: b._coming(delta)
+	var p := player_ref()
+	var to := tele_dir if state in ["tele", "charge"] else (p.global_position - global_position if p != null else net_v)
+	if absf(to.x) > 0.2: _look = signf(to.x)
+	if to != Vector2.ZERO: face_dir = face_dir.lerp(to.normalized(), minf(delta * 4.0, 1.0)).normalized()
+	if not _glides: queue_redraw()
+
 func _target(hero: Player, delta: float) -> Node2D:
 	_aggro_rest = maxf(_aggro_rest - delta, 0.0)
 	if _aggro != null and (not is_instance_valid(_aggro) or (_aggro.get("health") as Health).is_dead()):

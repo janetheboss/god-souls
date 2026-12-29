@@ -5,6 +5,7 @@ extends Node2D
 ## the right the Masters' Yard with everything about spells: the Altar of Paths, the practice dummy, and the Keeper of Wagers, who explains those.
 
 signal interacted(id: String)
+signal dressed                ## he wears something else now, or is another class
 
 const FIRE := Color(1.0, 0.48, 0.18)
 const THEME := 10             ## the cobbles, walls and roofs are those of a dead city (FloorsData); here somebody lives
@@ -66,6 +67,7 @@ var spots: Array = PLACES.keys().map(func(id: String) -> Dictionary:
 	var q: Array = PLACES[id]
 	return {"id": id, "pos": (AT[id] as Vector2) + (q[0] as Vector2), "box": Rect2((q[1] as Rect2).position + (AT[id] as Vector2), (q[1] as Rect2).size), "label": q[2], "color": q[3]})
 var near: Dictionary = {}
+var sealed: Callable             ## may nothing about him be changed now? (OpenRift.sealed)
 var save: Dictionary = {}     ## set by Game: the hub marks NPCs that have a new story beat
 ## Practice at the dummy: Tab is the next class; a readout shows the combo hit and its damage.
 var dummy: TrainingDummy
@@ -160,6 +162,21 @@ func _ready() -> void:
 	cam.position = START
 	add_child(cam)
 
+## The way back into a rift that is still open, beside the gate; "": there is none.
+const BACK := Vector2(1300, 380)
+var _way: Node2D = null
+func portal(label: String) -> void:
+	spots = spots.filter(func(s: Dictionary) -> bool: return s.id != "back")
+	if is_instance_valid(_way): _way.queue_free()
+	_way = null
+	if label == "": return
+	spots.append({"id": "back", "pos": BACK + Vector2(0, 20), "box": Rect2(BACK - Vector2(60, 130), Vector2(120, 150)), "label": label, "color": Color(0.5, 0.7, 1.0)})
+	_way = Node2D.new()
+	_way.position = BACK
+	add_child(_way)
+	TexLayer.light(_way, Vector2.ZERO, 210.0, Color(0.5, 0.7, 1.0), 0.4, 0.2)
+	if Fx.solid(self) != null: Auras.portal(_way, Spells.now, Color(0.5, 0.72, 1.0))
+
 ## The place in the town under the cursor.
 func thing_at(at: Vector2) -> Dictionary:
 	for s in spots: if (s.box as Rect2).has_point(at): return s
@@ -168,6 +185,7 @@ func thing_at(at: Vector2) -> Dictionary:
 func _unhandled_input(ev: InputEvent) -> void:
 	if not player.controls_enabled:
 		return
+	if ev.is_action_pressed("next_class") and sealed.is_valid() and sealed.call(): return
 	if ev.is_action_pressed("next_class"):
 		set_class(ClassData.ORDER[(ClassData.ORDER.find(player.weapons.cls) + 1) % ClassData.ORDER.size()])
 
@@ -176,6 +194,7 @@ func refresh_hero() -> void:
 	var rs := RunState.new()
 	rs.cls = save["class"]
 	RunController.dress(player, save, rs)
+	dressed.emit()
 
 ## Another class from now on (as the altar does it).
 func set_class(id: String) -> void:

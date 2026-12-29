@@ -369,6 +369,8 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] High rifts are hard (29 December 2026): from level 25 on enemies live about 7% longer with each level instead of 2%; level 150 is the edge for whole primal outfits (`RiftData.STEEP`, docs/BALANCE.md "The ladder")
 - [x] The scoreboard (29 December 2026): each class's best time at every keystone level, highest level first, then the fastest; at the Rift Gate and after each rift, and a golden mark on the clock for the time to beat (`Ladder`, `tests/test_ladder.gd`). On this computer only
 - [x] Things have no level (the user's rule, 30 December 2026): all as strong as one of level 50 was; the higher the rift, the likelier ancient and primal ones, up to 45% and 7.9% (`ItemData.ancient_odds`, `primal_odds`, `RiftData.ITEM`)
-- [ ] Up to four in one rift: first on one screen, each with a controller or the keyboard (docs/COOP_PLAN.md), then over the network
+- [x] Up to four in one rift over the network (docs/COOP_PLAN.md, the user's ten rules): party, invitations through Steam, own drops, keystones, leaving and coming back, the vote, looking at each other, trading; tested with two programs on one computer (`tests/test_net.gd`)
+- [ ] The same between two Steam accounts, through Spacewar
+- [ ] A Windows version for whoever plays with the user (both need the same one)
 - [ ] The scoreboard for everybody: needs a server that the user chooses
 - [ ] Played by hand by the user, on keyboard and on both controllers

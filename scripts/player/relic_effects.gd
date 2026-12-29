@@ -69,10 +69,10 @@ func _area(at: Vector2, r: float, dmg: float, skip: Node2D = null, kb: float = 0
 	var n := 0
 	for e in get_tree().get_nodes_in_group("damageable"):
 		var f := e as Node2D
-		if f != skip and f.has_method("take_hit") and f.global_position.distance_to(at) <= r and f.take_hit(dmg, at):
+		if f != skip and f.has_method("take_hit") and f.global_position.distance_to(at) <= r and player.smite(f, dmg, at):
 			n += 1
 			if kb > 0.0 and f.has_method("knockback"):
-				f.knockback((f.global_position - at).normalized() * kb)
+				player.shove(f, (f.global_position - at).normalized() * kb)
 	return n
 
 ## Damage to every foe within `w` of the segment from `a` along `d` for `l`.
@@ -83,11 +83,11 @@ func _ray(a: Vector2, d: Vector2, l: float, w: float, dmg: float, col: Color) ->
 		var rel := f.global_position - a
 		var along := rel.dot(d)
 		if along >= 0.0 and along <= l and absf(rel.cross(d)) <= w and f.has_method("take_hit"):
-			f.take_hit(dmg, a)
+			player.smite(f, dmg, a)
 
 func _shot(from: Vector2, d: Vector2, dmg: float, col: Color, pierce: int) -> void:
 	Projectile.spawn(player.get_parent(), from, d * 620.0, dmg, col, false, pierce,
-		func(h: Node2D, a: float) -> void: h.take_hit(a, from))
+		func(h: Node2D, a: float) -> void: player.smite(h, a, from))
 
 func _health_frac(t: Node2D) -> float:
 	var h = t.get("health")
@@ -181,7 +181,7 @@ func _specials(t: Node2D, amount: float, crit: bool, at: Vector2) -> void:
 		bonus += _m("pair_sunmoon")
 	if _m("pair_twins") > 0.0 and rng.randf() < _m("pair_twins"):
 		bonus += 1.0
-	if bonus > 0.0 and is_instance_valid(t) and t.take_hit(amount * bonus, at):
+	if bonus > 0.0 and is_instance_valid(t) and player.smite(t, amount * bonus, at):
 		Fx.hurt(par, t, amount * bonus, Color(1.0, 0.7, 0.3))
 
 ## A foe died: Brahmastra-style bursts, the Chimera's fire, the plague passing on.
@@ -193,7 +193,7 @@ func _on_kill(t: Node2D, at: Vector2) -> void:
 		for e in get_tree().get_nodes_in_group("damageable"):
 			var f := e as Node2D
 			if f != t and f.global_position.distance_to(at) <= 110.0 and f.has_method("ignite"):
-				f.ignite(_m("sp_chimera") * _scale(), 3.0)
+				if not player.far: f.ignite(_m("sp_chimera") * _scale(), 3.0)
 	var st: Dictionary = _foe.get(t, {})
 	if _m("sp_plague") > 0.0 and _t <= (st.get("plague_t", -9.0) as float):
 		Fx.ring(par, at, 140.0, Color(0.6, 0.9, 0.3), 0.3)
@@ -208,7 +208,7 @@ func _on_kill(t: Node2D, at: Vector2) -> void:
 		for n in get_tree().get_nodes_in_group("damageable"):
 			var e := n as Node2D
 			if e != t and e.global_position.distance_to(at) <= 95.0 and e.has_method("take_hit"):
-				e.take_hit(dmg, at)
+				player.smite(e, dmg, at)
 
 ## Mjolnir: any spell but a strike calls lightning down on the nearest foes.
 func on_ability(s: Dictionary) -> void:
@@ -226,7 +226,7 @@ func on_ability(s: Dictionary) -> void:
 	for i in mini(n, foes.size()):
 		var f := foes[i] as Node2D
 		Fx.beam(player.get_parent(), f.global_position + Vector2(0, -300), Vector2.DOWN, 300.0, 6.0, Color(0.65, 0.85, 1.0), 0.22)
-		f.take_hit(dmg, f.global_position)
+		player.smite(f, dmg, f.global_position)
 
 func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 	var par := player.get_parent()
@@ -238,7 +238,7 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 	var odds := player.weapons.coef   # an ability strikes many at once
 	if _m("thunder") > 0.0 and rng.randf() < _m("thunder") * odds:
 		var o := _nearest(at, 280.0, t)
-		if o != null and o.take_hit(amount * 0.6, at):
+		if o != null and player.smite(o, amount * 0.6, at):
 			Fx.beam(par, at + Vector2(0, -20), (o.global_position - at).normalized(), at.distance_to(o.global_position), 4.0, Color(0.6, 0.85, 1.0), 0.18)
 			Fx.hurt(par, o, amount * 0.6, Color(0.6, 0.85, 1.0), 0)
 	if _m("echo") > 0.0 and rng.randf() < _m("echo") * odds:
@@ -247,7 +247,7 @@ func _on_hit(t: Node2D, amount: float, crit: bool) -> void:
 		get_tree().create_timer(0.12, false).timeout.connect(func() -> void:
 			var t2 := instance_from_id(tid) as Node2D
 			var par2 := instance_from_id(pid) as Node
-			if t2 != null and par2 != null and t2.has_method("take_hit") and t2.take_hit(amount * 0.5, at):
+			if t2 != null and par2 != null and t2.has_method("take_hit") and player.smite(t2, amount * 0.5, at):
 				Fx.slash(par2, t2.global_position, Vector2.RIGHT.rotated(rng.randf() * TAU), 30.0, 90.0, Color(0.9, 0.8, 1.0), 0.15)
 				Fx.hurt(par2, t2, amount * 0.5, Color(0.85, 0.75, 1.0), 0))
 
@@ -285,14 +285,14 @@ func _tick_specials(delta: float) -> void:
 				dps += st.barbs * _m("sp_barbs")
 			if _t <= (st.plague_t as float):
 				dps += _m("sp_plague")
-			if dps > 0.0 and (t as Node2D).take_hit(dps * 0.5 * _scale(), (t as Node2D).global_position):
+			if dps > 0.0 and player.smite((t as Node2D), dps * 0.5 * _scale(), (t as Node2D).global_position):
 				Fx.hurt(player.get_parent(), t as Node2D, dps * 0.5 * _scale(), Color(0.8, 0.4, 0.4) if st.barbs > 0 else Color(0.6, 0.9, 0.3), 0)
 	if _m("sp_chakra") > 0.0:
 		var cp := global_position + chakra_pos()
 		for e in get_tree().get_nodes_in_group("damageable"):
 			var f := e as Node2D
 			if f.global_position.distance_to(cp) <= 30.0 and f.has_method("take_hit") and _ready_once("chakra%d" % f.get_instance_id(), 0.4):
-				if f.take_hit(_m("sp_chakra") * _scale(), cp):
+				if player.smite(f, _m("sp_chakra") * _scale(), cp):
 					Fx.slash(player.get_parent(), f.global_position, Vector2.RIGHT.rotated(_t * 4.0), 24.0, 80.0, Color(1.0, 0.85, 0.4), 0.12)
 
 func chakra_pos() -> Vector2:
@@ -315,7 +315,7 @@ func _process(delta: float) -> void:
 		var d := (tgt.global_position + Vector2(0, -16) - gp).normalized()
 		var dmg := GHOST_DMG * (1.0 + _m("damage"))
 		Projectile.spawn(player.get_parent(), gp, d * 460.0, dmg, ghost_color, false, 0,
-			func(h: Node2D, a: float) -> void: h.take_hit(a, gp))
+			func(h: Node2D, a: float) -> void: player.smite(h, a, gp))
 	if Fx.solid(player.get_parent()) != null: Auras.relics(self, Spells.now)
 	queue_redraw()
 
