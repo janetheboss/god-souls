@@ -187,6 +187,10 @@ func _wardrobe() -> void:
 	GemData.pick(s, "knight", "falling_star", 1)
 	s["class"] = "druid"
 	check(Chest.save_build(s, "") and s.builds[1].name == "Druid 2" and s.builds[1]["class"] == "druid", "without a name it is given one")
+	var bells := {"class": "knight", "worn": {}, "cube": {"jewel": "r_proteus"}, "bar": ["righteous_blow", "iron_skin", "circling_bells", "falling_star"], "pick": {}}
+	for id in RelicsData.pieces("bell").slice(0, 5): bells.worn[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = _put(s, id, 5, 0)
+	check(Chest.called(s, bells) == "Choir of the Falling Bell: Hammers of Light, Sword from Heaven", "one with a set is called by the set and the spells it strikes with (%s)" % Chest.called(s, bells))
+	for u in bells.worn.values(): s.items.erase(u)
 	Chest.wear_build(s, 0)
 	check(s["class"] == "knight" and s.worn.knight == was and s.gems.knight.bar == s.builds[0].bar and s.gems.knight.pick == {"falling_star": 1}, "worn again: class, items, spells, enhancements")
 	check(Chest.break_down(s, [ring])[0] == 0 and Chest.held_by(s, ring).size() == 2, "an item of a build is not broken down")

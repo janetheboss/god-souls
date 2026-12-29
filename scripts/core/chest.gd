@@ -5,7 +5,7 @@ extends RefCounted
 ## An item is in one place only, the chest; classes and builds point at it, so one ring may serve them all.
 
 const BUILDS := 40
-const NAME_LEN := 28
+const NAME_LEN := 80
 
 ## What he has at least one of: id -> true.
 static func ids(save: Dictionary) -> Dictionary:
@@ -29,15 +29,18 @@ static func worn(save: Dictionary, cls: String) -> Dictionary:
 	return (save.worn as Dictionary).get(cls, {}) as Dictionary
 
 ## All of it at once, as in a run, with the altar's powers.
-static func state(save: Dictionary, cls: String) -> RunState:
+static func state(save: Dictionary, cls: String) -> RunState: return state_of(save, build_of(save, cls, ""))
+
+## The same of a build.
+static func state_of(save: Dictionary, b: Dictionary) -> RunState:
 	var rs := RunState.new()
-	rs.cls = cls
-	for sl in worn(save, cls):
-		var it := get_item(save, worn(save, cls)[sl])
+	rs.cls = b["class"]
+	for sl in b.worn:
+		var it := get_item(save, b.worn[sl])
 		if it.is_empty(): continue
 		rs.relics[sl] = it.id
 		rs.items[sl] = it
-	rs.cube = Cube.on(save, cls).values()
+	rs.cube = (b.cube as Dictionary).values()
 	return rs
 
 ## Can this class wear it there? on: what it wears already ({slot: uid}). Of a thing with a name one is enough.
@@ -71,7 +74,8 @@ static func take_off(save: Dictionary, cls: String, slot: String) -> void:
 static func held_by(save: Dictionary, uid: String) -> Array:
 	var out: Array = []
 	for cls in save.worn: if (save.worn[cls] as Dictionary).values().has(uid): out.append("worn by the " + (ClassData.get_def(cls as String).name as String))
-	for b in save.builds: if (b.worn as Dictionary).values().has(uid): out.append("part of \"%s\"" % b.name)
+	var of: Array = (save.builds as Array).filter(func(b: Dictionary) -> bool: return (b.worn as Dictionary).values().has(uid))
+	if not of.is_empty(): out.append("part of \"%s\"%s" % [of[0].name, "" if of.size() == 1 else " and %d more build%s" % [of.size() - 1, "" if of.size() == 2 else "s"]])
 	return out
 
 ## All that is held back: uid -> true.
@@ -118,11 +122,28 @@ static func build_of(save: Dictionary, cls: String, name: String) -> Dictionary:
 	var tree := GemData.of(save, cls)
 	return {"name": name.strip_edges().left(NAME_LEN), "class": cls, "worn": worn(save, cls).duplicate(), "cube": Cube.on(save, cls).duplicate(), "bar": (tree.bar as Array).duplicate(), "pick": (tree.pick as Dictionary).duplicate()}
 
+## What it is called if he gives it no name: its set, or the Dream, and the two spells it strikes with, those the set speaks of first. "" without a set.
+static func called(save: Dictionary, b: Dictionary) -> String:
+	var rs := state_of(save, b)
+	var by := RelicsData.counts(rs.seen())
+	var sets := by.keys().filter(func(sid: String) -> bool: return by[sid] >= 2)
+	sets.sort_custom(func(x: String, y: String) -> bool: return [RelicsData.set_size(x), by[x]] > [RelicsData.set_size(y), by[y]])
+	if sets.is_empty() and rs.dream() <= 0.0: return ""
+	var says := " ".join(range(3).map(func(t: int) -> String: return LegendData.tier_text(sets[0], t))) if not sets.is_empty() else ""
+	var first := []
+	var then := []
+	for id in b.bar:
+		var s := SkillsData.spell(b["class"], id)
+		if says.contains(s.name) and s.tag != "guard": first.append(s.name)
+		elif not s.tag in ["guard", "great"] and s.shape != "blink": then.append(s.name)
+	return "%s: %s" % [(RelicsData.SETS[sets[0]].name as String).get_slice(":", 0) if not sets.is_empty() else "Dream of Morpheus", ", ".join((first + then).slice(0, 2))]
+
 ## at -1: a new one; else in the place of that one. False when the wardrobe is full.
 static func save_build(save: Dictionary, name: String, at: int = -1) -> bool:
 	var all: Array = save.builds
 	if at < 0 and all.size() >= BUILDS: return false
-	if name.strip_edges() == "": name = "%s %d" % [ClassData.get_def(save["class"] as String).name, all.size() + 1]
+	if name.strip_edges() == "": name = called(save, build_of(save, save["class"] as String, ""))
+	if name == "": name = "%s %d" % [ClassData.get_def(save["class"] as String).name, all.size() + 1]
 	var b := build_of(save, save["class"] as String, name)
 	if at < 0: all.append(b)
 	else: all[at] = b

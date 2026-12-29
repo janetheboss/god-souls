@@ -341,9 +341,10 @@ func _shoot(dir: Vector2) -> void:
 		return
 	var me := global_position      # the shot outlives whoever sent it: it takes along what it needs
 	var marks: bool = def.get("mark", false)
+	var his := player
 	Projectile.spawn(get_parent(), global_position + dir * 10.0, dir * 520.0, power(), def.color as Color, false, pierce,
 		func(t: Node2D, amount: float) -> void:
-			if player.smite(t, amount, me) and marks and t is Enemy: player.curse(t, "mark", SpellWords.SAME.curse, SpellWords.SAME.crow_s))
+			if his.smite(t, amount, me) and marks and t is Enemy: his.curse(t, "mark", SpellWords.SAME.curse, SpellWords.SAME.crow_s))
 	if def.get("hole", false) and _target != null and randf() < 0.35:   # Void Lord: a small black hole pulls foes and hurts them
 		_black_hole(_target.global_position)
 

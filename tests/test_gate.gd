@@ -54,6 +54,18 @@ func _initialize() -> void:
 	await settle()
 	check(await press("Return") or await press("Back"), "the end of it has a way home")
 	check(home() and not g.shared.open(), "and home he goes")
+	# one that waits from before the game was closed
+	for words in [["Go on"], ["Begin it anew", "Sure?"]]:
+		var rng := RandomNumberGenerator.new()
+		g.save["down"] = {"cls": "knight", "tier": 1, "floor": 1, "progress": 0.3, "plan": RunController.make_plan(rng, 0), "blessed": {}, "found": [], "keys": 0, "kills": 0, "falls": 0, "paid": false}
+		await gate()
+		for w in words: await press(w)
+		check(inside() and (g.run.rs.floor_i == 1) == (words.size() == 1), "%s: he is in it, on floor %d" % [words[0], g.run.rs.floor_i + 1 if g.run != null else 0])
+		if inside():
+			g.run.finish(false)
+			await settle()
+		g.behind(g.go_hub)
+		await settle()
 	# a keystone rift, as the gate opens it
 	g._on_interact("gate")
 	await frames(3)

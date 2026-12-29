@@ -370,6 +370,8 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The scoreboard (29 December 2026): each class's best time at every keystone level, highest level first, then the fastest; at the Rift Gate and after each rift, and a golden mark on the clock for the time to beat (`Ladder`, `tests/test_ladder.gd`). On this computer only
 - [x] Things have no level (the user's rule, 30 December 2026): all as strong as one of level 50 was; the higher the rift, the likelier ancient and primal ones, up to 45% and 7.9% (`ItemData.ancient_odds`, `primal_odds`, `RiftData.ITEM`)
 - [x] Up to four in one rift over the network (docs/COOP_PLAN.md, the user's ten rules): party, invitations through Steam, own drops, keystones, leaving and coming back, the vote, looking at each other, trading; tested with two programs on one computer (`tests/test_net.gd`)
+- [x] The gate lets him in again (29 December 2026): a rift asked for in the dark between two places was thrown away like a second press, so none could be entered from the gate; the tests went without that dark. `tests/test_gate.gd` goes with it, through every button of the gate
+- [x] A build saved without a name is called by its set, or the Dream, and the two spells it strikes with (`Chest.called`); the name has a line of its own on the card, and the chosen class stands first
 - [ ] The same between two Steam accounts, through Spacewar
 - [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses

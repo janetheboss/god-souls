@@ -524,7 +524,8 @@ func fill_builds() -> void:
 		c.queue_free()
 	var words := builds_text.to_lower().split(" ", false)
 	var n := 0
-	for i in (save.builds as Array).size():
+	var at := range((save.builds as Array).size())
+	for i in at.filter(func(k: int) -> bool: return save.builds[k]["class"] == cls()) + at.filter(func(k: int) -> bool: return save.builds[k]["class"] != cls()):      # his own first
 		var b: Dictionary = save.builds[i]
 		var says := Chest.build_says(save, b)
 		if not Array(words).all(func(w: String) -> bool: return says.contains(w)): continue
@@ -545,7 +546,9 @@ func _build(i: int, b: Dictionary) -> Control:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	h.custom_minimum_size = Vector2(0, 96)
-	plate.add_child(h)
+	var all := VBoxContainer.new()
+	all.add_theme_constant_override("separation", 2)
+	plate.add_child(all)
 	var face := TextureRect.new()
 	face.texture = WeaponArt.face(b["class"] as String)
 	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -569,16 +572,10 @@ func _build(i: int, b: Dictionary) -> Control:
 		SaveService.save_data(save)
 	name.text_submitted.connect(rename)
 	name.focus_exited.connect(rename)
-	who.add_child(name)
+	all.add_child(name)
+	all.add_child(h)
 	who.add_child(UiTheme.fit("%s%s" % [c.name, "  (worn now)" if on else ""], (c.color as Color).lerp(Color.WHITE, 0.15), 16, Vector2(196, 22)))
-	var rs := RunState.new()
-	rs.cls = b["class"]
-	rs.cube = (b.cube as Dictionary).values()
-	for sl in b.worn:
-		var it := Chest.get_item(save, b.worn[sl])
-		if it.is_empty(): continue
-		rs.relics[sl] = it.id
-		rs.items[sl] = it
+	var rs := Chest.state_of(save, b)
 	var sets := {}
 	for id in rs.relics.values(): if RelicsData.get_def(id as String).set != "": sets[RelicsData.get_def(id as String).set] = true
 	for sid in sets.keys().slice(0, 2): who.add_child(UiTheme.fit("%s %d/%d" % [RelicsData.SETS[sid].name, RelicsData.set_count(rs.seen(), sid), RelicsData.set_size(sid)], RelicsData.RARITY_COLOR.set, 14, Vector2(196, 18)))
@@ -611,7 +608,7 @@ func _build(i: int, b: Dictionary) -> Control:
 		ic.set_meta("spell", sp.id)
 		s._tip(ic, "%s: %s\n%s\n%s" % [InputSetup.word("skill_%d" % (k + 1)), sp.name, SpellWords.text(sp), "%s: %s" % [sp.runes[rn].name, SpellWords.says(sp, rn)] if rn >= 0 else "No enhancement"])
 		v.add_child(Screens.socket(ic, 46.0, sp.col as Color))
-		for q in [[sp.name, UiTheme.INK, 34.0], [sp.runes[rn].name if rn >= 0 else "", Color(0.75, 0.66, 0.53), 16.0]]:
+		for q in [[sp.name, UiTheme.INK, 34.0], [sp.runes[rn].name if rn >= 0 else "", Color(0.75, 0.66, 0.53), 30.0]]:
 			var l := UiTheme.fit(q[0], q[1], 13, Vector2(86, q[2]))
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
