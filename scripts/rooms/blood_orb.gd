@@ -18,7 +18,7 @@ static func spill(rm: Room, at: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	_t += delta
-	var p := room.player
+	var p := Player.near(self)
 	var to := p.global_position - global_position
 	if _t > 0.35 and not p.health.is_dead() and p.health.current < p.health.max_health and (_v > 0.0 or to.length() < NEAR):
 		_v += 900.0 * delta

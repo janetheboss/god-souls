@@ -64,6 +64,33 @@ var _last_run_frame: int = -1
 var _death_t: float = 0.0
 var _form_mat: ShaderMaterial
 
+static var here: Array[Player] = []      ## all heroes there are
+var pilot := Pilot.new()                 ## who plays him
+var lead: bool = true                    ## he who sits at this computer; false: another player's hero, as he is told of over the network
+
+func _enter_tree() -> void:
+	for p in here:      # they pass through one another
+		if p != self and is_instance_valid(p):
+			add_collision_exception_with(p)
+			p.add_collision_exception_with(self)
+	if not here.has(self): here.append(self)
+
+func _exit_tree() -> void: here.erase(self)
+
+## The hero nearest to it who stands (and is not hidden); of the fallen only if there is no other.
+static func near(n: Node2D) -> Player:
+	var best: Player = null
+	var least := INF
+	for p in here:
+		var d := p.global_position.distance_squared_to(n.global_position) + (1e14 if p.health == null or p.health.is_dead() else (1e12 if p.skills != null and p.skills.hidden() else 0.0))
+		if d < least:
+			least = d
+			best = p
+	return best
+
+## Is it the foe that one of them means?
+static func meant(t: Node2D) -> bool: return here.any(func(p: Player) -> bool: return p.means(t))
+
 func _ready() -> void:
 	InputSetup.ensure()
 	add_to_group("player")
@@ -150,9 +177,9 @@ func behold(p: Vector2, sec: float) -> void:
 func _lead_camera(delta: float) -> void:
 	var cam := get_viewport().get_camera_2d()
 	var rm := get_parent() as Room
-	if cam == null or rm == null and not get_parent() is Hub:
+	if not lead or cam == null or rm == null and not get_parent() is Hub:
 		return
-	var aim := (get_global_mouse_position() - global_position).limit_length(260.0) if not InputSetup.pad else facing * 200.0      # (a gamepad's pointer lies anywhere)
+	var aim := (get_global_mouse_position() - global_position).limit_length(260.0) if not pilot.pad else facing * 200.0      # (a gamepad's pointer lies anywhere)
 	var here := Stage.where(self)
 	var want := here + aim * 0.14
 	var near := ZOOM
@@ -348,12 +375,13 @@ func drink() -> bool:
 ## no order until it is let go and pressed anew. Each button by itself, so that he can cast with another at once.
 const ORDERS: Array[String] = ["skill_1", "skill_2", "skill_3", "skill_4", "potion", "reload"]
 var _deaf: Dictionary = {}
-func _told(a: String) -> bool: return Input.is_action_just_pressed(a) and not _deaf.has(a)
+func _told(a: String) -> bool: return pilot.just(a) and not _deaf.has(a)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_UNPAUSED:
 		_hush = true
-		for a in ORDERS: if Input.is_action_pressed(a): _deaf[a] = true
+		pilot.look()
+		for a in ORDERS: if pilot.pressed(a): _deaf[a] = true
 		mover.clear()
 
 ## The foe the cursor is on (or nearly), for running up to it.
@@ -373,7 +401,7 @@ func _foe_at(at: Vector2) -> Node2D:
 const PAD_SIGHT := Vector2(650.0, 400.0)      ## from him to the edge of what the camera shows
 var aimed: Node2D = null                      ## the foe he means (Auras.aimed marks it)
 var pointed: Node2D = null                    ## the one the mouse is on (Pointer)
-func means(t: Node2D) -> bool: return t == (aimed if InputSetup.pad else pointed)
+func means(t: Node2D) -> bool: return t == (aimed if pilot.pad else pointed)
 var _closing: float = 0.0                     ## seconds he has been running up to it
 func _pad_aim(stick: Vector2) -> Vector2:
 	var go := _stick_way()
@@ -397,15 +425,15 @@ func _pad_aim(stick: Vector2) -> Vector2:
 	return at if stick != Vector2.ZERO or go == Vector2.ZERO or _acts() or absf(go.angle_to(at)) < 0.7 else go.normalized() * 240.0      # he only runs: he looks where he goes
 
 func _stick_way() -> Vector2:
-	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	return pilot.vector("move_left", "move_right", "move_up", "move_down")
 
 ## Does he strike or cast, or is he about to?
 func _acts() -> bool:
-	return _want >= 0 or ["attack", "skill_1", "skill_2", "skill_3", "skill_4"].any(func(a: String) -> bool: return Input.is_action_pressed(a))
+	return _want >= 0 or ["attack", "skill_1", "skill_2", "skill_3", "skill_4"].any(func(a: String) -> bool: return pilot.pressed(a))
 
 ## Where the foe he means will be when it gets there: a shot by its speed, a stone by the time it falls.
 func _ahead(aim: Vector2, s: Dictionary) -> Vector2:
-	if not InputSetup.pad or not is_instance_valid(aimed) or not aimed is Enemy: return aim
+	if not pilot.pad or not is_instance_valid(aimed) or not aimed is Enemy: return aim
 	var sec := 0.0
 	if s.get("kind", "") == "projectile" or s.get("shape", "") in ["volley", "bomb", "wave"]: sec = aim.length() / maxf(s.get("speed", 0.0) as float, 300.0)
 	elif s.get("shape", "") == "rain" and int(s.get("n", 9)) == 1: sec = s.dur
@@ -417,39 +445,39 @@ func _blow_reach() -> float:
 		var s := skills.def(_want)
 		if s.has("close"): return (s.get("len", s.get("r", 200.0)) as float) * 0.75 if s.tag in ["strike", "power"] and not s.shape in ["leap", "field", "rain", "orbit"] else INF      # the battle mage's chains are long, but they are arms
 		return (s.r as float) * 0.8 if s.get("tag", "") in ["strike", "power"] and s.get("shape", "") in ["cone", "nova"] and (s.r as float) < 200.0 else INF
-	return weapons.arm_length() if weapons.def.kind != "projectile" and Input.is_action_pressed("attack") else INF
+	return weapons.arm_length() if weapons.def.kind != "projectile" and pilot.pressed("attack") else INF
 
 ## With a gamepad and the left stick at rest: the foe he means stands a few steps out of reach of that blow, so he runs up to it first.
 func _short() -> bool:
-	if not InputSetup.pad or _closing > 1.0 or not is_instance_valid(aimed) or _stick_way() != Vector2.ZERO or skills.riding() or skills.whirling(): return false
+	if not pilot.pad or _closing > 1.0 or not is_instance_valid(aimed) or _stick_way() != Vector2.ZERO or skills.riding() or skills.whirling(): return false
 	var far := _blow_reach()
 	var gap := WeaponController.gap(aimed, global_position)
 	return gap > far and gap < far + 260.0
 
 ## Mouse and keys -> the way he goes now. The left button on a foe out of reach runs him to it.
 func _steer(delta: float) -> Vector2:
-	var input := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var input := pilot.vector("move_left", "move_right", "move_up", "move_down")
 	if input != Vector2.ZERO:
 		mover.clear()
 		return input
-	if InputSetup.pad:   # its attack button points at nothing on the floor
+	if pilot.pad:   # its attack button points at nothing on the floor
 		return mover.towards(self, aimed.global_position) if _short() else mover.step(self, delta)
 	var at := cursor()
 	var par := get_parent()
 	for b in ["walk", "attack"]:
-		if Input.is_action_just_pressed(b) and par.has_method("thing_at"):
+		if pilot.just(b) and par.has_method("thing_at"):
 			var what: Dictionary = par.thing_at(at)
 			if not what.is_empty() and _foe_at(at) == null:
 				mover.go(self, what.pos as Vector2, what)
 				return mover.step(self, delta)
-	if Input.is_action_pressed("walk") and (mover.thing.is_empty() or Input.is_action_just_pressed("walk")):
+	if pilot.pressed("walk") and (mover.thing.is_empty() or pilot.just("walk")):
 		mover.go(self, at)
-	elif Input.is_action_pressed("attack") and mover.thing.is_empty():
+	elif pilot.pressed("attack") and mover.thing.is_empty():
 		mover.clear()   # an attack is an order of its own
-		var foe := _foe_at(at) if weapons.def.kind != "projectile" and not Input.is_action_pressed("stand") else null
+		var foe := _foe_at(at) if weapons.def.kind != "projectile" and not pilot.pressed("stand") else null
 		if foe != null and WeaponController.gap(foe, global_position) > weapons.arm_length():
 			return mover.towards(self, foe.global_position)
-	return mover.step(self, delta, Input.is_action_pressed("walk"))
+	return mover.step(self, delta, pilot.pressed("walk"))
 
 func reset_for_run() -> void:
 	mover.clear()
@@ -497,11 +525,12 @@ func frighten(from: Vector2, sec: float = 1.2) -> void:
 ## A door has taken him (EliteKit).
 func sent(to: Vector2, c: Color) -> void:
 	Fx.burst(get_parent(), global_position, c, 14, 70.0)
-	(get_parent() as Room).place_hero(to)
+	(get_parent() as Room).place(self, to)
 	Fx.ring(get_parent(), to, 90.0, c, 0.4)
 	Sfx.play("dash")
 
 func _physics_process(delta: float) -> void:
+	pilot.look()
 	was = global_position
 	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
 	if dash_cooldown_left <= 0.0:   # the cooldown has run out: every extra dash charge is back
@@ -531,12 +560,12 @@ func _physics_process(delta: float) -> void:
 		queue_redraw()   # keep drawing so the death animation plays
 		return
 	potion_cd = maxf(potion_cd - delta, 0.0)
-	if _hush and not ["walk", "attack", "dash"].any(func(a: String) -> bool: return Input.is_action_pressed(a)):
+	if _hush and not ["walk", "attack", "dash"].any(func(a: String) -> bool: return pilot.pressed(a)):
 		_hush = false
-	for a in _deaf.keys(): if not Input.is_action_pressed(a) and not Input.is_action_just_pressed(a): _deaf.erase(a)      # (pressed and let go within one step it still counts as pressed)
+	for a in _deaf.keys(): if not pilot.pressed(a) and not pilot.just(a): _deaf.erase(a)      # (pressed and let go within one step it still counts as pressed)
 	var aim := cursor() - global_position
-	var stick := Input.get_vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
-	if stick != Vector2.ZERO or InputSetup.pad: aim = _pad_aim(stick)
+	var stick := pilot.vector("aim_left", "aim_right", "aim_up", "aim_down", 0.3)
+	if stick != Vector2.ZERO or pilot.pad: aim = _pad_aim(stick)
 	else: aimed = null
 	if _short(): _closing += delta
 	elif _closing <= 1.0 or not _acts(): _closing = 0.0      # a second without getting there: he strikes from where he is, till the button is let go
@@ -550,8 +579,8 @@ func _physics_process(delta: float) -> void:
 	elif fear_t > 0.0 and stun_t <= 0.0:
 		input = (global_position - _fear_from).normalized()
 		facing = input
-	if able and not _hush and Input.is_action_just_pressed("dash") and not is_dashing():
-		if try_dash(aim if stick == Vector2.ZERO and Input.get_vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
+	if able and not _hush and pilot.just("dash") and not is_dashing():
+		if try_dash(aim if stick == Vector2.ZERO and pilot.vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
 			mover.clear()
 			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
 	if is_dashing():
@@ -584,22 +613,22 @@ func _physics_process(delta: float) -> void:
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
 	if able and not is_dashing():
-		if Input.is_action_pressed("attack") and not _hush and mover.thing.is_empty() and not skills.riding():
-			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not InputSetup.pad else null
-			if (foe == null or Input.is_action_pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
+		if pilot.pressed("attack") and not _hush and mover.thing.is_empty() and not skills.riding():
+			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not pilot.pad else null
+			if (foe == null or pilot.pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
 				weapons.press_primary(_ahead(aim, weapons.def))
 		if _told("potion"):
 			drink()
 		if _told("reload"):
 			weapons.start_reload()
 		for i in SkillsData.BAR:
-			if _told("skill_%d" % (i + 1)) or (skills.def(i).get("tag", "") == "strike" and Input.is_action_pressed("skill_%d" % (i + 1)) and not _deaf.has("skill_%d" % (i + 1))):   # a strike is cast again and again while its key is held
+			if _told("skill_%d" % (i + 1)) or (skills.def(i).get("tag", "") == "strike" and pilot.pressed("skill_%d" % (i + 1)) and not _deaf.has("skill_%d" % (i + 1))):   # a strike is cast again and again while its key is held
 				_want = i
 				_want_t = 0.2
 		_want_t -= delta
 		if _want >= 0 and _short(): _want_t = 0.2      # as soon as he is there
 		elif _want >= 0:
-			var way := Input.get_vector("move_left", "move_right", "move_up", "move_down") if InputSetup.pad and stick == Vector2.ZERO and skills.def(_want).get("tag", "") == "move" else Vector2.ZERO
+			var way := pilot.vector("move_left", "move_right", "move_up", "move_down") if pilot.pad and stick == Vector2.ZERO and skills.def(_want).get("tag", "") == "move" else Vector2.ZERO
 			if skills.cast(_want, _ahead(aim, skills.def(_want)) if way == Vector2.ZERO else way.normalized() * 400.0):      # a leap goes where the left stick points, not at the nearest foe
 				_want = -1
 				mover.clear()

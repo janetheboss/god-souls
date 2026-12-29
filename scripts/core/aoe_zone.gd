@@ -34,9 +34,8 @@ func _process(delta: float) -> void:
 			_bodied = true
 			HazardBody.strike(sp, global_position, radius, color, {"chill": "ice", "root": "thorn"}.get(effect, ""))
 			if linger > 0.5: sp.patch(self, radius * 0.95, color, {"chill": "ice", "root": "rot"}.get(effect, "fire"), linger)
-		var pl := get_tree().get_first_node_in_group("player") as Player
-		if pl and pl.global_position.distance_to(global_position) <= radius:
-			if pl.hurt(damage, global_position) and effect != "":
+		for pl in Player.here:
+			if pl.global_position.distance_to(global_position) <= radius and pl.hurt(damage, global_position) and effect != "":
 				pl.hinder(effect)
 		for a in get_tree().get_nodes_in_group("ally"):
 			if (a as Node2D).global_position.distance_to(global_position) <= radius:
@@ -47,9 +46,8 @@ func _process(delta: float) -> void:
 		_again += delta
 		if _again >= 0.5:
 			_again = 0.0
-			var hero := get_tree().get_first_node_in_group("player") as Player
-			if hero and hero.global_position.distance_to(global_position) <= radius:
-				hero.hurt(damage * 0.6, global_position)
+			for hero in Player.here:
+				if hero.global_position.distance_to(global_position) <= radius: hero.hurt(damage * 0.6, global_position)
 	if _t >= delay + 0.15 + linger:
 		queue_free()
 	queue_redraw()

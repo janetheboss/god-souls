@@ -206,7 +206,7 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 		_canvas.draw_rect(whole.grow(-8.0), Color(1, 0.75, 0.35, 0.35 + 0.2 * sin(_t * 4.0)), false, 2.0)
 	var rim := _tex("rim")
 	if rim != null: _canvas.draw_texture_rect(rim, whole.grow(4.0), false)
-	if InputSetup.pad and InputSetup.PAD.has(key):
+	if player.pilot.pad and InputSetup.PAD.has(key):
 		PadSign.draw(_canvas, key, p + Vector2(s * 0.5, s - 1.0), 11.0)
 		return
 	key = InputSetup.KEYS.get(key, key)
@@ -253,8 +253,9 @@ func _draw_rift(rm: Room) -> void:
 			else: dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
 	var goal := rm.portal
 	if rm.state == "cleared": dot.call(goal, 4.0 + sin(_t * 5.0), Color(0.6, 0.8, 1.0))
-	dot.call(player.global_position, 3.5, Color.BLACK)
-	dot.call(player.global_position, 2.5, Color.WHITE)
+	for h in rm.heroes:
+		dot.call(h.global_position, 3.5, Color.BLACK)
+		dot.call(h.global_position, 2.5, Color.WHITE if h == player else ClassData.get_def(h.weapons.cls).color as Color)
 	if (rm.state == "cleared" or not rm.way.is_empty() and rm.empty()) and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
 		var d := (goal - player.global_position).normalized()
 		var p := Vector2(640, 350) + d * Vector2(300, 220)
@@ -268,11 +269,11 @@ func _draw_rift(rm: Room) -> void:
 			var with := rs.seen().duplicate()
 			if not with.values().has(near.id): with["this"] = near.id
 			count = "  %d/%d" % [mini(RelicsData.set_count(with, sid), RelicsData.set_size(sid)), RelicsData.set_size(sid)]
-		var says := ("Click, or [%s]:  " % InputSetup.word("interact") if not InputSetup.pad else "") + (near.label as String) + count
+		var says := ("Click, or [%s]:  " % InputSetup.word("interact") if not player.pilot.pad else "") + (near.label as String) + count
 		var wide := maxf(432.0, UiTheme.get_theme().default_font.get_string_size(says, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 64.0)      # the plate is as wide as what it says
 		_canvas.draw_style_box(_frame(0.14, 0.8), Rect2(640.0 - wide * 0.5, 498, wide, 44))
-		_text(Vector2(640 + (18 if InputSetup.pad else 0), 526), says, 17, Color(1, 0.95, 0.7), true)
-		if InputSetup.pad: PadSign.draw(_canvas, "interact", Vector2(662.0 - wide * 0.5, 520), 12.0)
+		_text(Vector2(640 + (18 if player.pilot.pad else 0), 526), says, 17, Color(1, 0.95, 0.7), true)
+		if player.pilot.pad: PadSign.draw(_canvas, "interact", Vector2(662.0 - wide * 0.5, 520), 12.0)
 
 ## A keystone rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how full the bar is (the stone).
 func _draw_clock(rm: Room) -> void:
@@ -291,6 +292,32 @@ func _draw_clock(rm: Room) -> void:
 	if rs.goal > 0.0: _canvas.draw_rect(Rect2(line.position.x + line.size.x * rs.goal / RiftData.TIME - 1.0, line.position.y - 5.0, 2.0, 14.0), UiTheme.GOLD if rs.clock < rs.goal else Color(0.5, 0.42, 0.3))      # his best time here
 	var at := Vector2(line.position.x + line.size.x * done, line.get_center().y)
 	for q in [[7.0, Color.BLACK], [5.0, Color(0.55, 0.9, 1.0)]]: _canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0] * 0.7, 0), at + Vector2(0, q[0]), at + Vector2(-q[0] * 0.7, 0)]), q[1])
+
+## Who plays with him, down the left side: face, life, resource, the four spells and the potion, dark while they cool down.
+func _draw_mates() -> void:
+	var y := 20.0
+	for p in Player.here:
+		if p == player or p.skills == null: continue
+		var c: Color = ClassData.get_def(p.weapons.cls).color
+		var box := Rect2(18, y, 226, 72)
+		_canvas.draw_style_box(_frame(0.14, 0.74), box.grow(5.0))
+		var face := WeaponArt.face(p.weapons.cls)
+		var fallen := p.health.is_dead()
+		if face != null: _canvas.draw_texture_rect_region(face, Rect2(box.position + Vector2(3, 3), Vector2(54, 66)), Rect2(face.get_width() * 0.2, 0, face.get_width() * 0.6, face.get_width() * 0.733), Color(0.4, 0.3, 0.3) if fallen else Color.WHITE)
+		_canvas.draw_rect(Rect2(box.position + Vector2(3, 3), Vector2(54, 66)), c, false, 1.5)
+		var f := UiTheme.display()
+		_canvas.draw_string(f, box.position + Vector2(64, 15), "Fallen" if fallen else ClassData.get_def(p.weapons.cls).name as String, HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.45, 0.35) if fallen else c.lerp(Color.WHITE, 0.25))
+		UiTheme.bar(_canvas, Rect2(box.position + Vector2(64, 21), Vector2(156, 10)), clampf(p.health.current / maxf(p.health.max_health, 0.001), 0.0, 1.0), Color(0.85, 0.08, 0.06))
+		UiTheme.bar(_canvas, Rect2(box.position + Vector2(64, 34), Vector2(156, 6)), p.weapons.power / WeaponController.POWER_MAX, p.weapons.fuel.col if p.weapons.fuel.name != "Power" else Color(0.2, 0.45, 1.0))
+		for i in SkillsData.BAR + 1:
+			var at := Rect2(box.position + Vector2(64 + i * 31.5, 44), Vector2(25, 25))
+			var s := p.skills.def(i) if i < SkillsData.BAR else {}
+			var icon := WeaponArt.tree_icon("potion") if i == SkillsData.BAR else (WeaponArt.skill_icon(s.id as String) if not s.is_empty() else null)
+			if icon != null: _canvas.draw_texture_rect(icon, at, false)
+			var cool := p.potion_cd / p.potion_cooldown() if i == SkillsData.BAR else ((p.skills.cd.get(s.id, 0.0) as float) / maxf(p.skills.cooldown(i), 0.01) if not s.is_empty() and p.skills.charges(i) < 1 else 0.0)
+			if cool > 0.0: _canvas.draw_rect(Rect2(at.position, Vector2(25, 25.0 * clampf(cool, 0.0, 1.0))), Color(0, 0, 0, 0.7))
+			_canvas.draw_rect(at, Color(0.5, 0.4, 0.25), false, 1.0)
+		y += 88.0
 
 var _rift_shown: float = 0.0
 ## Slaughter: the count, growing redder and larger, over the time left to keep it alive.
@@ -363,6 +390,7 @@ func _draw_hud() -> void:
 		cx += 150.0
 	_draw_streak()
 	_draw_feed()
+	_draw_mates()
 	# orbs
 	var hr := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_orb(0, hr, _hp_trail, "%d / %d" % [ceili(player.health.current), ceili(player.health.max_health)])

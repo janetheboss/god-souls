@@ -608,17 +608,17 @@ static func _much(n: float) -> String: return "%.1f" % n if n < 1000.0 else Fx.s
 ## The scoreboard: keystone rifts closed in time, of all classes or of one ("": all). lit: {cls, level}, the one that has just been written down.
 const ROWS := 11
 func ladder(save: Dictionary, on_back: Callable, cls: String = "", lit: Dictionary = {}) -> void:
-	var tabs := [["", "All"]] + ClassData.ORDER.map(func(c: String) -> Array: return [c, ClassData.get_def(c).name])
+	var tabs := [["", "All"]] + ClassData.ORDER.map(func(c: String) -> Array: return [c, ClassData.get_def(c).name]) + [["+", "Together"]]
 	var row := _page("The Scoreboard", on_back, tabs.map(func(t: Array) -> Array: return [t[0], t[1], t[0] == cls, ladder.bind(save, on_back, t[0], lit)]))
 	var v := _pane(row, PAGE)
 	var all := Ladder.of(save, cls)
 	var first: int = all[0].level if not all.is_empty() else 0
 	v.add_child(UiTheme.fit("Highest level first, and at the same level the fastest. Only keystone rifts closed within %d minutes count." % (int(RiftData.TIME) / 60), MUTED, 15, Vector2(PAGE.x - 28, 22)))
 	const WIDE: Array[float] = [70.0, 210.0, 110.0, 120.0, 90.0, 390.0, 130.0]
-	var line := func(words: Array, cols: Array, size: int, tall: float, on: bool, face: Texture2D = null) -> void:
+	var line := func(words: Array, cols: Array, size: int, tall: float, on: bool, faces: Array = []) -> void:
 		var p := Panel.new()
 		p.custom_minimum_size = Vector2(PAGE.x - 28, tall)
-		p.add_theme_stylebox_override("panel", UiTheme.pane_box(0.0, UiTheme.GOLD if on else Color(0.27, 0.21, 0.14)) if face != null else StyleBoxEmpty.new())
+		p.add_theme_stylebox_override("panel", UiTheme.pane_box(0.0, UiTheme.GOLD if on else Color(0.27, 0.21, 0.14)) if not faces.is_empty() else StyleBoxEmpty.new())
 		var x := 14.0
 		for i in words.size():
 			var in_ := 48.0 if i == 1 else 0.0      # the portrait
@@ -626,12 +626,12 @@ func ladder(save: Dictionary, on_back: Callable, cls: String = "", lit: Dictiona
 			l.position = Vector2(x + in_, 0)
 			p.add_child(l)
 			x += WIDE[i]
-		if face != null:
+		for k in faces.size():
 			var pic := TextureRect.new()
-			pic.texture = face
+			pic.texture = faces[k]
 			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-			pic.position = Vector2(14.0 + WIDE[0], 3)
+			pic.position = Vector2(14.0 + WIDE[0] + 46.0 * k, 3)
 			pic.size = Vector2(40, tall - 6.0)
 			p.add_child(pic)
 			p.set_meta("row", words)
@@ -640,7 +640,7 @@ func ladder(save: Dictionary, on_back: Callable, cls: String = "", lit: Dictiona
 	for i in mini(all.size(), ROWS):
 		var r: Dictionary = all[i]
 		var c: Color = [Color(1.0, 0.82, 0.35), Color(0.82, 0.86, 0.92), Color(0.87, 0.58, 0.36)][i] if i < 3 else UiTheme.INK
-		line.call([str(i + 1), ClassData.get_def(r.cls).name, str(r.level), RiftData.says_time(r.time), str(r.falls), Ladder.says_build(r.build), r.day], [c, ClassData.get_def(r.cls).color, c, c, MUTED, UiTheme.INK, MUTED], 18, 40.0, r.cls == lit.get("cls", "") and r.level == lit.get("level", 0), WeaponArt.face(r.cls))
+		line.call([str(i + 1), ClassData.get_def(r.cls).name if cls != "+" else "", str(r.level), RiftData.says_time(r.time), str(r.falls), Ladder.says_build(r.build), r.day], [c, ClassData.get_def(r.cls).color, c, c, MUTED, UiTheme.INK, MUTED], 18, 40.0, r.cls == lit.get("cls", "") and r.level == lit.get("level", 0), ([r.cls] + r.with).map(func(c_: String) -> Texture2D: return WeaponArt.face(c_)))
 	if all.is_empty(): v.add_child(UiTheme.fit("Nobody stands here yet. Close a keystone rift in time, and this is where it is written.", UiTheme.INK, 20, Vector2(PAGE.x - 28, 60)))
 	_down(v)
 	if cls == "" and (save.rift_best as int) > first: v.add_child(UiTheme.fit("Highest level closed before the scoreboard hung here: %d. Its time was not kept." % save.rift_best, MUTED, 15, Vector2(PAGE.x - 28, 22)))
@@ -2153,7 +2153,7 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 		var b := _button(go[0] as String, func() -> void: next.call(go[1], summary.get("terms", []) if lv > 0 and go[1] > 0 else [], summary.get("tier", -1) if lv == 0 else -1, go[1] == 0 and save.has("down")), _foot)
 		b.custom_minimum_size = Vector2(300, 46)
 		b.set_meta("first", true)
-	if not rank.is_empty(): _button("Scoreboard", func() -> void: ladder(save, func() -> void: end_screen(victory, summary, gained, on_done, save, next), "", {"cls": summary["class"], "level": lv}), _foot)
+	if not rank.is_empty(): _button("Scoreboard", func() -> void: ladder(save, func() -> void: end_screen(victory, summary, gained, on_done, save, next), "+" if not summary.get("with", []).is_empty() else "", {"cls": summary["class"], "level": lv}), _foot)
 	_button("To the town", on_done, _foot)
 
 ## What this run put into the chest: how many of each sort, and the things to look at, best first.

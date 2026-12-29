@@ -376,7 +376,7 @@ func _stacks(rng: RandomNumberGenerator, last: Vector2i) -> void:
 
 # --- reading -------------------------------------------------------------------------------------------------------
 ## Steps to every cell from `from`, up to `reach` (breadth first; -1 = rock or too far). blocked: cells shut for now (the seal).
-func flow_from(from: Vector2i, reach: int, blocked: Rect2i = Rect2i(), until: Vector2i = Vector2i(-1, -1)) -> PackedInt32Array:
+func flow_from(from: Vector2i, reach: int, blocked: Rect2i = Rect2i(), until: Vector2i = Vector2i(-1, -1), also: Array = []) -> PackedInt32Array:
 	var out := PackedInt32Array()
 	out.resize(w * h)
 	out.fill(-1)
@@ -385,6 +385,10 @@ func flow_from(from: Vector2i, reach: int, blocked: Rect2i = Rect2i(), until: Ve
 	var q := PackedInt32Array([_i(from)])
 	var stop := _i(until) if until.x >= 0 else -1   # nothing past this cell is asked for
 	out[q[0]] = 0
+	for c: Vector2i in also:      # steps to the nearest of several
+		if at(c) == 1 and out[_i(c)] < 0:
+			out[_i(c)] = 0
+			q.append(_i(c))
 	var k := 0
 	while k < q.size():
 		var i := q[k]

@@ -985,7 +985,7 @@ func change(to: String) -> void:
 ## Head over heels, the way he goes, or back from where he looks if he stands. In the air nothing touches him.
 func _flip(s: Dictionary, d: Vector2) -> void:
 	var from := player.global_position
-	_flip_way = Input.get_vector("move_left", "move_right", "move_up", "move_down").normalized()
+	_flip_way = player.pilot.vector("move_left", "move_right", "move_up", "move_down").normalized()
 	if _flip_way == Vector2.ZERO: _flip_way = player.velocity.normalized() if player.velocity.length() > 60.0 else -d
 	var to := _reach(_flip_way, s.dist as float)
 	player.fling(to - from, FLIP_S)

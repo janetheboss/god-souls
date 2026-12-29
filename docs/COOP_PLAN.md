@@ -1,19 +1,16 @@
-# Four in one rift
+# Together over Steam
 
-The user (30 December 2026): "can we make it multiplayer so that up to 4 people can enter a dungeon". The scoreboard's online connection waits until this is done.
+The user's rules (30 December 2026), binding:
 
-## In two steps
-1. **On one screen**, as Diablo 3 does it on consoles: up to four heroes, each with a controller, one of them with mouse and keyboard if they like. Everything a rift needs for several heroes
-   (whom a foe turns to, the camera, falls, loot, the display) is made and tested here.
-2. **Over the network.** One computer holds the rift; the others send what they press (`Pilot`) and see what happens. Needs step 1 as it is.
+1. Tested through Spacewar (Steam's app 480).
+2. In Esc a menu to invite Steam friends from inside the game; they join inside the game. Only if both have the same version of it.
+3. Inviting and joining only in the town, never inside a rift.
+4. In Esc another menu with the players' pictures and names. Right click on one: look at his armour and his abilities, or begin a trade. Either offers things out of his own chest.
+5. What falls in a rift falls for each player by himself: each gets something, for his class or a legendary for everyone. In every kind of rift.
+6. The owner of the party (who invited first) chooses the rift, or opens the keystone rift. Each player must have a keystone for it; who has none cannot go in.
+7. Opening it takes all of them into the rift at once.
+8. Anyone may leave at any time and come back through a portal to the exact spot he left. The rift keeps its progress, and a keystone rift its clock.
+9. In a keystone rift nobody can change things or anything else about his character.
+10. To close a rift before its end all in it must vote for it: "Abandon the rift" in Esc, for both kinds of rift.
 
-## Rules of step 1
-- In the town whoever presses Menu (or Enter) on a controller that nobody holds joins, as a class nobody plays yet. D-pad right: the next free class. View held in the town: leaves.
-- One save for all: chest, shards, keystones, Paragon. Each class wears what it wears, so no class is there twice.
-- `Pilot`: what one player presses. Alone it is every device at once, as ever.
-- `RunController.party`: [{p: Player, rs: RunState}]; the first is he who opened the rift. `Room.heroes`: all of them. A foe turns to the nearest who stands.
-- Life of foes: half again for each hero more (Diablo 3's measure). Things: each hero has drops of his own class.
-- The camera holds all of them; who would be left outside is brought along. Any of them may take the way down: all go.
-- Who falls rises by himself, as alone; every fall costs the clock its toll.
-- Scoreboard: rifts closed together stand on a page of their own.
-- Inventory and altar open for whoever pressed; the game stands still meanwhile for all.
+Up to four players (the user's earlier wish).

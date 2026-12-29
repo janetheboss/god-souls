@@ -52,7 +52,7 @@ static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Ene
 	return z
 
 func _ready() -> void:
-	hero = get_tree().get_first_node_in_group("player") as Player
+	hero = Player.near(self)
 	if kind in ["ball", "orbit", "fling", "mine"]:
 		z_index = 5
 
@@ -205,6 +205,7 @@ func _physics_process(delta: float) -> void:
 		return
 	t += delta
 	_rest = maxf(_rest - delta, 0.0)
+	if Player.here.size() > 1 and (not is_instance_valid(hero) or hero.health.is_dead() or not h.get("mark", false) and not h.has("home")): hero = Player.near(self)      # what hunts one of them stays with him
 	var from: Variant = h.get("from")
 	if from != null and is_instance_valid(from):
 		global_position = (from as Node2D).global_position + (h.get("off", Vector2.ZERO) as Vector2)
@@ -220,29 +221,18 @@ func _physics_process(delta: float) -> void:
 		"fling":
 			global_position = _flown(t)
 		"well":
-			if live() and hero != null and not hero.is_dashing():
-				var to := global_position - hero.global_position
-				if to.length() < f("reach", 700.0) and to.length() > 8.0:
-					hero.drag(to.normalized() * minf(f("pull", 90.0) * delta, to.length()))
+			if live():
+				for him in Player.here:
+					var to := global_position - him.global_position
+					if not him.is_dashing() and to.length() < f("reach", 700.0) and to.length() > 8.0:
+						him.drag(to.normalized() * minf(f("pull", 90.0) * delta, to.length()))
 		"mine":
 			if t >= warn() and (t > warn() + f("dur", 3.0) - 0.05 or hero != null and hero.global_position.distance_to(global_position) < f("r", 20.0) + 34.0):
 				_burst()
 				return
-	if live() and hero != null and is_instance_valid(hero) and _rest <= 0.0 and not hero.health.is_dead():
-		var struck := hero.velocity.length() > 60.0 and not hero.is_dashing() if kind == "still" else (hits(hero.global_position, t) and kind != "mine")
-		if struck and h.has("leads"):      # a door: he is on its other side
-			_rest = 1.7
-			if is_instance_valid(h.get("twin")): (h.twin as Hazard)._rest = 1.7
-			hero.sent(h.leads as Vector2, col())
-		elif struck:
-			_rest = f("tick", 0.45)
-			if f("dmg", 12.0) > 0.0 and hero.hurt(f("dmg", 12.0), mid()):
-				if h.get("effect", "") != "":
-					hero.hinder(h.effect as String)
-				if h.has("then"):
-					(h.then as Callable).call()
-			elif kind == "ball" and not hero.is_dashing() and not h.has("bounce"):
-				queue_free()
+	if live() and _rest <= 0.0:
+		for him in Player.here:
+			if not him.health.is_dead(): _touch(him)
 	if t >= warn() and not has_meta("went"):   # the moment it falls
 		set_meta("went", true)
 		var sp := Fx.solid(get_parent())
@@ -257,6 +247,23 @@ func _physics_process(delta: float) -> void:
 	if t >= warn() + f("dur", 0.25):
 		queue_free()
 	if not Stage.smooth: queue_redraw()
+
+## Does it reach this hero now? Then he feels it.
+func _touch(him: Player) -> void:
+	var struck := him.velocity.length() > 60.0 and not him.is_dashing() if kind == "still" else (hits(him.global_position, t) and kind != "mine")
+	if struck and h.has("leads"):      # a door: he is on its other side
+		_rest = 1.7
+		if is_instance_valid(h.get("twin")): (h.twin as Hazard)._rest = 1.7
+		him.sent(h.leads as Vector2, col())
+	elif struck:
+		_rest = f("tick", 0.45)
+		if f("dmg", 12.0) > 0.0 and him.hurt(f("dmg", 12.0), mid()):
+			if h.get("effect", "") != "":
+				him.hinder(h.effect as String)
+			if h.has("then"):
+				(h.then as Callable).call()
+		elif kind == "ball" and not him.is_dashing() and not h.has("bounce"):
+			queue_free()
 
 ## Where the thing thrown out and back is at that moment.
 func _flown(at: float) -> Vector2:

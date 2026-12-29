@@ -45,7 +45,7 @@ var display_name: String = ""
 var _hit_done: bool = false
 var _flash: float = 0.0
 var _kb: Vector2 = Vector2.ZERO
-var _ignores_player: bool = false
+var _ignores: int = 0            ## how many heroes its body lets through
 var _burn_dps: float = 0.0
 var _burn_t: float = 0.0
 var _player: Player
@@ -154,9 +154,13 @@ func is_behind(pos: Vector2) -> bool:
 	return to.length() > 1.0 and face_dir.dot(to.normalized()) < -0.25
 
 func player_ref() -> Player:
-	if _player == null or not is_instance_valid(_player):
-		_player = get_tree().get_first_node_in_group("player") as Player
+	if not is_instance_valid(_player): _player = Player.near(self)
+	elif Player.here.size() > 1 and Engine.get_physics_frames() >= _look_again and not state in ["tele", "charge"]:      # another is clearly nearer, or he has fallen
+		_look_again = Engine.get_physics_frames() + 30 + get_index() % 7
+		var other := Player.near(self)
+		if other != null and (_player.health.is_dead() or _player.skills.hidden() or other.global_position.distance_to(global_position) < _player.global_position.distance_to(global_position) * 0.75): _player = other
 	return _player
+var _look_again: int = 0
 
 func take_hit(amount: float, from: Vector2) -> bool:
 	if health.is_dead():
@@ -315,9 +319,9 @@ func _physics_process(delta: float) -> void:
 	trick_cd -= delta
 	haste_t = maxf(haste_t - delta, 0.0)
 	var hero := player_ref()
-	if hero != null and not _ignores_player:   # the hero's body must never shove an enemy out of the way
-		add_collision_exception_with(hero)
-		_ignores_player = true
+	if _ignores != Player.here.size():   # a hero's body must never shove an enemy out of the way
+		for q in Player.here: add_collision_exception_with(q)
+		_ignores = Player.here.size()
 	var p: Node2D = _target(hero, delta)
 	if p != null and not (p.get("health") as Health).is_dead():
 		if absf(p.global_position.x - global_position.x) > 6.0 and state != "charge":

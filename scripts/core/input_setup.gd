@@ -70,6 +70,7 @@ static func ensure() -> void:
 static func _add(action: String, ev: InputEvent) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
+	ev.device = -1      # of every controller, not only of the first
 	InputMap.action_add_event(action, ev)
 
 static func _key(action: String, code: Key) -> void:

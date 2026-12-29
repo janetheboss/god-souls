@@ -15,6 +15,8 @@ var map: RiftMap
 var stage: Stage                  ## the 3D world under it all
 var _tall: Array = []             ## [prop node, half its width, its height]: they turn glassy when he is behind them
 var player: Player
+var heroes: Array[Player] = []    ## all who are here, he first
+var more_life: float = 1.0        ## what foes live longer for each hero beside the first
 var state: String = "hunt"        ## hunt | rising (the ground breaks open) | sealed_in (the boss fight) | cleared
 var type: String = "rift"
 var exit_open: bool = false       ## the guardian is dead
@@ -66,16 +68,18 @@ const LAMPS: Dictionary = {"13_column": Color(0.55, 1.0, 0.4), "14_rune": Color(
 
 var deals: Dictionary = TierData.deals(0)      ## what a normal rift's elites and guardian are made for, by its tier
 
-func setup(room_def: Dictionary, p: Player) -> void:
+func setup(room_def: Dictionary, p: Player, others: Array = []) -> void:
 	def = room_def
 	player = p
+	heroes.assign([p] + others)
+	more_life = 1.0 + RiftData.MORE_LIFE * others.size()
 	fd = FloorsData.get_floor(def.theme as int)
 	terms = def.get("terms", [])
 	progress = def.get("progress", 0.0)
 	threat = RiftData.dmg_mult(def.get("level", 0) as int) * WagerData.times(terms, "threat")
 	if (def.get("level", 0) as int) == 0: threat *= TierData.threat(def.get("tier", 0) as int)
 	_calm_threat = threat
-	hp_scale = RiftData.hp_mult(def.get("level", 0) as int) * WagerData.times(terms, "hp") * (TierData.horde(def.get("tier", 0) as int) if (def.get("level", 0) as int) == 0 else 1.0)
+	hp_scale = RiftData.hp_mult(def.get("level", 0) as int) * WagerData.times(terms, "hp") * (TierData.horde(def.get("tier", 0) as int) if (def.get("level", 0) as int) == 0 else 1.0) * more_life
 
 # What of a floor is only numbers (its map, the walls nobody passes, the shape of its rock) is reckoned on another core while he still fights on the one before:
 # done when he steps through the portal it held the game up for a fifth of a second.
@@ -133,19 +137,51 @@ func _ready() -> void:
 	tint.color = (fd.tint as Color) * Color(0.78, 0.78, 0.8)
 	add_child(tint)
 	_build_dust()
-	if player.get_parent() != null:
-		player.get_parent().remove_child(player)
-	add_child(player)
-	stage.shade(player, entry, 13.0, 78.0)
+	for p in heroes:
+		if p.get_parent() != null: p.get_parent().remove_child(p)
+		add_child(p)
+		stage.shade(p, entry, 13.0, 78.0)
+		if p == player: continue
+		var lamp := stage.lamp.duplicate() as OmniLight3D
+		stage.add_child(lamp)
+		_lamps[p] = lamp
 	place_hero(entry)
 
+## All of them there, side by side.
 func place_hero(p: Vector2) -> void:
-	player.mover.clear()
-	player.global_position = p
-	Stage.jumped(player)
-	player.velocity = Vector2.ZERO
+	for i in heroes.size(): _put(heroes[i], p if i == 0 else beside(p, i))
 	_tick = 0.0
 	_look_around()
+
+## One of them there; the others stay where they are.
+func place(him: Player, p: Vector2) -> void:
+	_put(him, p)
+	_tick = 0.0
+	_look_around()
+
+static func _put(him: Player, p: Vector2) -> void:
+	him.mover.clear()
+	him.global_position = p
+	Stage.jumped(him)
+	him.velocity = Vector2.ZERO
+
+## A place next to p with nothing between.
+func beside(p: Vector2, i: int) -> Vector2: return next_to(p, i, map)
+
+static func next_to(p: Vector2, i: int, ground: RiftMap) -> Vector2:
+	for r in [62.0, 34.0]:
+		for k in 8:
+			var q := p + Vector2.from_angle(PI * 0.5 + TAU * (i / 3.0 + k / 8.0)) * (r as float)
+			if not ground.solid_at(q) and ground.clear_line(p, q): return q
+	return p
+
+## How far the nearest of them is from there who stands.
+func gap(p: Vector2) -> float:
+	var out := INF
+	for h in heroes: if heroes.size() == 1 or not h.health.is_dead(): out = minf(out, h.global_position.distance_to(p))
+	return out if out < INF else player.global_position.distance_to(p)
+
+var _lamps: Dictionary = {}       ## the others' lights
 
 func arena_rect() -> Rect2:
 	return map.world_rect(map.arena)
@@ -219,10 +255,10 @@ func stand(tex: Texture2D, p: Vector2, h: float, flip: bool, shades: bool = true
 
 ## What hides him turns to glass.
 func _see_through() -> void:
-	var q := player.global_position
 	for t in _tall:
-		var d := (t[0] as Node2D).position - q
-		var hides := d.y > 4.0 and d.y < (t[2] as float) + 10.0 and absf(d.x) < (t[1] as float) + 14.0
+		var hides := heroes.any(func(h: Player) -> bool:
+			var d := (t[0] as Node2D).position - h.global_position
+			return d.y > 4.0 and d.y < (t[2] as float) + 10.0 and absf(d.x) < (t[1] as float) + 14.0)
 		(t[0] as CanvasItem).modulate.a = move_toward((t[0] as CanvasItem).modulate.a, 0.38 if hides else 1.0, 0.2)
 
 ## tex standing at p (its bottom centre), h tall, over a contact shadow.
@@ -297,7 +333,7 @@ func _build_debtor(sure: bool = false) -> void:
 	if at.is_empty(): return
 	debtor = Debtor.new()
 	debtor.setup("carrion_rat", true)
-	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, deals, WagerData.times(terms, "hp")) * Debtor.LIFE
+	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, deals, WagerData.times(terms, "hp") * more_life) * Debtor.LIFE
 	debtor.position = at[dice.randi() % at.size()]
 	add_child(debtor)
 	_track(debtor)
@@ -317,7 +353,7 @@ func empty() -> bool:
 ## always be filled, and running past saves him nothing.
 func _more_come() -> void:
 	var at := map.spots(_rng, RiftData.PACK_GAP, RiftData.PACKS)
-	var far := at.filter(func(c: Vector2i) -> bool: return map.pos_of(c).distance_to(player.global_position) > SPAWN_PX)
+	var far := at.filter(func(c: Vector2i) -> bool: return gap(map.pos_of(c)) > SPAWN_PX)
 	packs.clear()
 	_people(far if not far.is_empty() else at)
 
@@ -366,7 +402,7 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	e.setup(id, kind != "")
 	e.kind = kind
 	e.hp_mult = hp_scale * RiftData.HOME_HP[RiftData.home_of(id)]
-	if kind != "": e.life = RiftData.life_of(kind, def.get("level", 0) as int, deals, WagerData.times(terms, "hp"))
+	if kind != "": e.life = RiftData.life_of(kind, def.get("level", 0) as int, deals, WagerData.times(terms, "hp") * more_life)
 	e.dmg_mult = RiftData.HOME_DMG[RiftData.home_of(id)]
 	e.position = _free(pos)
 	add_child(e)
@@ -461,12 +497,13 @@ func gather(r: Rect2) -> void:
 	var into := func(n: Node2D) -> void:
 		n.global_position = n.global_position.clamp(inner.position, inner.end)
 		Stage.jumped(n)
-	if not r.has_point(player.global_position): place_hero(player.global_position.clamp(inner.position, inner.end))
-	for a in player.helpers.allies: if is_instance_valid(a) and not r.has_point(a.global_position): into.call(a)
+	for h in heroes:
+		if not r.has_point(h.global_position): place(h, h.global_position.clamp(inner.position, inner.end))
+		for a in h.helpers.allies: if is_instance_valid(a) and not r.has_point(a.global_position): into.call(a)
 	for e in enemies.duplicate():
 		if not is_instance_valid(e): continue
 		if (def.get("level", 0) as int) > 0: banish(e)
-		elif not r.has_point(e.global_position) and (solid_at(e.global_position) or not e.asleep and e.global_position.distance_to(player.global_position) < 1100.0): into.call(e)
+		elif not r.has_point(e.global_position) and (solid_at(e.global_position) or not e.asleep and gap(e.global_position) < 1100.0): into.call(e)
 	for t in things:
 		if t.has("loot") and is_instance_valid(t.loot) and solid_at(t.pos as Vector2):
 			into.call(t.loot)
@@ -551,6 +588,7 @@ func _process(_d: float) -> void:
 	var here := Stage.where(player)
 	_dust.position = here
 	stage.lamp.position = Stage.at(here + Vector2(0, 10), 105.0)
+	for h in _lamps: (_lamps[h] as OmniLight3D).position = Stage.at(Stage.where(h) + Vector2(0, 10), 105.0)
 
 func _physics_process(delta: float) -> void:
 	_t += delta
@@ -575,7 +613,7 @@ func _physics_process(delta: float) -> void:
 const TRUNK := 38.0
 func _round_the_trunk() -> void:
 	if shrine_at == Vector2.INF: return
-	for b in ([player] as Array) + enemies:      # (untyped: some of them may be gone already)
+	for b in (heroes as Array) + enemies:      # (untyped: some of them may be gone already)
 		if not is_instance_valid(b) or b is Boss or b.collision_mask & 1 == 0: continue
 		var off: Vector2 = b.global_position - shrine_at
 		if off.length_squared() < TRUNK * TRUNK: b.global_position = shrine_at + (off if off.length_squared() > 1.0 else Vector2.DOWN).normalized().rotated(0.01) * TRUNK
@@ -600,20 +638,21 @@ func _spread_out() -> void:
 				up[j].nudge -= push
 
 func _look_around() -> void:
-	var c := map.cell_of(player.global_position)
-	_flow = map.flow_from(c, 26)
+	var cells := heroes.map(func(h: Player) -> Vector2i: return map.cell_of(h.global_position))
+	_flow = map.flow_from(cells[0] as Vector2i, 26, Rect2i(), Vector2i(-1, -1), cells.slice(1))
 	for pk in packs:
-		if not pk.spawned and map.pos_of(pk.cell as Vector2i).distance_to(player.global_position) < SPAWN_PX:
+		if not pk.spawned and gap(map.pos_of(pk.cell as Vector2i)) < SPAWN_PX:
 			_bring(pk)
 		if pk.spawned and not pk.awake:
 			var d := _flow[map._i(pk.cell as Vector2i)]
 			if d >= 0 and d <= (FoeTricks.LIE if pk.get("waits", false) else WAKE_CELLS):
 				_wake(pk)
 	var art: Color = (fd.accent as Color).lerp(Color.WHITE, 0.55)
-	for y in range(maxi(c.y - 8, 0), mini(c.y + 9, map.h)):
-		for x in range(maxi(c.x - 11, 0), mini(c.x + 12, map.w)):
-			if map.grid[y * map.w + x] == 1:
-				fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
+	for c: Vector2i in cells:
+		for y in range(maxi(c.y - 8, 0), mini(c.y + 9, map.h)):
+			for x in range(maxi(c.x - 11, 0), mini(c.x + 12, map.w)):
+				if map.grid[y * map.w + x] == 1:
+					fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
 	fog_tex.update(fog)
 
 ## In a normal rift he is fiercer than what guards a keystone rift (RiftData.LASTS, DEEP_FURY), and whoever is on the stage fights on beside him.
@@ -624,7 +663,7 @@ func _boss_wakes() -> void:
 	var b := Boss.new()
 	b.setup(def.boss as String, false)
 	b.arena = arena_rect()
-	b.hp_mult = RiftData.life_of("boss", level, deals, WagerData.times(terms, "hp")) / (BossesData.get_def(def.boss as String).hp as float)
+	b.hp_mult = RiftData.life_of("boss", level, deals, WagerData.times(terms, "hp") * more_life) / (BossesData.get_def(def.boss as String).hp as float)
 	b.position = rise_at if rise_at != Vector2.INF else b.arena.position + Vector2(600, 190)
 	b.spawn_cb = func(id: String, pos: Vector2) -> void: add_enemy(id, pos.clamp(b.arena.position + Vector2(40, 40), b.arena.end - Vector2(40, 40))).called = true
 	add_child(b)
@@ -697,11 +736,11 @@ func _gate(label: String) -> Dictionary:
 	return t
 
 ## The nearest thing he could use, or {}.
-func near_thing() -> Dictionary:
+func near_thing(him: Player = player) -> Dictionary:
 	var best: Dictionary = {}
 	var bd := 84.0
 	for t in things:
-		var d := (t.pos as Vector2).distance_to(player.global_position)
+		var d := (t.pos as Vector2).distance_to(him.global_position)
 		if d < bd:
 			bd = d
 			best = t
@@ -726,7 +765,7 @@ func use(t: Dictionary) -> void:
 
 ## Telegraphed ground strikes of the floor's own kind, near the hero, while a pack is on him.
 func _strikes(delta: float) -> void:
-	if state != "hunt" or not fd.has("strike") or not enemies.any(func(e) -> bool: return is_instance_valid(e) and not e.asleep and e.global_position.distance_to(player.global_position) < 700.0):
+	if state != "hunt" or not fd.has("strike") or not enemies.any(func(e) -> bool: return is_instance_valid(e) and not e.asleep and gap(e.global_position) < 700.0):
 		return
 	_strike_t -= delta
 	if _strike_t > 0.0 or TimeStop.stands(self):
@@ -735,7 +774,7 @@ func _strikes(delta: float) -> void:
 	_strike_t = (st.interval as float) * randf_range(0.85, 1.15)
 	for i in st.count as int:
 		var near := randf() < (st.aim as float)
-		var pos := _free(player.global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0)) * (1.0 if near else 4.0))
+		var pos := _free(heroes[randi() % heroes.size()].global_position + Vector2(randf_range(-90.0, 90.0), randf_range(-90.0, 90.0)) * (1.0 if near else 4.0))
 		AoeZone.spawn(self, pos, st.radius as float, st.delay as float, st.dmg as float, ((fd.hazard as Dictionary).color as Color).lerp(Color(1.0, 0.95, 0.7), 0.5)).art = st.get("art", "")
 	Sfx.play("hazard")
 
@@ -743,9 +782,13 @@ func _hazards(delta: float) -> void:
 	_hz_tick -= delta
 	for h in hazards:
 		var d: Dictionary = h
-		if burns(d, player.global_position) and not player.is_dashing():
-			player.slow = minf(player.slow, d.slow as float)
+		var hot := false
+		for h_ in heroes:
+			if not burns(d, h_.global_position) or h_.is_dashing(): continue
+			h_.slow = minf(h_.slow, d.slow as float)
 			if (d.dps as float) > 0.0 and _hz_tick <= 0.0:
-				player.health.take_damage((d.dps as float) * 0.4 * threat, true)
-				_hz_tick = 0.4
-				Sfx.play("hazard")
+				h_.health.take_damage((d.dps as float) * 0.4 * threat, true)
+				hot = true
+		if hot:
+			_hz_tick = 0.4
+			Sfx.play("hazard")

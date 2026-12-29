@@ -216,7 +216,7 @@ static func dummy(d: TrainingDummy, sp: Spells) -> bool:
 		lean[0] = (lean[0] as Vector2) + (lean[1] as Vector2) * dt
 		var o: Vector2 = lean[0]
 		t.basis = Basis.from_euler(Vector3(clampf(o.y, -0.5, 0.5) - 0.5, 0.0, clampf(-o.x, -0.5, 0.5)))   # leaning back, its target turned up to us
-		var hero := d.get_tree().get_first_node_in_group("player") as Node2D
+		var hero := Player.near(d)
 		_layer(t, hero == null or hero.global_position.y < q.global_position.y))
 	return true
 
@@ -547,7 +547,7 @@ static func aimed(p: Player, sp: Spells) -> void:
 	var at := [Vector2.INF, 0.0]
 	sp.ride(p, hub, 0.0, func(t: Node3D, _q: Node2D, d: float) -> void:
 		var e := p.aimed
-		var on: bool = is_instance_valid(e) and InputSetup.pad and not p.health.is_dead() and not e is TrainingDummy
+		var on: bool = is_instance_valid(e) and p.pilot.pad and not p.health.is_dead() and not e is TrainingDummy
 		at[1] = move_toward(at[1] as float, 1.0 if on else 0.0, d * 7.0)
 		t.visible = (at[1] as float) > 0.01
 		if not on: return
@@ -572,7 +572,7 @@ static func orb(o: BloodOrb, sp: Spells) -> void:
 		var fly := clampf(o._v / 500.0, 0.0, 1.0)
 		var w := 0.088 * (1.0 + 0.1 * sin(tt * 5.0))
 		drop.scale = Vector3(w * (1.0 + 0.9 * fly), 0.088 * (1.0 - 0.1 * sin(tt * 5.0)) * (1.0 - 0.3 * fly), w * (1.0 - 0.3 * fly))
-		if fly > 0.0: drop.rotation.y = Spells.turn(o.room.player.global_position - q.global_position)
+		if fly > 0.0: drop.rotation.y = Spells.turn(Player.near(o).global_position - q.global_position)
 		for i in 3:
 			var a := tt * 3.2 + TAU * i / 3.0
 			(t.get_child(2 + i) as Node3D).position = Vector3(cos(a) * 0.16, 0.05 * sin(tt * 4.0 + i * 2.0), sin(a) * 0.16))
@@ -682,7 +682,7 @@ static func item(l: Loot, sp: Spells) -> bool:
 		# a blade only sways: edge on it would be nothing. An orb sways too: it has a face. And all but blades lean back: we look down on them, and would see a helm's hole
 		t.basis = Basis(Vector3.RIGHT, 0.0 if blade else -LEAN * f) * Basis.from_euler(Vector3((1.0 - f) * 9.0 + 0.12, 0.6 * sin(l._t * 1.3) if blade or orb else l._t * 1.5, (1.0 - f) * 4.0))
 		t.scale = Vector3.ONE * big
-		var hero := l.get_tree().get_first_node_in_group("player") as Node2D
+		var hero := Player.near(l)
 		var off := hero.global_position - q.global_position if hero != null else Vector2.INF
 		_layer(t, not (absf(off.x) < 46.0 and off.y > 6.0 and off.y < 90.0)))   # he stands right before it: it is behind him
 	return true
@@ -813,7 +813,7 @@ static func shrine(who: Node2D, sp: Spells, lit: Callable) -> void:
 			var wind := gifts[i].get_meta("wind") as MeshInstance3D
 			wind.rotation.y = tt * 0.8 + TAU * i / 3.0
 			Spells._k(wind, 0.2 + 0.6 * fposmod(tt * 0.22 + i / 3.0, 1.0))
-		var hero := q.get_tree().get_first_node_in_group("player") as Node2D
+		var hero := Player.near(q)
 		var off := hero.global_position - q.global_position if hero != null else Vector2(0, 999)
 		_layer(t, off.y < 0.0)
 		_layer(shaft, false)

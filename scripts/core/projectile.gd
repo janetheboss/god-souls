@@ -74,11 +74,11 @@ func _physics_process(delta: float) -> void:
 		_end()
 		return
 	if hostile:
-		var pl := get_tree().get_first_node_in_group("player") as Player
-		if pl and position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):
-			if is_instance_valid(maker) and maker.kit != null: maker.kit.landed(pl)
-			queue_free()
-			return
+		for pl in Player.here:
+			if position.distance_to(pl.global_position) < radius + 13.0 and pl.hurt(damage, global_position):
+				if is_instance_valid(maker) and maker.kit != null: maker.kit.landed(pl)
+				queue_free()
+				return
 		for a in get_tree().get_nodes_in_group("ally"):   # summons and pets can be shot too
 			var al := a as Node2D
 			if position.distance_to(al.global_position) < radius + 12.0 and bool(al.call("hurt", damage, global_position)):

@@ -57,6 +57,7 @@ const LASTS: Dictionary = {"boss": 32.0, "leader": 8.5, "champion": 3.8}
 const GUESS: Array[float] = [1200.0, 3000.0, 8000.0, 80000.0]      ## what he may deal while nobody has measured it: nothing, two, four, six pieces of a set on him
 const DEEP_FURY := 1.25           ## how much harder everything hurts there while its guardian lives
 
+const MORE_LIFE := 0.5            ## for each hero more in the rift all foes live half again as long (as the great action RPGs have it)
 const RIFT_HP := 2.9
 const RIFT_DMG := 1.65
 const RIFT_BOSS := 24.0           ## a keystone rift's only guardian, against BOSS_HP and the level's health

@@ -438,7 +438,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 			if e.state != "t_roll" and is_instance_valid(e._player): to = e._player.global_position - e.global_position
 	if to.length() < 5.0 and e.state != "tele":
 		to = Vector2(_L, 0.35) if b.clip == "" else Vector2.ZERO
-	var edge := Outline.meant() if is_instance_valid(e._player) and e._player.means(e) else Outline.solid()
+	var edge := Outline.meant() if Player.meant(e) else Outline.solid()
 	if e.material != edge: e.material = edge
 	b["over"] = over
 	b["melt"] = melt
