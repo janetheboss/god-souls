@@ -109,7 +109,7 @@ static func _relief(from: Image, deep: float) -> Image:
 	return im
 
 static func _open(path: String) -> Image:
-	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	var img := Image.load_from_file(path if OS.has_feature("template") else ProjectSettings.globalize_path(path))      # (played from a download they lie in the game's pack)
 	if img != null: img.generate_mipmaps()   # clean minification when a sprite is drawn smaller than its source
 	return img
 

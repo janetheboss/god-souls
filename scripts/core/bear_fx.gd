@@ -10,9 +10,9 @@ static var _dark: StandardMaterial3D
 static func stone() -> StandardMaterial3D:
 	if _dark == null:
 		_dark = StandardMaterial3D.new()
-		_dark.albedo_texture = load("res://art/world/face_14.jpg")
+		_dark.albedo_texture = WeaponArt._load("res://art/world/face_14.jpg")
 		_dark.normal_enabled = true
-		_dark.normal_texture = load("res://art/world/face_14_n.jpg")
+		_dark.normal_texture = WeaponArt._load("res://art/world/face_14_n.jpg")
 		_dark.normal_scale = 1.4
 		_dark.albedo_color = Color(0.74, 0.72, 0.72)
 		_dark.uv1_triplanar = true

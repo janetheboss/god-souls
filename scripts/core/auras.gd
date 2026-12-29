@@ -742,7 +742,7 @@ static func tree() -> Array:      ## [[mesh, material]: the wood, the leaves]
 			m.shader = Shader.new()
 			m.shader.code = part[1]
 			if part[0] == "wood":
-				for q in ["bark", "bark_n"]: m.set_shader_parameter(q, load("res://art/world/%s.jpg" % q))
+				for q in ["bark", "bark_n"]: m.set_shader_parameter(q, WeaponArt._load("res://art/world/%s.jpg" % q))
 				m.set_shader_parameter("noise", Spells.noise())
 			_tree.append([(it.find_child(part[0]) as MeshInstance3D).mesh, m])
 		it.free()

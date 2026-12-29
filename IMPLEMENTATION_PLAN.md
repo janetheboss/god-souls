@@ -371,6 +371,6 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Things have no level (the user's rule, 30 December 2026): all as strong as one of level 50 was; the higher the rift, the likelier ancient and primal ones, up to 45% and 7.9% (`ItemData.ancient_odds`, `primal_odds`, `RiftData.ITEM`)
 - [x] Up to four in one rift over the network (docs/COOP_PLAN.md, the user's ten rules): party, invitations through Steam, own drops, keystones, leaving and coming back, the vote, looking at each other, trading; tested with two programs on one computer (`tests/test_net.gd`)
 - [ ] The same between two Steam accounts, through Spacewar
-- [ ] A Windows version for whoever plays with the user (both need the same one)
+- [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses
 - [ ] Played by hand by the user, on keyboard and on both controllers

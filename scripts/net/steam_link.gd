@@ -25,7 +25,7 @@ static func wake() -> String:
 	if api != null: return ""
 	if DisplayServer.get_name() == "headless": return "No Steam without a screen."      # (tests)
 	if not Engine.has_singleton("Steam"):
-		var at := "res://addons/godotsteam/godotsteam.gdextension"
+		var at := "res://addons/godotsteam/godotsteam.gdextension" if not OS.has_feature("template") else OS.get_executable_path().get_base_dir().path_join("steam/godotsteam.gdextension")      # (a download has it beside the game)
 		if not FileAccess.file_exists(at): return "This copy of the game has no Steam in it."
 		GDExtensionManager.load_extension(at)
 	if not Engine.has_singleton("Steam"): return "Steam could not be loaded."

@@ -403,7 +403,7 @@ void fragment() {
 }"""
 const FILMS: Dictionary = {"fire": ["flame", 1.0], "breath": ["blast", 1.0], "smoke": ["smoke", 0.0]}
 static func film(what: String) -> Texture2D:
-	return load("res://art/fx/film_%s.png" % what) as Texture2D
+	return WeaponArt._load("res://art/fx/film_%s.png" % what)
 
 static func _grain(kind: String) -> ShaderMaterial:
 	if not _mats.has("grain " + kind):
@@ -1536,7 +1536,7 @@ static var _rocky: StandardMaterial3D
 static func _rock() -> StandardMaterial3D:
 	if _rocky == null:
 		_rocky = StandardMaterial3D.new()
-		_rocky.albedo_texture = load("res://art/world/face_0.jpg")
+		_rocky.albedo_texture = WeaponArt._load("res://art/world/face_0.jpg")
 		_rocky.albedo_color = Color(1.25, 1.2, 1.12)
 		_rocky.uv1_triplanar = true
 		_rocky.uv1_scale = Vector3.ONE * 0.7
