@@ -1,5 +1,5 @@
 """Solid things out of fields of distance: shapes joined and cut, a skin drawn over them (surface nets), written as .glb with a material for each part, and a
-picture without a graphics card. One unit is 100 px of floor. Used by tools/orbs.py, tools/paragon_stone.py and tools/pointer.py."""
+picture without a graphics card. One unit is 100 px of floor. Used by tools/orbs.py and tools/paragon_stone.py."""
 import json, struct
 import numpy as np
 from scipy.ndimage import map_coordinates

@@ -338,7 +338,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The mage's nine orbs have bodies of their own (`tools/orbs.py`; they were plain balls of glass); what floats leans back and shows its face
 - [x] The bought armour is gone: its page, its stats, its look; its price came back in shards once (`SaveService.validate`, "paid_back")
 - [x] The Paragon Stone stands right of the Altar of Paths (`tools/paragon_stone.py`, `Shrines._paragon`): the level over it, a stone for each group
-- [x] The cursor is a dagger of steel and gold, its blade red over a foe (`tools/pointer.py`)
+- [x] The cursor is an arrowhead of black iron, thorned old bronze and crimson enamel, painted like the frames of the pages; red-hot over a foe (`tools/pointer.py`)
 - [x] The battle mage (The Phoenix Ledger): nine spells with all their enhancements as blows of two chains (`CloseData`, `ChainFx`, tests/test_close.gd), healed by a share of his damage up to a cap a second (`WeaponController._drink`)
 - [x] The loop after Diablo's: ten tiers for the dungeon, chosen at the gate (`TierData`); a dungeon he leaves waits (`RunController.kept`); he rises after a fall, for a price; keystones on the way; straight on into the next run (tests/test_loop.gd)
 - [x] The Debtor (`Debtor`), a thief on the run with things in his sack; the unknown at the Wager Table: shards for something for a chosen place (`WagerData.blind`)
