@@ -174,14 +174,11 @@ func _look(v: VBoxContainer) -> void:
 	side.add_child(UiTheme.fit("Point at an item to see what it gives.", Screens.MUTED, 16, Vector2(330, 24)))
 	if tab == "break":
 		side.add_child(UiTheme.head("What it is worth"))
-		side.add_child(UiTheme.fit("Shards for one from a normal rift, and for one from the first keystone rift; from a deeper one, more. An ancient one is worth %d times as many, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
-		var heads := HBoxContainer.new()
-		side.add_child(heads)
-		for q in [["", 150.0], ["Normal", 60.0], ["Keystone", 80.0]]: heads.add_child(UiTheme.fit(q[0], Screens.MUTED, 15, Vector2(q[1], 20)))
+		side.add_child(UiTheme.fit("An ancient thing is worth %d times as many shards, a primal one %d times." % [ItemData.RANKS[1].shards, ItemData.RANKS[2].shards], Color(0.88, 0.82, 0.73), 15, Vector2(340, 62)))
 		for i in 3:
 			var h := HBoxContainer.new()
 			side.add_child(h)
-			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "level": 0, "rank": i})), 60.0], [str(ItemData.shards({"id": "r_tyr", "level": 1, "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
+			for q in [["Legendary or set" if i == 0 else ItemData.RANKS[i].name, 150.0], [str(ItemData.shards({"id": "r_tyr", "rank": i})), 60.0]]: h.add_child(UiTheme.fit(q[0], RelicsData.RARITY_COLOR.legendary if i == 0 else ItemData.RANK_COLOR[i], 16, Vector2(q[1], 22)))
 		return
 	if p != null:
 		side.add_child(UiTheme.head("Your numbers"))
@@ -254,7 +251,7 @@ func fill() -> void:
 		var it := Chest.get_item(save, uid)
 		var on := rs.items.values().any(func(o: Variant) -> bool: return is_same(o, it))
 		var goes := marked.has(uid)
-		var b := s._item_tile(it, "Goes" if goes else ("Worn" if on else ("Kept" if held.has(uid) else ("Twice" if twice.has(uid) else ("New" if it.get("new", false) else ("Spare" if rs.relics.values().has(it.id) else (str(int(it.level)) if int(it.level) > 0 else "")))))), on, TILE)
+		var b := s._item_tile(it, "Goes" if goes else ("Worn" if on else ("Kept" if held.has(uid) else ("Twice" if twice.has(uid) else ("New" if it.get("new", false) else ("Spare" if rs.relics.values().has(it.id) else ""))))), on, TILE)
 		if goes: _cross(b)
 		elif held.has(uid): b.modulate = Color(0.55, 0.52, 0.52)
 		if tab == "chest" and not on and rs.wants(it.id as String, it): _better(b)

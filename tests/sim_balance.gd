@@ -55,7 +55,7 @@ func _gear(save: Dictionary) -> void:
 	if OS.get_environment("ITEMS") != "": ids = OS.get_environment("ITEMS").split(",")
 	for id in ids:
 		rs.relics[rs.auto_slot(id)] = id
-		on[rs.relics.find_key(id)] = Chest.put(save, ItemData.roll(rng, id, level, 1))
+		on[rs.relics.find_key(id)] = Chest.put(save, ItemData.roll(rng, id, 1))
 	save.worn[cls] = on
 	# FULL=0, 1, 2: a whole set, and epic things or legendaries in every other place, all of that rank: who has played for long
 	if OS.get_environment("FULL") != "":
@@ -63,13 +63,13 @@ func _gear(save: Dictionary) -> void:
 		save.worn[cls] = {}
 		var sid: String = OS.get_environment("SET") if OS.get_environment("SET") != "" else RelicsData.SETS.keys().filter(func(q): return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) == 6)[0]
 		for id in RewardRoller.missing(sid, {}).slice(0, 6) + ids:
-			var u := Chest.put(save, ItemData.roll(rng, id, level, 1, rank))
+			var u := Chest.put(save, ItemData.roll(rng, id, 1, rank))
 			var sl := Chest.free_slot(save, cls, u)
 			if sl != "": Chest.wear(save, cls, u, sl)
 		for sl in RelicsData.SLOTS:
 			if Chest.worn(save, cls).has(sl): continue
 			var kind: String = RelicsData.SLOT_KIND[sl]
-			Chest.wear(save, cls, Chest.put(save, ItemData.roll(rng, RelicsData.pool(cls).filter(func(id): return RelicsData.get_def(id).set == "" and RelicsData.slots_for(RelicsData.get_def(id).kind).has(sl) and RelicsData.get_def(id).weapon in ["", ClassData.get_def(cls).arm] and not (save.worn[cls] as Dictionary).values().any(func(u): return save.items[u].id == id))[0], level, 1)), sl)
+			Chest.wear(save, cls, Chest.put(save, ItemData.roll(rng, RelicsData.pool(cls).filter(func(id): return RelicsData.get_def(id).set == "" and RelicsData.slots_for(RelicsData.get_def(id).kind).has(sl) and RelicsData.get_def(id).weapon in ["", ClassData.get_def(cls).arm] and not (save.worn[cls] as Dictionary).values().any(func(u): return save.items[u].id == id))[0], 1)), sl)
 
 ## The next step towards a cell, down a breadth-first field laid from it.
 func _towards(rm: Room, from: Vector2, cell: Vector2i) -> Vector2:
@@ -111,7 +111,7 @@ func _one_run() -> void:
 		run.jump(theme, true, boss_id)
 		run.player.health.reset()
 	if OS.get_environment("SET") != "" and OS.get_environment("FULL") == "":
-		for id in RewardRoller.missing(OS.get_environment("SET"), {}).slice(0, 6): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, level, 1))
+		for id in RewardRoller.missing(OS.get_environment("SET"), {}).slice(0, 6): run.rs.equip(id, run.player, "", ItemData.roll(rng, id, 1))
 	var p: Player = run.player
 	p.controls_enabled = false
 	var dash_cd := 0.0

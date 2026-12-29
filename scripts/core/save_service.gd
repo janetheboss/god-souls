@@ -160,7 +160,7 @@ static func _no_low_things(r: Dictionary, d: Dictionary, low: Dictionary) -> voi
 			var may := RelicsData.pool(q[0]).filter(func(id: String) -> bool: return RelicsData.get_def(id).set == "" and RelicsData.slots_for(RelicsData.get_def(id).kind).has(str(sl)) and not has.has(id) and (whose[uid] as Dictionary).keys().all(func(c: String) -> bool: return RelicsData.class_of(id) in ["", c]))
 			if may.is_empty(): continue
 			var id: String = may[rng.randi() % may.size()]
-			var it := ItemData.roll(rng, id, low[uid][1] as int)
+			var it := ItemData.roll(rng, id)
 			it["uid"] = uid
 			it["new"] = true
 			d.items[uid] = it

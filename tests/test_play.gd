@@ -87,7 +87,7 @@ func _init() -> void:
 			run.bag.clear()
 			var chest0: int = g.save.items.size()
 			var lay := func(id: String, at: Vector2) -> Loot:
-				var it := Loot.drop(rm, id, ItemData.roll(run.rng, id, 0), at, at)
+				var it := Loot.drop(rm, id, ItemData.roll(run.rng, id), at, at)
 				run._lay(it)
 				return it
 			var far: Loot = lay.call("l_theseus", p.global_position + Vector2(260, 0))

@@ -155,7 +155,7 @@ func _init() -> void:
 	# loot
 	rm.place_hero(c)
 	run.bag.clear()
-	run._lay(Loot.drop(rm, "a_gorgon", ItemData.roll(run.rng, "a_gorgon", 1), c, c + Vector2(260, 60)))
+	run._lay(Loot.drop(rm, "a_gorgon", ItemData.roll(run.rng, "a_gorgon"), c, c + Vector2(260, 60)))
 	await click(MOUSE_BUTTON_RIGHT, c + Vector2(260, 60))
 	for i in 120:
 		await frames(1)

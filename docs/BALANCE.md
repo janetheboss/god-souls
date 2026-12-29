@@ -182,3 +182,16 @@ Damage, shards and levels 1 to 25 are as they were. A whole rift is reckoned as 
 | Mage, Phoenix Ledger, the same | 130 / 150 | 125 s / not over in time | - / 195 s | |
 
 One run each. "Not over in time" is the measuring's own limit (some minutes of computing), not the rift's clock.
+
+## Things have no level (30 December 2026)
+
+The user: "remove levels of items just make the chance to get ancient and primal items bigger drop the higher the level of the rift". Every thing is now as strong as one of level 50 was
+(`RiftData.ITEM`, 1.5), for which sets and legendaries were balanced; nothing in the user's chest was deeper than 15, so nothing of theirs grew weaker.
+
+| Rift | normal | 1 | 25 | 50 | 100 | 150 |
+|---|---|---|---|---|---|---|
+| Ancient | 2% | 6.3% | 12.5% | 19% | 32% | 45% |
+| Primal | 0.1% | 0.45% | 1.65% | 2.9% | 5.4% | 7.9% |
+
+Each of the demon's terms makes that a quarter more. The whole primal outfits deal 300 to 940 million a second to a guardian (with levels, at 150: 360 to 920), so `STEEP` stays.
+A thing broken down is worth 20 shards, an ancient one 80, a primal one 400; a reroll costs 60. The altar and the unknown throw for ancient and primal as in the deepest rift closed, and cost by it.

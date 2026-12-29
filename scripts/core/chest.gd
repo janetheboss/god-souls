@@ -160,9 +160,9 @@ static func clean_worn(save: Dictionary, cls: String, raw: Variant) -> Dictionar
 	return out
 
 # --- looking for something -----------------------------------------------------------------------------------------
-const SORTS: Array[String] = ["Newest first", "Best first", "Highest level", "By name", "By place"]
+const SORTS: Array[String] = ["Newest first", "Best first", "By name", "By place"]
 
-## want: {"text", "rarities": [], "ranks": [], "kind": "" or a kind, "cls": "" or a class, "sort": 0-4}. The uids that fit, in order. from: only these.
+## want: {"text", "rarities": [], "ranks": [], "kind": "" or a kind, "cls": "" or a class, "sort": 0-3}. The uids that fit, in order. from: only these.
 static func find(save: Dictionary, want: Dictionary, from: Variant = null) -> Array:
 	var words: PackedStringArray = (want.get("text", "") as String).to_lower().split(" ", false)
 	var rar: Array = want.get("rarities", [])
@@ -187,21 +187,20 @@ static func find(save: Dictionary, want: Dictionary, from: Variant = null) -> Ar
 		var d := RelicsData.get_def(it.id as String)
 		match by:
 			0: key[uid] = [-int(uid)]
-			1: key[uid] = [-ItemData.rank_of(it), -int(it.level), -ItemData.luck_of(it), -int(uid)]
-			2: key[uid] = [-int(it.level), -int(uid)]
-			3: key[uid] = [d.name, -ItemData.rank_of(it), -int(uid)]
+			1: key[uid] = [-ItemData.rank_of(it), -ItemData.luck_of(it), -int(uid)]
+			2: key[uid] = [d.name, -ItemData.rank_of(it), -int(uid)]
 			_: key[uid] = [RelicsData.KIND_NAME.keys().find(d.kind), d.weapon, int(d.set == ""), d.set, d.name, -int(uid)]
 	out.sort_custom(func(a: String, b: String) -> bool: return key[a] < key[b])
 	return out
 
 static var _says: Dictionary = {}      ## what the search reads of an item, by what it is and what was rolled on it
 static func text_of(it: Dictionary) -> String:
-	var key := "%s %s %s %s %s" % [it.id, it.lines, it.get("made", ""), it.get("rank", 0), it.level]
+	var key := "%s %s %s %s" % [it.id, it.lines, it.get("made", ""), it.get("rank", 0)]
 	if not _says.has(key):
 		if _says.size() > 4000: _says.clear()
 		var d := RelicsData.get_def(it.id as String)
 		var cls := RelicsData.class_of(it.id as String)
-		_says[key] = " ".join([ItemData.title(it), ItemData.sort_of(it), RelicsData.SETS[d.set].name if d.set != "" else "", ClassData.get_def(cls).name if cls != "" else "", "level %d" % it.level,
+		_says[key] = " ".join([ItemData.title(it), ItemData.sort_of(it), RelicsData.SETS[d.set].name if d.set != "" else "", ClassData.get_def(cls).name if cls != "" else "",
 			RelicsData.describe(ItemData.total(it.id as String, it)), ". ".join(LegendData.item_text(it.id as String)), LegendData.tier_text(d.set as String, 0) if d.set != "" else "", d.myth, "sealed" if it.sealed else ""]).to_lower()
 	return _says[key]
 

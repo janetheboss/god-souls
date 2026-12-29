@@ -1,8 +1,8 @@
 # All sets
 
-Written by tools/item_lists.gd from the game's data. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in; what it does (its power) is the same at every level. Every copy also rolls **3 random stats** of its kind.
+Written by tools/item_lists.gd from the game's data. An item has no level: it is as strong from the first rift as from the last. Every copy also rolls **3 random stats** of its kind.
 
-Six in a hundred that fall in the first keystone rift are **ancient**: every stat half again as strong, and a fourth rolled one. Four in a thousand are **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often in deeper rifts (about 15 and 1.6 in a hundred at level 150) and on the demon's terms, and hardly ever in the dungeon.
+Six in a hundred that fall in the first keystone rift are **ancient**: every stat half again as strong, and a fourth rolled one. Four in a thousand are **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often with every level (about 45 and 8 in a hundred at level 150) and on the demon's terms, and hardly ever in the dungeon.
 
 Nothing else falls: only legendaries and pieces of sets. Everything found lies in the chest in the lobby.
 
@@ -14,8 +14,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Tyrfing** | Sword | +12% damage |
-| **Ring of Hervor** | Ring | +5% crit chance |
+| **Tyrfing** | Sword | +18% damage |
+| **Ring of Hervor** | Ring | +7.5% crit chance |
 
 - **2 pieces:** War Horse: +300% damage. When you use War Horse: deal 130% more damage for 6 s and 40 Wrath
 
@@ -23,8 +23,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Uchide no Kozuchi** | Hammer | +12% damage |
-| **Issun's Needle Ring** | Ring | +5% crit chance |
+| **Uchide no Kozuchi** | Hammer | +18% damage |
+| **Issun's Needle Ring** | Ring | +7.5% crit chance |
 
 - **2 pieces:** Hammers of Light: +100% damage, -40% cost, 1 more hammer. When you hit with Hammers of Light: 12% chance of a stunning shock (400% damage) (every 0.6 s at most)
 
@@ -32,14 +32,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Crown of the Hollow Saint** | Helm | +10% crit chance, +15% damage to unhurt foes |
-| **Hand of the Martyr** | Left Arm | -12% damage taken, +15% damage to marked or wounded foes |
-| **Fist of the Undying** | Right Arm | +15% attack speed, +10% damage |
-| **Shroud of the Forgotten Saint** | Girdle | +10% move speed, +15% dash distance |
-| **Spear of the Hollow Saint** | Spear | +20% damage, +15% reach |
-| **Heart of the Buried God** | Amulet | +15% max health, +10% healing received |
-| **Ribs of the Unrotting Saint** | Armor | -5% damage taken, +12% max health |
-| **Steps of the Risen Martyr** | Boots | +10% move speed, +10% dash distance |
+| **Crown of the Hollow Saint** | Helm | +15% crit chance, +22% damage to unhurt foes |
+| **Hand of the Martyr** | Left Arm | -18% damage taken, +22% damage to marked or wounded foes |
+| **Fist of the Undying** | Right Arm | +22.5% attack speed, +15% damage |
+| **Shroud of the Forgotten Saint** | Girdle | +15% move speed, +15% dash distance |
+| **Spear of the Hollow Saint** | Spear | +30% damage, +22.5% reach |
+| **Heart of the Buried God** | Amulet | +22.5% max health, +10% healing received |
+| **Ribs of the Unrotting Saint** | Armor | -7.5% damage taken, +18% max health |
+| **Steps of the Risen Martyr** | Boots | +15% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. Consecration: -60% cooldown, -50% cost. Pillar of Heaven: -50% cost. Fist of Heaven: -60% cost. When you hit with Fist of Heaven: 0.5 s off the cooldown of Pillar of Heaven (every 0.2 s at most)
 - **4 pieces:** +15% max health. While you stand on your Consecration: take 35% less damage. When you hit with Consecration: healing 1.2% of your life (every 0.5 s at most)
@@ -49,14 +49,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Crown of the Headbanger** | Helm | +12% damage, +8% crit chance |
-| **Amplifier of Ruin** | Amulet | +15% spell damage, +6% crit chance |
-| **Jacket of the Last Encore** | Armor | -12% damage taken, +10% max health |
-| **Chains of the Pit** | Left Arm | +10% attack speed, +8% damage |
-| **Ring of Endless Noise** | Ring | +15% spell damage, +8% damage |
-| **Hammer of the Final Riff** | Hammer | +20% damage, +10% spell damage |
-| **Belt of the Front Row** | Girdle | +10% max health, +12% Wrath gained |
-| **Boots of the Stage Dive** | Boots | +10% move speed, +10% dash distance |
+| **Crown of the Headbanger** | Helm | +18% damage, +12% crit chance |
+| **Amplifier of Ruin** | Amulet | +22.5% spell damage, +9% crit chance |
+| **Jacket of the Last Encore** | Armor | -18% damage taken, +15% max health |
+| **Chains of the Pit** | Left Arm | +15% attack speed, +12% damage |
+| **Ring of Endless Noise** | Ring | +22.5% spell damage, +12% damage |
+| **Hammer of the Final Riff** | Hammer | +30% damage, +15% spell damage |
+| **Belt of the Front Row** | Girdle | +15% max health, +12% Wrath gained |
+| **Boots of the Stage Dive** | Boots | +15% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. Condemn: -50% cost. When you use a strike: 6 Wrath. When you use a spell: a note, 10 at most, gone after 8 s without a spell. Deal 10% more damage for each note (10 at most)
 - **4 pieces:** +15% max health. Take 4% less damage for each note (10 at most). When you use Condemn: a ward worth 30% of your life
@@ -66,14 +66,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Mitre of the Falling Bell** | Helm | +8% crit chance, +12% spell damage |
-| **Yoke of the Falling Bell** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Vestment of the Falling Bell** | Armor | -5% damage taken, +12% max health |
-| **Hand of the Ringer** | Right Arm | +12% attack speed, +6% crit chance |
-| **Cord of the Falling Bell** | Girdle | +10% max health, +12% Wrath gained |
-| **Clapper of the Last Hour** | Hammer | +20% damage, +10% spell damage |
-| **Tread of the Falling Bell** | Boots | +10% move speed, +10% dash distance |
-| **Tongue of the Small Bell** | Amulet | +10% damage, +6% crit chance |
+| **Mitre of the Falling Bell** | Helm | +12% crit chance, +18% spell damage |
+| **Yoke of the Falling Bell** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Vestment of the Falling Bell** | Armor | -7.5% damage taken, +18% max health |
+| **Hand of the Ringer** | Right Arm | +18% attack speed, +9% crit chance |
+| **Cord of the Falling Bell** | Girdle | +15% max health, +12% Wrath gained |
+| **Clapper of the Last Hour** | Hammer | +30% damage, +15% spell damage |
+| **Tread of the Falling Bell** | Boots | +15% move speed, +10% dash distance |
+| **Tongue of the Small Bell** | Amulet | +15% damage, +9% crit chance |
 
 - **2 pieces:** +10% damage. Hammers of Light: -50% cost, 2 more hammers. When you hit with Hammers of Light: 0.3 s off the cooldown of Sword from Heaven. Sword from Heaven: -50% cost
 - **4 pieces:** +15% max health. When you use Sword from Heaven: Hammers of Light goes off too, for nothing (200% of its damage). When you use Sword from Heaven: take 45% less damage for 8 s
@@ -85,8 +85,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Kodanda** | Bow | +12% damage |
-| **Rama's Token** | Ring | +5% crit chance |
+| **Kodanda** | Bow | +18% damage |
+| **Rama's Token** | Ring | +7.5% crit chance |
 
 - **2 pieces:** Back Flip: -50% cost. When you use Back Flip: deal 180% more damage for 5 s
 
@@ -94,8 +94,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Quiver of Infinite Arrows** | Right Arm | +15% attack speed, +10% projectile speed |
-| **Ring of a Thousand Winds** | Ring | +15% damage of power and great spells |
+| **Quiver of Infinite Arrows** | Right Arm | +22.5% attack speed, +10% projectile speed |
+| **Ring of a Thousand Winds** | Ring | +22% damage of power and great spells |
 
 - **2 pieces:** Running Fire: +100% damage, -50% cost. When you hit with Running Fire: 0.2 s off the cooldown of Avatar of Vengeance. For 12 s after a great spell: deal 80% more damage
 
@@ -103,14 +103,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Crown of the Wild Hunt** | Helm | +12% minion damage, +8% crit chance |
-| **Heart of the Beast Pact** | Amulet | +15% minion health, +8% damage |
-| **Claw of the Forest Guardian** | Left Arm | +10% damage, +10% minion attack speed |
-| **Hide of the Ancient Hunter** | Armor | -12% damage taken, +10% minion health |
-| **Trousers of the Untamed** | Girdle | +10% move speed, +10% minion speed |
+| **Crown of the Wild Hunt** | Helm | +18% minion damage, +12% crit chance |
+| **Heart of the Beast Pact** | Amulet | +22% minion health, +12% damage |
+| **Claw of the Forest Guardian** | Left Arm | +15% damage, +10% minion attack speed |
+| **Hide of the Ancient Hunter** | Armor | -18% damage taken, +15% minion health |
+| **Trousers of the Untamed** | Girdle | +15% move speed, +10% minion speed |
 | **Greaves of the Wild Stalker** | Boots | +10% dash distance, +10% minion speed |
-| **Falconer of the Wild Hunt** | Right Arm | +12% attack speed, +6% crit chance |
-| **Whistle Ring of the Pack** | Ring | +8% damage, +25% critical damage |
+| **Falconer of the Wild Hunt** | Right Arm | +18% attack speed, +9% crit chance |
+| **Whistle Ring of the Pack** | Ring | +12% damage, +37.5% critical damage |
 
 - **2 pieces:** +10% damage. Multishot: +340% damage, -50% cost
 - **4 pieces:** +15% max health. Companion: all four companions at once, with all their blessings. Multishot: +95% damage for each helper at your side (6 at most). Take 10% less damage for each helper at your side (6 at most)
@@ -120,14 +120,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Lens of the Iron Eye** | Helm | +8% crit chance, +12% spell damage |
-| **Turrets of the Iron Eye** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Winch of the Iron Eye** | Left Arm | +12% attack speed, +8% damage |
-| **Harness of the Iron Eye** | Armor | -5% damage taken, +12% max health |
-| **Stilts of the Iron Eye** | Boots | +10% move speed, +10% dash distance |
-| **The Sleepless String** | Bow | +20% damage, +10% spell damage |
-| **Toolbelt of the Iron Eye** | Girdle | +10% max health, +12% Fury gained |
-| **Iris of the Iron Eye** | Ring | +8% damage, +25% critical damage |
+| **Lens of the Iron Eye** | Helm | +12% crit chance, +18% spell damage |
+| **Turrets of the Iron Eye** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Winch of the Iron Eye** | Left Arm | +18% attack speed, +12% damage |
+| **Harness of the Iron Eye** | Armor | -7.5% damage taken, +18% max health |
+| **Stilts of the Iron Eye** | Boots | +15% move speed, +10% dash distance |
+| **The Sleepless String** | Bow | +30% damage, +15% spell damage |
+| **Toolbelt of the Iron Eye** | Girdle | +15% max health, +12% Fury gained |
+| **Iris of the Iron Eye** | Ring | +12% damage, +37.5% critical damage |
 
 - **2 pieces:** +10% damage. Turret: +50% damage, -60% cooldown, -50% cost, 2 more may stand at once. When you use a strike: 6 Fury
 - **4 pieces:** +15% max health. Turret: +100% damage, 1 more may stand at once. Take 13% less damage for each turret standing (5 at most)
@@ -137,14 +137,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Hood of the Knife in the Dark** | Helm | +8% crit chance, +12% spell damage |
-| **Sheaths of the Knife in the Dark** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Coat of a Hundred Knives** | Armor | -5% damage taken, +12% max health |
-| **The Throwing Hand** | Right Arm | +12% attack speed, +6% crit chance |
-| **Soles Without a Sound** | Boots | +10% move speed, +10% dash distance |
-| **First Word and Last Word** | Daggers | +20% damage, +10% spell damage |
-| **Thigh Belts of the Knife in the Dark** | Girdle | +10% max health, +12% Fury gained |
-| **The Waving Hand** | Left Arm | +12% attack speed, +8% damage |
+| **Hood of the Knife in the Dark** | Helm | +12% crit chance, +18% spell damage |
+| **Sheaths of the Knife in the Dark** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Coat of a Hundred Knives** | Armor | -7.5% damage taken, +18% max health |
+| **The Throwing Hand** | Right Arm | +18% attack speed, +9% crit chance |
+| **Soles Without a Sound** | Boots | +15% move speed, +10% dash distance |
+| **First Word and Last Word** | Daggers | +30% damage, +15% spell damage |
+| **Thigh Belts of the Knife in the Dark** | Girdle | +15% max health, +12% Fury gained |
+| **The Waving Hand** | Left Arm | +18% attack speed, +12% damage |
 
 - **2 pieces:** +10% damage. Cover of Night: all four of its enhancements at once. When you use Cover of Night: deal 80% more damage for 12 s. Knife Throw: -50% cost. Fan of Knives: -50% cost
 - **4 pieces:** +15% max health. With knives in your hands: take 40% less damage. Knife Throw: -35% cooldown. Fan of Knives: -35% cooldown. When you use Knife Throw: you get its cost back. When you use Fan of Knives: you get its cost back
@@ -156,8 +156,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Fangs of Apep** | Daggers | +12% damage |
-| **Coil of Mehen** | Ring | +5% crit chance |
+| **Fangs of Apep** | Daggers | +18% damage |
+| **Coil of Mehen** | Ring | +7.5% crit chance |
 
 - **2 pieces:** When you hit with Pushing Palm: poisoning the foe. +120% damage to poisoned foes. Pushing Palm: +120% damage, -40% cost
 
@@ -165,8 +165,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Cybernetic Blade Arm** | Left Arm | +15% damage, dash cooldown -10% |
-| **Circuit of the Fallen** | Ring | +15% spell damage, +10% Power gained |
+| **Cybernetic Blade Arm** | Left Arm | +22.5% damage, dash cooldown -15% |
+| **Circuit of the Fallen** | Ring | +22.5% spell damage, +10% Power gained |
 
 - **2 pieces:** Flying Kick: +100% damage, -40% cooldown. When you use Flying Kick: deal 120% more damage for 5 s and 20 Power. When you hit with Flying Kick: lightning that leaps between five foes (500% damage) (every 0.5 s at most)
 
@@ -174,14 +174,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Circlet of the Monkey King** | Helm | +8% crit chance, +12% spell damage |
-| **Cloud Collar of the Monkey King** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Golden Mail of the Monkey King** | Armor | -5% damage taken, +12% max health |
-| **Cloud-Walking Boots of the Monkey King** | Boots | +10% move speed, +10% dash distance |
-| **Gauntlet of the Seventy-Two Changes** | Left Arm | +12% attack speed, +8% damage |
-| **The Thief and the Peach** | Daggers | +20% damage, +10% spell damage |
-| **Tiger Skirt of the Monkey King** | Girdle | +10% max health, +12% Power gained |
-| **Peach Stone of the Monkey King** | Amulet | +10% damage, +6% crit chance |
+| **Circlet of the Monkey King** | Helm | +12% crit chance, +18% spell damage |
+| **Cloud Collar of the Monkey King** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Golden Mail of the Monkey King** | Armor | -7.5% damage taken, +18% max health |
+| **Cloud-Walking Boots of the Monkey King** | Boots | +15% move speed, +10% dash distance |
+| **Gauntlet of the Seventy-Two Changes** | Left Arm | +18% attack speed, +12% damage |
+| **The Thief and the Peach** | Daggers | +30% damage, +15% spell damage |
+| **Tiger Skirt of the Monkey King** | Girdle | +15% max health, +12% Power gained |
+| **Peach Stone of the Monkey King** | Amulet | +15% damage, +9% crit chance |
 
 - **2 pieces:** +10% damage. On a critical hit: a stack of Grace, 20 at most, gone after 5 s without dealing damage. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +5% damage for each stack of Grace (20 at most). Roundhouse Kick: -50% cost. Law of the Bell: -50% cost. Fist of the Five Beasts: -50% cost
 - **4 pieces:** +15% max health. Grace stays for 20 s. Roundhouse Kick, Law of the Bell and Fist of the Five Beasts: +10% damage for each stack of Grace (20 at most). A tornado turns about you while you have Grace: twice a second each stack deals 15% damage to everyone around. Take 3% less damage for each stack of Grace (20 at most)
@@ -191,14 +191,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Cowl of the First Master** | Helm | +8% crit chance, +12% spell damage |
-| **Beads of the Second Master** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Robe of the Third Master** | Armor | -5% damage taken, +12% max health |
-| **Sash of the Fourth Master** | Girdle | +10% max health, +12% Power gained |
-| **Ring of the Fifth Master** | Ring | +8% damage, +25% critical damage |
-| **The Question and the Answer** | Daggers | +20% damage, +10% spell damage |
-| **Open Hand of the Sixth Master** | Left Arm | +12% attack speed, +8% damage |
-| **Breath of the Seventh Master** | Amulet | +10% damage, +6% crit chance |
+| **Cowl of the First Master** | Helm | +12% crit chance, +18% spell damage |
+| **Beads of the Second Master** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Robe of the Third Master** | Armor | -7.5% damage taken, +18% max health |
+| **Sash of the Fourth Master** | Girdle | +15% max health, +12% Power gained |
+| **Ring of the Fifth Master** | Ring | +12% damage, +37.5% critical damage |
+| **The Question and the Answer** | Daggers | +30% damage, +15% spell damage |
+| **Open Hand of the Sixth Master** | Left Arm | +18% attack speed, +12% damage |
+| **Breath of the Seventh Master** | Amulet | +15% damage, +9% crit chance |
 
 - **2 pieces:** +10% damage. Masters of the Temple: +50% duration, 1 more spirit. When you use Masters of the Temple: 60 Power. When you use a strike: 6 Power. Deal 15% more damage for each helper at your side (10 at most)
 - **4 pieces:** +15% max health. Masters of the Temple: 1 more spirit. Take 8% less damage for each helper at your side (10 at most)
@@ -208,14 +208,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Blindfold of the Explosive Strike** | Helm | +8% crit chance, +12% spell damage |
-| **Fuses of the Explosive Strike** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Left Hand, the Spark** | Left Arm | +12% attack speed, +8% damage |
-| **Right Hand, the Flame** | Right Arm | +12% attack speed, +6% crit chance |
-| **Powder Belt of the Explosive Strike** | Girdle | +10% max health, +12% Power gained |
-| **Now and Then** | Daggers | +20% damage, +10% spell damage |
-| **Keg of the Explosive Strike** | Armor | -5% damage taken, +12% max health |
-| **Embers of the Explosive Strike** | Boots | +10% move speed, +10% dash distance |
+| **Blindfold of the Explosive Strike** | Helm | +12% crit chance, +18% spell damage |
+| **Fuses of the Explosive Strike** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Left Hand, the Spark** | Left Arm | +18% attack speed, +12% damage |
+| **Right Hand, the Flame** | Right Arm | +18% attack speed, +9% crit chance |
+| **Powder Belt of the Explosive Strike** | Girdle | +15% max health, +12% Power gained |
+| **Now and Then** | Daggers | +30% damage, +15% spell damage |
+| **Keg of the Explosive Strike** | Armor | -7.5% damage taken, +18% max health |
+| **Embers of the Explosive Strike** | Boots | +15% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. When you use Strike of Seven Sides: 60 Power. Thousand Punches: -50% cost, every punch leaves the mark of Marked Strike: it explodes when you strike on, and when a marked foe dies it passes to four others
 - **4 pieces:** +15% max health. Bursting marks: +100% damage, and each passes to the 3 nearest foes. When you use Thousand Punches: take 50% less damage for 4 s
@@ -227,8 +227,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Fire Lance of Nezha** | Staff | +12% damage |
-| **The Universe Ring** | Ring | +8% spell damage |
+| **Fire Lance of Nezha** | Staff | +18% damage |
+| **The Universe Ring** | Ring | +12% spell damage |
 
 - **2 pieces:** Fireball: +180% damage, -40% cost. When you use a power spell: Fireball goes off too, for nothing
 
@@ -236,8 +236,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Broken Links of the Star** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **The Seventh Shackle** | Amulet | +10% damage, +6% crit chance |
+| **Broken Links of the Star** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **The Seventh Shackle** | Amulet | +15% damage, +9% crit chance |
 
 - **2 pieces:** When you use a spell: a lit star, 7 at most, gone after 10 s without a spell and you get 25% of its cost back. When all seven are lit: all of them fall, each on somebody (900% damage) and deal 100% more damage, take 30% less damage for 6 s
 
@@ -245,14 +245,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Crown of the Demon Caller** | Helm | +15% minion damage, +10% summon duration |
-| **Soul of the Bound** | Amulet | +15% minion health, spell cooldowns -10% |
-| **Hand of the Pact** | Left Arm | +10% damage, +15% minion attack speed |
-| **Void Conduit** | Right Arm | +15% minion damage, +10% crit chance |
-| **Staff of the Forsaken Pact** | Staff | +20% damage, +10% spell damage |
-| **Robes of the Unholy Legion** | Girdle | +15% move speed, +10% minion speed |
-| **Cuirass of the Open Contract** | Armor | -5% damage taken, +12% max health |
-| **Hooves of the Seventh Circle** | Boots | +10% move speed, +10% dash distance |
+| **Crown of the Demon Caller** | Helm | +22% minion damage, +10% summon duration |
+| **Soul of the Bound** | Amulet | +22% minion health, spell cooldowns -15% |
+| **Hand of the Pact** | Left Arm | +15% damage, +15% minion attack speed |
+| **Void Conduit** | Right Arm | +22% minion damage, +15% crit chance |
+| **Staff of the Forsaken Pact** | Staff | +30% damage, +15% spell damage |
+| **Robes of the Unholy Legion** | Girdle | +22.5% move speed, +10% minion speed |
+| **Cuirass of the Open Contract** | Armor | -7.5% damage taken, +18% max health |
+| **Hooves of the Seventh Circle** | Boots | +15% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. When you use a strike: 6 Power. Elemental: -40% cooldown, +50% duration, -50% cost, it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck
 - **4 pieces:** +15% max health. While there is a helper at your side: take 50% less damage. The Elemental's great power comes 50% more often
@@ -262,14 +262,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Crest of the Phoenix Ledger** | Helm | +8% crit chance, +12% spell damage |
-| **Pinions of the Phoenix Ledger** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Breastplate of the Phoenix Ledger** | Armor | -5% damage taken, +12% max health |
-| **The Ember Clause** | Amulet | +10% damage, +6% crit chance |
-| **Quill of the Phoenix Ledger** | Left Arm | +12% attack speed, +8% damage |
-| **Talons of the Phoenix Ledger** | Boots | +10% move speed, +10% dash distance |
-| **Tailfeathers of the Phoenix Ledger** | Girdle | +10% max health, +12% Power gained |
-| **The Second Signature** | Ring | +8% damage, +25% critical damage |
+| **Crest of the Phoenix Ledger** | Helm | +12% crit chance, +18% spell damage |
+| **Pinions of the Phoenix Ledger** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Breastplate of the Phoenix Ledger** | Armor | -7.5% damage taken, +18% max health |
+| **The Ember Clause** | Amulet | +15% damage, +9% crit chance |
+| **Quill of the Phoenix Ledger** | Left Arm | +18% attack speed, +12% damage |
+| **Talons of the Phoenix Ledger** | Boots | +15% move speed, +10% dash distance |
+| **Tailfeathers of the Phoenix Ledger** | Girdle | +15% max health, +12% Power gained |
+| **The Second Signature** | Ring | +12% damage, +37.5% critical damage |
 
 - **2 pieces:** +10% damage. Your spells are struck at arm's length, with chains, and each enhancement with them: Fireball, Ice Lance, Chain Lightning, Arcane Ray, Frost Nova, Teleport, Thunder Strike, Meteor and Magic Circle. You fight hand to hand: your plain blows are two burning chains that strike everyone before you. 2% of all damage you deal heals you, up to 12% of your life a second (twice as much below 40% life). When you use a spell: you get 40% of its cost back
 - **4 pieces:** +15% max health. When you use a spell: a freed chain, 3 at most, gone after 6 s without a spell. A plain blow that hits uses up one freed chain: both chains whirl about you and strike everyone around (400% damage). Another 2% of your damage heals you, and up to 8% more of your life a second. Take 10% less damage for each foe close by (5 at most). Death is refused once every 60 s: you rise with 60% of your life
@@ -279,14 +279,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Hood of the Threefold Verdict** | Helm | +8% crit chance, +12% spell damage |
-| **Scales of the Threefold Verdict** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Seal of the Threefold Verdict** | Amulet | +10% damage, +6% crit chance |
-| **Ring of the Threefold Verdict** | Ring | +8% damage, +25% critical damage |
-| **Robe of the Threefold Verdict** | Armor | -5% damage taken, +12% max health |
-| **The Third Witness** | Staff | +20% damage, +10% spell damage |
-| **Girdle of the Threefold Verdict** | Girdle | +10% max health, +12% Power gained |
-| **Paces of the Threefold Verdict** | Boots | +10% move speed, +10% dash distance |
+| **Hood of the Threefold Verdict** | Helm | +12% crit chance, +18% spell damage |
+| **Scales of the Threefold Verdict** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Seal of the Threefold Verdict** | Amulet | +15% damage, +9% crit chance |
+| **Ring of the Threefold Verdict** | Ring | +12% damage, +37.5% critical damage |
+| **Robe of the Threefold Verdict** | Armor | -7.5% damage taken, +18% max health |
+| **The Third Witness** | Staff | +30% damage, +15% spell damage |
+| **Girdle of the Threefold Verdict** | Girdle | +15% max health, +12% Power gained |
+| **Paces of the Threefold Verdict** | Boots | +15% move speed, +10% dash distance |
 
 - **2 pieces:** +10% damage. When you use a spell: its element counts for 8 s. When you use a spell: a burst of fire, a burst of frost, a bolt of lightning, a burst of arcane light in turn (100% damage). When you use a spell: you get 40% of its cost back
 - **4 pieces:** +15% max health. Take 14% less damage for each element used in the last 8 s (4 at most)
@@ -298,8 +298,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Ame-no-Nuhoko** | Spear | +12% damage |
-| **Ring of Izanami** | Ring | +5% crit chance |
+| **Ame-no-Nuhoko** | Spear | +18% damage |
+| **Ring of Izanami** | Ring | +7.5% crit chance |
 
 - **2 pieces:** Cutting Gale: +150% damage, +60% Spirit from it, 2 more gales. When a foe dies: 25% chance of a burst of frost (500% damage) (every 0.5 s at most)
 
@@ -307,8 +307,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Claws of Sekhmet** | Elemental Claws | +12% damage |
-| **Ring of Red Beer** | Ring | +8% max health |
+| **Claws of Sekhmet** | Elemental Claws | +18% damage |
+| **Ring of Red Beer** | Ring | +12% max health |
 
 - **2 pieces:** When a foe dies: deal 18% more damage for 6 s, up to 10 times and 5 Spirit. When you hit with a plain blow: healing 0.8% of your life
 
@@ -316,14 +316,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Crown of the Verdant Dragon** | Helm | +12% crit chance, +15% damage to burning foes |
-| **Heart of the Ancient Wyrm** | Armor | +15% max health, -12% damage taken |
-| **Claw of the Jungle Tyrant** | Left Arm | -12% damage taken, +15% damage to poisoned foes |
-| **Eye of the World Serpent** | Ring | +10% burn and poison damage, +15% burn and poison duration |
-| **Greaves of the Dragon's Talon** | Boots | +12% move speed, +10% dash distance |
-| **Scales of the Primordial Hunt** | Girdle | +12% move speed, +15% dash distance |
-| **Grip of the Jungle King** | Right Arm | +12% attack speed, +6% crit chance |
-| **Throat Scale of the Old Wyrm** | Amulet | +10% damage, +6% crit chance |
+| **Crown of the Verdant Dragon** | Helm | +18% crit chance, +22% damage to burning foes |
+| **Heart of the Ancient Wyrm** | Armor | +22.5% max health, -18% damage taken |
+| **Claw of the Jungle Tyrant** | Left Arm | -18% damage taken, +22% damage to poisoned foes |
+| **Eye of the World Serpent** | Ring | +15% burn and poison damage, +15% burn and poison duration |
+| **Greaves of the Dragon's Talon** | Boots | +18% move speed, +10% dash distance |
+| **Scales of the Primordial Hunt** | Girdle | +18% move speed, +15% dash distance |
+| **Grip of the Jungle King** | Right Arm | +18% attack speed, +9% crit chance |
+| **Throat Scale of the Old Wyrm** | Amulet | +15% damage, +9% crit chance |
 
 - **2 pieces:** +10% damage. When you use Rolling Stone: Storm Call goes off too, for nothing (50% of its damage). When you use Storm Call: Rolling Stone goes off too, for nothing. Cutting Gale: +100% Spirit from it. Storm Call: -50% cost. Rolling Stone: -50% cost
 - **4 pieces:** +15% max health. While you are neither wolf nor bear: take 45% less damage. Storm Call: -40% cooldown. Rolling Stone: -40% cooldown. The Uprooting: -40% cooldown
@@ -333,14 +333,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Skull of the Mountain Bear** | Helm | +8% crit chance, +12% spell damage |
-| **Shoulders of the Mountain Bear** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Hide of the Mountain Bear** | Armor | -5% damage taken, +12% max health |
-| **Heart of the Mountain Bear** | Amulet | +10% damage, +6% crit chance |
-| **Treads of the Mountain Bear** | Boots | +10% move speed, +10% dash distance |
-| **Claws of the Mountain Bear** | Elemental Claws | +20% damage, +10% spell damage |
-| **Paw of the Mountain Bear** | Left Arm | +12% attack speed, +8% damage |
-| **Girdle of the Mountain Bear** | Girdle | +10% max health, +12% Spirit gained |
+| **Skull of the Mountain Bear** | Helm | +12% crit chance, +18% spell damage |
+| **Shoulders of the Mountain Bear** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Hide of the Mountain Bear** | Armor | -7.5% damage taken, +18% max health |
+| **Heart of the Mountain Bear** | Amulet | +15% damage, +9% crit chance |
+| **Treads of the Mountain Bear** | Boots | +15% move speed, +10% dash distance |
+| **Claws of the Mountain Bear** | Elemental Claws | +30% damage, +15% spell damage |
+| **Paw of the Mountain Bear** | Left Arm | +18% attack speed, +12% damage |
+| **Girdle of the Mountain Bear** | Girdle | +15% max health, +12% Spirit gained |
 
 - **2 pieces:** +10% damage. Every bear spell: -50% cost, -40% cooldown. When you hit with a bear spell: a stack of weight, 10 at most, gone after 8 s without dealing damage, and you grow with each. +4% max health for each stack of weight (10 at most)
 - **4 pieces:** +15% max health. Take 5% less damage for each stack of weight (10 at most). When you are struck in the shape of the bear: rock breaks out of your hide and strikes everyone near (600% damage) and a ward worth 8% of your life (every 1.5 s at most)
@@ -350,14 +350,14 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Jaws of the Howling Moon** | Helm | +8% crit chance, +12% spell damage |
-| **Pelt of the Howling Moon** | Pauldrons | +15% spell damage, spell cooldowns -6% |
-| **Ribs of the Howling Moon** | Armor | -5% damage taken, +12% max health |
-| **Paw of the Howling Moon** | Left Arm | +12% attack speed, +8% damage |
-| **Hocks of the Howling Moon** | Boots | +10% move speed, +10% dash distance |
-| **Claws of the Howling Moon** | Elemental Claws | +20% damage, +10% spell damage |
-| **Tail of the Howling Moon** | Girdle | +10% max health, +12% Spirit gained |
-| **The Thirteenth Moon** | Amulet | +10% damage, +6% crit chance |
+| **Jaws of the Howling Moon** | Helm | +12% crit chance, +18% spell damage |
+| **Pelt of the Howling Moon** | Pauldrons | +22.5% spell damage, spell cooldowns -9% |
+| **Ribs of the Howling Moon** | Armor | -7.5% damage taken, +18% max health |
+| **Paw of the Howling Moon** | Left Arm | +18% attack speed, +12% damage |
+| **Hocks of the Howling Moon** | Boots | +15% move speed, +10% dash distance |
+| **Claws of the Howling Moon** | Elemental Claws | +30% damage, +15% spell damage |
+| **Tail of the Howling Moon** | Girdle | +15% max health, +12% Spirit gained |
+| **The Thirteenth Moon** | Amulet | +15% damage, +9% crit chance |
 
 - **2 pieces:** +10% damage. Every wolf spell: -50% cost, -50% cooldown. When you hit in the shape of the wolf: a scent of blood, 20 at most, gone after 6 s without dealing damage. +1.5% attack speed for each scent of blood (20 at most)
 - **4 pieces:** +15% max health. In the shape of the wolf: take 50% less damage, +15% move speed. When you hit in the shape of the wolf: healing 1.2% of your life (every 0.5 s at most)
@@ -369,8 +369,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Band of Huginn** | Ring | +3% crit chance |
-| **Band of Muninn** | Ring | spell cooldowns -5% |
+| **Band of Huginn** | Ring | +4.5% crit chance |
+| **Band of Muninn** | Ring | spell cooldowns -7.5% |
 
 - **2 pieces:** for 3 s after any spell but a strike, hits deal +90% damage; every hit takes a little off all cooldowns, spells cost -20%
 
@@ -378,8 +378,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Amulet of Sol** | Amulet | +4% max health |
-| **Ring of Mani** | Ring | -3% damage taken |
+| **Amulet of Sol** | Amulet | +6% max health |
+| **Ring of Mani** | Ring | -4.5% damage taken |
 
 - **2 pieces:** standing still, your hits deal +100% damage; moving, you heal 1% of your health a second, spells cost -20%
 
@@ -387,8 +387,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Bracer of Castor** | Bracers | +4% damage |
-| **Bracer of Pollux** | Bracers | +4% attack speed |
+| **Bracer of Castor** | Bracers | +6% damage |
+| **Bracer of Pollux** | Bracers | +6% attack speed |
 
 - **2 pieces:** 40% chance a hit strikes twice, spells cost -20%
 
@@ -396,8 +396,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Knot of the Last Pilgrim** | Amulet | +5% damage |
-| **The Needle That Points Home** | Ring | +5% crit chance |
+| **Knot of the Last Pilgrim** | Amulet | +7.5% damage |
+| **The Needle That Points Home** | Ring | +7.5% crit chance |
 
 - **2 pieces:** Spells cost -20%. While you move: deal 140% more damage. While you stand still: take 40% less damage
 
@@ -405,8 +405,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Feast** | Ring | +6% damage |
-| **Famine** | Ring | +8% spell damage |
+| **Feast** | Ring | +9% damage |
+| **Famine** | Ring | +12% spell damage |
 
 - **2 pieces:** When you hit with a plain blow: deal 50% more damage for 5 s. When you use a spell: deal 50% more damage for 5 s and you get 25% of its cost back
 
@@ -414,8 +414,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Grip of Briareus** | Left Arm | +4% crit chance |
-| **Fist of Kottos** | Right Arm | +8% damage |
+| **Grip of Briareus** | Left Arm | +6% crit chance |
+| **Fist of Kottos** | Right Arm | +12% damage |
 
 - **2 pieces:** Every 5th plain blow: an earthquake that stuns (400% damage) and 10 Power. When you hit with a plain blow: +8% attack speed for 4 s, up to 6 times
 
@@ -423,8 +423,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Mail of the Drowned King** | Armor | -8% damage taken |
-| **Belt of the Sunken Gate** | Girdle | +8% max health |
+| **Mail of the Drowned King** | Armor | -12% damage taken |
+| **Belt of the Sunken Gate** | Girdle | +12% max health |
 
 - **2 pieces:** Spells cost -20%. Above 85% life: deal 120% more damage. Below 40% life: take 50% less damage
 
@@ -433,7 +433,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 | Piece | Slot | Stats |
 |---|---|---|
 | **Shoes of the Eight-Legged Horse** | Boots | +10% dash distance |
-| **Bridle Ring of Sleipnir** | Ring | +5% crit chance |
+| **Bridle Ring of Sleipnir** | Ring | +7.5% crit chance |
 
 - **2 pieces:** When you dash: deal 120% more damage for 4 s and 20 Power. +1 dash charge
 
@@ -441,8 +441,8 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Ribs of Koschei** | Armor | -6% damage taken |
-| **The Needle in the Egg** | Amulet | +8% max health |
+| **Ribs of Koschei** | Armor | -9% damage taken |
+| **The Needle in the Egg** | Amulet | +12% max health |
 
 - **2 pieces:** Spells cost -20%. Death is refused once every 40 s: you rise with 60% of your life. Below 40% life: deal 200% more damage
 
@@ -450,7 +450,7 @@ A great set has eight pieces, each for another place, and **any six make it whol
 
 | Piece | Slot | Stats |
 |---|---|---|
-| **Eye of the Grey Sisters** | Amulet | +6% crit chance |
-| **Hand That Passes the Eye** | Bracers | +6% damage |
+| **Eye of the Grey Sisters** | Amulet | +9% crit chance |
+| **Hand That Passes the Eye** | Bracers | +9% damage |
 
 - **2 pieces:** On a critical hit: 4 Power and 1 s off all cooldowns (every 0.4 s at most). +150% critical damage

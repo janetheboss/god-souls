@@ -73,7 +73,7 @@ func _bench(w: String, lvl: int, sid: String, worn: int, secs: float) -> void:
 	await process_frame
 
 func _wear(id: String, lvl: int) -> void:
-	var it := ItemData.roll(rng, id, lvl)
+	var it := ItemData.roll(rng, id)
 	var i := 0
 	it.lines = ItemData.pool(id).slice(0, 3).map(func(s): return [s, 50, 0])
 	rc.rs.equip(id, p, "", it)

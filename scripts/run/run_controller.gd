@@ -272,7 +272,7 @@ func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already 
 	var called := RewardRoller.calling(rs.seen())
 	var id := RewardRoller.roll(rs.cls, rs.seen(), rng, set_piece)
 	var luck := rs.terms.size()      # each term accepted is another throw for every line, and better odds of something ancient
-	var copy := ItemData.roll(rng, id, rs.level, luck, ItemData.rank_roll(rng, rs.level, luck + TierData.luck(rs.tier)))
+	var copy := ItemData.roll(rng, id, luck, ItemData.rank_roll(rng, rs.level, luck + TierData.luck(rs.tier)))
 	_fall(copy, from, called != "" and RelicsData.get_def(id).set == called or ItemData.luck_of(copy) >= 85 or ItemData.rank_of(copy) > 0)
 
 ## An item leaves whoever had it. Nobody there to look (tests, the bot): it is taken, and worn if that makes him better.

@@ -66,7 +66,7 @@ func _lobby() -> void:
 	hub.save["class"] = "knight"
 	hub.save.worn["knight"] = {}
 	hub.save.items = {}
-	Chest.put(hub.save, {"id": "h_ajax", "level": 50, "rank": 0, "lines": [["max_health", 100, 0]], "sealed": false})
+	Chest.put(hub.save, {"id": "h_ajax", "rank": 0, "lines": [["max_health", 100, 0]], "sealed": false})
 	hub.refresh_hero()
 	var sc := Screens.new()
 	root.add_child(sc)

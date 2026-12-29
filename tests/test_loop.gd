@@ -308,9 +308,9 @@ func _blind() -> void:
 			g.save.shards += 1
 			var uid := WagerData.blind(g.save, kind, rng)
 			var it := Chest.get_item(g.save, uid)
-			if it.is_empty() or g.save.shards != 0 or not pool.has(it.id) or int(it.level) != WagerData.blind_level(g.save) or not RelicsData.class_of(it.id) in ["", cls]: bad.append("%s %s: %s" % [cls, kind, it])
+			if it.is_empty() or g.save.shards != 0 or not pool.has(it.id) or not RelicsData.class_of(it.id) in ["", cls]: bad.append("%s %s: %s" % [cls, kind, it])
 			if ItemData.shards(it) * 3 > WagerData.blind_price(g.save, kind) and ItemData.rank_of(it) < 2: bad.append("%s pays for itself" % kind)
-	check(bad.is_empty(), "for each class and each place something it can wear, at his level, never worth its price in shards %s" % [bad.slice(0, 4)])
+	check(bad.is_empty(), "for each class and each place something it can wear, never worth its price in shards %s" % [bad.slice(0, 4)])
 	g.save.shards = 100000
 	g._on_interact("table")
 	await frames(3)

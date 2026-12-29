@@ -554,7 +554,7 @@ func _dream(cls: String) -> void:
 	var got := []
 	for rank in 3:
 		wear("faces", 0)
-		for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "level": 0, "rank": rank, "lines": [], "sealed": false})
+		for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "rank": rank, "lines": [], "sealed": false})
 		got.append(p.mods.layer(p.legend.powers.keys().filter(func(k): return p.legend.powers[k].has("dream")).map(func(k): return "legend_" + k)[0]).might)
 	var each: Array = LegendData.of_item("a_morpheus")[0].dream
 	check(places.size() == 11 and range(3).all(func(r): return is_equal_approx(got[r], 11.0 * each[r])), "the Dream: +%.0f%%, all ancient +%.0f%%, all primal +%.0f%%" % (got.map(func(g): return g * 100.0)))
@@ -564,7 +564,7 @@ func _dream(cls: String) -> void:
 	var sid: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[0]
 	var pcs := RewardRoller.missing(sid, {}).filter(func(id): return RelicsData.get_def(id).kind != "amulet")
 	var dreamt := func() -> float: return p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now
-	var primal := func(id: String) -> void: rc.rs.equip(id, p, "", {"id": id, "level": 0, "rank": 2, "lines": [], "sealed": false})
+	var primal := func(id: String) -> void: rc.rs.equip(id, p, "", {"id": id, "rank": 2, "lines": [], "sealed": false})
 	primal.call(pcs[0])
 	check(is_equal_approx(dreamt.call(), 11.0 * each[2]), "one primal piece of a set counts like any other primal")
 	var other: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[1]

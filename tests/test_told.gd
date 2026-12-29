@@ -68,7 +68,7 @@ func _class(cls: String) -> void:
 	g.save.worn[cls] = {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 11
-	for id in mine: Chest.put(g.save, ItemData.roll(rng, id, 150, 1, 2))
+	for id in mine: Chest.put(g.save, ItemData.roll(rng, id, 1, 2))
 	var bad := []
 	s.cube(g.save, s.close)
 	await frames(2)

@@ -39,7 +39,7 @@ func _ready() -> void:
 	_btn(v, "Drop a primal item", func() -> void:
 		if game.run:
 			var g := game.run
-			g._fall(ItemData.roll(g.rng, RewardRoller.roll(g.rs.cls, g.rs.relics, g.rng), g.rs.level, 0, 2), g.player.global_position, true))
+			g._fall(ItemData.roll(g.rng, RewardRoller.roll(g.rs.cls, g.rs.relics, g.rng), 0, 2), g.player.global_position, true))
 	_btn(v, "Kill all enemies", func() -> void: if game.run and game.run.room: game.run.room.kill_all())
 	_btn(v, "Toggle god mode", func() -> void: if game.run: game.run.player.health.god = not game.run.player.health.god)
 	_btn(v, "+500 shards", func() -> void:

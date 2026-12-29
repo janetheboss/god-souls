@@ -34,22 +34,19 @@ static func says_time(sec: float) -> String:
 
 const BOSS_HP := 17000.0          ## any boss can guard any floor, so they share one health
 
-## Item stats that grow with the item's level. Counts, set markers and weapon powers never do.
+## Item stats that ITEM and the rank make stronger. Counts, set markers and weapon powers never do.
 const SCALES: Array[String] = ["damage", "attack_speed", "range", "crit", "lifesteal", "max_health", "move_speed", "dash_cd", "special_cd",
 	"armor", "thunder", "echo", "nova", "burn", "dmg_full", "dmg_marked", "dmg_burning", "dmg_poisoned", "status_dmg", "minion_dmg", "minion_hp",
 	"shock_dmg", "wave_dmg", "area_dmg", "special_dmg", "skill_dmg", "crit_dmg", "potion_heal"]
 const RANKED: Array[String] = ["power_gain", "cost_red", "dash_dist", "heal_recv", "potion_cd"]   ## and these with its rank only
-const ITEM_PER_LEVEL := 0.01     ## +1% of the item's own numbers per level: 2.5x at 150
+const ITEM := 1.5                ## all of them so much: what things of level 50 had while they still had levels, for which everything was balanced
 
-static func item_mult(level: int) -> float:
-	return 1.0 + ITEM_PER_LEVEL * level
-
-## An item's own stats at its level.
-static func item_mods(id: String, level: int, rank: int = 0) -> Dictionary:
+## An item's own stats.
+static func item_mods(id: String, rank: int = 0) -> Dictionary:
 	var out: Dictionary = {}
 	var m: Dictionary = RelicsData.get_def(id).get("mods", {})
 	for k in m:
-		out[k] = (m[k] as float) * (item_mult(level) if k in SCALES else 1.0) * ((ItemData.RANKS[rank].mult as float) if k in SCALES or k in RANKED else 1.0)
+		out[k] = (m[k] as float) * (ITEM if k in SCALES else 1.0) * ((ItemData.RANKS[rank].mult as float) if k in SCALES or k in RANKED else 1.0)
 	return out
 
 ## Enemy health and damage, the same on every floor: the guardian comes wherever the bar is full (the tier besides: TierData.horde, threat).

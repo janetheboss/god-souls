@@ -1,6 +1,6 @@
 extends SceneTree
 ## Writes docs/SPELLS.md, docs/SETS.md and docs/LEGENDARIES.md out of the game's own data. Run: godot --headless --path . -s tools/item_lists.gd
-const HEAD := "Written by tools/item_lists.gd from the game's data. All numbers are for item level 0. An item's stats grow by 1% for each level of the rift it dropped in; what it does (its power) is the same at every level. Every copy also rolls **3 random stats** of its kind.\n\nSix in a hundred that fall in the first keystone rift are **ancient**: every stat half again as strong, and a fourth rolled one. Four in a thousand are **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often in deeper rifts (about 15 and 1.6 in a hundred at level 150) and on the demon's terms, and hardly ever in the dungeon.\n\nNothing else falls: only legendaries and pieces of sets. Everything found lies in the chest in the lobby.\n"
+const HEAD := "Written by tools/item_lists.gd from the game's data. An item has no level: it is as strong from the first rift as from the last. Every copy also rolls **3 random stats** of its kind.\n\nSix in a hundred that fall in the first keystone rift are **ancient**: every stat half again as strong, and a fourth rolled one. Four in a thousand are **primal**: every stat 2.2 times as strong, five rolled ones, all perfect. Both fall more often with every level (about 45 and 8 in a hundred at level 150) and on the demon's terms, and hardly ever in the dungeon.\n\nNothing else falls: only legendaries and pieces of sets. Everything found lies in the chest in the lobby.\n"
 func _init() -> void:
 	var all := RelicsData.all()
 	# --- spells
@@ -22,7 +22,7 @@ func _init() -> void:
 			var st: Dictionary = RelicsData.SETS[sid]
 			if st.cls != c: continue
 			t += "\n## %s\n\n| Piece | Slot | Stats |\n|---|---|---|\n" % st.name
-			for id in all: if all[id].set == sid: t += "| **%s** | %s | %s |\n" % [all[id].name, WeaponsData.get_def(all[id].weapon).family if all[id].weapon != "" else RelicsData.KIND_NAME[all[id].kind], RelicsData.describe(all[id].mods)]
+			for id in all: if all[id].set == sid: t += "| **%s** | %s | %s |\n" % [all[id].name, WeaponsData.get_def(all[id].weapon).family if all[id].weapon != "" else RelicsData.KIND_NAME[all[id].kind], RelicsData.describe(RiftData.item_mods(id))]
 			t += "\n"
 			for i in (3 if LegendData.SETS.has(sid) else 1): t += "- **%d pieces:** %s\n" % [i * 2 + 2, Screens._tier_says(sid, i)]
 	_write("SETS", t)
@@ -33,9 +33,9 @@ func _init() -> void:
 		t += "\n# %s\n\n| Name | Slot | Stats | Power |\n|---|---|---|---|\n" % ("For every class" if c == "" else ClassData.get_def(c).name)
 		for id in all:
 			if all[id].set != "" or RelicsData.class_of(id) != c: continue
-			t += "| **%s** | %s | %s | %s |\n" % [all[id].name, WeaponsData.get_def(all[id].weapon).family if all[id].weapon != "" else RelicsData.KIND_NAME[all[id].kind], RelicsData.describe(all[id].mods), ". ".join(LegendData.item_text(id))]
-	t += "\n# The 3 random stats, by slot\n\n| Slot | Can roll (lowest to highest at level 0) |\n|---|---|\n"
-	for k in ItemData.POOL: t += "| %s | %s |\n" % [RelicsData.KIND_NAME[k], "; ".join((ItemData.POOL[k] as Array).map(func(s): return "%s to %s" % [RelicsData.describe({s: ItemData.RANGE[s][0]}), RelicsData.describe({s: ItemData.RANGE[s][1]})]))]
+			t += "| **%s** | %s | %s | %s |\n" % [all[id].name, WeaponsData.get_def(all[id].weapon).family if all[id].weapon != "" else RelicsData.KIND_NAME[all[id].kind], RelicsData.describe(RiftData.item_mods(id)), ". ".join(LegendData.item_text(id))]
+	t += "\n# The 3 random stats, by slot\n\n| Slot | Can roll (lowest to highest, before its rank) |\n|---|---|\n"
+	for k in ItemData.POOL: t += "| %s | %s |\n" % [RelicsData.KIND_NAME[k], "; ".join((ItemData.POOL[k] as Array).map(func(s): return "%s to %s" % [RelicsData.describe({s: ItemData.RANGE[s][0] * RiftData.ITEM}), RelicsData.describe({s: ItemData.RANGE[s][1] * RiftData.ITEM})]))]
 	_write("LEGENDARIES", t)
 	quit()
 

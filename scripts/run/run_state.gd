@@ -61,7 +61,7 @@ static func worth(id: String, copy: Variant, on: Dictionary) -> float:
 	if id == RelicsData.JOKER: return 9.0
 	var base := 1.0
 	if d.set != "": base += RelicsData.set_count(on, d.set as String)
-	return base + 0.3 * ItemData.rank_of(copy) + 0.001 * ItemData.level(copy) + 0.001 * ItemData.luck_of(copy)
+	return base + 0.3 * ItemData.rank_of(copy) + 0.001 * ItemData.luck_of(copy)
 
 ## Would he be better off with it? (The bot asks; a player sees both and chooses.)
 func wants(id: String, copy: Variant) -> bool:
@@ -82,7 +82,7 @@ func can_take(id: String) -> bool:
 	return not d.is_empty() and RelicsData.class_of(id) in ["", cls] and not relics.values().has(id)
 
 ## Puts a relic in a slot (replacing what was there) and re-applies all relic and set stats. `copy`: this copy of it (ItemData;
-## a bare number is a plain copy of that level, null just the relic). Worn already, the copy is swapped where it sits. False if illegal.
+## a bare number is a plain copy, null just the relic). Worn already, the copy is swapped where it sits. False if illegal.
 func equip(id: String, player: Player, slot: String = "", copy: Variant = null) -> bool:
 	if relics.values().has(id):      # one of a kind: worn once
 		if copy == null:

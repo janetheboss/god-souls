@@ -560,7 +560,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	for g in ["h_separation", "v_separation"]: facts.add_theme_constant_override(g, 7)
 	v.add_child(facts)
 	var red := Color(1.0, 0.5, 0.38)
-	for q in [["Enemies' health", "x" + _much(RiftData.hp_mult(lv) * WagerData.times(terms, "hp")), red], ["Enemies' damage", "x%.1f" % (RiftData.dmg_mult(lv) * WagerData.times(terms, "threat")), red], ["Level of items", "%d  (+%d%%)" % [lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0)], UiTheme.GOLD],
+	for q in [["Enemies' health", "x" + _much(RiftData.hp_mult(lv) * WagerData.times(terms, "hp")), red], ["Enemies' damage", "x%.1f" % (RiftData.dmg_mult(lv) * WagerData.times(terms, "threat")), red], ["Ancient, primal", "%d%%, %s%%" % [roundi(ItemData.ancient_odds(lv, terms.size()) * 100.0), GemData.num(snappedf(ItemData.primal_odds(lv, terms.size()) * 100.0, 0.1))], UiTheme.GOLD],
 			["Powers of elites", str(RiftData.powers(lv) + WagerData.plus(terms, "elite")), red], ["Guardian's powers", str(RiftData.boss_powers(lv) + WagerData.plus(terms, "boss")), red], ["Guardian's shards", str(roundi(RiftData.guardian_shards(lv) * WagerData.pays(terms))), UiTheme.GOLD]]:
 		facts.add_child(_fact(q[0], q[1], Vector2(254, 40), q[2]))
 	v.add_child(UiTheme.head("The demon's terms", 17))
@@ -796,7 +796,7 @@ func blind_table(save: Dictionary, on_done: Callable, uid: String = "") -> void:
 	left.add_child(UiTheme.head("What the demon hid" if not it.is_empty() else "Something nobody has seen yet", 19))
 	if it.is_empty():
 		for ln in ["Say for which place on your body, and pay. The demon draws, and it is yours: always a legendary or a piece of a set that the %s can wear." % ClassData.get_def(cls).name,
-				"It is of level %d, that of the deepest rift you have closed, and it may be ancient, or even primal." % WagerData.blind_level(save), "What you do not want you can dismantle at the chest. It will never bring back what it cost."]:
+				"One in %d is ancient and one in %d primal, as in the deepest rift you have closed (level %d)." % [roundi(1.0 / ItemData.ancient_odds(WagerData.blind_level(save))), roundi(1.0 / ItemData.primal_odds(WagerData.blind_level(save))), WagerData.blind_level(save)], "What you do not want you can dismantle at the chest. It will never bring back what it cost."]:
 			left.add_child(UiTheme.fit(ln, Color(0.88, 0.83, 0.75), 17, Vector2(518, 66)))
 	else:
 		var field := Panel.new()
@@ -814,7 +814,7 @@ func blind_table(save: Dictionary, on_done: Callable, uid: String = "") -> void:
 		told.add_theme_constant_override("separation", 1)
 		field.add_child(told)
 		told.add_child(UiTheme.fit(ItemData.title(it), ItemData.color(it).lerp(Color.WHITE, 0.15), 18, Vector2(354, 26)))
-		told.add_child(UiTheme.fit("%s      Level %d      Luck %d%%" % [ItemData.sort_of(it), it.level, ItemData.luck_of(it)], MUTED if ItemData.rank_of(it) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(it)], 15, Vector2(354, 22)))
+		told.add_child(UiTheme.fit("%s      Luck %d%%" % [ItemData.sort_of(it), ItemData.luck_of(it)], MUTED if ItemData.rank_of(it) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(it)], 15, Vector2(354, 22)))
 		var lines: Array = ItemData.describe_own(it) + ItemData.describe(it)
 		for ln in lines: told.add_child(UiTheme.fit("•  " + (ln[0] as String).get_slice("   [", 0), STAT_BLUE if int(ln[1]) < 0 else roll_color(ln[1] as int, ln[2] as bool), 14, Vector2(354, minf(194.0 / maxi(lines.size(), 1), 23.0))))
 	var v := _pane(row, BAG)
@@ -888,7 +888,7 @@ func _leaves(page: int, pages: int, many: int, turn: Callable) -> HBoxContainer:
 func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_done: Callable) -> Control:
 	var item: Dictionary = save.items[uid]
 	var id: String = item.id
-	var cost := WagerData.stake(id, item)
+	var cost := WagerData.stake()
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var again := func(news: Array = []) -> void: wager_table(save, on_done, uid, news)
@@ -917,7 +917,7 @@ func _stakes(save: Dictionary, uid: String, v: VBoxContainer, said: Array, on_do
 	nm.add_theme_constant_override("separation", 1)
 	head.add_child(nm)
 	nm.add_child(UiTheme.fit(ItemData.title(item), ItemData.color(item).lerp(Color.WHITE, 0.15), 20, Vector2(426, 29)))
-	nm.add_child(UiTheme.fit("%s      Level %d      Luck %d%%%s" % [ItemData.sort_of(item), item.level, ItemData.luck_of(item), "      Sealed" if item.sealed else ""], MUTED if ItemData.rank_of(item) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(item)], 15, Vector2(426, 21)))
+	nm.add_child(UiTheme.fit("%s      Luck %d%%%s" % [ItemData.sort_of(item), ItemData.luck_of(item), "      Sealed" if item.sealed else ""], MUTED if ItemData.rank_of(item) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(item)], 15, Vector2(426, 21)))
 	nm.add_child(UiTheme.fit("Its last bet is made: it cannot be wagered again." if item.sealed else ("Choose one of the three." if not offer.is_empty() else "Press the stat you want to replace."), Color(1.0, 0.86, 0.55), 15, Vector2(426, 21)))
 	var rows := ceili(at.size() / 2.0)
 	var high := 50.0 if rows < 5 else 46.0
@@ -1032,7 +1032,7 @@ func _stat_tile(told: Array, field: Vector2, on: bool, before: String = "") -> B
 	b.add_child(good)
 	return b
 
-## A rolled line in words, at its item's level.
+## A rolled line in words, as strong as its item makes it.
 static func _says(line: Array, item: Dictionary) -> String:
 	return RelicsData.describe({line[0]: ItemData.value(line, item)})
 
@@ -1538,7 +1538,7 @@ func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: V
 	hb.add_child(facts)
 	facts.add_child(_line("%s%s" % [ItemData.sort_of(it), "" if RelicsData.class_of(id) == "" else "  (%s)" % ClassData.get_def(RelicsData.class_of(id)).name], rim, 15))
 	var under := pic if roomy else facts
-	for q in [["Level %d" % it.level, Color.WHITE, 17 if roomy else 22], ["Luck %d%%" % ItemData.luck_of(it) if not (it.lines as Array).is_empty() else "", MUTED, 14]]:
+	for q in [["Luck %d%%" % ItemData.luck_of(it) if not (it.lines as Array).is_empty() else "", MUTED, 14]]:
 		if q[0] == "": continue
 		var l := _line(q[0], q[1], q[2])
 		if roomy: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1546,15 +1546,16 @@ func _tell(v: VBoxContainer, it: Dictionary, head: String, hue: Color, having: V
 	var stats := facts if roomy else v
 	var broad := wide if beside == null else wide * 0.37
 	var f := UiTheme.get_theme().default_font
+	var small := 14 if broad > 230.0 else 13      # two worn rings beside a set: the narrowest there is
 	var under_it := 0.0      # how much of its place its stats take
 	if it.sealed or it.get("wagered", false):
 		stats.add_child(_line("Sealed by the Last Bet" if it.sealed else "Rerolled at the Wager Table", Color(1.0, 0.5, 0.36), 13))
 		under_it += f.get_height(13) + 3.0
 	var points: Array = ItemData.describe_own(it).map(func(q: Array) -> Array: return [(q[0] as String).left(1).to_upper() + (q[0] as String).substr(1), STAT_BLUE if int(q[1]) < 0 else roll_color(q[1] as int, false)])      # its fixed stats, then what was rolled on it
 	for q in points + ItemData.describe(it).map(func(ln: Array) -> Array: return [("Demonic: " if ln[2] else "") + (ln[0] as String), roll_color(ln[1] as int, ln[2] as bool)]):
-		stats.add_child(_point(q[0], q[1], 14))
-		under_it += UiTheme.tall(q[0], f, 14, broad - (112.0 if roomy else 16.0)) + (1.0 if roomy else 3.0)
-	left -= maxf(84.0 + f.get_height(17) + f.get_height(14), f.get_height(15) + 1.0 + under_it) if roomy else 88.0 + under_it
+		stats.add_child(_point(q[0], q[1], small))
+		under_it += UiTheme.tall(q[0], f, small, broad - (112.0 if roomy else 16.0)) + (1.0 if roomy else 3.0)
+	left -= maxf(84.0 + f.get_height(14), f.get_height(15) + 1.0 + under_it) if roomy else 88.0 + under_it
 	var tale := UiTheme.tall(d.myth as String, f, 13, broad) + 6.0 if d.myth != "" else 0.0
 	var told := true      # there is room for its tale too
 	if not LegendData.of_item(id).is_empty(): told = _power_says(v, id, 15, broad, left, tale)
@@ -2371,10 +2372,10 @@ func transmute(save: Dictionary, on_done: Callable, uid: String = "", came_out: 
 		told.add_theme_constant_override("separation", 1)
 		field.add_child(told)
 		told.add_child(UiTheme.fit(ItemData.title(it), ItemData.color(it).lerp(Color.WHITE, 0.15), 18, Vector2(350, 26)))
-		told.add_child(UiTheme.fit("%s      Level %d      Luck %d%%" % [ItemData.sort_of(it), it.level, ItemData.luck_of(it)], MUTED if ItemData.rank_of(it) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(it)], 14, Vector2(350, 20)))
+		told.add_child(UiTheme.fit("%s      Luck %d%%" % [ItemData.sort_of(it), ItemData.luck_of(it)], MUTED if ItemData.rank_of(it) == 0 else ItemData.RANK_COLOR[ItemData.rank_of(it)], 14, Vector2(350, 20)))
 		var lines: Array = ItemData.describe_own(it) + ItemData.describe(it)
 		for ln in lines: told.add_child(UiTheme.fit("•  " + (ln[0] as String).get_slice("   [", 0), STAT_BLUE if int(ln[1]) < 0 else roll_color(ln[1] as int, ln[2] as bool), 14, Vector2(350, minf(19.0, 148.0 / lines.size()))))
-	var cost := Cube.price(_recipe, it) if not it.is_empty() else 0
+	var cost := Cube.price(_recipe, WagerData.blind_level(save)) if not it.is_empty() else 0
 	var may := not it.is_empty() and Cube.takes(_recipe, it, held) and (save.shards as int) >= cost
 	var sure := may and _sure_of == uid + _recipe
 	var go := _take(v, "Press on something first" if it.is_empty() else (("Sure? Every stat is thrown anew" if _recipe == "reforge" else "Sure? This one is gone for good") if sure else "%s: %d shards" % [Cube.RECIPES[_recipe].name, cost]), func() -> void:

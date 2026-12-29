@@ -303,32 +303,31 @@ func _powers() -> void:
 	await frames(1)
 
 func _items() -> void:
-	check(is_equal_approx(RiftData.item_mods("w_sword_excalibur", 100).damage as float, 0.24) and is_equal_approx(RiftData.item_mods("w_sword_excalibur", 0).damage as float, 0.12), "a level 100 item is twice as strong")
-	check(is_equal_approx(RiftData.item_mods("g_cyber_legs", 150).dash_charges as float, 1.0), "counts do not grow")
+	check(is_equal_approx(RiftData.item_mods("w_sword_excalibur").damage as float, 0.12 * RiftData.ITEM) and is_equal_approx(RiftData.item_mods("g_cyber_legs", 2).dash_charges as float, 1.0), "every thing has the same strength, whatever rift it came from; counts do not grow")
 	var rs := RunState.new()
 	var pl := Player.new()
 	root.add_child(pl)
-	check(rs.equip("r_tyr", pl, "", 5) and rs.equip("r_tyr", pl, "", 9) and rs.items.ring_1.level == 9 and rs.relics.size() == 1, "another copy takes the place of the one worn")
+	check(rs.equip("r_tyr", pl, "", 5) and rs.equip("r_tyr", pl, "", 9) and rs.relics.size() == 1, "another copy takes the place of the one worn")
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var seen := {}
 	var good := true
 	for id in RelicsData.all():
 		var n := ItemData.lines_of(id)
-		var it := ItemData.roll(rng, id, 0)
+		var it := ItemData.roll(rng, id)
 		var stats := (it.lines as Array).map(func(l): return l[0])
 		good = good and stats.size() == n and stats.all(func(s): return stats.count(s) == 1 and ItemData.pool(id).has(s) and RelicsData.EFFECT_STATS.has(s) and Modifiers.CAPS.has(s) or s == "special_dmg")
 		seen[it.lines[0][0]] = true
 	check(good and seen.size() >= 10, "every relic rolls its own lines, all of stats combat knows (%d kinds seen first)" % seen.size())
 	var plain := ItemData.of(0)
-	var own: float = RelicsData.get_def("r_tyr").mods.damage
-	var fine := {"level": 0, "lines": [["damage", 100, 0]], "sealed": false}
-	check(is_equal_approx(ItemData.total("r_tyr", fine).damage as float, own + 0.08) and is_equal_approx(ItemData.total("r_tyr", plain).damage as float, own), "lines add to the relic's own stats")
-	check(is_equal_approx(ItemData.value(["damage", 100, 1], ItemData.of(0, "r_tyr")), 0.16) and is_equal_approx(ItemData.value(["damage", 100, 0], ItemData.of(100, "r_tyr")), 0.16), "a demonic line counts double, and lines grow with level")
+	var own: float = RelicsData.get_def("r_tyr").mods.damage * RiftData.ITEM
+	var fine := {"lines": [["damage", 100, 0]], "sealed": false}
+	check(is_equal_approx(ItemData.total("r_tyr", fine).damage as float, own + 0.12) and is_equal_approx(ItemData.total("r_tyr", plain).damage as float, own), "lines add to the relic's own stats")
+	check(is_equal_approx(ItemData.value(["damage", 100, 1], ItemData.of(0, "r_tyr")), 0.24), "a demonic line counts double")
 	check(ItemData.luck_of(fine) == 100, "a perfect line is all luck")
-	var staked := {"id": "r_tyr", "level": 1, "rank": 0, "lines": [["damage", 3, 0]], "sealed": false, "wagered": true}
+	var staked := {"id": "r_tyr", "rank": 0, "lines": [["damage", 3, 0]], "sealed": false, "wagered": true}
 	check(ItemData.clean("r_tyr", staked, false) == staked, "lines rerolled at the Wager Table stay with the item in the save")
-	check(rs.equip("r_tyr", pl, "", fine) and is_equal_approx(pl.mods.total("damage"), own + 0.08), "a worn copy gives its lines")
+	check(rs.equip("r_tyr", pl, "", fine) and is_equal_approx(pl.mods.total("damage"), own + 0.12), "a worn copy gives its lines")
 	var low := 0.0
 	var high := 0.0
 	for i in 300:
@@ -354,11 +353,11 @@ func _saves() -> void:
 	check(FileAccess.file_exists(SaveService.path + ".v1.bak"), "what he had before is kept beside it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".v1.bak"))
 	var c := SaveService.validate({"version": 6, "rift_best": 999, "keystones": -4, "items": {"r_tyr": 900, "nope": 1}, "worn": {"knight": {"ring_1": "r_tyr", "ring_2": "r_tyr", "head": "r_tyr", "amulet": "a_horus"}, "sword": {"ring_1": "r_tyr"}}})
-	check(c.rift_best == 150 and c.keystones == 0 and one.call(c, "nope").is_empty() and one.call(c, "r_tyr").level == 150 and c.worn.knight == {"ring_1": one.call(c, "r_tyr").uid} and not c.worn.has("sword"), "a broken save is cleaned")
+	check(c.rift_best == 150 and c.keystones == 0 and one.call(c, "nope").is_empty() and c.worn.knight == {"ring_1": one.call(c, "r_tyr").uid} and not c.worn.has("sword"), "a broken save is cleaned")
 	var d := SaveService.validate({"version": 3, "items": {"r_tyr": {"level": 7.0, "lines": [["damage", 500.0, 0.0], ["bogus", 5, 0], ["crit", 40.0, 1.0], ["echo", 1, 0]], "sealed": true}}})
-	check(one.call(d, "r_tyr").lines == [["damage", 100, 0], ["crit", 40, 1], ["echo", 1, 0]] and one.call(d, "r_tyr").level == 7 and one.call(d, "r_tyr").sealed, "a sealed copy survives the save as it is; false lines do not")
+	check(one.call(d, "r_tyr").lines == [["damage", 100, 0], ["crit", 40, 1], ["echo", 1, 0]] and one.call(d, "r_tyr").sealed, "a sealed copy survives the save as it is; false lines do not")
 	var up := SaveService.validate({"version": 3, "items": {"h_ajax": {"level": 7, "lines": [["max_health", 88, 0]], "sealed": false}}})
-	check(one.call(up, "h_ajax").lines.size() >= 2 and one.call(up, "h_ajax").lines[0] == ["max_health", 88, 0] and one.call(up, "h_ajax").level == 7, "an older item keeps its line and gains the ones a legendary has")
+	check(one.call(up, "h_ajax").lines.size() >= 2 and one.call(up, "h_ajax").lines[0] == ["max_health", 88, 0], "an older item keeps its line and gains the ones a legendary has")
 	var g := Game.new()
 	root.add_child(g)
 	g.save = SaveService.defaults()
@@ -448,7 +447,7 @@ func _wagers() -> void:
 	var became := {}
 	var all: Array = RelicsData.all().keys()
 	for id in all:
-		var it := ItemData.roll(rng, id, 20)
+		var it := ItemData.roll(rng, id)
 		var n: int = it.lines.size()
 		var at := WagerData.places(id, it)      # its fixed stats and the rolled ones: any of them can become anything, but nothing it has already
 		for k in at.size() * 2:
@@ -470,7 +469,7 @@ func _wagers() -> void:
 	check(bad == 0, "every item can be staked and sealed, and survives the save (%d wrong)" % bad)
 	check(became.size() == ItemData.RANGE.size(), "a stat can become any of the %d there are (%d seen)" % [ItemData.RANGE.size(), became.size()])
 	# the boots of the Monkey King: move speed and dash distance
-	var boots := ItemData.roll(rng, "g_storms_legs", 90, 0, 1)
+	var boots := ItemData.roll(rng, "g_storms_legs", 0, 1)
 	var before := ItemData.own("g_storms_legs", boots)
 	boots["made"] = {"dash_dist": ["damage", 100]}
 	var now := ItemData.own("g_storms_legs", boots)
@@ -485,7 +484,7 @@ func _balance() -> void:
 	var share := {}
 	for lv in [0, 1, 50, 100, 150]:
 		var m := Modifiers.new()
-		for id in ["g_bell_head", "g_bell_torso", "g_bell_shoulders", "t_karna", "a_brisingamen"]: m.add_all(RiftData.item_mods(id, lv))
+		for id in ["g_bell_head", "g_bell_torso", "g_bell_shoulders", "t_karna", "a_brisingamen"]: m.add_all(RiftData.item_mods(id, 2 if lv == 150 else int(lv == 100)))      # what is worn there
 		share[lv] = 12.0 * RiftData.dmg_mult(lv) * (1.0 - minf(m.total("armor"), 0.6)) / (100.0 * (1.0 + m.total("max_health")))
 	check(share[150] < 0.7 and share[150] > share[1] and share[1] > share[0], "blows hurt more with every level but never kill at once (%.0f%% of his life in the dungeon, %.0f%% at 1, %.0f%% at 150)" % [share[0] * 100.0, share[1] * 100.0, share[150] * 100.0])
 	var up := true

@@ -137,10 +137,10 @@ func _chest() -> Array:
 	var p := ItemData.RANKS[2]
 	return [[_thing("r_draupnir", 0, "New"), "What you find", "Walk past it and it is yours: in your bag for the run, and in this chest for good, even if you fall. You put it on in your inventory, never by accident."],
 		[_thing("h_ajax", 0, "", true), "The green arrow", "With this on you would be better off than with what you wear in its place. Point at it: over its stats stands how much damage, toughness and healing you would win or lose."],
-		[_thing("t_achilles", 1), "Ancient, and primal", "An ancient thing has one stat more, and all of them %s times as strong. A primal one has two more, %s times as strong and every one perfect. In a keystone rift about one thing in %d is ancient, one in %d primal." % [GemData.num(a.mult as float), GemData.num(p.mult as float),
-			roundi(1.0 / ItemData.ancient_odds(1)), roundi(1.0 / ItemData.primal_odds(1))]],
+		[_thing("t_achilles", 1), "Ancient, and primal", "An ancient thing has one stat more, and all of them %s times as strong. A primal one has two more, %s times as strong and every one perfect. In the first keystone rift one thing in %d is ancient and one in %d primal, at level 100 one in %d and one in %d: the higher the rift, the more often." % [GemData.num(a.mult as float), GemData.num(p.mult as float),
+			roundi(1.0 / ItemData.ancient_odds(1)), roundi(1.0 / ItemData.primal_odds(1)), roundi(1.0 / ItemData.ancient_odds(100)), roundi(1.0 / ItemData.primal_odds(100))]],
 		[_thing("l_theseus", 0, "Worn"), "Finding something", "Choose a place on the body, a worth, an order. Or type: a name, a stat, a set. “Only mine” hides what your class cannot wear."],
-		[_thing("r_andvari", 0, "Twice"), "Taking apart", "On the page Dismantle things become shards: %d for one from a normal rift, %d from the first keystone rift, more from deeper ones, %d times as many for an ancient one. What you wear, and what belongs to a build, is safe." % [ItemData.shards({"id": "r_tyr", "level": 0, "rank": 0}), ItemData.shards({"id": "r_tyr", "level": 1, "rank": 0}), int(a.shards)]],
+		[_thing("r_andvari", 0, "Twice"), "Taking apart", "On the page Dismantle things become shards: %d for each, %d times as many for an ancient one, %d times for a primal one. What you wear, and what belongs to a build, is safe." % [RelicsData.SALVAGE, int(a.shards), int(p.shards)]],
 		[_pic(WeaponArt.tree_icon("stat_crit"), Color(0.95, 0.4, 0.3)), "A stat you do not like", "Take the thing to the Wager Table. Any stat can become any other the thing does not have yet: you pay in shards, the demon throws two, and you take one of them or keep the old one."]]
 
 func _green() -> Array:
@@ -162,7 +162,7 @@ func _powers() -> Array:
 	var out := [[_thing(one.call("weapon")), "Three powers go with you", "One from a weapon, one from armour, one from a ring or an amulet. They come on top of everything you wear."],
 		[_thing(one.call("armor"), 0, "%d" % Cube.COST), "Unlocked once, for good", "%d shards unlock what a legendary does, whether you own it or not. After that you choose it and put it back as often as you like." % Cube.COST],
 		[_thing(one.call("jewel"), 0, "Chosen"), "Only what it does", "You do not wear the thing itself: no stats, no place on your body, nothing in your bag. What you wear in that place still counts."]]
-	for k in Cube.RECIPES: out.append([_thing({"reforge": "r_draupnir", "other": "h_ajax", "another": RelicsData.pieces(sid)[2]}[k] as String), Cube.RECIPES[k].name, "%s From %d shards, more for a deeper thing." % [Cube.RECIPES[k].say, Cube.price(k, {"id": "r_tyr", "level": 0, "rank": 0})]])
+	for k in Cube.RECIPES: out.append([_thing({"reforge": "r_draupnir", "other": "h_ajax", "another": RelicsData.pieces(sid)[2]}[k] as String), Cube.RECIPES[k].name, "%s From %d shards, more the deeper the rifts you have closed." % [Cube.RECIPES[k].say, Cube.price(k, 0)]])
 	return out
 
 func _wardrobe() -> Array:
@@ -396,7 +396,7 @@ func _give() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.randomize()
 	var from: Array = lacks if not lacks.is_empty() else all
-	var it := ItemData.roll(rng, from[rng.randi() % from.size()] as String, 0, 1)
+	var it := ItemData.roll(rng, from[rng.randi() % from.size()] as String, 1)
 	it["new"] = true
 	Chest.put(save, it)
 	save["taught"] = (save.get("taught", []) as Array) + [cls]

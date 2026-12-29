@@ -42,15 +42,15 @@ static func choose(save: Dictionary, cls: String, id: String) -> void:
 	else: mine[place_of(id)] = id
 
 # --- transmuting ---------------------------------------------------------------------------------------------------
-## What else the altar does: a thing is laid in and paid for, and another comes out. price: shards, times the bonus of the thing's level; more than what may come
+## What else the altar does: a thing is laid in and paid for, and another comes out. price: shards, times the bonus of the deepest rift he has closed, for ancient and primal ones come out as often as there; more than what may come
 ## out is worth broken down, on the average, so that nobody can live on it (tests/test_chest.gd).
 const RECIPES: Dictionary = {
 	"reforge": {"name": "Reforge", "price": 60, "takes": "a legendary or a piece of a set", "say": "Made anew, as if it had just fallen: other stats, other luck, and it may come out ancient or primal. It stays where it is worn."},
 	"other": {"name": "Another of its kind", "price": 45, "takes": "a legendary", "say": "A legendary becomes another legendary of the same kind, for the class you have chosen: one you do not have yet, as long as there is one."},
 	"another": {"name": "Another piece of its set", "price": 45, "takes": "a piece of a set", "say": "A piece of a set becomes another piece of the same set: one you do not have yet, as long as there is one."}}
 
-static func price(recipe: String, it: Dictionary) -> int:
-	return roundi((RECIPES[recipe].price as int) * RiftData.shard_mult(ItemData.level(it)))
+static func price(recipe: String, level: int) -> int:
+	return roundi((RECIPES[recipe].price as int) * RiftData.shard_mult(level))
 
 ## held: what is worn or part of a build (Chest.kept). That would be gone: it can only be reforged.
 static func takes(recipe: String, it: Dictionary, held: Dictionary) -> bool:
@@ -77,11 +77,11 @@ static func out_of(save: Dictionary, recipe: String, it: Dictionary, cls: String
 ## Paid and done. The uid of what came out, "" if it could not be.
 static func transmute(save: Dictionary, recipe: String, uid: String, cls: String, rng: RandomNumberGenerator) -> String:
 	var it := Chest.get_item(save, uid)
-	if it.is_empty() or not takes(recipe, it, Chest.kept(save)) or (save.shards as int) < price(recipe, it): return ""
-	save.shards = (save.shards as int) - price(recipe, it)
+	var level := WagerData.blind_level(save)
+	if it.is_empty() or not takes(recipe, it, Chest.kept(save)) or (save.shards as int) < price(recipe, level): return ""
+	save.shards = (save.shards as int) - price(recipe, level)
 	var from := out_of(save, recipe, it, cls)
-	var level := ItemData.level(it)
-	var fresh := ItemData.roll(rng, from[rng.randi() % from.size()] as String, level, 0, ItemData.rank_roll(rng, level))
+	var fresh := ItemData.roll(rng, from[rng.randi() % from.size()] as String, 0, ItemData.rank_roll(rng, level))
 	if recipe != "reforge":
 		(save.items as Dictionary).erase(uid)
 		return Chest.put(save, fresh)

@@ -368,5 +368,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Every set, great or small, makes its main spells cheaper or gives resource when they are used, from two pieces on (the user's rule, 29 December 2026; `tests/test_sets.gd` `_thrift` casts each of them)
 - [x] High rifts are hard (29 December 2026): from level 25 on enemies live about 7% longer with each level instead of 2%; level 150 is the edge for whole primal outfits (`RiftData.STEEP`, docs/BALANCE.md "The ladder")
 - [x] The scoreboard (29 December 2026): each class's best time at every keystone level, highest level first, then the fastest; at the Rift Gate and after each rift, and a golden mark on the clock for the time to beat (`Ladder`, `tests/test_ladder.gd`). On this computer only
+- [x] Things have no level (the user's rule, 30 December 2026): all as strong as one of level 50 was; the higher the rift, the likelier ancient and primal ones, up to 45% and 7.9% (`ItemData.ancient_odds`, `primal_odds`, `RiftData.ITEM`)
+- [ ] Up to four in one rift: first on one screen, each with a controller or the keyboard (docs/COOP_PLAN.md), then over the network
 - [ ] The scoreboard for everybody: needs a server that the user chooses
 - [ ] Played by hand by the user, on keyboard and on both controllers

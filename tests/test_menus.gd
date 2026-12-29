@@ -93,13 +93,13 @@ func steady() -> void:
 	check(bad.is_empty(), "and every text fits into its field (%d do not) %s" % [bad.size(), bad.slice(0, 6)])
 	var cut := []
 	for id in RelicsData.all():
-		var it := ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2)
+		var it := ItemData.roll(RandomNumberGenerator.new(), id, 1, 2)
 		var rs := RunState.new()
 		rs.cube = [RelicsData.JOKER]
 		for other in RelicsData.all(): if RelicsData.get_def(other).kind == RelicsData.get_def(id).kind and other != id:
 			for sl in RelicsData.slots_for(RelicsData.get_def(id).kind):
 				rs.relics[sl] = other
-				rs.items[sl] = ItemData.roll(RandomNumberGenerator.new(), other, 150, 1, 2)
+				rs.items[sl] = ItemData.roll(RandomNumberGenerator.new(), other, 1, 2)
 			break
 		s.swap(it, rs, s.close, s.close)
 		await frames(1)
@@ -110,7 +110,7 @@ func steady() -> void:
 	var on_table: Array = RelicsData.all().keys().filter(func(q: String) -> bool: return q == "a_morpheus" or (RelicsData.get_def(q).mods as Dictionary).keys().any(func(st: String) -> bool: return not ItemData.RANGE.has(st)))
 	for k in on_table.size() + 4:
 		var id: String = on_table[k] if k < on_table.size() else "a_morpheus"
-		var it := ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2)
+		var it := ItemData.roll(RandomNumberGenerator.new(), id, 1, 2)
 		var fresh: Array = ItemData.RANGE.keys().filter(func(st: String) -> bool: return not WagerData.places(id, it).any(func(p: Variant) -> bool: return WagerData.stat_at(it, p) == st))
 		(it.lines as Array).append([fresh[0], 100, 1])
 		if k >= on_table.size():
@@ -137,7 +137,7 @@ func steady() -> void:
 	# the altar's second page with whatever lies on it, and what came out
 	var odd := []
 	for id in ["a_morpheus", "g_moon_torso", "t_beowulf", "w_hammer_sharur"]:
-		var uid := Chest.put(g.save, ItemData.roll(RandomNumberGenerator.new(), id, 150, 1, 2))
+		var uid := Chest.put(g.save, ItemData.roll(RandomNumberGenerator.new(), id, 1, 2))
 		for r in Cube.RECIPES:
 			s._recipe = r
 			for out in [false, true]:
@@ -159,8 +159,8 @@ func steady() -> void:
 			var on: Array = rs.slots_for(find)
 			for k in on.size():
 				rs.relics[on[k]] = great[(i + k) % great.size()]
-				rs.items[on[k]] = ItemData.roll(RandomNumberGenerator.new(), rs.relics[on[k]], 150, 1, 2)
-			s.swap(ItemData.roll(RandomNumberGenerator.new(), find, 150, 1, 2), rs, s.close, s.close)
+				rs.items[on[k]] = ItemData.roll(RandomNumberGenerator.new(), rs.relics[on[k]], 1, 2)
+			s.swap(ItemData.roll(RandomNumberGenerator.new(), find, 1, 2), rs, s.close, s.close)
 			await frames(1)
 			for w in wrong(): tight.append("%s beside %s: %s" % [great[i], find, w])
 			if s._box.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("slot")).size() != (on.size() if on.size() > 1 else 0) and on.size() > 1: tight.append("%s: a button is missing" % great[i])
@@ -183,7 +183,7 @@ func sets_in_full() -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = int(OS.get_environment("SEED"))
 		for id in RelicsData.pieces(sid):
-			last = Chest.put(g.save, ItemData.roll(rng, id, 150, 1, 2))
+			last = Chest.put(g.save, ItemData.roll(rng, id, 1, 2))
 			var sl := Chest.free_slot(g.save, cls, last)
 			if sl != "" and Chest.worn(g.save, cls).size() < 5: Chest.wear(g.save, cls, last, sl)
 		for down in [false, true]:      # in a run the page is lower
@@ -243,7 +243,7 @@ func esc() -> void:
 		await frames(2)
 
 func _init() -> void:
-	SaveService.path = "user://test_menus_save.json"
+	SaveService.path = "user://test_menus_%d.json" % OS.get_process_id()
 	SaveService.reset()
 	await process_frame
 	g = Game.new()

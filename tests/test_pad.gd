@@ -376,7 +376,7 @@ func _init() -> void:
 	g.go_hub()
 	await frames(3)
 	var dice := RandomNumberGenerator.new()
-	for k in 150: Chest.put(g.save, ItemData.roll(dice, ["r_tyr", "h_ajax"][k % 2], k))
+	for k in 150: Chest.put(g.save, ItemData.roll(dice, ["r_tyr", "h_ajax"][k % 2]))
 	g._on_interact("chest")
 	await frames(3)
 	var ui := g.screens.chest_ui
