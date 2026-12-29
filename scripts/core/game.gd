@@ -73,9 +73,11 @@ func _swap(n: Node) -> void:
 ## It grows dark, then what takes a moment is done where nobody sees the picture stand still, then it grows light again. Without a screen: at once.
 const DARK := 0.14
 const LIGHT := 0.3
+static var veiled: bool = DisplayServer.get_name() != "headless"      ## (tests/test_gate.gd wants it there too)
 var _veil: CanvasLayer = null
+var _dark: bool = false      ## it is dark right now, and the work is being done
 func behind(work: Callable, say: String = "") -> void:
-	if DisplayServer.get_name() == "headless":
+	if not veiled or _dark:      # (_dark: the work of one asks for another. A gate opens a rift, and the rift lets him in)
 		work.call()
 		return
 	if _veil != null: return      # a second press while it grows dark: once is enough
@@ -85,7 +87,9 @@ func behind(work: Callable, say: String = "") -> void:
 	get_tree().paused = not Screens.live
 	await over.to(1.0, DARK)
 	get_tree().paused = false
+	_dark = true
 	work.call()
+	_dark = false
 	var calm := 0
 	for i in 40:      # the first pictures of a place take the longest: until three in a row come as they should
 		var t := Time.get_ticks_msec()

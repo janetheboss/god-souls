@@ -802,8 +802,8 @@ func sway(b: Dictionary, wind: float, dt: float) -> void:
 		b["ct"] = 0.0
 	if (b.cape as Array).is_empty():
 		return
-	b.ct += dt
 	b.blow = lerpf(b.blow as float, wind, 1.0 - exp(-5.0 * dt))
+	b.ct += dt * (2.0 + 9.0 * (b.blow as float))      # summed up: the time he has been about, times a speed that changes, made it flutter whenever he set off
 	b.swing = lerpf(b.swing as float, clampf(angle_difference(b.yaw0 as float, b.yaw as float) / maxf(dt, 0.004) * 0.09, -1.0, 1.0), 1.0 - exp(-7.0 * dt))
 	b.yaw0 = b.yaw
 	var sk: Skeleton3D = b.bones
@@ -813,7 +813,7 @@ func sway(b: Dictionary, wind: float, dt: float) -> void:
 		var above := sk.get_bone_global_pose(sk.get_bone_parent(b.cape[c][0])).basis.orthonormalized()
 		for q in (b.cape[c] as Array).size():
 			var f := (q + 1.0) / (b.cape[c] as Array).size()
-			var ripple := sin(t * (2.0 + 9.0 * (b.blow as float)) - q * 1.3 + c * 0.8) * (0.03 + 0.17 * (b.blow as float)) * f
+			var ripple := sin(t - q * 1.3 + c * 0.8) * (0.03 + 0.17 * (b.blow as float)) * f
 			var want := Basis.from_euler(Vector3(0.12 + 1.05 * (b.blow as float) * (0.55 + 0.45 * f) + absf(b.swing) * 0.5 * f + ripple, 0.0, -(b.swing as float) * 0.75 * f + side * (0.05 + 0.12 * absf(b.swing))))
 			sk.set_bone_pose_rotation(b.cape[c][q], (above.inverse() * want).get_rotation_quaternion())
 			above = want

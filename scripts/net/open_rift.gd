@@ -78,6 +78,7 @@ static func clean(r: Variant) -> Dictionary:      ## out of another's hands
 ## first: all go in together, as it opens.
 func _in(first: bool = false) -> void:
 	if not open() or game.run != null and not game.run.over: return
+	while game._veil != null and not game._dark: await get_tree().process_frame      # another opened it while he was on his way somewhere: first he arrives
 	game.behind(_enter.bind(first))
 
 func back() -> void: _in()
