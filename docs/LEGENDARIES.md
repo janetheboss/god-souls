@@ -13,7 +13,7 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Andvaranaut** | Ring | heal 2.5% of damage dealt | When a foe dies: +5% damage for 9 s, up to 16 times |
 | **Draupnir** | Ring | +10% damage, 6% chance on hit to strike again | Every 10 s near foes: +180% damage for 4 s |
 | **Ring of the Nibelung** | Ring | +8% crit chance, +5% damage | When you hit: 30% chance of 0.8 s off all cooldowns (every 0.4 s at most) |
-| **Ring of Proteus** | Ring | +6% damage, +6% max health | Counts as one more piece of every six-piece set you wear a piece of |
+| **Ring of Proteus** | Ring | +6% damage, +6% max health | Counts as one more piece of every six-piece set you wear a piece of. Only one of them can be whole |
 | **Scarab of Khepri** | Amulet | +13.2% max health | Death is refused once every 75 s: you rise with 50% of your life. Below 40% life: take 25% less damage |
 | **The Dream of Morpheus** | Amulet | +15% damage, +15% spell damage, +8% crit chance, +8% attack speed, +15% max health, -5% damage taken | +30% damage for each legendary or set item you wear, +70% if ancient, +170% if primal. Sleeps while a set bonus is active (2 pieces of one set) |
 | **Brisingamen** | Amulet | +14% max health, heal 1.5% of damage dealt | When you hit: 15% chance of a pool of lava, every half second (80% damage) (every 1 s at most) |
@@ -70,24 +70,24 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Hammer of Perun** | Hammer | spell cooldowns -12%, +8% damage | Bombardment: +50% damage, -50% cooldown, it stuns |
 | **Helm of the Dread Beast** | Helm | +10% max health, +8% crit chance | Champion of Light: +30% duration. When you hit with Punish: 0.5 s off the cooldown of Champion of Light |
 | **Living Armour of Ruin** | Armor | -12% damage taken, +10% max health | For 12 s after a great spell: take 35% less damage. When you are struck for 12 s after a great spell: a burst of blood (600% damage) (every 1 s at most) |
-| **Gauntlet of the Unbroken** | Left Arm | -8% damage taken, +10% damage | Shield Throw: +360% damage, -50% cost |
+| **Gauntlet of the Unbroken** | Left Arm | -8% damage taken, +10% damage | Shield Throw: +500% damage, -50% cost |
 | **Fist of the Blood Beast** | Right Arm | +10% Wrath gained, +12% attack speed | Punish: +300% damage, +50% Wrath from it |
 | **Legguards of Endless Suffering** | Girdle | +10% max health, +10% damage | Shield Throw: +160% damage. When you use Shield Throw: take 30% less damage for 4 s |
 | **Greaves of the Last Stand** | Boots | +8% healing received, +10% move speed | War Horse: +150% damage. When you use War Horse: +120% damage for 6 s |
 | **Brand of the Dread Beast** | Amulet | +10% damage, +6% crit chance | For 12 s after a great spell: +180% damage |
-| **Nail of the Endless Fight** | Ring | +8% damage, +25% critical damage | Punish: +140% damage. When you hit with Punish: +5% attack speed for 5 s, up to 8 times |
+| **Nail of the Endless Fight** | Ring | +8% damage, +25% critical damage | Punish: +210% damage. When you hit with Punish: +5% attack speed for 5 s, up to 8 times |
 | **Crown of the Iron Emperor** | Helm | +12% max health, +8% crit chance | Phalanx: 2 more knights of light. +20% damage for each helper at your side (10 at most) |
 | **Soul Chain of the Fallen** | Amulet | +15% summon duration, +15% minion damage | Phalanx: +50% duration, -30% cooldown. When you use a strike: every helper of yours does the same (50% of its damage) |
 | **Armour of the Eternal Prison** | Armor | -15% damage taken, +8% max health | Take 5% less damage for each helper at your side (8 at most) |
 | **Gauntlet of the Soul King** | Left Arm | +15% damage, +10% minion attack speed | When a foe dies: 25% chance of a soulbound soldier at your side for 12 s (every 1 s at most) |
 | **Shackles of the Damned** | Girdle | +10% move speed, +8% max health | Bombardment: -40% cooldown. When you use a great spell: take 40% less damage for 8 s |
-| **Worldbreaker of the Dead** | Hammer | +20% damage, +15% minion damage | +55% damage for each helper at your side (10 at most) |
-| **Right Hand of the Dead Empire** | Right Arm | +12% attack speed, +6% crit chance | Bombardment: +200% damage, 3 more stones |
+| **Worldbreaker of the Dead** | Hammer | +20% damage, +15% minion damage | +80% damage for each helper at your side (10 at most) |
+| **Right Hand of the Dead Empire** | Right Arm | +12% attack speed, +6% crit chance | Bombardment: +550% damage, 3 more stones |
 | **March of the Buried Legion** | Boots | +10% move speed, +10% dash distance | When you use Phalanx: Bombardment goes off too, for nothing (60% of its damage) |
-| **Skull of the Red Waste** | Helm | +8% crit chance, +12% spell damage | Sweeping Flail: +280% damage |
+| **Skull of the Red Waste** | Helm | +8% crit chance, +12% spell damage | Sweeping Flail: +400% damage |
 | **Spines of the Red Waste** | Pauldrons | +15% spell damage, spell cooldowns -6% | Sweeping Flail: -50% cost, +20% area. Shield Bash: -50% cost, +20% area |
 | **Hide of the Red Waste** | Armor | -5% damage taken, +12% max health | When you use Sweeping Flail: take 35% less damage for 3 s. When you use Shield Bash: -15% damage taken for 3 s |
-| **Grip of the Red Waste** | Left Arm | +12% attack speed, +8% damage | Shield Bash: +240% damage |
+| **Grip of the Red Waste** | Left Arm | +12% attack speed, +8% damage | Shield Bash: +340% damage |
 | **Tread of the Red Waste** | Boots | +10% move speed, +10% dash distance | When you hit with Sweeping Flail: healing 0.8% of your life (every 0.3 s at most). While you move: +40% damage |
 | **The Endless Harvest** | Sword | +20% damage, +10% spell damage | When you use a strike: a stack of the harvest, 8 at most, gone after 6 s without a strike. Sweeping Flail and Shield Bash: +50% damage for each stack of the harvest (8 at most) |
 | **Wrappings of the Red Waste** | Girdle | +10% max health, +12% Wrath gained | Every 10th hit with Sweeping Flail: three dust devils, each (1000% damage) |
@@ -136,7 +136,7 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Cloak of the Tempest** | Armor | -12% damage taken, +10% move speed | For 12 s after a great spell: take 35% less damage |
 | **Boots of the Wind Reaper** | Boots | +15% move speed, +10% dash distance | Running Fire: -50% cost. While you move: +60% damage |
 | **Bow of Absolute Chaos** | Bow | +20% damage, +10% damage of power and great spells | Running Fire: +160% damage, 1 more arrow at a time |
-| **Bracer of the Drawn Breath** | Left Arm | +12% attack speed, +8% damage | Running Fire: +380% damage |
+| **Bracer of the Drawn Breath** | Left Arm | +12% attack speed, +8% damage | Running Fire: +560% damage |
 | **Sash of the Falling Barometer** | Girdle | +10% max health, +12% Fury gained | Every 6th hit with Running Fire: nine bolts of lightning, each (500% damage) |
 
 # Monk
@@ -178,7 +178,7 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Visor of the Storm** | Helm | +12% crit chance, +10% attack speed | When you use Flying Kick: +45% damage for 5 s, up to 4 times |
 | **Exoskeleton of the Ronin** | Armor | -12% damage taken, +10% move speed | When you use a movement spell: take 40% less damage for 4 s |
 | **Servo Greaves** | Boots | +15% dash distance, +1 dash charge | Flying Kick: -50% cooldown, +20% distance |
-| **Katana of the Last Protocol** | Sword | +20% damage, +6% crit chance | Flying Kick: +650% damage. When you hit with Flying Kick: lightning that leaps between five foes (1000% damage) (every 0.4 s at most) |
+| **Katana of the Last Protocol** | Sword | +20% damage, +6% crit chance | Flying Kick: +1000% damage. When you hit with Flying Kick: lightning that leaps between five foes (1300% damage) (every 0.4 s at most) |
 | **Coolant Fist of the Ronin** | Right Arm | +12% attack speed, +6% crit chance | Pushing Palm: +180% damage. When you use Pushing Palm: 0.8 s off the cooldown of Flying Kick |
 | **Hakama of the Ninth Reboot** | Girdle | +10% max health, +12% Power gained | When you use Flying Kick: Pushing Palm goes off too, for nothing (150% of its damage) |
 
@@ -196,7 +196,7 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Megingjord** | Girdle | +12% damage | +80% damage to foes within arm's reach. Meteor: -40% cooldown |
 | **Spurs of Hermod** | Boots | +6.2% move speed, -2.2% damage taken | +10% move speed. When you use Teleport: Frost Nova goes off too, for nothing (250% of its damage) |
 | **Splinter of the Snow Queen** | Amulet | +12% spell damage | When you hit with Ice Lance: 25% chance of a burst of frost (450% damage) (every 0.4 s at most) |
-| **Ring of Boreas** | Ring | +10% spell damage, +4% crit chance | Ice Lance: +110% damage. +15% damage to chilled or stunned foes |
+| **Ring of Boreas** | Ring | +10% spell damage, +4% crit chance | Ice Lance: +210% damage. +15% damage to chilled or stunned foes |
 | **Gloves of Yuki-onna** | Bracers | +12% spell damage | Frost Nova: -40% cooldown. When you use Frost Nova: +25% damage for 4 s. Ice Lance: -50% cost |
 | **Coat of Morozko** | Armor | +10% max health, -2% damage taken | When you use a strike: take 30% less damage for 3 s |
 | **Drum Belt of Raijin** | Girdle | +12% spell damage | Chain Lightning: +15% damage, 1 more leap. Thunder Strike: +30% damage |
@@ -221,7 +221,7 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Heart of the Unshackled Star** | Armor | -5% damage taken, +12% max health | When you use a power spell: take 35% less damage for 5 s |
 | **Belt of the Unshackled Star** | Girdle | +10% max health, +12% Power gained | Every 8th hit with Arcane Ray: a wave of starlight (500% damage) |
 | **Steps of the Unshackled Star** | Boots | +10% move speed, +10% dash distance | When you use Teleport: +60% damage for 5 s. Teleport: -30% cooldown |
-| **Dawn, in One Stone** | Orb | +20% damage, +10% spell damage | Arcane Ray: +15% damage. Arcane Ray: +0.4% damage for each point of Power you have |
+| **Dawn, in One Stone** | Orb | +20% damage, +10% spell damage | Arcane Ray: +65% damage. Arcane Ray: +0.4% damage for each point of Power you have |
 | **Orbit of the Unshackled Star** | Ring | +8% damage, +25% critical damage | When you use Arcane Ray: +10% critical damage for 5 s, up to 5 times |
 
 # Druid
@@ -240,8 +240,8 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Talaria** | Boots | +9% move speed, dash cooldown -10% | Trampling Bear: +100% damage, -50% cooldown. When you use Trampling Bear: Cutting Gale goes off too, for nothing (400% of its damage) |
 | **Venom of Jormungandr** | Amulet | +9% damage | Rabid Bite: +300% damage, +150% poison, -50% cooldown. +70% damage to poisoned foes |
 | **Grip of Grendel** | Bracers | +10% damage | Rending Claws: +140% damage. Crushing Paws: +200% damage |
-| **Girdle of Baba Yaga** | Girdle | +12% spell damage | Child of the Whirlwind: +240% damage, +40% duration. Clashing Earth: +120% damage, -50% cost |
-| **Hide of Cernunnos** | Armor | +10% max health | Every wolf spell: +120% damage. When you use a great spell: take 40% less damage for 10 s |
+| **Girdle of Baba Yaga** | Girdle | +12% spell damage | Child of the Whirlwind: +420% damage, +40% duration. Clashing Earth: +120% damage, -50% cost |
+| **Hide of Cernunnos** | Armor | +10% max health | Every wolf spell: +180% damage. When you use a great spell: take 40% less damage for 10 s |
 | **Parashu** | Axe | +13% damage | In the shape of the bear: +90% damage. In the shape of the wolf: +30% attack speed, +50% damage. In your own shape: +60% spell damage |
 | **The Labrys** | Axe | +10% attack speed, +4% crit chance | In the shape of the wolf: +40% attack speed, +20% crit chance, +50% critical damage |
 | **Oshe of Shango** | Axe | +10% damage, 8% chance on hit: lightning leaps to another foe | In your own shape: +80% spell damage. Storm Call: -40% cooldown |
@@ -261,9 +261,9 @@ Nothing else falls: only legendaries and pieces of sets. Everything found lies i
 | **Eyes of the Loom Mother** | Helm | +8% crit chance, +12% spell damage | The Great Hunt: wolves and ravens together, with all their blessings |
 | **Mantle of the Loom Mother** | Pauldrons | +15% spell damage, spell cooldowns -6% | Every 4 s near foes: a child of the Loom Mother at your side for 14 s |
 | **Cocoon of the Loom Mother** | Armor | -5% damage taken, +12% max health | Take 4% less damage for each helper at your side (10 at most) |
-| **Spinneret of the Loom Mother** | Left Arm | +12% attack speed, +8% damage | When you use a strike: every helper of yours does the same (30% of its damage) |
+| **Spinneret of the Loom Mother** | Left Arm | +12% attack speed, +8% damage | When you use a strike: every helper of yours does the same (80% of its damage) |
 | **Egg Sac of the Loom Mother** | Girdle | +10% max health, +12% Spirit gained | When a foe dies: 30% chance of a child of the Loom Mother at your side for 10 s (every 0.5 s at most) |
-| **Fangs of the Loom Mother** | Elemental Claws | +20% damage, +10% spell damage | +60% damage for each helper at your side (10 at most). When you hit with a plain blow: poisoning the foe |
+| **Fangs of the Loom Mother** | Elemental Claws | +20% damage, +10% spell damage | +130% damage for each helper at your side (10 at most). When you hit with a plain blow: poisoning the foe |
 | **Threadwalkers of the Loom Mother** | Boots | +10% move speed, +10% dash distance | When you dash: a web that slows, every half second (200% damage). +60% damage to chilled or stunned foes |
 | **Wedding Band of the Loom Mother** | Ring | +8% damage, +25% critical damage | When you use The Great Hunt: The Loom Mother at your side for 16 s. The Great Hunt: -20% cooldown |
 

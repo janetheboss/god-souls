@@ -118,7 +118,6 @@ func _ready() -> void:
 	_build_hazards()
 	_build_shrine()
 	_build_debtor()
-	_build_stones()
 	_build_decor()
 	_build_way()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
@@ -302,27 +301,6 @@ func _build_debtor(sure: bool = false) -> void:
 	debtor.position = at[dice.randi() % at.size()]
 	add_child(debtor)
 	_track(debtor)
-
-## Two stones on the way, one early and one late, that help at a touch (Boons), each once. Not beside the shrine, and not in a pool.
-var stones: Array = []        ## where they stand
-func _build_stones() -> void:
-	var at := map.spots(_rng, 18.0, 7).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(shrine_at) > 420.0 and p.distance_to(portal) > 260.0 and not hazards.any(func(h: Dictionary) -> bool: return (h.rect as Rect2).grow(90.0).has_point(p)))
-	var kinds := Boons.KINDS.keys()
-	for i in ([at.size() / 3, at.size() - 1] if at.size() > 1 else range(at.size())):
-		var p: Vector2 = at[i]
-		var kind: String = kinds.pop_at(_rng.randi() % kinds.size())
-		var k: Dictionary = Boons.KINDS[kind]
-		var n := Node2D.new()
-		n.position = p
-		add_child(n)
-		var lit := [true]
-		var light := TexLayer.light(self, p, 210.0, k.col as Color, 0.1 if Fx.solid(self) != null else 0.5)
-		if Fx.solid(self) != null: Auras.stone(n, Spells.now, k.col as Color, func() -> bool: return lit[0])
-		stones.append(p)
-		things.append({"pos": p, "label": "%s: %s, %d s" % [k.name, k.says, int(Boons.SEC)], "mark": k.col, "boon": kind, "act": func() -> void:
-			lit[0] = false
-			light.visible = false
-			player.boons.give(kind)})
 
 # --- packs ---------------------------------------------------------------------------------------------------------
 func _plan_packs() -> void:
@@ -540,6 +518,11 @@ func stops_shot(p: Vector2) -> bool:
 
 func sees(a: Vector2, b: Vector2) -> bool:
 	return fd.get("chasm", false) or map.clear_line(a, b)
+
+## Steps on foot from the hero to there; -1: there is no way, or a long one (_look_around).
+func steps(p: Vector2) -> int:
+	var c := map.cell_of(map.floor_near(p, p))
+	return _flow[map._i(c)] if map.inside(c) and not _flow.is_empty() else -1
 
 ## The way from `from` to the hero: straight when nothing is in between, else down the flow field round the corners.
 func steer(from: Vector2, to: Vector2) -> Vector2:

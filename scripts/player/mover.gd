@@ -44,7 +44,7 @@ func step(p: Player, delta: float, held: bool = false) -> Vector2:
 		return Vector2.ZERO
 	return towards(p, goal)
 
-func towards(p: Player, to: Vector2) -> Vector2:
+func towards(p: Node2D, to: Vector2) -> Vector2:
 	var from := p.global_position
 	var m := p.get_parent().get("map") as RiftMap
 	if m == null or _open(m, from, to):

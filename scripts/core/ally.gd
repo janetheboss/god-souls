@@ -1,7 +1,7 @@
 class_name Ally
 extends CharacterBody2D
 ## A summon or pet fighting for the hero: one class, driven by a HelpersData.ALLIES row.
-## It has health (foes attack it, shots and blasts hit it), picks the nearest foe, moves, attacks, and dies or
+## It has health (foes attack it, shots and blasts hit it), stays about the hero, picks the nearest foe there, walks round the walls to it, attacks, and dies or
 ## times out. ai: melee (walk up and strike), ranged (keep distance, shoot), charger (dash in, heavy hit), support (curse and drain).
 ## What its body does meanwhile is read from the same numbers (_act, by HelpersData.MOVES): a blow is drawn back while _cd runs out, so nothing waits for it.
 
@@ -30,6 +30,12 @@ var _tint: Color = Color.WHITE
 var _side: float = 1.0          ## from there it comes
 var _calm: float = 0.0          ## seconds without a foe, standing
 var _flinch: float = 0.0
+const LEASH := 520.0            ## px from the hero: whoever is farther off is no business of theirs
+const STEPS := 13               ## nor whoever is farther on foot, behind a wall
+const STRAY := 760.0            ## px: left behind so far, it comes to him anew
+const LOOK_S := 0.3             ## seconds between two looks round for the nearest
+var _look: float = 0.0
+var _way := Mover.new()         ## round the corners
 
 static func spawn(parent: Node, at: Vector2, kind_id: String, hero: Player, dur: float) -> Ally:
 	var a := Ally.new()
@@ -48,7 +54,12 @@ func _ready() -> void:
 	Stage.actor(self)
 	z_index = 3
 	collision_layer = 0
-	collision_mask = 0
+	collision_mask = 8      # rock, and nothing else, whatever it is and however it moves
+	motion_mode = MOTION_MODE_FLOATING
+	var body := CollisionShape2D.new()
+	body.shape = CircleShape2D.new()
+	(body.shape as CircleShape2D).radius = 12.0
+	add_child(body)
 	health = Health.new()
 	health.max_health = (def.hp as float) * (1.0 + _m("minion_hp")) * (player.health.max_health / 100.0 if player != null else 1.0)   # as his own life grows
 	health.hit_invuln_time = 0.25
@@ -85,19 +96,25 @@ func leave(killed: bool = false) -> void:
 	gone.emit(self)
 	queue_free()
 
-## The nearest foe; one that others of them already fight counts as farther away, so that ten do not fall on one.
+## The foe nearest to it, of those about the hero. (The one it fights already counts as a little nearer: it does not waver between two.)
 func _nearest_foe() -> Node2D:
 	var best: Node2D = null
-	var bd := 900.0
+	var bd := INF
 	for e in get_tree().get_nodes_in_group("enemy"):
 		var n := e as Node2D
-		var d := n.global_position.distance_to(global_position)
-		if d >= 900.0: continue
-		for a in player.helpers.allies: if a != self and is_instance_valid(a) and is_instance_valid(a._target) and a._target == n: d = minf(d + 130.0, 890.0)
-		if d < bd:
+		var d := n.global_position.distance_to(global_position) - (40.0 if is_instance_valid(_target) and n == _target else 0.0)
+		if d < bd and _about(n):
 			bd = d
 			best = n
 	return best
+
+## About the hero, on his side of the walls, and awake.
+func _about(n: Node2D) -> bool:
+	if n.get("asleep") == true or n.global_position.distance_to(player.global_position) > LEASH: return false
+	var rm := get_parent() as Room
+	if rm == null: return true
+	var far := rm.steps(n.global_position)
+	return far >= 0 and far <= STEPS
 
 func _process(delta: float) -> void:
 	_stride += delta * velocity.length() / maxf(_tall * _pace, 1.0)
@@ -114,14 +131,24 @@ func _physics_process(delta: float) -> void:
 	_cd -= delta
 	if def.ai == "stand": return _stand(delta)
 	if _t < COME_S: return
-	if _target == null or not is_instance_valid(_target) or not _target.is_in_group("enemy"):
+	_look -= delta
+	if _look <= 0.0 or not is_instance_valid(_target) or not _target.is_in_group("enemy"):
+		_look = LOOK_S
 		_target = _nearest_foe()
+	var rm := get_parent() as Room
+	var him := player.global_position
+	if global_position.distance_to(him) > STRAY:
+		global_position = player.helpers.beside()
+		Stage.jumped(self)
+		_t = 0.0
+		return
 	var spd := (def.speed as float) * (1.0 + _m("minion_ms"))
 	if _target == null:   # no foe: follow the hero
 		var own := float(get_instance_id() % 628) * 0.01      # a place of its own beside him, where it sits down; what flies goes round him
-		var home := player.global_position + (Vector2(cos(_t + own) * 60.0, -30.0 + sin(_t * 1.3) * 20.0) if def.get("fly", false) else Vector2(cos(own) * 84.0, sin(own) * 52.0))
+		var home := him + (Vector2(cos(_t + own) * 60.0, -30.0 + sin(_t * 1.3) * 20.0) if def.get("fly", false) else Vector2(cos(own) * 84.0, sin(own) * 52.0))
+		if rm != null and not rm.map.clear_line(him, home): home = him
 		var far := home.distance_to(global_position)
-		velocity = (home - global_position).normalized() * minf(spd, far * 3.0) if far > (40.0 if def.get("fly", false) else 110.0 if _calm > 0.0 else 12.0) else Vector2.ZERO
+		velocity = _way.towards(self, home) * minf(maxf(spd, player.move_speed() * 1.1), far * 3.0) if far > (40.0 if def.get("fly", false) else 110.0 if _calm > 0.0 else 12.0) else Vector2.ZERO
 	else:
 		_fight(delta, spd)
 	for a in player.helpers.allies:      # they keep off each other's toes
@@ -133,7 +160,6 @@ func _physics_process(delta: float) -> void:
 		velocity = _dash_dir * spd * 3.0
 		if is_instance_valid(_target) and WeaponController.gap(_target, global_position) < 14.0: _dash_t = 0.0      # it lands before them, not in them
 	move_and_slide()
-	var rm := get_parent() as Room
 	if rm != null:
 		position = position.clamp(rm.bounds.position + Vector2(20, 60), rm.bounds.end - Vector2(20, 20))
 	_calm = _calm + delta if _target == null and velocity.length() < 12.0 else 0.0
@@ -145,7 +171,10 @@ var _puff: float = 0.0
 func _stand(delta: float) -> void:
 	var side := Vector2(-1.0 if player.facing.x >= 0.0 else 1.0, 0.0)
 	var home := player.global_position + side * 40.0 + Vector2(0, -12.0)
-	var near := func(t: Node2D) -> bool: return is_instance_valid(t) and t.is_in_group("enemy") and not (t as Enemy).asleep and t.global_position.distance_to(player.global_position) < (def.range as float)
+	var rm := get_parent() as Room
+	var open := func(a: Vector2, b: Vector2) -> bool: return rm == null or rm.sees(a, b)      # (it has no feet: over a chasm it goes)
+	if not open.call(player.global_position, home): home = player.global_position
+	var near := func(t: Node2D) -> bool: return is_instance_valid(t) and t.is_in_group("enemy") and not (t as Enemy).asleep and t.global_position.distance_to(player.global_position) < (def.range as float) and open.call(player.global_position, t.global_position)
 	if _target == null or not near.call(_target):
 		_target = null
 		_blows = 0
@@ -174,7 +203,8 @@ func _stand(delta: float) -> void:
 				if _blows == 0: _cd = (def.rate as float) / (1.0 + _m("minion_as"))
 	var go := (to - global_position)
 	velocity = go.limit_length((def.speed as float) * delta) / maxf(delta, 0.001) if go.length() > 2.0 else Vector2.ZERO
-	global_position += velocity * delta
+	var next := global_position + velocity * delta
+	global_position = next if open.call(global_position, next) else player.global_position      # no wall lets it through: it steps out of him anew
 	_puff -= delta
 	if _puff <= 0.0 and Fx.solid(get_parent()) != null:
 		_puff = 0.05
@@ -242,6 +272,12 @@ func _fight(_delta: float, spd: float) -> void:
 	var to := _target.global_position - global_position
 	var d := to.length()
 	var rate := (def.rate as float) / (1.0 + _m("minion_as"))
+	var rm := get_parent() as Room
+	var close: bool = def.ai in ["melee", "charger"]
+	var free := rm == null or (rm.map.clear_line(global_position, _target.global_position) if close else rm.sees(global_position, _target.global_position))
+	if not free:      # a corner between them: round it first
+		velocity = _way.towards(self, _target.global_position) * spd
+		return
 	match def.ai as String:
 		"melee", "charger":
 			if WeaponController.gap(_target, global_position) > (def.range as float):

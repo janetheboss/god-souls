@@ -42,7 +42,7 @@ The older sets that nobody named (Cyber Samurai, Tempest, Berserker, Red Waste, 
 
 ## Legendaries
 - **The Dream of Morpheus** (amulet, new): many stats; while no set bonus is active, more damage for every legendary or set item worn, far more for an ancient, enormously more for a primal.
-- **Ring of Proteus**: one more piece of every set, as before: five pieces and the ring are six.
+- **Ring of Proteus**: one more piece of every set, as before: five pieces and the ring are six. Only one great set can be whole at a time, the one he wears most of (29 December 2026): five and five with the ring were two at once, up to 3.8 times as strong as anything else.
 - Every class has for every part of the body one that feeds these builds, and all are several times stronger than they were: a legendary changes how a spell goes, as in the great games of this kind.
 - All of them can be unlocked at the Altar of Powers for shards, three at a time (weapon, armour, jewel), as before.
 

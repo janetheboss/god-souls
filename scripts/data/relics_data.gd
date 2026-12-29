@@ -489,9 +489,9 @@ const LIST: Array = [
 ## Sets: (2) a stat, (4) a power of their own, (6) a huge one. Pairs have only a (2). spirit: named on the card when a tier summons one.
 const SETS: Dictionary = {
 	# pairs: one bonus, at two. cls: whose it is ("" everyone's)
-	"thought": {"name": "Thought and Memory", "cls": "", "two": {"pair_thought": 0.9}, "four": {}, "six": {}, "color": Color(0.6, 0.7, 1.0)},
-	"sunmoon": {"name": "Sun and Moon", "cls": "", "two": {"pair_sunmoon": 1.0}, "four": {}, "six": {}, "color": Color(1.0, 0.9, 0.55)},
-	"twins": {"name": "The Dioscuri", "cls": "", "two": {"pair_twins": 0.4}, "four": {}, "six": {}, "color": Color(0.85, 0.85, 1.0)},
+	"thought": {"name": "Thought and Memory", "cls": "", "two": {"pair_thought": 0.9, "cost_red": 0.2}, "four": {}, "six": {}, "color": Color(0.6, 0.7, 1.0)},
+	"sunmoon": {"name": "Sun and Moon", "cls": "", "two": {"pair_sunmoon": 1.0, "cost_red": 0.2}, "four": {}, "six": {}, "color": Color(1.0, 0.9, 0.55)},
+	"twins": {"name": "The Dioscuri", "cls": "", "two": {"pair_twins": 0.4, "cost_red": 0.2}, "four": {}, "six": {}, "color": Color(0.85, 0.85, 1.0)},
 	"road": {"name": "The Long Road", "cls": "", "two": {}, "four": {}, "six": {}, "color": Color(0.9, 0.75, 0.45)},
 	"feast": {"name": "Feast and Famine", "cls": "", "two": {}, "four": {}, "six": {}, "color": Color(0.95, 0.4, 0.25)},
 	"hands": {"name": "The Hundred Hands", "cls": "", "two": {}, "four": {}, "six": {}, "color": Color(0.85, 0.7, 0.5)},
@@ -642,7 +642,7 @@ static func rise(on: Dictionary, of: Dictionary, altar: Array) -> float:
 static func with_joker(on: Dictionary, altar: Array) -> Dictionary:
 	return on.merged({"cube": JOKER}) if altar.has(JOKER) and not on.values().has(JOKER) else on
 
-## Worn, it is one more piece of every great set of which he wears at least one. Not of a pair: one half would be the whole.
+## Worn, it is one more piece of every great set of which he wears at least one, but makes only one of them whole. Not of a pair: one half would be the whole.
 const JOKER := "r_proteus"
 
 ## How many pieces of each set are worn: {set: pieces}. Who wants to know it of every set asks this once: the hero's looks do so with every picture.
@@ -652,7 +652,11 @@ static func counts(equipped: Dictionary) -> Dictionary:
 		var sid: String = get_def(id as String).get("set", "")
 		if sid != "": by[sid] = (by.get(sid, 0) as int) + 1
 	var more := equipped.values().has(JOKER)
-	for sid in by: by[sid] = mini((by[sid] as int) + int(more and set_size(sid) > 2), set_size(sid))      # a seventh piece adds nothing but itself
+	var most := ""      # of two great sets that would both be whole with it, only the one he wears most of is
+	if more: for sid in SETS: if by.has(sid) and set_size(sid) > 2 and (most == "" or by[sid] > by[most]): most = sid
+	for sid in by:
+		var great := set_size(sid) > 2
+		by[sid] = mini((by[sid] as int) + int(more and great), set_size(sid) - int(more and great and sid != most))      # a seventh piece adds nothing but itself
 	return by
 
 static func set_count(equipped: Dictionary, set_id: String) -> int:

@@ -463,7 +463,6 @@ func reset_for_run() -> void:
 	_thrown_t = 0.0
 	helpers.clear_all()
 	legend.clear()
-	boons.clear()
 	skills.clear()
 	_fling_t = 0.0
 	weapons.power = 50.0

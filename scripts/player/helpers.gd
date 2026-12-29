@@ -12,11 +12,16 @@ func _ready() -> void:
 
 func call_ally(kind: String, dur: float) -> Ally:
 	if allies.size() >= HelpersData.MOST: return null
-	var at := player.global_position + Vector2(rng.randf_range(-60, 60), rng.randf_range(-40, 40))
-	var a := Ally.spawn(player.get_parent(), at, kind, player, dur * (1.0 + player.mods.total("summon_dur")))
+	var a := Ally.spawn(player.get_parent(), beside(), kind, player, dur * (1.0 + player.mods.total("summon_dur")))
 	a.tree_exiting.connect(func() -> void: allies.erase(a))   # every way out (death, timeout, the room freed) leaves the list
 	allies.append(a)
 	return a
+
+## A place at his side, on his side of the walls.
+func beside() -> Vector2:
+	var at := player.global_position + Vector2(rng.randf_range(-60, 60), rng.randf_range(-40, 40))
+	var rm := player.get_parent() as Room
+	return at if rm == null or rm.map.clear_line(player.global_position, at) else player.global_position
 
 ## Kinds that hunt in one place of the bar are counted once for a card or a test.
 func of_kind(kind: String) -> int:

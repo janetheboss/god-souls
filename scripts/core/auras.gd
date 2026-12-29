@@ -690,66 +690,6 @@ static func item(l: Loot, sp: Spells) -> bool:
 const GIFTS: Array = [Color(1.0, 0.36, 0.2), Color(1.0, 0.62, 0.15), Color(0.4, 1.0, 0.55)]   ## a blessing, a thing, another blessing
 const HOLY := Color(1.0, 0.84, 0.45)
 
-## A stone that helps: a crystal taller than he is, out of a broken rock, in the colour of what it gives, splinters turning about it. lit: false = spent, and grey.
-const STONE := 128.0            ## px
-static func stone(who: Node2D, sp: Spells, c: Color, lit: Callable) -> void:
-	var hub := Node3D.new()
-	var rock := Spells._stuff(Color(0.2, 0.185, 0.19), 0.0, 0.95)
-	for q in [["r1", Vector3(0.0, 0.0, 0.0), 0.95, 0.4], ["r3", Vector3(0.42, 0.0, 0.18), 0.5, 2.1], ["r5", Vector3(-0.4, 0.0, 0.12), 0.46, 4.0]]:
-		var b := MeshInstance3D.new()
-		b.mesh = Terrain._stone(q[0])
-		b.material_override = rock
-		b.position = q[1]
-		b.scale = Vector3.ONE * (q[2] as float) * Vector3(1.0, 0.55, 1.0)
-		b.rotation.y = q[3]
-		hub.add_child(b)
-	var bright := Spells._stuff(c.darkened(0.35), 1.15, 0.18, 0.1)
-	var tall := Spells.high(STONE) * 0.5
-	var teeth: Array[MeshInstance3D] = []
-	for q in [[Vector3(0, 0.1, 0), 1.0, 0.24, 0.0, 0.0], [Vector3(0.2, 0.1, 0.05), 0.55, 0.15, -0.42, 0.3], [Vector3(-0.2, 0.1, 0.02), 0.62, 0.15, 0.36, -0.2]]:
-		var t := sp._piece(Spells.mesh("spike"), bright, q[0], Vector3(q[2], tall * (q[1] as float), q[2]), Vector3(q[4], 0.0, q[3]))
-		hub.add_child(t)
-		teeth.append(t)
-	var live := Node3D.new()        # all that goes out when it is spent
-	hub.add_child(live)
-	var ring := band(sp, 58.0, 5.0, c, 1.0, 0, 1.5)
-	ring.scale.z = SQUASH
-	live.add_child(ring)
-	var far := Spells.high(420.0)
-	live.add_child(_set_a(sp._piece(Spells.mesh("rod"), Spells._mat("shaft", false), Vector3(0, far * 0.5, 0), Vector3(0.34, far, 0.34), Vector3.ZERO, c), 0.0, 0.55))
-	var bits: Array[MeshInstance3D] = []
-	for i in 5:
-		var s := sp._piece(Spells.mesh("spike"), bright, Vector3.ZERO, Vector3(0.05, 0.11, 0.05))
-		live.add_child(s)
-		bits.append(s)
-	var motes := breath(sp, "spark", c.lightened(0.2), 34.0, 12, 1.6)
-	(motes.process_material as ParticleProcessMaterial).gravity = Vector3(0, 0.8, 0)
-	live.add_child(motes)
-	var light := OmniLight3D.new()
-	light.light_color = c
-	light.omni_range = 4.6
-	light.position = Vector3(0, tall * 1.3, 0.5)
-	live.add_child(light)
-	var clock := [0.0, 1.0]
-	sp.ride(who, hub, 0.0, func(t: Node3D, q: Node2D, delta: float) -> void:
-		clock[0] += delta
-		var tt: float = clock[0]
-		var was: float = clock[1]
-		clock[1] = move_toward(was, 1.0 if lit.call() else 0.0, delta * 2.0)
-		var on: float = clock[1]
-		if on == 0.0 and was > 0.0: for tooth in teeth: tooth.material_override = Spells._stuff(Color(0.24, 0.24, 0.26), 0.0, 0.6)
-		live.visible = on > 0.01
-		motes.emitting = on > 0.5
-		light.light_energy = on * (2.3 + 0.35 * sin(tt * 2.4))
-		t.position = Stage.at(Stage.where(q), 0.0)
-		(ring.get_child(0) as Node3D).rotation.y = tt * 0.4
-		for i in 5:
-			var a := tt * 0.8 + TAU * i / 5.0
-			bits[i].position = Vector3(cos(a) * 0.5, tall * (0.9 + 0.55 * sin(tt * 0.9 + i * 1.7)), sin(a) * 0.5 * SQUASH)
-			bits[i].rotation = Vector3(0.5, tt * 1.4 + i, 0.3)
-		var hero := q.get_tree().get_first_node_in_group("player") as Node2D
-		_layer(t, hero == null or hero.global_position.y < q.global_position.y))
-
 ## The Burning Tree (tools/burning_tree.py grows it): charred wood with embers in its furrows and leaves of flame. on: 1 it burns, 0 only the black wood is
 ## left; thin: how much of it is left out round him (him: where he is), so that he is seen when he stands behind it.
 const VEIL := "instance uniform float on = 1.0;\ninstance uniform float thin = 0.0;\ninstance uniform vec3 him = vec3(0.0);\nbool gone(vec2 at, vec2 from) { vec2 q = mod(floor(at), 2.0); return thin * smoothstep(0.95, 0.45, length(from)) > (abs(q.x - q.y) * 2.0 + q.y + 0.5) * 0.25; }\n"

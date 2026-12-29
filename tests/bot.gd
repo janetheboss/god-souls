@@ -52,7 +52,7 @@ static func cast(p: Player, to: Vector2) -> bool:
 		if s.shape in ["flip", "ride"]: continue
 		if s.shape == "vow" and not sk._vow.is_empty(): continue
 		if sk.form != "" and not s.has("turns") and s.tag in ["strike", "power"] and p.legend.powers.values().any(func(q): return q.get("while", "") == sk.form): continue      # he stays the beast his set is about
-		if s.has("gain") and s.tag == "strike" and p.weapons.power > 75.0: continue
+		if s.has("gain") and s.tag == "strike" and p.weapons.power > 75.0 and not p.legend.powers.values().any(func(q): return q.get("stack", "") == "note"): continue      # (every cast is a note to the set that counts them)
 		if s.shape == "hunt" and sk._bands.has(s.id): continue
 		if s.shape == "sentry" and sk.sentries() >= int(s.get("max", 1)): continue
 		if s.shape in ["whirl", "strafe", "ray"] and sk.whirling(): continue

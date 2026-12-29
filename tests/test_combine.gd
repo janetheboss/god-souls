@@ -33,6 +33,16 @@ func _both(big: String, small: Array) -> Dictionary:
 		if not with.is_empty() and RelicsData.set_count(with, big) <= 6 and RelicsData.set_count(on, big) < 6: on = with
 	return on
 
+## Five pieces of one great set, five of another and the ring: one is whole, not both; and six of one are whole beside five of another.
+func _one_whole() -> void:
+	var bad := []
+	for on in [["eye", 5, "wildhunt", 5], ["wildhunt", 5, "eye", 5], ["phoenix", 5, "verdict", 5], ["phoenix", 4, "verdict", 6], ["demon", 5, "phoenix", 3]]:
+		var worn := {"cube": RelicsData.JOKER}
+		for id in RelicsData.pieces(on[0]).slice(0, on[1]) + RelicsData.pieces(on[2]).slice(0, on[3]): worn[id] = id
+		var n := RelicsData.counts(worn)
+		if [n[on[0]], n[on[2]]].count(6) != 1 or n[on[0]] + n[on[2]] != mini(on[1] + on[3] + 2, 11): bad.append([on, n])
+	check(bad.is_empty(), "the ring makes one great set whole, never two %s" % [bad])
+
 ## Counting every set at once says the same as going through the whole outfit for each of them, and he is dressed the same, whatever he wears.
 func _same_as_before() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -50,10 +60,13 @@ func _same_as_before() -> void:
 		var best := ""
 		var most := LookData.NEED - 1
 		var by := {}
+		var ring := on.values().has(RelicsData.JOKER)
+		var real := func(sid: String) -> int: return on.values().filter(func(id: String) -> bool: return RelicsData.get_def(id).get("set", "") == sid).size()
 		for sid in RelicsData.SETS:
-			var n := 0
-			for sl in on: n += int(RelicsData.get_def(on[sl]).get("set", "") == sid)
-			if n > 0 and RelicsData.set_size(sid) > 2 and n < RelicsData.set_size(sid) and on.values().has(RelicsData.JOKER): n += 1
+			var n: int = real.call(sid)
+			if ring and n > 0 and RelicsData.set_size(sid) > 2:      # the ring: one more of each great one, whole only the one he wears most of
+				var more := RelicsData.SETS.keys().filter(func(o: String) -> bool: return RelicsData.set_size(o) > 2 and (real.call(o) > n or real.call(o) == n and RelicsData.SETS.keys().find(o) < RelicsData.SETS.keys().find(sid)))
+				n = n + 1 if more.is_empty() else mini(n + 1, 5)
 			by[sid] = mini(n, RelicsData.set_size(sid))
 			wrong.count += int(RelicsData.set_count(on, sid) != by[sid])
 		for sid in LookData.SETS:
@@ -125,6 +138,7 @@ func _init() -> void:
 	check(not RelicsData.pieces("faces").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "legs"), "no boots among the old masters' pieces: those are the legendary that doubles them")
 	check(not RelicsData.pieces("wildhunt").any(func(id: String) -> bool: return RelicsData.get_def(id).kind == "weapon"), "no weapon in the Wild Hunt: the bow goes with it")
 	_same_as_before()
+	_one_whole()
 	await _from_the_altar()
 	var rc := RunController.new()
 	root.add_child(rc)

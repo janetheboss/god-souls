@@ -39,6 +39,7 @@ func _init() -> void:
 	await _dream(cls)
 	await _outfits(cls)
 	_rise(cls)
+	_thrift(cls)
 	rc.queue_free()
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
@@ -324,7 +325,7 @@ func _druid() -> void:
 	await one.call("crushing_paws")
 	await frames(10)
 	var one_ := p.legend.stack("wrath")
-	check(p.skills.form == "bear" and one_ >= 1 and one_ <= 3 and is_equal_approx(p.legend.lift(p.skills.made("crushing_paws")), 1.0 + one_ * 1.6) and p.legend.lift(p.skills.made("rending_claws")) == 1.0, "each blow of the bear makes him heavier (%d, x%.1f)" % [one_, p.legend.lift(p.skills.made("crushing_paws"))])
+	check(p.skills.form == "bear" and one_ >= 1 and one_ <= 3 and is_equal_approx(p.legend.lift(p.skills.made("crushing_paws")), 1.0 + one_ * (LegendData.SETS.jade[2][0].each as float)) and p.legend.lift(p.skills.made("rending_claws")) == 1.0, "each blow of the bear makes him heavier (%d, x%.1f)" % [one_, p.legend.lift(p.skills.made("crushing_paws"))])
 	var there := rm.get_children().filter(func(q): return q is SkillField and q.s.get("look", "") == "boulder").size()
 	for i in 14:
 		await one.call("crushing_paws")
@@ -480,6 +481,27 @@ func _ring(cls: String) -> void:
 		wear(sid, 5, [], ["r_proteus"])
 		var altar := p.legend.powers.keys().filter(func(k): return (k as String).begins_with(sid + ":2")).size()
 		check(five == 0 and worn == LegendData.SETS[sid][2].size() and altar == worn, "%s: five pieces and the ring are the whole set" % RelicsData.SETS[sid].name)
+
+## Every set makes the spells it is about cheaper, or gives back what they cost (the user's rule): two pieces are enough, and it is felt.
+func _thrift(cls: String) -> void:
+	for sid in RelicsData.SETS:
+		var whose: String = RelicsData.SETS[sid].cls
+		if whose != cls and not (whose == "" and cls == "knight"): continue
+		var row: Array = LegendData.PAIRS.get(sid, []) if RelicsData.set_size(sid) == 2 else LegendData.SETS[sid][0]
+		var gives := row.filter(func(q: Dictionary) -> bool: return q.has("power") or q.has("refund") or q.get("mods", {}).has("cost_red") or (q.get("tune", {}).get("times", {}).get("cost", 1.0) as float) < 1.0 or (q.get("tune", {}).get("times", {}).get("gain", 1.0) as float) > 1.0)
+		check(not gives.is_empty() or RelicsData.SETS[sid].two.has("cost_red"), "%s: cheaper spells, or more to spend on them" % RelicsData.SETS[sid].name)
+		var mine := SkillsData.of(cls).filter(func(s: Dictionary) -> bool: return gives.any(func(q: Dictionary) -> bool: return q.has("tune") and SkillsData.meant(q.tune.spell, s) or q.get("on", "") == "cast" and SkillsData.meant(q.get("of", "*"), s)))
+		if mine.is_empty() and RelicsData.SETS[sid].two.get("cost_red", 0.0) + gives.filter(func(q: Dictionary) -> bool: return q.has("mods")).size() > 0.0: mine = SkillsData.of(cls)
+		for s in mine:      # what one use of it takes from him, or gives him
+			if (s.cost as float) == 0.0 and not gives.any(func(q: Dictionary) -> bool: return q.has("power") or q.get("tune", {}).get("times", {}).has("gain")): continue      # what is free cannot be cheaper
+			var left := []
+			for n in [0, 2]:
+				wear(sid, n, [], [], [s.id])
+				p.weapons.power = 30.0
+				p.skills.cd.clear()
+				p.skills.cast(0, Vector2(80, 0))
+				left.append(p.weapons.power)
+			check(left[1] > left[0] + 0.9, "%s: after %s %.0f are left, without it %.0f" % [sid, s.name, left[1], left[0]])
 
 ## A whole great set grows with the rank of all he wears, as the Dream does; five pieces, or two small sets, do not.
 func _rise(cls: String) -> void:

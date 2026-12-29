@@ -6,13 +6,13 @@
     "g_waste_shoulders",
     "g_waste_torso",
     "g_waste_arml",
-    "m_heracles",
+    "g_holy_armr",
     "g_waste_ring",
     "r_draupnir",
     "g_waste_pants",
     "g_waste_legs",
     "g_waste_weapon",
-    "a_khepri"
+    "g_metal_amulet"
    ],
    "cube": [
     "a_morpheus",
@@ -37,12 +37,12 @@
     "g_berserk_head",
     "g_berserk_torso",
     "g_berserk_arml",
-    "g_berserk_armr",
+    "g_holy_armr",
     "g_berserk_pants",
     "g_berserk_legs",
-    "g_berserk_amulet",
+    "g_metal_amulet",
     "g_berserk_ring",
-    "s_talos",
+    "g_bell_shoulders",
     "w_sword_excalibur",
     "r_draupnir"
    ],
@@ -67,16 +67,16 @@
   "phalanx": {
    "items": [
     "g_rev_head",
-    "g_rev_amulet",
+    "c_graeae_eye",
     "g_rev_torso",
     "g_rev_arml",
     "g_rev_pants",
     "g_rev_weapon",
     "g_rev_armr",
     "g_rev_legs",
-    "s_atlas",
+    "g_bell_shoulders",
     "r_olifant",
-    "r_draupnir"
+    "g_metal_ring"
    ],
    "cube": [
     "a_morpheus",
@@ -104,12 +104,12 @@
     "g_holy_armr",
     "g_holy_amulet",
     "g_holy_pants",
-    "s_atlas",
-    "w_sword_caladbolg",
+    "g_bell_shoulders",
+    "g_metal_weapon",
     "t_beowulf",
     "l_theseus",
     "r_olifant",
-    "r_draupnir"
+    "g_metal_ring"
    ],
    "cube": [
     "r_proteus",
@@ -142,7 +142,7 @@
     "m_hector",
     "p_gilgamesh",
     "r_draupnir",
-    "r_olifant"
+    "g_metal_ring"
    ],
    "cube": [
     "r_proteus",
@@ -174,7 +174,7 @@
     "l_ajax",
     "m_hephaestus",
     "p_hippolyta",
-    "s_medusa",
+    "g_bell_shoulders",
     "r_draupnir"
    ],
    "cube": [
@@ -231,7 +231,7 @@
   },
   "laden": {
    "items": [
-    "h_ariadne",
+    "g_knives_head",
     "a_stymphalian",
     "r_houyi",
     "r_atalanta",
@@ -240,7 +240,7 @@
     "m_philoctetes",
     "p_chiron",
     "l_ceryneian",
-    "s_garuda",
+    "g_eye_shoulders",
     "w_bow_heracles"
    ],
    "cube": [
@@ -337,10 +337,10 @@
     "g_eye_legs",
     "w_bow_failnot",
     "p_orion",
-    "r_atalanta",
+    "g_hunt_ring",
     "r_draupnir",
-    "a_khepri",
-    "m_hephaestus"
+    "g_hunt_amulet",
+    "g_hunt_armr"
    ],
    "cube": [
     "r_proteus",
@@ -404,8 +404,8 @@
     "m_jingwei",
     "p_zhongkui",
     "l_fengbo",
-    "h_ariadne",
-    "s_talos",
+    "g_faces_head",
+    "g_storms_shoulders",
     "w_claws_cerberus"
    ],
    "cube": [
@@ -471,7 +471,7 @@
     "l_league",
     "a_lugh",
     "m_witching",
-    "m_hermes",
+    "g_names_armr",
     "r_draupnir"
    ],
    "cube": [
@@ -503,7 +503,7 @@
     "w_daggers_fragarach",
     "l_bodhidharma",
     "p_hippolyta",
-    "a_khepri",
+    "g_storms_amulet",
     "r_gyges",
     "r_draupnir"
    ],
@@ -631,12 +631,12 @@
     "g_demon_armr",
     "g_demon_torso",
     "g_demon_pants",
-    "w_staff_circe",
+    "g_verdict_weapon",
     "s_empedocles",
     "l_theseus",
     "a_harmonia",
-    "r_solomon",
-    "r_apollonius"
+    "g_phoenix_ring",
+    "g_verdict_ring"
    ],
    "cube": [
     "r_proteus",
@@ -699,7 +699,7 @@
     "g_verdict_legs",
     "s_empedocles",
     "p_hippolyta",
-    "w_orb_lapis",
+    "g_demon_weapon",
     "m_witching",
     "m_nuada",
     "r_apollonius"
@@ -766,8 +766,8 @@
     "l_talaria",
     "r_freyja",
     "r_lycaon",
-    "h_ariadne",
-    "s_talos",
+    "g_moon_head",
+    "g_jade_shoulders",
     "w_axe_labrys"
    ],
    "cube": [
@@ -895,10 +895,10 @@
     "g_dragon_ring",
     "g_dragon_legs",
     "w_spear_areadbhar",
-    "s_tlaloc",
+    "g_jade_shoulders",
     "m_jarn",
     "p_yaga",
-    "a_khepri",
+    "g_jade_amulet",
     "r_draupnir"
    ],
    "cube": [

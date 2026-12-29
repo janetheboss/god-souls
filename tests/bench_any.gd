@@ -1,7 +1,7 @@
 extends SceneTree
 ## What a thing is worth in a fight, measured the same way for a spell, an enhancement, an item or a set: the bot fights a crowd and then one great
 ## foe with it. Jobs are lines of a file, each a Dictionary: {"n": name, "c": class, "bar": [spells], "runes": {spell: k}, "filled": share of all enhancements he has, "items": [ids], "sets": {set: pieces},
-## "lvl": item level, "rank": 0-2, "s": seconds of each fight, "hp": seconds of plain blows one of the crowd lives (14: bare hands; 150: a set)}. Prints  R name | crowd | boss | tough | heal   (damage in seconds of his own plain blows)
+## "copies": {slot: a copy as in the save}, "lvl": item level, "rank": 0-2, "s": seconds of each fight, "hp": seconds of plain blows one of the crowd lives (14: bare hands; 150: a set)}. Prints  R name | crowd | boss | tough | heal   (damage in seconds of his own plain blows)
 ## and  C name | {spell: how often he cast it, crowd and boss together}.
 ## Run: godot --headless --fixed-fps 60 --path . -s tests/bench_any.gd -- <file> <part> <of parts>
 
@@ -96,6 +96,7 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 			places[free[0]] = id
 			left -= 1
 	for id in j.get("items", []): rc.rs.equip(id, p, "", {"id": id, "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
+	for sl in j.get("copies", {}): rc.rs.equip(j.copies[sl].id, p, sl, j.copies[sl])      # real copies with their rolled stats, each in its place
 	for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "level": int(j.get("lvl", 0)), "rank": int(j.get("rank", 0)), "lines": [], "sealed": false})
 	for s in [p.weapons.rng, p.skills.rng, p.legend.rng, p.helpers.rng]: s.seed = int(j.get("seed", 7))
 	seed(int(j.get("seed", 7)))
@@ -106,6 +107,7 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 	p.collision_mask = 1
 	var mid := rm.map.pos_of(rm.map.arena.get_center())
 	p.global_position = mid
+	if not boss: print("D %s | %d worn | dream %.2f" % [j.n, rc.rs.relics.size(), rc.rs.dream()])
 	if boss: _foe(mid + Vector2(70, 0), true)
 	else:      # they stand round one who fights hand to hand; one who shoots has them before him
 		var far := Vector2(235, 0) if p.weapons.def.kind == "projectile" else Vector2.ZERO

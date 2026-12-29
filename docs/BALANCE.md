@@ -118,37 +118,44 @@ The user: a hero in a whole set, all of it primal, should match one in primal le
 - Then all 28 builds were brought together, the weak raised; Iron Eye and Howling Moon, far above the rest, lowered. The Monkey King's numbers are the user's and stay.
 - Within a class each great set stands between about 0.7 and 1.3 times the middle of its outfits without a set.
 
-`tests/outfits.json`: every build with its spells and the best enhancement of each (all four tried). Sets wear five pieces, six legendaries and at the altar the Ring of Proteus and two
-powers; the others eleven legendaries, the Dream and two powers. `tests/bench_any.gd`, level 50, 14 s a fight; crowd and one foe taken together, in seconds of the class's own plain blows.
-One run each: 10-20% either way is chance. Half of the difference between ranks are the items' own stats.
+`tests/outfits.json`: every build with its spells and the best enhancement of each (all four tried). Sets wear five pieces, six other things and at the altar the Ring of Proteus and two
+powers; the others eleven things of which no two are of one set, the Dream and two powers. `tests/bench_any.gd`, level 50, 14 s a fight; crowd and one foe taken together, in seconds of the
+class's own plain blows. One run each: 10-20% either way is chance (the kick build up to 30%). Half of the difference between ranks are the items' own stats.
+
+29 December 2026, since pieces of sets count for the Dream: every place of every outfit was tried with the best single piece of a set, on both sides, and what was better by a tenth stays in the
+list. It helps sets as much as the Dream, for with the ring one piece of another great set already gives that set's first bonus. Two great sets whole at once (five, five and the ring) did up to
+3.8 times what anything else did: only one can be whole now.
+
+Every set makes the spells it is about cheaper or gives back what they cost, from two pieces on (the user's rule, the same day). The sets below are measured with it; Metalhead, the demon set and the
+Threefold Verdict strike less hard for it, the last above all: its spells used to run dry.
 
 | Class | Build | Ordinary | Ancient | Primal |
 |---|---|---|---|---|
-| knight | champion | 42,700 | 105,000 | 295,000 |
-| knight | flail | 22,900 | 75,000 | 293,000 |
-| knight | phalanx | 41,900 | 101,000 | 256,000 |
-| knight | set: bell | 40,200 | 112,000 | 362,000 |
-| knight | set: holy | 39,300 | 100,000 | 274,000 |
-| knight | set: metal | 36,900 | 116,000 | 357,000 |
-| hunter | laden | 40,200 | 102,000 | 317,000 |
-| hunter | strafe | 40,300 | 100,000 | 293,000 |
-| hunter | set: eye | 38,300 | 111,000 | 370,000 |
-| hunter | set: knives | 45,900 | 130,000 | 363,000 |
-| hunter | set: wildhunt | 48,600 | 127,000 | 303,000 |
-| monk | kick | 41,800 | 108,000 | 449,000 |
-| monk | palm | 52,200 | 148,000 | 391,000 |
-| monk | set: faces | 50,200 | 128,000 | 366,000 |
-| monk | set: names | 48,700 | 141,000 | 352,000 |
-| monk | set: storms | 59,900 | 160,000 | 524,000 |
-| mage | ice | 36,700 | 96,000 | 312,000 |
-| mage | lightning | 52,700 | 144,000 | 428,000 |
-| mage | ray | 32,500 | 105,000 | 361,000 |
-| mage | set: demon | 53,300 | 137,000 | 383,000 |
-| mage | set: phoenix | 36,600 | 110,000 | 349,000 |
-| mage | set: verdict | 32,300 | 95,000 | 331,000 |
-| druid | bite | 29,300 | 85,000 | 233,000 |
-| druid | hunt | 34,900 | 92,000 | 250,000 |
-| druid | whirl | 35,900 | 96,000 | 305,000 |
-| druid | set: dragon | 43,700 | 111,000 | 340,000 |
-| druid | set: jade | 43,500 | 134,000 | 360,000 |
-| druid | set: moon | 42,400 | 104,000 | 327,000 |
+| knight | champion | 59,400 | 175,000 | 483,000 |
+| knight | flail | 45,200 | 153,000 | 618,000 |
+| knight | phalanx | 61,000 | 163,000 | 397,000 |
+| knight | set: bell | 54,000 | 149,000 | 514,000 |
+| knight | set: holy | 50,400 | 152,000 | 594,000 |
+| knight | set: metal | 48,400 | 170,000 | 591,000 |
+| hunter | laden | 51,100 | 123,000 | 461,000 |
+| hunter | strafe | 49,200 | 125,000 | 370,000 |
+| hunter | set: eye | 40,400 | 120,000 | 446,000 |
+| hunter | set: knives | 49,000 | 146,000 | 417,000 |
+| hunter | set: wildhunt | 63,900 | 148,000 | 374,000 |
+| monk | kick | 51,900 | 145,000 | 589,000 |
+| monk | palm | 67,400 | 214,000 | 578,000 |
+| monk | set: faces | 75,700 | 186,000 | 488,000 |
+| monk | set: names | 72,800 | 183,000 | 457,000 |
+| monk | set: storms | 68,500 | 186,000 | 617,000 |
+| mage | ice | 48,000 | 132,000 | 379,000 |
+| mage | lightning | 51,900 | 137,000 | 436,000 |
+| mage | ray | 41,300 | 131,000 | 447,000 |
+| mage | set: demon | 47,000 | 148,000 | 515,000 |
+| mage | set: phoenix | 62,700 | 173,000 | 472,000 |
+| mage | set: verdict | 45,200 | 143,000 | 476,000 |
+| druid | bite | 38,200 | 121,000 | 369,000 |
+| druid | hunt | 45,100 | 118,000 | 312,000 |
+| druid | whirl | 44,800 | 118,000 | 362,000 |
+| druid | set: dragon | 44,800 | 122,000 | 381,000 |
+| druid | set: jade | 50,400 | 131,000 | 395,000 |
+| druid | set: moon | 47,800 | 121,000 | 368,000 |

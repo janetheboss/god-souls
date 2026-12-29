@@ -126,7 +126,7 @@ func trigger(pw: Dictionary) -> void:
 		"cast":
 			p.skills.bar[0] = meant(pw.get("of", "*")).id
 			p.skills.cd.erase(p.skills.bar[0])
-			p.weapons.power = 90.0
+			p.weapons.power = 60.0 if pw.has("power") else 90.0      # (room for what it gives)
 			if pw.has("pop"): for e in foes: p.skills._sway(e, "brand", {"id": "x", "brand": "burst"})
 			for k in 40:
 				if p.skills.cast(0, Vector2(90, 0)): break
@@ -361,7 +361,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 				var a := p.helpers.call_ally("hound", 9.0)
 				a.def = a.def.duplicate()
 				a.def["dmg"] = 0.0
-		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0, "ready": false, "stack": 0, "next": 0.0, "popped": false, "back": false}
+		var seen := {"ward": 0.0, "heal": 0.0, "power": 0.0, "cool": 0.0, "ally": 0, "buff": {}, "sway": false, "lost": 0.0, "ready": false, "stack": 0, "next": 0.0, "popped": false, "back": false, "left": 0.0}
 		if tick: p.legend._every.clear()
 		for go in 1 if tick else (36 if pw.has("chance") else maxi(2, pw.get("n", 0) as int) if pw.on == "cast" else 2):
 			for id in them: p.skills.cd[id] = 50.0
@@ -374,7 +374,8 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 			seen.next = maxf(seen.next, p.skills._next)
 			if go == 0: seen.popped = foes.any(func(e): return is_instance_valid(e) and not e.status.has("brand_burst"))
 			seen.back = seen.back or is_equal_approx(p.weapons.power, 90.0)
-			seen.power = maxf(seen.power, p.weapons.power - (90.0 if pw.on == "cast" else pow0))
+			seen.left = maxf(seen.left, p.weapons.power)
+			seen.power = maxf(seen.power, p.weapons.power - (60.0 if pw.on == "cast" else pow0))
 			for id in them: if not (pw.on == "cast" and id == p.skills.bar[0]): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.get(id, 0.0) as float))
 			seen.heal = maxf(seen.heal, p.health.current - hp)
 			if again != "": seen.ready = seen.ready or p.skills.cd.get(again, 0.0) == 0.0
@@ -398,12 +399,12 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 	if pw.has("recast") and not (b.ready if SkillsData.find(again).shape in SkillRunner.HIS else b.lost > a.lost * 1.02): ok = false; why += " not again (%.0f, bare %.0f)" % [b.lost, a.lost]
 	if pw.has("ward") and b.ward <= 0.0: ok = false; why += " no ward"
 	if pw.has("heal") and b.heal <= a.heal: ok = false; why += " no healing"
-	if pw.has("power") and b.power <= a.power: ok = false; why += " no Power"
+	if pw.has("power") and b.power <= a.power and b.left <= a.left: ok = false; why += " no Power"
 	if pw.has("cool") and b.cool <= a.cool: ok = false; why += " no cooldown (%s, bare %s)" % [b.cool, a.cool]
 	if pw.has("ally") and b.ally <= a.ally: ok = false; why += " no helper"
 	if pw.has("stack") and (b.stack < 1 or b.stack > int(pw.max)): ok = false; why += " %d stacks" % b.stack
 	if pw.has("next") and not is_equal_approx(b.next, pw.next): ok = false; why += " next %.2f" % b.next
-	if pw.has("refund") and (not b.back or a.back): ok = false; why += " nothing back"
+	if pw.has("refund") and (not b.back or a.back if is_equal_approx(pw.refund, 1.0) else b.left <= a.left): ok = false; why += " nothing back"
 	if pw.has("pop") and (not b.popped or a.popped): ok = false; why += " no mark burst"
 	if pw.has("sway") and not b.sway: ok = false; why += " nothing left on the foe"
 	if pw.has("buff"):

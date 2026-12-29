@@ -220,7 +220,7 @@ func sets_in_full() -> void:
 		if absf(Screens._words_tall(r.get_meta("marked"), r.get_theme_font_size("normal_font_size"), r.size.x) - r.get_content_height()) > 1.5: off.append(r.get_parsed_text().left(20))
 	check(off.is_empty(), "the words lie where the engine lays them %s" % [off])
 	var spots: Array = s._side.find_children("*", "Control", true, false).filter(func(c: Control) -> bool: return c.has_meta("tells"))
-	check(spots.map(func(c: Control) -> String: return c.get_meta("tells")) == ["cover_of_night", "cover_of_night", "thrown_knife", "knife_fan", "thrown_knife", "knife_fan", "thrown_knife", "knife_fan"], "a field over every spell named in it %s" % [spots.map(func(c: Control) -> String: return c.get_meta("tells"))])
+	check(spots.map(func(c: Control) -> String: return c.get_meta("tells")) == ["cover_of_night", "cover_of_night", "thrown_knife", "knife_fan", "thrown_knife", "knife_fan", "thrown_knife", "knife_fan", "thrown_knife", "knife_fan"], "a field over every spell named in it %s" % [spots.map(func(c: Control) -> String: return c.get_meta("tells"))])
 	var told := ""
 	for at in [spots[2].get_global_rect().get_center(), Vector2(2, 2)]:
 		var ev := InputEventMouseMotion.new()
