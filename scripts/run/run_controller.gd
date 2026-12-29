@@ -466,4 +466,4 @@ func finish(victory: bool) -> void:
 
 func _summary() -> Dictionary:
 	return {"tier": rs.tier, "falls": rs.falls, "keys": rs.keys, "left": not rs.won, "victory": rs.won, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,
-		"time": rs.clock, "late": rs.level > 0 and rs.clock >= RiftData.TIME}
+		"time": rs.clock, "late": rs.level > 0 and rs.clock >= RiftData.TIME, "build": Ladder.build_of(rs.seen(), rs.dream())}

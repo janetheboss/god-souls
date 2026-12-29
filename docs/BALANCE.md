@@ -159,3 +159,26 @@ Threefold Verdict strike less hard for it, the last above all: its spells used t
 | druid | set: dragon | 44,800 | 122,000 | 381,000 |
 | druid | set: jade | 50,400 | 131,000 | 395,000 |
 | druid | set: moon | 47,800 | 121,000 | 368,000 |
+
+## The ladder (29 December 2026)
+
+The user: fast, strong builds, stronger rifts, and a scoreboard for the highest level and the best time. Measured with the bot, before:
+
+- One player's mage and monk, nearly all in ordinary things, closed level 50 in 4½ to 5 of the 15 minutes, though they stood at level 12.
+- Whole primal sets closed level 150, the last one, in 3 to 3½ minutes. The best outfits deal 360 to 920 million a second to a guardian; that of level 150 had 200 million life.
+
+The pace was right, so floors, packs and clock stay. What grew too slowly was the enemies' life: 2% a level from 25 to 150, while the best things are worth three hundred times a first whole set.
+From level 25 on it grows by 4.8% more with each level (`RiftData.STEEP`), about 7% together; common foes take that to the power 0.7 (`DEEP_SHARE`), so that they still fall in droves.
+Damage, shards and levels 1 to 25 are as they were. A whole rift is reckoned as three and a half times its first floor and the guardian:
+
+| Bot | Level | First floor | Guardian | Whole rift, about |
+|---|---|---|---|---|
+| One player's mage, as it is now | 50 | 104 s | 63 s | 7 min |
+| The same | 65 | 196 s | 183 s | 14½ min, two falls on that floor |
+| One player's monk, as it is now | 50 | 107 s | 135 s | 8½ min |
+| Hunter, Knife in the Dark, all primal of level 150, Paragon 200 | 150 | 177-222 s | 72 s | 11½-14 min |
+| Monk, the kicking Dream outfit, the same | 130 / 150 | 56 / 180 s | not measured | about 12 min at 150, with a guardian of 90 s |
+| Knight, Falling Bell, the same | 150 | not over in time | 140 s | |
+| Mage, Phoenix Ledger, the same | 130 / 150 | 125 s / not over in time | - / 195 s | |
+
+One run each. "Not over in time" is the measuring's own limit (some minutes of computing), not the rift's clock.

@@ -491,4 +491,6 @@ func _balance() -> void:
 	var up := true
 	for lv in range(0, 150):
 		up = up and RiftData.hp_mult(lv + 1) > RiftData.hp_mult(lv) and RiftData.dmg_mult(lv + 1) > RiftData.dmg_mult(lv)
+	var life := func(lv: int) -> float: return RiftData.life_of("boss", lv, {})
+	check(is_equal_approx(RiftData.deep(25), 1.0) and life.call(150) / life.call(100) > 15.0 and life.call(150) > 6e10, "the last levels are the edge of the best things there are: their guardian has %s life, that of level 100 %s" % [Fx.short(life.call(150)), Fx.short(life.call(100))])
 	check(up, "every level is harder than the last, and level 1 than a normal rift")

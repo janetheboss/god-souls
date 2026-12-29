@@ -68,7 +68,7 @@ const SHARE: Dictionary = {"boss": 1.0, "leader": 0.175, "champion": 0.075}     
 ## The life of an elite or a guardian. deals: in a normal rift, the damage a second to one foe that its tier is made for ("elite", "boss").
 static func life_of(kind: String, level: int, deals: Dictionary, terms_hp: float = 1.0) -> float:
 	if level == 0: return (LASTS[kind] as float) * ((deals.boss if kind == "boss" else deals.elite) as float)
-	return BOSS_HP * hp_mult(level) / RIFT_HP * RIFT_BOSS * lerpf(4.2, 3.0, level / float(MAX_LEVEL)) * ease_in(level) * (SHARE[kind] as float) * terms_hp      # sets grow faster than he does
+	return BOSS_HP * hp_mult(level) / RIFT_HP * RIFT_BOSS * lerpf(4.2, 3.0, level / float(MAX_LEVEL)) * ease_in(level) * (SHARE[kind] as float) * terms_hp * pow(deep(level), 1.0 - DEEP_SHARE)      # sets grow faster than he does
 
 ## The first levels are a way in, for one who has half a set: a tenth of the life, and by the same step more with each level (with what the level itself brings about
 ## 17% each); from the 25th on they are made for whoever wears a whole set of that level.
@@ -89,8 +89,16 @@ static func known(was: Dictionary, now: Dictionary) -> Dictionary:
 	var k: float = (now.of as float) / (was.get("of", now.of) as float)
 	return {"elite": (was.elite as float) * k, "boss": (was.boss as float) * k, "of": now.of}
 
+## From the 25th level on everything lives longer by this much more with each level, beside the curve itself (together about 7%): the best things there are deal some three
+## hundred times what a first whole set does, and level 150 shall be the edge of what they can close in time, not a walk (docs/BALANCE.md, "The ladder"). The common foes
+## take only a share of it: they are there to be mown down.
+const STEEP := 1.048
+const STEEP_FROM := 25
+const DEEP_SHARE := 0.7
+static func deep(level: int) -> float: return pow(STEEP, maxi(level - STEEP_FROM, 0))
+
 static func hp_mult(level: int) -> float:
-	return DEEP_HP * 1.5 if level == 0 else RIFT_HP * (2.5 + 0.17 * level + 0.006 * level * level)
+	return DEEP_HP * 1.5 if level == 0 else RIFT_HP * (2.5 + 0.17 * level + 0.006 * level * level) * pow(deep(level), DEEP_SHARE)
 
 static func dmg_mult(level: int) -> float:
 	return DEEP_DMG * 0.72 if level == 0 else RIFT_DMG * (1.15 + 0.045 * level)

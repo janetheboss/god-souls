@@ -521,7 +521,16 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 		left.move_child(goes_on, down.get_index())
 		down = goes_on
 	var v := _pane(row, Vector2(806, PAGE.y))
-	v.add_child(UiTheme.head("Keystone rift", 19))
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 10)
+	v.add_child(top_row)
+	var called_ := UiTheme.head("Keystone rift", 19)
+	called_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_row.add_child(called_)
+	var board := _small("Scoreboard", true, func() -> void: ladder(save, again.bind(lv, terms)))
+	board.set_meta("point", "ladder")
+	board.custom_minimum_size = Vector2(130, 30)
+	top_row.add_child(board)
 	var pick := HBoxContainer.new()
 	pick.alignment = BoxContainer.ALIGNMENT_CENTER
 	pick.add_theme_constant_override("separation", 6)
@@ -542,6 +551,8 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	_turn = func(by: int) -> void: if clampi(lv + by, 1, top) != lv: again.call(lv + by, terms)
 	_jump = func(by: int) -> void: if clampi(lv + by * 10, 1, top) != lv: again.call(lv + by * 10, terms)
 	var best := UiTheme.fit("Open to you: level 1 to %d. Beat level %d in time, and the next one opens." % [top, top] if top < RiftData.MAX_LEVEL else "Open to you: all %d levels" % top, MUTED, 15, Vector2(778, 20))
+	var mine := Ladder.best(save, cls, lv)
+	if mine > 0.0: best.text += " Your best time at level %d: %s." % [lv, RiftData.says_time(mine)]
 	best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(best)
 	var facts := GridContainer.new()
@@ -549,7 +560,7 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	for g in ["h_separation", "v_separation"]: facts.add_theme_constant_override(g, 7)
 	v.add_child(facts)
 	var red := Color(1.0, 0.5, 0.38)
-	for q in [["Enemies' health", "x%.1f" % (RiftData.hp_mult(lv) * WagerData.times(terms, "hp")), red], ["Enemies' damage", "x%.1f" % (RiftData.dmg_mult(lv) * WagerData.times(terms, "threat")), red], ["Level of items", "%d  (+%d%%)" % [lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0)], UiTheme.GOLD],
+	for q in [["Enemies' health", "x" + _much(RiftData.hp_mult(lv) * WagerData.times(terms, "hp")), red], ["Enemies' damage", "x%.1f" % (RiftData.dmg_mult(lv) * WagerData.times(terms, "threat")), red], ["Level of items", "%d  (+%d%%)" % [lv, roundi((RiftData.item_mult(lv) - 1.0) * 100.0)], UiTheme.GOLD],
 			["Powers of elites", str(RiftData.powers(lv) + WagerData.plus(terms, "elite")), red], ["Guardian's powers", str(RiftData.boss_powers(lv) + WagerData.plus(terms, "boss")), red], ["Guardian's shards", str(roundi(RiftData.guardian_shards(lv) * WagerData.pays(terms))), UiTheme.GOLD]]:
 		facts.add_child(_fact(q[0], q[1], Vector2(254, 40), q[2]))
 	v.add_child(UiTheme.head("The demon's terms", 17))
@@ -590,6 +601,49 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 	var end := UiTheme.fit("%d minutes to fill the bar and kill the guardian. Nothing falls before him, then %d things. In time, the keystone comes back." % [int(RiftData.TIME) / 60, RiftData.guardian_items(lv)], MUTED, 15, Vector2(778, 22))
 	end.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(end)
+
+## A number in a narrow field: one place after the point while it is small.
+static func _much(n: float) -> String: return "%.1f" % n if n < 1000.0 else Fx.short(n)
+
+## The scoreboard: keystone rifts closed in time, of all classes or of one ("": all). lit: {cls, level}, the one that has just been written down.
+const ROWS := 11
+func ladder(save: Dictionary, on_back: Callable, cls: String = "", lit: Dictionary = {}) -> void:
+	var tabs := [["", "All"]] + ClassData.ORDER.map(func(c: String) -> Array: return [c, ClassData.get_def(c).name])
+	var row := _page("The Scoreboard", on_back, tabs.map(func(t: Array) -> Array: return [t[0], t[1], t[0] == cls, ladder.bind(save, on_back, t[0], lit)]))
+	var v := _pane(row, PAGE)
+	var all := Ladder.of(save, cls)
+	var first: int = all[0].level if not all.is_empty() else 0
+	v.add_child(UiTheme.fit("Highest level first, and at the same level the fastest. Only keystone rifts closed within %d minutes count." % (int(RiftData.TIME) / 60), MUTED, 15, Vector2(PAGE.x - 28, 22)))
+	const WIDE: Array[float] = [70.0, 210.0, 110.0, 120.0, 90.0, 390.0, 130.0]
+	var line := func(words: Array, cols: Array, size: int, tall: float, on: bool, face: Texture2D = null) -> void:
+		var p := Panel.new()
+		p.custom_minimum_size = Vector2(PAGE.x - 28, tall)
+		p.add_theme_stylebox_override("panel", UiTheme.pane_box(0.0, UiTheme.GOLD if on else Color(0.27, 0.21, 0.14)) if face != null else StyleBoxEmpty.new())
+		var x := 14.0
+		for i in words.size():
+			var in_ := 48.0 if i == 1 else 0.0      # the portrait
+			var l := UiTheme.fit(words[i], cols[i], size, Vector2(WIDE[i] - in_ - 8.0, tall), true)
+			l.position = Vector2(x + in_, 0)
+			p.add_child(l)
+			x += WIDE[i]
+		if face != null:
+			var pic := TextureRect.new()
+			pic.texture = face
+			pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			pic.position = Vector2(14.0 + WIDE[0], 3)
+			pic.size = Vector2(40, tall - 6.0)
+			p.add_child(pic)
+			p.set_meta("row", words)
+		v.add_child(p)
+	if not all.is_empty(): line.call(["Place", "Class", "Level", "Time", "Falls", "Build", "Day"], range(7).map(func(_i: int) -> Color: return MUTED), 15, 24.0, false)
+	for i in mini(all.size(), ROWS):
+		var r: Dictionary = all[i]
+		var c: Color = [Color(1.0, 0.82, 0.35), Color(0.82, 0.86, 0.92), Color(0.87, 0.58, 0.36)][i] if i < 3 else UiTheme.INK
+		line.call([str(i + 1), ClassData.get_def(r.cls).name, str(r.level), RiftData.says_time(r.time), str(r.falls), Ladder.says_build(r.build), r.day], [c, ClassData.get_def(r.cls).color, c, c, MUTED, UiTheme.INK, MUTED], 18, 40.0, r.cls == lit.get("cls", "") and r.level == lit.get("level", 0), WeaponArt.face(r.cls))
+	if all.is_empty(): v.add_child(UiTheme.fit("Nobody stands here yet. Close a keystone rift in time, and this is where it is written.", UiTheme.INK, 20, Vector2(PAGE.x - 28, 60)))
+	_down(v)
+	if cls == "" and (save.rift_best as int) > first: v.add_child(UiTheme.fit("Highest level closed before the scoreboard hung here: %d. Its time was not kept." % save.rift_best, MUTED, 15, Vector2(PAGE.x - 28, 22)))
 
 # --- altars: to the left what the altar does, to the right always the same: his things ---------------------------------
 const WORK := Vector2(546.0, 594.0)
@@ -2073,6 +2127,10 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	elif victory and lv >= RiftData.MAX_LEVEL: says = "Your keystone comes back. There is nothing deeper than this."
 	elif victory: says = "In time. Your keystone comes back, and level %d stands open." % (lv + 1)
 	left.add_child(UiTheme.fit(says, Color(0.9, 0.85, 0.77), 17, Vector2(532, 26)))
+	var rank: Dictionary = summary.get("rank", {})
+	if not rank.is_empty():
+		var at_ := RiftData.says_time(summary.time)
+		left.add_child(UiTheme.fit(("Place %d on the scoreboard, in %s" % [rank.place, at_] + (". Before: %s" % RiftData.says_time(rank.was) if rank.was > 0.0 else "")) if rank.place > 0 else "Your best time at this level stays %s" % RiftData.says_time(rank.was), Color(0.55, 1.0, 0.6) if rank.place > 0 else MUTED, 17, Vector2(532, 26)))
 	var found: Array = (summary.found as Array).filter(func(it: Dictionary) -> bool: return save.is_empty() or (save.items as Dictionary).has(it.get("uid", "")))      # what he has taken apart since is gone
 	var v := _pane(row, Vector2(626, tall))
 	v.add_child(UiTheme.head("What it brought", 18))
@@ -2094,6 +2152,7 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 		var b := _button(go[0] as String, func() -> void: next.call(go[1], summary.get("terms", []) if lv > 0 and go[1] > 0 else [], summary.get("tier", -1) if lv == 0 else -1, go[1] == 0 and save.has("down")), _foot)
 		b.custom_minimum_size = Vector2(300, 46)
 		b.set_meta("first", true)
+	if not rank.is_empty(): _button("Scoreboard", func() -> void: ladder(save, func() -> void: end_screen(victory, summary, gained, on_done, save, next), "", {"cls": summary["class"], "level": lv}), _foot)
 	_button("To the town", on_done, _foot)
 
 ## What this run put into the chest: how many of each sort, and the things to look at, best first.

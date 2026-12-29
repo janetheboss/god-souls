@@ -288,6 +288,7 @@ func _draw_clock(rm: Room) -> void:
 	var line := Rect2(1044, 174, 210, 4)
 	_canvas.draw_rect(line.grow(1.0), Color(0, 0, 0, 0.75))
 	_canvas.draw_rect(Rect2(line.position, Vector2(line.size.x * gone, line.size.y)), c.darkened(0.25))
+	if rs.goal > 0.0: _canvas.draw_rect(Rect2(line.position.x + line.size.x * rs.goal / RiftData.TIME - 1.0, line.position.y - 5.0, 2.0, 14.0), UiTheme.GOLD if rs.clock < rs.goal else Color(0.5, 0.42, 0.3))      # his best time here
 	var at := Vector2(line.position.x + line.size.x * done, line.get_center().y)
 	for q in [[7.0, Color.BLACK], [5.0, Color(0.55, 0.9, 1.0)]]: _canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0] * 0.7, 0), at + Vector2(0, q[0]), at + Vector2(-q[0] * 0.7, 0)]), q[1])
 

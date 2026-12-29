@@ -188,16 +188,20 @@ func start_run(level: int = 0, terms: Array = [], tier: int = -1, on: bool = fal
 		r.seal_broken.connect(func() -> void: audio.set_mood(r.def.theme as int, true)))
 	run.start(save, save["class"] as String, -1, level, terms, tier, from)
 	if level == 0: save.tier[save["class"]] = run.rs.tier
+	else: run.rs.goal = Ladder.best(save, save["class"], level)
+	_rank = {}
 	hud.bind(run.player, save, run.rs, run)
 	(save.stats as Dictionary).runs += 1
 	SaveService.save_data(save)
 
+var _rank: Dictionary = {}      ## where the rift just closed stands on the scoreboard (Ladder.enter)
 ## The guardian is dead: his shards, and for a keystone rift closed in time the keystone comes back and the next level opens. (The keystones of a normal rift he has already.)
 func _credit(summary: Dictionary) -> void:
 	save.shards = (save.shards as int) + (summary.shards as int)
 	if summary.level > 0 and not summary.late:
 		save.keystones = (save.keystones as int) + 1
 		save.rift_best = maxi(save.rift_best as int, summary.level as int)
+		_rank = Ladder.enter(save, summary) if not run.player.health.god else {}
 	save.stats.wins += 1
 	SaveService.save_data(save)
 
@@ -206,6 +210,7 @@ func _on_run_finished(victory: bool, summary: Dictionary) -> void:
 	st.kills += summary.kills as int
 	st.best_floor = maxi(st.best_floor as int, (summary.floor as int) + 1)
 	SaveService.save_data(save)
+	summary["rank"] = _rank
 	screens.end_screen(victory, summary, summary.shards as int, behind.bind(go_hub), save, func(l: int, terms: Array, tier: int, on: bool) -> void: behind(start_run.bind(l, terms, tier, on)))
 
 ## Back to the town. A normal rift waits for him at the start of this floor; a keystone rift does not, and one whose guardian is dead is closed.

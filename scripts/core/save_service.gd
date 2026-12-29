@@ -7,7 +7,7 @@ static var path: String = "user://demons_wager_save.json"
 static func defaults() -> Dictionary:
 	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
-		"story": {}, "gifts": [], "taught": [], "paragon": {}, "tier": {}}
+		"story": {}, "gifts": [], "taught": [], "paragon": {}, "tier": {}, "ladder": []}
 	_begin(d)
 	return d
 
@@ -42,6 +42,7 @@ static func validate(raw: Variant) -> Dictionary:
 	d["class"] = who if ClassData.CLASSES.has(who) else "knight"
 	d["keystones"] = maxi(int(r.get("keystones", 0)), 0)
 	d["rift_best"] = clampi(int(r.get("rift_best", 0)), 0, RiftData.MAX_LEVEL)
+	d["ladder"] = Ladder.clean_all(r.get("ladder"))
 	if r.get("gems") is Dictionary:
 		for w in r["gems"] as Dictionary:
 			var tree: Variant = (r["gems"] as Dictionary)[w]

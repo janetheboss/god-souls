@@ -14,6 +14,7 @@ var paid: bool = false         ## the Debtor of this floor has lost something to
 var floor_i: int = 0           ## which floor of the run (0-based)
 var shards: int = 0
 var clock: float = 0.0             ## seconds spent of a keystone rift's time (RiftData.TIME)
+var goal: float = 0.0              ## his class's best time at this level, to be beaten (Ladder); 0: none
 var kills: int = 0
 var relics: Dictionary = {}    ## slot -> relic id (RelicsData.SLOTS)
 var items: Dictionary = {}     ## slot -> the copy he wears there (ItemData)

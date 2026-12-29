@@ -269,7 +269,8 @@ func _debtor() -> void:
 		d.spilled.connect(run._spill)
 		check(d != null and d.asleep and rm.enemies.has(d) and d.points == 0.0, "he sleeps somewhere, and is no part of the bar")
 		run.player.health.god = true
-		run.player.global_position = rm._free(d.global_position + Vector2(220, 0))
+		var sides := range(16).map(func(k: int) -> Vector2: return rm._free(d.global_position + Vector2.from_angle(k * TAU / 16.0) * 220.0)).filter(func(q: Vector2) -> bool: return q.distance_to(d.global_position) < 260.0 and rm.map.clear_line(q, d.global_position))
+		run.player.global_position = sides[0]      # where no wall is between them
 		await steps(4)
 		var from := d.global_position
 		check(not d.asleep, "whoever comes near wakes him")
