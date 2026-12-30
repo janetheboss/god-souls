@@ -375,7 +375,7 @@ void fragment() {
 void vertex() { p = VERTEX.xz; }
 void fragment() {
 	float r = length(p); if (r > 1.0) discard; float a = atan(p.y, p.x) + (1.0 - r) * 5.0 + TIME * 3.5;
-	float n = texture(noise, vec2(a * 0.318, r * 0.7 + TIME * 0.25)).r; float n2 = texture(noise, vec2(a * 0.6366, r * 1.6 + TIME * 0.5)).r;
+	float n = textureLod(noise, vec2(a * 0.318, r * 0.7 + TIME * 0.25), 0.0).r; float n2 = textureLod(noise, vec2(a * 0.6366, r * 1.6 + TIME * 0.5), 0.0).r;
 	float arm = smoothstep(0.4, 0.8, n * 0.6 + n2 * 0.5); float hole = 1.0 - smoothstep(0.12, 0.34, r); float edge = smoothstep(1.0, 0.7, r);
 	float gate = smoothstep(0.0, 0.12, k) * smoothstep(1.0, 0.88, k);
 	ALBEDO = mix(col.rgb * (0.5 + 2.2 * arm * n2) + vec3(1.0) * pow(arm, 4.0) * 0.4, vec3(0.0), hole); ALPHA = clamp((arm * 0.85 + 0.25) * edge + hole, 0.0, 1.0) * gate;

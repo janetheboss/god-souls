@@ -66,6 +66,19 @@ func _init() -> void:
 	g.show_menu()
 	await process_frame
 	check(g.hub == null and g.run == null, "the title screen keeps nothing of either")
+	var press := func(t: String) -> bool:
+		for b: Button in g.screens.find_children("*", "Button", true, false):
+			if b.text == t and not b.is_queued_for_deletion():
+				b.pressed.emit()
+				return true
+		return false
+	check(press.call("New Game") and g.hub == null and SaveService.load_data().stats.deaths == 2, "New Game asks first, and nothing is lost by asking")
+	check(press.call("Keep my game") and press.call("New Game") and press.call("Erase it and begin"), "he may go back, or begin")
+	for i in 5: await process_frame
+	check(g.save.items.is_empty() and g.save.stats.deaths == 0, "who begins anew has nothing")
+	var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(SaveService.path + ".erased"))
+	check(old is Dictionary and str(old).contains("deaths"), "and what he had lies aside")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".erased"))
 	SaveService.reset()
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

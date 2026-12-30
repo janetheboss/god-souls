@@ -110,13 +110,23 @@ func show_menu() -> void:
 	run = null
 	_swap(null)
 	hud.visible = false
-	screens.main_menu(SaveService.exists(), behind.bind(go_hub, "Loading"), behind.bind(_new_game, "Loading"), _settings_from_menu, func() -> void: get_tree().quit())
-	Hub.ahead()      # he will be there in a moment. (Not before the title has read its pictures: with the other cores at it from the first moment one start in six fell over in the engine's picture reader)
+	var title := screens.main_menu(save, SaveService.exists(), behind.bind(go_hub, "Loading"), func(cls: String) -> void: behind(_new_game.bind(cls), "Loading"), _settings_from_menu, func() -> void: get_tree().quit())
+	title.built.connect(Hub.ahead)      # he will be there in a moment. (Not before the title has read its pictures: with the other cores at it from the first moment one start in six fell over in the engine's picture reader)
 
-func _exit_tree() -> void: Hub.joined()
+## Whatever other cores still read is taken in before the game closes: they wait for this one to pass it on, and it would wait for them, for ever.
+func _exit_tree() -> void:
+	Hub.joined()
+	WeaponArt.fetch([], true)
+	Puppets.settle()
+	Auras.settle()
+	for id in Shrines.TALL:
+		var path := "res://art/models/p_%s.glb" % id
+		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: ResourceLoader.load_threaded_get(path)
 
-func _new_game() -> void:
+func _new_game(cls: String = "knight") -> void:
+	SaveService.keep_aside()
 	save = SaveService.reset()
+	save["class"] = cls
 	SaveService.save_data(save)
 	go_hub()
 

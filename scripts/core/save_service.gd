@@ -240,6 +240,10 @@ static func save_data(d: Dictionary) -> bool:
 		DirAccess.rename_absolute(real, real + ".bak")
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(fresh), real) == OK
 
+## Before a new game takes its place: the last one that was thrown away stays beside it, should somebody want it back (<save>.erased).
+static func keep_aside() -> void:
+	if FileAccess.file_exists(path): DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".erased"))
+
 static func reset() -> Dictionary:
 	for end in ["", ".bak", ".new"]:
 		if FileAccess.file_exists(path + end): DirAccess.remove_absolute(ProjectSettings.globalize_path(path + end))

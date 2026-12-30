@@ -614,6 +614,9 @@ static func fetch() -> void:
 		_models[row[0]] = null
 		ResourceLoader.load_threaded_request(MODEL % row[0])
 
+static func settle() -> void:
+	for name: String in _models: _model(name)
+
 static func _model(name: String) -> PackedScene:
 	if _models.get(name) == null:
 		_models[name] = ResourceLoader.load_threaded_get(MODEL % name) if _models.has(name) else load(MODEL % name)

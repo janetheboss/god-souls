@@ -5,8 +5,8 @@ extends StyleBox
 
 var art: Texture2D
 var line := Color(0.34, 0.26, 0.16)
-var top := Color(0.082, 0.064, 0.062, 0.97)
-var low := Color(0.036, 0.029, 0.033, 0.98)
+var top := Color(0.108, 0.082, 0.076, 0.97)
+var low := Color(0.05, 0.039, 0.041, 0.98)
 var sink := 0.5              ## how far down the painting is still seen, 0-1
 var zoom := 1.0              ## how near one stands to it
 var high := 0.0              ## 0: its upper edge is kept, 1: its lower one

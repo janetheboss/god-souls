@@ -562,6 +562,11 @@ func _screens() -> void:
 	check(not bs.call("power").is_empty(), "and the way back leads to its powers")
 	var home := [ItemData.roll(rng, "r_gyges"), ItemData.roll(rng, "r_tyr")]
 	for it in home: Chest.put(g.save, it)
+	g.screens.end_screen(true, {"level": 3, "floor": 6, "kills": 9, "shards": 5, "found": home, "time": 202.0, "class": "mage", "rank": {"place": 1, "was": 0.0}}, 5, g.screens.close, g.save, func(_l, _t, _q, _on) -> void: pass)
+	for i in 3: await process_frame
+	var low: Array = g.screens._foot.get_children()
+	var page: Rect2 = (g.screens._foot.get_parent() as Control).get_global_rect().grow(1.0)
+	check(low.size() == 4 and low.all(func(b: Control) -> bool: return page.encloses(b.get_global_rect())), "four buttons below a page all stay on it")
 	g.screens.end_screen(true, {"level": 3, "floor": 6, "kills": 9, "shards": 5, "found": home}, 5, g.screens.close, g.save)
 	await process_frame
 	g.screens._buttons().filter(func(b): return b.text == "Dismantle what you do not need")[0].pressed.emit()

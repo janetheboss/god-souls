@@ -205,7 +205,8 @@ func _page(title: String, back: Callable, tabs: Array = [], purse: Array = [], f
 	var head := Control.new()
 	head.custom_minimum_size = Vector2(PAGE.x, 48)
 	_box.add_child(head)
-	var name := UiTheme.title_label(title, 27)
+	head.draw.connect(func() -> void: UiTheme.band(head))
+	var name := UiTheme.title_label(title, 30)
 	name.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	name.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -222,7 +223,7 @@ func _page(title: String, back: Callable, tabs: Array = [], purse: Array = [], f
 		b.text = t[1]
 		b.toggle_mode = true
 		b.button_pressed = t[2]
-		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		b.size_flags_vertical = Control.SIZE_SHRINK_END      # it stands on the line of the head
 		b.set_meta("tab", t[0])
 		b.pressed.connect(t[3])
 		left.add_child(b)
@@ -266,14 +267,30 @@ func _page(title: String, back: Callable, tabs: Array = [], purse: Array = [], f
 		_foot = HBoxContainer.new()
 		_foot.size = below.custom_minimum_size
 		_foot.alignment = BoxContainer.ALIGNMENT_CENTER
-		_foot.add_theme_constant_override("separation", 14)
+		_foot.add_theme_constant_override("separation", 26)
 		below.add_child(_foot)
+		_fit_foot.call_deferred(_foot)      # when all its buttons hang there
 	return row
+
+## However many buttons hang below a page, they stay on it: what is too much is taken from the room beside their words.
+func _fit_foot(foot: HBoxContainer) -> void:
+	if not is_instance_valid(foot) or foot.is_queued_for_deletion(): return
+	var all := foot.get_children()
+	var room := PAGE.x - 26.0 * (all.size() - 1)
+	var wide := 0.0
+	var words := 0.0
+	for b: Control in all:
+		wide += b.get_combined_minimum_size().x
+		words += b.get_minimum_size().x
+	if wide > room:
+		for b: Control in all: b.custom_minimum_size.x = floorf(b.get_minimum_size().x + maxf(room - words, 0.0) / all.size())
+	foot.size.x = PAGE.x
+	foot.position.x = 0.0
 
 const SHARD := Color(0.95, 0.12, 0.08)
 const KEY := Color(0.35, 0.6, 1.0)
 ## How each painting hangs behind its pane (PaneBox): how far down it is seen, how near, which end of it is kept, how bright.
-const HANGS: Dictionary = {"gate": [0.76, 1.25, 0.9, 1.0], "powers": [0.4, 1.3, 1.0, 1.0], "forge": [0.36, 1.25, 0.3, 1.0], "doll": [1.3, 1.0, 0.0, 0.42], "scene_victory": [0.92, 1.0, 0.0, 1.0], "scene_defeat": [0.92, 1.0, 0.0, 1.0]}
+const HANGS: Dictionary = {"gate": [0.58, 1.25, 0.9, 1.0], "powers": [0.4, 1.3, 1.0, 1.0], "forge": [0.36, 1.25, 0.3, 1.0], "doll": [1.3, 1.0, 0.0, 0.42], "scene_victory": [0.92, 1.0, 0.0, 1.0], "scene_defeat": [0.92, 1.0, 0.0, 1.0]}
 ## A field of a page: its size is its own, not that of what stands in it. art: a painting behind it (art/ui/pane_<art>.jpg, or scene_...). Returned: the column within, 14 px in.
 func _pane(row: Node, field: Vector2, art: String = "", hue: Color = Color(0.34, 0.26, 0.16)) -> VBoxContainer:
 	var pc := Panel.new()
@@ -383,7 +400,8 @@ func _button(text: String, cb: Callable, on: Node = null) -> Button:
 	return b
 
 # --- screens -------------------------------------------------------------------
-func main_menu(has_save: bool, on_continue: Callable, on_new: Callable, on_settings: Callable, on_quit: Callable) -> void:
+## on_new: with the class that begins.
+func main_menu(save: Dictionary, has_save: bool, on_continue: Callable, on_new: Callable, on_settings: Callable, on_quit: Callable) -> TitleScreen:
 	for c in get_children():
 		c.queue_free()
 	open = true
@@ -391,7 +409,8 @@ func main_menu(has_save: bool, on_continue: Callable, on_new: Callable, on_setti
 	get_tree().paused = true
 	var ts := TitleScreen.new()
 	add_child(ts)
-	ts.setup(has_save, on_continue, on_new, on_settings, on_quit)
+	ts.setup(save, has_save, on_continue, on_new, on_settings, on_quit)
+	return ts
 
 func _apply_audio(save: Dictionary) -> void:
 	var au := get_tree().get_first_node_in_group("audio") as Audio
@@ -399,11 +418,11 @@ func _apply_audio(save: Dictionary) -> void:
 		au.apply_settings(save.settings as Dictionary)
 
 ## One setting: what it is, a slider, and how it stands. tell: that in words.
-func _slider(save: Dictionary, title: String, key: String, rest: float, low: float, top: float, step: float, tell: Callable, done: Callable) -> void:
+func _slider(save: Dictionary, title: String, key: String, rest: float, low: float, top: float, step: float, tell: Callable, done: Callable, on: Node) -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 16)
-	h.custom_minimum_size = Vector2(0, 40)
-	_box.add_child(h)
+	h.custom_minimum_size = Vector2(0, 42)
+	on.add_child(h)
 	h.add_child(UiTheme.fit(title, UiTheme.INK, 18, Vector2(170, 40), true))
 	var s := HSlider.new()
 	s.min_value = low
@@ -421,27 +440,38 @@ func _slider(save: Dictionary, title: String, key: String, rest: float, low: flo
 		now.text = tell.call(v)
 		done.call(v))
 
+## A part of a small page, in a field of its own.
+func _group(title: String) -> VBoxContainer:
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UiTheme.pane_box(18.0))
+	_box.add_child(pc)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	pc.add_child(v)
+	v.add_child(UiTheme.head(title, 19))
+	return v
+
 func settings(save: Dictionary, on_back: Callable) -> void:
-	_panel("Settings", 680.0, on_back)
+	_panel("Settings", 760.0, on_back)
 	var part := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
 	var loud := func(_v: float) -> void: _apply_audio(save)
-	_box.add_child(UiTheme.head("Sound"))
-	_slider(save, "Everything", "volume", 0.8, 0.0, 1.0, 0.05, part, loud)
-	_slider(save, "Music", "music", 1.0, 0.0, 1.0, 0.05, part, loud)
+	var sound := _group("Sound")
+	_slider(save, "Everything", "volume", 0.8, 0.0, 1.0, 0.05, part, loud, sound)
+	_slider(save, "Music", "music", 1.0, 0.0, 1.0, 0.05, part, loud, sound)
 	_slider(save, "Effects", "sfx", 1.0, 0.0, 1.0, 0.05, part, func(v: float) -> void:
 		loud.call(v)
-		Sfx.play("hit"))   # audible preview while dragging
-	_box.add_child(UiTheme.head("Picture"))
+		Sfx.play("hit"), sound)   # audible preview while dragging
+	var picture := _group("Picture")
 	_slider(save, "Pixel filter", "pixel", 1.0, 1.0, 4.0, 1.0, func(v: float) -> String: return ["off", "fine", "medium", "coarse"][int(v) - 1], func(v: float) -> void:
 		var fx := get_tree().get_first_node_in_group("pixel_fx") as PixelFx
 		if fx != null:
-			fx.set_size_level(int(v)))
+			fx.set_size_level(int(v)), picture)
 	var pace := _small("Pictures a second: %s" % ("as many as run evenly, up to %d" % roundi(maxf(DisplayServer.screen_get_refresh_rate(), 60.0)) if save.settings.fps == 1 else "%d, smooth and cool" % Game.calm(DisplayServer.screen_get_refresh_rate())), true, func() -> void:
 		save.settings.fps = 1 - (save.settings.fps as int)
 		Game.pace(save.settings as Dictionary)
 		settings(save, on_back))
-	pace.custom_minimum_size = Vector2(0, 38)
-	_box.add_child(pace)
+	pace.custom_minimum_size = Vector2(0, 40)
+	picture.add_child(pace)
 	_button("Back", on_back)
 
 ## Esc. In a run it is the inventory, with these three ways on at its foot (ChestUi); elsewhere a small menu.
@@ -449,11 +479,29 @@ func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, run: Ru
 	if run != null:
 		sheet(save, run.player, on_resume, run, [["Resume", on_resume], ["Settings", on_settings], ["Back to the town", on_hub]] + more)
 		return
-	_panel("Paused", 560.0, on_resume, "pause", 210.0)
-	_button("Resume", on_resume)
-	_button("Settings", on_settings)
-	for q in more: _button(q[0], q[1])
-	_button("Leave to the title screen", on_hub)
+	_panel("Paused", 900.0, on_resume)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 26)
+	_box.add_child(row)
+	var picture := _painting("pause", 330.0)      # to the left the rest he takes, and who he is; to the right the ways on
+	picture.custom_minimum_size.x = 460.0
+	row.add_child(picture)
+	if not save.is_empty():
+		var d := ClassData.get_def(save["class"] as String)
+		for q in [[d.name, (d.color as Color).lerp(Color.WHITE, 0.2), 28, 250.0, 38.0, UiTheme.display()], ["Keystone rift %d closed, %d shards" % [save.rift_best, save.shards], Color(0.88, 0.8, 0.7), 17, 290.0, 26.0, null]]:
+			var l := UiTheme.fit(q[0], q[1], q[2], Vector2(436, q[4]), true, q[5])
+			l.position = Vector2(12, q[3])
+			picture.add_child(l)
+	var ways := VBoxContainer.new()
+	ways.add_theme_constant_override("separation", 12)
+	ways.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(ways)
+	for q in [["Resume", on_resume], ["Settings", on_settings]] + more + [["Leave to the title screen", on_hub]]:
+		var b := _button(q[0], q[1], ways)
+		b.custom_minimum_size = Vector2(366, 54)
+		if q[0] == "Resume": continue
+		b.theme_type_variation = "PlateButton"
+		b.add_theme_font_size_override("font_size", 18)
 
 ## His stats in what he wears, without him: for pages that only want to know what he is worth.
 func _as_worn(save: Dictionary, cls: String) -> Modifiers:
@@ -590,8 +638,8 @@ func rift_gate(save: Dictionary, on_enter: Callable, on_back: Callable, level: i
 			b.draw_rect(Rect2(14, 16, 18, 18), Color(0.02, 0.015, 0.015))
 			b.draw_rect(Rect2(14, 16, 18, 18), UiTheme.GOLD if on else Color(0.45, 0.36, 0.24), false, 1.5)
 			if on: b.draw_polyline(PackedVector2Array([Vector2(17, 25), Vector2(22, 30), Vector2(33, 13)]), UiTheme.GOLD, 3.0, true))
-		for q in [[d.name as String, Color(1.0, 0.86, 0.55) if on else (Color(0.5, 0.47, 0.44) if pale else UiTheme.INK), 17, Vector2(44, 5), Vector2(230, 23)], [d.text as String, Color(0.92, 0.8, 0.66) if on else (Color(0.42, 0.4, 0.38) if pale else Color(0.7, 0.65, 0.58)), 14, Vector2(44, 27), Vector2(330, 20)],
-				["+%d%% shards" % roundi((d.pays as float) * 100.0), UiTheme.GOLD if not pale else Color(0.5, 0.44, 0.34), 14, Vector2(276, 7), Vector2(98, 20)]]:
+		for q in [[d.name as String, Color(1.0, 0.86, 0.55) if on else (Color(0.5, 0.47, 0.44) if pale else UiTheme.INK), 17, Vector2(44, 6), Vector2(230, 23)], [d.text as String, Color(0.92, 0.8, 0.66) if on else (Color(0.42, 0.4, 0.38) if pale else Color(0.7, 0.65, 0.58)), 14, Vector2(44, 27), Vector2(330, 20)],
+				["+%d%% shards" % roundi((d.pays as float) * 100.0), UiTheme.GOLD if not pale else Color(0.5, 0.44, 0.34), 14, Vector2(272, 8), Vector2(98, 20)]]:
 			var l := UiTheme.fit(q[0], q[1], q[2], q[4])
 			l.position = q[3]
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -646,7 +694,7 @@ func ladder(save: Dictionary, on_back: Callable, cls: String = "", lit: Dictiona
 		var r: Dictionary = all[i]
 		var c: Color = [Color(1.0, 0.82, 0.35), Color(0.82, 0.86, 0.92), Color(0.87, 0.58, 0.36)][i] if i < 3 else UiTheme.INK
 		line.call([str(i + 1), ClassData.get_def(r.cls).name if cls != "+" else "", str(r.level), RiftData.says_time(r.time), str(r.falls), Ladder.says_build(r.build), r.day], [c, ClassData.get_def(r.cls).color, c, c, MUTED, UiTheme.INK, MUTED], 18, 40.0, r.cls == lit.get("cls", "") and r.level == lit.get("level", 0), ([r.cls] + r.with).map(func(c_: String) -> Texture2D: return WeaponArt.face(c_)))
-	if all.is_empty(): v.add_child(UiTheme.fit("Nobody stands here yet. Close a keystone rift in time, and this is where it is written.", UiTheme.INK, 20, Vector2(PAGE.x - 28, 60)))
+	if all.is_empty(): _nothing(v, "shrine", 400.0, "Nobody stands here yet", "Close a keystone rift in time, and this is where it is written.", PAGE.x - 28)
 	_down(v)
 	if cls == "" and (save.rift_best as int) > first: v.add_child(UiTheme.fit("Highest level closed before the scoreboard hung here: %d. Its time was not kept." % save.rift_best, MUTED, 15, Vector2(PAGE.x - 28, 22)))
 
@@ -2075,13 +2123,31 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var leave := func() -> void:
 		close()
 		on_leave.call()
-	_panel("The Burning Tree", 760.0, leave, "shrine", 240.0)
-	for o in options:
+	_panel("The Burning Tree", 860.0, leave, "shrine", 210.0)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 18)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_box.add_child(row)
+	for o in options:      # each a card: a picture, what it is, and the button that takes it
 		var oid: String = (o as Dictionary).id
-		_button((o as Dictionary).label as String, func() -> void:
+		var words: PackedStringArray = ((o as Dictionary).label as String).split(": ")
+		var v := _pane(row, Vector2(390, 196), "", Color(0.5, 0.39, 0.22))
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		v.add_theme_constant_override("separation", 10)
+		var ic := TextureRect.new()
+		ic.texture = WeaponArt.tree_icon("stat_power_gain") if oid == "blessing" else WeaponArt.relic_icon("r_draupnir")
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		var held := socket(ic, 58.0, UiTheme.GOLD)
+		held.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(held)
+		var says := UiTheme.fit((words[1].left(1).to_upper() + words[1].substr(1) if words.size() > 1 else ""), UiTheme.INK, 18, Vector2(362, 46), true)
+		says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(says)
+		_button(words[0], func() -> void:
 			close()
-			on_pick.call(oid)).custom_minimum_size = Vector2(700, 46)
-	_button("Leave it for now", leave)
+			on_pick.call(oid), v).custom_minimum_size = Vector2(330, 48)
+	var later := _button("Leave it for now", leave)
+	later.theme_type_variation = "PlateButton"
 
 ## The Keeper of Wagers or the Ferryman explains. words: what he says to begin with.
 func guide(save: Dictionary, npc: String, words: String, on_done: Callable) -> void:
@@ -2144,7 +2210,8 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 	facts.add_theme_constant_override("separation", 8)
 	v.add_child(facts)
 	for q in [["Slain", str(summary.kills)], ["Shards", "+%d" % gained], ["Keystones", "+%d" % (summary.get("keys", 0) as int)], ["Items", str(found.size())]].filter(func(q: Array) -> bool: return lv == 0 or q[0] != "Keystones"): facts.add_child(_fact(q[0], q[1], Vector2(194 if lv > 0 else 143, 46)))
-	if not found.is_empty(): _kept(found, v)
+	if found.is_empty(): _nothing(v, "table", 260.0, "Nothing found", "Fill the bar and slay the guardian: that is where the best things lie.", 598.0)
+	else: _kept(found, v)
 	if not found.is_empty() and not save.is_empty():
 		if chest_ui == null:
 			chest_ui = ChestUi.new()
@@ -2160,6 +2227,14 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 		b.set_meta("first", true)
 	if not rank.is_empty(): _button("Scoreboard", func() -> void: ladder(save, func() -> void: end_screen(victory, summary, gained, on_done, save, next), "+" if not summary.get("with", []).is_empty() else "", {"cls": summary["class"], "level": lv}), _foot)
 	_button("To the town", on_done, _foot)
+
+## A page with nothing on it yet: a painting, and how something comes to stand there.
+func _nothing(v: VBoxContainer, scene: String, high: float, title: String, says: String, wide: float) -> void:
+	v.add_child(_painting(scene, high))
+	for q in [[title, UiTheme.GOLD, 26, 40.0, UiTheme.display()], [says, UiTheme.INK, 18, 30.0, null]]:
+		var l := UiTheme.fit(q[0], q[1], q[2], Vector2(wide, q[3]), true, q[4])
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(l)
 
 ## What this run put into the chest: how many of each sort, and the things to look at, best first.
 func _kept(found: Array, v: VBoxContainer) -> void:

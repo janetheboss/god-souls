@@ -51,6 +51,11 @@ static func soon(ids: Array) -> void:
 			ResourceLoader.load_threaded_request(DIR + id + ".glb")
 			_his[id] = null
 
+static func settle() -> void:
+	for d: Dictionary in [_kept, _his]:
+		for id: String in d:
+			if d[id] == null: d[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
+
 static func _model(id: String) -> PackedScene:
 	if not _kept.has(id): return _of_his(id) if id in BY_THE_HERO or ClassData.FORMS.has(id) or HelpersData.ALLIES.has(id) or id == "horse" else load(DIR + id + ".glb") as PackedScene
 	if _kept[id] == null: _kept[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
@@ -132,7 +137,7 @@ func sheet(b: Dictionary) -> Texture2D:
 var _rests: bool = false
 func _process(_d: float) -> void:
 	_rests = Engine.get_frames_per_second() > 100.0 and Engine.get_process_frames() % 2 == 1
-	render_target_update_mode = SubViewport.UPDATE_DISABLED if _rests else SubViewport.UPDATE_ONCE
+	render_target_update_mode = SubViewport.UPDATE_DISABLED if _rests or _live.is_empty() else SubViewport.UPDATE_ONCE      # (nobody stands in it on the title)
 	_more.render_target_update_mode = render_target_update_mode if _live.values().any(func(b: Dictionary) -> bool: return (b.cell as Vector2i).y >= THERE) else SubViewport.UPDATE_DISABLED
 
 ## Where in the sheet cell c's middle lies in the 3D world (on the plane the eye looks at).

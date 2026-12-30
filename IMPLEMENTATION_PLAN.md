@@ -377,6 +377,9 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] The Veteran of the Rifts, in the Smiths' Yard: the best builds of every class, each thing, power, spell and enhancement by name, and which of them one has (the user's wish, 30 December 2026; `OutfitsData`, `GuideUi._outfits`)
 - [x] The game no longer falls over at the start: one start in six did on a busy machine, in the engine's picture reader, while other cores made the town ready (`Game.show_menu`)
 - [x] Who begins has nothing: empty chest, no powers, no enhancements (the user's rule, 30 December 2026; `SaveService._begin`); every rift has two or three open floors and the rest mazes (`RunController.make_plan`)
+- [x] A new start page (the user's wish, 30 December 2026): the rift gate in 3D and before it the chosen hero in what they wear, the five classes to choose from; New Game asks before it erases anything and lays the old save aside (`TitleScene`, `TitleScreen`, `SaveService.keep_aside`)
+- [x] Buttons, tabs, page heads and fields anew (`PlaqueBox`, `UiTheme`), pause, settings and the Burning Tree laid out anew, no page empty any more (`Screens._nothing`)
+- [x] However many buttons hang below a page, they stay on it (`Screens._fit_foot`, `tests/test_chest.gd`); the game closes at once even while the town is still being read (`Game._exit_tree`): four of six quick closings had hung
 - [ ] The same between two Steam accounts, through Spacewar
 - [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses
