@@ -3,7 +3,7 @@ extends SubViewport
 ## What stands behind the title: the Rift Gate at night, solid and burning, and before it the hero he played last, in what he wears. The models are the town's and the
 ## heroes' own; only the light and the eye are made for here.
 
-const HIGH := 1.86            ## how tall he stands (metres); all else by that measure
+const HIGH := 1.78            ## how tall he stands (metres); all else by that measure
 const RED := Color(1.0, 0.2, 0.09)
 const FIRE := Color(1.0, 0.5, 0.18)
 
@@ -14,6 +14,17 @@ var _lamps: Array = []         ## [the light, how bright, its own beat]
 var _hero: Node3D = null
 var _body: Dictionary = {}     ## what Puppets needs to know of him
 var _turn: float = 0.0         ## he has just stepped forward: 1 .. 0
+var _bones: Skeleton3D
+var _soles: Array = []         ## [bone of a foot, how high it is when he stands flat on the ground]
+var _how: Array = []           ## his line of STANCE
+var _arm: String = ""
+
+## How he stands here with each weapon, so that one sees it: [clip, how it is held, how far he is turned]. Held: "stand", on the floor beside him; "down", its
+## head on the floor; else where its point is turned, for what is in the right hand (in the left one it is the mirror of that).
+static var STANCE: Dictionary = {
+	"sword": ["Idle", Vector3(-0.62, -0.52, 0.45), -0.16], "hammer": ["Idle", "down", -0.16], "spear": ["Idle_Lantern", "stand", -0.16], "bow": ["Idle", Vector3(-0.12, 1.0, 0.05), -0.16],
+	"gun": ["Idle", Vector3(-0.5, -0.62, 0.45), -0.16], "daggers": ["Idle", Vector3(-0.55, -0.62, 0.45), -0.16], "claws": ["Idle", Vector3(-0.42, -0.8, 0.35), -0.16],
+	"staff": ["Idle_Lantern", "stand", -0.16], "axe": ["Idle", "down", -0.16], "orb": ["Idle_Talking", "", -0.16]}
 
 func _init() -> void:
 	own_world_3d = true
@@ -34,7 +45,7 @@ func _ready() -> void:
 	_hole.position = Vector3(0.1, 0.40 * 5.4, -4.55)
 	_hole.scale = Vector3(0.235, 1.0, 0.36) * 5.4
 	_hole.rotation.x = PI * 0.5
-	_hole.set_instance_shader_parameter("col", Color(0.85, 0.07, 0.04))
+	_hole.set_instance_shader_parameter("col", Color(0.62, 0.035, 0.02))
 	_hole.set_instance_shader_parameter("a1", 0.3)
 	Spells._k(_hole, 0.5)
 	add_child(_hole)
@@ -44,11 +55,13 @@ func _ready() -> void:
 		_put("brazier", 1.0, Vector3(2.15 * x, 0.0, -2.5))
 		_flame(Vector3(2.15 * x, 0.98, -2.5))
 		_lamp(Vector3(2.15 * x, 1.7, -2.3), FIRE, 3.4, 6.5, 1.0 + x * 0.37)
-	_lamp(Vector3(0.1, 2.2, -3.4), RED, 5.0, 9.0, 0.4)          # what comes out of the gate: it draws his edge
+	_lamp(Vector3(0.1, 2.2, -3.4), RED, 1.1, 7.0, 0.4)          # what comes out of the gate: it draws his edge
 	var key := SpotLight3D.new()                                   # and a warm light from the front, so that one sees who he is
 	key.position = Vector3(-2.6, 3.9, 4.2)
 	key.light_color = Color(1.0, 0.87, 0.72)
-	key.light_energy = 30.0
+	key.light_energy = 17.0
+	key.light_specular = 0.35
+	key.shadow_blur = 1.6
 	key.spot_range = 12.0
 	key.spot_angle = 24.0
 	key.shadow_enabled = true
@@ -57,15 +70,24 @@ func _ready() -> void:
 	var front := OmniLight3D.new()
 	front.position = Vector3(1.3, 1.5, 2.9)
 	front.light_color = Color(1.0, 0.8, 0.62)
-	front.light_energy = 1.5
+	front.light_energy = 1.3
 	front.omni_range = 4.5
 	front.light_specular = 0.3
 	add_child(front)
 	var cold := DirectionalLight3D.new()
 	cold.rotation_degrees = Vector3(-30, 128, 0)
 	cold.light_color = Color(0.5, 0.64, 1.0)
-	cold.light_energy = 0.8
+	cold.light_energy = 0.7
 	add_child(cold)
+	for x: float in [-1.0, 1.0]:      # two lights behind him draw his outline: the fire's on one side, the night's on the other
+		var rim := SpotLight3D.new()
+		rim.position = Vector3(2.3 * x, 2.7, -2.0)
+		rim.light_color = Color(1.0, 0.42, 0.16) if x > 0.0 else Color(0.45, 0.6, 1.0)
+		rim.light_energy = 14.0
+		rim.spot_range = 5.0
+		rim.spot_angle = 26.0
+		add_child(rim)
+		rim.look_at(Vector3(0.0, 1.15, 0.0))
 	_embers()
 
 func _air() -> Environment:
@@ -78,8 +100,16 @@ func _air() -> Environment:
 	e.tonemap_mode = Environment.TONE_MAPPER_ACES
 	e.tonemap_exposure = 1.1
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.2, 0.055, 0.035)
-	e.fog_density = 0.055
+	e.fog_light_color = Color(0.11, 0.035, 0.03)
+	e.fog_density = 0.05
+	var night := ProceduralSkyMaterial.new()      # nobody sees this sky but the steel, which has something to mirror
+	night.sky_top_color = Color(0.16, 0.19, 0.3)
+	night.sky_horizon_color = Color(0.62, 0.34, 0.2)
+	night.ground_horizon_color = Color(0.3, 0.13, 0.08)
+	night.ground_bottom_color = Color(0.03, 0.02, 0.02)
+	e.sky = Sky.new()
+	e.sky.sky_material = night
+	e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.glow_enabled = true
 	e.glow_intensity = 0.7
 	e.glow_bloom = 0.08
@@ -90,10 +120,10 @@ func _ground() -> void:
 	m.albedo_texture = WeaponArt.world("ground_13_a")
 	m.normal_enabled = true
 	m.normal_texture = WeaponArt.bump("ground_13_a", 3.0)
-	m.albedo_color = Color(0.5, 0.45, 0.45)
+	m.albedo_color = Color(0.4, 0.39, 0.41)
 	m.uv1_scale = Vector3(9, 9, 1)
 	m.roughness = 0.5
-	m.metallic_specular = 0.6
+	m.metallic_specular = 0.4
 	var n := MeshInstance3D.new()
 	var p := PlaneMesh.new()
 	p.size = Vector2(36, 36)
@@ -196,7 +226,14 @@ func hero(save: Dictionary, cls: String) -> void:
 	_body = {"node": _hero, "id": id, "yaw": 0.0}
 	var relics := Chest.state(save, cls).relics
 	var arm: String = RelicsData.get_def(relics.get("weapon", "") as String).get("weapon", d.arm)
-	anim.play("Idle" if arm == "claws" else Player.MOVES3.get(arm, Player.MOVES3.sword).idle)      # (the guard with claws is a crouch)
+	_arm = arm
+	_how = STANCE.get(arm, STANCE.sword)
+	anim.play(_how[0])
+	_bones = _hero.find_children("*", "Skeleton3D", true, false)[0]
+	_soles = []
+	for b in ["foot.L", "foot.R", "toe.L", "toe.R"]:
+		var i := _bones.find_bone("DEF-" + b)
+		if i >= 0: _soles.append([i, _bones.get_bone_global_rest(i).origin.y])
 	var pp := Puppets.one(self)
 	pp.arm(_body, arm, Color.WHITE, d.get("shield", false) as bool, relics.get("weapon", "") as String)
 	var sid := LookData.dressed(relics)
@@ -213,6 +250,39 @@ func _process(delta: float) -> void:
 	for l in _lamps: (l[0] as OmniLight3D).light_energy = (l[1] as float) * (1.0 + 0.10 * sin(_t * 7.0 * (l[2] as float)) + 0.07 * sin(_t * 13.0 * (l[2] as float) + 1.0))
 	if _hero == null: return
 	_turn = move_toward(_turn, 0.0, delta * 1.6)
-	_body.yaw = -0.16 - 0.9 * _turn * _turn
+	_body.yaw = (_how[2] as float) - 0.9 * _turn * _turn
 	_hero.rotation.y = _body.yaw
 	Puppets.one(self).sway(_body, 0.16 + 0.07 * sin(_t * 0.7), delta)
+	_stand()
+	_hold()
+
+## The clips were made for other legs: whichever sole is lowest stands on the floor.
+func _stand() -> void:
+	var low := 1.0
+	for s: Array in _soles: low = minf(low, _bones.get_bone_global_pose(s[0]).origin.y - (s[1] as float))
+	_hero.position.y = -low * _hero.scale.y
+
+## What he holds, turned as STANCE says: a fighting stance would point most of it straight at whoever looks. Its flat side is shown, a shield its face.
+func _hold() -> void:
+	var how: Variant = _how[1]
+	if how is String and how == "": return
+	var k := _hero.scale.y
+	var arm: Array = Puppets.HOLDS.get(_arm, [])
+	var held: Array = _body.get("held", [])
+	for n in held.size():
+		var at: Node3D = held[n]
+		var w: Node3D = at.get_child(0)
+		var hand: Vector3 = at.global_transform * Vector3(0, 0.085, 0)
+		var left: bool = n >= arm.size() or arm[n][1] == "L"
+		if n >= arm.size():      # the shield: on his arm, its face to us
+			w.global_basis = Basis(Vector3(0.25, 0.0, -1.0).normalized(), Vector3(-1.0, 0.0, -0.25).normalized(), Vector3.UP).scaled(Vector3.ONE * k)
+			w.global_position = hand + Vector3(0.02, 0.0, 0.1)
+			continue
+		var to := Vector3(0.05, 1.0, -0.04) if how is String and how == "stand" else (Vector3(-0.06, -1.0, 0.04) if how is String else (how as Vector3) * Vector3(-1.0 if left else 1.0, 1.0, 1.0))
+		to = to.normalized()
+		var thin := (Vector3.BACK - to * to.z).normalized() * (-1.0 if _arm == "bow" else 1.0)      # its thin side looks at us, so its broad one lies across; a bow bends away from her
+		w.global_basis = Basis(thin, to.cross(thin), to).scaled(Vector3.ONE * k)
+		var box := _box(w)
+		if _arm == "spear": hand += Vector3(-0.16, 0.0, 0.06)      # its head is broad: beside his face, not before it
+		if how is String: hand.y = (-box.position.z if how == "stand" else box.end.z) * k
+		w.global_position = hand

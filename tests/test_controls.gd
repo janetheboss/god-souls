@@ -152,6 +152,56 @@ func _init() -> void:
 	up.pressed = false
 	Input.parse_input_event(up)
 	await frames(30)
+	# after a dash he sprints, as long as he keeps moving
+	var pace := func() -> float: return p.velocity.length()
+	rm.place_hero(c)
+	at = c + Vector2(260, 0)
+	button(MOUSE_BUTTON_RIGHT, true)
+	for i in 14:
+		at = p.global_position + Vector2(260, 0)
+		await frames(1)
+	var walk: float = pace.call()
+	p.dash_cooldown_left = 0.0
+	Input.parse_input_event(ev)
+	for i in 30:
+		at = p.global_position + Vector2(-260 if i > 12 else 260, 0)
+		await frames(1)
+	Input.parse_input_event(up)
+	check(not p.is_dashing() and walk > 100.0 and pace.call() > walk * 1.4, "after a dash he runs on much faster, round a turn too (%d, before %d)" % [pace.call(), walk])
+	button(MOUSE_BUTTON_RIGHT, false)
+	p.mover.clear()
+	await frames(40)
+	check(p._sprint <= 0.0 and pace.call() < 5.0, "standing still ends it")
+	button(MOUSE_BUTTON_RIGHT, true)
+	for i in 14:
+		at = p.global_position + Vector2(260, 0)
+		await frames(1)
+	check(absf(pace.call() - walk) < 20.0, "and then he walks as before")
+	p.dash_cooldown_left = 0.0
+	Input.parse_input_event(ev)
+	await frames(14)
+	Input.parse_input_event(up)
+	var ran := p._sprint > 0.0
+	button(MOUSE_BUTTON_RIGHT, false)
+	p.mover.clear()
+	var stand := InputEventKey.new()
+	stand.physical_keycode = KEY_SHIFT
+	stand.pressed = true
+	Input.parse_input_event(stand)
+	button(MOUSE_BUTTON_LEFT, true)
+	await frames(3)
+	check(ran and p._sprint <= 0.0, "a blow ends it")
+	p.dash_cooldown_left = 0.5
+	button(MOUSE_BUTTON_LEFT, false)
+	var stand_up := stand.duplicate()
+	stand_up.pressed = false
+	Input.parse_input_event(stand_up)
+	p.mover.clear()
+	Input.parse_input_event(ev)
+	await frames(2)
+	Input.parse_input_event(up)
+	check(not p.is_dashing() and p._sprint > 0.0, "too soon for a dash he sprints all the same")
+	await frames(30)
 	# loot
 	rm.place_hero(c)
 	run.bag.clear()

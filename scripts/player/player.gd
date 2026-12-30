@@ -53,6 +53,9 @@ var slow: float = 1.0  ## set each frame by hazards; reset after use
 const PLANT_SPEED := 0.07   ## share of move speed kept until a swing has landed (under the 30 px/s walk threshold, so the ready stance shows)
 var _dash_left: float = 0.0
 var _dash_dir: Vector2 = Vector2.ZERO
+const SPRINT := 1.5                ## after a dash he runs on, this much faster, as long as he keeps moving
+const SPRINT_REST := 0.25          ## seconds he may hesitate without losing it: from the dash to the first step, or at a sharp turn
+var _sprint: float = 0.0           ## > 0: he sprints. A blow, a spell or a halt ends it
 var _lunge_left: float = 0.0
 var _lunge_vel: Vector2 = Vector2.ZERO
 var _hurt_flash: float = 0.0
@@ -288,7 +291,7 @@ func apply_mods() -> void:
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (boons.worth("haste") if boons != null else 1.0) * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0)
+	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (boons.worth("haste") if boons != null else 1.0) * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0) * (SPRINT if _sprint > 0.0 else 1.0)
 
 func dash_cooldown() -> float:
 	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
@@ -559,6 +562,7 @@ func reset_for_run() -> void:
 	dash_cooldown_left = 0.0
 	dash_since = 99.0
 	_dash_left = 0.0
+	_sprint = 0.0
 	collision_layer = 1
 	collision_mask = 1
 	velocity = Vector2.ZERO
@@ -648,11 +652,16 @@ func _physics_process(delta: float) -> void:
 		if try_dash(aim if stick == Vector2.ZERO and pilot.vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
 			mover.clear()
 			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
+		_sprint = SPRINT_REST      # (and pressed too soon for another dash, he runs all the same)
+	if _sprint > 0.0 and not is_dashing():
+		_sprint = SPRINT_REST if input != Vector2.ZERO else _sprint - delta
+		if skills.riding() or not able: _sprint = 0.0
 	if is_dashing():
 		_dash_left -= delta
 		velocity = _dash_dir * stats.dash_speed
 		_trail.append(global_position)
 		if _dash_left <= 0.0:
+			if input == Vector2.ZERO: _sprint = minf(_sprint, 0.0)      # nobody holds him to it: a dash stays short
 			velocity = _dash_dir * minf(move_speed(), velocity.length())   # stop crisply: no slide carrying the dash's speed on
 			health.invulnerable = false
 			collision_layer = 1
@@ -682,7 +691,9 @@ func _physics_process(delta: float) -> void:
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not pilot.pad else null
 			if (foe == null or pilot.pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
 				var at_ := _ahead(aim, weapons.def)
-				if weapons.press_primary(at_): acted.emit("blow", 0, at_)
+				if weapons.press_primary(at_):
+					acted.emit("blow", 0, at_)
+					_sprint = 0.0
 		if _told("potion"):
 			drink()
 		if _told("reload"):
@@ -699,6 +710,7 @@ func _physics_process(delta: float) -> void:
 			if skills.cast(_want, at_):      # a leap goes where the left stick points, not at the nearest foe
 				acted.emit("cast", _want, at_)
 				_want = -1
+				_sprint = 0.0
 				mover.clear()
 			elif _want_t <= 0.0:
 				_want = -1

@@ -380,6 +380,8 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] A new start page (the user's wish, 30 December 2026): the rift gate in 3D and before it the chosen hero in what they wear, the five classes to choose from; New Game asks before it erases anything and lays the old save aside (`TitleScene`, `TitleScreen`, `SaveService.keep_aside`)
 - [x] Buttons, tabs, page heads and fields anew (`PlaqueBox`, `UiTheme`), pause, settings and the Burning Tree laid out anew, no page empty any more (`Screens._nothing`)
 - [x] However many buttons hang below a page, they stay on it (`Screens._fit_foot`, `tests/test_chest.gd`); the game closes at once even while the town is still being read (`Game._exit_tree`): four of six quick closings had hung
+- [x] The heroes on the start page stand on the floor, each weapon held so that it is seen, in a calmer light (`TitleScene.STANCE`, `_stand`, `_hold`; the user's wish, 30 December 2026)
+- [x] Sprint: after a dash he runs on half as fast again as long as he keeps moving; a blow, a spell or a halt ends it (`Player.SPRINT`, `tests/test_controls.gd`; the user's wish, 30 December 2026)
 - [ ] The same between two Steam accounts, through Spacewar
 - [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses

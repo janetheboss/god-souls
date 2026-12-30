@@ -44,6 +44,7 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 | Spells | Q W E R | X Y B RB | Square Triangle Circle R1 |
 | Potion | D | LB | L1 |
 | Dash | Space | A | Cross |
+| Sprint | Space, then keep moving | A, then keep moving | Cross, then keep moving |
 | Use, pick up | G, or click it | LT | L2 |
 | Inventory | I | View | Create |
 | Spells page | S | in the inventory | in the inventory |
