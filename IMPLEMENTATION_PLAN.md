@@ -382,6 +382,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] However many buttons hang below a page, they stay on it (`Screens._fit_foot`, `tests/test_chest.gd`); the game closes at once even while the town is still being read (`Game._exit_tree`): four of six quick closings had hung
 - [x] The heroes on the start page stand on the floor, each weapon held so that it is seen, in a calmer light (`TitleScene.STANCE`, `_stand`, `_hold`; the user's wish, 30 December 2026)
 - [x] Sprint: after a dash he runs on half as fast again as long as he keeps moving; a blow, a spell or a halt ends it (`Player.SPRINT`, `tests/test_controls.gd`; the user's wish, 30 December 2026)
+- [x] The start page is one painting now, the demon at his table, in place of the 3D scene of the two entries above (`art/ui/title.jpg`, `tools/comfy/gen_title.py`; the user's wish, 30 December 2026)
 - [ ] The same between two Steam accounts, through Spacewar
 - [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses

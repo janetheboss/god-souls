@@ -1,7 +1,7 @@
 class_name TitleScreen
 extends Control
-## The start page: the Rift Gate and before it the hero who was played last (TitleScene), to the left the name of the game and what one can do, to the right who he is
-## and how far he has come, and the five faces: another one steps forward when it is pressed. Without a save the faces choose who begins.
+## The start page: one painting (art/ui/title.jpg, tools/comfy/gen_title.py), to the left the name of the game and what one can do, to the right who was played last
+## and how far he has come, and the five faces to choose another. Without a save the faces choose who begins.
 ## A game that is there is never thrown away with one press (anew).
 
 signal built                         ## its pictures are read: now others may read theirs (Game.show_menu)
@@ -13,10 +13,9 @@ var save: Dictionary = {}
 var cls: String = "knight"
 var has_save: bool = false
 var _on: Array = []                  ## what the buttons do: go on, begin anew (which class), settings, quit
-var _scene: TitleScene = null
+var _picture: Texture2D
 var _menu: VBoxContainer
 var _card: Control
-var _t: float = 0.0
 
 func setup(the_save: Dictionary, there: bool, on_continue: Callable, on_new: Callable, on_settings: Callable, on_quit: Callable) -> void:
 	theme = UiTheme.get_theme()
@@ -38,18 +37,8 @@ func setup(the_save: Dictionary, there: bool, on_continue: Callable, on_new: Cal
 	_choices()
 	_who()
 	if DisplayServer.get_name() == "headless": return
-	_begin.call_deferred()      # the root is still being set up: the bodies' own viewport could not be hung in it yet
-
-func _begin() -> void:
-	_scene = TitleScene.new()
-	add_child(_scene)
-	_fit()
-	resized.connect(_fit)
-	_scene.hero(save, cls)
-	built.emit()
-
-## As many pixels as the screen has, not as the page is reckoned in.
-func _fit() -> void: _scene.size = Vector2i(Vector2(get_viewport().get_screen_transform().get_scale() * size).max(Vector2(64, 64)))
+	_picture = WeaponArt._load("res://art/ui/title.jpg")
+	built.emit.call_deferred()
 
 func _name() -> void:
 	var a := UiTheme.title_label("DEMON'S", 62)
@@ -100,7 +89,7 @@ func _anew() -> void:
 	_button("Erase it and begin", func() -> void: _on[1].call(cls), 48.0, true)
 	keep.grab_focus()
 
-## Who stands there, how far he has come, and the others.
+## Who goes down, how far he has come, and the others.
 func _who() -> void:
 	_clear(_card)
 	var d := ClassData.get_def(cls)
@@ -140,7 +129,7 @@ func _who() -> void:
 		b.pressed.connect(func() -> void: _step(c))
 		row.add_child(b)
 
-## Another one steps forward.
+## Another one is chosen.
 func _step(c: String) -> void:
 	if c == cls: return
 	cls = c
@@ -148,15 +137,13 @@ func _step(c: String) -> void:
 	if has_save: SaveService.save_data(save)
 	_who()
 	for b in _card.find_children("*", "Button", true, false): if b.get_meta("class") == c: (b as Button).grab_focus()
-	if _scene != null: _scene.hero(save, cls)
 
-func _process(delta: float) -> void:
-	_t += delta
-	queue_redraw()
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.012))
-	if _scene != null: draw_texture_rect(_scene.get_texture(), Rect2(Vector2.ZERO, size), false, Color(1, 1, 1, clampf(_t * 1.2, 0.0, 1.0)))
+	if _picture != null:      # it covers the page whatever its shape
+		var part := size / maxf(size.x / _picture.get_width(), size.y / _picture.get_height())
+		draw_texture_rect_region(_picture, Rect2(Vector2.ZERO, size), Rect2((_picture.get_size() - part) * Vector2(0.5, 0.0), part))
 	var dark := Color(0.02, 0.008, 0.01, 0.9)      # the menu's side, and the foot, stay readable
 	var none := Color(dark, 0.0)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.5, 0), Vector2(size.x * 0.44, size.y), Vector2(0, size.y)]), PackedColorArray([dark, none, none, dark]))
