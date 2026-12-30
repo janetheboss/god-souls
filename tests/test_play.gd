@@ -232,7 +232,7 @@ func _init() -> void:
 	await click("Move it from Q to W")
 	buttons().filter(func(b): return b.has_meta("class") and b.get_meta("class") == "mage")[0].pressed.emit()
 	await frames(2)
-	check(g.save["class"] == "mage" and buttons().filter(func(b): return b.has_meta("spell")).size() == 16, "the mage steps forward with his twelve and his four")
+	check(g.save["class"] == "mage" and buttons().filter(func(b): return b.has_meta("spell")).size() == 17, "the mage steps forward with his twelve, his four and his dash")
 	buttons().filter(func(b): return b.has_meta("class") and b.get_meta("class") == "knight")[0].pressed.emit()
 	await frames(2)
 	check(await click("Back") and g.hub.player.weapons.cls == "knight" and g.hub.player.skills.bar[1] == free, "and it is a knight who stands in the lobby, with that spell in hand")

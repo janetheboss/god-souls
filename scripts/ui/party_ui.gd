@@ -168,7 +168,7 @@ func look(id: int) -> void:
 	var b := s._pane(row, Vector2(500, tall))
 	b.add_child(UiTheme.head("Spells", 18))
 	var tree := GemData.of(card, cls)
-	for q in tree.bar:
+	for q in (tree.bar as Array) + [SkillsData.DASH[cls]]:
 		var sp := SkillsData.spell(cls, q as String)
 		if not sp.is_empty():
 			var h := HBoxContainer.new()

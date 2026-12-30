@@ -1,6 +1,6 @@
 class_name Player
 extends CharacterBody2D
-## Top-down player: accelerated movement, invulnerable dash, weapon via WeaponController.
+## Top-down player: accelerated movement, the class's dash on Space, weapon via WeaponController.
 
 @export var stats: PlayerStats = PlayerStats.new()
 
@@ -30,11 +30,9 @@ const POTION_HEAL := 0.6
 const POTION_CD := 20.0
 signal parried(from: Vector2)   ## a dash timed into an enemy blow (Cyber Samurai)
 signal hurt_taken(amount: float)   ## health lost to an enemy blow (Player.hurt); hazards and wager costs are not blows
-var _dash_stock: int = 0          ## extra dashes left before the cooldown matters (dash_charges)
 var _parried: bool = false        ## one parry per dash
 var facing: Vector2 = Vector2.RIGHT
-var dash_cooldown_left: float = 0.0
-var dash_since: float = 99.0
+var dash_since: float = 99.0       ## seconds since he cast his dash
 var controls_enabled: bool = true
 var chill_t: float = 0.0   ## seconds slowed by ice
 var root_t: float = 0.0    ## seconds held in place
@@ -51,15 +49,12 @@ const STUN := 0.8
 const STUN_REST := 4.0
 var slow: float = 1.0  ## set each frame by hazards; reset after use
 const PLANT_SPEED := 0.07   ## share of move speed kept until a swing has landed (under the 30 px/s walk threshold, so the ready stance shows)
-var _dash_left: float = 0.0
-var _dash_dir: Vector2 = Vector2.ZERO
 const SPRINT := 1.5                ## after a dash he runs on, this much faster, as long as he keeps moving
 const SPRINT_REST := 0.25          ## seconds he may hesitate without losing it: from the dash to the first step, or at a sharp turn
-var _sprint: float = 0.0           ## > 0: he sprints. A blow, a spell or a halt ends it
+var _sprint: float = 0.0           ## > 0: he sprints. A blow, another spell or a halt ends it
 var _lunge_left: float = 0.0
 var _lunge_vel: Vector2 = Vector2.ZERO
 var _hurt_flash: float = 0.0
-var _trail: Array[Vector2] = []
 var _look_x: float = 1.0
 var _tilt: float = 0.0
 var _bob: float = 0.0
@@ -114,29 +109,36 @@ func again(what: String, i: int, aim: Vector2) -> void:
 			if weapons.def.has("mag"): weapons.ammo = weapons.def.mag
 			weapons.press_primary(aim)
 		"cast":
-			if i < 0 or i >= SkillsData.BAR or skills.def(i).is_empty(): return
-			_dash_left = 0.0
+			if i < 0 or i > SkillsData.BAR or skills.def(i).is_empty(): return
 			_fling_t = 0.0
 			weapons.power = WeaponController.POWER_MAX
 			skills.cd.erase(skills.def(i).id)
 			skills.cast(i, aim)
-		"dash":
-			dash_cooldown_left = 0.0
-			_dash_left = 0.0
-			try_dash(aim)
 		"drink": Fx.ring(get_parent(), global_position, 70.0, Color(1.0, 0.2, 0.2), 0.4)
+
+## How he stands there, as his machine tells it (RiftNet, TownNet). most: px he may be off before he is set there at once.
+func seen_as(m: Dictionary, most: float) -> void:
+	var at: Vector2 = m.p
+	if global_position.distance_to(at) > most:
+		global_position = at
+		Stage.jumped(self)
+	net_at = at
+	net_v = (m.v as Vector2).limit_length(1500.0)
+	facing = m.f
+	health.max_health = maxf(float(m.m), 1.0)
+	health.current = health.max_health * clampf(float(m.l), 0.0, 1.0)
+	weapons.power = float(m.w)
+	stun_t = float(m.s)
+	if skills.form != m.b and (m.b == "" or ClassData.FORMS.has(m.b)): skills.change(m.b as String)
 
 ## Where he is there, a little behind, without a jerk.
 func _follow(delta: float) -> void:
 	was = global_position
+	if not skills._seven.is_empty(): return      # seven flights he does here too, by himself
 	net_at += net_v * delta
 	velocity = net_v
 	var off := net_at - global_position
 	global_position += off * minf(delta * 14.0, 1.0) + net_v * delta * 0.85
-	if is_dashing():
-		_dash_left -= delta
-		_trail.append(global_position)
-	elif not _trail.is_empty(): _trail.pop_front()
 	_fling_t = maxf(_fling_t - delta, 0.0)
 	_lunge_left = 0.0
 	stun_t = maxf(stun_t - delta, 0.0)
@@ -204,6 +206,7 @@ func _build_atmosphere() -> void:
 	lamp.energy = 0.85
 	lamp.position = Vector2(0, -20)
 	add_child(lamp)
+	if far or not lead: return      # (one darkens the edges of the picture, not each of them)
 	var layer := CanvasLayer.new()
 	layer.layer = 2
 	var v := ColorRect.new()
@@ -232,7 +235,7 @@ func _lead_camera(delta: float) -> void:
 	if not lead or cam == null or rm == null and not get_parent() is Hub:
 		return
 	var aim := (get_global_mouse_position() - global_position).limit_length(260.0) if not pilot.pad else facing * 200.0      # (a gamepad's pointer lies anywhere)
-	var here := Stage.where(self)
+	var here := Stage.where(self) if skills.eye == Vector2.INF else skills.eye
 	var want := here + aim * 0.14
 	var near := ZOOM
 	if rm != null and rm.state in ["rising", "sealed_in"]:   # the boss fight: hold his whole stage in view
@@ -291,39 +294,24 @@ func apply_mods() -> void:
 	health.heal_scale = 1.0 + mods.total("heal_recv")
 
 func move_speed() -> float:
-	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (boons.worth("haste") if boons != null else 1.0) * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0) * (SPRINT if _sprint > 0.0 else 1.0)
+	return 0.0 if root_t > 0.0 or stun_t > 0.0 else stats.move_speed * (boons.worth("haste") if boons != null else 1.0) * (1.0 + mods.total("move_speed") + (0.35 if skills != null and skills.hidden() else 0.0) + (skills.gallop() if skills != null else 0.0)) * slow * (0.55 if chill_t > 0.0 else 1.0) * (SPRINT if _sprint > 0.0 and not skills.riding() else 1.0)
 
-func dash_cooldown() -> float:
-	return stats.dash_cooldown * (1.0 - mods.total("dash_cd"))
-
-func is_dashing() -> bool:
-	return _dash_left > 0.0
-
-## Starts a dash toward dir (or facing). Returns false if on cooldown/dead.
-func try_dash(dir: Vector2 = Vector2.ZERO) -> bool:
-	if is_dashing() or health.is_dead() or root_t > 0.0 or stun_t > 0.0 or flying():
-		return false
-	if dash_cooldown_left > 0.0:   # extra dash charges let a dash fire while the cooldown runs
-		if _dash_stock <= 0:
-			return false
-		_dash_stock -= 1
-	if skills != null: skills._dismount()
+const DASH_SAFE := 0.25      ## seconds nothing hurts him as he dashes, whatever his dash is
+## His class's dash (SkillsData.DASH), as its enhancement and his items make it. Near or no aim: that way, or where he looks, as far as it goes.
+func try_dash(aim: Vector2 = Vector2.ZERO) -> bool:
+	if aim.length() < 60.0: aim = (aim if aim != Vector2.ZERO else facing).normalized() * 400.0
+	if not skills.cast(SkillsData.BAR, aim): return false
 	_parried = false
-	_dash_dir = (dir if dir != Vector2.ZERO else facing).normalized()
-	_dash_left = stats.dash_time * (1.0 + mods.total("dash_dist"))
-	dash_cooldown_left = dash_cooldown()
 	dash_since = 0.0
-	health.invulnerable = true
-	collision_layer = 0   # a dash passes through enemies, never through the rock of a rift (layer 4)
-	collision_mask = 8
-	Sfx.play("dash")
+	health.grace(DASH_SAFE)
+	mover.clear()
 	dashed.emit()
-	acted.emit("dash", 0, _dash_dir)
+	acted.emit("cast", SkillsData.BAR, aim)
 	return true
 
 ## Short burst of movement (attack lunges, recoil).
 func lunge(dir: Vector2, distance: float) -> void:
-	if is_dashing() or flying():   # a dash is just a dash: no attack lunge stacks on top of it or fires when it ends
+	if flying():   # no attack lunge stacks on top of a dash or fires when it ends
 		return
 	_lunge_left = 0.12
 	_lunge_vel = dir.normalized() * distance / 0.12
@@ -351,8 +339,8 @@ func _land() -> void:
 func hurt(amount: float, from: Vector2) -> bool:
 	if far:
 		if RiftNet.now != null: RiftNet.now.befalls(self, "hurt", [amount, from])
-		return not health.is_dead() and not is_dashing()
-	if is_dashing() and not _parried and dash_since < 0.12:
+		return not health.is_dead() and not flying()
+	if not _parried and dash_since < 0.12:
 		_parried = true   # a dash that meets the blow as it lands: a perfect parry: nothing lands
 		parried.emit(from)
 		return false
@@ -559,9 +547,7 @@ func reset_for_run() -> void:
 	_fling_t = 0.0
 	weapons.power = 50.0
 	health.reset()
-	dash_cooldown_left = 0.0
 	dash_since = 99.0
-	_dash_left = 0.0
 	_sprint = 0.0
 	collision_layer = 1
 	collision_mask = 1
@@ -570,7 +556,7 @@ func reset_for_run() -> void:
 ## A blow throws him `far` px.
 func thrown(d: Vector2, how_far: float) -> void:
 	if _elsewhere("thrown", [d, how_far]): return
-	if mods.total("free") > 0.0 or is_dashing() or flying() or health.is_dead(): return
+	if mods.total("free") > 0.0 or flying() or health.is_dead(): return
 	mover.clear()
 	_thrown_t = 0.2
 	_thrown_v = d * how_far / 0.2
@@ -601,9 +587,6 @@ func _physics_process(delta: float) -> void:
 	if far and net_at != Vector2.INF: return _follow(delta)
 	pilot.look()
 	was = global_position
-	dash_cooldown_left = maxf(dash_cooldown_left - delta, 0.0)
-	if dash_cooldown_left <= 0.0:   # the cooldown has run out: every extra dash charge is back
-		_dash_stock = int(mods.total("dash_charges"))
 	dash_since += delta
 	chill_t = maxf(chill_t - delta, 0.0)
 	root_t = maxf(root_t - delta, 0.0)
@@ -643,30 +626,18 @@ func _physics_process(delta: float) -> void:
 		if not _hush:
 			input = _steer(delta)
 		if skills.riding() and input == Vector2.ZERO: input = facing      # it does not stand still under him
-		if aim.length() > 4.0 and not is_dashing():
+		if aim.length() > 4.0 and not flying():
 			facing = aim.normalized()
 	elif fear_t > 0.0 and stun_t <= 0.0:
 		input = (global_position - _fear_from).normalized()
 		facing = input
-	if able and not _hush and pilot.just("dash") and not is_dashing():
-		if try_dash(aim if stick == Vector2.ZERO and pilot.vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input):   # toward the cursor
-			mover.clear()
-			_lunge_left = 0.0   # a dash cancels an attack lunge instead of being swallowed by it
+	if able and not _hush and pilot.just("dash"):
+		try_dash(aim if stick == Vector2.ZERO and pilot.vector("move_left", "move_right", "move_up", "move_down") == Vector2.ZERO else input)   # toward the cursor
 		_sprint = SPRINT_REST      # (and pressed too soon for another dash, he runs all the same)
-	if _sprint > 0.0 and not is_dashing():
+	if _sprint > 0.0 and not flying():
 		_sprint = SPRINT_REST if input != Vector2.ZERO else _sprint - delta
-		if skills.riding() or not able: _sprint = 0.0
-	if is_dashing():
-		_dash_left -= delta
-		velocity = _dash_dir * stats.dash_speed
-		_trail.append(global_position)
-		if _dash_left <= 0.0:
-			if input == Vector2.ZERO: _sprint = minf(_sprint, 0.0)      # nobody holds him to it: a dash stays short
-			velocity = _dash_dir * minf(move_speed(), velocity.length())   # stop crisply: no slide carrying the dash's speed on
-			health.invulnerable = false
-			collision_layer = 1
-			collision_mask = 1
-	elif _fling_t > 0.0:
+		if not able: _sprint = 0.0
+	if _fling_t > 0.0:
 		_fling_t -= delta
 		velocity = _lunge_vel
 		if _fling_t <= 0.0:
@@ -686,8 +657,8 @@ func _physics_process(delta: float) -> void:
 			velocity = velocity.move_toward(input * move_speed(), stats.acceleration * delta)
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, stats.friction * delta)
-	if able and not is_dashing():
-		if pilot.pressed("attack") and not _hush and mover.thing.is_empty() and not skills.riding():
+	if able:
+		if pilot.pressed("attack") and not _hush and not flying() and mover.thing.is_empty() and not skills.riding():
 			var foe := _foe_at(cursor()) if weapons.def.kind != "projectile" and stick == Vector2.ZERO and not pilot.pad else null
 			if (foe == null or pilot.pressed("stand") or WeaponController.gap(foe, global_position) <= weapons.arm_length()) and not _short():
 				var at_ := _ahead(aim, weapons.def)
@@ -714,8 +685,6 @@ func _physics_process(delta: float) -> void:
 				mover.clear()
 			elif _want_t <= 0.0:
 				_want = -1
-	if not _trail.is_empty() and not is_dashing():
-		_trail.pop_front()
 	move_and_slide()
 	slow = 1.0
 	if not Stage.smooth: queue_redraw()
@@ -741,25 +710,22 @@ func _process(delta: float) -> void:
 		_death_t += delta
 	else:
 		_death_t = 0.0
-	# Facing: attacks/charges face the aim, dashes face the dash, walking faces the direction of travel, idle faces the aim.
+	# Facing: attacks and dashes face the aim, walking faces the direction of travel, idle faces the aim.
 	var attacking := weapons != null and (weapons.anim > 0.0)
 	var speed := velocity.length()
-	if is_dashing():
-		if absf(_dash_dir.x) > 0.1:
-			_look_x = signf(_dash_dir.x)
-	elif attacking:
+	if attacking:
 		if absf(facing.x) > 0.05:
 			_look_x = signf(facing.x)
 	elif speed > 25.0 and absf(velocity.x) > 20.0:
 		_look_x = signf(velocity.x)
 	elif absf(facing.x) > 0.2:
 		_look_x = signf(facing.x)
-	_tilt = lerpf(_tilt, clampf(velocity.x / 300.0, -1.0, 1.0) * 0.1, minf(delta * 12.0, 1.0)) if not is_dashing() else _tilt
-	_bob = -absf(sin(_t * 11.0)) * 2.4 if (speed > 30.0 and not is_dashing()) else sin(_t * 2.5) * 0.8
+	_tilt = lerpf(_tilt, clampf(velocity.x / 300.0, -1.0, 1.0) * 0.1, minf(delta * 12.0, 1.0)) if not flying() else _tilt
+	_bob = -absf(sin(_t * 11.0)) * 2.4 if (speed > 30.0 and not flying()) else sin(_t * 2.5) * 0.8
 	_lead_camera(delta)
 	# a dust kick on each footfall of the run cycle (frames 3 and 9 are the push-off frames), not on a timer
 	var rf := int(_t * _run_rate(speed)) % 12
-	if speed > 150.0 and not is_dashing() and (rf == 3 or rf == 9) and rf != _last_run_frame and get_parent() != null and not (health != null and health.is_dead()):
+	if speed > 150.0 and not flying() and (rf == 3 or rf == 9) and rf != _last_run_frame and get_parent() != null and not (health != null and health.is_dead()):
 		Fx.burst(get_parent(), global_position + Vector2(-_look_x * 8.0, 16.0), Color(0.62, 0.56, 0.5), 4, 24.0)
 	_last_run_frame = rf
 
@@ -775,9 +741,6 @@ func _draw() -> void:
 		_draw_sprites()
 		_draw_relic_flair()
 		return
-	for i in _trail.size():
-		var a := float(i + 1) / float(_trail.size() + 1) * 0.4
-		draw_circle(to_local(_trail[i]), 12.0, Color(0.5, 0.8, 1.0, a))
 	var dead := health != null and health.is_dead()
 	var body := Color(0.8, 0.2, 0.2)
 	if health and health.invulnerable:
@@ -790,10 +753,10 @@ func _draw() -> void:
 	var sx := 1.0 + bob
 	var sy := 1.0 - bob
 	var rot := 0.0
-	if is_dashing():
+	if flying():
 		sx = 1.5
 		sy = 0.7
-		rot = _dash_dir.angle()
+		rot = facing.angle()
 	if dead:
 		sx = 1.3
 		sy = 0.4
@@ -1590,6 +1553,15 @@ func _draw_solid() -> void:
 		clip = "Death01"
 		t = _death_t * 1.5
 		to = Vector2.ZERO
+	elif skills != null and not skills._seven.is_empty():
+		var how := skills.seven_pose()
+		clip = how[0]
+		t = how[1]
+		to = how[2]
+		lift = how[3]
+		wheel = to
+		melt = 0.03
+		_blow = []
 	elif skills != null and skills._leap_t > 0.0:        # up, over, and down with everything
 		clip = "Leap"
 		t = 0.36 * (1.0 - skills._leap_t / maxf(skills._leap_d, 0.01))
@@ -1610,10 +1582,10 @@ func _draw_solid() -> void:
 	elif shape == "whirl" and skills.whirling():
 		clip = "Spin"
 		to = Vector2.from_angle(_t * 17.0)
-	elif is_dashing() or (flying() and shape in ["rush", "blink", ""]):
-		clip = "Dash" if weapons.anim_move != "flykick" or is_dashing() else "KickFly"
+	elif flying() and shape in ["rush", "blink", ""]:
+		clip = "Dash" if weapons.anim_move != "flykick" else "KickFly"
 		t = 0.1
-		to = _dash_dir if is_dashing() else facing
+		to = facing
 		if clip == "KickFly": lift = maxf(lift, 26.0)
 	elif weapons.anim > 0.0:
 		var m: Array
@@ -1672,7 +1644,7 @@ func _draw_solid() -> void:
 	b["melt"] = melt
 	b["over"] = over
 	b["turn"] = 22.0
-	b["go"] = velocity if not is_dashing() else Vector2.ZERO
+	b["go"] = velocity
 	if material != Outline.solid(): material = Outline.solid()
 	dress_body(pp, b)
 	if Spells.now != null and Fx.solid(get_parent()) != null: Auras.hero(self, Spells.now)
@@ -1685,7 +1657,7 @@ func _draw_solid() -> void:
 		b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))
 	if clip == "Spin": b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))     # the turning is the blow: no easing
 	b["wind"] = clampf(velocity.length() / 385.0, 0.0, 1.15) if clip != "Death01" else 0.0
-	if clip in ["Leap", "Dash", "Spin", "KickFly", "Roll", "Ride"]: b["wind"] = 1.25
+	if clip in ["Leap", "Dash", "Spin", "KickFly", "Roll", "Ride"] or skills != null and not skills._seven.is_empty(): b["wind"] = 1.25
 	var tall := HERO3_H * (TALL.get(who, 1.0) as float) * (skills.girth() if who == "bear" and skills != null else 1.0)
 	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
 	_show_edge(pp, b, Vector2(0, 17.0 - lift) + surge)
@@ -1704,10 +1676,6 @@ func _draw_sprites() -> void:
 	var tc := weapons.tier_color() if weapons != null else Color.WHITE
 	draw_arc(Vector2.ZERO, 24.0 + sin(_t * 3.0) * 1.2, 0.0, TAU, 28, Color(tc.r, tc.g, tc.b, 0.55), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	for i in _trail.size():   # dash afterimages
-		var ghost := WeaponArt.hero_sheet("run", 3)
-		if ghost != null:
-			_draw_tex(ghost, float(i + 1) / float(_trail.size() + 1) * 0.35, Color(0.6, 0.85, 1.0), to_local(_trail[i]), Vector2.ONE, 0.0, SHEET_H)
 	var mod := Color.WHITE
 	if _hurt_flash > 0.0:
 		mod = Color(1.6, 0.7, 0.7)
@@ -1724,7 +1692,7 @@ func _draw_sprites() -> void:
 	var col := -1
 	var prev := -1
 	var pp := 0.0
-	if weapons.anim > 0.0 and not is_dashing():
+	if weapons.anim > 0.0 and not flying():
 		var chain: Array
 		if weapons.anim_special:
 			chain = seq.special as Array
@@ -1738,7 +1706,7 @@ func _draw_sprites() -> void:
 		col = chain[ci] as int
 		if ci > 0:
 			prev = chain[ci - 1] as int
-	var attacking := weapons.anim > 0.0 and (not is_dashing() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
+	var attacking := weapons.anim > 0.0 and (not flying() or weapons.anim_dash)   # a dash attack plays its own move even mid-dash
 	if attacking and (MELEE_RIG.has(id) or PAINT_COMBO.has(id)) and _draw_painted(id, mod):
 		if id == "gun":
 			_draw_painted_flash()
@@ -1746,7 +1714,7 @@ func _draw_sprites() -> void:
 		if tail > 0.0 and id != "gun" and not weapons.anim_dash and weapons.anim_move == "":   # the gun holds its aim (below)
 			_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(tail, 0.0, 1.0)))
 		return
-	if id == "gun" and WeaponArt.REAL_HERO and weapons.anim <= 0.0 and weapons.swing_t < GUN_AIM_HOLD and velocity.length() < 30.0 and not is_dashing():
+	if id == "gun" and WeaponArt.REAL_HERO and weapons.anim <= 0.0 and weapons.swing_t < GUN_AIM_HOLD and velocity.length() < 30.0 and not flying():
 		var gi := paint_index("gun")   # between shots he keeps the revolver up, aimed, then lowers it into the stance
 		if gi.has("shot"):
 			var gr: Dictionary = gi.shot
@@ -1755,9 +1723,9 @@ func _draw_sprites() -> void:
 				if lower > 0.0:
 					_draw_ready(id, Color(mod.r, mod.g, mod.b, clampf(lower, 0.0, 1.0)))
 				return
-	if id == "bow" and weapons.anim > 0.0 and not is_dashing() and _draw_bow(mod):
+	if id == "bow" and weapons.anim > 0.0 and not flying() and _draw_bow(mod):
 		return
-	if id == "gun" and weapons.anim > 0.0 and not is_dashing() and _draw_gun_blast(mod):
+	if id == "gun" and weapons.anim > 0.0 and not flying() and _draw_gun_blast(mod):
 		return
 	if id == "spear" and attacking and _draw_spear_rig(mod):
 		return
@@ -1787,12 +1755,12 @@ func _draw_sprites() -> void:
 			_draw_board(id, 0, Color(mod.r, mod.g, mod.b, (pp - 0.78) / 0.22), Vector2(surge, 0.0), sq, lean)
 		return
 	var speed := velocity.length()
-	if is_dashing():
+	if flying():
 		for j in 6:   # speed streaks trailing behind the dash
-			var off := _dash_dir.orthogonal() * (float(j) - 2.5) * 6.0 + Vector2(0, -26)
+			var off := facing.orthogonal() * (float(j) - 2.5) * 6.0 + Vector2(0, -26)
 			var ln := 26.0 + float((j * 7) % 5) * 8.0
-			draw_line(off - _dash_dir * 8.0, off - _dash_dir * ln, Color(0.7, 0.9, 1.0, 0.45), 2.0)
-		var dp := 1.0 - clampf(_dash_left / maxf(stats.dash_time, 0.01), 0.0, 1.0)   # 0 -> 1 across the dash
+			draw_line(off - facing * 8.0, off - facing * ln, Color(0.7, 0.9, 1.0, 0.45), 2.0)
+		var dp := 1.0 - clampf(_fling_t / 0.16, 0.0, 1.0)   # 0 -> 1 across the dash
 		var df := 0 if dp < 0.12 else (1 if dp < 0.55 else (2 if dp < 0.85 else 3))
 		var dsh := WeaponArt.hero_sheet("run", 3)   # a long-stride run frame, stretched and leaned into the dash
 		if dsh != null:

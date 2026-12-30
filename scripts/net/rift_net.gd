@@ -90,7 +90,7 @@ func _announce(e: Enemy) -> void:
 
 static func about(e: Enemy) -> Dictionary:
 	return {"n": e.n, "id": e.def_id, "k": e.kind, "p": e.kit.powers if e.kit != null else [], "at": e.global_position, "pt": e.points, "nm": e.display_name, "ti": e.titled, "un": e.uncounted, "ca": e.called, "ra": e.raised, "sz": e.size_k,
-		"a": e.modulate.a, "m": e.health.max_health, "h": e.health.current, "z": e.asleep, "vi": e.visible, "pk": e.get_meta("pack", -1), "w": "boss" if e is Boss else ("debtor" if e is Debtor else ""), "dm": e.dmg_mult}
+		"a": e.modulate.a, "m": e.health.max_health, "h": e.health.current, "z": e.asleep, "vi": e.visible, "pk": e.get_meta("pack", -1), "w": "boss" if e is Boss else ("debtor" if e is Debtor else ""), "dm": e.dmg_mult, "dk": (e as Debtor).who if e is Debtor else ""}
 
 func _tell_foes() -> void:
 	var out: Array = []
@@ -198,6 +198,8 @@ func _heard(from: int, m: Dictionary) -> void:
 		"b": if leads() and m.get("n") == run.rs.floor_i: _take(m)
 		"?": if leads() and m.get("n") == run.rs.floor_i: party.say(from, {"t": "!", "n": run.rs.floor_i, "s": snapshot()})
 		"d": if from == head or absi(int(m.get("n")) - run.rs.floor_i) == 1: run.go_to(int(m.get("n")))      # (two have gone two ways at once: where the head is, all are)
+		"u": if leads() and m.get("n") == run.rs.floor_i: run.asked_of_head(str(m.get("k")), m.get("p", Vector2.ZERO) as Vector2)
+		"unfair": if run.referee != null: run.referee.call_out(RunController.ANOTHER)
 		"fell": if leads(): run.fallen(float(m.get("toll", 0.0)))
 		"o": if from == head: _suffer(str(m.get("m")), m.get("a", []) as Array)
 		"r" when from == head and m.get("n") != run.rs.floor_i:
@@ -221,19 +223,7 @@ func _heard(from: int, m: Dictionary) -> void:
 func _see_hero(id: int, m: Dictionary) -> void:
 	var p := hero(id)
 	if p == null: return
-	var at: Vector2 = m.p
-	if not at.is_finite(): return
-	if p.global_position.distance_to(at) > FAR:
-		p.global_position = at
-		Stage.jumped(p)
-	p.net_at = at
-	p.net_v = (m.v as Vector2).limit_length(1500.0)
-	p.facing = m.f
-	p.health.max_health = maxf(float(m.m), 1.0)
-	p.health.current = p.health.max_health * clampf(float(m.l), 0.0, 1.0)
-	p.weapons.power = float(m.w)
-	p.stun_t = float(m.s)
-	if p.skills.form != m.b and (m.b == "" or ClassData.FORMS.has(m.b)): p.skills.change(m.b as String)
+	if (m.p as Vector2).is_finite(): p.seen_as(m, FAR)
 
 func _act(id: int, m: Dictionary) -> void:
 	var p := hero(id)
@@ -261,7 +251,7 @@ func mirror(q: Dictionary) -> Enemy:
 		"boss": e = rm.raise_boss()
 		"debtor":
 			e = Debtor.new()
-			e.setup("carrion_rat", true)
+			(e as Debtor).dress(str(q.get("dk", "")))
 			e.position = q.at
 			rm.add_child(e)
 			rm.debtor = e as Debtor
@@ -426,7 +416,7 @@ static func shot_of(r: RunController) -> Dictionary:
 		else: all.append(about(e))
 	var up: Upheaval = rm.upheaval if is_instance_valid(rm.upheaval) else null
 	return {"floor": r.rs.floor_i, "progress": rm.progress, "clock": r.rs.clock, "falls": r.rs.falls, "kills": r.rs.kills, "won": r.rs.won, "dropped": r.dropped, "state": rm.state, "foes": all, "paid": r.rs.paid,
-		"packs": rm.packs.map(func(pk: Dictionary) -> Array: return [pk.spawned, pk.awake, (pk.foes as Array).size() if pk.spawned else 0, (pk.members as Array).size()]), "swept": rm.full and (rm.def.get("level", 0) as int) > 0,
+		"packs": rm.packs.map(func(pk: Dictionary) -> Array: return [pk.spawned, pk.awake, (pk.foes as Array).size() if pk.spawned else 0, (pk.members as Array).size()]), "used": (r.rs.used.get(r.rs.floor_i, []) as Array).filter(func(u: String) -> bool: return u == "curse"), "swept": rm.full and (rm.def.get("level", 0) as int) > 0,
 		"rise": [up.rect, up.rise_at] if up != null else []}
 
 ## The floor as that shot has it. Whoever leads has foes of flesh, the others mirrors.
@@ -438,6 +428,7 @@ func restore(s: Dictionary) -> void:
 	run.rs.falls = int(s.falls)
 	run.rs.kills = maxi(run.rs.kills, int(s.kills))
 	run.rs.paid = s.paid
+	for u in s.get("used", []): run.spend(str(u))
 	run.dropped = int(s.dropped)
 	for e in rm.enemies.duplicate():      # (a Debtor of its own making)
 		if is_instance_valid(e):

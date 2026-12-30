@@ -65,7 +65,9 @@ func _spin(v: Control, t: String, lo: int, hi: int) -> SpinBox:
 func _btn(v: Control, t: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = t
-	b.pressed.connect(cb)
+	b.pressed.connect(func() -> void:
+		if game.run and game.run.referee != null: game.run.referee.call_out("the workshop's menu was used")
+		cb.call())
 	v.add_child(b)
 	return b
 

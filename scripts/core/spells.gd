@@ -36,7 +36,7 @@ func _ready() -> void:
 	_vp = SubViewport.new()
 	_vp.transparent_bg = true
 	_vp.world_3d = get_viewport().find_world_3d()
-	_vp.msaa_3d = Viewport.MSAA_2X
+	Looks.fit(_vp, Viewport.MSAA_2X)
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_vp)
 	_eye = Camera3D.new()
@@ -402,6 +402,11 @@ void fragment() {
 	ALBEDO = body * cover * mix(1.0, 1.0 - 0.75 * smoothstep(0.2, 0.8, h), hot) + glow * c.a * max(TONE.a, 0.55) * hot; ALPHA = cover * mix(1.0, 0.75, hot * smoothstep(0.3, 0.9, h));
 }"""
 const FILMS: Dictionary = {"fire": ["flame", 1.0], "breath": ["blast", 1.0], "smoke": ["smoke", 0.0]}
+## Every picture a spell may be made of, for WeaponArt.fetch: read in the middle of a fight each held the game up for a twentieth of a second.
+static func pictures() -> Array:
+	return (["blast", "flame", "nova", "smoke", "splash", "wisp"].map(func(f: String) -> String: return "res://art/fx/film_%s.png" % f) + ["res://art/fx/real/slash_w_1.png", "res://art/fx/real/rune.png",
+		"res://art/world/face_0.jpg", "res://art/world/face_14.jpg", "res://art/world/face_14_n.jpg"]).map(func(p: String) -> Array: return [p, 0.0])
+
 static func film(what: String) -> Texture2D:
 	return WeaponArt._load("res://art/fx/film_%s.png" % what)
 
@@ -421,18 +426,20 @@ static var _shaders: Dictionary = {}
 static func _mat(kind: String, over: bool = true) -> ShaderMaterial:
 	var key := kind if over else kind + " below"
 	if not _mats.has(key):
-		if not _shaders.has(kind):
-			_shaders[kind] = Shader.new()
-			var code: Array = CODES[kind.get_slice(":", 0)]      # "film:splash": the same with another film
-			_shaders[kind].code = HEAD % ((code[0] as String) + ("" if "cull" in code[0] else ", cull_disabled")) + (code[1] as String)
+		var what := kind.get_slice(":", 0)      # "film:splash": the same with another film
+		if not _shaders.has(what):
+			_shaders[what] = Shader.new()
+			var code: Array = CODES[what]
+			_shaders[what].code = HEAD % ((code[0] as String) + ("" if "cull" in code[0] else ", cull_disabled")) + (code[1] as String)
 		var m := ShaderMaterial.new()
-		m.shader = _shaders[kind]
+		m.shader = _shaders[what]
 		m.set_shader_parameter("noise", noise())
 		if kind.begins_with("film"): m.set_shader_parameter("film", film(kind.substr(5) if ":" in kind else "blast"))
 		m.render_priority = 0 if over else 1
 		_mats[key] = m
 	return _mats[key]
 
+const SHAPES: Array[String] = ["ball", "tail", "rod", "chunk", "hoop", "crest", "ribbon", "lance", "funnel", "wing", "hood", "tube"]
 static var _warm: bool = false
 ## Whatever is made at its first use stops the game right there: the first blow of all took a fifth of a second. So everything a fight will ask for is made
 ## and drawn once while the lobby opens, too small to be seen: each effect in both shapes meshes come in, over the fighters and on the floor.
@@ -440,7 +447,14 @@ func _warm_up() -> void:
 	_warm = true
 	var tiny := func(n: Node3D, _age: float) -> void: n.scale = Vector3.ONE * 0.0001
 	var all: Array = []
-	for kind in CODES: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
+	for kind in CODES.keys() + ["film:nova", "film:wisp", "film:splash", "film:flame"]: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
+	for m in SHAPES: all.append([mesh(m), _stuff(Color.WHITE, 0.0), true])
+	all.append([mesh("rock"), _rock(), true])
+	for lit in [true, false]: for id in ["shield", "hammer", "sword"]:
+		var w := weapon(id as String, 1.0)
+		gild(w, Color.WHITE, 2.4, lit)
+		for n in w.get_children(): all.append([(n as MeshInstance3D).mesh, (n as MeshInstance3D).material_override, true])
+		w.free()
 	for glow in [0.0, 1.0]: for over in [true, false]: for m in ["rock", "spike", "star", "block"]: all.append([mesh(m), _stuff(Color.WHITE, glow), over])
 	for m in ["rock", "spike"]: for over in [true, false]: all.append([mesh(m), BearFx.stone(), over])
 	for c in [SkillsData.FIRE, SkillsData.FROST, SkillsData.THUNDER, SkillsData.ARCANE]: for m in [ChainFx.link(), ChainFx.blade()]: all.append([m, ChainFx.iron(c), true])
@@ -1016,23 +1030,25 @@ func _cloud(kind: String) -> GPUParticles3D:
 		pm.damping_max = 1.4
 		m.albedo_texture = _puff()
 		if FILMS.has(kind): fade.set_color(1, Color.WHITE)      # the film knows how it ends
-	quad.material = m if not FILMS.has(kind) else _grain(kind)
+	if kind != "blood": quad.material = m if not FILMS.has(kind) else _grain(kind)      # (blood has its own: this one would be compiled and thrown away each time)
 	if _dusts.has(kind):
 		quad = _dusts[kind][0]
 		pm.color_ramp = _dusts[kind][1]
 	g.draw_pass_1 = quad
 	if kind == "blood":      # drops with a body, drawn out along their way
-		var drop := SphereMesh.new()
-		drop.radius = 0.012
-		drop.height = 0.075
-		drop.radial_segments = 8
-		drop.rings = 5
-		var wet := StandardMaterial3D.new()
-		wet.vertex_color_use_as_albedo = true
-		wet.roughness = 0.35
-		wet.metallic_specular = 0.4
-		drop.material = wet
-		g.draw_pass_1 = drop
+		if not _meshes.has("drop"):      # one for all of them: each with its own took a hundredth of a second to make
+			var drop := SphereMesh.new()
+			drop.radius = 0.012
+			drop.height = 0.075
+			drop.radial_segments = 8
+			drop.rings = 5
+			var wet := StandardMaterial3D.new()
+			wet.vertex_color_use_as_albedo = true
+			wet.roughness = 0.35
+			wet.metallic_specular = 0.4
+			drop.material = wet
+			_meshes["drop"] = drop
+		g.draw_pass_1 = _meshes["drop"]
 		g.transform_align = GPUParticles3D.TRANSFORM_ALIGN_Y_TO_VELOCITY
 		var hold := Gradient.new()
 		hold.set_color(0, Color.WHITE)
@@ -1164,7 +1180,7 @@ func word(p: Vector2, s: String, c: Color, big: bool = false) -> void:
 		return
 	var hub := _bearer()
 	_write(hub, s, c)
-	var size := (26.0 if big else 19.0) * U
+	var size := (26.0 if big else 19.0) * U * (1.0 + (Looks.text - 1.0) * 0.7)
 	var side := randf_range(-1.0, 1.0)
 	var eye := stage.cam.global_basis
 	var step := func(m: MeshInstance3D, k: float) -> void:
@@ -1262,8 +1278,10 @@ func impact(p: Vector2, r: float, col: Color, small: bool = false, el: String = 
 func fall(p: Vector2, r: float, col: Color, sec: float, from: Vector2 = Vector2(170, -60), high_up: float = 620.0, el: String = "") -> void:
 	if el == "arcane": glyph(p, r, col, sec * 1.6)      # its sign stands where it will come down
 	var trail := [0.0]
-	var coal := _rock().duplicate() as StandardMaterial3D
-	coal.albedo_color = Color(0.5, 0.36, 0.3)
+	if not _mats.has("coal"):
+		_mats["coal"] = _rock().duplicate()
+		_mats["coal"].albedo_color = Color(0.5, 0.36, 0.3)
+	var coal: StandardMaterial3D = _mats["coal"]
 	var n := _put(mesh("rock"), coal, p, high_up, sec, func(m: MeshInstance3D, k: float) -> void:
 		var q := k * k * 0.55 + k * 0.45
 		m.position = Stage.at(p + from * (1.0 - q), high_up * (1.0 - q) + r * 0.3)
@@ -1800,10 +1818,16 @@ func hand(open_: bool, col: Color) -> Node3D:
 
 ## A real thing (a hand, a shield, a sword) with the spell's light in it.
 ## lit: for dark iron, that would give nothing back: the light comes first, and what is carved lies on it.
+## Each gold is kept: a material nobody holds any more takes its compiled shader with it, and the next shield thrown stopped the game for a tenth of a second.
 static func gild(what: Node3D, col: Color, much: float, lit: bool = false) -> void:
 	for q in what.find_children("*", "MeshInstance3D", true, false):
 		var n := q as MeshInstance3D
+		var key := "gold%d%s%.2f%s" % [n.mesh.get_instance_id(), col.to_html(), much, lit]
+		if _mats.has(key):
+			n.material_override = _mats[key]
+			continue
 		var gold := (n.mesh.surface_get_material(0) as StandardMaterial3D).duplicate() as StandardMaterial3D
+		_mats[key] = gold
 		gold.metallic = 0.35
 		gold.albedo_color = Color(1.35, 1.25, 1.1) * col.lerp(Color.WHITE, 0.4)
 		gold.emission_enabled = true
@@ -2246,9 +2270,8 @@ func _worn(who: Node2D, hub: Node3D, up: float, on: Callable, tick: Callable, go
 ## The avatar's: two great wings of black feathers, ember at their roots, and dark fire off his back.
 func wings(who: Node2D, col: Color, on: Callable) -> void:
 	var hub := Node3D.new()
-	var black := _stuff(Color(0.06, 0.035, 0.05), 0.0, 0.6).duplicate() as StandardMaterial3D
-	var ember := _stuff(col.lerp(Color(1.0, 0.25, 0.1), 0.4), 1.5, 0.5).duplicate() as StandardMaterial3D
-	for m in [black, ember]: (m as StandardMaterial3D).cull_mode = BaseMaterial3D.CULL_DISABLED
+	var black := _stuff(Color(0.06, 0.035, 0.05), 0.0, 0.6)
+	var ember := _stuff(col.lerp(Color(1.0, 0.25, 0.1), 0.4), 1.5, 0.5)
 	var both: Array[Node3D] = []
 	for side in [-1.0, 1.0]:
 		var wing := Node3D.new()

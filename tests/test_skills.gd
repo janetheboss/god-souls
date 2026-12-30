@@ -49,7 +49,7 @@ func _lobby() -> void:
 				for turn in [1.0, -1.0]:   # some step backwards
 					p.global_position = way[0]
 					p.velocity = Vector2.ZERO
-					p.dash_cooldown_left = 0.0
+					p.skills.cd.clear()
 					p.skills.cd.clear()
 					p.weapons.power = 100.0
 					if s.shape == "dash":

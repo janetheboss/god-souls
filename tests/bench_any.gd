@@ -143,10 +143,8 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 		var to := near.global_position - p.global_position
 		p.facing = to.normalized()
 		p.velocity = to.normalized() * p.move_speed() if to.length() > (240.0 if p.weapons.def.kind == "projectile" else 85.0) else Vector2.ZERO
-		if not BOT.cast(p, to):
-			for k in p.skills.bar.size():      # what the bot never does by itself: a flip, a ride
-				if p.skills.def(k).get("shape", "") in ["flip", "ride"] and p.skills.missing(k) == "" and p.weapons.power > 50.0 and p.skills.cast(k, to): break
-		if p.dash_cooldown_left <= 0.0 and i % 240 == 0: p.try_dash(to)
+		BOT.cast(p, to)
+		BOT.dash(p, to)
 		if p.weapons.def.has("mag") and p.weapons.ammo <= 0: p.weapons.start_reload()
 		p.weapons.press_primary(to)
 	return [dealt / (n / 60.0) / alone, n / tough, healed / (n / 60.0)]

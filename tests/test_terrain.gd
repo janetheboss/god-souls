@@ -58,7 +58,7 @@ func _init() -> void:
 		Room.ahead(theme, 77)
 		var was := Room.joined()
 		var now := Room.reckon(theme, 77)
-		check(was.of == [theme, 77] and was.got[0].grid == now[0].grid and was.got[1] == now[1] and not now[1].is_empty() and was.got[2]._bits == now[2]._bits and not now[2]._bits.is_empty() and Room._next.is_empty(),
+		check(was.of == [theme, 77, true] and was.got[0].grid == now[0].grid and was.got[1] == now[1] and not now[1].is_empty() and was.got[2]._bits == now[2]._bits and not now[2]._bits.is_empty() and Room._next.is_empty(),
 			"%s: reckoned beforehand it is the same (%d walls, %d pieces)" % [FloorsData.get_floor(theme).name, now[1].size(), now[2]._bits.size()])
 	check(RiftMap.generate("cave", 77).grid != RiftMap.generate("cave", 78).grid, "and another number makes another floor")
 	for f in FloorsData.FLOORS:

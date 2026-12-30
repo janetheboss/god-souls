@@ -25,6 +25,7 @@ func _ready() -> void:
 	layer = 10
 
 func _input(e: InputEvent) -> void:
+	if _caught(e): return
 	InputSetup.heard(e)
 	if e is InputEventMouseMotion: _trail.append([Time.get_ticks_msec(), e.position])
 	if _trail.size() > 200: _trail = _trail.slice(-100)      # one a picture, or a thousand a second
@@ -136,6 +137,7 @@ func _unhandled_input(e: InputEvent) -> void:
 static var live: bool = false      ## the game goes on behind the pages (OpenRift)
 func close() -> void:
 	var was_open := open
+	_wants = []
 	for c in get_children():
 		c.queue_free()
 	open = false
@@ -385,7 +387,7 @@ func _label(text: String, size: int = 16) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Looks.words(size))
 	_box.add_child(l)
 	return l
 
@@ -423,7 +425,7 @@ func _slider(save: Dictionary, title: String, key: String, rest: float, low: flo
 	h.add_theme_constant_override("separation", 16)
 	h.custom_minimum_size = Vector2(0, 42)
 	on.add_child(h)
-	h.add_child(UiTheme.fit(title, UiTheme.INK, 18, Vector2(170, 40), true))
+	h.add_child(UiTheme.fit(title, UiTheme.INK, 18, Vector2(210, 40), true))
 	var s := HSlider.new()
 	s.min_value = low
 	s.max_value = top
@@ -440,39 +442,149 @@ func _slider(save: Dictionary, title: String, key: String, rest: float, low: flo
 		now.text = tell.call(v)
 		done.call(v))
 
-## A part of a small page, in a field of its own.
-func _group(title: String) -> VBoxContainer:
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UiTheme.pane_box(18.0))
-	_box.add_child(pc)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
-	pc.add_child(v)
-	v.add_child(UiTheme.head(title, 19))
-	return v
-
-func settings(save: Dictionary, on_back: Callable) -> void:
-	_panel("Settings", 760.0, on_back)
+## Four leaves: what is heard, what is seen, how it is told, and where each action lies.
+func settings(save: Dictionary, on_back: Callable, leaf: String = "sound") -> void:
+	_wants = []
+	var st: Dictionary = save.settings
+	var again := func(id: String = leaf) -> void: settings(save, on_back, id)
+	var row := _page("Settings", on_back, [["sound", "Sound"], ["picture", "Picture"], ["words", "Text and shake"], ["keys", "Keys"]].map(func(t: Array) -> Array: return [t[0], t[1], leaf == t[0], again.bind(t[0])]))
 	var part := func(v: float) -> String: return "%d%%" % roundi(v * 100.0)
-	var loud := func(_v: float) -> void: _apply_audio(save)
-	var sound := _group("Sound")
-	_slider(save, "Everything", "volume", 0.8, 0.0, 1.0, 0.05, part, loud, sound)
-	_slider(save, "Music", "music", 1.0, 0.0, 1.0, 0.05, part, loud, sound)
-	_slider(save, "Effects", "sfx", 1.0, 0.0, 1.0, 0.05, part, func(v: float) -> void:
-		loud.call(v)
-		Sfx.play("hit"), sound)   # audible preview while dragging
-	var picture := _group("Picture")
-	_slider(save, "Pixel filter", "pixel", 1.0, 1.0, 4.0, 1.0, func(v: float) -> String: return ["off", "fine", "medium", "coarse"][int(v) - 1], func(v: float) -> void:
+	if leaf == "keys": return _keys(save, row, again)
+	var v := _pane(row, Vector2(PAGE.x, PAGE.y))
+	v.add_theme_constant_override("separation", 14)
+	var seen := func(_q: Variant = null) -> void: Looks.apply(st, get_tree())
+	match leaf:
+		"sound":
+			v.add_child(UiTheme.head("How loud", 19))
+			var loud := func(_v: float) -> void: _apply_audio(save)
+			_slider(save, "Everything", "volume", 0.8, 0.0, 1.0, 0.05, part, loud, v)
+			_slider(save, "Music", "music", 1.0, 0.0, 1.0, 0.05, part, loud, v)
+			_slider(save, "Effects", "sfx", 1.0, 0.0, 1.0, 0.05, part, func(q: float) -> void:
+				loud.call(q)
+				Sfx.play("hit"), v)   # audible preview while dragging
+		"picture":
+			v.add_child(UiTheme.head("The window", 19))
+			var shown := func(_q: Variant = null) -> void:
+				Looks.window(st)
+				again.call()
+			_choice(save, "Shown as", "window", Looks.WINDOWS, shown, v)
+			if st.window == 2: _choice(save, "Size of the window", "size", Looks.room(), shown, v)
+			else: v.add_child(UiTheme.fit("On the full screen the picture has as many points as your screen has. If the game runs slowly, make the 3D world coarser below.", MUTED, 16, Vector2(PAGE.x - 28, 44), true))
+			v.add_child(UiTheme.head("How fine it is", 19))
+			_choice(save, "Quality", "quality", Looks.QUALITY, seen, v)
+			_slider(save, "3D world, sharpness", "sharp", 1.0, 0.5, 1.0, 0.05, part, seen, v)
+			_choice(save, "Pictures a second", "fps", [[0, "%d, smooth and cool" % Game.calm(DisplayServer.screen_get_refresh_rate())], [1, "as many as run evenly, up to %d" % roundi(maxf(DisplayServer.screen_get_refresh_rate(), 60.0))]], func(_q: Variant) -> void: Game.pace(st), v)
+			_choice(save, "Pixel filter", "pixel", [[1, "Off"], [2, "Fine"], [3, "Medium"], [4, "Coarse"]], func(q: Variant) -> void:
+				var fx := get_tree().get_first_node_in_group("pixel_fx") as PixelFx
+				if fx != null: fx.set_size_level(int(q)), v)
+		"words":
+			v.add_child(UiTheme.head("Text", 19))
+			_choice(save, "Size of the text", "text", Looks.TEXT, func(_q: Variant) -> void:
+				seen.call()
+				again.call(), v)
+			v.add_child(UiTheme.fit("Every text grows as far as its field has room, so that nothing leaves its place.", MUTED, 16, Vector2(PAGE.x - 28, 44), true))
+			v.add_child(UiTheme.head("Shaking", 19))
+			_slider(save, "The picture shakes", "shake", 1.0, 0.0, 1.0, 0.1, func(q: float) -> String: return "never" if q <= 0.0 else part.call(q), seen, v)
+	_down(v)
+	var back := _button("As it was at first", func() -> void:
+		for k in {"sound": ["volume", "music", "sfx"], "picture": ["window", "size", "quality", "sharp", "fps", "pixel"], "words": ["text", "shake"]}[leaf]: st[k] = SaveService.defaults().settings[k]
+		_apply_audio(save)
+		Looks.window(st)
+		seen.call()
+		Game.pace(st)
 		var fx := get_tree().get_first_node_in_group("pixel_fx") as PixelFx
-		if fx != null:
-			fx.set_size_level(int(v)), picture)
-	var pace := _small("Pictures a second: %s" % ("as many as run evenly, up to %d" % roundi(maxf(DisplayServer.screen_get_refresh_rate(), 60.0)) if save.settings.fps == 1 else "%d, smooth and cool" % Game.calm(DisplayServer.screen_get_refresh_rate())), true, func() -> void:
-		save.settings.fps = 1 - (save.settings.fps as int)
-		Game.pace(save.settings as Dictionary)
-		settings(save, on_back))
-	pace.custom_minimum_size = Vector2(0, 40)
-	picture.add_child(pace)
-	_button("Back", on_back)
+		if fx != null: fx.set_size_level(int(st.pixel))
+		again.call(), v)
+	back.theme_type_variation = "PlateButton"
+
+## One of a few, side by side.
+func _choice(save: Dictionary, title: String, key: String, all: Array, done: Callable, on: Node) -> void:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	h.custom_minimum_size = Vector2(0, 42)
+	on.add_child(h)
+	h.add_child(UiTheme.fit(title, UiTheme.INK, 18, Vector2(210, 40), true))
+	var them: Array[Button] = []
+	for q in all:
+		var b := Button.new()
+		b.theme_type_variation = "PlateButton"
+		b.toggle_mode = true
+		b.text = q[1]
+		b.button_pressed = is_equal_approx(float((save.settings as Dictionary)[key]), float(q[0]))
+		b.custom_minimum_size = Vector2(120, 40)
+		b.set_meta("mark", "%s %s" % [key, q[0]])
+		them.append(b)
+		b.pressed.connect(func() -> void:
+			for o in them: o.set_pressed_no_signal(o == b)
+			(save.settings as Dictionary)[key] = q[0]
+			done.call(q[0]))
+		h.add_child(b)
+
+## Where each action lies: a press on it, and the next key or button is its own from then on.
+var _wants: Array = []      ## [action, is it the gamepad's, what to do when it is there]
+var _wants_from: int = 0
+func _keys(save: Dictionary, row: Node, again: Callable) -> void:
+	var st: Dictionary = save.settings
+	var half := ceili(InputSetup.FREE.size() / 2.0)
+	for side in 2:
+		var v := _pane(row, Vector2((PAGE.x - 14.0) * 0.5, PAGE.y))
+		v.add_theme_constant_override("separation", 4)
+		var top := HBoxContainer.new()
+		v.add_child(top)
+		for q in [["What", 220.0], ["Keyboard, mouse", 158.0], ["Gamepad", 158.0]]:
+			var l := UiTheme.fit(q[0], UiTheme.GOLD, 16, Vector2(q[1], 26), true)
+			if q[0] != "What": l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			top.add_child(l)
+		for q in InputSetup.FREE.slice(half * side, half * (side + 1)):
+			var h := HBoxContainer.new()
+			h.custom_minimum_size = Vector2(0, 46)
+			v.add_child(h)
+			h.add_child(UiTheme.fit(q[1], UiTheme.INK, 17, Vector2(220, 40), true))
+			for of_pad in [false, true]:
+				if not q[3 if of_pad else 2]:
+					var none := Control.new()
+					none.custom_minimum_size = Vector2(158, 40)
+					h.add_child(none)
+					continue
+				var code := InputSetup.now_on(q[0], of_pad)
+				var b := _small(InputSetup.SONY.get(code, code) if of_pad and InputSetup.sony else code if of_pad else InputSetup.key_word(q[0]), true, Callable())
+				b.custom_minimum_size = Vector2(154, 38)
+				b.set_meta("mark", "%s %s" % [q[0], of_pad])
+				if (InputSetup.pads if of_pad else InputSetup.keys).has(q[0]): b.add_theme_color_override("font_color", UiTheme.GOLD)
+				b.pressed.connect(func() -> void:
+					again.call()      # another one that waited does so no longer
+					var it: Button = _buttons().filter(func(o: Button) -> bool: return o.get_meta("mark", "") == b.get_meta("mark"))[0]
+					it.text = "Press a button" if of_pad else "Press a key"
+					_wants_from = Time.get_ticks_msec()
+					_wants = [q[0], of_pad, func() -> void:
+						st["keys"] = InputSetup.keys.duplicate()
+						st["pads"] = InputSetup.pads.duplicate()
+						again.call()])
+				h.add_child(b)
+		_down(v)
+		if side == 0: v.add_child(UiTheme.fit("Press a field, then the key you want. If something lies there already, the two change places. Esc: leave it as it was.", MUTED, 15, Vector2(550, 44), true))
+		else:
+			var first := _button("As it was at first", func() -> void:
+				st["keys"] = {}
+				st["pads"] = {}
+				InputSetup.apply(st)
+				again.call(), v)
+			first.theme_type_variation = "PlateButton"
+
+## The next key is meant for the action that waits for one, and for nothing else.
+func _caught(e: InputEvent) -> bool:
+	if _wants.is_empty() or not open: return false
+	if e is InputEventMouseMotion or e is InputEventJoypadMotion and (e as InputEventJoypadMotion).axis_value <= 0.6: return false
+	get_viewport().set_input_as_handled()
+	if Time.get_ticks_msec() - _wants_from < 200: return true      # (the press that asked for it)
+	var code := InputSetup.code_of(e, _wants[1])
+	var off: bool = e is InputEventKey and e.pressed and (e as InputEventKey).physical_keycode == KEY_ESCAPE
+	if code == "" and not off: return true
+	var job := _wants
+	_wants = []
+	if code != "": InputSetup.lay(job[0], code, job[1])
+	(job[2] as Callable).call()
+	return true
 
 ## Esc. In a run it is the inventory, with these three ways on at its foot (ChestUi); elsewhere a small menu.
 func pause(on_resume: Callable, on_settings: Callable, on_hub: Callable, run: RunController = null, save: Dictionary = {}, more: Array = []) -> void:
@@ -1164,16 +1276,20 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 	v.add_child(UiTheme.fit(c.blurb as String, Color(0.84, 0.79, 0.71), 14, Vector2(368, 58)))
 	v.add_child(UiTheme.head("Your bar: choose a place"))
 	var bar := HBoxContainer.new()
-	bar.add_theme_constant_override("separation", 16)
+	bar.add_theme_constant_override("separation", 9)
 	v.add_child(bar)
 	for i in SkillsData.BAR:
-		var b := _spell_tile(SkillsData.spell(cls, tree.bar[i] as String), tree, 80.0, i, i == _place_on, func() -> void:
+		var b := _spell_tile(SkillsData.spell(cls, tree.bar[i] as String), tree, 66.0, i, i == _place_on, func() -> void:
 			_place_on = i
 			look.call(tree.bar[i]))
 		b.set_meta("place_on", i)
 		b.set_meta("does", "Choose this place")
 		if i == _place_on: b.set_meta("first", true)
 		bar.add_child(b)
+	var dash: String = SkillsData.DASH[cls]
+	var fifth := _spell_tile(SkillsData.spell(cls, dash), tree, 66.0, SkillsData.BAR, spell == dash, look.bind(dash))
+	fifth.set_meta("does", "Its enhancements")
+	bar.add_child(fifth)
 	v.add_child(UiTheme.head("Then a spell for %s" % _key_of(_place_on)))
 	for kind in SPELL_KINDS:
 		var line := HBoxContainer.new()
@@ -1184,16 +1300,18 @@ func altar(save: Dictionary, on_done: Callable, spell: String = "", tab: String 
 		for q: Dictionary in SkillsData.of(cls).filter(func(s: Dictionary) -> bool: return s.tag in kind[1]):
 			var b := _spell_tile(q, tree, 53.0, -1, q.id == spell, look.bind(q.id))
 			b.set_meta("does", "Look at it")
+			line.add_child(b)
+			if q.id == dash: continue
 			b.set_meta("also", "Onto the bar")
 			b.gui_input.connect(func(e: InputEvent) -> void:      # the right button: onto the chosen place at once
 				if e.is_action_pressed("ui_other"): _lay(save, on_done, cls, q.id as String, run))
-			line.add_child(b)
 	var many := (tree.own as Dictionary).size()
 	v.add_child(UiTheme.fit("100%% damage is what your plain attacks deal in one second. %d of %d enhancements learned%s" % [many, SkillsData.of(cls).size() * SkillsData.RUNES, ". For good: " + GemData.describe(GemData.mods_for(tree, cls)) if many > 0 else ". Each one learned also makes the class a little stronger."], MUTED, 14, Vector2(368, 68)))
 	_spell_side(save, on_done, spell, _pane(row, Vector2(576, PAGE.y), "", (SkillsData.spell(cls, spell).col as Color).lerp(Color(0.34, 0.26, 0.16), 0.6)), cls, run)
 
 ## The key, or the gamepad's button, that casts what lies on place i.
-func _key_of(i: int) -> String: return InputSetup.word("skill_%d" % (i + 1))
+func _key_of(i: int) -> String: return InputSetup.word(_act_of(i))
+static func _act_of(i: int) -> String: return "skill_%d" % (i + 1) if i < SkillsData.BAR else "dash"
 
 ## That spell onto the chosen place (what lay there goes where it came from), written down, and in a run in his hands at once.
 func _lay(save: Dictionary, on_done: Callable, cls: String, id: String, run: RunController) -> void:
@@ -1245,20 +1363,23 @@ func _spell_tile(s: Dictionary, tree: Dictionary, side: float, place: int, on: b
 	b.icon = WeaponArt.skill_icon(s.id as String)
 	b.expand_icon = true
 	_tile(b, (s.col as Color).lerp(Color(0.5, 0.4, 0.26), 0.35), on)
-	var at: int = place if place >= 0 else (tree.bar as Array).find(s.id)
+	var at: int = place if place >= 0 else SkillsData.BAR if SkillsData.DASH.values().has(s.id) else (tree.bar as Array).find(s.id)
 	var rune := SkillsData.rune_of(s.id as String, tree)
 	b.draw.connect(func() -> void:
 		var f := UiTheme.display()
-		if at >= 0 and InputSetup.pad: PadSign.draw(b, "skill_%d" % (at + 1), Vector2(side * 0.5, side - 11.0), 9.0)
+		if at >= 0 and InputSetup.pad: PadSign.draw(b, _act_of(at), Vector2(side * 0.5, side - 11.0), 9.0)
 		elif at >= 0:
-			var r := Rect2(side * 0.5 - 11, side - 17, 22, 17)
+			var high := 13 if side >= 50.0 else 10
+			var wide := maxf(f.get_string_size(_key_of(at), HORIZONTAL_ALIGNMENT_LEFT, -1, high).x + 6.0, 22.0)
+			var r := Rect2((side - wide) * 0.5, side - 17, wide, 17)
 			b.draw_rect(r, Color(0.045, 0.034, 0.034))
 			b.draw_rect(r, GOLD_RIM, false, 1.0)
-			b.draw_string(f, Vector2(r.position.x, side - 3.5), _key_of(at), HORIZONTAL_ALIGNMENT_CENTER, 22, 13, UiTheme.GOLD)
+			b.draw_string(f, Vector2(r.position.x, side - 3.5), _key_of(at), HORIZONTAL_ALIGNMENT_CENTER, wide, high, UiTheme.GOLD)
 		for k in SkillsData.RUNES:
 			if not GemData.has(tree, s.id as String, k): continue
-			b.draw_circle(Vector2(11.0 + 11.0 * k, 11.0), 4.4, Color(0, 0, 0, 0.85))
-			b.draw_circle(Vector2(11.0 + 11.0 * k, 11.0), 3.2, (s.runes[k].get("col", s.col) as Color).lightened(0.3) if k == rune else Color(0.55, 0.5, 0.45)))
+			var gap := minf(11.0, (side - 7.0) / 4.0)
+			b.draw_circle(Vector2(gap + gap * k, gap), gap * 0.4, Color(0, 0, 0, 0.85))
+			b.draw_circle(Vector2(gap + gap * k, gap), gap * 0.29, (s.runes[k].get("col", s.col) as Color).lightened(0.3) if k == rune else Color(0.55, 0.5, 0.45)))
 	_tip(b, "%s\n%s" % [s.name, SkillsData.TAG_SAY[s.tag].left(1).to_upper() + (SkillsData.TAG_SAY[s.tag] as String).substr(1)])
 	b.pressed.connect(then)
 	return b
@@ -1294,13 +1415,14 @@ func _spell_side(save: Dictionary, on_done: Callable, id: String, v: VBoxContain
 	nm.add_theme_font_size_override("font_size", 21)
 	words.add_child(nm)
 	words.add_child(UiTheme.fit(_spell_facts(s), STAT_BLUE, 15, Vector2(454, 20)))
+	var dash: bool = id == SkillsData.DASH[cls]
 	var there := (tree.bar as Array).find(id)
-	var lay := _small("It lies on %s" % _key_of(there) if there == _place_on else ("Put it on %s" % _key_of(_place_on) if there < 0 else "Move it from %s to %s" % [_key_of(there), _key_of(_place_on)]), calm and there != _place_on, func() -> void: _lay(save, on_done, cls, id, run))
+	var lay := _small("Always on %s" % _key_of(SkillsData.BAR).capitalize() if dash else "It lies on %s" % _key_of(there) if there == _place_on else ("Put it on %s" % _key_of(_place_on) if there < 0 else "Move it from %s to %s" % [_key_of(there), _key_of(_place_on)]), calm and not dash and there != _place_on, func() -> void: _lay(save, on_done, cls, id, run))
 	lay.set_meta("lay", _place_on)
 	lay.custom_minimum_size = Vector2(240, 30)
 	lay.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	words.add_child(lay)
-	v.add_child(UiTheme.fit(("With The Phoenix Ledger on: " if raw.get("close", false) else "") + SpellWords.text(raw), Color(0.9, 0.85, 0.77), 16, Vector2(548, 72), true))
+	v.add_child(UiTheme.fit(("With The Phoenix Ledger on: " if raw.get("close", false) else "") + SpellWords.text(raw) + (" With too little %s it still carries you, but strikes weaker." % ClassData.fuel.name if dash and (raw.mult as float) > 0.0 else ""), Color(0.9, 0.85, 0.77), 16, Vector2(548, 72), true))
 	v.add_child(UiTheme.head("Enhancements: one in use at a time"))
 	for k in SkillsData.RUNES:
 		var r: Dictionary = raw.runes[k]
@@ -2149,6 +2271,39 @@ func event(options: Array, on_pick: Callable, on_leave: Callable) -> void:
 	var later := _button("Leave it for now", leave)
 	later.theme_type_variation = "PlateButton"
 
+## The demon in the rift: three bets, of which he takes one or none. on_pick: with the name of the bet.
+func bet(ids: Array, rs: RunState, save: Dictionary, on_pick: Callable, on_leave: Callable) -> void:
+	var leave := func() -> void:
+		close()
+		on_leave.call()
+	_panel("The Demon's Wager", 1190.0, leave, "table", 150.0)
+	var much := BetsData.stake(rs.level, rs.tier)
+	var poor := (save.shards as int) < much
+	var says := UiTheme.fit("“Sit down. Everybody bets, down here. Most of them do not know it.”", Color(0.86, 0.72, 0.6), 17, Vector2(1140, 28), true)
+	says.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box.add_child(says)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_box.add_child(row)
+	for id: String in ids:
+		var v := _pane(row, Vector2(374, 262), "", Color(0.55, 0.3, 0.16))
+		for q in [[BetsData.BETS[id].name, UiTheme.GOLD, 21, 30.0, UiTheme.display()], [BetsData.text(id), UiTheme.INK, 17, 68.0, null],
+				["You stake a quarter of your life, until the rift is over: you have too few shards" if poor else "You stake %d shards" % much, Color(1.0, 0.5, 0.38), 16, 42.0, null],
+				["You win %d shards%s" % [BetsData.prize(id, rs.level, rs.tier), " and a thing for your chest" if BetsData.thing(id, rs.level) else ""], Color(0.6, 0.95, 0.55), 16, 42.0, null]]:
+			var l := UiTheme.fit(q[0], q[1], q[2], Vector2(346, q[3]), true, q[4])
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(l)
+		var b := _button("Take the bet", func() -> void:
+			close()
+			on_pick.call(id), v)
+		b.custom_minimum_size = Vector2(300, 42)
+		b.set_meta("mark", "bet " + id)
+	var foot := UiTheme.fit("If you leave the rift, a bet with a clock is lost. One that waits for the guardian waits for you too.", MUTED, 15, Vector2(1140, 24), true)
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box.add_child(foot)
+	_button("Not today", leave).theme_type_variation = "PlateButton"
+
 ## The Keeper of Wagers or the Ferryman explains. words: what he says to begin with.
 func guide(save: Dictionary, npc: String, words: String, on_done: Callable) -> void:
 	if guide_ui == null:
@@ -2197,8 +2352,9 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 		if keys > 0: says = "%s yours: open a keystone rift with %s." % ["A keystone is" if keys == 1 else "%d keystones are" % keys, "it" if keys == 1 else "them"]
 	elif victory and late: says = "What the guardian had is yours. But the time was up: the keystone is spent, and no new level opens."
 	elif victory and lv >= RiftData.MAX_LEVEL: says = "Your keystone comes back. There is nothing deeper than this."
+	elif victory and summary.get("unfair", "") != "": says = "In time, and your keystone comes back. But it does not count: %s." % summary.unfair
 	elif victory: says = "In time. Your keystone comes back, and level %d stands open." % (lv + 1)
-	left.add_child(UiTheme.fit(says, Color(0.9, 0.85, 0.77), 17, Vector2(532, 26)))
+	left.add_child(UiTheme.fit(says, Color(0.9, 0.85, 0.77) if summary.get("unfair", "") == "" else Color(1.0, 0.55, 0.42), 17, Vector2(532, 26)))
 	var rank: Dictionary = summary.get("rank", {})
 	if not rank.is_empty():
 		var at_ := RiftData.says_time(summary.time)

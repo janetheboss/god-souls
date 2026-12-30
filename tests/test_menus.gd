@@ -284,7 +284,9 @@ func _init() -> void:
 	for want in [1, 0]:
 		g._settings_from_menu()
 		await frames(2)
-		(g.screens.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text.begins_with("Pictures") and not b.is_queued_for_deletion())[0] as Button).pressed.emit()
+		g.screens.settings(g.save, g.screens._back, "picture")
+		await frames(2)
+		(g.screens.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.get_meta("mark", "") == "fps %d" % want and not b.is_queued_for_deletion())[0] as Button).pressed.emit()
 		await frames(2)
 		check(g.save.settings.fps == want and (Engine.max_fps == 0) == (want == 1), "the button in the settings turns it (%s, %d)" % [g.save.settings.fps, Engine.max_fps])
 		await esc()

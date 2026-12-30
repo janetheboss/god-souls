@@ -4,10 +4,10 @@ const HEAD := "Written by tools/item_lists.gd from the game's data. An item has 
 func _init() -> void:
 	var all := RelicsData.all()
 	# --- spells
-	var t := "# All spells\n\nWritten by tools/item_lists.gd from the game's data. Five classes, twelve or thirteen spells each, four of them on the bar; each spell has four enhancements, one in use at a time. The first of a spell costs %d shards, then %d, %d and %d. Damage is in seconds of plain blows: 100%% is what a second of striking deals.\n" % GemData.COST
+	var t := "# All spells\n\nWritten by tools/item_lists.gd from the game's data. Five classes, twelve or thirteen spells each, four of them on the bar and the class's dash always on Space; each spell has four enhancements, one in use at a time. The first of a spell costs %d shards, then %d, %d and %d. Damage is in seconds of plain blows: 100%% is what a second of striking deals.\n" % GemData.COST
 	for c in ClassData.ORDER:
 		var d := ClassData.get_def(c)
-		t += "\n# %s, %s\n\n%s\n\nWeapons: %s. Starts with: %s.\n" % [d.name, d.title, d.blurb, " and ".join(ClassData.ARMS.keys().filter(func(a): return ClassData.ARMS[a] == c).map(func(a): return WeaponsData.get_def(a).family)), ", ".join((d.start as Array).map(func(i): return all[i].name))]
+		t += "\n# %s, %s\n\n%s\n\nWeapons: %s.\n" % [d.name, d.title, d.blurb, " and ".join(ClassData.ARMS.keys().filter(func(a): return ClassData.ARMS[a] == c).map(func(a): return WeaponsData.get_def(a).family))]
 		for s in SkillsData.of(c):
 			t += "\n## %s\n\n%s, %s. %s, %s s cooldown%s. %s\n\n| Enhancement | What it changes |\n|---|---|\n" % [s.name, SkillsData.TAG_SAY[s.tag], s.get("el", "no element"), ("brings %d %s" if s.has("gain") else "%d %s") % [s.get("gain", s.cost), ClassData.fuel_of(c).name], GemData.num(s.cd), ", %d%% damage" % roundi(s.mult * 100.0) if s.get("mult", 0.0) > 0.0 else "", SpellWords.text(s)]
 			for k in SkillsData.RUNES: t += "| **%s** | %s |\n" % [s.runes[k].name, SpellWords.says(s, k)]

@@ -24,6 +24,10 @@ var grid := PackedByteArray()
 var start := Vector2i.ZERO
 var arena := Rect2i()                    ## the hall's floor cells; where a boss has come up, his stage's
 var door := Rect2i()                     ## the passage into the hall
+var rows: int                            ## so many of its rows are the place itself; what is below them is hidden (hide_room)
+var secret := Rect2i()                   ## a room nobody can walk to (hide_room), and the cell before the wall it lies behind
+var crack := Vector2i(-1, -1)
+var cracks: Array[Vector2i] = []         ## and where else it could be (Surprises keeps it away from all else)
 var dist := PackedInt32Array()           ## steps from the start (-1 = rock), through the door
 
 ## What a place is this time: its own kind, or open. The seed says, so it is the same on every machine.
@@ -41,6 +45,7 @@ static func generate(kind: String, seed_val: int) -> RiftMap:
 	var s: Vector2i = SIZE[kind]
 	m.w = s.x
 	m.h = s.y
+	m.rows = m.h
 	for attempt in 20:   # a layout that fails its own check is thrown away, never handed to the player
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash([seed_val, attempt])
@@ -51,13 +56,14 @@ static func generate(kind: String, seed_val: int) -> RiftMap:
 	return m
 
 ## A map drawn by hand: a row of text for a row of cells, "." is floor. from: where one comes in.
-static func drawn(rows: Array[String], kind: String, from: Vector2) -> RiftMap:
+static func drawn(plan: Array[String], kind: String, from: Vector2) -> RiftMap:
 	var m := RiftMap.new()
 	m.layout = kind
-	m.w = rows[0].length()
-	m.h = rows.size()
+	m.w = plan[0].length()
+	m.h = plan.size()
+	m.rows = m.h
 	m.grid.resize(m.w * m.h)
-	for y in m.h: for x in m.w: m.grid[y * m.w + x] = int(rows[y][x] == ".")
+	for y in m.h: for x in m.w: m.grid[y * m.w + x] = int(plan[y][x] == ".")
 	m.start = m.cell_of(from)
 	m.arena = Rect2i(m.start, Vector2i.ONE)
 	m.dist = m.flow_from(m.start, 1 << 30)
@@ -70,7 +76,7 @@ func floor_near(p: Vector2, otherwise: Vector2) -> Vector2:
 	for r in range(1, 8):
 		for y in range(-r, r + 1):
 			for x in range(-r, r + 1):
-				if at(c + Vector2i(x, y)) == 1: return pos_of(c + Vector2i(x, y))
+				if at(c + Vector2i(x, y)) == 1 and not (secret.has_point(c + Vector2i(x, y)) and not secret.has_point(c)): return pos_of(c + Vector2i(x, y))
 	return otherwise
 
 func valid() -> bool:
@@ -81,10 +87,34 @@ func _i(c: Vector2i) -> int:
 
 func copy() -> RiftMap:
 	var m := RiftMap.new()
-	for k in ["layout", "w", "h", "start", "arena", "door"]: m.set(k, get(k))
+	for k in ["layout", "w", "h", "start", "arena", "door", "rows", "secret", "crack", "cracks"]: m.set(k, get(k))
 	m.grid = grid.duplicate()
 	m.dist = dist.duplicate()
 	return m
+
+## A room of 5 x 3 cells in rock that is laid on below the map, so far down that nobody ever sees it from above; dist stays -1 there, so nothing is put into it and no way
+## leads there. One comes in through a crack in a wall somewhere on the floor.
+const BELOW := 20                        ## rows
+func hide_room(sd: int) -> void:
+	var walls: Array[Vector2i] = []
+	for y in range(4, h - 3):
+		for x in range(3, w - 3):
+			var c := Vector2i(x, y)
+			if at(c) == 1 and dist[_i(c)] >= 20 and not arena.grow(3).has_point(c) and [Vector2i(0, -1), Vector2i(0, -2), Vector2i(-1, -1), Vector2i(1, -1)].all(func(o: Vector2i) -> bool: return at(c + o) == 0) \
+				and [Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)].all(func(o: Vector2i) -> bool: return at(c + o) == 1): walls.append(c)
+	if walls.is_empty(): return
+	var dice := RandomNumberGenerator.new()
+	dice.seed = sd + 311
+	for i in 12: cracks.append(walls[dice.randi() % walls.size()])
+	crack = cracks[0]
+	rows = h
+	h += BELOW
+	grid.resize(w * h)
+	var from := dist.size()
+	dist.resize(w * h)
+	for i in range(from, dist.size()): dist[i] = -1
+	secret = Rect2i(Vector2i(clampi(crack.x, 14, w - 15) - 2, h - 9), Vector2i(5, 3))
+	for y in range(secret.position.y, secret.end.y): for x in range(secret.position.x, secret.end.x): grid[y * w + x] = 1
 
 ## The stage a boss gets when he is called up by one who stands in c: of all places of that size that hold him, a little way in from their edge where that can be,
 ## the one with the most floor already. things: cells of what should not end up inside the rock around it.

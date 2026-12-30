@@ -226,7 +226,7 @@ func _physics_process(delta: float) -> void:
 				for him in Player.here:
 					if him.far: continue
 					var to := global_position - him.global_position
-					if not him.is_dashing() and to.length() < f("reach", 700.0) and to.length() > 8.0:
+					if not him.flying() and to.length() < f("reach", 700.0) and to.length() > 8.0:
 						him.drag(to.normalized() * minf(f("pull", 90.0) * delta, to.length()))
 		"mine":
 			if t >= warn() and (t > warn() + f("dur", 3.0) - 0.05 or hero != null and hero.global_position.distance_to(global_position) < f("r", 20.0) + 34.0):
@@ -252,7 +252,7 @@ func _physics_process(delta: float) -> void:
 
 ## Does it reach this hero now? Then he feels it.
 func _touch(him: Player) -> void:
-	var struck := him.velocity.length() > 60.0 and not him.is_dashing() if kind == "still" else (hits(him.global_position, t) and kind != "mine")
+	var struck := him.velocity.length() > 60.0 and not him.flying() if kind == "still" else (hits(him.global_position, t) and kind != "mine")
 	if struck and h.has("leads"):      # a door: he is on its other side
 		_rest = 1.7
 		if is_instance_valid(h.get("twin")): (h.twin as Hazard)._rest = 1.7
@@ -264,7 +264,7 @@ func _touch(him: Player) -> void:
 				him.hinder(h.effect as String)
 			if h.has("then"):
 				(h.then as Callable).call()
-		elif kind == "ball" and not him.is_dashing() and not h.has("bounce"):
+		elif kind == "ball" and not him.flying() and not h.has("bounce"):
 			queue_free()
 
 ## Where the thing thrown out and back is at that moment.

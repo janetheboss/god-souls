@@ -44,7 +44,7 @@ static func pick(save: Dictionary, cls: String, spell: String, k: int) -> void:
 ## Lays a spell on a place of the bar; if it lies elsewhere already, the two change places.
 static func lay(save: Dictionary, cls: String, spell: String, at: int) -> void:
 	var bar: Array = of(save, cls).bar
-	if SkillsData.spell(cls, spell).is_empty() or at < 0 or at >= SkillsData.BAR: return
+	if SkillsData.spell(cls, spell).is_empty() or spell == SkillsData.DASH[cls] or at < 0 or at >= SkillsData.BAR: return
 	var was := bar.find(spell)
 	if was >= 0: bar[was] = bar[at]
 	bar[at] = spell
@@ -84,6 +84,8 @@ static func clean(cls: String, raw: Variant) -> Dictionary:
 			if has(out, id, int(raw.pick[s])): (out.pick as Dictionary)[id] = int(raw.pick[s])
 	if raw.get("bar") is Array and (raw.bar as Array).size() == SkillsData.BAR:
 		var bar: Array = (raw.bar as Array).map(func(s: Variant) -> String: return SkillsData.now_called(str(s)))
+		var dash := bar.find(SkillsData.DASH[cls])      # it lay on the bar before Space cast it (30 December 2026): its place goes to the first of the class's own four that is not there yet
+		if dash >= 0: bar[dash] = (ClassData.get_def(cls).bar as Array).filter(func(s: String) -> bool: return not bar.has(s))[0]
 		if bar.all(func(s: String) -> bool: return not SkillsData.spell(cls, s).is_empty() and bar.count(s) == 1): out.bar = bar
 	return out
 

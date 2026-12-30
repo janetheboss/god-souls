@@ -73,6 +73,7 @@ var save: Dictionary = {}     ## set by Game: the hub marks NPCs that have a new
 ## Practice at the dummy: Tab is the next class; a readout shows the combo hit and its damage.
 var dummy: TrainingDummy
 var stage: Stage
+var others: TownNet = null    ## who of his party is here too
 var _readout: Label
 var _over: Node2D             ## what is written over everybody's head
 var _dmg_seen := 0.0
@@ -85,9 +86,10 @@ static var _laid: Array = []         ## [the plan, its floor, its walls, its roc
 static var _task: int = -1
 static func ahead() -> void:
 	if _laid.is_empty() and _task < 0: _task = WorkerThreadPool.add_task(func() -> void: _laid = _reckon(), false, "the town")
-	WeaponArt.fetch(Terrain.pictures(FloorsData.get_floor(THEME)), false)      # and its pictures and models are read meanwhile
+	WeaponArt.fetch(Terrain.pictures(FloorsData.get_floor(THEME)) + Spells.pictures(), false)      # and its pictures and models are read meanwhile, and those of the spells
 	for id in Shrines.TALL: ResourceLoader.load_threaded_request("res://art/models/p_%s.glb" % id)
 	Puppets.expect(["ferryman", "keeper", BODY.veteran])
+	Puppets.soon(["w_sword", "w_shield", "w_hammer", "w_spear", "w_dagger"])      # what spells throw and let fall (Spells.weapon)
 
 static func joined() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
@@ -154,7 +156,7 @@ func _ready() -> void:
 	_over.z_index = 45
 	_over.draw.connect(_draw_near)
 	add_child(_over)
-	player.reached.connect(func(t: Dictionary) -> void: interacted.emit(t.id as String))
+	player.reached.connect(func(t: Dictionary) -> void: _use(t.id as String))
 	var cam := Camera2D.new()
 	cam.limit_left = 0
 	cam.limit_top = 0
@@ -178,13 +180,16 @@ func portal(label: String) -> void:
 	TexLayer.light(_way, Vector2.ZERO, 210.0, Color(0.5, 0.7, 1.0), 0.4, 0.2)
 	if Fx.solid(self) != null: Auras.portal(_way, Spells.now, Color(0.5, 0.72, 1.0))
 
+## (With others about the town goes on behind an open page: what he does there is not meant for the town.)
+func _use(id: String) -> void: if not Pilot.deaf: interacted.emit(id)
+
 ## The place in the town under the cursor.
 func thing_at(at: Vector2) -> Dictionary:
 	for s in spots: if (s.box as Rect2).has_point(at): return s
 	return {}
 
 func _unhandled_input(ev: InputEvent) -> void:
-	if not player.controls_enabled:
+	if not player.controls_enabled or Pilot.deaf:
 		return
 	if ev.is_action_pressed("next_class") and sealed.is_valid() and sealed.call(): return
 	if ev.is_action_pressed("next_class"):
@@ -233,7 +238,7 @@ func _physics_process(_d: float) -> void:
 			bd = d
 			near = s
 	if not near.is_empty() and (Input.is_action_just_pressed("interact") or InputSetup.pad and Input.is_action_just_pressed("dash")) and player.controls_enabled:      # nothing chases him here: A opens what he stands at
-		interacted.emit(near.id as String)
+		_use(near.id as String)
 	_over.queue_redraw()
 
 # --- what stands about ---------------------------------------------------------------------------------------------
@@ -283,6 +288,18 @@ func _npc(id: String) -> void:
 		if StoryData.has_new(save, id): Telegraph.gold_mark(n, Vector2(0, -138 + sin(t * 3.0) * 4.0)))
 	get_tree().process_frame.connect(n.queue_redraw)
 
+## Who the others are, over their heads, and what each of them is busy with.
+func _draw_friends() -> void:
+	if others == null: return
+	for f in others.friends.values():
+		var p: Player = f.p
+		var at := Stage.where(p) + Vector2(-150, -Player.HERO3_H - 26.0)
+		var c := (ClassData.get_def(p.weapons.cls).color as Color).lerp(Color.WHITE, 0.6)
+		for q in [[p.called, UiTheme.display(), 16, c, 0.0], [f.at, UiTheme.get_theme().default_font, 14, Color(0.85, 0.8, 0.72), 17.0]]:
+			if q[0] == "": continue
+			_over.draw_string_outline(q[1], at + Vector2(0, q[4]), q[0], HORIZONTAL_ALIGNMENT_CENTER, 300, q[2], 5, Color(0, 0, 0, 0.9))
+			_over.draw_string(q[1], at + Vector2(0, q[4]), q[0], HORIZONTAL_ALIGNMENT_CENTER, 300, q[2], q[3])
+
 ## The two boards on the houses beside the square, that say which way is what.
 func _draw() -> void:
 	var f := UiTheme.display()
@@ -294,6 +311,7 @@ func _draw() -> void:
 
 ## What he stands at, over it or under it where there is no room.
 func _draw_near() -> void:
+	_draw_friends()
 	if near.is_empty(): return
 	var box: Rect2 = near.box
 	var seen := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()

@@ -59,7 +59,7 @@ func _data() -> void:
 	check(SkillsData.MAGIC.all(func(e): return magic.filter(func(s): return s.el == e).size() >= 2) and magic.all(func(s): return s.el in SkillsData.MAGIC and s.runes.all(func(r): return r.get("el", "fire") in SkillsData.MAGIC)), "the mage: fire, ice, thunder and the arcane, two spells of each at least")
 	check(SkillsData.NOW.keys().all(func(old): return SkillsData.find(old).is_empty() and not SkillsData.find(SkillsData.NOW[old]).is_empty()) and SkillsData.NOW.values().all(func(n): return SkillsData.NOW.values().count(n) == 1), "every spell that is gone has one in its place, no two the same")
 	var kept := GemData.clean("mage", {"bar": ["ice_teeth", "thunderstep", "three_heads", "falling_sun"], "own": {"thunderstep:0": 1, "three_heads:2": 1, "ice_teeth:1": 1, "fireball:3": 1}, "pick": {"three_heads": 2}})
-	check(kept.bar == ["ice_teeth", "thunderstep", "elemental", "falling_sun"] and kept.own.size() == 4 and kept.own.has("elemental:2") and kept.pick == {"elemental": 2}, "what was learned for an old spell is learned for the one in its place %s" % [kept])
+	check(kept.bar == ["ice_teeth", "fireball", "elemental", "falling_sun"] and kept.own.size() == 4 and kept.own.has("elemental:2") and kept.pick == {"elemental": 2}, "what was learned for an old spell is learned for the one in its place %s" % [kept])
 	for pair in _tunes():
 		var t: Dictionary = pair[1]
 		var s := SkillsData.find(t.spell)

@@ -1,12 +1,12 @@
 # All spells
 
-Written by tools/item_lists.gd from the game's data. Five classes, twelve or thirteen spells each, four of them on the bar; each spell has four enhancements, one in use at a time. The first of a spell costs 150 shards, then 300, 600 and 1000. Damage is in seconds of plain blows: 100% is what a second of striking deals.
+Written by tools/item_lists.gd from the game's data. Five classes, twelve or thirteen spells each, four of them on the bar and the class's dash always on Space; each spell has four enhancements, one in use at a time. The first of a spell costs 150 shards, then 300, 600 and 1000. Damage is in seconds of plain blows: 100% is what a second of striking deals.
 
 # Knight, The Oathbound
 
 Slow, heavy, hard to kill. A shield, a flail and hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.
 
-Weapons: Sword and Hammer. Starts with: Mallet of Sucellus, Yoke of Atlas, Band of Tyr.
+Weapons: Sword and Hammer.
 
 ## Punish
 
@@ -142,7 +142,7 @@ guard spell, storm. 10 Wrath, 9 s cooldown, 200% damage. Light flashes from your
 
 ## War Horse
 
-movement spell, storm. 10 Wrath, 9 s cooldown, 42% damage. Ride a horse of light for 2.2 s, more than twice as fast as you run. Everyone within 1.5 m of you takes 42% damage every 0.12 s.
+movement spell, storm. 10 Wrath, 5 s cooldown, 42% damage. Ride a horse of light for 2.2 s, more than twice as fast as you run. Everyone within 1.5 m of you takes 42% damage every 0.12 s.
 
 | Enhancement | What it changes |
 |---|---|
@@ -199,7 +199,7 @@ great spell, storm. 0 Wrath, 40 s cooldown. For 13 s you deal 90% more damage, a
 
 Kills from afar: arrows by the dozen, knives, a beast at heel and a cloak of shadow. Fury pays for it, and comes back fast.
 
-Weapons: Bow and Gun. Starts with: Bow of Odysseus, Sleeves of Arachne, Boots of Perseus.
+Weapons: Bow and Gun.
 
 ## Multishot
 
@@ -348,7 +348,7 @@ strike, storm. 24 Fury, 0.4 s cooldown, 62% damage. Shoot while you run, for as 
 
 Fists, heels and breath: she kicks her way in, strikes faster than the eye, and the old masters of her temple fight at her side.
 
-Weapons: Elemental Claws and Daggers. Starts with: Claws of the Sphinx, Seven-League Boots, Laurel of Apollo.
+Weapons: Elemental Claws and Daggers.
 
 ## Pushing Palm
 
@@ -407,14 +407,14 @@ power spell, fire. 14 Power, 1.5 s cooldown, 120% damage. Strike everyone in fro
 
 ## Strike of Seven Sides
 
-great spell, storm. 0 Power, 32 s cooldown, 900% damage. You vanish and strike 7 times, each time at another enemy within 8.4 m. Each strike deals 900% damage within 2.1 m. Nothing can hurt you until the last one.
+great spell, storm. 0 Power, 32 s cooldown, 900% damage. You fly in and strike from seven sides, right through your enemies within 8.4 m: 7 strikes, each 900% damage within 2.1 m. Nothing can hurt you until the last one.
 
 | Enhancement | What it changes |
 |---|---|
-| **Eleven Sides** | You strike 11 times instead of 7. |
-| **The Last Blow** | The last strike breaks the floor: 4000% damage to everyone within 5.2 m. |
+| **Eleven Sides** | You strike 11 times instead of 7, within the same seven flights. |
+| **The Last Blow** | The last strike also deals 4000% damage to everyone within 5.2 m. |
 | **Out of Time** | Each strike deals 1000% damage and stuns them for 1.3 s. |
-| **Seven Shadows** | Your shadows strike for you while you keep fighting, but enemies can hurt you. The cooldown is 22 s instead of 32 s. |
+| **Seven Shadows** | The cooldown is 22 s instead of 32 s. |
 
 ## Masters of the Temple
 
@@ -486,7 +486,7 @@ strike, shadow. 18 Power, 0.5 s cooldown, 95% damage. The Monkey: 3 quick blows.
 
 Fire, ice, thunder and the arcane, and a spirit of them that fights at his back. Fragile, and gone before the blow lands.
 
-Weapons: Staff and Orb. Starts with: Rod of Circe, Pauldrons of Surt, Kavacha of Karna.
+Weapons: Staff and Orb.
 
 ## Fireball
 
@@ -624,7 +624,7 @@ strike, arcane. 22 Power, 0.4 s cooldown, 100% damage. A ray shoots from your ha
 
 Storm and stone answer him as a man; a blow of the bear or the wolf, and he is the beast. The pack comes with him.
 
-Weapons: Spear and Axe. Starts with: Parashu, Mantle of Veles, Talaria.
+Weapons: Spear and Axe.
 
 ## Cutting Gale
 
@@ -716,7 +716,7 @@ power spell, shadow. 20 Spirit, 3.5 s cooldown, 250% damage. You turn into the w
 
 ## Trampling Bear
 
-movement spell, frost. 12 Spirit, 4 s cooldown, 340% damage. You turn into the bear and charge up to 8.6 m straight ahead. Everyone in your way takes 340% damage, and it stuns them for 1.3 s.
+movement spell, frost. 12 Spirit, 4 s cooldown, 340% damage. You turn into the bear and charge up to 8.6 m straight ahead. Everyone in your way takes 340% damage, and it stuns them for 1.3 s. If you are a beast already, you stay the one you are.
 
 | Enhancement | What it changes |
 |---|---|

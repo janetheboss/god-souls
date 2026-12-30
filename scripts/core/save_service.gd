@@ -1,13 +1,17 @@
 class_name SaveService
 extends RefCounted
-## Versioned JSON save with validation. Tests may override `path`.
+## Versioned save with validation, sealed (Seal): what somebody has changed from outside is not taken, and the last good one serves. Tests may override `path`.
 
-static var path: String = "user://demons_wager_save.json"
+## A script run by itself (-s: tests, tools) never gets the player's own save unless it names it.
+static var path: String = "user://script_save.json" if OS.get_cmdline_args().has("-s") else REAL
+const REAL := "user://demons_wager.sav"
+const OLD := "user://demons_wager_save.json"      ## how it was written before it was sealed, open to everybody. Only the game in its workshop still takes it over
+const DAYS := 7                                    ## so many days have a copy of their own beside it
 
 static func defaults() -> Dictionary:
-	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0},
+	var d := {"version": ProgressionData.SAVE_VERSION, "shards": 0, "class": "knight", "gems": {}, "items": {}, "next": 1, "worn": {}, "deals": {}, "builds": [], "cube": {"own": {}, "on": {}}, "keystones": 0, "rift_best": 0, "settings": {"volume": 0.8, "music": 1.0, "sfx": 1.0, "pixel": 1, "pixfix": true, "fps": 0, "keys": {}, "pads": {}}.merged(Looks.REST),
 		"stats": {"runs": 0, "wins": 0, "deaths": 0, "best_floor": 0, "kills": 0}, "tutorial_seen": false,
-		"story": {}, "gifts": [], "taught": [], "paragon": {}, "tier": {}, "ladder": []}
+		"story": {}, "gifts": [], "taught": [], "paragon": {}, "tier": {}, "ladder": [], "signed": true}
 	_begin(d)
 	return d
 
@@ -15,8 +19,13 @@ static func defaults() -> Dictionary:
 static func _begin(d: Dictionary) -> void:
 	for cls in ClassData.ORDER: if not (d.worn as Dictionary).has(cls): d.worn[cls] = {}
 
+const MUCH := 1000000000
 static func exists() -> bool:
-	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+	joined()
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak") or path == REAL and workshop() and FileAccess.file_exists(OLD)
+
+## Is this the game as it is being made (the project itself, tests, tools), and not a copy somebody has been given?
+static func workshop() -> bool: return OS.has_feature("editor")
 
 ## Merge untrusted data over defaults, dropping invalid values.
 static func validate(raw: Variant) -> Dictionary:
@@ -26,7 +35,7 @@ static func validate(raw: Variant) -> Dictionary:
 	var r: Dictionary = raw
 	if (r.get("version", 0) as int) > ProgressionData.SAVE_VERSION:
 		return d  # from a newer build: don't guess
-	d["shards"] = maxi(int(r.get("shards", 0)), 0)
+	d["shards"] = clampi(int(r.get("shards", 0)), 0, MUCH)
 	d["items"] = {}
 	d["worn"] = {}
 	d["next"] = 1
@@ -34,9 +43,9 @@ static func validate(raw: Variant) -> Dictionary:
 	d["cube"] = Cube.clean(r.get("cube"))
 	var who := str(r.get("class", ClassData.ARMS.get(str(r.get("selected_weapon", "")), "knight")))      # who fought with claws is a monk now
 	d["class"] = who if ClassData.CLASSES.has(who) else "knight"
-	d["keystones"] = maxi(int(r.get("keystones", 0)), 0)
+	d["keystones"] = clampi(int(r.get("keystones", 0)), 0, MUCH)
 	d["rift_best"] = clampi(int(r.get("rift_best", 0)), 0, RiftData.MAX_LEVEL)
-	d["ladder"] = Ladder.clean_all(r.get("ladder"))
+	d["ladder"] = Ladder.clean_all(r.get("ladder"), r.get("signed") == true)
 	if r.get("gems") is Dictionary:
 		for w in r["gems"] as Dictionary:
 			var tree: Variant = (r["gems"] as Dictionary)[w]
@@ -90,6 +99,8 @@ static func validate(raw: Variant) -> Dictionary:
 		if sum > 0: d["paid_back"] = sum
 	if r.get("settings") is Dictionary:
 		d["settings"] = {"volume": clampf(float((r["settings"] as Dictionary).get("volume", 0.8)), 0.0, 1.0), "music": clampf(float((r["settings"] as Dictionary).get("music", 1.0)), 0.0, 1.0), "fps": clampi(int((r["settings"] as Dictionary).get("fps", 0)), 0, 1), "sfx": clampf(float((r["settings"] as Dictionary).get("sfx", 1.0)), 0.0, 1.0), "pixel": clampi(int((r["settings"] as Dictionary).get("pixel", 1)), 1, 4) if (r["settings"] as Dictionary).get("pixfix", false) else 1, "pixfix": true}
+		(d["settings"] as Dictionary).merge(Looks.clean(r["settings"] as Dictionary), true)
+		(d["settings"] as Dictionary).merge({"keys": InputSetup.clean((r["settings"] as Dictionary).get("keys"), false), "pads": InputSetup.clean((r["settings"] as Dictionary).get("pads"), true)}, true)
 	if r.get("deals") is Dictionary:
 		for c in ClassData.ORDER:
 			var q: Variant = (r["deals"] as Dictionary).get(c)
@@ -128,8 +139,16 @@ static func _down(raw: Variant) -> Dictionary:
 	var full: Variant = raw.get("progress")
 	var blessed := {}
 	if raw.get("blessed") is Dictionary: for k in raw.blessed: if Boons.BLESSINGS.has(k): blessed[k] = clampi(int(raw.blessed[k]), 0, RiftData.FLOORS)
-	return {"cls": str(raw.cls), "tier": maxi(TierData.clean(raw.get("tier")), 0), "paid": raw.get("paid") == true, "floor": at, "progress": clampf(full, 0.0, 0.99) if full is float and is_finite(full) else 0.2 * at, "kills": maxi(int(raw.get("kills", 0)), 0), "falls": maxi(int(raw.get("falls", 0)), 0),
+	return {"cls": str(raw.cls), "tier": maxi(TierData.clean(raw.get("tier")), 0), "paid": raw.get("paid") == true, "used": _used(raw.get("used"), from), "bet": BetsData.clean(raw.get("bet")), "floor": at, "progress": clampf(full, 0.0, 0.99) if full is float and is_finite(full) else 0.2 * at, "kills": maxi(int(raw.get("kills", 0)), 0), "falls": maxi(int(raw.get("falls", 0)), 0),
 		"keys": clampi(int(raw.get("keys", 0)), 0, 9), "blessed": blessed, "found": (raw.found as Array).map(func(u: Variant) -> String: return str(u)) if raw.get("found") is Array else [], "plan": plan}
+
+## floor -> what of its surprises he has used. (What a save writes has words for its keys.)
+static func _used(raw: Variant, from: int) -> Dictionary:
+	var out := {}
+	if raw is Dictionary: for k in raw:
+		var at := int(str(k)) - from
+		if at >= 0 and at < RiftData.FLOORS and raw[k] is Array: out[at] = (raw[k] as Array).filter(func(u: Variant) -> bool: return u in ["demon", "curse", "hoard"])
+	return out
 
 ## What was common, rare or epic is no more (version 8). Where it was worn, or part of a build, lies a legendary of the same kind and level now, under the same uid;
 ## the rest are the shards they were worth. What became of them he is told once ("news", Game.go_hub).
@@ -208,43 +227,114 @@ static func _from_v1(r: Dictionary, d: Dictionary) -> void:
 				if not RelicsData.get_def(str(id)).is_empty() and not (d["items"] as Dictionary).values().any(func(it: Dictionary) -> bool: return it.id == id):
 					Chest.put(d, ItemData.clean(str(id), 0, true))
 
+## What stands in that file, {} if there is none, it is not whole, or somebody else has written it.
+static func read(from: String) -> Dictionary:
+	joined()
+	if not FileAccess.file_exists(from): return {}
+	var b := FileAccess.get_file_as_bytes(from)
+	var words := Seal.open(b) if Seal.is_one(b) else b.get_string_from_utf8() if workshop() else ""
+	var js := JSON.new()
+	return js.data if words != "" and js.parse(words) == OK and js.data is Dictionary else {}
+
 static func load_data() -> Dictionary:
-	var raw: Variant = null
-	for from in [path, path + ".bak"]:   # a file cut short by a crash or a power cut: the one before it serves
-		if raw is Dictionary or not FileAccess.file_exists(from):
-			continue
-		var js := JSON.new()
-		if js.parse(FileAccess.get_file_as_string(from)) == OK:
-			raw = js.data
-	if not raw is Dictionary:
-		return defaults()
+	joined()
+	var raw := {}
+	var harmed := false
+	for from in [path, path + ".bak"] + days():   # a file cut short by a crash or a power cut, or one that was tampered with: the one before it serves
+		if not raw.is_empty(): break
+		raw = read(from)
+		if raw.is_empty() and FileAccess.file_exists(from):
+			harmed = true
+			DirAccess.copy_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(path) + ".broken")
+	if raw.is_empty() and path == REAL and workshop():
+		for from in [OLD, OLD + ".bak"]: if raw.is_empty(): raw = read(from)      # (it stays where it is, as it is)
+	if raw.is_empty():
+		var none := defaults()
+		if harmed: none["harmed"] = false
+		return none
 	var d := validate(raw)
-	if raw is Dictionary and int((raw as Dictionary).get("version", 1)) < ProgressionData.SAVE_VERSION:
-		DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path) + ".v%d.bak" % int((raw as Dictionary).get("version", 1)))   # what he had, untouched
+	if int(raw.get("version", 1)) < ProgressionData.SAVE_VERSION:
+		if FileAccess.file_exists(path): DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path) + ".v%d.bak" % int(raw.get("version", 1)))   # what he had, untouched
 		save_data(d)   # converted once, at once: the old skills are never paid back twice
+	if harmed: d["harmed"] = true      # told once (Game.go_hub)
 	return d
 
+static func _day_dir() -> String: return path.get_basename() + "_days"
+## The copies of earlier days, the newest first.
+static func days() -> Array:
+	var all := Array(DirAccess.get_files_at(_day_dir())) if DirAccess.dir_exists_absolute(ProjectSettings.globalize_path(_day_dir())) else []
+	all.sort()
+	all.reverse()
+	return all.map(func(f: String) -> String: return _day_dir() + "/" + f)
+
+## Once a day, as the game begins: a good save is laid aside.
+static func keep_day() -> void:
+	if read(path).is_empty(): return
+	var to := _day_dir() + "/%s.sav" % Time.get_date_string_from_system()
+	if FileAccess.file_exists(to): return
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_day_dir()))
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(to))
+	for from in days().slice(DAYS): DirAccess.remove_absolute(ProjectSettings.globalize_path(from))
+
+## What it is now is written, on another core: the game does not wait for the disk. Whoever asks for the file first waits till it is there (joined).
+static var beside: bool = not OS.get_cmdline_args().has("-s")      ## (tests: at once)
+static var _lock := Mutex.new()
+static var _task: int = -1
+static var _idle: bool = true
+static var _waits: Dictionary = {}        ## what is to be written next; a newer one takes its place
 static func save_data(d: Dictionary) -> bool:
+	Books.note(d)
+	if not beside: return _write(d, path)
+	Seal.key("sign")      # made here, once
+	var copy := d.duplicate(true)
+	_lock.lock()
+	_waits = copy
+	var start := _idle
+	_idle = false
+	_lock.unlock()
+	if start:
+		if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+		_task = WorkerThreadPool.add_task(_work.bind(path), true, "the save")
+	return true
+
+static func _work(to: String) -> void:
+	while true:
+		_lock.lock()
+		var d := _waits
+		_waits = {}
+		_idle = d.is_empty()
+		_lock.unlock()
+		if d.is_empty(): return
+		_write(d, to)
+
+static func joined() -> void:
+	if _task < 0: return
+	WorkerThreadPool.wait_for_task_completion(_task)
+	_task = -1
+
+static func _write(d: Dictionary, to: String) -> bool:
 	# written beside the old one and only then put in its place: there is a whole save on the disk at every moment
-	var fresh := path + ".new"
+	var fresh := to + ".new"
 	var f := FileAccess.open(fresh, FileAccess.WRITE)
 	if f == null:
 		return false
-	var ok := f.store_string(JSON.stringify(d))
+	var ok := f.store_buffer(Seal.shut(JSON.stringify(d)))
 	f.close()
-	if not ok:
+	if not ok or Seal.open(FileAccess.get_file_as_bytes(fresh)) == "":      # it is read again before the old one makes room for it
 		return false
-	var real := ProjectSettings.globalize_path(path)
-	if FileAccess.file_exists(path):
-		if FileAccess.file_exists(path + ".bak"): DirAccess.remove_absolute(real + ".bak")
+	var real := ProjectSettings.globalize_path(to)
+	if FileAccess.file_exists(to):
+		if FileAccess.file_exists(to + ".bak"): DirAccess.remove_absolute(real + ".bak")
 		DirAccess.rename_absolute(real, real + ".bak")
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(fresh), real) == OK
 
 ## Before a new game takes its place: the last one that was thrown away stays beside it, should somebody want it back (<save>.erased).
 static func keep_aside() -> void:
+	joined()
 	if FileAccess.file_exists(path): DirAccess.copy_absolute(ProjectSettings.globalize_path(path), ProjectSettings.globalize_path(path + ".erased"))
 
 static func reset() -> Dictionary:
+	joined()
 	for end in ["", ".bak", ".new"]:
 		if FileAccess.file_exists(path + end): DirAccess.remove_absolute(ProjectSettings.globalize_path(path + end))
 	return defaults()

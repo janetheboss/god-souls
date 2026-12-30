@@ -7,9 +7,9 @@ static func bar(cls: String, sid: String = "") -> Array:
 	var add := func(who: String) -> void:
 		for s in SkillsData.of(cls):
 			if SkillsData.meant(who, s) and who != "*":
-				if not out.has(s.id): out.append(s.id)
+				if not out.has(s.id) and s.id != SkillsData.DASH[cls]: out.append(s.id)
 				if who.begins_with("tag:"): return
-	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.has("close")): out = ["fireball", "thunder_strike", "falling_sun", "thunderstep"]
+	if sid != "" and LegendData.SETS[sid][0].any(func(q): return q.has("close")): out = ["fireball", "thunder_strike", "falling_sun", "ring_of_frost"]
 	if sid != "":
 		for tier in LegendData.SETS[sid]:
 			for p in tier:
@@ -28,8 +28,15 @@ static func bar(cls: String, sid: String = "") -> Array:
 	if out.size() < 4:
 		for s in SkillsData.of(cls): if s.has("gain") and s.tag == "strike" and not out.has(s.id): out.append(s.id)
 	for id in ClassData.get_def(cls).bar + SkillsData.of(cls).map(func(s): return s.id):
-		if out.size() < 4 and not out.has(id) and SkillsData.find(id).shape != "flip": out.append(id)
+		if out.size() < 4 and not out.has(id) and id != SkillsData.DASH[cls]: out.append(id)
 	return out
+
+## His dash: as often as it is ready if what he wears speaks of it, else only to come nearer.
+static func dash(p: Player, to: Vector2) -> void:
+	var s := p.skills.def(SkillsData.BAR)
+	if p.skills.riding() or p.flying() or OS.has_environment("NODASH"): return
+	var lives := p.legend.powers.values().any(func(q): return q.get("on", "") == "dash" or [q.get("of", ""), q.get("by", ""), (q.get("tune", {}) as Dictionary).get("spell", "")].any(func(who): return who in [s.id, "tag:move"]))
+	if lives or to.length() > 300.0: p.try_dash(to)
 
 ## Casts the best that can be cast now. to: where the foe stands from him.
 static func cast(p: Player, to: Vector2) -> bool:
@@ -49,7 +56,6 @@ static func cast(p: Player, to: Vector2) -> bool:
 		var s := sk.def(i)
 		if s.is_empty() or sk.missing(i) != "": continue
 		if saves.any(func(q): return SkillsData.meant(q.of, s) and p.legend.stack(q.spend) < 9): continue
-		if s.shape in ["flip", "ride"]: continue
 		if s.shape == "vow" and not sk._vow.is_empty(): continue
 		if sk.form != "" and not s.has("turns") and s.tag in ["strike", "power"] and p.legend.powers.values().any(func(q): return q.get("while", "") == sk.form): continue      # he stays the beast his set is about
 		if s.has("gain") and s.tag == "strike" and p.weapons.power > 75.0 and not p.legend.powers.values().any(func(q): return q.get("stack", "") == "note"): continue      # (every cast is a note to the set that counts them)

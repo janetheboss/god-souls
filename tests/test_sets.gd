@@ -72,7 +72,6 @@ func wear(sid: String, n: int, more: Array = [], cube: Array = [], bar: Array = 
 	p.health.reset()
 	p.velocity = Vector2.ZERO
 	p._fling_t = 0.0
-	p._dash_left = 0.0
 	p.collision_mask = 1
 	p.global_position = rm.map.pos_of(rm.map.arena.get_center())
 	p.facing = Vector2.RIGHT

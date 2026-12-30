@@ -195,7 +195,7 @@ func _init() -> void:
 	g._on_interact("altar")
 	await frames(4)
 	check(on() != null and on().has_meta("place_on"), "the spells: he stands on the place that is meant")
-	var free_: Button = g.screens._buttons().filter(func(b): return b.has_meta("spell") and not b.has_meta("place_on") and not b.get_meta("spell") in GemData.of(g.save, g.save["class"]).bar)[0]
+	var free_: Button = g.screens._buttons().filter(func(b): return b.has_meta("spell") and not b.has_meta("place_on") and not SkillsData.DASH.values().has(b.get_meta("spell")) and not b.get_meta("spell") in GemData.of(g.save, g.save["class"]).bar)[0]
 	var id_: String = free_.get_meta("spell")
 	free_.grab_focus()
 	await frames(2)
@@ -209,14 +209,14 @@ func _init() -> void:
 	await frames(4)
 	await pad(JOY_BUTTON_A)
 	await frames(2)
-	check(g.screens.open and g.screens._title == "The Chest" and not g.hub.player.is_dashing(), "in the lobby A opens what he stands at")
+	check(g.screens.open and g.screens._title == "The Chest" and not g.hub.player.flying(), "in the lobby A opens what he stands at")
 	await pad(JOY_BUTTON_B)
 	await pad(JOY_BUTTON_START)
 	check(g.screens.open and on() != null and on().text == "Resume", "Start opens the pause menu, on Resume")
 	await pad(JOY_BUTTON_A)
 	check(not g.screens.open, "A presses it")
 	await frames(3)
-	check(not g.hub.player.is_dashing() and g.hub.player.dash_cooldown_left <= 0.0, "and he does not dash for it")
+	check(not g.hub.player.flying() and g.hub.player.dash_since > 5.0, "and he does not dash for it")
 
 	g.start_run()
 	await frames(3)
@@ -254,7 +254,7 @@ func _init() -> void:
 		check(p.skills.cd.has(p.skills.bar[q[1]]), "%s casts spell %d" % [InputSetup.word("skill_%d" % (q[1] + 1)), q[1] + 1])
 	await frames(60)
 	await pad(JOY_BUTTON_A, 1)
-	check(p.is_dashing() or p.dash_cooldown_left > 0.0, "A dashes")
+	check(p.dash_since < 1.0 and p.skills.cd.has(p.skills.def(SkillsData.BAR).id), "A dashes")
 	await frames(30)
 	# the button that closes a screen is no order to him, however long it is held; pressed anew it is
 	var cast_ := []
@@ -323,7 +323,7 @@ func _init() -> void:
 	await pad(JOY_BUTTON_Y)
 	await frames(2)
 	check(g.screens._title == "Your spells" and on() != null, "Y: his spells")
-	var spare: Button = g.screens._buttons().filter(func(b): return b.has_meta("spell") and not b.has_meta("place_on") and not b.get_meta("spell") in p.skills.bar)[0]
+	var spare: Button = g.screens._buttons().filter(func(b): return b.has_meta("spell") and not b.has_meta("place_on") and not SkillsData.DASH.values().has(b.get_meta("spell")) and not b.get_meta("spell") in p.skills.bar)[0]
 	var chosen_: String = spare.get_meta("spell")
 	spare.grab_focus()
 	await pad(JOY_BUTTON_A)
@@ -356,13 +356,13 @@ func _init() -> void:
 	stick(JOY_AXIS_RIGHT_Y, 0.0)
 	await frames(3)
 	# a movement spell goes where he walks, not at the foe
-	var jump: int = range(4).filter(func(i): return p.skills.def(i).get("tag", "") == "move")[0]
+	var jump := SkillsData.BAR
 	p.skills.cd.clear()
 	p.weapons.power = 100.0
 	stick(JOY_AXIS_LEFT_X, -1.0)
 	await frames(2)
 	var from := p.global_position
-	await pad([JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER][jump])
+	await pad([JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_A][jump])
 	await frames(24)
 	stick(JOY_AXIS_LEFT_X, 0.0)
 	check(p.global_position.x < from.x - 150.0 and absf(p.global_position.y - from.y) < 60.0, "a leap goes where the left stick points (%s)" % (p.global_position - from))

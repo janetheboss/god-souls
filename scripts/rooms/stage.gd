@@ -84,10 +84,6 @@ func _sky(fd: Dictionary) -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.6
-	env.ssao_enabled = true
-	env.ssao_radius = 0.5
-	env.ssao_intensity = 2.6
-	env.ssao_light_affect = 0.25
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -100,8 +96,8 @@ func _sky(fd: Dictionary) -> void:
 	sun.directional_shadow_max_distance = 80.0
 	sun.shadow_blur = 1.6
 	add_child(sun)
+	add_to_group("stage")
 	lamp = _omni(Color(1.0, 0.8, 0.58), 540.0, 2.7)
-	lamp.shadow_enabled = true
 	lamp.light_specular = 0.06       # no white dot of it in every puddle
 	lamp.shadow_caster_mask = 0xFFFFF & ~8 & ~Terrain.LAYER   # he carries it: it does not throw his own shadow under him
 	for i in 10:
@@ -111,6 +107,13 @@ func _sky(fd: Dictionary) -> void:
 		_spark_t.append(0.0)
 	RenderingServer.frame_pre_draw.connect(_follow)
 	Spells.open(self)
+	look()
+
+## As fine as he wants it (Looks).
+func look() -> void:
+	lamp.shadow_enabled = Looks.quality > 0
+	sun.directional_shadow_max_distance = 80.0
+	sun.shadow_blur = 1.6 if Looks.quality > 0 else 0.0
 
 var _floors: Array = []               ## [material of a floor, how bright it is]
 var ground: Node3D                    ## the rift's floor and walls (Terrain)
@@ -223,7 +226,7 @@ func _process(delta: float) -> void:
 		var order := range(torches.size())
 		order.sort_custom(func(a: int, b: int) -> bool: return torches[a].position.distance_squared_to(lamp.position) < torches[b].position.distance_squared_to(lamp.position))
 		for i in order.size():
-			torches[order[i]].shadow_enabled = i < SHADOWED
+			torches[order[i]].shadow_enabled = i < Looks.shadowed()
 			torches[order[i]].visible = i < LIT
 
 ## Exactly over the 2D camera, shake and all, at the last moment before the frame is drawn.

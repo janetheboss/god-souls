@@ -22,6 +22,11 @@ func _ready() -> void:
 		Engine.physics_jitter_fix = 0.0
 		Stage.smooth = true
 	save = SaveService.load_data()
+	SaveService.keep_day()
+	Books.watch(save)
+	InputSetup.apply(save.settings as Dictionary)
+	Looks.window(save.settings as Dictionary)
+	Looks.apply(save.settings as Dictionary, get_tree())
 	var fx := PixelFx.new()
 	fx.add_to_group("pixel_fx")
 	add_child(fx)
@@ -42,9 +47,10 @@ func _ready() -> void:
 	add_child(shared)
 	trade = Trade.new(self)
 	screens.party_ui = PartyUi.new(self)
-	debug = DebugMenu.new()
-	debug.game = self
-	add_child(debug)
+	if SaveService.workshop():      # nobody who is given the game has it
+		debug = DebugMenu.new()
+		debug.game = self
+		add_child(debug)
 	if DisplayServer.get_name() != "headless":
 		add_child(Pointer.new())
 		add_child(Pace.new())
@@ -94,11 +100,17 @@ func behind(work: Callable, say: String = "") -> void:
 	for i in 40:      # the first pictures of a place take the longest: until three in a row come as they should
 		var t := Time.get_ticks_msec()
 		await get_tree().process_frame
-		calm = calm + 1 if Time.get_ticks_msec() - t < 34 else 0
+		calm = calm + 1 if Time.get_ticks_msec() - t < 34 and Puppets.ready() else 0
 		if calm == 3: break
 	_veil = null
 	await over.to(0.0, LIGHT)
 	over.queue_free()
+
+func _process(delta: float) -> void:
+	var what := Books.look(delta)
+	if what.is_empty(): return
+	tell("%s changed from outside the game, and %s as before again." % [", ".join(what.map(func(k: String) -> String: return {"rift_best": "Your levels", "ladder": "The scoreboard"}.get(k, "Your " + k))) + (" were" if what != ["ladder"] and what != ["paragon"] else " was"), "are" if what != ["ladder"] and what != ["paragon"] else "is"])
+	if run != null and is_instance_valid(run) and run.referee != null: run.referee.call_out("your things were changed from outside")
 
 ## News he should read, wherever he is.
 func tell(words: String) -> void: hud.say(words)
@@ -115,6 +127,7 @@ func show_menu() -> void:
 
 ## Whatever other cores still read is taken in before the game closes: they wait for this one to pass it on, and it would wait for them, for ever.
 func _exit_tree() -> void:
+	SaveService.joined()      # what was just won is on the disk before the game closes
 	Hub.joined()
 	WeaponArt.fetch([], true)
 	Puppets.settle()
@@ -125,7 +138,10 @@ func _exit_tree() -> void:
 
 func _new_game(cls: String = "knight") -> void:
 	SaveService.keep_aside()
+	var his: Dictionary = save.settings      # his keys, his sound, his picture: they are not part of the game he throws away
 	save = SaveService.reset()
+	save["settings"] = his
+	Books.watch(save)
 	save["class"] = cls
 	SaveService.save_data(save)
 	go_hub()
@@ -147,6 +163,13 @@ func go_hub() -> void:
 	_swap(hub)
 	hub.refresh_hero()
 	hub.sealed = shared.sealed
+	hub.others = TownNet.new(party, hub)
+	hub.others.at_page = func() -> String: return screens._title if screens.open else ""
+	hub.add_child(hub.others)
+	if party.together():      # side by side, each in a place of his own
+		var all := party.ids() + [party.me()]
+		all.sort()
+		Room._put(hub.player, Room.next_to(Hub.START, all.find(party.me()), hub.map))
 	hub.dressed.connect(party.dress_anew)
 	party.dress_anew()
 	if shared.open(): hub.portal("Back into the rift")
@@ -154,6 +177,9 @@ func go_hub() -> void:
 	hud.bind(hub.player, save)
 	hub.player.health.died.connect(func() -> void: hub.player.health.reset())
 	var told := []
+	if save.has("harmed"):
+		told.append("Your save was damaged, or changed from outside the game, and cannot be used. %s The damaged one lies beside it, with .broken at its end." % ("The last good one has been taken." if save.harmed else "There was no good one left."))
+		save.erase("harmed")
 	if save.has("news"):      # what became of his common, rare and epic things
 		var n: Array = save.news
 		save.erase("news")
@@ -235,6 +261,9 @@ func enter_rift(r: RunController, here: Dictionary, spot: Dictionary) -> void:
 	if not spot.is_empty():
 		run.rs.kills = spot.kills
 		run.floors = spot.floors
+		run.rs.used = spot.used
+		for u in run.rs.used.get(run.rs.floor_i, []): run.room.surprises.spend(u)
+		run.bet_back(spot.bet)
 		run.found.assign((spot.found as Array).filter(func(it: Dictionary) -> bool: return (save.items as Dictionary).has(it.get("uid", ""))))
 		for it in run.found: if not run.bag.any(func(o: Dictionary) -> bool: return is_same(o, it)): run.bag.append(it)
 		run.player.boons.blessed = (spot.blessed as Dictionary).duplicate()
@@ -265,8 +294,8 @@ func _credit(summary: Dictionary) -> void:
 	save.shards = (save.shards as int) + (summary.shards as int)
 	if summary.level > 0 and not summary.late:
 		save.keystones = (save.keystones as int) + 1
-		if (summary.level as int) <= opened(save): save.rift_best = maxi(save.rift_best as int, summary.level as int)      # (a friend's deeper rift opens no level he has not come to)
-		_rank = Ladder.enter(save, summary) if not run.player.health.god else {}
+		if summary.unfair == "" and (summary.level as int) <= opened(save): save.rift_best = maxi(save.rift_best as int, summary.level as int)      # (a friend's deeper rift opens no level he has not come to)
+		_rank = Ladder.enter(save, summary) if summary.unfair == "" else {}
 	save.stats.wins += 1
 	SaveService.save_data(save)
 

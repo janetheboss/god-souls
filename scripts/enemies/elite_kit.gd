@@ -162,7 +162,7 @@ func _physics_process(delta: float) -> void:
 		_pull += delta
 		if _pull >= 0.8:
 			_pull = -1.0
-			if to.length() < PULL_R and not hero.is_dashing():
+			if to.length() < PULL_R and not hero.flying():
 				hero.drag(-to.normalized() * maxf(to.length() - 60.0, 0.0))
 				Sfx.play("special_hammer")
 	for p in powers:

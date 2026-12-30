@@ -76,7 +76,7 @@ func _init() -> void:
 	check(press.call("Keep my game") and press.call("New Game") and press.call("Erase it and begin"), "he may go back, or begin")
 	for i in 5: await process_frame
 	check(g.save.items.is_empty() and g.save.stats.deaths == 0, "who begins anew has nothing")
-	var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(SaveService.path + ".erased"))
+	var old: Variant = SaveService.read(SaveService.path + ".erased")
 	check(old is Dictionary and str(old).contains("deaths"), "and what he had lies aside")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".erased"))
 	SaveService.reset()

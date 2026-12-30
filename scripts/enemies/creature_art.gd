@@ -360,6 +360,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 	if not Puppets.has(e.def_id):
 		return false
 	var pp := Puppets.one(e)
+	if not e is Boss and not pp._live.has(e.get_instance_id()) and not pp._free.is_empty() and not Stage.turn(): return true      # one body a picture: a pack that came into sight at once stopped the game
 	var fine := 3 if e is Boss else (2 if e.hit_radius * e.size_k >= 20.0 else 1)       # the larger, the more finely it is painted, while there is room
 	var b := pp.body(e, e.def_id, fine)
 	while b.is_empty() and fine > 1:

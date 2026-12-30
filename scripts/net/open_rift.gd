@@ -24,9 +24,10 @@ func _ready() -> void:
 	party.heard.connect(_heard)
 	party.changed.connect(_count)
 
-## Others are in the rift with him: then no page of his holds the game up.
+## Others are in the rift with him, or in the town: then no page of his holds the game up.
 func _process(_delta: float) -> void:
-	var live: bool = game.run != null and is_instance_valid(game.run) and not game.run.over and net != null and not net.inside.is_empty()
+	var live: bool = game.run != null and is_instance_valid(game.run) and not game.run.over and net != null and not net.inside.is_empty() \
+		or game.hub != null and is_instance_valid(game.hub) and party.together()
 	if live != Screens.live:
 		Screens.live = live
 		if game.screens.open: get_tree().paused = not live
@@ -111,8 +112,9 @@ func leave() -> void:
 	if run.rs.won: return run.finish(false)
 	var last := insiders().is_empty()
 	run.sweep()
+	if BetsData.timed(run.rs.bet): run.bet_end(false, "You walked away")
 	run.note_floor()
-	_spot = {"floor": run.rs.floor_i, "at": run.player.global_position, "blessed": run.player.boons.blessed.duplicate(), "found": run.found.duplicate(), "kills": run.rs.kills, "floors": run.floors}
+	_spot = {"floor": run.rs.floor_i, "at": run.player.global_position, "blessed": run.player.boons.blessed.duplicate(), "found": run.found.duplicate(), "kills": run.rs.kills, "floors": run.floors, "used": run.rs.used, "bet": run.rs.bet}
 	rift.floor = run.rs.floor_i
 	rift.progress = run.room.progress
 	if last: _shot = RiftNet.shot_of(run)

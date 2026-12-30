@@ -100,15 +100,24 @@ func _physics_process(delta: float) -> void:
 
 ## Towards one of those not yet struck: the nearest to its way for the first of a volley, the next for the second... so that each finds its own.
 func _turn(delta: float) -> void:
+	_aims -= 1
+	if _aims < 0 or not is_instance_valid(_aim) or _hit_ids.has(_aim.get_instance_id()):      # whom it goes for is asked every third step
+		_aims = 2
+		_aim = _choose()
+	if _aim != null: vel = vel.rotated(clampf(vel.angle_to(_aim.global_position - position), -seek * delta, seek * delta))
+var _aim: Node2D = null
+var _aims: int = 0
+
+func _choose() -> Node2D:
 	var them: Array = []
 	for n in get_tree().get_nodes_in_group("damageable"):
 		var t := n as Node2D
 		if _hit_ids.has(t.get_instance_id()) or t is Enemy and (t as Enemy).asleep: continue
 		var to := t.global_position - position
-		if to.length() < 460.0: them.append([to.length() * (0.7 + 0.5 * absf(vel.angle_to(to))), to])
-	if them.is_empty(): return
+		if to.length() < 460.0: them.append([to.length() * (0.7 + 0.5 * absf(vel.angle_to(to))), t])
+	if them.is_empty(): return null
 	them.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	vel = vel.rotated(clampf(vel.angle_to(them[nth % them.size()][1]), -seek * delta, seek * delta))
+	return them[nth % them.size()][1]
 
 ## This one it has already struck.
 func spare(t: Node2D) -> void:

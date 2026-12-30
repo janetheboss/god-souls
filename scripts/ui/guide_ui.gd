@@ -170,7 +170,7 @@ func _powers() -> Array:
 	return out
 
 func _wardrobe() -> Array:
-	return [[_thing("t_beowulf", 0, "Worn"), "A build is everything at once", "What you wear, the three powers of the altar, your four spells and the enhancement each of them has in use."],
+	return [[_thing("t_beowulf", 0, "Worn"), "A build is everything at once", "What you wear, the three powers of the altar, your four spells, your dash, and the enhancement each of them has in use."],
 		[_pic(WeaponArt.face(cls), ClassData.get_def(cls).color as Color), "Saving one", "Dress in the chest, choose your spells at the Altar of Paths, then save what you have on under a name. There is room for %d." % Chest.BUILDS],
 		[_pic(WeaponArt.face(ClassData.ORDER[(ClassData.ORDER.find(cls) + 1) % ClassData.ORDER.size()] as String), Color(0.6, 0.47, 0.27)), "Wearing one", "One press on “Wear it” and you are that hero, down to the last ring, even if it is another class."],
 		[_thing("w_sword_gram", 0, "Kept"), "What is in it is safe", "A thing that belongs to a build can be neither taken apart nor lost at the altar. It says “Kept” in the chest."],
@@ -224,11 +224,11 @@ func _outfits(row: HBoxContainer) -> void:
 		var own := Cube.has(save, id)
 		return [_thing(id), RelicsData.get_def(id).name, RelicsData.RARITY_COLOR.legendary, "%s, %s" % [Cube.PLACES[Cube.place_of(id)][0], "unlocked" if own else "not unlocked yet"], own]), 3))
 	r.add_child(UiTheme.head("Spells, and the enhancement of each (green: learned)", 15))
-	r.add_child(_named((o.bar as Array).map(func(id: String) -> Array:
+	r.add_child(_named(((o.bar as Array) + [SkillsData.DASH[cls]]).map(func(id: String) -> Array:
 		var q := SkillsData.spell(cls, id)
 		var k := int(o.runes[id])
 		var own := GemData.has(GemData.of(save, cls), id, k)
-		return [s._spell_tile(q, GemData.of(save, cls), 50.0, -1, false, func() -> void: pass), q.name, UiTheme.INK, q.runes[k].name, own]), 4))
+		return [s._spell_tile(q, GemData.of(save, cls), 40.0, -1, false, func() -> void: pass), q.name, UiTheme.INK, q.runes[k].name, own]), 5))
 
 ## Things side by side, each a picture, its name, and a word on whether he has it. all: [the picture, name, its colour, the word, has he].
 func _named(all: Array, across: int) -> GridContainer:
@@ -236,7 +236,8 @@ func _named(all: Array, across: int) -> GridContainer:
 	g.columns = across
 	for k in ["h_separation", "v_separation"]: g.add_theme_constant_override(k, 6)
 	var wide := (762.0 - 6.0 * (across - 1)) / across
-	var high := 62.0 if across < 4 else 76.0      # (four side by side: their names take two lines)
+	var high := 62.0 if across < 4 else 76.0      # (five side by side: their names take two lines)
+	var side := 50.0 if across < 4 else 40.0
 	for q in all:
 		var p := Panel.new()
 		p.custom_minimum_size = Vector2(wide, high)
@@ -245,12 +246,12 @@ func _named(all: Array, across: int) -> GridContainer:
 		p.add_theme_stylebox_override("panel", face)
 		g.add_child(p)
 		var pic: Control = q[0]
-		pic.custom_minimum_size = Vector2(50, 50)
-		pic.position = Vector2(6, (high - 50.0) * 0.5)
-		pic.set_deferred("size", Vector2(50, 50))
+		pic.custom_minimum_size = Vector2(side, side)
+		pic.position = Vector2(6, (high - side) * 0.5)
+		pic.set_deferred("size", Vector2(side, side))
 		pic.focus_mode = Control.FOCUS_NONE
 		p.add_child(pic)
-		for w in [[q[1], q[2], 15, Rect2(63, 3, wide - 68, 36)], [q[3], Color(0.55, 0.95, 0.6) if q[4] else Screens.MUTED, 13, Rect2(63, 40, wide - 68, high - 43)]]:
+		for w in [[q[1], q[2], 15 if across < 4 else 13, Rect2(side + 11, 3, wide - side - 13, 36)], [q[3], Color(0.55, 0.95, 0.6) if q[4] else Screens.MUTED, 13 if across < 4 else 12, Rect2(side + 11, 39, wide - side - 13, high - 41)]]:
 			var l := UiTheme.fit(w[0], w[1], w[2], (w[3] as Rect2).size, true)
 			l.position = (w[3] as Rect2).position
 			p.add_child(l)

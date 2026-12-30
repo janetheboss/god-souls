@@ -19,10 +19,11 @@ func _init() -> void:
 	check(p.health.current == 100.0, "player spawns with full health")
 	check(p.health.take_damage(10.0) and not p.health.take_damage(10.0), "damage + hit i-frames")
 	p.health.reset()
+	p.equip("monk")
 	check(p.try_dash(Vector2.RIGHT) and not p.health.take_damage(10.0), "dash grants invulnerability")
 	check(not p.try_dash(Vector2.RIGHT), "dash on cooldown")
 	for i in 30: await physics_frame
-	check(not p.is_dashing() and not p.health.invulnerable, "dash ends, i-frames clear")
+	check(not p.flying() and not p.health.invulnerable, "dash ends, i-frames clear")
 	# --- every weapon: a plain blow and Q deal damage to a dummy in front
 	var dummy: TrainingDummy = null
 	for n in room.get_children():
@@ -73,11 +74,12 @@ func _init() -> void:
 			strikes_ok = false
 	check(strikes_ok, "every floor has a fair (telegraphed >= 0.8s) periodic strike hazard")
 	# --- dash phases through collisions and restores them afterwards
-	p.dash_cooldown_left = 0.0
+	p.equip("monk")
+	p.skills.cd.clear()
 	p.try_dash(Vector2.RIGHT)
 	check(p.collision_mask == 8 and p.collision_layer == 0, "a dash passes everything but rock")
 	for i in 40: await physics_frame
-	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.is_dashing(), "collision restored after dash")
+	check(p.collision_mask == 1 and p.collision_layer == 1 and not p.flying(), "collision restored after dash")
 	# --- enhancements: four for every spell of a class, bought with shards, one of a spell's in use, all of them worth something for good
 	for c in ClassData.ORDER:
 		var sv0 := SaveService.defaults()
@@ -460,7 +462,7 @@ func _init() -> void:
 	# --- dash input is not swallowed by an attack lunge (spacebar dash bug) and the claws dash is nerfed
 	p.equip("monk")
 	p.health.reset()
-	p.dash_cooldown_left = 0.0
+	p.skills.cd.clear()
 	p.lunge(Vector2.RIGHT, 200.0)
 	await physics_frame
 	var ev := InputEventAction.new()
@@ -472,7 +474,7 @@ func _init() -> void:
 	var saw := false
 	for i in 4:
 		await physics_frame
-		saw = saw or p.is_dashing()
+		saw = saw or p.flying()
 	check(saw, "dash during a lunge starts and cancels it")
 	ev.pressed = false
 	Input.parse_input_event(ev)
@@ -481,27 +483,25 @@ func _init() -> void:
 		if (WeaponsData.get_def(wid).dash as Dictionary).has("lunge"): no_dash_lunge = false
 	check(no_dash_lunge, "dash attacks never lunge the hero (no flying after a dash)")
 	p.health.reset()
-	p._dash_left = 0.0
-	p.dash_cooldown_left = 0.0
+	p.skills.cd.clear()
 	p.try_dash(Vector2.RIGHT)
 	p.lunge(Vector2.LEFT, 300.0)
 	check(p._lunge_left == 0.0, "a lunge requested during a dash is ignored")
 	for i in 20: await physics_frame
 	# space dash: short burst (Hades style) that ends at walking speed, no long slide afterwards
 	p.health.reset()
-	p.dash_cooldown_left = 0.0
+	p.skills.cd.clear()
 	p.velocity = Vector2.ZERO
 	await physics_frame
 	Input.action_release("dash")
 	p.position = Vector2(400, 330)
 	p.velocity = Vector2.ZERO
-	p._dash_left = 0.0
-	p.dash_cooldown_left = 0.0
+	p.skills.cd.clear()
 	var dash_from := p.global_position
 	var dashed := p.try_dash(Vector2.RIGHT)
 	for i in 40: await physics_frame
 	var dash_len := p.global_position.x - dash_from.x
-	check(dashed and dash_len > 70.0 and dash_len < 170.0, "space dash is short (%.0f px incl. stop)" % dash_len)
+	check(dashed and dash_len > 300.0 and dash_len < 400.0, "the kick goes as far as it says and no farther (%.0f px incl. stop)" % dash_len)
 	var bb := Boss.new()
 	bb.knockback(Vector2(900, 0))
 	bb.pull_to(Vector2(500, 500))

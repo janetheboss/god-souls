@@ -1,6 +1,6 @@
 class_name SkillsData
 extends RefCounted
-## Twelve or thirteen spells for each class (the knight has seventeen), his from the start; any four lie on Q W E R. SkillRunner plays them from a few shapes.
+## Twelve or thirteen spells for each class (the knight has seventeen), his from the start; any four lie on Q W E R, and his dash (DASH) always on Space. SkillRunner plays them from a few shapes.
 ## tag: strike (cheap, again and again), move, power (every few seconds), guard, summon, great (rare and huge): what items speak of.
 ## mult: damage of one hit in SECONDS OF PLAIN BLOWS, so every class is measured alike. cost: Power. cd: seconds.
 ## coef: how much one hit counts for things that happen "on hit" (1 for a great blow, little for a tick). heavy: counts as a heavy attack.
@@ -13,7 +13,8 @@ extends RefCounted
 ## hold, venom: its stun and chill last, its poison bites, so many times as much. While a cry is upon him: answer: every blow that lands also sets this off (rest: seconds
 ## between); salvo: this goes off by itself (every); grows: its mods grow by this each second; saves: death is refused once (life, grace; then mods for s, burst, all ready).
 
-const BAR := 4
+const BAR := 4      ## places on the bar; the one after them (BAR itself) is Space, where the dash of the class lies
+const DASH: Dictionary = {"knight": "iron_charge", "hunter": "tumble", "monk": "flying_kick", "mage": "thunderstep", "druid": "trample"}
 const RUNES := 4
 
 const FIRE := Color(1.0, 0.45, 0.12)
@@ -245,8 +246,8 @@ const SKILLS: Dictionary = {
 			"runes": [
 				{"name": "Eleven Sides", "n": 11},
 				{"name": "The Last Blow", "leaves": {"shape": "nova", "mult": 40.0, "r": 260.0, "kb": 260.0}},
-				{"name": "Out of Time", "el": "frost", "sway": "stun", "mult": 10.0, "col": FROST},
-				{"name": "Seven Shadows", "free": true, "cd": 22.0, "col": SHADE}]},
+				{"name": "Out of Time", "el": "frost", "sway": "stun", "mult": 10.0},
+				{"name": "Seven Shadows", "cd": 22.0}]},      # none of them changes how it looks (the user's rule): SkillRunner._seven_sides
 		{"id": "spirit_host", "tag": "summon", "el": "shadow", "name": "Masters of the Temple", "shape": "hunt", "cost": 20, "cd": 16.0, "mult": 0.0, "n": 1, "dur": 18.0, "kind": "spirit", "mods": {"damage": 0.08}, "col": HOLY, "move": "pray",
 			"runes": [
 				{"name": "The First Master", "kind": "abbot"},
@@ -429,7 +430,7 @@ const SKILLS: Dictionary = {
 				{"name": "The Verdict", "gift": {"damage": 0.25}, "gift_s": 5.0},
 				{"name": "Burning Eyes", "el": "fire", "sway": "stun weak burn", "mult": 4.5, "col": FIRE},
 				{"name": "A Long Night", "arc": 200.0, "hold": 4.0}]},
-		{"id": "iron_charge", "tag": "move", "el": "storm", "name": "War Horse", "shape": "ride", "cost": 10, "cd": 9.0, "mult": 0.42, "coef": 0.12, "heavy": true, "dur": 2.2, "speed": 1.15, "r": 74.0, "tick": 0.12, "col": HOLY, "move": "swing",
+		{"id": "iron_charge", "tag": "move", "el": "storm", "name": "War Horse", "shape": "ride", "cost": 10, "cd": 5.0, "mult": 0.42, "coef": 0.12, "heavy": true, "dur": 2.2, "speed": 1.15, "r": 74.0, "tick": 0.12, "col": HOLY, "move": "swing",
 			"runes": [
 				{"name": "A Longer Ride", "cost": 0, "dur": 3.8},
 				{"name": "Nightmare", "el": "fire", "sway": "burn", "col": FIRE, "trail": {"shape": "field", "mult": 0.15, "coef": 0.05, "r": 62.0, "dur": 3.0, "tick": 0.5}},

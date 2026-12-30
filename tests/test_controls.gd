@@ -111,6 +111,8 @@ func _init() -> void:
 		var rm := run.room
 		rm.packs.clear()
 		rm._strike_t = 99999.0
+		rm.things.clear()      # a click on the stairs would lead him away, and a pool in his way slow him
+		rm.hazards.clear()
 		var rng := RandomNumberGenerator.new()
 		rng.seed = theme + 1
 		var cells := rm.map.spots(rng, 5.0, 40)
@@ -143,11 +145,12 @@ func _init() -> void:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = KEY_SPACE
 	ev.pressed = true
+	p.equip("monk")      # (his dash is a kick; the knight's is a horse)
 	at = p.global_position + Vector2(0, 200)
 	await frames(1)
 	Input.parse_input_event(ev)
 	await frames(1)
-	check(p.is_dashing() and not p.mover.active and absf(p._dash_dir.y) > 0.8, "space dashes toward the cursor and forgets the walk")
+	check(p.flying() and not p.mover.active and absf(p.facing.y) > 0.8, "space dashes toward the cursor and forgets the walk")
 	var up := ev.duplicate()
 	up.pressed = false
 	Input.parse_input_event(up)
@@ -161,13 +164,13 @@ func _init() -> void:
 		at = p.global_position + Vector2(260, 0)
 		await frames(1)
 	var walk: float = pace.call()
-	p.dash_cooldown_left = 0.0
+	p.skills.cd.clear()
 	Input.parse_input_event(ev)
 	for i in 30:
 		at = p.global_position + Vector2(-260 if i > 12 else 260, 0)
 		await frames(1)
 	Input.parse_input_event(up)
-	check(not p.is_dashing() and walk > 100.0 and pace.call() > walk * 1.4, "after a dash he runs on much faster, round a turn too (%d, before %d)" % [pace.call(), walk])
+	check(not p.flying() and walk > 100.0 and pace.call() > walk * 1.4, "after a dash he runs on much faster, round a turn too (%d, before %d)" % [pace.call(), walk])
 	button(MOUSE_BUTTON_RIGHT, false)
 	p.mover.clear()
 	await frames(40)
@@ -177,7 +180,7 @@ func _init() -> void:
 		at = p.global_position + Vector2(260, 0)
 		await frames(1)
 	check(absf(pace.call() - walk) < 20.0, "and then he walks as before")
-	p.dash_cooldown_left = 0.0
+	p.skills.cd.clear()
 	Input.parse_input_event(ev)
 	await frames(14)
 	Input.parse_input_event(up)
@@ -191,7 +194,7 @@ func _init() -> void:
 	button(MOUSE_BUTTON_LEFT, true)
 	await frames(3)
 	check(ran and p._sprint <= 0.0, "a blow ends it")
-	p.dash_cooldown_left = 0.5
+	p.skills.cd[SkillsData.DASH.monk] = 1.0
 	button(MOUSE_BUTTON_LEFT, false)
 	var stand_up := stand.duplicate()
 	stand_up.pressed = false
@@ -200,7 +203,8 @@ func _init() -> void:
 	Input.parse_input_event(ev)
 	await frames(2)
 	Input.parse_input_event(up)
-	check(not p.is_dashing() and p._sprint > 0.0, "too soon for a dash he sprints all the same")
+	check(not p.flying() and p._sprint > 0.0, "too soon for a dash he sprints all the same")
+	p.equip("knight")
 	await frames(30)
 	# loot
 	rm.place_hero(c)

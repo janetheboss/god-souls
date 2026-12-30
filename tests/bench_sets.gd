@@ -143,7 +143,7 @@ func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 		p.facing = to.normalized()
 		p.velocity = to.normalized() * p.move_speed() if to.length() > (240.0 if p.weapons.def.kind == "projectile" else 85.0) else Vector2.ZERO
 		BOT.cast(p, to)
-		if p.dash_cooldown_left <= 0.0 and i % 240 == 0: p.try_dash(to)
+		BOT.dash(p, to)
 		if p.weapons.def.has("mag") and p.weapons.ammo <= 0 and p.weapons.has_method("reload"): p.weapons.reload()
 		p.weapons.press_primary(to)
 	return [dealt / secs, n / tough, healed / secs]

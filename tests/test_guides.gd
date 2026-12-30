@@ -85,7 +85,7 @@ func _init() -> void:
 						var o: Dictionary = OutfitsData.ALL[cls][id]
 						var told: Array = s._box.find_children("*", "Label", true, false).filter(func(l): return not l.is_queued_for_deletion()).map(func(l): return l.text)
 						for it in o.items + o.cube: if not told.has(RelicsData.get_def(it).name): bad.append("%s %s: %s is not named" % [cls, id, it])
-						for sp in o.bar: if not told.has(SkillsData.spell(cls, sp).name): bad.append("%s %s: %s is not named" % [cls, id, sp])
+						for sp in o.bar + [SkillsData.DASH[cls]]: if not told.has(SkillsData.spell(cls, sp).name): bad.append("%s %s: %s is not named" % [cls, id, sp])
 						var q := OutfitsData.build(cls, id)
 						if q[1].worn.size() != 11 or q[1].cube.size() != 3 or Chest.called(q[0], q[1]) == "": bad.append("%s %s: not whole" % [cls, id])
 				elif t[0] == "sets":

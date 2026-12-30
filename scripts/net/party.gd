@@ -7,7 +7,7 @@ signal changed                              ## somebody came, went, or is dresse
 signal heard(from: int, what: Dictionary)   ## a message that is not about the party itself
 signal told(words: String)                  ## something he should read
 
-const PROTO := 3                ## raise it whenever what is sent, or what it means, changes
+const PROTO := 6                ## raise it whenever what is sent, or what it means, changes
 const MOST := 4
 const NAME_LEN := 32
 
@@ -19,6 +19,8 @@ var invites: Array[Dictionary] = []   ## [{"id": who, "name", "lobby"}], newest 
 var name_: String = "You"
 var _calls: Array[int] = []     ## who is to be invited as soon as the lobby stands
 var _steamed: bool = false
+var _sent: Dictionary = {}      ## who -> how many messages he has sent in this second (Guard)
+var _second: int = 0
 var _making: bool = false       ## his own lobby is on its way: Steam may say that he is in it before it says that it is there
 
 func _ready() -> void: process_mode = Node.PROCESS_MODE_ALWAYS
@@ -75,8 +77,13 @@ func _process(_delta: float) -> void:
 	if link == null: return
 	for q: Array in link.poll():
 		if link == null: return
-		var what: Variant = bytes_to_var(q[1])
-		if what is Dictionary and what.get("t") is String: _hear(q[0], what)
+		if Time.get_ticks_msec() / 1000 != _second:
+			_second = Time.get_ticks_msec() / 1000
+			_sent.clear()
+		_sent[q[0]] = (_sent.get(q[0], 0) as int) + 1
+		if _sent[q[0]] > Guard.A_SECOND or (q[1] as PackedByteArray).size() > Guard.BYTES: continue
+		var what: Variant = bytes_to_var(q[1])      # (never with objects in it)
+		if what is Dictionary and what.get("t") is String and Guard.fits(what): _hear(q[0], what)
 
 func _hear(from: int, what: Dictionary) -> void:
 	match what.t:

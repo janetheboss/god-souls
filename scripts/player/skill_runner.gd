@@ -18,6 +18,7 @@ var hop: float = 0.0               ## how high a leap lifts him now (Player draw
 var _aura: Dictionary = {}         ## the spell on the bar whose aura is about him
 var _aura_n: Node3D = null
 var _vow_n: Node3D = null
+var _made2: int = 0                ## their fingerprint (Referee)
 var _made: Dictionary = {}         ## spell id -> it, as enhancements and items leave it: all twelve
 var form: String = ""              ## the shape of beast the druid is in
 var _beast_t: float = 0.0          ## seconds until he is himself again, if he strikes nobody
@@ -85,15 +86,17 @@ func refresh() -> void:
 		if not shown.is_empty(): s["signs"] = shown
 		if mark >= 0 and s.col == raw.col: s["col"] = raw.runes[mark].get("col", RuneFx.hue(raw as Dictionary, RuneFx.signs(raw as Dictionary, raw.runes[mark] as Dictionary)))
 		_made[s.id] = s
+	_made2 = hash([_made, Twin._k])
 	var all := {}      # what lies on the bar and has an aura lends it all the time
 	_aura = {}
-	for id in bar:
+	var lies: Array[String] = bar + ([SkillsData.DASH.get(player.weapons.cls, "")] as Array[String])
+	for id in lies:
 		var a: Dictionary = made(id).get("aura", {})
 		if not a.is_empty(): _aura = made(id)
 		for k in a: all[k] = (all.get(k, 0.0) as float) + (a[k] as float)
 	player.mods.set_layer("aura", all)
 	var bodies: Array = []
-	for id in bar:
+	for id in lies:
 		var s := made(id)
 		if s.has("turns"): bodies.append(ClassData.FORMS[s.turns].body)
 		if s.get("shape", "") == "ride": bodies.append("horse")
@@ -132,6 +135,8 @@ static func _where(s: Dictionary, k: String) -> String:
 ## Everything in the air ends: a new floor (then he goes on, and what will refuse his death goes with him), a new weapon, death.
 func clear(on: bool = false) -> void:
 	_soon.clear()
+	_seven = {}
+	eye = Vector2.INF
 	stop_whirl()
 	_orbits.clear()
 	_next = 0.0
@@ -172,20 +177,25 @@ func shade() -> Color:
 			"dark": return Color(0.3, 0.3, 0.42)
 	return Color.WHITE
 
-## The spell on place i of the bar, and any of the twelve by its id.
+## The spell on place i of the bar (SkillsData.BAR: his dash, on Space), and any of the twelve by its id.
 func def(i: int) -> Dictionary:
+	if i == SkillsData.BAR: return made(SkillsData.DASH.get(player.weapons.cls, ""))
 	return _made.get(bar[i], {}) as Dictionary if i < bar.size() else {}
 
 func made(id: String) -> Dictionary:
 	return _made.get(id, {}) as Dictionary
 
 func cooldown(i: int) -> float:
-	return (def(i).cd as float) * (1.0 if def(i).get("fixed", false) else (1.0 - player.mods.total("special_cd")) * player.boons.worth("insight"))
+	return (def(i).cd as float) * (1.0 if def(i).get("fixed", false) else (1.0 - player.mods.total("special_cd")) * player.boons.worth("insight")) * (1.0 - player.mods.total("dash_cd") if i == SkillsData.BAR else 1.0)
+
+## How many casts of it can wait.
+func most(i: int) -> int:
+	return (def(i).get("charges", 1) as int) + (int(player.mods.total("dash_charges")) if i == SkillsData.BAR else 0)
 
 ## How often it can be cast now: each cast adds one cooldown to what is left, and one of n may already be there again.
 func charges(i: int) -> int:
 	var s := def(i)
-	return maxi(1 if _gratis.has(s.id) else 0, (s.get("charges", 1) as int) - ceili((cd.get(s.id, 0.0) as float) / maxf(cooldown(i), 0.01) - 0.001))
+	return maxi(1 if _gratis.has(s.id) else 0, most(i) - ceili((cd.get(s.id, 0.0) as float) / maxf(cooldown(i), 0.01) - 0.001))
 
 ## Seconds off the cooldown of a spell, a tag's spells or ("*") all.
 func cool(who: String, sec: float) -> void:
@@ -203,24 +213,31 @@ func missing(i: int) -> String:
 		return "empty"
 	if charges(i) < 1 or _vow.get("id", "") == s.id:      # what he has sworn need not be sworn again
 		return "cooldown"
-	if player.weapons.power < cost(i):
+	if player.weapons.power < cost(i) and i != SkillsData.BAR:      # the dash takes what there is, and strikes as much weaker: he can always get away
 		return "power"
 	return ""
 
 func cast(i: int, aim: Vector2) -> bool:
-	if player.health.is_dead() or player.stun_t > 0.0 or player.is_dashing() or player.flying() or missing(i) != "":
+	if player.health.is_dead() or player.stun_t > 0.0 or player.flying() or missing(i) != "":
 		return false
 	var s := def(i)
 	if player.root_t > 0.0 and s.shape in ["leap", "rush", "blink", "strikes", "flip", "ride"]:
 		return false
+	if i == SkillsData.BAR and player.mods.total("dash_dist") > 0.0:
+		s = s.duplicate()
+		var far := "dur" if s.shape == "ride" else "dist"
+		s[far] = (s[far] as float) * (1.0 + player.mods.total("dash_dist"))
 	var w := player.weapons
-	paid = cost(i)
+	paid = minf(cost(i), w.power)
+	if paid < cost(i):      # a dash out of an empty orb carries him as far, but strikes only as hard as what was paid for it
+		s = s.duplicate()
+		for k in ["mult", "worth"]: s[k] = (s[k] as float) * paid / cost(i)
 	w.power -= paid
 	if not _gratis.erase(s.id): cd[s.id] = (cd.get(s.id, 0.0) as float) + cooldown(i)
 	var d := aim.normalized() if aim.length() > 2.0 else player.facing
 	player.facing = d
 	_dismount()
-	if s.has("turns") and (_beast_hold <= 0.0 or s.has("turns_s")):      # he strikes it as the beast, and stays one (the great bear strikes everything as the bear)
+	if s.has("turns") and (_beast_hold <= 0.0 or s.has("turns_s")) and (i != SkillsData.BAR or form == ""):      # (his dash leaves him the beast he is)      # he strikes it as the beast, and stays one (the great bear strikes everything as the bear)
 		change(s.turns as String)
 		_beast_hold = maxf(_beast_hold, s.get("turns_s", 0.0) as float)
 	elif form != "" and _beast_hold <= 0.0 and s.tag in ["strike", "power"]: change("")      # nature's magic is done with a man's hands
@@ -233,13 +250,17 @@ func cast(i: int, aim: Vector2) -> bool:
 		s = s.duplicate()
 		for k in ["mult", "worth"]: s[k] = (s[k] as float) * (1.0 + _next)
 		_next = 0.0
+	if s.id == SEVEN:      # it looks the same whatever he has learned or wears
+		s = s.duplicate()
+		s.col = SkillsData.HOLY
+		s.erase("signs")
 	var much := player.legend.spend(s)      # what was saved up for it goes into it
 	if much > 1.0:
 		s = s.duplicate()
 		for k in ["mult", "worth"]: s[k] = (s[k] as float) * much
 	player.weapons.show_move("paw_l" if s.move == "paw" and _paw > 0.0 else s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
 	var sp := Fx.solid(player.get_parent())
-	if sp != null: sp.cast(player.global_position, d, 44.0, s.col as Color, s.get("el", "") as String, 2.0 if s.tag == "great" else 1.0)
+	if sp != null: sp.cast(player.global_position, d, 44.0, s.col as Color, "storm" if s.id == SEVEN else s.get("el", "") as String, 2.0 if s.tag == "great" else 1.0)
 	play(s, d, aim)
 	if s.has("gift"):      # and for a while afterwards he has this
 		_cries["gift_" + (s.id as String)] = [s, s.gift_s as float]
@@ -728,6 +749,7 @@ func _spiral(s: Dictionary, d: Vector2) -> void:
 ## Seven strikes from seven shadows: he is nowhere until the last, then stands beside the one it fell on.
 ## Each foe in reach once before any of them twice, he himself beside it.
 func _strikes(s: Dictionary, aim: Vector2) -> void:
+	if s.get("id", "") == SEVEN and not s.has("proc"): return _seven_sides(s, aim)
 	var n: int = s.n
 	var gap := 0.11
 	var o := player.global_position
@@ -766,6 +788,131 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 			Fx.shake(player, 5.0, 0.1)
 			area(at, s.hit_r as float, s)
 			if i == n - 1: _sub(s, "leaves", last[0] as Vector2, player.facing))
+
+# --- Strike of Seven Sides ------------------------------------------------------------------------------------------
+## He flies in and right through whom he strikes, seven times, each time from another side: seven lines that make a star of seven points. Whatever is learned or
+## worn changes what it does (more blows, a last great one, stunned foes), never how it looks: more blows fall within the same seven flights.
+const SEVEN := "seven_gates"
+const SIDES := 7
+const COME := 0.15           ## seconds till he is there
+const PASS := 0.135          ## seconds for one flight through
+const WIDE := 135.0          ## px from the middle to where he turns
+## how he flies through, one after the other: [clip, where it begins, where it is when he strikes, where it ends, how high he flies]
+const FLIGHTS: Array = [["KickFly", 0.1, 0.1, 0.1, 26.0], ["Palm", 0.0, 0.1, 0.3, 12.0], ["KickTurn", 0.0, 0.11, 0.3, 14.0], ["Flurry", 0.0, 0.05, 0.3, 12.0], ["KickFly", 0.1, 0.1, 0.1, 26.0], ["Palm", 0.0, 0.1, 0.3, 12.0], ["KickFly", 0.1, 0.1, 0.1, 30.0]]
+var _seven: Dictionary = {}  ## while he does it: {s, t, i: which flight (-1: he comes), at: the middle, a, b: from where to where, way, was, first: the first side's angle, done, hit}
+var eye := Vector2.INF       ## what the camera looks at meanwhile: he is too quick for it
+
+func _seven_sides(s: Dictionary, aim: Vector2) -> void:
+	var o := player.global_position
+	var foes := _in_reach(o, s)
+	var at := o + aim.limit_length(200.0)
+	if not foes.is_empty():
+		foes.sort_custom(func(x: Node2D, y: Node2D) -> bool: return x.global_position.distance_squared_to(o + aim) < y.global_position.distance_squared_to(o + aim))
+		at = foes[0].global_position
+	var way := (at - o).normalized() if at.distance_to(o) > 4.0 else player.facing
+	_seven = {"s": s, "t": 0.0, "i": -1, "o": o, "at": at, "first": (-way).angle(), "done": [], "hit": false, "was": o, "way": way}
+	_seven["a"] = _side(at, 0)
+	eye = o
+	player.fling(Vector2.ZERO, COME + PASS * SIDES + 0.1)
+	player.health.grace(COME + PASS * SIDES + 0.3)
+	var sp := Fx.solid(player.get_parent())
+	if sp != null: sp.wake(o, _seven.a, SkillsData.HOLY)
+
+func _in_reach(o: Vector2, s: Dictionary) -> Array:
+	return player.weapons._targets().filter(func(t: Node2D) -> bool: return t is Enemy and not (t as Enemy).asleep and t.global_position.distance_to(o) < (s.r as float))
+
+## Where he stands before flight i: every side comes once, three seventh parts of a turn apart, and never inside a rock.
+func _side(at: Vector2, i: int, across: bool = false) -> Vector2:
+	var d := Vector2.from_angle((_seven.first as float) + TAU * 3.0 * i / SIDES + (PI if across else 0.0)) * Vector2(1.0, 0.82)
+	var map := player.get_parent().get("map") as RiftMap
+	var r := WIDE
+	while map != null and r > 24.0 and not map.clear_line(at, at + d * r): r -= 12.0
+	return at + d * r
+
+func _next_flight() -> void:
+	var i: int = _seven.i + 1
+	_seven.i = i
+	_seven.t = 0.0
+	_seven.hit = false
+	_seven.was = player.global_position
+	var foes := _in_reach(_seven.o, _seven.s)      # whom he has not struck yet comes first, the nearest of them
+	if not foes.is_empty():
+		var fresh := foes.filter(func(t: Node2D) -> bool: return not (_seven.done as Array).has(t))
+		if fresh.is_empty():
+			(_seven.done as Array).clear()
+			fresh = foes
+		var here: Vector2 = _seven.at
+		fresh.sort_custom(func(x: Node2D, y: Node2D) -> bool: return x.global_position.distance_squared_to(here) < y.global_position.distance_squared_to(here))
+		(_seven.done as Array).append(fresh[0])
+		_seven.at = fresh[0].global_position
+	_seven.a = _side(_seven.at, i)
+	_seven.b = _side(_seven.at, i, true)
+	_seven.way = ((_seven.b as Vector2) - (_seven.a as Vector2)).normalized()
+	var left := PASS * (SIDES - i)
+	var f: Array = FLIGHTS[i]
+	SideGhost.leave(player, _seven.a, [f[0], f[2], _seven.way, f[4]], left)
+	var sp := Fx.solid(player.get_parent())
+	if sp != null:
+		sp.beam(_seven.a, 46.0, _seven.b, 46.0, 9.0, SkillsData.HOLY, left + 0.4)      # the lines stay, and in the end the star is whole
+		sp.thrust(_seven.a, _seven.way, (_seven.a as Vector2).distance_to(_seven.b), 34.0, SkillsData.HOLY, 0.24, 46.0)
+	Sfx.play("dash")
+
+func _seven_on(delta: float) -> void:
+	var t: float = _seven.t + delta
+	_seven.t = t
+	eye = eye.lerp(_seven.at, 1.0 - exp(-9.0 * delta))
+	if _seven.i < 0:
+		player.global_position = (_seven.o as Vector2).lerp(_seven.a, smoothstep(0.0, 1.0, t / COME))
+		if t >= COME: _next_flight()
+		return
+	var k := t / PASS
+	player.global_position = (_seven.was as Vector2).lerp(_seven.a, minf(k / 0.18, 1.0)) if k < 0.18 else (_seven.a as Vector2).lerp(_seven.b, minf((k - 0.18) / 0.82, 1.0))
+	player.facing = _seven.way
+	if not _seven.hit and k >= 0.59:
+		_seven.hit = true
+		_seven_hits()
+	if k >= 1.0:
+		if _seven.i < SIDES - 1: _next_flight()
+		else: _seven_end()
+
+## The blows that belong to this flight: one, or some of those an enhancement or an item adds.
+func _seven_hits() -> void:
+	var s: Dictionary = _seven.s
+	var n: int = s.n
+	var at: Vector2 = _seven.at
+	for j in int((_seven.i + 1) * n / SIDES) - int(_seven.i * n / SIDES): area(at, s.hit_r as float, s)
+	var sp := Fx.solid(player.get_parent())
+	if sp != null:
+		sp.star(at, 46.0, 70.0, SkillsData.HOLY, 0.16)
+		sp.sparks(at, 46.0, 12, 120.0, SkillsData.HOLY.lightened(0.3), _seven.way, 0.35)
+	else: Fx.slash(player.get_parent(), at, _seven.way, 100.0, 110.0, SkillsData.HOLY, 0.2)
+	Fx.spray(player.get_parent(), at, _seven.way, 9)
+	Fx.shake(player, 5.0, 0.1)
+
+func _seven_end() -> void:
+	var s: Dictionary = _seven.s
+	var at: Vector2 = _seven.at
+	var way: Vector2 = _seven.way
+	_seven = {}
+	eye = Vector2.INF
+	player.facing = -way      # he stands across from the first of the last flight, and looks back at them
+	if s.has("leaves"):      # the last great blow: it falls, and looks as the end always looks
+		var last := {"mult": (s.leaves.mult as float) * (s.get("worth", 1.0) as float), "id": SEVEN, "el": s.el, "col": s.col, "coef": s.get("coef", 1.0), "heavy": true}
+		area(at, s.leaves.r as float, last, s.leaves.kb as float)
+	var sp := Fx.solid(player.get_parent())
+	if sp != null:
+		sp.star(at, 46.0, 170.0, SkillsData.HOLY, 0.3)
+		sp.ring(at, WIDE + 50.0, SkillsData.HOLY, 0.4)
+		sp.sparks(at, 46.0, 34, 230.0, SkillsData.HOLY.lightened(0.3), Vector2.ZERO, 0.6)
+	else: Fx.ring(player.get_parent(), at, WIDE + 50.0, SkillsData.HOLY, 0.4)
+	Fx.shake(player, 9.0, 0.22)
+
+## How he is drawn meanwhile: [clip, second of it, which way, how high].
+func seven_pose() -> Array:
+	if _seven.i < 0: return ["Dash", 0.1, _seven.way, 16.0]
+	var f: Array = FLIGHTS[_seven.i]
+	var k: float = clampf((_seven.t as float) / PASS, 0.0, 1.0)
+	return [f[0], lerpf(f[1], f[2], minf(k / 0.59, 1.0)) if k < 0.59 else lerpf(f[2], f[3], (k - 0.59) / 0.41), _seven.way, f[4]]
 
 # --- unseen --------------------------------------------------------------------------------------------------------
 const AMBUSH: float = 1.0 + SpellWords.SAME.ambush            ## how much harder the blow he comes out of hiding with
@@ -1204,6 +1351,7 @@ func _physics_process(delta: float) -> void:
 		if (q[0] as float) <= 0.0:
 			_soon.erase(q)
 			(q[1] as Callable).call()
+	if not _seven.is_empty(): _seven_on(delta)
 	if _leap_t > 0.0:
 		_leap_t = maxf(_leap_t - delta, 0.0)
 		hop = sin(PI * (1.0 - _leap_t / _leap_d)) * _leap_high

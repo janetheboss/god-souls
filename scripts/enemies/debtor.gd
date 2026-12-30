@@ -6,13 +6,25 @@ extends Enemy
 
 signal spilled(at: Vector2)
 
+## Who it may be: whose body, how fast, how much of a leader's life, seconds until he is gone, how often he turns up among them, his colour. Things: pieces and legendaries; purse:
+## shards; key: a keystone.
+const KINDS: Dictionary = {
+	"debtor": {"name": "The Debtor", "body": "carrion_rat", "speed": 268.0, "life": 0.75, "stays": 17.0, "often": 50, "big": 1.35, "col": Color(1.0, 0.8, 0.35)},
+	"cutter": {"name": "The Purse-Cutter", "body": "spawnling", "speed": 292.0, "life": 0.6, "stays": 15.0, "often": 30, "big": 1.3, "col": Color(1.0, 0.3, 0.2)},
+	"thief": {"name": "The Key Thief", "body": "lantern_ghoul", "speed": 246.0, "life": 0.9, "stays": 19.0, "often": 20, "big": 1.2, "col": Color(0.45, 0.7, 1.0)},
+}
+var who: String = "debtor"
+static func which(dice: RandomNumberGenerator) -> String:
+	var x := dice.randi() % 100
+	for k in KINDS:
+		x -= KINDS[k].often as int
+		if x < 0: return k
+	return "debtor"
+
 const CHANCE := 0.22            ## that there is one on a floor
-const STAYS := 17.0             ## seconds he runs before he is gone
-const LIFE := 0.75              ## of a leader's
-const SPEED := 268.0
 const SEES := 400.0
 
-var left: float = STAYS
+var left: float = 17.0
 var _spills: int = 0
 var _pick_t: float = 0.0
 var _run_t: float = 3.2
@@ -23,12 +35,17 @@ var _sacked: int = 0
 
 func _init_def() -> Dictionary:
 	var d := super().duplicate()
-	d.merge({"name": "The Debtor", "speed": SPEED, "damage": 0.0, "behavior": "flee", "hp": 150.0, "color": Color(1.0, 0.8, 0.35)}, true)
+	d.merge({"name": KINDS[who].name, "speed": KINDS[who].speed, "damage": 0.0, "behavior": "flee", "hp": 150.0, "color": KINDS[who].col}, true)
 	return d
+
+func dress(kind_: String) -> void:
+	who = kind_ if KINDS.has(kind_) else "debtor"
+	left = KINDS[who].stays
+	setup(KINDS[who].body as String, true)
 
 func _ready() -> void:
 	super()
-	size_k = 1.35
+	size_k = KINDS[who].big
 	asleep = true
 	health.damaged.connect(func(_much: float) -> void:
 		if asleep: wake_up()
@@ -39,7 +56,7 @@ func _ready() -> void:
 func wake_up() -> void:
 	asleep = false
 	Sfx.play("loot")
-	Fx.popup(get_parent(), global_position + Vector2(0, -110), "The Debtor! Get him!", Color(1.0, 0.82, 0.35), true)
+	Fx.popup(get_parent(), global_position + Vector2(0, -110), "%s! Get him!" % KINDS[who].name, KINDS[who].col as Color, true)
 
 func _physics_process(delta: float) -> void:
 	if mirror: return super._physics_process(delta)
@@ -53,10 +70,10 @@ func _physics_process(delta: float) -> void:
 	_coin_t -= delta
 	if _coin_t <= 0.0 and Fx.solid(get_parent()) != null and in_sight():      # coins run out of it all the way
 		_coin_t = 0.1
-		Spells.now.sparks(global_position, 26.0, 3, 26.0, Color(1.0, 0.78, 0.25), -_dir, 0.6)
+		Spells.now.sparks(global_position, 26.0, 3, 26.0, KINDS[who].col as Color, -_dir, 0.6)
 	if left <= 0.0 and get_parent() is Room:
 		Fx.ring(get_parent(), global_position, 120.0, Color(0.6, 0.4, 1.0), 0.6)
-		Fx.popup(get_parent(), global_position + Vector2(0, -110), "The Debtor got away", Color(0.75, 0.7, 0.68), true)
+		Fx.popup(get_parent(), global_position + Vector2(0, -110), "%s got away" % KINDS[who].name, Color(0.75, 0.7, 0.68), true)
 		(get_parent() as Room).banish(self)
 
 ## Away from him, by whatever way is free; in a corner, past him.

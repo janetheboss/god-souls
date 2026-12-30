@@ -22,6 +22,20 @@ func _initialize() -> void:
 	p.health.god = true
 	var rm := rc.room
 	rm._strike_t = 99999.0
+	# --- a crowd larger than the bodies' sheet: whoever finds no room is painted flat in every picture, not only when it is its turn
+	var crowd: Array[Enemy] = []
+	for i in 4: crowd.append(rm.add_enemy("cursed_sentinel", p.global_position + Vector2(120 + 60 * i, 0)))
+	await process_frame
+	var pp := Puppets.one(p)
+	var room_: Array = pp._free.duplicate()
+	for e in crowd: Puppets.leave(e)
+	pp._free.clear()
+	Puppets._known["cursed_sentinel"] = true      # (without a screen nobody has a body)
+	check(crowd.all(func(e: Enemy) -> bool: return not CreatureArt._solid(e, 90.0, 10.0, Vector2.ZERO, Color.WHITE)), "with no room for more bodies nobody is left unseen")
+	pp._free.assign(room_)
+	Puppets._known.clear()
+	for e in crowd: e.free()
+	rm.enemies.clear()
 	# --- who makes up a pack
 	var led := 0
 	var common := []

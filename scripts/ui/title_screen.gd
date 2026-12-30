@@ -1,13 +1,11 @@
 class_name TitleScreen
 extends Control
-## The start page: one painting (art/ui/title.jpg, tools/comfy/gen_title.py), to the left the name of the game and what one can do, to the right who was played last
-## and how far he has come, and the five faces to choose another. Without a save the faces choose who begins.
+## The start page: one picture (art/ui/title.jpg, the user's own), to the left the name of the game and what one can do. Who goes down is chosen in the town.
 ## A game that is there is never thrown away with one press (anew).
 
 signal built                         ## its pictures are read: now others may read theirs (Game.show_menu)
 
 const MENU := Rect2(76, 300, 360, 380)
-const CARD := Rect2(900, 462, 340, 200)
 
 var save: Dictionary = {}
 var cls: String = "knight"
@@ -15,7 +13,6 @@ var has_save: bool = false
 var _on: Array = []                  ## what the buttons do: go on, begin anew (which class), settings, quit
 var _picture: Texture2D
 var _menu: VBoxContainer
-var _card: Control
 
 func setup(the_save: Dictionary, there: bool, on_continue: Callable, on_new: Callable, on_settings: Callable, on_quit: Callable) -> void:
 	theme = UiTheme.get_theme()
@@ -30,12 +27,7 @@ func setup(the_save: Dictionary, there: bool, on_continue: Callable, on_new: Cal
 	_menu.size = MENU.size
 	_menu.add_theme_constant_override("separation", 14)
 	add_child(_menu)
-	_card = Control.new()
-	_card.position = CARD.position
-	_card.size = CARD.size
-	add_child(_card)
 	_choices()
-	_who()
 	if DisplayServer.get_name() == "headless": return
 	_picture = WeaponArt._load("res://art/ui/title.jpg")
 	built.emit.call_deferred()
@@ -84,68 +76,16 @@ func _choices() -> void:
 func _anew() -> void:
 	_clear(_menu)
 	_menu.add_child(UiTheme.fit("Begin anew?", UiTheme.GOLD, 26, Vector2(MENU.size.x, 36), false, UiTheme.display()))
-	_menu.add_child(UiTheme.fit("Your %d items, %d builds, %d shards and all you have learned and unlocked would be gone. The %s begins with nothing." % [(save.items as Dictionary).size(), (save.builds as Array).size(), save.shards, ClassData.get_def(cls).name], UiTheme.INK, 18, Vector2(MENU.size.x, 104)))
+	_menu.add_child(UiTheme.fit("Your %d items, %d builds, %d shards and all you have learned and unlocked would be gone. You begin with nothing." % [(save.items as Dictionary).size(), (save.builds as Array).size(), save.shards], UiTheme.INK, 18, Vector2(MENU.size.x, 104)))
 	var keep := _button("Keep my game", _choices, 60.0)
 	_button("Erase it and begin", func() -> void: _on[1].call(cls), 48.0, true)
 	keep.grab_focus()
-
-## Who goes down, how far he has come, and the others.
-func _who() -> void:
-	_clear(_card)
-	var d := ClassData.get_def(cls)
-	var rs := Chest.state(save, cls) if has_save else null
-	var by := RelicsData.counts(rs.seen()) if rs != null else {}
-	var sets: Array = by.keys().filter(func(sid: String) -> bool: return RelicsData.set_size(sid) > 2 and by[sid] >= 2)
-	var wears: String = "%s, %d of %d" % [(RelicsData.SETS[sets[0]].name as String).get_slice(":", 0), by[sets[0]], RelicsData.set_size(sets[0])] if not sets.is_empty() else ("The Dream of Morpheus" if rs != null and rs.dream() > 0.0 else d.title as String)
-	var y := 0.0
-	for q in [[d.name, (d.color as Color).lerp(Color.WHITE, 0.2), 32, 42.0, UiTheme.display()], [wears, Color(0.94, 0.86, 0.74), 18, 27.0, null],
-			["Keystone rift %d closed   ·   %d guardians slain" % [save.rift_best, save.stats.wins] if has_save and (save.rift_best as int) > 0 else ("%d guardians slain" % save.stats.wins if has_save else "Choose who goes down"), Color(0.8, 0.71, 0.6), 16, 25.0, null]]:
-		var l := UiTheme.fit(q[0], q[1], q[2], Vector2(CARD.size.x, q[3]), true, q[4])
-		l.position = Vector2(0, y)
-		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_card.add_child(l)
-		y += q[3]
-	var row := HBoxContainer.new()
-	row.position = Vector2(0, y + 16.0)
-	row.size = Vector2(CARD.size.x, 60)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 7)
-	_card.add_child(row)
-	for c in ClassData.ORDER:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(60, 60)
-		b.set_meta("class", c)
-		b.set_meta("does", "The %s" % ClassData.get_def(c).name)
-		b.tooltip_text = ClassData.get_def(c).name
-		Screens._tile(b, ClassData.get_def(c).color as Color if c == cls else Color(0.42, 0.34, 0.24), c == cls)
-		var pic := TextureRect.new()
-		pic.texture = WeaponArt.face(c)
-		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		pic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
-		pic.modulate = Color.WHITE if c == cls else Color(0.6, 0.56, 0.56)
-		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(pic)
-		b.pressed.connect(func() -> void: _step(c))
-		row.add_child(b)
-
-## Another one is chosen.
-func _step(c: String) -> void:
-	if c == cls: return
-	cls = c
-	save["class"] = c
-	if has_save: SaveService.save_data(save)
-	_who()
-	for b in _card.find_children("*", "Button", true, false): if b.get_meta("class") == c: (b as Button).grab_focus()
-
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.01, 0.012))
 	if _picture != null:      # it covers the page whatever its shape
 		var part := size / maxf(size.x / _picture.get_width(), size.y / _picture.get_height())
 		draw_texture_rect_region(_picture, Rect2(Vector2.ZERO, size), Rect2((_picture.get_size() - part) * Vector2(0.5, 0.0), part))
-	var dark := Color(0.02, 0.008, 0.01, 0.9)      # the menu's side, and the foot, stay readable
+	var dark := Color(0.02, 0.008, 0.01, 0.62)      # the menu's side stays readable
 	var none := Color(dark, 0.0)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.5, 0), Vector2(size.x * 0.44, size.y), Vector2(0, size.y)]), PackedColorArray([dark, none, none, dark]))
-	draw_polygon(PackedVector2Array([Vector2(size.x * 0.6, size.y * 0.45), Vector2(size.x, size.y * 0.45), size, Vector2(size.x * 0.6, size.y)]), PackedColorArray([none, none, Color(dark, 0.88), none]))
-	draw_polygon(PackedVector2Array([Vector2(0, size.y * 0.8), Vector2(size.x, size.y * 0.8), size, Vector2(0, size.y)]), PackedColorArray([none, none, Color(dark, 0.6), Color(dark, 0.6)]))

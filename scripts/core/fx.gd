@@ -114,7 +114,8 @@ static func _shine(parent: Node, pos: Vector2, c: Color, r: float, sec: float) -
 
 ## Camera shake (decays over dur). Safe to call anywhere; does nothing without a Camera2D.
 static func shake(node: Node, amt: float, dur: float = 0.22) -> void:
-	if node == null or not is_instance_valid(node) or not node.is_inside_tree():
+	amt *= Looks.shake
+	if amt <= 0.0 or node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return
 	var cam := node.get_viewport().get_camera_2d()
 	if cam == null:

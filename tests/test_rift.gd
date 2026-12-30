@@ -125,7 +125,7 @@ func _walls() -> void:
 		for i in 25:   # dash at walls from random floor cells: never ends inside rock
 			p.global_position = rm.map.pos_of(rm.map.spots(rng, 5.0, 12)[i % 12])
 			for k in 3:
-				p.dash_cooldown_left = 0.0
+				p.skills.cd.clear()
 				p.try_dash(Vector2.from_angle(rng.randf() * TAU))
 				await frames(18)
 				if rm.solid_at(p.global_position): bad += 1
@@ -349,7 +349,7 @@ func _saves() -> void:
 		return them[0] if them.size() == 1 else {}
 	check(not one.call(a, "g_cyber_ring").is_empty() and one.call(a, "w_sword_gram").lines.size() == 3 and one.call(a, "junk").is_empty(), "old relics become owned items")
 	var b := SaveService.load_data()
-	check(b.shards == a.shards and b.worn == a.worn and int(JSON.parse_string(FileAccess.get_file_as_string(SaveService.path)).version) == ProgressionData.SAVE_VERSION and b.items == a.items, "the conversion happens once")
+	check(b.shards == a.shards and b.worn == a.worn and int(SaveService.read(SaveService.path).version) == ProgressionData.SAVE_VERSION and b.items == a.items, "the conversion happens once")
 	check(FileAccess.file_exists(SaveService.path + ".v1.bak"), "what he had before is kept beside it")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveService.path + ".v1.bak"))
 	var c := SaveService.validate({"version": 6, "rift_best": 999, "keystones": -4, "items": {"r_tyr": 900, "nope": 1}, "worn": {"knight": {"ring_1": "r_tyr", "ring_2": "r_tyr", "head": "r_tyr", "amulet": "a_horus"}, "sword": {"ring_1": "r_tyr"}}})

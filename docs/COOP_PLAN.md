@@ -35,6 +35,5 @@ Up to four players (the user's earlier wish).
 
 ## Not there yet
 
-- The others are not seen walking about in the town.
 - Raise `Party.PROTO` whenever what is sent changes.
 - Cheating is not prevented: everybody's own machine says how hard he strikes.

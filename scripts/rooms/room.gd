@@ -26,7 +26,13 @@ var enemies: Array[Enemy] = []    ## alive and on the map
 var packs: Array = []             ## waiting: {cell, foes: [{id, kind, powers}], spawned, awake, members}
 var boss: Boss
 var boss_powers: Array[String] = []
-var progress: float = 0.0         ## of the whole rift's bar
+var progress: float = 0.0:        ## of the whole rift's bar
+	set(v):
+		if not Twin.fits(progress, _progress2): touched = true      # changed since the game last wrote it
+		progress = v
+		_progress2 = Twin.of(v)
+var _progress2: float = Twin.of(0.0)
+var touched: bool = false         ## somebody else has changed it (Referee)
 var goal: float = 1.0             ## what fills all of it, in this floor's foes
 var full: bool = false
 var threat: float = 1.0           ## everything that hurts here is multiplied by this (level and depth)
@@ -84,15 +90,18 @@ func setup(room_def: Dictionary, p: Player, others: Array = []) -> void:
 # What of a floor is only numbers (its map, the walls nobody passes, the shape of its rock) is reckoned on another core while he still fights on the one before:
 # done when he steps through the portal it held the game up for a fifth of a second.
 static var _next: Dictionary = {}         ## {of: [theme, seed], task, got}
-static func ahead(theme: int, sd: int) -> void:
+static func ahead(theme: int, sd: int, plain: bool = true) -> void:
 	joined()
-	var job := {"of": [theme, sd]}
-	job["task"] = WorkerThreadPool.add_task(func() -> void: job["got"] = reckon(theme, sd), false, "the next floor")
+	var job := {"of": [theme, sd, plain]}
+	job["task"] = WorkerThreadPool.add_task(func() -> void: job["got"] = reckon(theme, sd, plain), false, "the next floor")
 	_next = job
 
-static func reckon(theme: int, sd: int) -> Array:
+## plain: a normal rift, whose rock may hide a room.
+static func reckon(theme: int, sd: int, plain: bool = true) -> Array:
 	var d := FloorsData.get_floor(theme)
-	return laid(RiftMap.generate(RiftMap.kind_for(d.layout as String, sd), sd), d)
+	var m := RiftMap.generate(RiftMap.kind_for(d.layout as String, sd), sd)
+	if plain and not d.get("chasm", false) and posmod(hash([sd, "hidden"]), 100) < roundi(Surprises.HOARD * 100.0): m.hide_room(sd)
+	return laid(m, d)
 
 static func laid(m: RiftMap, d: Dictionary) -> Array:
 	return [m, m.wall_polygons(), Terrain.lay(m, d)]
@@ -106,9 +115,9 @@ static func joined() -> Dictionary:
 
 func _ready() -> void:
 	_rng.seed = def.get("seed", 1) as int
-	var of := [def.theme as int, def.get("seed", 1) as int]
+	var of := [def.theme as int, def.get("seed", 1) as int, (def.get("level", 0) as int) == 0]
 	var was := joined()
-	var got: Array = was.got if was.get("of") == of else reckon(of[0], of[1])
+	var got: Array = was.got if was.get("of") == of else reckon(of[0], of[1], of[2])
 	map = got[0]
 	bounds = Rect2(0, 0, map.w * RiftMap.CELL, map.h * RiftMap.CELL)
 	entry = map.pos_of(map.start)
@@ -122,6 +131,8 @@ func _ready() -> void:
 	_build_hazards()
 	_build_shrine()
 	_build_debtor()
+	surprises = Surprises.new(self)
+	add_child(surprises)
 	_build_decor()
 	_build_way()
 	fog = Image.create(map.w, map.h, false, Image.FORMAT_RGBA8)
@@ -130,9 +141,10 @@ func _ready() -> void:
 	cam.limit_left = 0
 	cam.limit_top = 0
 	cam.limit_right = int(bounds.size.x)
-	cam.limit_bottom = int(bounds.size.y)
 	cam.position = entry
 	add_child(cam)
+	_cam = cam
+	look(false)
 	var tint := CanvasModulate.new()
 	tint.color = (fd.tint as Color) * Color(0.78, 0.78, 0.8)
 	add_child(tint)
@@ -146,6 +158,13 @@ func _ready() -> void:
 		stage.add_child(lamp)
 		_lamps[p] = lamp
 	place_hero(entry)
+
+## The camera stays on the place, or in the hidden room far below it (RiftMap.hide_room).
+var _cam: Camera2D
+func look(below: bool) -> void:
+	_cam.limit_top = int((map.rows + 1) * RiftMap.CELL) if below else 0
+	_cam.limit_bottom = int((map.h if below else map.rows) * RiftMap.CELL)
+	if below: _cam.position = map.world_rect(map.secret).get_center()
 
 ## All of them there, side by side.
 func place_hero(p: Vector2) -> void:
@@ -365,11 +384,17 @@ func _build_debtor(sure: bool = false) -> void:
 	var at := map.spots(dice, 14.0, 9).map(map.pos_of).filter(func(p: Vector2) -> bool: return p.distance_to(entry) > 700.0 and p.distance_to(shrine_at) > 200.0 and not arena_rect().grow(200.0).has_point(p))
 	if at.is_empty(): return
 	debtor = Debtor.new()
-	debtor.setup("carrion_rat", true)
-	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, deals, WagerData.times(terms, "hp") * more_life) * Debtor.LIFE
+	debtor.dress(Debtor.which(dice))
+	debtor.life = RiftData.life_of("leader", def.get("level", 0) as int, deals, WagerData.times(terms, "hp") * more_life) * (Debtor.KINDS[debtor.who].life as float)
 	debtor.position = at[dice.randi() % at.size()]
 	add_child(debtor)
 	_track(debtor)
+
+## What else there is to find (Surprises), and who answers it (RunController).
+var surprises: Surprises
+var demon_asked: Callable
+var curse_asked: Callable
+var hoard_opened: Callable
 
 # --- packs ---------------------------------------------------------------------------------------------------------
 func _plan_packs() -> void:
@@ -449,7 +474,9 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	return e
 
 ## pos, or the nearest floor to it.
-func _free(pos: Vector2) -> Vector2: return map.floor_near(pos, entry)
+func _free(pos: Vector2) -> Vector2:
+	var r := map.world_rect(map.secret)
+	return pos.clamp(r.position + Vector2(26, 26), r.end - Vector2(26, 26)) if r.has_area() and r.grow(55.0).has_point(pos) else map.floor_near(pos, entry)
 
 func _track(e: Enemy) -> void:
 	enemies.append(e)
@@ -474,6 +501,7 @@ func fill_bar(stage_at: Array = []) -> void:
 		return
 	full = true
 	state = "rising"
+	surprises.clear()
 	close_way()
 	Sfx.play("boss_phase")
 	Fx.shake(self, 8.0, 0.4)
@@ -705,7 +733,7 @@ func _look_around() -> void:
 	for c: Vector2i in cells:
 		for y in range(maxi(c.y - 8, 0), mini(c.y + 9, map.h)):
 			for x in range(maxi(c.x - 11, 0), mini(c.x + 12, map.w)):
-				if map.grid[y * map.w + x] == 1:
+				if map.grid[y * map.w + x] == 1 and (not map.secret.has_point(Vector2i(x, y)) or map.secret.has_point(c)):
 					fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
 	fog_tex.update(fog)
 
@@ -823,7 +851,7 @@ func thing_at(at: Vector2) -> Dictionary:
 func use(t: Dictionary) -> void:
 	if not things.has(t):
 		return   # gone while he walked there
-	things.erase(t)
+	if not t.has("stays"): things.erase(t)
 	(t.act as Callable).call()
 
 ## Telegraphed ground strikes of the floor's own kind, near the hero, while a pack is on him.
@@ -847,7 +875,7 @@ func _hazards(delta: float) -> void:
 		var d: Dictionary = h
 		var hot := false
 		for h_ in heroes:
-			if h_.far or not burns(d, h_.global_position) or h_.is_dashing(): continue
+			if h_.far or not burns(d, h_.global_position) or h_.flying(): continue
 			h_.slow = minf(h_.slow, d.slow as float)
 			if (d.dps as float) > 0.0 and _hz_tick <= 0.0:
 				h_.health.take_damage((d.dps as float) * 0.4 * threat, true)

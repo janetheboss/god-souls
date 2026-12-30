@@ -12,7 +12,13 @@ var _leech_left: float = 0.0
 var _drain_left: float = 0.0      ## what the battle mage may still drink this second (LegendFx.drain)
 var _drunk_t: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
-var power: float = 50.0
+var power: float = 50.0:
+	set(v):
+		if not Twin.fits(power, _power2): touched = true      # changed since the game last wrote it
+		power = v
+		_power2 = Twin.of(v)
+var _power2: float = Twin.of(50.0)
+var touched: bool = false          ## somebody else has changed it (Referee)
 var fuel: Dictionary = ClassData.FUEL[""]      ## what it is called with him, and how it comes back
 ## Where the hit being dealt comes from: "" a plain blow, a spell's id, or "proc" (set off by an item or a set). Procs are
 ## told to nobody, so nothing they do can set off another; only what they kill counts.
@@ -32,7 +38,11 @@ var player: Player
 var cls: String = ""            ## whose blows these are (ClassData)
 var weapon_id: String = ""      ## the arm he holds (WeaponsData)
 var form: String = ""           ## the druid's shape of beast, whose blows go their own way
-var def: Dictionary = {}
+var def: Dictionary = {}:
+	set(v):
+		def = v
+		_def2 = hash([v, Twin._k])
+var _def2: int = 0
 var form_index: int = 0
 var ammo: int = 0
 var reload_left: float = 0.0

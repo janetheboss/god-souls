@@ -23,13 +23,13 @@ class Mark extends Control:
 
 ## How broad the sign for it is. pad: as on a gamepad, whatever is in his hands.
 static func wide(action: String, r: float, pad: bool = false) -> float:
-	var b: String = InputSetup.PAD.get(action, "") if InputSetup.pad or pad else ""
+	var b: String = InputSetup.button(action) if InputSetup.pad or pad else ""
 	if FACE.has(b) or b == "RS" or b.begins_with("D-pad"): return r * 2.0 + 2.0
 	return maxf(UiTheme.display().get_string_size(InputSetup.word(action) if InputSetup.pad else b, HORIZONTAL_ALIGNMENT_LEFT, -1, maxi(int(r * 1.25), 8)).x + r * 0.9, r * 2.0)
 
 ## r: half its height. at: its middle.
 static func draw(on: CanvasItem, action: String, at: Vector2, r: float) -> void:
-	var b: String = InputSetup.PAD.get(action, "") if InputSetup.pad else ""
+	var b: String = InputSetup.button(action) if InputSetup.pad else ""
 	if b.begins_with("D-pad"):      # the cross, the arm that is meant lit
 		for d in [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT]:
 			var lit: bool = (d.x != 0.0 if b.ends_with("side") else {"up": Vector2.UP, "right": Vector2.RIGHT, "down": Vector2.DOWN, "left": Vector2.LEFT}.get(b.trim_prefix("D-pad "), Vector2.ZERO) == d)

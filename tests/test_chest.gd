@@ -310,8 +310,9 @@ func _search() -> void:
 	Chest.find(s, {"text": "crit", "sort": 1})
 	var t1 := Time.get_ticks_msec()
 	Chest.find(s, {"text": "critical", "sort": 1})
-	print("      1500 items: first search %d ms, the next %d ms; a save of them %d ms" % [t1 - t0, Time.get_ticks_msec() - t1, _ms(func() -> void: SaveService.save_data(s))])
-	check(Time.get_ticks_msec() - t1 < 250, "a search through 1500 items keeps up with his typing")
+	var next := Time.get_ticks_msec() - t1
+	print("      1500 items: first search %d ms, the next %d ms; a save of them %d ms" % [t1 - t0, next, _ms(func() -> void: SaveService.save_data(s))])
+	check(next < 250, "a search through 1500 items keeps up with his typing")
 
 func _ms(what: Callable) -> int:
 	var t := Time.get_ticks_msec()
@@ -591,7 +592,7 @@ func _screens() -> void:
 	bs.call("save")[0].pressed.emit()
 	await process_frame
 	var cards := g.screens._box.find_children("*", "PanelContainer", true, false).filter(func(c): return c.has_meta("build"))
-	check(g.save.builds.size() == 1 and cards.size() == 1 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("piece")).size() == 11 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("spell")).size() == 4, "the wardrobe: the build with its eleven places and four spells")
+	check(g.save.builds.size() == 1 and cards.size() == 1 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("piece")).size() == 11 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("spell")).size() == 5, "the wardrobe: the build with its eleven places, four spells and the dash")
 	bs.call("class").filter(func(b): return b.get_meta("class") == "monk")[0].pressed.emit()
 	await process_frame
 	check(g.save["class"] == "monk" and g.hub.player.weapons.cls == "monk", "another class at a press")
@@ -675,7 +676,7 @@ func _screens() -> void:
 	sk.cd[sk.bar[1]] = 7.5
 	bs.call("tab").filter(func(b): return b.get_meta("tab") == "spells")[0].pressed.emit()
 	await process_frame
-	check(g.screens._title == "Your spells" and bs.call("spell").size() == 4 + SkillsData.of("knight").size() and bs.call("class").size() == 1, "his spells, in a run")
+	check(g.screens._title == "Your spells" and bs.call("spell").size() == 5 + SkillsData.of("knight").size() and bs.call("class").size() == 1, "his spells, in a run")
 	bs.call("place_on")[2].pressed.emit()
 	await process_frame
 	var new_: String = SkillsData.of("knight").filter(func(q): return not q.id in sk.bar and q.cd > 0.0)[0].id

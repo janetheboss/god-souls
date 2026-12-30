@@ -135,6 +135,7 @@ static func furnish(r: Room) -> void:
 	d.rng.seed = hash([r.def.get("seed", 1), "look"])
 	r.dressing = d
 	d._used.append(r.shrine_at)
+	for t in r.things: d._used.append(t.pos as Vector2)
 	d._pillars()
 	d._along_back_walls()
 	d._along_sides()

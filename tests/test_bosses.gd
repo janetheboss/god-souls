@@ -70,25 +70,25 @@ func play(id: String, move: String, amp: bool, how: String, at0: Vector2 = Vecto
 			var go := Vector2.ZERO
 			var least: int = (bad.call(p.global_position) as int) * 1000
 			if least > 0:
-				for r in [50.0, 100.0, 170.0, 260.0, 380.0, 520.0]:
-					for q in 16:
-						var d := Vector2.from_angle(TAU * q / 16.0)
+				for r in [50.0, 100.0, 170.0, 260.0, 340.0, 420.0, 520.0, 640.0]:
+					for q in 32:      # (a moon to hide under is easily missed)
+						var d := Vector2.from_angle(TAU * q / 32.0)
 						var at: Vector2 = p.global_position + d * r
 						if not a.grow(-30.0).has_point(at): continue
 						var n: int = bad.call(at) * 1000 + int(r)
 						if n < least:
 							least = n
 							go = d
-			p.velocity = go * 385.0
+			p._sprint = p.SPRINT_REST      # he has pressed Space: from then on he sprints
+			p.velocity = go * p.move_speed()
 			if hz.any(func(z) -> bool: return z.kind == "still" and z.t > z.warn() - 0.2): p.velocity = Vector2.ZERO
-			if go != Vector2.ZERO and i % 50 == 0: p.try_dash(go)
+			if go != Vector2.ZERO and hz.any(func(z) -> bool: return z.t + 0.12 > z.warn() and z.hits(p.global_position, z.t + 0.12)): p.try_dash(go)      # as a player does: when it is about to strike
 		elif move == "kneel":
 			if not a.grow(-60.0).has_point(p.global_position): walk = (a.get_center() - p.global_position).normalized()
 			p.velocity = walk * 300.0
 		else:
 			p.velocity = Vector2.ZERO
 		await physics_frame
-		p.dash_cooldown_left = maxf(p.dash_cooldown_left, 0.0)
 		if p.health.current < had - 0.5 and first < 0.0: first = i / 60.0
 		most = maxi(most, hz.size())
 		quiet = quiet + 1 if hz.is_empty() and b._soon.is_empty() and b.state == "move" else 0

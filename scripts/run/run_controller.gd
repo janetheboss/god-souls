@@ -19,6 +19,7 @@ var auto_pick: bool = false
 var veil: Callable                ## Game.behind
 var rng := RandomNumberGenerator.new()
 var over: bool = false
+var referee: Referee = null       ## watches a keystone rift
 var streak: int = 0               ## Slaughter: kills with no pause between them
 var streak_t: float = 0.0
 var save_ref = null               ## the save this run was started from: items go into it the moment they are taken
@@ -50,7 +51,7 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		his.cls = m.save["class"]
 		his.level = level
 		his.terms = rs.terms
-		var p := _enter(m.save, his)
+		var p := _enter(m.save, his, false)
 		p.pilot = Pilot.new(true)
 		p.lead = false
 		party.append({"p": p, "rs": his, "id": m.id})
@@ -71,6 +72,8 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		rs.falls = from.falls
 		rs.keys = from.keys
 		rs.paid = from.paid
+		rs.used = (from.get("used", {}) as Dictionary).duplicate(true)
+		bet_back(from.get("bet", {}) as Dictionary)
 		rs.progress = from.progress
 		plan = (from.plan as Array).duplicate(true)
 		for uid in from.found:
@@ -79,11 +82,22 @@ func start(save: Dictionary, cls: String, seed_val: int = -1, level: int = 0, te
 		player.boons.blessed = (from.blessed as Dictionary).duplicate()
 		player.apply_mods()
 		player.health.reset()
+	if level > 0:
+		referee = Referee.new(self)
+		add_child(referee)
+		referee.called.connect(_called_out)
 	load_room()
 
+## The rift goes on, and all he finds is his; but it counts for nothing beyond that. Whoever is in it with him is told, for it was their rift too.
+func _called_out(why: String) -> void:
+	Fx.popup(room, player.global_position + Vector2(0, -170), "This rift no longer counts", Color(1.0, 0.45, 0.3), true)
+	if RiftNet.now != null and why != ANOTHER: RiftNet.now._all({"t": "unfair"})
+const ANOTHER := "somebody in the party changed the game"
+
 ## One hero more in the rift, dressed as the save has his class.
-func _enter(save: Dictionary, state: RunState) -> Player:
+func _enter(save: Dictionary, state: RunState, mine: bool = true) -> Player:
 	var p := Player.new()
+	p.lead = mine
 	add_child(p)
 	dress(p, save, state)
 	p.life_share = WagerData.times(state.terms, "life")
@@ -91,6 +105,7 @@ func _enter(save: Dictionary, state: RunState) -> Player:
 	p.apply_mods()
 	p.reset_for_run()
 	p.health.died.connect(_on_player_died.bind(p))
+	if mine: p.drank.connect(func() -> void: if rs.bet.get("id", "") == "thirst": bet_end(false, "You drank"))
 	p.reached.connect(func(t: Dictionary) -> void:
 		if room != null and not over and (screens == null or not screens.open):
 			room.use(t))
@@ -102,7 +117,7 @@ func admit(id: int, card: Dictionary, at: Vector2) -> void:
 	his.cls = card["class"]
 	his.level = rs.level
 	his.terms = rs.terms
-	var p := _enter(card, his)
+	var p := _enter(card, his, false)
 	p.health.died.disconnect(_on_player_died)
 	p.lead = false
 	p.far = true
@@ -124,9 +139,13 @@ func dismiss(id: int) -> void:
 func on_word(what: String, with: Array) -> void:
 	match what:
 		"full": room.fill_bar(with)
-		"drop": _drop(with[0] as Vector2, with[1] as bool)
+		"drop": if dropped < 40: _drop(with[0] as Vector2, with[1] as bool)      # (more than any floor has to give: whoever says so has another game)
 		"orb": BloodOrb.spill(room, with[0] as Vector2)
-		"key": _give_key(with[0] as Vector2)
+		"key": if rs.keys < 12: _give_key(with[0] as Vector2)
+		"shards": _give_shards(clampi(int(with[0]), 0, BetsData.purse(rs.tier) * 2), with[1] as Vector2)
+		"curse": curse = {"left": float(with[0]), "have": int(with[1]), "need": int(with[2])}
+		"curse_on": spend("curse")
+		"curse_over": _curse_over(with[0] as bool, with[1] as Vector2)
 
 ## All go together, whoever has taken the way.
 func go_to(to: int) -> void:
@@ -144,12 +163,12 @@ func hero_of(p: Player) -> int: return party.find_custom(func(m: Dictionary) -> 
 ## What has happened since then and stays so, whether he leaves or not: his falls, the keystones, what he found, a Debtor who has paid.
 func _note() -> void:
 	if save_ref == null or together or rs.level > 0 or not save_ref.has("down") or over or rs.won: return
-	save_ref.down.merge({"falls": rs.falls, "keys": rs.keys, "paid": rs.paid, "found": found.map(func(it: Dictionary) -> String: return it.get("uid", ""))}, true)
+	save_ref.down.merge({"falls": rs.falls, "keys": rs.keys, "paid": rs.paid, "used": rs.used.duplicate(true), "bet": rs.bet.duplicate(), "found": found.map(func(it: Dictionary) -> String: return it.get("uid", ""))}, true)
 	_write()
 
 ## The rift as it is at the start of this floor, for the save: he may leave it, and go on from here.
 func kept() -> Dictionary:
-	return {"paid": rs.paid, "progress": rs.progress, "cls": rs.cls, "tier": rs.tier, "floor": rs.floor_i, "kills": rs.kills, "falls": rs.falls, "keys": rs.keys, "blessed": player.boons.blessed.duplicate(),
+	return {"paid": rs.paid, "used": rs.used.duplicate(true), "bet": rs.bet.duplicate(), "progress": rs.progress, "cls": rs.cls, "tier": rs.tier, "floor": rs.floor_i, "kills": rs.kills, "falls": rs.falls, "keys": rs.keys, "blessed": player.boons.blessed.duplicate(),
 		"found": found.map(func(it: Dictionary) -> String: return it.get("uid", "")), "plan": plan.map(func(f: Dictionary) -> Dictionary: return {"theme": f.theme, "boss": f.boss, "level": 0, "depth": f.depth, "seed": f.seed})}
 
 ## The hero as his save has him: class, what is learned for it, armour, NPC gifts and the relics he chose for it.
@@ -224,11 +243,18 @@ func load_room() -> void:
 	fl["tier"] = rs.tier
 	fl["progress"] = rs.progress
 	room.deals = TierData.deals(rs.tier)
+	curse = {}
+	fl["used"] = (rs.used.get(rs.floor_i, []) as Array).duplicate()
+	fl["demon"] = rs.floor_i == BetsData.floor_of(plan)
 	if rs.level == 0 and save_ref != null and not together:
 		save_ref["down"] = kept()
 		_write()
 	room.setup(fl, player, party.slice(1).map(func(m: Dictionary) -> Player: return m.p))
 	room.shrine_used = _event
+	room.demon_asked = _demon
+	room.curse_asked = _curse_asked
+	room.hoard_opened = _hoard
+	room.seal_broken.connect(_guardian_comes)
 	add_child(room)
 	room.cleared.connect(_on_cleared)
 	room.exit_entered.connect(_leave)
@@ -246,11 +272,12 @@ func load_room() -> void:
 	var met := {fl.boss: true, "carrion_rat": true}
 	for pk in room.packs:
 		for f in pk.foes: met[f.id] = true
+	Puppets.near = met.keys()
 	if rs.floor_i + 1 < plan.size():
 		var to: Dictionary = plan[rs.floor_i + 1]
 		var next := FloorsData.get_floor(to.theme as int)
 		WeaponArt.fetch(Terrain.pictures(next) + Dressing.pictures(next), false)
-		Room.ahead(to.theme as int, to.seed as int)
+		Room.ahead(to.theme as int, to.seed as int, rs.level == 0)
 		for id in (next.enemies as Array) + (next.get("guests", []) as Array) + [to.boss]: met[id] = true
 	for m in party:
 		for s in SkillsData.of((m.rs as RunState).cls):      # whom he may call, and what he may become
@@ -272,6 +299,8 @@ const STREAK_POWER := 25.0
 
 func _process(delta: float) -> void:
 	_tick_clock(delta)
+	_tick_bet(delta)
+	_tick_curse(delta)
 	for p in _rise_t.keys():
 		_rise_t[p] -= delta
 		if _rise_t[p] <= 0.0:
@@ -319,6 +348,7 @@ func _on_enemy_died(e: Enemy) -> void:
 	if e.banished: return
 	if e is Boss or e.elite: _measure(e)
 	rs.kills += 1
+	_bet_kill(e)
 	if e is Boss or e.points > 0.0 or e.kind != "":   # not what a boss calls up: that could be farmed
 		_streak_up()
 	if e is Boss and not RiftNet.leads(): return
@@ -339,16 +369,201 @@ func _on_enemy_died(e: Enemy) -> void:
 ## it. On top of what the floor has to give.
 func _spill(at: Vector2) -> void:
 	rs.paid = true
+	if room.debtor != null and room.debtor.who == "cutter": return _shards_for_all(roundi(BetsData.purse(rs.tier) * 0.4), at)
+	if room.debtor != null and room.debtor.who == "thief": return
 	_drop(at)
 	dropped -= 1
 
 func _settle(e: Enemy) -> void:
 	rs.paid = true
-	for i in 2: _drop(e.global_position, i == 0)
-	dropped -= 2
-	if rng.randf() < 0.34: _give_key(e.global_position)
+	match (e as Debtor).who:
+		"cutter": _shards_for_all(BetsData.purse(rs.tier) * 2, e.global_position)
+		"thief":
+			_give_key(e.global_position)
+			_drop(e.global_position)
+			dropped -= 1
+		_:
+			for i in 2: _drop(e.global_position, i == 0)
+			dropped -= 2
+			if rng.randf() < 0.34: _give_key(e.global_position)
 	Fx.popup(room, e.global_position + Vector2(0, -120), "Paid in full", Color(1.0, 0.82, 0.35), true)
 	Fx.burst(room, e.global_position, Color(1.0, 0.78, 0.25), 40, 170.0)
+
+# --- what else there is to find (Surprises) -----------------------------------------------------------------------------
+## It is used, on this floor, for good.
+func spend(what: String) -> void:
+	if not rs.used.has(rs.floor_i): rs.used[rs.floor_i] = []
+	if not (rs.used[rs.floor_i] as Array).has(what): (rs.used[rs.floor_i] as Array).append(what)
+	if room != null and room.surprises != null: room.surprises.spend(what)
+	_note()
+
+## Shards are his at once, wherever the rift ends.
+func _give_shards(n: int, at: Vector2) -> void:
+	if save_ref != null: save_ref.shards = (save_ref.shards as int) + n
+	_write()
+	Fx.popup(room, at + Vector2(0, -120), "+%d shards" % n, UiTheme.GOLD, true)
+	Fx.burst(room, at, UiTheme.GOLD, 26, 120.0)
+	Sfx.play("loot")
+
+func _shards_for_all(n: int, at: Vector2) -> void:
+	if RiftNet.now != null and RiftNet.leads(): RiftNet.now.word("shards", [n, at])
+	_give_shards(n, at)
+
+## Something falls for him alone; it does not count among what the floor has to give. luck: as if so many terms more were accepted.
+func _for_him(at: Vector2, set_piece: bool, luck: int = 0) -> void:
+	_shares = false
+	_drop(at, set_piece, luck)
+	_shares = true
+	dropped -= 1
+
+func _hoard(at: Vector2) -> void:
+	spend("hoard")
+	for i in 2: _for_him(at, i == 0)
+	_give_shards(BetsData.purse(rs.tier), at)
+
+## Another player asks the head for something that is for all of them (RiftNet).
+func asked_of_head(what: String, at: Vector2) -> void:
+	match what:
+		"curse": curse_begin()
+		"second": _call_second(at)
+
+# --- the demon's bet -----------------------------------------------------------------------------------------------------
+func _demon() -> void:
+	if screens == null or auto_pick: return room.surprises.again("demon")
+	screens.bet(BetsData.offers(int(plan[0].seed)), rs, save_ref as Dictionary, take_bet, func() -> void: room.surprises.again("demon"))
+
+## The stake lies on the table from now on.
+func take_bet(id: String) -> void:
+	if rs.bet.has("id") or not BetsData.BETS.has(id): return
+	var much := BetsData.stake(rs.level, rs.tier)
+	var flesh: bool = save_ref == null or (save_ref.shards as int) < much
+	if not flesh: save_ref.shards = (save_ref.shards as int) - much
+	var gone: bool = rs.bet.get("flesh_taken", false)
+	rs.bet = {"id": id, "stake": 0 if flesh else much, "flesh": flesh, "left": BetsData.BETS[id].get("sec", 0.0), "have": 0}
+	if gone: rs.bet["flesh_taken"] = true
+	spend("demon")
+	_write()
+	Sfx.play("boss_phase")
+	Fx.popup(room, player.global_position + Vector2(0, -130), "The bet stands", Color(1.0, 0.45, 0.3), true)
+	if id == "coin": bet_end(rng.randf() < 0.5, "")
+	if id == "second":
+		if RiftNet.leads(): _call_second(player.global_position)
+		else: RiftNet.now.party.say(RiftNet.now.head, {"t": "u", "n": rs.floor_i, "k": "second", "p": player.global_position})
+
+func bet_end(good: bool, why: String) -> void:
+	if not rs.bet.has("id"): return
+	var b := rs.bet
+	rs.bet = {"flesh_taken": true} if b.get("flesh_taken", false) else {}
+	var over_him := player.global_position
+	if good:
+		_give_shards(BetsData.prize(b.id, rs.level, rs.tier), over_him + Vector2(0, -36))
+		if BetsData.thing(b.id, rs.level): _for_him(over_him, rng.randf() < 0.5, BetsData.LUCK)
+		Fx.popup(room, over_him + Vector2(0, -190), "You win the bet", UiTheme.GOLD, true)
+	else:
+		if b.flesh: _take_flesh()
+		Fx.popup(room, over_him + Vector2(0, -160), ("%s: the demon wins" % why) if why != "" else "The demon wins", Color(1.0, 0.35, 0.25), true)
+		Sfx.play("boss_phase")
+	_write()
+	_note()
+
+func _take_flesh() -> void:
+	if rs.bet.get("flesh_taken", false): return
+	rs.bet["flesh_taken"] = true
+	player.life_share *= BetsData.FLESH
+	player.apply_mods()
+
+## One he had when he left the rift. What had a clock he has lost by leaving.
+func bet_back(b: Dictionary) -> void:
+	rs.bet = {}
+	if b.get("flesh_taken", false) or b.get("flesh", false) and BetsData.timed(b): _take_flesh()
+	if b.has("id") and not BetsData.timed(b): rs.bet.merge(b, true)
+
+func _tick_bet(delta: float) -> void:
+	if over or not BetsData.timed(rs.bet): return
+	rs.bet.left = (rs.bet.left as float) - delta
+	if rs.bet.left <= 0.0: bet_end(false, "Too late")
+
+func _bet_kill(e: Enemy) -> void:
+	if not BetsData.timed(rs.bet): return
+	if rs.bet.id == "crowns" and not e.elite or rs.bet.id == "second" and e.display_name != BetsData.SECOND: return
+	rs.bet.have = (rs.bet.have as int) + 1
+	if rs.bet.have >= (BetsData.BETS[rs.bet.id].need as int): bet_end(true, "")
+
+## Nobody else is left to be slain, or soon will be: what had a clock is off, and the stake is his again.
+func _guardian_comes() -> void:
+	if BetsData.timed(rs.bet):
+		if save_ref != null: save_ref.shards = (save_ref.shards as int) + (rs.bet.stake as int)
+		rs.bet = {"flesh_taken": true} if rs.bet.get("flesh_taken", false) else {}
+		_write()
+		Fx.popup(room, player.global_position + Vector2(0, -160), "The guardian comes: the bet is off, your stake is yours", UiTheme.GOLD, true)
+	if not curse.is_empty() and RiftNet.leads(): curse_end(true)
+
+func _call_second(at: Vector2) -> void:
+	var all := EnemiesData.ENEMIES.keys().filter(func(id: String) -> bool: return EnemiesData.ready(id) and EnemiesData.get_def(id).behavior != "burst")
+	var id: String = all[rng.randi() % all.size()]
+	var to := at
+	for i in 12:
+		var q := at + Vector2.from_angle(TAU * i / 12.0 + rng.randf()) * 260.0
+		if not room.solid_at(q) and room.map.clear_line(at, q): to = q
+	var e := room.add_enemy(id, to, "leader", AffixData.roll(rng, 4, id))
+	e.display_name = BetsData.SECOND
+	e.titled = true
+	Fx.ring(room, to, 170.0, Color(1.0, 0.3, 0.15), 0.6)
+
+# --- the cursed chest ------------------------------------------------------------------------------------------------------
+const CURSE_S := 45.0
+const CURSE_WAVES := 3
+const CURSE_FOES := 7
+var curse: Dictionary = {}      ## {"left", "have", "need"}: it runs; for the head also {"at", "foes", "wave", "t"}
+
+func _curse_asked() -> void:
+	if RiftNet.leads(): return curse_begin()
+	room.surprises.again("curse")      # (gone when the head says so)
+	RiftNet.now.party.say(RiftNet.now.head, {"t": "u", "n": rs.floor_i, "k": "curse"})
+
+func curse_begin() -> void:
+	if not curse.is_empty() or not room.surprises.has("curse") or room.full: return
+	var at: Vector2 = room.surprises._of.curse[0].pos
+	curse = {"left": CURSE_S, "have": 0, "need": CURSE_WAVES * CURSE_FOES, "at": at, "foes": [], "wave": 0, "t": 0.0, "say": 0.0}
+	spend("curse")
+	if RiftNet.now != null: RiftNet.now.word("curse_on")
+	Sfx.play("boss_phase")
+	Fx.shake(player, 8.0, 0.4)
+
+func _tick_curse(delta: float) -> void:
+	if curse.is_empty() or over: return
+	curse.left = (curse.left as float) - delta
+	if not RiftNet.leads(): return
+	if not curse.has("foes"): return curse_end(true)      # whoever looked after them has gone
+	curse.t = (curse.t as float) - delta
+	var alive: Array = (curse.foes as Array).filter(func(e: Variant) -> bool: return is_instance_valid(e) and not (e as Enemy).health.is_dead())
+	curse.have = (curse.foes as Array).size() - alive.size()
+	if curse.have >= curse.need: return curse_end(true)
+	if curse.left <= 0.0: return curse_end(false)
+	if curse.wave < CURSE_WAVES and (curse.t <= 0.0 or alive.size() <= 1):
+		curse.wave = (curse.wave as int) + 1
+		curse.t = 11.0
+		for i in CURSE_FOES:
+			var e := room.add_enemy(room._common(1 if i == 0 else 0), (curse.at as Vector2) + Vector2.from_angle(TAU * i / CURSE_FOES + rng.randf()) * rng.randf_range(150.0, 250.0))
+			Fx.ring(room, e.global_position, 60.0, Color(1.0, 0.2, 0.12), 0.4)
+			(curse.foes as Array).append(e)
+	curse.say = (curse.say as float) - delta
+	if curse.say <= 0.0 and RiftNet.now != null:
+		curse.say = 0.4
+		RiftNet.now.word("curse", [curse.left, curse.have, curse.need])
+
+func curse_end(good: bool) -> void:
+	var at: Vector2 = curse.get("at", player.global_position)
+	if RiftNet.now != null: RiftNet.now.word("curse_over", [good, at])
+	_curse_over(good, at)
+	if not good: return
+	for i in 2: _drop(at, i == 0)
+	dropped -= 2
+
+func _curse_over(good: bool, at: Vector2) -> void:
+	curse = {}
+	if good: _give_shards(BetsData.purse(rs.tier), at)
+	Fx.popup(room, at + Vector2(0, -170), "The curse is broken" if good else "Too late: the chest is empty", UiTheme.GOLD if good else Color(1.0, 0.35, 0.25), true)
 
 func most_items() -> int: return RiftData.MAX_ITEMS + TierData.more(rs.tier)
 
@@ -363,10 +578,10 @@ func _give_key(at: Vector2) -> void:
 	Fx.ring(room, at, 150.0, Color(0.35, 0.6, 1.0), 0.6)
 
 var _shares: bool = true
-func _drop(from: Vector2, set_piece: bool = false) -> void:   # what he already has can drop again: its lines are new
+func _drop(from: Vector2, set_piece: bool = false, more: int = 0) -> void:   # what he already has can drop again: its lines are new
 	dropped += 1
 	if RiftNet.now != null and RiftNet.leads() and _shares: RiftNet.now.word("drop", [from, set_piece])      # where something falls, it falls for each of them
-	var luck := rs.terms.size()      # each term accepted is another throw for every line, and better odds of something ancient
+	var luck := rs.terms.size() + more      # each term accepted is another throw for every line, and better odds of something ancient
 	var called := RewardRoller.calling(rs.seen())
 	var id := RewardRoller.roll(rs.cls, rs.seen(), rng, set_piece)
 	var copy := ItemData.roll(rng, id, luck, ItemData.rank_roll(rng, rs.level, luck + TierData.luck(rs.tier)))
@@ -491,7 +706,9 @@ func _on_cleared() -> void:
 ## The guardian is dead. What the rift pays is his from this moment, once: he may leave as he likes, or close the game, and nobody fights him again.
 func _win() -> void:
 	if rs.won: return
+	if referee != null and referee.why == "" and room.boss != null: referee.slain(room.boss)
 	rs.won = true
+	if rs.bet.has("id"): bet_end(true, "")
 	rs.shards += pays()
 	if rs.level == 0:
 		if save_ref != null and not together: save_ref.erase("down")
@@ -546,6 +763,7 @@ func _on_player_died(him: Player = player) -> void:
 	if over:
 		return
 	rs.falls += 1
+	if rs.bet.get("id", "") == "stand" and him == player: bet_end(false, "You fell")
 	end_streak()
 	if save_ref != null: save_ref.stats.deaths = (save_ref.stats.deaths as int) + 1
 	_note()
@@ -589,5 +807,5 @@ func finish(victory: bool) -> void:
 	finished.emit(rs.won, _summary())
 
 func _summary() -> Dictionary:
-	return {"tier": rs.tier, "falls": rs.falls, "keys": rs.keys, "left": not rs.won, "victory": rs.won, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,
+	return {"unfair": referee.why if referee != null else "", "tier": rs.tier, "falls": rs.falls, "keys": rs.keys, "left": not rs.won, "victory": rs.won, "floor": rs.floor_i, "level": rs.level, "terms": rs.terms, "kills": rs.kills, "shards": rs.shards, "class": rs.cls, "found": found,
 		"time": rs.clock, "late": rs.level > 0 and rs.clock >= RiftData.TIME, "build": Ladder.build_of(rs.seen(), rs.dream()), "with": party.slice(1).map(func(m: Dictionary) -> String: return (m.rs as RunState).cls)}

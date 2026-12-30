@@ -135,7 +135,10 @@ static func called(save: Dictionary, b: Dictionary) -> String:
 	for id in b.bar:
 		var s := SkillsData.spell(b["class"], id)
 		if says.contains(s.name) and s.tag != "guard": first.append(s.name)
-		elif not s.tag in ["guard", "great"] and s.shape != "blink": then.append(s.name)
+		elif not s.tag in ["guard", "great"]: then.append(s.name)
+	var dash: String = SkillsData.find(SkillsData.DASH[b["class"]]).name
+	if says.contains(dash): first.append(dash)
+	elif LegendData.worn(rs.seen()).values().filter(func(p: Dictionary) -> bool: return (p.get("tune", {}) as Dictionary).get("spell", "") == SkillsData.DASH[b["class"]]).size() > 1: then.push_front(dash)      # built on it
 	return "%s: %s" % [(RelicsData.SETS[sets[0]].name as String).get_slice(":", 0) if not sets.is_empty() else "Dream of Morpheus", ", ".join((first + then).slice(0, 2))]
 
 ## at -1: a new one; else in the place of that one. False when the wardrobe is full.

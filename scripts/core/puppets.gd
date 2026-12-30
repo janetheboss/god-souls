@@ -40,6 +40,11 @@ static func expect(ids: Array) -> void:
 			ResourceLoader.load_threaded_request(DIR + id + ".glb")
 			_kept[id] = null
 
+## Those who live on the floor he comes to: it stays dark until they have been read (Game.behind), or the first pack he meets would be waited for in the open.
+static var near: Array = []
+static func ready() -> bool:
+	return near.all(func(id: String) -> bool: return _kept.get(id, 0) != null or ResourceLoader.load_threaded_get_status(DIR + id + ".glb") != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+
 static var _his: Dictionary = {}   ## what he, his shapes and his helpers are made of and hold: read once, or every spirit he calls would stop the game to read it again
 static func _of_his(name: String) -> PackedScene:
 	if _his.get(name) == null: _his[name] = ResourceLoader.load_threaded_get(DIR + name + ".glb") if _his.has(name) else load(DIR + name + ".glb")
@@ -68,9 +73,12 @@ static func one(from: Node) -> Puppets:
 	return _one
 
 func _init() -> void:
+	if _foe == null:      # here, while the town is made ready, and not when the first foe comes: it took a tenth of a second
+		_foe = Shader.new()
+		_foe.code = FOE
 	transparent_bg = true
 	own_world_3d = true
-	msaa_3d = Viewport.MSAA_4X
+	Looks.fit(self, Viewport.MSAA_4X)
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_cam = Camera3D.new()
@@ -100,7 +108,7 @@ func _init() -> void:
 	_cam.size = WIDE          # one unit is one cell
 	_more = SubViewport.new()      # it looks at another part of the same world
 	_more.transparent_bg = true
-	_more.msaa_3d = msaa_3d
+	Looks.fit(_more, Viewport.MSAA_4X)
 	_more.size = MORE * CELL
 	_more.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_cam_more = Camera3D.new()
@@ -421,9 +429,6 @@ func skin(b: Dictionary, e: Enemy) -> void:
 	if not b.has("skins"):
 		b["skins"] = []
 		b["ills"] = Vector4.ZERO
-		if _foe == null:
-			_foe = Shader.new()
-			_foe.code = FOE
 		var rm := e.get_parent() as Room
 		var air := Color(rm.fd.get("sky", "ffffff")) if rm != null else Color.WHITE
 		if ARMED.has(e.def_id) and not b.own: arm(b, ARMED[e.def_id][0], Color.WHITE, ARMED[e.def_id][1])

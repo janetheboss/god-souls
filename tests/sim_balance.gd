@@ -279,7 +279,7 @@ func _one_run() -> void:
 		if danger != Vector2.ZERO and rng.randf() < skill:
 			move = (move * 0.3 + danger).normalized()
 			if dash_cd <= 0.0 and rng.randf() < 0.12 * skill and p.try_dash(move):
-				dash_cd = p.dash_cooldown()
+				dash_cd = 0.8
 		stuck_f = stuck_f + 1 if move != Vector2.ZERO and p.global_position.distance_to(last_pos) < 0.5 else 0
 		last_pos = p.global_position
 		if stuck_f > 25:
@@ -297,4 +297,5 @@ func _one_run() -> void:
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
 	if run.rs.falls > 0: print("  fell to: ", ", ".join(last_hits))
+	if run.referee != null: print("  REFEREE ", "fair" if run.referee.why == "" else "CALLED OUT: " + run.referee.why)
 	print("  %s%s after %.0f s: %d slain, %d shards, found %s; floor %d %.0f%% full, lowest %.0f%%, %d skills" % ["DEAD" if run.over and p.health.is_dead() else "done", " (fell %d times)" % run.rs.falls if run.rs.falls > 0 else "", total_t, run.rs.kills, run.rs.shards, run.found.map(func(it): return ["", "a!", "P!"][ItemData.rank_of(it)] + (it.id as String)) + [run.found.size()], run.rs.floor_i + 1, room.progress * 100.0, low * 100.0, cast])

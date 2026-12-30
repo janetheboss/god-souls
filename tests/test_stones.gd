@@ -29,9 +29,9 @@ func _init() -> void:
 		for theme in FloorsData.FLOORS.size():
 			rc.jump(theme)
 			var r := rc.room
-			var them := r.things.filter(func(t): return not t.has("loot") and not t.has("way"))
+			var them := r.things.filter(func(t): return not t.has("loot") and not t.has("way") and not t.has("what"))      # ("what": the demon, a cursed chest, a hidden hoard: things and shards, never strength)
 			if them.size() != 1 or not them[0].has("sign") or them[0].pos != r.shrine_at: bad.append("%s: %s" % [r.fd.name, them.map(func(t): return t.get("label", "?"))])
-	check(bad.is_empty(), "on every floor the tree, and nothing else that gives anything %s" % [bad.slice(0, 6)])
+	check(bad.is_empty(), "on every floor the tree, and nothing else that gives strength %s" % [bad.slice(0, 6)])
 	rm = rc.room
 	rm.packs.clear()
 	rm.kill_all()

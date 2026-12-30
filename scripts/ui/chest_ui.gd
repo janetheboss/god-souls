@@ -466,7 +466,7 @@ func _doll(v: VBoxContainer) -> void:
 		shown[sid] = true
 		var worn := RelicsData.set_count(rs.relics, sid)
 		var n := RelicsData.set_count(rs.seen(), sid)
-		var l := UiTheme.fit("%s  %d/%d%s" % [RelicsData.SETS[sid].name, n, RelicsData.set_size(sid), "\n%d worn, and %d from the altar" % [worn, n - worn] if n > worn else ""], RelicsData.RARITY_COLOR.set, 15, Vector2(272, 40 if n > worn else 20))
+		var l := UiTheme.fit("%s  %d/%d%s" % [RelicsData.SETS[sid].name, n, RelicsData.set_size(sid), "\n%d worn, and %d from the altar" % [worn, n - worn] if n > worn else ""], RelicsData.RARITY_COLOR.set, 15, Vector2(272, 37 if n > worn else 19))
 		l.set_meta("of_set", [sid, worn, n])
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		l.focus_mode = Control.FOCUS_ALL
@@ -506,7 +506,7 @@ func _builds(row: HBoxContainer) -> void:
 		fill_builds())
 	find.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	find.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_child(UiTheme.fit(said if said != "" else "A build is everything at once: what is worn, the powers of the altar, the four spells and their enhancements.", Color(1.0, 0.86, 0.55) if said != "" else Screens.MUTED, 15, Vector2(1172, 22)))
+	v.add_child(UiTheme.fit(said if said != "" else "A build is everything at once: what is worn, the powers of the altar, the spells and their enhancements.", Color(1.0, 0.86, 0.55) if said != "" else Screens.MUTED, 15, Vector2(1172, 22)))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(1172, 484)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -533,7 +533,7 @@ func fill_builds() -> void:
 		_list.add_child(_build(i, b))
 	if n == 0: _list.add_child(s._line("No build saved yet. Dress in the chest, choose your spells at the Altar of Paths, and save it here." if (save.builds as Array).is_empty() else "No build fits that.", Screens.MUTED, 17))
 
-## One build: whose it is, everything it wears, the altar's powers, its four spells with their enhancements.
+## One build: whose it is, everything it wears, the altar's powers, its four spells and the dash with their enhancements.
 func _build(i: int, b: Dictionary) -> Control:
 	var c := ClassData.get_def(b["class"] as String)
 	var now := Chest.build_of(save, cls(), b.name as String)
@@ -593,11 +593,11 @@ func _build(i: int, b: Dictionary) -> Control:
 	h.add_child(stones)
 	for place in Cube.PLACES: stones.add_child(s.power_box(place, (b.cube as Dictionary).get(place, ""), 31.0, b["class"] as String))
 	var spells := HBoxContainer.new()
-	spells.add_theme_constant_override("separation", 5)
+	spells.add_theme_constant_override("separation", 2)
 	spells.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(spells)
-	for k in SkillsData.BAR:
-		var sp := SkillsData.spell(b["class"] as String, b.bar[k] as String)
+	for k in SkillsData.BAR + 1:
+		var sp := SkillsData.spell(b["class"] as String, b.bar[k] as String if k < SkillsData.BAR else SkillsData.DASH[b["class"]])
 		var rn := int((b.pick as Dictionary).get(sp.id, -1))
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 0)
@@ -606,10 +606,10 @@ func _build(i: int, b: Dictionary) -> Control:
 		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ic.mouse_filter = Control.MOUSE_FILTER_STOP
 		ic.set_meta("spell", sp.id)
-		s._tip(ic, "%s: %s\n%s\n%s" % [InputSetup.word("skill_%d" % (k + 1)), sp.name, SpellWords.text(sp), "%s: %s" % [sp.runes[rn].name, SpellWords.says(sp, rn)] if rn >= 0 else "No enhancement"])
+		s._tip(ic, "%s: %s\n%s\n%s" % [InputSetup.word(Screens._act_of(k)), sp.name, SpellWords.text(sp), "%s: %s" % [sp.runes[rn].name, SpellWords.says(sp, rn)] if rn >= 0 else "No enhancement"])
 		v.add_child(Screens.socket(ic, 46.0, sp.col as Color))
 		for q in [[sp.name, UiTheme.INK, 34.0], [sp.runes[rn].name if rn >= 0 else "", Color(0.75, 0.66, 0.53), 30.0]]:
-			var l := UiTheme.fit(q[0], q[1], 13, Vector2(86, q[2]))
+			var l := UiTheme.fit(q[0], q[1], 12, Vector2(70, q[2]))
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(l)
 		spells.add_child(v)

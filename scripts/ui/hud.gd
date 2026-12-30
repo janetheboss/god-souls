@@ -1,7 +1,7 @@
 class_name Hud
 extends CanvasLayer
 ## In-game HUD: life (left) and Power (right, which skills spend) as orbs of moving light, one in the claws of a gargoyle, one between the
-## wings of a hooded angel; a carved bar between them (four abilities, attack, potion and dash with cooldown sweeps; weapon, floor and shards
+## wings of a hooded angel; a carved bar between them (four abilities, attack, potion and the class's dash with cooldown sweeps; weapon, floor and shards
 ## above), the boss bar across the top (the rift's bar until the boss wakes) and the map top right. Art: art/ui/frame (tools/ui_from_paint.py).
 
 const ORB_R := 56.0
@@ -106,7 +106,10 @@ func _process(delta: float) -> void:
 	if b != null:
 		var br := clampf(b.health.current / maxf(b.health.max_health, 0.001), 0.0, 1.0)
 		_boss_trail = br if _boss_trail < br else maxf(br, _boss_trail - delta * 0.4)
+	if _t - _drawn < 0.045: return      # twenty times a second: all of it anew with every picture was the dearest thing on the screen
+	_drawn = _t
 	_canvas.queue_redraw()
+var _drawn: float = -1.0
 
 var _feed: Array = []       ## what he picked up lately: [the item, when, how much of its set]
 const FEED_S := 5.0
@@ -141,6 +144,7 @@ func _tex(name: String) -> Texture2D:
 
 func _text(pos: Vector2, s: String, size: int, col: Color, center: bool = false, grand: bool = false) -> void:
 	var f := UiTheme.display() if grand else UiTheme.get_theme().default_font
+	size = Looks.signs(size)
 	var x := pos.x - (f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x * 0.5 if center else 0.0)
 	_canvas.draw_string_outline(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(0, 0, 0, 0.9 * col.a))
 	_canvas.draw_string(f, Vector2(x, pos.y), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
@@ -216,10 +220,10 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 		_canvas.draw_rect(whole.grow(-8.0), Color(1, 0.75, 0.35, 0.35 + 0.2 * sin(_t * 4.0)), false, 2.0)
 	var rim := _tex("rim")
 	if rim != null: _canvas.draw_texture_rect(rim, whole.grow(4.0), false)
-	if player.pilot.pad and InputSetup.PAD.has(key):
+	if player.pilot.pad and InputSetup.button(key) != "":
 		PadSign.draw(_canvas, key, p + Vector2(s * 0.5, s - 1.0), 11.0)
 		return
-	key = InputSetup.KEYS.get(key, key)
+	key = InputSetup.key_word(key)
 	var f := UiTheme.display()
 	var w := maxf(f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0, 18.0)       # its key on a little plate over the lower rim
 	var plate := Rect2(p.x + s * 0.5 - w * 0.5, p.y + s - 8.0, w, 14.0)
@@ -240,12 +244,13 @@ func _draw_rift(rm: Room) -> void:
 		_text(Vector2(640, 21), rm.fd.name as String, 17, UiTheme.GOLD, true, true)
 		_text(Vector2(640, 72), "%s is coming" % BossesData.get_def(rm.def.boss as String).name if rm.full else "%d%%" % int(rm.progress * 100.0), 16, Color(1.0, 0.55, 0.4) if rm.full else UiTheme.INK, true)
 	if rs != null and rs.level > 0: _draw_clock(rm)
+	if rs != null: _draw_tasks()
 	# map
 	_canvas.draw_style_box(_frame(0.2, 0.66), MAP.grow(9.0))
-	var k := minf(MAP.size.x / rm.map.w, MAP.size.y / rm.map.h)
-	var o := MAP.position + (MAP.size - Vector2(rm.map.w, rm.map.h) * k) * 0.5
-	_canvas.draw_texture_rect(rm.fog_tex, Rect2(o, Vector2(rm.map.w, rm.map.h) * k), false)
-	var dot := func(p: Vector2, r: float, col: Color) -> void: _canvas.draw_circle(o + p / RiftMap.CELL * k, r, col)
+	var k := minf(MAP.size.x / rm.map.w, MAP.size.y / rm.map.rows)
+	var o := MAP.position + (MAP.size - Vector2(rm.map.w, rm.map.rows) * k) * 0.5
+	_canvas.draw_texture_rect_region(rm.fog_tex, Rect2(o, Vector2(rm.map.w, rm.map.rows) * k), Rect2(0, 0, rm.map.w, rm.map.rows))
+	var dot := func(p: Vector2, r: float, col: Color) -> void: if p.y < rm.map.rows * RiftMap.CELL: _canvas.draw_circle(o + p / RiftMap.CELL * k, r, col)
 	for e in rm.enemies:
 		if is_instance_valid(e) and e.elite and not e.asleep:
 			dot.call(e.global_position, 2.5, Color(1.0, 0.8, 0.3) if e.kind == "leader" else Color(0.45, 0.7, 1.0))
@@ -285,6 +290,25 @@ func _draw_rift(rm: Room) -> void:
 		_text(Vector2(640 + (18 if player.pilot.pad else 0), 526), says, 17, Color(1, 0.95, 0.7), true)
 		if player.pilot.pad: PadSign.draw(_canvas, "interact", Vector2(662.0 - wide * 0.5, 520), 12.0)
 
+## Under the map: his bet with the demon, and the curse he has woken: what for, how far, and how long still.
+func _draw_tasks() -> void:
+	var y := 196.0 if rs.level > 0 else 141.0
+	var all := []
+	if rs.bet.has("id"):
+		var b := rs.bet
+		var d: Dictionary = BetsData.BETS[b.id]
+		all.append([d.name, "%d of %d" % [b.have, d.need] if d.has("need") else {"stand": "Do not fall", "thirst": "Do not drink"}.get(b.id, ""), (b.left as float) / (d.sec as float) if d.has("sec") else -1.0, b.left, UiTheme.GOLD])
+	if not run.curse.is_empty(): all.append(["The cursed chest", "%d of %d" % [run.curse.have, run.curse.need], (run.curse.left as float) / RunController.CURSE_S, run.curse.left, Color(1.0, 0.4, 0.3)])
+	for q in all:
+		_canvas.draw_style_box(_frame(0.2, 0.66), Rect2(1027, y, 244, 52))
+		_text(Vector2(1046, y + 20), q[0], 15, q[4])
+		_text(Vector2(1046, y + 38), q[1], 14, UiTheme.INK)
+		if q[2] >= 0.0:
+			_text(Vector2(1238, y + 30), "%d" % ceili(maxf(q[3], 0.0)), 22, Color(1.0, 0.3, 0.2) if q[3] < 10.0 else UiTheme.INK, true, true)
+			_canvas.draw_rect(Rect2(1040, y + 44, 218, 3), Color(0, 0, 0, 0.75))
+			_canvas.draw_rect(Rect2(1040, y + 44, 218.0 * clampf(q[2], 0.0, 1.0), 3), q[4])
+		y += 58.0
+
 ## A keystone rift's clock, under the map: what is left of its time; and on the line below it the time gone (the fill) against how full the bar is (the stone).
 func _draw_clock(rm: Room) -> void:
 	var left := RiftData.TIME - rs.clock
@@ -303,7 +327,7 @@ func _draw_clock(rm: Room) -> void:
 	var at := Vector2(line.position.x + line.size.x * done, line.get_center().y)
 	for q in [[7.0, Color.BLACK], [5.0, Color(0.55, 0.9, 1.0)]]: _canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -q[0]), at + Vector2(q[0] * 0.7, 0), at + Vector2(0, q[0]), at + Vector2(-q[0] * 0.7, 0)]), q[1])
 
-## Who plays with him, down the left side: face, life, resource, the four spells and the potion, dark while they cool down.
+## Who plays with him, down the left side: face, life, resource, the four spells, the dash and the potion, dark while they cool down.
 func _draw_mates() -> void:
 	var y := 20.0
 	for p in Player.here:
@@ -319,13 +343,13 @@ func _draw_mates() -> void:
 		_canvas.draw_string(f, box.position + Vector2(64, 15), ("Fallen: " if fallen else "") + (p.called if p.called != "" else ClassData.get_def(p.weapons.cls).name as String).left(20), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(1.0, 0.45, 0.35) if fallen else c.lerp(Color.WHITE, 0.25))
 		UiTheme.bar(_canvas, Rect2(box.position + Vector2(64, 21), Vector2(156, 10)), clampf(p.health.current / maxf(p.health.max_health, 0.001), 0.0, 1.0), Color(0.85, 0.08, 0.06))
 		UiTheme.bar(_canvas, Rect2(box.position + Vector2(64, 34), Vector2(156, 6)), p.weapons.power / WeaponController.POWER_MAX, p.weapons.fuel.col if p.weapons.fuel.name != "Power" else Color(0.2, 0.45, 1.0))
-		for i in SkillsData.BAR + 1:
-			var at := Rect2(box.position + Vector2(64 + i * 31.5, 44), Vector2(25, 25))
-			var s := p.skills.def(i) if i < SkillsData.BAR else {}
-			var icon := WeaponArt.tree_icon("potion") if i == SkillsData.BAR else (WeaponArt.skill_icon(s.id as String) if not s.is_empty() else null)
+		for i in SkillsData.BAR + 2:
+			var at := Rect2(box.position + Vector2(64 + i * 26.6, 45), Vector2(23, 23))
+			var s := p.skills.def(i) if i <= SkillsData.BAR else {}
+			var icon := WeaponArt.tree_icon("potion") if i > SkillsData.BAR else (WeaponArt.skill_icon(s.id as String) if not s.is_empty() else null)
 			if icon != null: _canvas.draw_texture_rect(icon, at, false)
-			var cool := p.potion_cd / p.potion_cooldown() if i == SkillsData.BAR else ((p.skills.cd.get(s.id, 0.0) as float) / maxf(p.skills.cooldown(i), 0.01) if not s.is_empty() and p.skills.charges(i) < 1 else 0.0)
-			if cool > 0.0: _canvas.draw_rect(Rect2(at.position, Vector2(25, 25.0 * clampf(cool, 0.0, 1.0))), Color(0, 0, 0, 0.7))
+			var cool := p.potion_cd / p.potion_cooldown() if i > SkillsData.BAR else ((p.skills.cd.get(s.id, 0.0) as float) / maxf(p.skills.cooldown(i), 0.01) if not s.is_empty() and p.skills.charges(i) < 1 else 0.0)
+			if cool > 0.0: _canvas.draw_rect(Rect2(at.position, Vector2(23, 23.0 * clampf(cool, 0.0, 1.0))), Color(0, 0, 0, 0.7))
 			_canvas.draw_rect(at, Color(0.5, 0.4, 0.25), false, 1.0)
 		y += 88.0
 
@@ -352,16 +376,17 @@ func _draw_hud() -> void:
 	var x0 := 640.0 - 7 * step * 0.5 + 4.0
 	var y0 := BAR_POS.y + 12.0
 	var sk := player.skills
-	for i in SkillsData.BAR:   # the four abilities: dark while cooling, blue-grey while Power is short
+	for i in SkillsData.BAR + 1:   # the four abilities and, last of all, his dash: dark while cooling, blue-grey while Power is short
 		var s := sk.def(i)
-		var at := Vector2(x0 + i * step, y0)
+		var key := "skill_%d" % (i + 1) if i < SkillsData.BAR else "dash"
+		var at := Vector2(x0 + (i if i < SkillsData.BAR else 6) * step, y0)
 		if s.is_empty():
-			_slot(at, "skill_%d" % (i + 1), null, "", 0.0, false)
+			_slot(at, key, null, "", 0.0, false)
 			continue
 		var why := sk.missing(i)
-		_slot(at, "skill_%d" % (i + 1), WeaponArt.skill_icon(s.id as String), "", minf((sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01) - ((s.get("charges", 1) as int) - 1), 1.0) if sk.charges(i) < 1 else 0.0, why == "")
+		_slot(at, key, WeaponArt.skill_icon(s.id as String), "", minf((sk.cd.get(s.id, 0.0) as float) / maxf(sk.cooldown(i), 0.01) - (sk.most(i) - 1), 1.0) if sk.charges(i) < 1 else 0.0, why == "")
 		if sk._gratis.has(s.id): _canvas.draw_rect(Rect2(at + Vector2(6, 6), Vector2(50, 50)), Color(1.0, 0.95, 0.6, 0.7 + 0.3 * sin(_t * 12.0)), false, 3.0)      # ready, and for nothing
-		if (s.get("charges", 1) as int) > 1: _text(at + Vector2(48, 20), str(sk.charges(i)), 16, Color(1, 0.95, 0.75), true)
+		if sk.most(i) > 1: _text(at + Vector2(48, 20), str(sk.charges(i)), 16, Color(1, 0.95, 0.75), true)
 		if player.legend.hour() != "" and s.has("el"):   # the mantle turns: each ability shows its element, the one of the hour is lit
 			var ec: Color = SkillsData.EL_COL[s.el]
 			_canvas.draw_circle(at + Vector2(52, 10), 6.0, Color(0, 0, 0, 0.8))
@@ -373,8 +398,6 @@ func _draw_hud() -> void:
 	var mag := w.def.has("mag")
 	_slot(Vector2(x0 + 4 * step, y0), "%d/%d" % [w.ammo, w.def.mag] if mag else "attack", icon, "", w.reload_left / (w.def.reload as float) if mag and w.reload_left > 0.0 else 0.0, false)
 	_slot(Vector2(x0 + 5 * step, y0), "potion", WeaponArt.tree_icon("potion"), "", player.potion_cd / player.potion_cooldown(), player.health.current < player.health.max_health * 0.5)
-	var dash_cd := player.dash_cooldown()
-	_slot(Vector2(x0 + 6 * step, y0), "dash", WeaponArt.tree_icon("dash"), "", player.dash_cooldown_left / dash_cd if player.dash_cooldown_left > 0.0 and dash_cd > 0.0 else 0.0, false)
 	var relic: String = rs.relics.get("weapon", "") if rs != null else ""
 	var rc: Color = RelicsData.RARITY_COLOR[RelicsData.get_def(relic).rarity] if relic != "" else Color(0.85, 0.85, 0.9)
 	var line2: String

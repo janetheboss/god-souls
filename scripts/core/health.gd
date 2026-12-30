@@ -8,10 +8,21 @@ signal changed(current: float, maximum: float)
 signal damaged(amount: float)
 signal died
 
-@export var max_health: float = 100.0
+@export var max_health: float = 100.0:
+	set(v):
+		if not Twin.fits(max_health, _max2): _touched = true      # changed since the game last wrote it
+		max_health = v
+		_max2 = Twin.of(v)
 @export var hit_invuln_time: float = 0.0  ## i-frames after taking a hit
 
-var current: float
+var current: float:
+	set(v):
+		if not Twin.fits(current, _current2): _touched = true      # changed since the game last wrote it
+		current = v
+		_current2 = Twin.of(v)
+var _max2: float = Twin.of(100.0)      ## both once more, disguised (Twin)
+var _current2: float = Twin.of(0.0)
+var _touched: bool = false
 var invulnerable: bool = false  ## set externally (e.g. dash)
 var god: bool = false  ## debug
 var heal_scale: float = 1.0  ## healing received (heal_recv)
@@ -25,6 +36,9 @@ var _iframes: float = 0.0
 
 func _ready() -> void:
 	current = max_health
+
+## Has nobody but the game changed them?
+func honest() -> bool: return not _touched and Twin.fits(current, _current2) and Twin.fits(max_health, _max2) and current <= max_health * 1.001 + 0.01
 
 func is_dead() -> bool:
 	return current <= 0.0

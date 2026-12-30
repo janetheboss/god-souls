@@ -42,8 +42,7 @@ func stage(pw: Dictionary, cls: String) -> void:
 	p.weapons.power = 40.0
 	p.weapons._paid = false
 	p.potion_cd = 0.0
-	p.dash_cooldown_left = 0.0
-	p._dash_left = 0.0
+	p.skills.cd.clear()
 	p._fling_t = 0.0
 	p.velocity = Vector2.ZERO
 	p.dash_since = 99.0
@@ -113,7 +112,7 @@ func trigger(pw: Dictionary) -> void:
 				p.weapons._hit(e, 1e5, p.global_position)
 		"hurt": p.hurt(3.0, p.global_position + Vector2(10, 0))
 		"dash":
-			p.dash_cooldown_left = 0.0
+			p.skills.cd.erase(SkillsData.DASH[p.weapons.cls])
 			p.try_dash(Vector2(0, 1))
 		"potion":
 			p.potion_cd = 0.0

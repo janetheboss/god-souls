@@ -200,6 +200,7 @@ static func head(text: String, size: int = 16) -> Control:
 const SMALLEST := 12
 ## Words in a field of a fixed size: the field never grows with them, they are written smaller until they fit.
 static func fit(text: String, col: Color, size: int, field: Vector2, middle: bool = false, f: Font = null) -> Label:
+	size = Looks.words(size)      # as large as he wants it, as long as it stays in its field
 	var l := Label.new()
 	l.clip_text = true
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

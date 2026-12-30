@@ -273,11 +273,23 @@ func _monk() -> void:
 	p.health.current = p.health.max_health * 0.5
 	p.weapons.hit_with(foes[0], 1.0, o, "", 1.0)
 	check(p.weapons.power > 12.0 and p.health.current > p.health.max_health * 0.504, "the feeding mark: Power and life from a blow")
-	# seven sides: the last blow, and shadows that leave him free
-	foes = await lay("seven_gates", 3, 6)
-	p.skills.cast(0, Vector2(80, 0))
-	await frames(30)
-	check(p.global_position.distance_to(o) < 5.0 and not p.flying() and foes.any(func(e): return lost(e) > 0.0), "seven shadows strike, and he stands where he stood")
+	# seven sides: through the enemies from every side, and it looks the same whatever is learned
+	var ways := []
+	for k in range(-1, 4):
+		foes = await lay("seven_gates", k, 1)
+		p.skills.cast(0, foes[0].global_position - p.global_position)
+		var sides := []
+		var way := []
+		for i in 90:
+			await frames(1)
+			if not p.skills._seven.is_empty() and p.skills._seven.i == sides.size():
+				sides.append(roundi(fposmod(rad_to_deg(((p.skills._seven.a as Vector2) - (p.skills._seven.at as Vector2)).angle() - (p.skills._seven.first as float)), 360.0) / (360.0 / 7.0)) % 7)
+				way.append(p.skills.seven_pose()[0])
+		var each := sides.duplicate()
+		each.sort()
+		ways.append(way)
+		check(each == [0, 1, 2, 3, 4, 5, 6] and lost(foes[0]) > 0.0 and not p.flying() and p.skills.eye == Vector2.INF, "%s: in from all seven sides %s" % ["seven sides" if k < 0 else SkillsData.find("seven_gates").runes[k].name, sides])
+	check(ways.all(func(w): return w == ways[0]) and ways[0].size() == 7, "and it looks the same whatever is learned")
 	# the pillars, each its own way
 	for k in range(-1, 4):
 		foes = await lay("great_bell", k, 8, 180.0)

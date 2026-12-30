@@ -10,3 +10,6 @@ tools/_review/
 art/models/*_[0-9].jpg
 art/models/*_[0-9].png
 ~lib*.dll
+
+# the key the saves are signed with: never into the repository (scripts/core/seal.gd)
+seal.txt
