@@ -376,6 +376,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Open maps besides the labyrinths, and a way back to every earlier floor, which stands as it was left, in a party too (`RiftMap.kind_for`, `RunController.floors`, `tests/test_floors.gd`, docs/MAPS_PLAN.md)
 - [x] The Veteran of the Rifts, in the Smiths' Yard: the best builds of every class, each thing, power, spell and enhancement by name, and which of them one has (the user's wish, 30 December 2026; `OutfitsData`, `GuideUi._outfits`)
 - [x] The game no longer falls over at the start: one start in six did on a busy machine, in the engine's picture reader, while other cores made the town ready (`Game.show_menu`)
+- [x] Who begins has nothing: empty chest, no powers, no enhancements (the user's rule, 30 December 2026; `SaveService._begin`); every rift has two or three open floors and the rest mazes (`RunController.make_plan`)
 - [ ] The same between two Steam accounts, through Spacewar
 - [x] A Windows version for whoever plays with the user (both need the same one): `python tools/make_build.py stage <folder>` makes a clean copy with only what the game needs, Godot exports it (`export_presets.cfg`), `steam/` lies beside the exe
 - [ ] The scoreboard for everybody: needs a server that the user chooses

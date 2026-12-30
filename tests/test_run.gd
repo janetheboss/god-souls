@@ -40,6 +40,7 @@ func _init() -> void:
 	game.save.shards = 100
 	game.save.gems["druid"] = GemData.filled("druid", 0.5)
 	game.save["class"] = "druid"
+	(load("res://tests/first_things.gd") as GDScript).give(game.save)
 	game.start_run()
 	await frames(2)
 	var run := game.run
@@ -102,6 +103,14 @@ func _init() -> void:
 		var plan := RunController.make_plan(dice, 1)
 		bad += int(plan.size() != 5 or plan.any(func(q): return q.boss != plan[0].boss) or range(5).any(func(k): return range(k).any(func(o): return plan[o].theme == plan[k].theme)))
 	check(bad == 0, "in 1000 rifts five different places and one guardian (%d)" % bad)
+	var mix := {}
+	var at := {}
+	for i in 1000:
+		var plan := RunController.make_plan(dice, 1)
+		var wide := range(5).filter(func(k): return RiftMap.kind_for(FloorsData.get_floor(plan[k].theme).layout, plan[k].seed) in ["plain", "court"])
+		mix[wide.size()] = mix.get(wide.size(), 0) + 1
+		for k in wide: at[k] = at.get(k, 0) + 1
+	check(mix.size() == 2 and mix.get(2, 0) > 400 and mix.get(3, 0) > 400 and range(5).all(func(k): return at.get(k, 0) > 400 and at.get(k, 0) < 600), "each has two or three open floors, the rest are mazes, and none has its fixed place (%s, %s)" % [mix, at])
 	var few := roundi(RiftData.guardian_shards(0, run.rs.tier))
 	check(game.save.shards == 100 + few and few < RiftData.guardian_shards(1) / 4.0 and (game.save.stats as Dictionary).wins == 1 and game.save.keystones == TierData.keys(run.rs.tier) and run.rs.keys == game.save.keystones and not game.save.has("down"), "the guardian of a normal rift leaves a keystone and a few shards (%d)" % few)
 	check((game.save.items as Dictionary).size() > 22 and (game.save.worn.druid as Dictionary).size() >= 7 and (game.save.worn.druid as Dictionary).values().all(func(u): return game.save.items.has(u)), "items found are kept (%d), and he goes on wearing what he wore (%d places)" % [(game.save.items as Dictionary).size(), (game.save.worn.druid as Dictionary).size()])
@@ -117,7 +126,7 @@ func _init() -> void:
 	await frames(2)
 	var other := Room._next
 	game.run.jump(3)
-	check(not is_same(game.run.room.map, other.got[0]) and game.run.room.map.grid == RiftMap.generate(FloorsData.get_floor(3).layout, game.run.room.def.seed).grid, "sent to another floor than that, he is there")
+	check(not is_same(game.run.room.map, other.got[0]) and game.run.room.map.grid == RiftMap.generate(RiftMap.kind_for(FloorsData.get_floor(3).layout, game.run.room.def.seed), game.run.room.def.seed).grid, "sent to another floor than that, he is there")
 	game.run.rs.equip("r_tyr", game.run.player)   # worn for this run only: not taken as an item
 	game.run.player.health.take_damage(9999.0)
 	await create_timer(0.3).timeout
@@ -149,7 +158,7 @@ func _init() -> void:
 		var hurt_before_tele := false
 		for i in 600:
 			await physics_frame
-			if is_instance_valid(e) and e.state == "tele": saw_tele = true
+			if is_instance_valid(e) and (e.state == "tele" or e.state.begins_with("t_")): saw_tele = true      # (a trick warns in its own way)
 			if p.health.current < p.health.max_health and not saw_tele: hurt_before_tele = true
 			if p.health.current < p.health.max_health: break
 		check(saw_tele and not hurt_before_tele and p.health.current < p.health.max_health, "enemy %s telegraphs then hurts" % id)

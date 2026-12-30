@@ -92,7 +92,7 @@ func _put(save: Dictionary, id: String, _lv: int = 0, rank: int = 0) -> String:
 
 func _wearing() -> void:
 	var s := SaveService.defaults()
-	check(ClassData.ORDER.all(func(c): return Chest.worn(s, c).size() == 3 and Chest.worn(s, c).keys().all(func(sl): return RelicsData.slots_for(RelicsData.get_def(Chest.get_item(s, s.worn[c][sl]).id).kind).has(sl))) and s.items.size() == 15, "a new save: three legendaries on each class, fifteen in the chest")
+	check(s.items.is_empty() and ClassData.ORDER.all(func(c): return Chest.worn(s, c).is_empty() and (GemData.of(s, c).own as Dictionary).is_empty() and Cube.on(s, c).is_empty()) and (s.cube.own as Dictionary).is_empty() and s.builds.is_empty() and s.shards == 0 and s.keystones == 0, "who begins has nothing: no thing, no power, no enhancement, no build, no shard")
 	var a := _put(s, "r_gyges")
 	var b := _put(s, "r_draupnir")
 	check(a != b and Chest.wear(s, "monk", a, "ring_1") and Chest.wear(s, "monk", b, "ring_2") and not Chest.wear(s, "monk", a, "ring_2"), "two rings go on two fingers, one ring not on both")
@@ -150,7 +150,7 @@ func _old_saves() -> void:
 	check(["r_tyr", "l_league", "g_bell_head", "s_surt"].all(func(i): return ids.count(i) == 1) and not ids.has("junk") and a.shards == 70, "the one of each from before is in the chest, once")
 	var tyr: Dictionary = (a.items as Dictionary).values().filter(func(it): return it.id == "r_tyr")[0]
 	check(not tyr.has("level") and tyr.lines == [["damage", 88, 0], ["crit", 40, 1]] and tyr.sealed and tyr.rank == 0 and a.items[tyr.uid] == tyr, "as it was: stats, seal; levels are no more")
-	check(Chest.get_item(a, a.worn.monk.legs).id == "l_league" and Chest.get_item(a, a.worn.monk.legs).wagered and Chest.get_item(a, a.worn.knight.ring_1).id == "r_tyr" and a.worn.knight.size() == 1 and a.worn.mage.size() == 1 and a.worn.druid.size() == 3, "who wore what still wears it; who never chose has his first three")
+	check(Chest.get_item(a, a.worn.monk.legs).id == "l_league" and Chest.get_item(a, a.worn.monk.legs).wagered and Chest.get_item(a, a.worn.knight.ring_1).id == "r_tyr" and a.worn.knight.size() == 1 and a.worn.mage.size() == 1 and a.worn.druid.is_empty(), "who wore what still wears it; who never chose has nothing")
 	check(FileAccess.file_exists(SaveService.path + ".v6.bak"), "the old file is kept beside it")
 	var b := SaveService.load_data()
 	check(JSON.stringify(b) == JSON.stringify(a), "loaded again it is the same: nothing twice")
@@ -222,8 +222,8 @@ func _cube() -> void:
 	var rs := RunState.new()
 	rs.cls = "knight"
 	RunController.dress(p, s, rs)
-	var stats := rs.relics.size()
-	check(["r_andvari", "w_hammer_sharur", "h_minos"].all(func(id): return p.legend.powers.has(id + "/0")) and stats == 3 and rs.relics.size() == 3, "he goes down with the three powers, and wears no more than before")
+	var stats: int = Chest.worn(s, "knight").size()
+	check(["r_andvari", "w_hammer_sharur", "h_minos"].all(func(id): return p.legend.powers.has(id + "/0")) and rs.relics.size() == stats, "he goes down with the three powers, and wears no more than before")
 	var worn := rs.equip("r_andvari", p)
 	check(worn and p.legend.powers.keys().filter(func(k): return k.begins_with("r_andvari")).size() == 1, "worn as well, it works once")
 	# the Ring of Proteus from the altar counts as a piece

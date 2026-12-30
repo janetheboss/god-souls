@@ -169,12 +169,23 @@ static func dress(p: Player, save: Dictionary, state: RunState) -> void:
 	state.refresh(p)
 	p.health.reset()
 
-## Five different places in a random order, and one guardian for all of them; who he is, nobody knows before he comes.
+## Five different places in a random order, two or three of them open country and the rest mazes (the user's rule), and one guardian for all of them; who he is, nobody
+## knows before he comes.
 static func make_plan(r: RandomNumberGenerator, level: int) -> Array:
 	var themes := FloorsData.ready_ones()
 	var who := BossesData.ready_all()
 	var b: String = who[r.randi() % who.size()] if not who.is_empty() else "gate_warden"
-	return range(RiftData.FLOORS).map(func(i: int) -> Dictionary: return {"theme": themes.pop_at(r.randi() % themes.size()), "boss": b, "level": level, "depth": i, "seed": r.randi()})
+	var free: int = 2 + r.randi() % 2
+	var out: Array = []
+	for i in RiftData.FLOORS:
+		var theme: int = themes.pop_at(r.randi() % themes.size())
+		var wide: bool = r.randi() % (RiftData.FLOORS - i) < free      # so many of those that are left
+		free -= int(wide)
+		var own: String = FloorsData.get_floor(theme).layout
+		var sd := r.randi()
+		while (RiftMap.kind_for(own, sd) != own) != wide: sd = r.randi()
+		out.append({"theme": theme, "boss": b, "level": level, "depth": i, "seed": sd})
+	return out
 
 ## Debug and tests: the theme with its own boss, on this floor of the run. at_boss: he stands in the great hall, and the boss is there already.
 func jump(theme: int, at_boss: bool = false, boss_id: String = "") -> void:

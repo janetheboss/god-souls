@@ -51,7 +51,7 @@ func _gear(save: Dictionary) -> void:
 	var rs := RunState.new()
 	rs.cls = cls
 	var on := {}
-	var ids: Array = [ClassData.get_def(cls).start[0], "r_andvari", "s_talos"]
+	var ids: Array = [RelicsData.pool(cls).filter(func(q): return RelicsData.get_def(q).kind == "weapon" and RelicsData.get_def(q).set == "")[0], "r_andvari", "s_talos"]
 	if OS.get_environment("ITEMS") != "": ids = OS.get_environment("ITEMS").split(",")
 	for id in ids:
 		rs.relics[rs.auto_slot(id)] = id

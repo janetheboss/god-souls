@@ -112,7 +112,7 @@ func _init() -> void:
 	check(web_save.shards == 10 + 20 + roundi(20 * pow(2, 1.6)) + 25 + 70 and web_save.gems.values().all(func(g): return (g.own as Dictionary).is_empty()), "what an old web had cost comes back (%d shards)" % web_save.shards)
 	var tree_save := SaveService.validate({"version": 5, "shards": 1, "selected_weapon": "claws", "gems": {"sword": {"c": 1, "s0": 2, "u0_1": 1, "pick0": 1}}, "items": {"r_tyr": 3}, "worn": {"sword": {"ring_1": "r_tyr"}}})
 	check(tree_save.shards == 1 + 20 + 35 + roundi(35 * pow(2, 1.1)) + 150 and tree_save["class"] == "monk" and tree_save.items.values().any(func(it): return it.id == "r_tyr"), "and a weapon's tree (%d shards); who fought with claws is a monk now, and keeps what he owns" % tree_save.shards)
-	check(ClassData.ORDER.all(func(c): return (tree_save.worn[c] as Dictionary).size() == 3 and (tree_save.worn[c] as Dictionary).values().all(func(id): return tree_save.items.has(id))), "every class has three relics to go down with")
+	check(ClassData.ORDER.all(func(c): return (tree_save.worn[c] as Dictionary).values().all(func(id): return tree_save.items.has(id))) and tree_save.items.size() == 1, "nobody is given anything: he has what he had")
 	# --- what was bought from the armourer comes back in shards, once; damage reduction applies
 	var av := SaveService.validate({"shards": 7, "armor": {"owned": ["helm_0", "bogus", "chest_3", "chest_3", "boots_9", 4], "equipped": {"helm": "helm_0"}}})
 	check(av.shards == 7 + 60 + 640 and av.paid_back == 700 and not av.has("armor"), "the bought armour is shards again (%d)" % av.shards)

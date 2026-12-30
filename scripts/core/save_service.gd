@@ -11,15 +11,9 @@ static func defaults() -> Dictionary:
 	_begin(d)
 	return d
 
-## Nobody goes down with nothing: a class that has never worn anything is given its first three (ClassData.start), and wears them.
+## Who begins has nothing: no thing in the chest, no power, no enhancement (the user's rule, 30 December 2026). All of it is won.
 static func _begin(d: Dictionary) -> void:
-	for cls in ClassData.ORDER:
-		if (d.worn as Dictionary).has(cls): continue
-		d.worn[cls] = {}
-		for id in ClassData.get_def(cls).start:
-			var own := (d.items as Dictionary).keys().filter(func(u: String) -> bool: return d.items[u].id == id)
-			var uid: String = own[0] if not own.is_empty() else Chest.put(d, ItemData.clean(id as String, 0, true))
-			Chest.wear(d, cls, uid, Chest.free_slot(d, cls, uid))
+	for cls in ClassData.ORDER: if not (d.worn as Dictionary).has(cls): d.worn[cls] = {}
 
 static func exists() -> bool:
 	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")

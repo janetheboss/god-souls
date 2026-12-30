@@ -66,3 +66,4 @@ Holds: the grid, `_rise` (nothing hides floor), lay() numbers only, WeaponArt.fe
 - Where he came in a portal leads back to the floor before (`Room.up`). A floor stands as he left it (`RunController.floors`, the shot that co-op already had: `RiftNet.shot_of`, `restore`): who lives,
   what he has seen, whether its tree has answered. Bar, clock and falls belong to the rift. All of a party go together; take two of them two ways at once, all end up where the head is.
 - `tests/test_floors.gd`, `tests/net_peer.gd`, `tests/test_rift_map.gd`.
+- The same day, the user's rule: every rift has both kinds, two or three of its five floors open and the rest mazes, in any order (`RunController.make_plan`). Thornwild, Astral Citadel and Bone Dunes have their maze (`open`) again beside the open shape.

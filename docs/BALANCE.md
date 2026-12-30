@@ -219,3 +219,8 @@ The bot, ten runs each, medians, before -> now:
 | Best primal outfits, level 100 | 66 -> 65 s | 3.9 -> 3.1 s | 88 -> 116 | 32 -> 32 | 13 -> 12 s |
 
 Nobody fell. A horde of 24 / 32 / 40 / 48 awake costs 12.5 / 14.7 / 16.5 / 18.4 ms a frame at 1920x1080 on the RTX 3060 laptop: that is why packs are not larger.
+
+## A beginning with nothing (30 December 2026)
+
+The user: no items, no powers, no enhancements for whoever begins. Each class used to be given three legendaries. The bot in the first tier, ten runs each, with them -> without: a floor 102 -> 162 s, lowest
+life on it 73 -> 40%, a leader 9.6 -> 22 s, the guardian 22 -> 50 s (lowest 72 -> 32%), falls 2 -> 1 in 20 runs. Harder, and it can be won; what falls on the first floor is worn on the second.

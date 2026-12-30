@@ -94,6 +94,7 @@ func _tell(k: String) -> Variant:
 func _trading() -> void:
 	var ids := func(q: Variant) -> Array: return q.map(func(x): return x[1])
 	var rng := RandomNumberGenerator.new()
+	(load("res://tests/first_things.gd") as GDScript).give(g.save)
 	var a := Chest.put(g.save, ItemData.roll(rng, "g_demon_head", 1, 2))
 	var b := Chest.put(g.save, ItemData.roll(rng, "r_andvari", 1))
 	var worn: String = Chest.worn(g.save, "knight").values()[0]

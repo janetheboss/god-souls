@@ -3,7 +3,7 @@ extends RefCounted
 ## The five who may go down. A class has twelve spells (SkillsData), items made for it, a body, and a way of its own; what he holds is an
 ## arm (WeaponsData), given by the weapon he wears, else his class's own.
 ## dps: what a second of his plain blows deals before items: the measure of his spells, the same with every arm. mods: what he is made of.
-## bar: the four spells he begins with. start: the three relics he is given, so that nobody goes down with nothing.
+## bar: the four spells he begins with. He has no things then: those he wins.
 
 const ORDER: Array[String] = ["knight", "hunter", "monk", "mage", "druid"]
 const CLASSES: Dictionary = {
@@ -11,27 +11,27 @@ const CLASSES: Dictionary = {
 		"mods": {"max_health": 0.3, "guard": 0.12, "move_speed": -0.08},
 		"lore": "He swore to a god who did not listen, and kept the oath anyway.",
 		"blurb": "Slow, heavy, hard to kill. A shield, a flail and hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.",
-		"bar": ["righteous_blow", "circling_bells", "iron_charge", "oath_kept"], "start": ["w_hammer_sucellus", "s_atlas", "r_tyr"]},
+		"bar": ["righteous_blow", "circling_bells", "iron_charge", "oath_kept"]},
 	"hunter": {"name": "Demon Hunter", "title": "The Last of the Watch", "color": Color(0.95, 0.3, 0.25), "body": "hunter", "arm": "bow", "dps": 60.0, "pace": 1.0,
 		"mods": {"max_health": -0.08, "move_speed": 0.06, "crit": 0.05},
 		"lore": "They burned her village and left her alive. That was the mistake.",
 		"blurb": "Kills from afar: arrows by the dozen, knives, a beast at heel and a cloak of shadow. Fury pays for it, and comes back fast.",
-		"bar": ["splinter_volley", "tumble", "night_companions", "thrown_knife"], "start": ["w_bow_odysseus", "m_arachne", "l_perseus"]},
+		"bar": ["splinter_volley", "tumble", "night_companions", "thrown_knife"]},
 	"monk": {"name": "Monk", "title": "The Open Hand", "color": Color(1.0, 0.72, 0.3), "body": "monk", "arm": "claws", "dps": 58.0, "pace": 1.0,
 		"mods": {"move_speed": 0.05, "power_gain": 0.15, "lifesteal": 0.005},
 		"lore": "She spent twenty years learning to be still. This is what it was for.",
 		"blurb": "Fists, heels and breath: she kicks her way in, strikes faster than the eye, and the old masters of her temple fight at her side.",
-		"bar": ["hundred_fists", "flying_kick", "spirit_host", "seven_gates"], "start": ["w_claws_sphinx", "l_league", "h_laurel"]},
+		"bar": ["hundred_fists", "flying_kick", "spirit_host", "seven_gates"]},
 	"mage": {"name": "Mage", "title": "The Burned Page", "color": Color(0.45, 0.65, 1.0), "body": "mage", "arm": "staff", "dps": 60.0, "pace": 1.0,
 		"mods": {"max_health": -0.12, "skill_dmg": 0.12, "power_gain": 0.1},
 		"lore": "Every spell he knows was struck out of the book it came from.",
 		"blurb": "Fire, ice, thunder and the arcane, and a spirit of them that fights at his back. Fragile, and gone before the blow lands.",
-		"bar": ["fireball", "thunderstep", "elemental", "spell_boost"], "start": ["w_staff_circe", "s_surt", "t_karna"]},
+		"bar": ["fireball", "thunderstep", "elemental", "spell_boost"]},
 	"druid": {"name": "Druid", "title": "The Many-Shaped", "color": Color(0.5, 0.95, 0.5), "body": "druid", "arm": "axe", "dps": 62.0, "pace": 0.95,
 		"mods": {"max_health": 0.15, "lifesteal": 0.004},
 		"lore": "Four hearts beat in him. Only one of them was ever human.",
 		"blurb": "Storm and stone answer him as a man; a blow of the bear or the wolf, and he is the beast. The pack comes with him.",
-		"bar": ["cutting_gale", "crushing_paws", "rending_claws", "great_bear"], "start": ["w_axe_parashu", "s_veles", "l_talaria"]},
+		"bar": ["cutting_gale", "crushing_paws", "rending_claws", "great_bear"]},
 }
 ## What his spells are paid with. regen: so much a second by itself; blows: how much of it a plain blow brings, beside the others'.
 const FUEL: Dictionary = {

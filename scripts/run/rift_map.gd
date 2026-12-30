@@ -3,18 +3,18 @@ extends RefCounted
 ## One rift floor as plain data: a grid of cells (1 = floor, 0 = rock), generated from a seed. The start lies at one end and
 ## a great hall behind a narrow door at the other. Everything else reads this grid: collision, drawing, spawning, pathing.
 ## Where a boss is called up the ground is opened for him (stage_for, carve; Upheaval): from then on `arena` is that place.
-## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "city" (streets between blocks, some barred, squares where they meet), "isles" (islands
+## layout: "cave" (winding tunnels), "dungeon" (halls and corridors), "open" (country broken by ridges with one pass each), "city" (streets between blocks, some barred, squares where they meet), "isles" (islands
 ## joined by bridges), "warren" (a knot of tunnels), "stacks" (great halls full of shelves); and two that are open from end to end, where the great hall is only a
-## place like any other: "plain" and "court" (made by hands). Every second time a place is one of these (kind_for).
+## place like any other: "plain" and "court" (made by hands). Each place is now one of these, now its own (kind_for); every rift has both (RunController.make_plan).
 
 const CELL := 60.0
 const ARENA := Vector2i(20, 11)          ## cells: 1200 x 660, the size every boss pattern is tuned for
-const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "plain": Vector2i(86, 56), "court": Vector2i(86, 54), "city": Vector2i(116, 50),
+const SIZE: Dictionary = {"cave": Vector2i(112, 46), "dungeon": Vector2i(116, 48), "open": Vector2i(104, 50), "plain": Vector2i(86, 56), "court": Vector2i(86, 54), "city": Vector2i(116, 50),
 	"isles": Vector2i(120, 54), "warren": Vector2i(112, 50), "stacks": Vector2i(122, 54)}
 const BUILT: Array[String] = ["dungeon", "city", "stacks", "court"]   ## made by hands: walls run straight
 const LONG := 95                         ## steps to the arena at least
 const FAR := 60                          ## and in the open
-const WIDE: Dictionary = {"cave": "plain", "isles": "plain", "warren": "plain", "dungeon": "court", "city": "court", "stacks": "court"}
+const WIDE: Dictionary = {"cave": "plain", "open": "plain", "isles": "plain", "warren": "plain", "dungeon": "court", "city": "court", "stacks": "court"}
 const PIECE := 16                        ## cells: walls are kept in pieces of this size, so that a few can be changed
 
 var layout: String
@@ -159,6 +159,7 @@ func _build(rng: RandomNumberGenerator) -> void:
 		"isles": _isles(rng, last)
 		"warren": _warren(rng, last)
 		"stacks": _stacks(rng, last)
+		"open": _open(rng, last)
 		"court": _court(rng, last)
 		_: _plain(rng, last)
 	_blob(start, 3)
@@ -264,6 +265,38 @@ func _hall(c: Vector2i, r: Vector2i, rng: RandomNumberGenerator) -> void:
 		for sx in [-1, 1]:
 			for sy in [-1, 1]:
 				_put(c + Vector2i(sx * (r.x - 2), sy * (r.y - 2)), 0)
+
+func _open(rng: RandomNumberGenerator, last: Vector2i) -> void:
+	var nz := FastNoiseLite.new()
+	nz.seed = rng.randi()
+	nz.frequency = 0.075
+	nz.fractal_octaves = 2
+	for y in range(3, h - 3):
+		for x in range(3, w - 3):
+			var edge := mini(mini(x, w - 1 - x), mini(y, h - 1 - y))
+			if nz.get_noise_2d(x, y * 1.15) < 0.26 - 0.14 * maxf(0.0, 6.0 - edge):
+				grid[y * w + x] = 1
+	# ridges across the country with one pass each, high then low: he has to go round
+	var high := rng.randf() < 0.5
+	var x0 := start.x + 14
+	while x0 < last.x - 6:
+		var gap := rng.randi_range(6, h / 4) if high else rng.randi_range(h * 3 / 4, h - 7)
+		for y in range(2, h - 2):
+			var wob := roundi(nz.get_noise_1d(y * 3.0 + x0 * 50.0) * 5.0)
+			for t in 3:
+				if absi(y - gap) > 4:
+					_put(Vector2i(x0 + wob + t, y), 0)
+				else:
+					_put(Vector2i(x0 + wob + t, y), 1)
+		high = not high
+		x0 += rng.randi_range(17, 21)
+	_blob(last, 4)
+	var g := grid.duplicate()   # drop lone specks
+	for y in range(3, h - 3):
+		for x in range(3, w - 3):
+			var n := g[(y - 1) * w + x] + g[(y + 1) * w + x] + g[y * w + x - 1] + g[y * w + x + 1]
+			if n >= 3 and g[y * w + x] == 0: grid[y * w + x] = 1
+			elif n <= 1 and g[y * w + x] == 1: grid[y * w + x] = 0
 
 ## Wide country: he goes where he likes. A ragged edge, and groves, rocks or holes strewn over it, each with room to go round.
 func _plain(rng: RandomNumberGenerator, _last: Vector2i) -> void:

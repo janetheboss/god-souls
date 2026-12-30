@@ -53,9 +53,9 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 ## What is in it
 
 - **Five classes:** Knight, Demon Hunter, Monk, Mage and Druid, with 67 spells, each with four enhancements that make something else of it.
-- **Rifts:** up to five floors out of 14 places, open country or labyrinth, one bar, one of 38 guardians. You can go back to earlier floors, and they are as you left them.
+- **Rifts:** up to five floors out of 14 places, two or three of them open country and the rest mazes, one bar, one of 38 guardians. You can go back to earlier floors, and they are as you left them.
 - **Keystone rifts:** 150 levels against a 15-minute clock. Beat one in time and the next opens. The scoreboard keeps your best times, on your own computer.
-- **Things:** legendaries and sets, ancient and primal. They have no level: a higher rift only makes the great ones likelier.
+- **Things:** you begin with an empty chest, no powers and no enhancements; all of it is won. Legendaries and sets, ancient and primal. They have no level: a higher rift only makes the great ones likelier.
 - **The town:** a chest and wardrobe, an altar for three extra powers, a table to reroll stats, endless Paragon, and a veteran who shows the best builds of every class.
 
 | | |

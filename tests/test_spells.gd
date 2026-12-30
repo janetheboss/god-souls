@@ -93,9 +93,6 @@ func _data() -> void:
 	for pair in _tunes(): spoken[pair[1].spell] = int(spoken.get(pair[1].spell, 0)) + 1
 	var alone := ids.keys().filter(func(id): return not spoken.has(id))
 	check(alone.is_empty(), "every spell has items made for it %s" % [alone])
-	for c in ClassData.ORDER:
-		var st: Array = ClassData.get_def(c).start
-		check(st.size() == 3 and st.all(func(id): return RelicsData.class_of(id) in ["", c] and RelicsData.get_def(id).set == ""), "%s is given three relics to begin with" % c)
 
 func _tunes() -> Array:
 	var out: Array = []
