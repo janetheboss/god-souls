@@ -175,7 +175,13 @@ var _shapes: Array = []
 
 ## What the HUD shows of powers that keep time: [name, colour, how far along 0-1, whether it is upon him], and of stacks also [picture, how many].
 func clocks() -> Array:
-	var out: Array = []
+	var out: Array = player.skills.standing()
+	var others := {}      # who came by an item or a set: kind -> whose picture
+	for k: String in powers:
+		if powers[k].has("ally"): others[powers[k].ally[0]] = k.get_slice("/", 0) if k.contains("/") and not k.contains(":") else RelicsData.pieces(k.get_slice(":", 0))[0]
+	for kind in others:
+		var n: int = player.helpers.of_kind(kind as String)
+		if n > 0: out.append([HelpersData.ALLIES[kind].name, HelpersData.ALLIES[kind].color, 1.0, true, others[kind], str(n)])
 	for id in _stacks:
 		var row: Dictionary = LegendData.STACKS[id]
 		if stack(id) > 0: out.append([row.name, row.col, clampf(((_stacks[id][1] as float) - _t) / (_stacks[id][3] as float), 0.0, 1.0), true, row.icon, str(stack(id))])
@@ -194,12 +200,15 @@ func clocks() -> Array:
 			out.append([p.shout, Color(0.78, 0.35, 1.0), clampf(((_buffs[k][1] as float) - _t) / (p.dur as float) if on else 1.0 - (_every.get(k, 0.0) as float) / (p.every as float), 0.0, 1.0), on])
 	for k in player.boons.blessed: out.append([Boons.BLESSINGS[k].word, Boons.BLESSINGS[k].col, 1.0, true, Boons.BLESSINGS[k].icon, "%+d%%" % roundi((player.boons.worth(k) - 1.0) * 100.0)])
 	var sk := player.skills
-	if not sk._vow.is_empty(): out.append(["UNDYING", sk._vow.col, 1.0, true])
-	if sk._beast_hold > 0.0: out.append([(ClassData.FORMS[sk.form].name as String).to_upper(), ClassData.FORMS[sk.form].color, sk._beast_hold / 12.0, true])
+	if sk._beast_hold > 0.0 and not sk._cries.values().any(func(q: Array) -> bool: return q[0].has("turns")): out.append([(ClassData.FORMS[sk.form].name as String).to_upper(), ClassData.FORMS[sk.form].color, sk._beast_hold / 12.0, true])
 	return out
 
 func in_great() -> bool:
 	return _t - _r_at < GREAT_S
+
+## Is it one of his four, or the dash of his class?
+func _has(spell: String) -> bool:
+	return player.skills.bar.has(spell) or SkillsData.DASH.get(player.weapons.cls, "") == spell
 
 func holds(cond: String) -> bool:
 	var h := player.health
@@ -208,7 +217,7 @@ func holds(cond: String) -> bool:
 		"still": return player.velocity.length() < 20.0
 		"hurt": return h.current < h.max_health * 0.4
 		"whole": return h.current > h.max_health * 0.85
-		"knife": return player.weapons.weapon_id == "daggers"
+		"knife": return player.weapons.weapon_id in ["daggers", "knife"]
 		"ground": return player.mods.layer("shelter") == player.skills.made("hallowed_ground").get("shelter", {}) and player.mods.layer("shelter") != {}
 		"crowd": return _near >= 4
 		"heavy": return stack("wrath") >= 10
@@ -311,7 +320,9 @@ func _do(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 		player.health.ward = maxf(player.health.ward, player.health.max_health * (p.ward as float))
 		Fx.ring(player.get_parent(), me, 60.0, Color(1.0, 0.86, 0.45), 0.35)
 	if p.has("heal"):
-		player.health.heal(player.health.max_health * (p.heal as float) * (player.weapons.coef if p.get("on", "") == "hit" else 1.0))
+		var much := player.health.max_health * (p.heal as float)
+		if p.get("on", "") in ["hit", "kill"]: player.health.win(much * (player.weapons.coef if p.on == "hit" else 1.0))
+		else: player.health.heal(much)
 	if p.has("power"):
 		player.weapons.power = minf(player.weapons.power + (p.power as float), WeaponController.POWER_MAX)
 	if p.has("cool"):
@@ -407,7 +418,7 @@ func _physics_process(delta: float) -> void:
 	for k in powers:
 		var p: Dictionary = powers[k]
 		if p.has("while"):
-			var n := 1.0 if p["while"] != "per" and holds(p["while"] as String) else 0.0
+			var n := 1.0 if (_has(p.spell as String) if p["while"] == "have" else p["while"] != "per" and holds(p["while"] as String)) else 0.0
 			if p["while"] == "per": n = minf(count(p.per as String), p.cap as float)
 			_lend(k, p.mods as Dictionary, n)
 		elif p.get("on", "") == "tick" and _foe != null and is_instance_valid(_foe):

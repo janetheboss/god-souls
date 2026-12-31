@@ -1,7 +1,7 @@
 # Game Design
 Title: Demon's Wager (from the repo folder; poster text like "Aethon"/"The Fallen God" is artwork only).
 Run: hub -> a rift (see Rifts) -> hub. Floors: Ashen Threshold, Eternal Forge, Thornwild Expanse,
-Astral Citadel, Blackened Throne, Drowned Catacombs, Frostbound Hollow. Weapons (8, no staff): Sword, Spear, Hammer, Bow, Gun, Daggers, Elemental Claws, Chain Whip.
+Astral Citadel, Blackened Throne, Drowned Catacombs, Frostbound Hollow. Weapons: see "What each class holds" (30 December 2026; the first eight families are history).
 Rarity defaults: Common 50 / Rare 25 / Epic 15 / Legendary 10. See the master prompt in Fallen_God_Claude_Starter_Pack/ for full scope.
 NOTE: the Combined_Weapon_Forms_Overview board still shows a Staff row; it is ignored.
 
@@ -176,7 +176,7 @@ soldiers, Emperor of the Dead). Bow: Wild Hunt (bat, hound, crow, fox pets; Pack
 Keys: F = the set's ultimate / transformation, C = summon. "Heavy attack" = a combo's last hit or the special.
 Perfect parry = a dash that meets an enemy blow within 0.12 s of starting (the game has no block button).
 Summons hit and last in measure with the hero, at every level.
-Caps: armor is capped at 60%, a set's guard multiplies after it (60% at most); set healing at most 8% of max health a second; meters 0-100
+Caps: armor is capped at 60%, a set's guard multiplies after it (55% at most), and at least 28% of every blow gets through; all that hits and kills give back is at most 4.5% of max health a second (the battle mage 8% more); meters 0-100
 and frozen while their own transformation runs; summons capped per tier (ultimates' armies go past it, 12 at most in all);
 summons distract ordinary foes for 3 s at a time, never bosses; Tempest arrows do a fifth past 8 hits on one boss.
 
@@ -207,3 +207,22 @@ Each six-piece set is about one thing (`SetSigns`, one row of numbers a set in `
 it, four feed or guard it, six let it go. Names written on foes and read aloud, a poisoned harvest, faces that fight beside you, arrows called
 home, brands of four elements, a stage with eight beats, bells that toll louder, a red whirlwind, a blade that is sheathed. `POWER` keeps the
 sets of a weapon level (`tests/bench_sets.gd`), `tests/test_signs.gd` plays every one.
+
+## What each class holds (the user's list, 30 December 2026)
+
+| Class | Weapons |
+|---|---|
+| Knight | sword, hammer, shield |
+| Demon Hunter | bow, crossbow, one knife |
+| Monk | claws, daggers, sword |
+| Mage | staff, orb, spell book |
+| Druid | trident, staff, claws |
+
+- **Two hands.** Everyone wears two weapons, any two of the class's. The left one is seen on the hero and strikes the plain blows; the right one lends its stats and its power, and counts for sets,
+  the Dream of Morpheus and ancient or primal bonuses. "Swap hands" in the inventory changes which is which. The knight's shield is a weapon now and only seen when it lies in the left hand.
+- **The altar's three places are free:** any three legendary powers, three weapons or three jewels if one likes. A fourth pushes nothing out: one has to be put back first.
+- **At least two weapons for every spell** that deals damage or calls somebody (`tests/test_arms.gd` counts them). They differ in kind: more damage, another cast for nothing, a second spell that goes
+  off with it, life back, a buff.
+- **Weapons for an element** make all its spells cheaper (Tizona, Libri Fulgurales, Oak of Dodona ...), **weapons that protect** lower the harm taken as long as a certain spell lies on the bar
+  (Shield of Abas: Condemn; Asi: Law of the Bell ...).
+- What was a gun is a crossbow; the druid's spears are tridents and the axes staffs or claws; the hunter's knives are one knife each. Every item kept its id, its class and its power.

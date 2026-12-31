@@ -129,7 +129,7 @@ static func _take(key: String) -> Texture2D:
 ## jobs: [a world painting's name or any picture's path, how deep its relief is cut (0: none)] each. now: wait for them.
 static func fetch(jobs: Array, now: bool) -> void:
 	if DisplayServer.get_name() == "headless": return
-	for id in _tasks: WorkerThreadPool.wait_for_group_task_completion(id)     # what was begun before is done first, nothing twice
+	for id in _tasks: Cores.join_group(id)     # what was begun before is done first, nothing twice
 	_tasks.clear()
 	var todo: Array = []
 	for j: Array in jobs:
@@ -152,8 +152,8 @@ static func fetch(jobs: Array, now: bool) -> void:
 		_lock.lock()
 		_made[todo[i][0]] = tex
 		if cut != null and not by_path: _made["%s~%.1f" % [todo[i][1], todo[i][2]]] = cut
-		_lock.unlock(), todo.size(), -1, true, "a floor's pictures")
-	if now: WorkerThreadPool.wait_for_group_task_completion(id)
+		_lock.unlock(), todo.size(), Cores.readers(), true, "a floor's pictures")
+	if now: Cores.join_group(id)
 	else: _tasks.append(id)
 
 ## The stone of every place but these is let go (its pictures are large, and a long evening sees all of them). The lobby's stays.

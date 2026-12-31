@@ -7,7 +7,7 @@ signal changed                              ## somebody came, went, or is dresse
 signal heard(from: int, what: Dictionary)   ## a message that is not about the party itself
 signal told(words: String)                  ## something he should read
 
-const PROTO := 6                ## raise it whenever what is sent, or what it means, changes
+const PROTO := 7                ## raise it whenever what is sent, or what it means, changes
 const MOST := 4
 const NAME_LEN := 32
 

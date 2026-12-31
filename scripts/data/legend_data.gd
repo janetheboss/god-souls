@@ -1,7 +1,7 @@
 class_name LegendData
 extends RefCounted
 ## What every legendary and every set tier does, as data. LegendFx runs it and describe() writes the card from it, so the text
-## cannot promise what the game does not do. A spell is named by its id, or by a tag ("tag:strike": see SkillsData), "*" is every spell and
+## cannot promise what the game does not do. A spell is named by its id, by a tag ("tag:strike": see SkillsData) or by its element ("el:storm"), "*" is every spell and
 ## "plain" a plain blow. One power is a Dictionary:
 ##   on      what sets it off: hit, crit, kill, elite, hurt, dash, potion, orb, cast, tick (every `every` s near foes)
 ##           full (the stack `full` names is whole), change (the druid takes another shape)
@@ -16,7 +16,7 @@ extends RefCounted
 ##   spend+of+each   that spell uses all stacks up and strikes so much harder for each        swirl+each   a tornado about him while there are stacks: each strikes for so much
 ##   blast [+r, +pass_on]   his marks burst so much harder, farther, and pass to so many of the nearest
 ##   blade   plain blows hand to hand (WeaponController)      blows   plain blows strike so many times as hard      dream   more damage for each thing worn, legendary or of a set, by its rank, while no set bonus is active (RunState)
-##   while+mods [+per, cap]   stats lent as long as a condition holds, or per helper / sentry / burning foe
+##   while+mods [+per, cap]   stats lent as long as a condition holds, or per helper / sentry / burning foe ("have": as long as he has `spell` on his bar)
 ##   vs+more    more damage against foes in a state            tune   what it changes about a spell (SkillRunner.tune)
 ##   wheel+every   the element of the hour: so much more damage of it   joker   one more piece of every set worn (RelicsData.set_count)
 ##   Of a set's tiers: (2) opens up the spells it is about, (4) "guard" for playing them, (6) "might" or a tune's mult: terrible. guard and
@@ -76,7 +76,7 @@ const STACKS: Dictionary = {
 
 ## condition -> how a card says it
 const COND: Dictionary = {"moving": "while you move", "still": "while you stand still", "hurt": "below 40% life", "whole": "above 85% life", "crowd": "with four foes close by",
-	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with knives in your hands", "heavy": "at ten stacks of weight", "ground": "while you stand on your Consecration",
+	"rich": "with 75 Power or more", "unhurt": "when nothing has hurt you for 4 s", "great": "for 12 s after a great spell", "boss": "in a boss fight", "knife": "with a knife in your hand", "heavy": "at ten stacks of weight", "ground": "while you stand on your Consecration",
 	"beast": "in the shape of a beast", "man": "in your own shape", "bear": "in the shape of the bear", "wolf": "in the shape of the wolf", "stag": "in the shape of the stag", "caster": "while you are neither wolf nor bear"}
 const VS: Dictionary = {"burning": "burning", "poisoned": "poisoned", "held": "chilled or stunned", "whole": "unhurt", "dying": "nearly dead", "elite": "elite", "doomed": "mortally wounded", "far": "distant", "near": "within arm's reach of you", "marked": "marked"}
 const PER: Dictionary = {"ally": "helper at your side", "sentry": "turret standing", "burning": "burning foe nearby", "near": "foe close by", "fuel": "point of Power you have"}
@@ -95,6 +95,7 @@ const MADE_FOR: Dictionary = {
 	"r_solomon": "mage", "r_apollonius": "mage", "a_harmonia": "mage", "h_tarnhelm": "mage", "s_surt": "mage", "t_karna": "mage", "m_nuada": "mage", "p_megin": "mage", "l_hermod": "mage",
 	"g_berserk_head": "knight", "g_berserk_torso": "knight", "g_berserk_arml": "knight", "g_berserk_armr": "knight", "g_berserk_pants": "knight", "g_berserk_legs": "knight", "g_berserk_amulet": "knight", "g_berserk_ring": "knight", "g_rev_head": "knight", "g_rev_amulet": "knight", "g_rev_torso": "knight", "g_rev_arml": "knight", "g_rev_pants": "knight", "g_rev_weapon": "knight", "g_rev_armr": "knight", "g_rev_legs": "knight", "g_waste_head": "knight", "g_waste_shoulders": "knight", "g_waste_torso": "knight", "g_waste_arml": "knight", "g_waste_legs": "knight", "g_waste_weapon": "knight", "g_waste_pants": "knight", "g_waste_ring": "knight",
 	"r_tyr": "knight", "r_olifant": "knight", "a_isis": "knight", "h_ajax": "knight", "s_atlas": "knight", "t_achilles": "knight", "m_hector": "knight", "p_gilgamesh": "knight", "l_ajax": "knight",
+	"w_blade_ganjiang": "monk", "w_blade_moye": "monk", "w_blade_muramasa": "monk", "w_blade_qinggang": "monk", "w_blade_asi": "monk", "w_blade_taia": "monk", "w_blade_totsuka": "monk", "w_blade_heaven": "monk", "w_blade_crow": "monk", "w_talon_tefnut": "druid", "w_talon_loviatar": "druid", "w_talon_amarok": "druid", "w_talon_onikuma": "druid", "w_talon_callisto": "druid", "w_branch_yggdrasil": "druid", "w_branch_dodona": "druid", "w_branch_leshy": "druid", "w_branch_sisyphus": "druid", "w_axe_parashu": "druid", "w_axe_labrys": "druid", "w_axe_pangu": "druid", "w_axe_oshe": "druid", "w_axe_xingtian": "druid", "w_axe_ukko": "druid", "w_axe_sagaris": "druid", "w_axe_hel": "druid",
 }
 
 const ITEMS: Dictionary = {
@@ -152,7 +153,7 @@ const ITEMS: Dictionary = {
 	"w_gun_keraunos": [{"tune": {"spell": "running_fire", "mult": 2.4}}],
 	"w_gun_perun": [{"on": "cast", "of": "tag:power", "cast": "storm", "mult": 1.8}],
 	"w_gun_brahmastra": [{"tune": {"spell": "knife_fan", "mult": 2.7}}],
-	"w_gun_agni": [{"tune": {"spell": "laden_arrow", "mult": 1.6, "times": {"cd": 0.4}}}, {"on": "hit", "by": "laden_arrow", "sway": "burn"}],
+	"w_gun_agni": [{"tune": {"spell": "laden_arrow", "mult": 1.6, "times": {"cd": 0.65}}}, {"on": "hit", "by": "laden_arrow", "sway": "burn"}],
 	"w_daggers_meleager": [{"tune": {"spell": "thrown_knife", "mult": 2.1, "times": {"cd": 0.7}}}],
 	"w_daggers_skadi": [{"tune": {"spell": "knife_fan", "mult": 2.4, "set": {"sway": "chill"}}}],
 	"w_daggers_mixcoatl": [{"on": "hit", "by": "plain", "n": 6, "play": "knife_fan", "mult": 1.0}],
@@ -194,15 +195,15 @@ const ITEMS: Dictionary = {
 	"w_axe_labrys": [{"while": "wolf", "mods": {"attack_speed": 0.4, "crit": 0.2, "crit_dmg": 0.5}}],
 	"w_axe_oshe": [{"while": "man", "mods": {"skill_dmg": 0.8}}, {"tune": {"spell": "storm_call", "times": {"cd": 0.6}}}],
 	"w_axe_xingtian": [{"tune": {"spell": "rolling_stone", "mult": 2.7}}],
-	"w_axe_pangu": [{"tune": {"spell": "crushing_paws", "mult": 2.4}}, {"on": "hit", "by": "plain", "need": "bear", "n": 4, "cast": "quake", "mult": 4.0}],
+	"w_axe_pangu": [{"tune": {"spell": "crushing_paws", "mult": 3.3}}, {"on": "hit", "by": "plain", "need": "bear", "n": 4, "cast": "quake", "mult": 4.0}],
 	"w_axe_ukko": [{"tune": {"spell": "storm_call", "mult": 2.6}}],
 	"w_axe_sagaris": [{"tune": {"spell": "great_hunt", "add": {"n": 2}, "times": {"cd": 0.6}}}],
-	"w_axe_hel": [{"tune": {"spell": "whirlwind_child", "mult": 1.5, "add": {"n": 1}, "set": {"spread": 50.0}}}],
+	"w_axe_hel": [{"tune": {"spell": "whirlwind_child", "mult": 2.0, "add": {"n": 1}, "set": {"spread": 50.0}}}],
 	# the Great Hunt, and what the Loom Mother sends
 	"g_brood_head": [{"tune": {"spell": "great_hunt", "all": true}}],
 	"g_brood_shoulders": [{"on": "tick", "every": 4.0, "ally": ["spider", 14.0]}],
 	"g_brood_torso": [{"while": "per", "per": "ally", "cap": 10, "mods": {"guard": 0.04}}],
-	"g_brood_arml": [{"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.8}],
+	"g_brood_arml": [{"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 1.4}],
 	"g_brood_pants": [{"on": "kill", "chance": 0.3, "icd": 0.5, "ally": ["spider", 10.0]}],
 	"g_brood_weapon": [{"while": "per", "per": "ally", "cap": 10, "mods": {"damage": 1.3}}, {"on": "hit", "by": "plain", "sway": "poison"}],
 	"g_brood_legs": [{"on": "dash", "cast": "web", "mult": 2.0, "at": "me"}, {"vs": "held", "more": 0.6}],
@@ -217,16 +218,16 @@ const ITEMS: Dictionary = {
 	"r_fillet": [{"on": "crit", "icd": 0.3, "cool": ["great_bell", 1.0]}, {"mods": {"crit_dmg": 0.8}}],
 	"a_lugh": [{"tune": {"spell": "spirit_host", "times": {"cd": 0.6, "dur": 1.5}}}, {"while": "per", "per": "ally", "cap": 10, "mods": {"attack_speed": 0.08, "crit": 0.03}}],
 	"h_laurel": [{"tune": {"spell": "temple_aura", "all": true}}, {"on": "cast", "of": "temple_aura", "ward": 0.35}],
-	"s_hanuman": [{"tune": {"spell": "crane_kick", "mult": 2.5, "times": {"r": 1.35}}}, {"tune": {"spell": "flying_kick", "mult": 2.5, "times": {"dist": 1.35}}}],
+	"s_hanuman": [{"tune": {"spell": "crane_kick", "mult": 3.2, "times": {"r": 1.35}}}, {"tune": {"spell": "flying_kick", "mult": 2.5, "times": {"dist": 1.35}}}],
 	"t_osiris": [{"tune": {"spell": "waking_hour", "times": {"dur": 1.5, "cd": 0.75}}}, {"on": "cast", "of": "tag:guard", "heal": 0.2}, {"on": "cast", "of": "tag:great", "buff": {"guard": 0.5}, "dur": 8.0}],
-	"m_hermes": [{"tune": {"spell": "hundred_fists", "mult": 1.5, "add": {"times": 4}}}, {"tune": {"spell": "five_beasts", "mult": 1.5, "add": {"times": 2}}}],
+	"m_hermes": [{"tune": {"spell": "hundred_fists", "mult": 1.5, "add": {"times": 4}}}, {"tune": {"spell": "five_beasts", "mult": 2.4, "add": {"times": 2}}}],
 	"p_oya": [{"tune": {"spell": "great_bell", "mult": 2.2, "times": {"r": 1.3, "cd": 0.6}}}],
 	"l_league": [{"tune": {"spell": "spirit_host", "times": {"n": 2.0}}}],
 	"l_bodhidharma": [{"blast": 1.6, "pass_on": 2}, {"on": "hit", "by": "hundred_fists", "cool": ["seven_gates", 0.8]}],
 	"w_claws_cerberus": [{"tune": {"spell": "open_palm", "mult": 1.35, "add": {"n": 2}, "set": {"spread": 44.0, "sway": "burn"}}}],
 	"w_claws_sphinx": [{"tune": {"spell": "hundred_fists", "mult": 1.8, "times": {"cost": 0.5, "r": 1.3}}}, {"on": "hit", "by": "hundred_fists", "cool": ["spirit_host", 0.5]}],
 	"w_claws_nemean": [{"tune": {"spell": "ground_strike", "mult": 4.0}}],
-	"w_claws_roc": [{"tune": {"spell": "crane_kick", "mult": 2.6, "times": {"cost": 0.5}}}],
+	"w_claws_roc": [{"tune": {"spell": "crane_kick", "mult": 3.6, "times": {"cost": 0.5}}}],
 	"w_claws_garuda": [{"tune": {"spell": "five_beasts", "mult": 2.8}}],
 	"w_claws_garmr": [{"tune": {"spell": "five_beasts", "mult": 2.0, "times": {"r": 1.35}}}, {"on": "hit", "by": "five_beasts", "icd": 0.4, "heal": 0.02}],
 	"w_claws_fenrir": [{"tune": {"spell": "spirit_host", "add": {"n": 1}}}, {"while": "per", "per": "ally", "cap": 10, "mods": {"damage": 0.15}}],
@@ -237,7 +238,7 @@ const ITEMS: Dictionary = {
 	"w_daggers_loki": [{"on": "cast", "of": "tag:move", "cast": "void", "mult": 5.0, "at": "me"}],
 	"w_daggers_hecate": [{"tune": {"spell": "ground_strike", "mult": 2.2, "times": {"cd": 0.5}}}],
 	"w_daggers_baldr": [{"tune": {"spell": "great_bell", "mult": 2.6}}],
-	"w_daggers_fragarach": [{"tune": {"spell": "seven_gates", "mult": 1.6, "add": {"n": 4}}}],
+	"w_daggers_fragarach": [{"tune": {"spell": "seven_gates", "mult": 2.6, "add": {"n": 4}}}],
 	"w_daggers_kris": [{"on": "cast", "of": "seven_gates", "heal": 0.4}, {"tune": {"spell": "seven_gates", "mult": 1.4, "times": {"cd": 0.65}}}],
 	# the Flying Kick
 	"g_cyber_head": [{"on": "cast", "of": "flying_kick", "buff": {"damage": 0.45}, "dur": 5.0, "max": 4}],
@@ -265,7 +266,7 @@ const ITEMS: Dictionary = {
 	"l_hermod": [{"mods": {"move_speed": 0.1}}, {"on": "cast", "of": "thunderstep", "play": "ring_of_frost", "mult": 2.5}],
 	"w_staff_merlin": [{"on": "cast", "of": "tag:power", "cast": "star", "mult": 9.0, "at": "me"}],
 	"w_staff_caduceus": [{"tune": {"spell": "leaping_light", "mult": 2.6}}],
-	"w_staff_thyrsus": [{"tune": {"spell": "magic_circle", "mult": 4.0, "times": {"r": 1.35, "cd": 0.6}}}],
+	"w_staff_thyrsus": [{"tune": {"spell": "magic_circle", "mult": 6.0, "times": {"r": 1.35, "cd": 0.6}}}],
 	"w_staff_ruyi": [{"on": "hit", "by": "plain", "n": 3, "cast": "quake", "mult": 2.5}, {"tune": {"spell": "ice_teeth", "mult": 2.2, "times": {"size": 1.5}}}],
 	"w_staff_was": [{"tune": {"spell": "unmaking_ray", "mult": 2.7}}],
 	"w_staff_vainamoinen": [{"tune": {"spell": "thunder_strike", "mult": 2.7}}],
@@ -280,15 +281,15 @@ const ITEMS: Dictionary = {
 	"w_orb_lapis": [{"on": "cast", "cycle": ["fire", "frost", "bolt", "void"], "mult": 2.0}],
 	"w_orb_ryujin": [{"tune": {"spell": "thunder_strike", "mult": 1.5, "times": {"hit_r": 1.4, "cd": 0.5}}}],
 	# the Arcane Ray
-	"g_star_head": [{"tune": {"spell": "unmaking_ray", "mult": 1.5, "times": {"w": 1.3}}}],
+	"g_star_head": [{"tune": {"spell": "unmaking_ray", "mult": 1.9, "times": {"w": 1.3}}}],
 	"g_star_torso": [{"on": "cast", "of": "tag:power", "buff": {"guard": 0.35}, "dur": 5.0}],
-	"g_star_pants": [{"on": "hit", "by": "unmaking_ray", "n": 8, "cast": "star", "mult": 5.0, "at": "me"}],
+	"g_star_pants": [{"on": "hit", "by": "unmaking_ray", "n": 8, "cast": "star", "mult": 9.0, "at": "me"}],
 	"g_star_legs": [{"on": "cast", "of": "thunderstep", "buff": {"damage": 0.6}, "dur": 5.0}, {"tune": {"spell": "thunderstep", "times": {"cd": 0.7}}}],
 	"g_star_weapon": [{"tune": {"spell": "unmaking_ray", "mult": 1.65}}, {"lift": ["unmaking_ray"], "per": "fuel", "each": 0.004, "cap": 100}],
 	"g_star_ring": [{"on": "cast", "of": "unmaking_ray", "buff": {"crit_dmg": 0.1}, "dur": 5.0, "max": 5}],
 	# the Ice Lance and the Frost Nova
 	"a_snowqueen": [{"on": "hit", "by": "ice_teeth", "chance": 0.25, "icd": 0.4, "cast": "frost", "mult": 4.5}],
-	"r_boreas": [{"tune": {"spell": "ice_teeth", "mult": 3.1}}, {"vs": "held", "more": 0.15}],
+	"r_boreas": [{"tune": {"spell": "ice_teeth", "mult": 3.8}}, {"vs": "held", "more": 0.15}],
 	"m_yuki": [{"tune": {"spell": "ring_of_frost", "times": {"cd": 0.6}}}, {"on": "cast", "of": "ring_of_frost", "buff": {"damage": 0.25}, "dur": 4.0}, {"tune": {"spell": "ice_teeth", "times": {"cost": 0.5}}}],
 	"t_morozko": [{"on": "cast", "of": "tag:strike", "buff": {"guard": 0.3}, "dur": 3.0}],
 	# Chain Lightning and Thunder Strike
@@ -336,7 +337,7 @@ const ITEMS: Dictionary = {
 	"g_rev_arml": [{"on": "kill", "chance": 0.25, "icd": 1.0, "ally": ["soldier", 12.0]}],
 	"g_rev_pants": [{"tune": {"spell": "day_of_stones", "times": {"cd": 0.6}}}, {"on": "cast", "of": "tag:great", "buff": {"guard": 0.4}, "dur": 8.0}],
 	"g_rev_weapon": [{"while": "per", "per": "ally", "cap": 10, "mods": {"damage": 0.8}}],
-	"g_rev_armr": [{"tune": {"spell": "day_of_stones", "mult": 6.5, "add": {"n": 3}}}],
+	"g_rev_armr": [{"tune": {"spell": "day_of_stones", "mult": 4.5, "add": {"n": 3}}}],
 	"g_rev_legs": [{"on": "cast", "of": "old_guard", "play": "day_of_stones", "mult": 0.6}],
 	# the Sweeping Flail and the Shield Bash
 	"g_waste_head": [{"tune": {"spell": "reaping_circle", "mult": 5.0}}],
@@ -347,6 +348,73 @@ const ITEMS: Dictionary = {
 	"g_waste_weapon": [{"on": "cast", "of": "tag:strike", "stack": "reap", "max": 8, "stay": 6.0}, {"lift": ["reaping_circle", "shield_bash"], "per": "stack:reap", "each": 0.5, "cap": 8}],
 	"g_waste_pants": [{"on": "hit", "by": "reaping_circle", "n": 10, "cast": "dust", "mult": 10.0}],
 	"g_waste_ring": [{"tune": {"spell": "shield_bash", "mult": 2.2}}, {"on": "cast", "of": "shield_bash", "buff": {"crit_dmg": 0.25}, "dur": 5.0, "max": 5}],
+	# --- knight: weapons for a spell, an element, or a skin that holds
+	"w_shield_aegis": [{"tune": {"spell": "blinding_shield", "mult": 3.5, "times": {"cd": 0.5}}}, {"vs": "held", "more": 0.5}],
+	"w_shield_perseus": [{"tune": {"spell": "blinding_shield", "mult": 2.2}}, {"on": "cast", "of": "blinding_shield", "buff": {"crit": 0.4, "crit_dmg": 0.4}, "dur": 5.0}],
+	"w_shield_ajax": [{"tune": {"spell": "shield_bash", "mult": 2.2}}, {"on": "cast", "of": "shield_bash", "n": 3, "play": "shield_throw", "mult": 2.0}],
+	"w_shield_ancile": [{"tune": {"spell": "shield_throw", "mult": 1.6}}, {"on": "cast", "of": "shield_throw", "chance": 0.35, "recast": true}],
+	"w_shield_pridwen": [{"tune": {"spell": "iron_charge", "mult": 2.4, "times": {"dur": 1.4}}}, {"on": "cast", "of": "iron_charge", "buff": {"guard": 0.35}, "dur": 6.0}],
+	"w_shield_abas": [{"tune": {"spell": "deep_pull", "mult": 2.3, "times": {"r": 1.2}}}, {"while": "have", "spell": "deep_pull", "mods": {"guard": 0.18}}],
+	"w_shield_evalach": [{"tune": {"spell": "heaven_fist", "mult": 2.0, "times": {"cost": 0.6}}}, {"on": "hit", "by": "heaven_fist", "icd": 0.3, "heal": 0.012}],
+	"w_shield_svalinn": [{"tune": {"spell": "hallowed_ground", "mult": 2.2, "times": {"r": 1.25}}}, {"while": "have", "spell": "hallowed_ground", "mods": {"guard": 0.22}}],
+	"w_shield_evening": [{"tune": {"spell": "old_guard", "add": {"n": 1}}}, {"while": "per", "per": "ally", "cap": 8, "mods": {"guard": 0.03, "damage": 0.2}}],
+	"w_shield_ochain": [{"tune": {"spell": "righteous_blow", "mult": 2.2}}, {"on": "hurt", "chance": 0.5, "icd": 1.5, "cast": "dread", "mult": 8.0, "at": "me"}],
+	"w_shield_teueuelli": [{"tune": {"spell": "falling_star", "mult": 2.0, "times": {"cd": 0.6}}}, {"on": "cast", "of": "falling_star", "buff": {"damage": 0.6}, "dur": 5.0}],
+	"w_sword_tizona": [{"tune": {"spell": "el:storm", "times": {"cost": 0.75}}}, {"while": "rich", "mods": {"damage": 0.5}}],
+	"w_sword_dyrnwyn": [{"tune": {"spell": "el:fire", "mult": 1.8, "times": {"cost": 0.6}}}],
+	"w_sword_curtana": [{"tune": {"spell": "heaven_ray", "mult": 1.9}}, {"while": "have", "spell": "heaven_ray", "mods": {"guard": 0.2}}],
+	"w_hammer_yagrush": [{"tune": {"spell": "reaping_circle", "mult": 1.9, "times": {"cost": 0.5}}}],
+	"w_hammer_aymur": [{"on": "hit", "by": "circling_bells", "n": 12, "cast": "quake", "mult": 9.0}, {"while": "have", "spell": "circling_bells", "mods": {"guard": 0.18}}],
+	# --- hunter: weapons for a spell, an element, or a skin that holds
+	"w_bow_ullr": [{"tune": {"spell": "splinter_volley", "mult": 1.7}}, {"on": "cast", "of": "splinter_volley", "n": 5, "play": "triple_shot", "mult": 5.0}],
+	"w_bow_arash": [{"tune": {"spell": "triple_shot", "mult": 2.6}}, {"on": "hit", "by": "triple_shot", "icd": 0.4, "buff": {"attack_speed": 0.06}, "dur": 5.0, "max": 6}],
+	"w_bow_mergen": [{"tune": {"spell": "el:storm", "times": {"cost": 0.65}}}, {"while": "have", "spell": "splinter_volley", "mods": {"guard": 0.15}}],
+	"w_bow_arawn": [{"tune": {"spell": "night_companions", "times": {"cd": 0.6}}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.5}],
+	"w_crossbow_zhuge": [{"tune": {"spell": "running_fire", "mult": 1.8, "times": {"cost": 0.5}}}],
+	"w_crossbow_tell": [{"tune": {"spell": "triple_shot", "mult": 1.8}}, {"on": "cast", "of": "triple_shot", "chance": 0.35, "recast": true}],
+	"w_crossbow_turtle": [{"tune": {"spell": "splinter_volley", "mult": 1.8, "add": {"n": 8}}}],
+	"w_knife_kila": [{"tune": {"spell": "thrown_knife", "mult": 2.0, "set": {"sway": "stun"}}}],
+	"w_knife_seax": [{"tune": {"spell": "thrown_knife", "mult": 1.6}}, {"vs": "elite", "more": 0.9}],
+	"w_knife_itztli": [{"tune": {"spell": "el:shadow", "times": {"cost": 0.4, "cd": 0.85}}}],
+	"w_knife_herne": [{"tune": {"spell": "night_companions", "add": {"n": 1}}}, {"while": "per", "per": "ally", "cap": 6, "mods": {"damage": 0.15}}],
+	"w_knife_perchta": [{"tune": {"spell": "knife_fan", "mult": 1.7}}, {"while": "have", "spell": "shadow_cloak", "mods": {"guard": 0.2}}],
+	# --- monk: weapons for a spell, an element, or a skin that holds
+	"w_blade_ganjiang": [{"tune": {"spell": "crane_kick", "mult": 1.9, "set": {"sway": "burn"}}}, {"on": "cast", "of": "crane_kick", "n": 6, "play": "great_bell", "mult": 1.0}],
+	"w_blade_moye": [{"tune": {"spell": "great_bell", "mult": 2.0, "times": {"r": 1.2}}}, {"on": "cast", "of": "great_bell", "buff": {"damage": 0.7}, "dur": 6.0}],
+	"w_blade_muramasa": [{"tune": {"spell": "crane_kick", "mult": 3.0}}, {"on": "hit", "by": "crane_kick", "icd": 0.3, "heal": 0.012}],
+	"w_blade_qinggang": [{"on": "cast", "of": "crane_kick", "buff": {"attack_speed": 0.08, "damage": 0.12}, "dur": 5.0, "max": 6}, {"while": "have", "spell": "crane_kick", "mods": {"guard": 0.2}}],
+	"w_blade_asi": [{"tune": {"spell": "great_bell", "mult": 1.5, "times": {"cd": 0.55, "cost": 0.6}}}, {"while": "have", "spell": "great_bell", "mods": {"guard": 0.22}}],
+	"w_blade_taia": [{"tune": {"spell": "open_palm", "mult": 2.4, "times": {"w": 1.3}}}],
+	"w_blade_totsuka": [{"tune": {"spell": "flying_kick", "mult": 2.0, "times": {"dist": 1.3}}}, {"on": "hit", "by": "flying_kick", "icd": 0.5, "cast": "storm", "mult": 2.5}],
+	"w_blade_heaven": [{"tune": {"spell": "el:storm", "times": {"cost": 0.6}}}],
+	"w_blade_crow": [{"tune": {"spell": "bursting_palm", "mult": 2.2}}, {"blast": 1.7}],
+	"w_daggers_ngmui": [{"tune": {"spell": "hundred_fists", "mult": 2.6, "add": {"times": 3}}}, {"while": "have", "spell": "hundred_fists", "mods": {"guard": 0.18}}],
+	"w_claws_narasimha": [{"on": "cast", "of": "five_beasts", "chance": 0.35, "recast": true}, {"while": "have", "spell": "temple_aura", "mods": {"guard": 0.2}}],
+	"w_claws_bast": [{"tune": {"spell": "el:shadow", "times": {"cost": 0.4, "cd": 0.85}}}, {"tune": {"spell": "spirit_host", "times": {"dur": 1.4}}}],
+	# --- mage: weapons for a spell, an element, or a skin that holds
+	"w_book_thoth": [{"tune": {"spell": "el:arcane", "times": {"cost": 0.6}}}],
+	"w_book_fulgurales": [{"tune": {"spell": "el:storm", "times": {"cost": 0.5}}}, {"on": "hit", "by": "el:storm", "n": 14, "cast": "bolt", "mult": 9.0}],
+	"w_book_galdrabok": [{"tune": {"spell": "el:frost", "times": {"cost": 0.55}}}, {"tune": {"spell": "ice_teeth", "mult": 2.1}}],
+	"w_book_sibyl": [{"tune": {"spell": "fireball", "mult": 1.8}}, {"on": "cast", "of": "fireball", "chance": 0.33, "recast": true}],
+	"w_book_picatrix": [{"tune": {"spell": "falling_sun", "mult": 2.0, "times": {"cd": 0.7}}}, {"while": "have", "spell": "falling_sun", "mods": {"guard": 0.18}}],
+	"w_book_raudskinna": [{"tune": {"spell": "ring_of_frost", "mult": 2.2}}, {"while": "have", "spell": "mail_of_frost", "mods": {"guard": 0.22}}],
+	"w_book_wordless": [{"tune": {"spell": "magic_circle", "mult": 2.6}}, {"while": "have", "spell": "magic_circle", "mods": {"guard": 0.22}}],
+	"w_book_raziel": [{"tune": {"spell": "thunderstep", "mult": 3.0}}, {"on": "cast", "of": "thunderstep", "play": "fireball", "mult": 3.0}],
+	"w_book_ogma": [{"tune": {"spell": "leaping_light", "mult": 1.8, "add": {"n": 3}}}],
+	"w_book_lemegeton": [{"tune": {"spell": "elemental", "add": {"n": 1}}}, {"while": "have", "spell": "elemental", "mods": {"guard": 0.18}}],
+	"w_book_monas": [{"on": "cast", "n": 4, "next": 2.0}],
+	# --- druid: weapons for a spell, an element, or a skin that holds
+	"w_talon_tefnut": [{"tune": {"spell": "rending_claws", "mult": 2.0}}, {"on": "hit", "by": "rending_claws", "icd": 0.4, "heal": 0.008}],
+	"w_talon_loviatar": [{"tune": {"spell": "rabid_bite", "mult": 12.0, "times": {"venom": 2.5, "cost": 0.6}}}],
+	"w_talon_amarok": [{"tune": {"spell": "rabid_bite", "mult": 5.0, "times": {"cd": 0.5}}}, {"while": "have", "spell": "rabid_bite", "mods": {"guard": 0.18}}],
+	"w_talon_onikuma": [{"tune": {"spell": "crushing_paws", "mult": 2.6}}, {"while": "have", "spell": "great_bear", "mods": {"guard": 0.2}}],
+	"w_talon_callisto": [{"tune": {"spell": "great_bear", "times": {"cd": 0.6}}}, {"while": "bear", "mods": {"damage": 0.8}}],
+	"w_branch_yggdrasil": [{"tune": {"spell": "el:frost", "times": {"cost": 0.65}}}],
+	"w_branch_dodona": [{"tune": {"spell": "el:storm", "times": {"cost": 0.55}}}],
+	"w_branch_leshy": [{"tune": {"spell": "whirlwind_child", "mult": 4.4, "times": {"cost": 0.6}}}, {"while": "have", "spell": "whirlwind_child", "mods": {"guard": 0.2}}],
+	"w_branch_sisyphus": [{"tune": {"spell": "rolling_stone", "mult": 2.0, "times": {"cd": 0.55}}}],
+	"w_trident_amphitrite": [{"tune": {"spell": "trample", "mult": 2.6, "times": {"cd": 0.6}}}, {"on": "cast", "of": "trample", "buff": {"damage": 0.5}, "dur": 5.0}],
+	"w_trident_varuna": [{"tune": {"spell": "storm_call", "mult": 1.7}}, {"on": "cast", "of": "tag:strike", "n": 6, "play": "storm_call", "mult": 0.7}],
 }
 
 ## Set id -> what its 2nd, 4th and 6th piece add.
@@ -362,8 +430,8 @@ const SETS: Dictionary = {
 	"moon": [[{"tune": {"spell": "form:wolf", "times": {"cost": 0.5, "cd": 0.5}}}, {"on": "hit", "need": "wolf", "stack": "scent", "max": 20, "stay": 6.0}, {"while": "per", "per": "stack:scent", "cap": 20, "mods": {"attack_speed": 0.015}}],
 		[{"while": "wolf", "mods": {"guard": 0.5, "move_speed": 0.15}}, {"on": "hit", "need": "wolf", "icd": 0.5, "heal": 0.012}],
 		[{"lift": ["form:wolf"], "per": "stack:scent", "each": 0.24, "cap": 20}, {"on": "hit", "need": "wolf", "n": 14, "cast": "pack", "mult": 6.0}]],
-	"jade": [[{"tune": {"spell": "form:bear", "times": {"cost": 0.5, "cd": 0.6}}}, {"on": "hit", "by": "form:bear", "icd": 0.12, "stack": "wrath", "max": 10, "stay": 8.0}, {"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"max_health": 0.04}}],
-		[{"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"guard": 0.05}}, {"on": "hurt", "need": "bear", "icd": 1.5, "cast": "hide", "mult": 6.0, "at": "me", "ward": 0.08}],
+	"jade": [[{"tune": {"spell": "form:bear", "times": {"cost": 0.5, "cd": 0.6}}}, {"on": "hit", "by": "form:bear", "icd": 0.12, "stack": "wrath", "max": 10, "stay": 8.0}, {"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"max_health": 0.01}}],
+		[{"while": "per", "per": "stack:wrath", "cap": 10, "mods": {"guard": 0.05}}, {"on": "hurt", "need": "bear", "icd": 1.5, "cast": "hide", "mult": 6.0, "at": "me", "ward": 0.05}],
 		[{"lift": ["form:bear"], "per": "stack:wrath", "each": 1.8, "cap": 10}, {"on": "cast", "of": "form:bear", "need": "heavy", "icd": 1.2, "cast": "mountain", "mult": 14.0}]],
 	"dragon": [[{"on": "cast", "of": "rolling_stone", "play": "storm_call", "mult": 0.5}, {"on": "cast", "of": "storm_call", "play": "rolling_stone", "mult": 1.0}, {"tune": {"spell": "cutting_gale", "times": {"gain": 2.0}}}, {"tune": {"spell": "storm_call", "times": {"cost": 0.5}}}, {"tune": {"spell": "rolling_stone", "times": {"cost": 0.5}}}],
 		[{"while": "caster", "mods": {"guard": 0.45}}, {"tune": {"spell": "storm_call", "times": {"cd": 0.6}}}, {"tune": {"spell": "rolling_stone", "times": {"cd": 0.6}}}, {"tune": {"spell": "the_uprooting", "times": {"cd": 0.6}}}],
@@ -382,8 +450,8 @@ const SETS: Dictionary = {
 		[{"blast": 2.0, "pass_on": 3}, {"on": "cast", "of": "hundred_fists", "buff": {"guard": 0.5}, "dur": 4.0}],
 		[{"tune": {"spell": "seven_gates", "mult": 4.2, "times": {"cd": 0.5}}}, {"on": "cast", "of": "seven_gates", "pop": true}, {"on": "hit", "by": "seven_gates", "pop": true}, {"blast": 8.4}]],
 	# --- mage
-	"phoenix": [[{"close": true}, {"blade": true}, {"drain": 0.02, "most": 0.12}, {"on": "cast", "refund": 0.4}],
-		[{"on": "cast", "stack": "chain", "max": 3, "stay": 6.0}, {"on": "hit", "by": "plain", "icd": 0.2, "uses": "chain", "cast": "chains", "mult": 4.0}, {"drain": 0.02, "most": 0.08, "again": true},
+	"phoenix": [[{"close": true}, {"blade": true}, {"drain": 0.02, "most": 0.05}, {"on": "cast", "refund": 0.4}],
+		[{"on": "cast", "stack": "chain", "max": 3, "stay": 6.0}, {"on": "hit", "by": "plain", "icd": 0.2, "uses": "chain", "cast": "chains", "mult": 4.0}, {"drain": 0.02, "most": 0.03, "again": true},
 			{"while": "per", "per": "near", "cap": 5, "mods": {"guard": 0.1}}, {"save": 0.6, "cd": 60.0}],
 		[{"vs": "near", "more": 8.7}, {"on": "hit", "by": "plain", "icd": 0.25, "cool": ["*", 0.4]}]],
 	"verdict": [[{"on": "cast", "stack": "element", "max": 4, "stay": 8.0}, {"on": "cast", "cycle": ["fire", "frost", "bolt", "glyph"], "mult": 1.0}, {"on": "cast", "refund": 0.4}],
@@ -391,14 +459,14 @@ const SETS: Dictionary = {
 		[{"while": "per", "per": "stack:element", "cap": 4, "mods": {"might": 2.9}}]],
 	"demon": [[{"on": "cast", "of": "tag:strike", "power": 6.0}, {"tune": {"spell": "elemental", "times": {"cd": 0.6, "dur": 1.5, "cost": 0.5}, "stand": true, "say": "it comes as what it truly is, by the enhancement in use. Thunder (or none): Morning Star, a storm of fists, who stops time for 3 s. Arcane: the Undoing Dawn: a blow that would hurt you never happened. Fire: the Quiet Fuse, who makes a bomb of whoever it touches. Ice: the King Who Turns the Page, who skips the seconds in which you would be struck"}}],
 		[{"while": "per", "per": "ally", "cap": 1, "mods": {"guard": 0.5}}, {"mods": {"stand": 0.5}}],
-		[{"while": "per", "per": "ally", "cap": 1, "mods": {"might": 7.2}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.9}]],
+		[{"while": "per", "per": "ally", "cap": 1, "mods": {"might": 5.2}}, {"on": "cast", "of": "tag:strike", "mimic": "ally", "mult": 0.75}]],
 	# --- knight
 	"bell": [[{"tune": {"spell": "circling_bells", "add": {"n": 2}, "times": {"cost": 0.5}}}, {"on": "hit", "by": "circling_bells", "cool": ["falling_star", 0.3]}, {"tune": {"spell": "falling_star", "times": {"cost": 0.5}}}],
 		[{"on": "cast", "of": "falling_star", "play": "circling_bells", "mult": 2.0}, {"on": "cast", "of": "falling_star", "buff": {"guard": 0.45}, "dur": 8.0}],
 		[{"tune": {"spell": "circling_bells", "mult": 4.5, "times": {"r": 1.3}}}, {"tune": {"spell": "falling_star", "mult": 5.0}}, {"on": "hit", "by": "circling_bells", "stack": "toll", "max": 20, "stay": 8.0}, {"spend": "toll", "of": "falling_star", "each": 0.2}]],
 	"holy": [[{"tune": {"spell": "hallowed_ground", "times": {"cd": 0.4, "cost": 0.5}}}, {"tune": {"spell": "heaven_ray", "times": {"cost": 0.5}}}, {"tune": {"spell": "heaven_fist", "times": {"cost": 0.4}}}, {"on": "hit", "by": "heaven_fist", "icd": 0.2, "cool": ["heaven_ray", 0.5]}],
 		[{"while": "ground", "mods": {"guard": 0.35}}, {"on": "hit", "by": "hallowed_ground", "icd": 0.5, "heal": 0.012}],
-		[{"tune": {"spell": "heaven_fist", "mult": 15.0, "add": {"n": 2}, "set": {"r": 115.0}}}, {"tune": {"spell": "heaven_ray", "mult": 25.0}}, {"tune": {"spell": "hallowed_ground", "mult": 23.0}}, {"while": "ground", "mods": {"might": 4.0}}]],
+		[{"tune": {"spell": "heaven_fist", "mult": 9.0, "add": {"n": 2}, "set": {"r": 115.0}}}, {"tune": {"spell": "heaven_ray", "mult": 15.0}}, {"tune": {"spell": "hallowed_ground", "mult": 15.0}}, {"while": "ground", "mods": {"might": 4.0}}]],
 	"metal": [[{"tune": {"spell": "deep_pull", "times": {"cost": 0.5}}}, {"on": "cast", "of": "tag:strike", "power": 6.0}, {"on": "cast", "stack": "note", "max": 10, "stay": 8.0}, {"while": "per", "per": "stack:note", "cap": 10, "mods": {"might": 0.1}}],
 		[{"while": "per", "per": "stack:note", "cap": 10, "mods": {"guard": 0.04}}, {"on": "cast", "of": "deep_pull", "ward": 0.3}],
 		[{"spend": "note", "of": "deep_pull", "each": 1.5}, {"tune": {"spell": "deep_pull", "times": {"cd": 0.4}}}, {"while": "per", "per": "stack:note", "cap": 10, "mods": {"might": 0.75}}]],
@@ -481,6 +549,7 @@ const KINDS_OF: Dictionary = {"tag:strike": "Strikes", "tag:power": "Power spell
 	"ally": "Helpers come from", "sentry": "Turrets come from", "marks": "Marks come from", "poison": "Poison comes from", "burning": "Burning comes from", "held": "Chill and stun come from",
 	"form:wolf": "Wolf spells", "form:bear": "Bear spells", "form:nature": "Nature spells", "shape": "Shapes come from", "bear": "The bear comes from", "wolf": "The wolf comes from", "stag": "The stag comes from", "man": "Your own shape comes back with",
 	"el:fire": "Fire", "el:frost": "Frost", "el:storm": "Storm", "el:shadow": "Shadow", "el:arcane": "Arcane", "of:fire": "Fire", "of:frost": "Frost", "of:storm": "Storm", "of:shadow": "Shadow", "of:arcane": "Arcane",
+	"all:fire": "Fire spells", "all:frost": "Frost spells", "all:storm": "Storm spells", "all:shadow": "Shadow spells", "all:arcane": "Arcane spells",
 	"again": "Ready again at once instead", "fixed": "Not for"}
 ## The spells of a class that such a mark means. One that needs an enhancement for it brings the names of those that will do ("by").
 static var _stand: Dictionary = {}      ## once made they stay
@@ -509,7 +578,7 @@ static func means(what: String, s: Dictionary) -> bool:
 		"held": return "chill" in lays(s) or "stun" in lays(s)
 		"again": return s.shape in SkillRunner.HIS
 		"fixed": return s.get("fixed", false)
-	if what.begins_with("of:"): return s.el == what.substr(3)
+	if what.begins_with("of:") or what.begins_with("all:"): return s.el == what.get_slice(":", 1)
 	if what.begins_with("el:"): return SkillsData.find(s.id as String).el == what.substr(3) if s.has("kind") else s.el == what.substr(3) and _parts_of(s).any(func(q: Dictionary) -> bool: return (q.get("mult", 0.0) as float) > 0.0)
 	return SkillsData.meant(what, s)
 
@@ -518,7 +587,7 @@ static func besides(what: String, cls: String) -> String:
 	if what == "burning": return "burn damage on your items"
 	if not what.begins_with("el:"): return ""
 	var arms := {}
-	for d in RelicsData.all().values(): if d.weapon != "" and SkillsData.PLAIN_EL.get(d.weapon, "") == what.substr(3) and RelicsData.class_of(d.id as String) == cls: arms[d.weapon] = true
+	for d in RelicsData.all().values(): if d.weapon != "" and SkillsData.plain_el(d.weapon as String, cls) == what.substr(3) and RelicsData.class_of(d.id as String) == cls: arms[d.weapon] = true
 	return "" if arms.is_empty() else "plain blows (%s)" % ", ".join(arms.keys())
 
 ## A spell, and what it brings along, leaves, answers with.
@@ -548,12 +617,13 @@ static func _spell(id: String) -> String:
 	if id == "*": return "every spell"
 	if id == "plain": return "a plain blow"
 	if id.begins_with("tag:"): return _mark(id, "a " + (SkillsData.TAG_SAY[id.substr(4)] as String))
+	if id.begins_with("el:"): return _mark("all:" + id.substr(3), "%s %s spell" % ["an" if id == "el:arcane" else "a", id.substr(3)])
 	if id.begins_with("form:"): return _mark(id, "a " + (SkillsData.FORM_SAY[id.substr(5)] as String))
 	return _mark(id, SkillsData.find(id).get("name", id) as String)
 
 ## All of them, where it is about what they are.
 static func _spells(id: String) -> String:
-	return _spell(id).replace("¦a ", "¦every ") if id.begins_with("form:") else _spell(id)
+	return _spell(id).replace("¦an ", "¦every ").replace("¦a ", "¦every ") if id.begins_with("form:") or id.begins_with("el:") else _spell(id)
 
 ## What one power does, in words.
 static func describe(p: Dictionary) -> String:
@@ -568,11 +638,11 @@ static func marked(p: Dictionary) -> String:
 		return "Counts as one more piece of every six-piece set you wear a piece of. Only one of them can be whole"
 	if p.has("dream"): return "+%s damage for each legendary or set item you wear, +%s if ancient, +%s if primal. Sleeps while a set bonus is active (2 pieces of one set)" % p.dream.map(func(v: float) -> String: return _pc(v))
 	if p.has("blows"): return "Your plain blows strike %s harder" % _pc((p.blows as float) - 1.0)
-	if p.has("blade"): return "You fight hand to hand: your plain blows are two burning chains that strike everyone before you"
+	if p.has("blade"): return "You fight hand to hand: your plain blows are two burning chains, striking all before you"
 	if p.has("close"): return "Your spells are struck at arm's length, with chains, and each enhancement with them: " + _list(CloseData.SPELLS.keys().map(func(id: String) -> String: return _mark("close:" + id, CloseData.SPELLS[id].name as String)))
 	if p.has("drain"):
-		if p.get("again", false): return "Another %s of your damage heals you, and up to %s more of your life a second" % [_pc(p.drain), _pc(p.most)]
-		return "%s of all damage you deal heals you, up to %s of your life a second (twice as much below 40%% life)" % [_pc(p.drain), _pc(p.most)]
+		if p.get("again", false): return "Another %s of your damage heals you, up to %s more a second" % [_pc(p.drain), _pc(p.most)]
+		return "%s of all damage you deal heals you, up to %s of your life a second (%s below 40%% life)" % [_pc(p.drain), _pc(p.most), _pc((p.most as float) * 1.5)]
 	if p.has("uses"): return "A plain blow that hits uses up one %s: %s (%s damage)" % [STACKS[p.uses].one, PROCS[p.cast].say, _pc(p.mult)]
 	if p.has("keep"): return "%s stays for %s s" % [_cap((STACKS[p.keep].name as String).to_lower()), _sec(p.stay)]
 	if p.has("lift"): return "%s: +%s damage for each %s%s" % [_cap(_list((p.lift as Array).map(_spells))), _pc(p.each), _per(p.per), "" if p.per == "fuel" else " (%d at most)" % p.cap]
@@ -591,6 +661,7 @@ static func marked(p: Dictionary) -> String:
 		if p.has("per"):
 			if int(p.cap) == 1: return "While there is a %s: %s" % [_per(p.per), _stats(p.mods)]
 			return "%s for each %s (%d at most)" % [_cap(_stats(p.mods)), _per(p.per), p.cap]
+		if p["while"] == "have": return "While you carry %s among your spells: %s" % [_spell(p.spell), _stats(p.mods)]
 		return "%s: %s" % [_cap(_cond(p["while"])), _stats(p.mods)]
 	if p.has("mods"):
 		return _cap(_stats(p.mods))

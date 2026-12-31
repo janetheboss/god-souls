@@ -1,7 +1,7 @@
 extends SceneTree
 ## What a thing is worth in a fight, measured the same way for a spell, an enhancement, an item or a set: the bot fights a crowd and then one great
 ## foe with it. Jobs are lines of a file, each a Dictionary: {"n": name, "c": class, "bar": [spells], "runes": {spell: k}, "filled": share of all enhancements he has, "items": [ids], "sets": {set: pieces},
-## "copies": {slot: a copy as in the save}, "rank": 0-2, "s": seconds of each fight, "hp": seconds of plain blows one of the crowd lives (14: bare hands; 150: a set)}. Prints  R name | crowd | boss | tough | heal   (damage in seconds of his own plain blows)
+## "copies": {slot: a copy as in the save}, "rank": 0-2, "s": seconds of each fight, "hp": seconds of plain blows one of the crowd lives (14: bare hands; 150: a set), "boss_only": true for the great foe alone}. Prints  R name | crowd | boss | tough | heal   (damage in seconds of his own plain blows)
 ## and  C name | {spell: how often he cast it, crowd and boss together}.
 ## Run: godot --headless --fixed-fps 60 --path . -s tests/bench_any.gd -- <file> <part> <of parts>
 
@@ -45,7 +45,7 @@ func _init() -> void:
 			await physics_frame
 		var got := []
 		casts.clear()
-		for boss in [false, true]: got.append(await _fight(j, boss))
+		for boss in [false, true]: got.append(await _fight(j, boss) if boss or not j.get("boss_only", false) else [0.0, 0.0, 0.0])
 		print("R %s | %.2f | %.2f | %.2f | %.2f" % [j.n, got[0][0], got[1][0], (got[0][1] + got[1][1]) * 0.5, (got[0][2] + got[1][2]) * 50.0])
 		print("C %s | %s" % [j.n, JSON.stringify(casts)])
 	rc.queue_free()
@@ -107,7 +107,7 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 	p.collision_mask = 1
 	var mid := rm.map.pos_of(rm.map.arena.get_center())
 	p.global_position = mid
-	if not boss: print("D %s | %d worn | dream %.2f" % [j.n, rc.rs.relics.size(), rc.rs.dream()])
+	if not boss: print("D %s | %d worn | dream %.2f | bare %.2f" % [j.n, rc.rs.relics.size(), rc.rs.dream(), alone])
 	if boss: _foe(mid + Vector2(70, 0), true)
 	else:      # they stand round one who fights hand to hand; one who shoots has them before him
 		var far := Vector2(235, 0) if p.weapons.def.kind == "projectile" else Vector2.ZERO
@@ -116,9 +116,10 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 	var tough := 0.0
 	var healed := 0.0
 	var hurt_t := 1.0
+	var why := [0.0, 0.0, 0.0, 0.0]      # his life, his ward, armor and guard as they would be without their caps: on the average
 	var n := int(float(j.get("s", 12)) * 60.0)
 	for i in n:
-		p.health.current = maxf(p.health.current, p.health.max_health * 0.3)
+		p.health.current = p.health.max_health * 0.5      # so that all he is healed by counts
 		var had := p.health.current
 		await physics_frame
 		healed += maxf(p.health.current - had, 0.0) / p.health.max_health
@@ -131,7 +132,9 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 			elif i % 6 == 0:
 				foes.erase(f)
 				_foe(f[2], false)
-		tough += (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard")) / (p.health.max_health + p.health.ward)
+		var raw := func(st: String) -> float: return (p.mods.values.get(st, 0.0) as float) + (p.mods._lent.get(st, 0.0) as float)
+		for q in [[0, p.health.max_health], [1, p.health.ward], [2, raw.call("armor")], [3, raw.call("guard")]]: why[q[0]] += (q[1] as float) / n
+		tough += p.mods.through() / (p.health.max_health + p.health.ward)
 		hurt_t -= 1.0 / 60.0
 		if hurt_t <= 0.0:
 			hurt_t = 1.0
@@ -147,4 +150,5 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 		BOT.dash(p, to)
 		if p.weapons.def.has("mag") and p.weapons.ammo <= 0: p.weapons.start_reload()
 		p.weapons.press_primary(to)
+	print("T %s %s | life %.0f | ward %.0f | armor %.2f | guard %.2f" % [j.n, "foe" if boss else "crowd", why[0], why[1], why[2], why[3]])
 	return [dealt / (n / 60.0) / alone, n / tough, healed / (n / 60.0)]

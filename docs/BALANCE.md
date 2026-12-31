@@ -224,3 +224,88 @@ Nobody fell. A horde of 24 / 32 / 40 / 48 awake costs 12.5 / 14.7 / 16.5 / 18.4 
 
 The user: no items, no powers, no enhancements for whoever begins. Each class used to be given three legendaries. The bot in the first tier, ten runs each, with them -> without: a floor 102 -> 162 s, lowest
 life on it 73 -> 40%, a leader 9.6 -> 22 s, the guardian 22 -> 50 s (lowest 72 -> 32%), falls 2 -> 1 in 20 runs. Harder, and it can be won; what falls on the first floor is worn on the second.
+
+## Two hands and a free altar (30 December 2026)
+
+The user: two weapons, any three powers at the altar, more weapons for each spell. Every outfit was tried with each fitting weapon in the other hand, then with the better ones on the altar
+(`tests/bench_any.gd`, 14 s, one great foe, two runs). A second weapon that fits makes the primal outfits about **2.4 times** as strong against a guardian; the rifts were left as they are.
+A whole set against the Dream of Morpheus (the means of a class, primal, guardian), before -> now: knight 0.94 -> 1.10, hunter 0.94 -> 1.24, monk 0.43 -> 0.72, mage 0.86 -> 1.05, druid 3.5 -> 1.54.
+Fire of Agni takes 35% off the Laden Arrow's cooldown instead of 60%: with a second weapon beside it that outfit was five times what it had been.
+
+Damage to one great foe, in seconds of the class's own plain blows. Not to be compared with the older table above, which takes crowd and foe together.
+
+| Class | Build | Ordinary | Ancient | Primal |
+|---|---|---|---|---|
+| knight | champion | 121,100 | 408,600 | 1,933,100 |
+| knight | flail | 47,600 | 213,500 | 1,021,700 |
+| knight | phalanx | 186,700 | 616,100 | 2,805,900 |
+| knight | set: bell | 59,400 | 205,900 | 822,800 |
+| knight | set: holy | 61,600 | 342,300 | 2,757,100 |
+| knight | set: metal | 285,600 | 784,000 | 2,769,300 |
+| hunter | laden | 101,000 | 293,000 | 1,278,800 |
+| hunter | strafe | 84,700 | 258,300 | 887,700 |
+| hunter | set: eye | 41,800 | 151,900 | 655,700 |
+| hunter | set: knives | 144,200 | 535,200 | 2,070,700 |
+| hunter | set: wildhunt | 160,500 | 441,100 | 1,295,900 |
+| monk | kick | 105,600 | 232,600 | 727,000 |
+| monk | palm | 88,800 | 284,000 | 981,000 |
+| monk | set: faces | 74,900 | 230,700 | 772,400 |
+| monk | set: names | 35,400 | 137,400 | 566,800 |
+| monk | set: storms | 11,900 | 56,300 | 493,900 |
+| mage | ice | 67,700 | 257,400 | 788,100 |
+| mage | lightning | 183,500 | 496,100 | 2,067,100 |
+| mage | ray | 80,800 | 329,300 | 1,107,700 |
+| mage | set: demon | 149,900 | 526,000 | 2,365,300 |
+| mage | set: phoenix | 69,400 | 254,200 | 651,900 |
+| mage | set: verdict | 88,500 | 298,200 | 1,161,300 |
+| druid | bite | 17,900 | 122,400 | 512,900 |
+| druid | hunt | 59,200 | 170,900 | 543,900 |
+| druid | whirl | 16,600 | 52,800 | 585,300 |
+| druid | set: dragon | 90,700 | 294,900 | 1,169,100 |
+| druid | set: jade | 56,700 | 187,000 | 633,900 |
+| druid | set: moon | 68,800 | 192,000 | 731,800 |
+
+## Too tanky, too well healed (31 December 2026)
+
+The user: "nerf some classes since they are a bit too tanky and heal a bit too much". Measured with the 28 primal outfits, his life held at half so that all healing counts (`tests/bench_any.gd`):
+Holy Corpse healed 119% of its life a second (the Mail of Beowulf: 20% for every eight kills, without a limit), the battle mage 19%, most others 0-6%; knights and the bear stood two to three times what the
+others do, because armor (60% at most) and guard (60%) multiply. So:
+
+- **At least 28% of every blow gets through** (`Modifiers.LEAST`), whatever he wears. Guard ends at 55%, life regained by itself at 3% a second.
+- **All that hits and kills give back shares one limit**: 4.5% of his life a second (`Health.WON`), a second and a half's worth saved up. Spells that heal when cast, potions and blood orbs do not count towards it.
+  The battle mage drinks beside it: 8% a second, half as much again below 40% life (it was 20%, twice that).
+- Knight: 20% more life and 8% guard from the start (30%, 12%); Iron Skin and Law of Justice half the damage (60%). Druid 10% (15%); the bear 10% life, 12% guard (20%, 18%), Wrath 1% life each (4%). Aura of Breath 2% a second (3.5%).
+- Damage: Holy Corpse, Demon Sovereign and the Phalanx lower; weapons and things of the weak builds stronger (Rabid Bite, Roundhouse Kick and Five Beasts, Crushing Paws, the Hunt, Seven Sides, Ice Lance, Arcane Ray, Whirlwind).
+
+Toughness: how much he could take before he falls. Healing: % of his life a second. Damage: to one great foe, millions a second.
+
+| Class | Build | Toughness | Healing | Damage |
+|---|---|---|---|---|
+| knight | bell | 627 -> 539 | 5.5 -> 4.7 | 59 -> 62 |
+| knight | champion | 1429 -> 782 | 5.5 -> 4.4 | 140 -> 139 |
+| knight | flail | 655 -> 565 | 3.6 -> 3.3 | 76 -> 74 |
+| knight | holy | 1059 -> 879 | 118.8 -> 2.6 | 196 -> 119 |
+| knight | metal | 1169 -> 743 | 0.0 -> 0.0 | 93 -> 97 |
+| knight | phalanx | 1099 -> 758 | 0.0 -> 0.0 | 199 -> 138 |
+| hunter | eye | 450 -> 410 | 0.0 -> 0.0 | 39 -> 39 |
+| hunter | knives | 438 -> 390 | 1.2 -> 1.2 | 124 -> 119 |
+| hunter | laden | 306 -> 281 | 0.0 -> 0.0 | 76 -> 76 |
+| hunter | strafe | 601 -> 541 | 0.0 -> 0.0 | 52 -> 52 |
+| hunter | wildhunt | 366 -> 364 | 5.0 -> 4.7 | 80 -> 81 |
+| monk | faces | 561 -> 499 | 6.0 -> 5.3 | 44 -> 70 |
+| monk | kick | 487 -> 487 | 9.1 -> 7.3 | 48 -> 47 |
+| monk | names | 450 -> 407 | 8.6 -> 4.2 | 34 -> 48 |
+| monk | palm | 300 -> 300 | 4.9 -> 4.6 | 60 -> 61 |
+| monk | storms | 549 -> 492 | 7.0 -> 4.5 | 28 -> 56 |
+| mage | demon | 341 -> 341 | 9.8 -> 4.0 | 141 -> 107 |
+| mage | ice | 561 -> 498 | 0.0 -> 0.0 | 47 -> 76 |
+| mage | lightning | 389 -> 359 | 0.0 -> 0.0 | 84 -> 84 |
+| mage | phoenix | 348 -> 335 | 18.9 -> 7.5 | 40 -> 45 |
+| mage | ray | 561 -> 518 | 0.0 -> 0.0 | 66 -> 93 |
+| mage | verdict | 387 -> 378 | 0.0 -> 0.0 | 57 -> 57 |
+| druid | bite | 474 -> 427 | 4.8 -> 4.3 | 16 -> 60 |
+| druid | dragon | 816 -> 623 | 5.0 -> 4.7 | 70 -> 71 |
+| druid | hunt | 672 -> 582 | 5.0 -> 4.7 | 22 -> 25 |
+| druid | jade | 1213 -> 905 | 5.6 -> 4.5 | 39 -> 70 |
+| druid | moon | 493 -> 481 | 6.4 -> 3.7 | 45 -> 45 |
+| druid | whirl | 517 -> 454 | 5.0 -> 4.7 | 36 -> 62 |

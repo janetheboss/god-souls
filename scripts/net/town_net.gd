@@ -4,7 +4,7 @@ extends Node
 ## the tables open each player's own things on his own machine. Child of the Hub; it lives as long as the town does.
 
 const EVERY := 0.07       ## seconds between two words about oneself
-const SILENT := 1.5       ## after so long without a word he is not in the town any more
+const SILENT := 4.0       ## after so long without a word he is not in the town any more (who leaves says so; a computer that catches its breath for a second or two is still there)
 const FAR := 320.0
 
 var party: Party

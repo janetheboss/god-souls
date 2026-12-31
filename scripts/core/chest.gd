@@ -69,6 +69,16 @@ static func wear(save: Dictionary, cls: String, uid: String, slot: String) -> bo
 static func take_off(save: Dictionary, cls: String, slot: String) -> void:
 	worn(save, cls).erase(slot)
 
+## The two weapons change hands: the left one is seen, and strikes.
+static func swap_hands(save: Dictionary, cls: String) -> void: hands(worn(save, cls))
+
+static func hands(on: Dictionary) -> void:
+	var was: Variant = on.get("weapon")
+	if not on.has("weapon_2"): return
+	on["weapon"] = on.weapon_2
+	if was == null: on.erase("weapon_2")
+	else: on["weapon_2"] = was
+
 # --- breaking things down ------------------------------------------------------------------------------------------
 ## Who holds it back: the classes that wear it and the builds it is part of. [] = nobody.
 static func held_by(save: Dictionary, uid: String) -> Array:

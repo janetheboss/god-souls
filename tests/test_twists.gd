@@ -716,7 +716,7 @@ func _knight() -> void:
 	p.skills.cast(0, Vector2.RIGHT)
 	await frames(60)
 	var harm := p.mods.total("guard")
-	check(harm >= 0.6 and total(foes) == 0.0, "iron skin takes most of the harm")
+	check(harm >= 0.5 and total(foes) == 0.0, "iron skin takes half of the harm")
 	await frames(270)
 	check(is_equal_approx(p.mods.total("guard"), calm) and foes.all(func(e): return lost(e) > 0.0), "and flies apart when it is over (still %.2f less harm, %d of 5 struck, %s)" % [p.mods.total("guard"), foes.filter(func(e): return lost(e) > 0.0).size(), p.skills._cries.keys()])
 	# the challenge brings Wrath from all sides

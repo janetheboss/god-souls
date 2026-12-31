@@ -66,7 +66,7 @@ var player: Player
 var map: RiftMap              ## where one can walk: the plan without what stands about in it (Mover)
 var spots: Array = PLACES.keys().map(func(id: String) -> Dictionary:
 	var q: Array = PLACES[id]
-	return {"id": id, "pos": (AT[id] as Vector2) + (q[0] as Vector2), "box": Rect2((q[1] as Rect2).position + (AT[id] as Vector2), (q[1] as Rect2).size), "label": q[2], "color": q[3]})
+	return {"id": id, "pos": (AT[id] as Vector2) + (q[0] as Vector2), "box": Rect2((q[1] as Rect2).position + (AT[id] as Vector2), (q[1] as Rect2).size), "label": q[2], "color": q[3]}.merged({"round": Rect2((SOLID[id][0] as Rect2).position + (AT[id] as Vector2), (SOLID[id][0] as Rect2).size)} if id != "gate" else {}))      # through the gate one goes from before it, all else is used from every side
 var near: Dictionary = {}
 var sealed: Callable             ## may nothing about him be changed now? (OpenRift.sealed)
 var save: Dictionary = {}     ## set by Game: the hub marks NPCs that have a new story beat
@@ -87,12 +87,12 @@ static var _task: int = -1
 static func ahead() -> void:
 	if _laid.is_empty() and _task < 0: _task = WorkerThreadPool.add_task(func() -> void: _laid = _reckon(), false, "the town")
 	WeaponArt.fetch(Terrain.pictures(FloorsData.get_floor(THEME)) + Spells.pictures(), false)      # and its pictures and models are read meanwhile, and those of the spells
-	for id in Shrines.TALL: ResourceLoader.load_threaded_request("res://art/models/p_%s.glb" % id)
+	for id in Shrines.TALL: Cores.want("res://art/models/p_%s.glb" % id)
 	Puppets.expect(["ferryman", "keeper", BODY.veteran])
 	Puppets.soon(["w_sword", "w_shield", "w_hammer", "w_spear", "w_dagger"])      # what spells throw and let fall (Spells.weapon)
 
 static func joined() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if _task >= 0: Cores.join(_task)
 	_task = -1
 
 static func _reckon() -> Array:
@@ -233,7 +233,7 @@ func _physics_process(_d: float) -> void:
 	near = {}
 	var bd := 96.0
 	for s in spots:
-		var d := player.global_position.distance_to(s.pos as Vector2)
+		var d := Mover.gap(player.global_position, s)
 		if d < bd:
 			bd = d
 			near = s

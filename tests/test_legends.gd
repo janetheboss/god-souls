@@ -133,7 +133,7 @@ func trigger(pw: Dictionary) -> void:
 
 ## Every word a power may use. One this test does not know is a power nobody has tried.
 const KNOWN: Array[String] = ["close", "drain", "most", "again", "uses", "on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
-	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop", "blows"]
+	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop", "blows", "spell"]
 
 ## As many of what a power counts as there may be.
 func give(per: String, most: int) -> int:
@@ -262,6 +262,8 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 		return
 	if pw.has("tune"):
 		var id: String = pw.tune.spell
+		if id.begins_with("el:"):      # tried on a spell of it that has all it changes
+			id = SkillsData.of(cls).filter(func(q): return SkillsData.meant(id, q) and (not pw.tune.has("mult") or (q.get("mult", 0.0) as float) > 0.0) and (pw.tune.get("times", {}) as Dictionary).keys().all(func(k): return (q.get(k, 0) as float) > 0.0))[0].id
 		var bare := p.skills.made(id).duplicate()
 		stage(pw, cls)
 		var now := p.skills.made(id)
@@ -330,7 +332,8 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 						want = minf(5.0, pw.cap)
 					"near": want = minf(5.0, pw.cap)
 					_: want = give(pw.per, pw.cap)
-			"knife": p.weapons.hold("daggers")
+			"knife": p.weapons.hold("knife")
+			"have": p.skills.bar[0] = pw.spell
 			"ground": p.mods.set_layer("shelter", p.skills.made("hallowed_ground").shelter)
 		if pw["while"] == "unhurt": p.legend._hurt_at = -99.0
 		for i in 16:
@@ -604,7 +607,7 @@ func _new_ones() -> void:
 		var els := {}
 		for s in SkillsData.of(c): if s.has("el"): els[s.el] = true
 		check(els.size() >= 3 and els.keys().all(func(e): return SkillsData.elements(c).has(e)) and SkillsData.of(c).all(func(s): return s.has("el") or float(s.get("mult", 0.0)) == 0.0), "%s: every spell that deals damage has an element, three kinds at least" % c)
-	check(ClassData.ARMS.keys().all(func(w): return SkillsData.PLAIN_EL.has(w)), "every arm's plain blow has one")
+	check(WeaponsData.ORDER.all(func(w): return SkillsData.PLAIN_EL.has(w)), "every arm's plain blow has one")
 	check(LegendData.PROCS.values().all(func(c): return SkillsData.EL_COL.has(c.el)), "and so has everything items set off")
 	# the witching hour: five seconds in every ten
 	stage(LegendData.ITEMS.m_witching[0], "knight")
@@ -632,13 +635,14 @@ func _new_ones() -> void:
 	p.mods.set_layer("test", {"damage": 1.0, "might": 1.0})
 	check(is_equal_approx(p.weapons.second(), plain * 4.0), "might multiplies what damage gives")
 	var took := []
-	for m in [{"armor": 0.6}, {"armor": 0.6, "guard": 0.5}]:
+	for m in [{"armor": 0.2}, {"armor": 0.2, "guard": 0.5}, {"armor": 0.6, "guard": 0.55}]:
 		p.mods.set_layer("test", m)
 		p.health.reset()
 		p.health._iframes = 0.0
 		p.hurt(40.0, p.global_position)
 		took.append(p.health.max_health - p.health.current)
-	check(took[0] > 0.0 and is_equal_approx(took[1], took[0] * 0.5), "guard halves what armour lets through (%.1f, %.1f)" % took)
+	check(took[0] > 0.0 and is_equal_approx(took[1], took[0] * 0.5), "guard halves what armour lets through (%.1f, %.1f)" % took.slice(0, 2))
+	check(is_equal_approx(took[2], 40.0 * (p.get_parent() as Room).threat * Modifiers.LEAST), "but both together never keep all of it from him (%.1f of 40)" % took[2])
 	# summons grow with him
 	stage({}, "monk")
 	var a := p.helpers.call_ally("imp", 9.0)

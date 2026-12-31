@@ -48,6 +48,7 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 | Use, pick up | G, or click it | LT | L2 |
 | Inventory | I | View | Create |
 | Spells page | S | in the inventory | in the inventory |
+| The whole map, in a rift | M | D-pad left | D-pad left |
 | Menu | Esc | Menu | Options |
 | Strike without walking up | Shift | | |
 

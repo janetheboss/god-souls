@@ -87,7 +87,7 @@ func _init() -> void:
 						for it in o.items + o.cube: if not told.has(RelicsData.get_def(it).name): bad.append("%s %s: %s is not named" % [cls, id, it])
 						for sp in o.bar + [SkillsData.DASH[cls]]: if not told.has(SkillsData.spell(cls, sp).name): bad.append("%s %s: %s is not named" % [cls, id, sp])
 						var q := OutfitsData.build(cls, id)
-						if q[1].worn.size() != 11 or q[1].cube.size() != 3 or Chest.called(q[0], q[1]) == "": bad.append("%s %s: not whole" % [cls, id])
+						if q[1].worn.size() != 12 or q[1].cube.size() != 3 or Chest.called(q[0], q[1]) == "": bad.append("%s %s: not whole" % [cls, id])
 				elif t[0] == "sets":
 					for sid in RelicsData.SETS.keys().filter(func(q): return RelicsData.SETS[q].cls == cls and RelicsData.set_size(q) > 2):
 						ui.sid = sid

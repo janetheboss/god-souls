@@ -40,6 +40,7 @@ var rs: RunState
 var save: Dictionary = {}
 var run: RunController
 var _canvas: Control
+var map := MapView.new()
 var _back: Control                 ## what the orbs lie in: sculptures and the bar
 var _orbs: Array[ShaderMaterial] = []
 var _fuel: Dictionary = {}
@@ -78,6 +79,7 @@ func _ready() -> void:
 	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.draw.connect(_draw_hud)
 	add_child(_canvas)
+	add_child(map)
 	visible = false
 
 func bind(p: Player, save_data: Dictionary, run_state: RunState = null, run_ctrl: RunController = null) -> void:
@@ -100,6 +102,8 @@ func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_t += delta
+	var rm: Room = run.room if run != null and is_instance_valid(run.room) else null
+	map.show_it(player, rm, delta)
 	var r := clampf(player.health.current / maxf(player.health.max_health, 0.001), 0.0, 1.0)
 	_hp_trail = r if _hp_trail < r else maxf(r, _hp_trail - delta * 0.4)
 	var b := _boss()
@@ -195,7 +199,8 @@ func _stack(at: Vector2, c: Array) -> void:
 	var col: Color = c[1]
 	var r := Rect2(at - Vector2(22, 22), Vector2(44, 44))
 	_canvas.draw_rect(r.grow(3.0), Color(0, 0, 0, 0.75))
-	var icon := WeaponArt.tree_icon(c[4] as String) if (c[4] as String).begins_with("stat_") else WeaponArt.relic_icon(c[4] as String)
+	var pic: String = c[4]
+	var icon := WeaponArt.skill_icon(pic.trim_prefix("skill:")) if pic.begins_with("skill:") else WeaponArt.tree_icon(pic) if pic.begins_with("stat_") else WeaponArt.relic_icon(pic)
 	if icon != null: _canvas.draw_texture_rect(icon, r, false, Color.WHITE if c[3] else Color(0.4, 0.38, 0.42))
 	var long := (c[2] as float) * 4.0      # its four sides run out one after the other
 	var p := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y), r.position]
@@ -232,7 +237,6 @@ func _slot(p: Vector2, key: String, icon: Texture2D, glyph: String, cool: float,
 	_canvas.draw_string(f, plate.position + Vector2((w - f.get_string_size(key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x) * 0.5, 11.0), key, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1, 0.9, 0.66))
 
 ## The rift: its bar across the top while hunting, where to go once it is full, the map so far, and what E would do.
-const MAP := Rect2(1036, 20, 226, 108)
 func _draw_rift(rm: Room) -> void:
 	var c: Color = rm.fd.accent
 	if rm.state in ["hunt", "rising"]:
@@ -245,32 +249,10 @@ func _draw_rift(rm: Room) -> void:
 		_text(Vector2(640, 72), "%s is coming" % BossesData.get_def(rm.def.boss as String).name if rm.full else "%d%%" % int(rm.progress * 100.0), 16, Color(1.0, 0.55, 0.4) if rm.full else UiTheme.INK, true)
 	if rs != null and rs.level > 0: _draw_clock(rm)
 	if rs != null: _draw_tasks()
-	# map
-	_canvas.draw_style_box(_frame(0.2, 0.66), MAP.grow(9.0))
-	var k := minf(MAP.size.x / rm.map.w, MAP.size.y / rm.map.rows)
-	var o := MAP.position + (MAP.size - Vector2(rm.map.w, rm.map.rows) * k) * 0.5
-	_canvas.draw_texture_rect_region(rm.fog_tex, Rect2(o, Vector2(rm.map.w, rm.map.rows) * k), Rect2(0, 0, rm.map.w, rm.map.rows))
-	var dot := func(p: Vector2, r: float, col: Color) -> void: if p.y < rm.map.rows * RiftMap.CELL: _canvas.draw_circle(o + p / RiftMap.CELL * k, r, col)
-	for e in rm.enemies:
-		if is_instance_valid(e) and e.elite and not e.asleep:
-			dot.call(e.global_position, 2.5, Color(1.0, 0.8, 0.3) if e.kind == "leader" else Color(0.45, 0.7, 1.0))
-	for t in rm.things:
-		if t.has("sign"):   # the Burning Tree is on the map from the start: a gold star that beats
-			var m: Vector2 = o + (t.pos as Vector2) / RiftMap.CELL * k
-			var big := 5.5 + 1.2 * sin(_t * 4.0)
-			for q in 2:
-				_canvas.draw_set_transform(m, PI * 0.25 * q, Vector2.ONE)
-				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(0, -big), Vector2(big * 0.24, 0), Vector2(0, big), Vector2(-big * 0.24, 0)]), Auras.HOLY)
-				_canvas.draw_colored_polygon(PackedVector2Array([Vector2(-big, 0), Vector2(0, -big * 0.24), Vector2(big, 0), Vector2(0, big * 0.24)]), Auras.HOLY)
-			_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		elif rm.fog.get_pixelv(rm.map.cell_of(t.pos as Vector2)).a > 0.0:
-			if t.has("way") or t.has("back"): dot.call(t.pos, 3.6 + 0.8 * sin(_t * 5.0), Color(0.6, 0.8, 1.0) if t.has("way") else Color(0.95, 0.78, 0.45))
-			else: dot.call(t.pos, 2.5, Color(0.6, 1.0, 0.7))
+	if not map.large:
+		_canvas.draw_rect(MapView.SMALL, Color(0.02, 0.018, 0.025, 0.78))
+		_canvas.draw_style_box(_frame(0.2, 0.66), MapView.SMALL.grow(9.0))
 	var goal := rm.portal
-	if rm.state == "cleared": dot.call(goal, 4.0 + sin(_t * 5.0), Color(0.6, 0.8, 1.0))
-	for h in rm.heroes:
-		dot.call(h.global_position, 3.5, Color.BLACK)
-		dot.call(h.global_position, 2.5, Color.WHITE if h == player else ClassData.get_def(h.weapons.cls).color as Color)
 	if (rm.state == "cleared" or not rm.way.is_empty() and rm.empty()) and goal.distance_to(player.global_position) > 640.0:   # an arrow at the screen's edge
 		var d := (goal - player.global_position).normalized()
 		var p := Vector2(640, 350) + d * Vector2(300, 220)
@@ -292,7 +274,7 @@ func _draw_rift(rm: Room) -> void:
 
 ## Under the map: his bet with the demon, and the curse he has woken: what for, how far, and how long still.
 func _draw_tasks() -> void:
-	var y := 196.0 if rs.level > 0 else 141.0
+	var y := MapView.SMALL.end.y + (68.0 if rs.level > 0 else 13.0)
 	var all := []
 	if rs.bet.has("id"):
 		var b := rs.bet
@@ -318,9 +300,9 @@ func _draw_clock(rm: Room) -> void:
 	if left <= 0.0: c = Color(0.75, 0.45, 0.4)
 	elif left < 60.0: c = Color(1.0, 0.22, 0.15).lerp(Color.WHITE, 0.25 + 0.25 * sin(_t * 8.0))
 	elif rm.state == "cleared": c = UiTheme.INK
-	_canvas.draw_style_box(_frame(0.2, 0.66), Rect2(1027, 141, 244, 46))
-	_text(Vector2(1149, 166), RiftData.says_time(left) if left > 0.0 else "Too late", 22, c, true, true)
-	var line := Rect2(1044, 174, 210, 4)
+	_canvas.draw_style_box(_frame(0.2, 0.66), Rect2(1027, 197, 244, 46))
+	_text(Vector2(1149, 222), RiftData.says_time(left) if left > 0.0 else "Too late", 22, c, true, true)
+	var line := Rect2(1044, 230, 210, 4)
 	_canvas.draw_rect(line.grow(1.0), Color(0, 0, 0, 0.75))
 	_canvas.draw_rect(Rect2(line.position, Vector2(line.size.x * gone, line.size.y)), c.darkened(0.25))
 	if rs.goal > 0.0: _canvas.draw_rect(Rect2(line.position.x + line.size.x * rs.goal / RiftData.TIME - 1.0, line.position.y - 5.0, 2.0, 14.0), UiTheme.GOLD if rs.clock < rs.goal else Color(0.5, 0.42, 0.3))      # his best time here
@@ -361,10 +343,10 @@ func _draw_streak() -> void:
 	var n := run.streak
 	var c := Color(0.85, 0.75, 0.6).lerp(Color(1.0, 0.12, 0.06), clampf(n / 40.0, 0.0, 1.0))
 	var beat := maxf(run.streak_t / RunController.STREAK_S - 0.85, 0.0) * 60.0   # jumps with each kill
-	_text(Vector2(1180, 300), str(n), 40 + mini(n / 4, 16) + int(beat), c, true, true)
-	_text(Vector2(1180, 326), "SLAUGHTER" if n >= RunController.STREAK_MIN else "KILLS", 16, c, true, true)
-	_canvas.draw_rect(Rect2(1120, 334, 120, 4), Color(0, 0, 0, 0.6))
-	_canvas.draw_rect(Rect2(1120, 334, 120.0 * clampf(run.streak_t / RunController.STREAK_S, 0.0, 1.0), 4), c)
+	_text(Vector2(965, 64), str(n), 40 + mini(n / 4, 16) + int(beat), c, true, true)
+	_text(Vector2(965, 88), "SLAUGHTER" if n >= RunController.STREAK_MIN else "KILLS", 16, c, true, true)
+	_canvas.draw_rect(Rect2(910, 96, 110, 4), Color(0, 0, 0, 0.6))
+	_canvas.draw_rect(Rect2(910, 96, 110.0 * clampf(run.streak_t / RunController.STREAK_S, 0.0, 1.0), 4), c)
 
 
 func _draw_hud() -> void:
@@ -409,9 +391,13 @@ func _draw_hud() -> void:
 		line2 = "Shards %d" % (save.get("shards", 0) as int)
 	_text(Vector2(640, BAR_POS.y - 6), "%s  ·  %s" % [("%s, %s" % [ClassData.get_def(w.cls).name, ClassData.FORMS[w.form].name]) if w.form != "" else ClassData.get_def(w.cls).name, line2], 14, rc, true)
 	var cx := 0.0
-	for c in player.legend.clocks():   # powers that keep time: a ring running down (or filling), lit while it is upon him
+	var up := 0.0
+	for c in player.legend.clocks():   # what stands for him, what lends him strength, and powers that keep time: a ring running down (or filling), lit while it is upon him
 		var cc: Color = c[1]
-		var cp := Vector2(BAR_POS.x + 20.0 + cx, BAR_POS.y - 62.0)
+		if cx + (54.0 if c.size() > 4 else 140.0) > BAR_SIZE.x:      # no more room over the bar: another row over this one
+			cx = 0.0
+			up += 60.0
+		var cp := Vector2(BAR_POS.x + 20.0 + cx, BAR_POS.y - 62.0 - up)
 		if c.size() > 4:      # a stack: its picture, how many there are, and how long they stay
 			_stack(cp + Vector2(8, -6), c)
 			cx += 62.0

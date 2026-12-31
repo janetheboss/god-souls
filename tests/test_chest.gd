@@ -118,7 +118,7 @@ func _wearing() -> void:
 		var rs := RunState.new()
 		rs.cls = c
 		RunController.dress(p, s, rs)
-		check(rs.relics.size() == 11 and p.weapons.weapon_id == arm and p.mods.total("damage") + p.mods.total("skill_dmg") > 0.1 and p.legend.powers.size() >= 11, "%s: eleven legendaries on, their stats and their powers" % c)
+		check(rs.relics.size() == 12 and p.weapons.weapon_id == arm and p.mods.total("damage") + p.mods.total("skill_dmg") > 0.1 and p.legend.powers.size() >= 12, "%s: twelve legendaries on, their stats and their powers" % c)
 		p.queue_free()
 	# breaking down
 	var held: String = Chest.worn(s, "knight").weapon
@@ -187,7 +187,7 @@ func _wardrobe() -> void:
 	GemData.pick(s, "knight", "falling_star", 1)
 	s["class"] = "druid"
 	check(Chest.save_build(s, "") and s.builds[1].name == "Druid 2" and s.builds[1]["class"] == "druid", "without a name it is given one")
-	var bells := {"class": "knight", "worn": {}, "cube": {"jewel": "r_proteus"}, "bar": ["righteous_blow", "iron_skin", "circling_bells", "falling_star"], "pick": {}}
+	var bells := {"class": "knight", "worn": {}, "cube": {"1": "r_proteus"}, "bar": ["righteous_blow", "iron_skin", "circling_bells", "falling_star"], "pick": {}}
 	for id in RelicsData.pieces("bell").slice(0, 5): bells.worn[RelicsData.slots_for(RelicsData.get_def(id).kind)[0]] = _put(s, id, 5, 0)
 	check(Chest.called(s, bells) == "Choir of the Falling Bell: Hammers of Light, Sword from Heaven", "one with a set is called by the set and the spells it strikes with (%s)" % Chest.called(s, bells))
 	for u in bells.worn.values(): s.items.erase(u)
@@ -208,13 +208,13 @@ func _cube() -> void:
 	s.shards = Cube.COST * 4 + 10
 	for c in ClassData.ORDER:
 		var all := Cube.all_for(c)
-		check(all.size() == {"knight": 77, "hunter": 69, "monk": 66, "mage": 65, "druid": 66}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.PLACES.keys().all(func(p): return all.any(func(id): return Cube.place_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some for each place" % [c, all.size()])
+		check(all.size() == {"knight": 93, "hunter": 81, "monk": 78, "mage": 76, "druid": 77}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.SORTS.keys().all(func(p): return all.any(func(id): return Cube.sort_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some of each sort" % [c, all.size()])
 	check(not Cube.unlock(s, "knight", "g_bell_head") and not Cube.unlock(s, "knight", "nothing") and s.shards == Cube.COST * 4 + 10, "no set piece, nothing that is not there")
-	check(Cube.unlock(s, "knight", "r_draupnir") and Cube.on(s, "knight") == {"jewel": "r_draupnir"} and s.shards == Cube.COST * 3 + 10 and not Cube.unlock(s, "knight", "r_draupnir"), "unlocked once, for shards, and chosen at once")
-	check(Cube.unlock(s, "knight", "r_andvari") and Cube.on(s, "knight").jewel == "r_draupnir", "a second jewel waits")
-	Cube.choose(s, "knight", "r_andvari")
-	check(Cube.on(s, "knight").jewel == "r_andvari", "chosen, it takes the first one's place")
-	check(Cube.unlock(s, "knight", "w_hammer_sharur") and Cube.unlock(s, "knight", "h_minos") and Cube.on(s, "knight").size() == 3 and not Cube.unlock(s, "knight", "m_pollux"), "one of each place; without shards nothing more")
+	check(Cube.unlock(s, "knight", "r_draupnir") and Cube.on(s, "knight") == {"1": "r_draupnir"} and s.shards == Cube.COST * 3 + 10 and not Cube.unlock(s, "knight", "r_draupnir"), "unlocked once, for shards, and chosen at once")
+	check(Cube.unlock(s, "knight", "r_andvari") and Cube.on(s, "knight") == {"1": "r_draupnir", "2": "r_andvari"}, "a second jewel lies beside it")
+	check(Cube.unlock(s, "knight", "w_hammer_sharur") and Cube.on(s, "knight").size() == 3 and Cube.unlock(s, "knight", "h_minos") and not Cube.on(s, "knight").values().has("h_minos") and not Cube.unlock(s, "knight", "m_pollux"), "three at a time: a fourth is unlocked and waits; without shards nothing more")
+	check(not Cube.choose(s, "knight", "h_minos") and Cube.on(s, "knight").size() == 3, "nothing is pushed out for it")
+	check(Cube.choose(s, "knight", "r_draupnir") and Cube.choose(s, "knight", "h_minos") and Cube.on(s, "knight") == {"1": "h_minos", "2": "r_andvari", "3": "w_hammer_sharur"}, "one is put back, and there is room")
 	Cube.choose(s, "monk", "w_hammer_sharur")
 	check(Cube.on(s, "monk").is_empty(), "a hammer's power is not for the monk")
 	var p := Player.new()
@@ -292,7 +292,7 @@ func _cube() -> void:
 			var out: float = p2 * one.call(2) + p1 * one.call(1) + (1.0 - p1 - p2) * one.call(0)
 			if out >= Cube.price(r, lv) + ItemData.shards(x): poor.append("%s at %d: %.0f for %d" % [r, lv, out, Cube.price(r, lv) + ItemData.shards(x)])
 	check(poor.is_empty(), "no recipe makes shards %s" % [poor])
-	check(Cube.clean({"own": {"h_minos": 1, "g_bell_head": 1, "zzz": 1}, "on": {"knight": {"armor": "h_minos", "jewel": "h_minos", "weapon": "w_hammer_sharur"}, "wizard": {}}}) == {"own": {"h_minos": 1}, "on": {"knight": {"armor": "h_minos"}}}, "a broken altar is mended")
+	check(Cube.clean({"own": {"h_minos": 1, "g_bell_head": 1, "zzz": 1}, "on": {"knight": {"armor": "h_minos", "jewel": "h_minos", "weapon": "w_hammer_sharur"}, "wizard": {}}}) == {"own": {"h_minos": 1}, "on": {"knight": {"1": "h_minos"}}}, "a broken altar is mended")
 
 func _search() -> void:
 	var s := SaveService.defaults()
@@ -567,10 +567,13 @@ func _screens() -> void:
 	for i in 3: await process_frame
 	var low: Array = g.screens._foot.get_children()
 	var page: Rect2 = (g.screens._foot.get_parent() as Control).get_global_rect().grow(1.0)
-	check(low.size() == 4 and low.all(func(b: Control) -> bool: return page.encloses(b.get_global_rect())), "four buttons below a page all stay on it")
+	check(low.size() == 3 and low.all(func(b: Control) -> bool: return page.encloses(b.get_global_rect())), "the buttons below a page all stay on it")
 	g.screens.end_screen(true, {"level": 3, "floor": 6, "kills": 9, "shards": 5, "found": home}, 5, g.screens.close, g.save)
 	await process_frame
-	g.screens._buttons().filter(func(b): return b.text == "Dismantle what you do not need")[0].pressed.emit()
+	check(not g.screens._buttons().any(func(b): return (b.text as String).contains("Dismantle")), "nothing is taken apart at the end of a rift")
+	g.screens.dismantle(g.save, func() -> void: g.screens.end_screen(true, {"level": 3, "floor": 6, "kills": 9, "shards": 5, "found": home}, 5, g.screens.close, g.save))
+	await process_frame
+	g.screens._buttons().filter(func(b): return b.get_meta("only", "") == "last")[0].pressed.emit()
 	await process_frame
 	check(bs.call("item").map(func(b): return b.get_meta("item")) == [home[1].uid, home[0].uid] and ui.only == "last", "after a run: only what it brought home")
 	mark.call("shown")[0].pressed.emit()
@@ -592,7 +595,7 @@ func _screens() -> void:
 	bs.call("save")[0].pressed.emit()
 	await process_frame
 	var cards := g.screens._box.find_children("*", "PanelContainer", true, false).filter(func(c): return c.has_meta("build"))
-	check(g.save.builds.size() == 1 and cards.size() == 1 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("piece")).size() == 11 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("spell")).size() == 5, "the wardrobe: the build with its eleven places, four spells and the dash")
+	check(g.save.builds.size() == 1 and cards.size() == 1 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("piece")).size() == 12 and cards[0].find_children("*", "", true, false).filter(func(c): return c.has_meta("spell")).size() == 5, "the wardrobe: the build with its eleven places, four spells and the dash")
 	bs.call("class").filter(func(b): return b.get_meta("class") == "monk")[0].pressed.emit()
 	await process_frame
 	check(g.save["class"] == "monk" and g.hub.player.weapons.cls == "monk", "another class at a press")
@@ -609,7 +612,7 @@ func _screens() -> void:
 	check(bs.call("power").size() == Cube.all_for("knight").size(), "the altar shows every power of the class")
 	power.call("r_draupnir").pressed.emit()
 	await process_frame
-	check(g.save.shards == 500 and Cube.on(g.save, "knight").get("jewel", "") == "r_draupnir", "a press unlocks it")
+	check(g.save.shards == 500 and Cube.on(g.save, "knight").values() == ["r_draupnir"], "a press unlocks it")
 	power.call("r_draupnir").pressed.emit()
 	await process_frame
 	check(Cube.on(g.save, "knight").is_empty(), "another puts it back")

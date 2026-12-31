@@ -97,7 +97,7 @@ func _another() -> void:
 	g.save.worn["hunter"] = {}
 	for id in ["h_ariadne", "t_fleece"]: Chest.wear(g.save, "hunter", Chest.put(g.save, ItemData.of(3, id)), Chest.free_slot(g.save, "hunter", (g.save.items as Dictionary).keys()[-1]))
 	g.save.cube.own["s_talos"] = 1
-	g.save.cube.on["hunter"] = {"armor": "s_talos"}
+	g.save.cube.on["hunter"] = {"1": "s_talos"}
 	Chest.save_build(g.save, "His")
 	g.save["class"] = "druid"
 	s.sheet(g.save, g.hub.player, s.close)

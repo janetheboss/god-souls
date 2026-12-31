@@ -136,7 +136,7 @@ func _physics_process(delta: float) -> void:
 				if s.has("shelter") and not s.has("proc"):
 					var on := runner.player.global_position.distance_to(global_position) <= (s.r as float) + 12.0
 					_shelter(on)
-					if on and s.has("mend"): runner.player.health.heal(runner.player.health.max_health * (s.mend as float))
+					if on and s.has("mend"): runner.player.health.win(runner.player.health.max_health * (s.mend as float))
 				if s.has("pull"):
 					for t in runner.player.weapons._targets():
 						var away := global_position - t.global_position

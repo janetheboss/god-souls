@@ -33,9 +33,9 @@ func _ready() -> void:
 		return _crack()
 
 ## Something one can use: it is gone once it is used, unless what it does gives it back.
-func _offer(what: String, p: Vector2, label: String, act: Callable, light: Color, nodes: Array) -> void:
+func _offer(what: String, p: Vector2, label: String, act: Callable, light: Color, nodes: Array, body: Dictionary = {}) -> void:
 	nodes.append(TexLayer.light(room, p, 230.0, light, 0.4 if Fx.solid(room) != null else 0.7, 0.2))
-	var t := {"pos": p, "label": label, "act": act, "what": what}
+	var t := {"pos": p, "label": label, "act": act, "what": what}.merged(body)
 	room.things.append(t)
 	_of[what] = [t, nodes]
 
@@ -78,7 +78,8 @@ func _demon(p: Vector2) -> void:
 		var to := room.player.global_position - n.position
 		if Puppets.has("brass_magistrate"): Puppets.show_on(n, n, "brass_magistrate", "Idle", t, to if to.length() < 420.0 else Vector2(0, 1), TALL, Vector2.ZERO, t, Color(1.12, 1.02, 0.95)))
 	if DisplayServer.get_name() != "headless": get_tree().process_frame.connect(n.queue_redraw)
-	_offer("demon", p + Vector2(0, 92), "The Demon's Wager", func() -> void: if room.demon_asked.is_valid(): room.demon_asked.call(), RED, [n] + _model("wager", p + Vector2(0, 46), 72.0))
+	_offer("demon", p + Vector2(0, 92), "The Demon's Wager", func() -> void: if room.demon_asked.is_valid(): room.demon_asked.call(), RED, [n] + _model("wager", p + Vector2(0, 46), 72.0),
+		{"round": Rect2(p + Vector2(-38, -52), Vector2(76, 112)), "box": Rect2(p + Vector2(-62, -34 - TALL), Vector2(124, TALL + 112))})      # he and his table: used from every side, and a click on either means him
 
 # --- the cursed chest ------------------------------------------------------------------------------------------------
 func _chest(p: Vector2) -> void:
@@ -93,7 +94,8 @@ func _chest(p: Vector2) -> void:
 		for i in 2: n.draw_arc(Vector2.ZERO, 58.0 + 9.0 * i + 3.0 * sin(t * 2.2 + i), 0.0, TAU, 48, Color(RED, 0.5 - 0.18 * i), 3.0)
 		n.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE))
 	if DisplayServer.get_name() != "headless": get_tree().process_frame.connect(n.queue_redraw)
-	_offer("curse", p + Vector2(0, 26), "A cursed chest: slay all who guard it, in time", func() -> void: if room.curse_asked.is_valid(): room.curse_asked.call(), RED, [n] + _model("chest", p, 66.0))
+	_offer("curse", p + Vector2(0, 26), "A cursed chest: slay all who guard it, in time", func() -> void: if room.curse_asked.is_valid(): room.curse_asked.call(), RED, [n] + _model("chest", p, 66.0),
+		{"round": Rect2(p + Vector2(-40, -18), Vector2(80, 40)), "box": Rect2(p + Vector2(-48, -70), Vector2(96, 96))})
 
 # --- the hidden room -------------------------------------------------------------------------------------------------
 func _crack() -> void:

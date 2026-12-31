@@ -23,6 +23,23 @@ func _init() -> void:
 		check(h.thing_at((s.box as Rect2).get_center()).get("id", "") == s.id, "a click on %s means it" % s.id)
 		for o in h.spots: check(o == s or not (o.box as Rect2).intersects(s.box), "%s and %s do not share a click" % [s.id, o.id])
 	check(h.thing_at(Hub.START + Vector2(0, 90)).is_empty(), "a click on the bare floor means nothing")
+	for s in h.spots:      # used from every side where there is floor
+		if not s.has("round"): continue
+		var deaf := []
+		var tried := 0
+		for i in 8:
+			var q: Vector2 = (s.round as Rect2).get_center() + Vector2.from_angle(TAU * i / 8.0) * 170.0
+			if h.map.at(h.map.cell_of(q)) != 1: continue
+			tried += 1
+			p.global_position = q
+			p.velocity = Vector2.ZERO
+			got[0] = ""
+			p.mover.go(p, s.pos, s)
+			for k in 150:
+				await physics_frame
+				if got[0] != "": break
+			if got[0] != s.id or p.global_position.distance_to(q) > 215.0: deaf.append([i, got[0], q.round(), p.global_position.round()])
+		check(deaf.is_empty() and tried >= 4, "%s is used from every side he comes from (%d) %s" % [s.id, tried, deaf])
 	var on_foot := func(id: String) -> Vector2: return h.spots.filter(func(s: Dictionary) -> bool: return s.id == id)[0].pos
 	var things: Array = ["chest", "cube", "table", "ferryman", "veteran"].map(on_foot)
 	var spells: Array = ["altar", "paragon", "keeper"].map(on_foot) + [Hub.AT.dummy]

@@ -122,7 +122,7 @@ func _init() -> void:
 			sum += p.health.current / p.health.max_health - share
 			await physics_frame
 		most.append(sum)
-	check(absf(most[0] - 0.12) < 0.02 and absf(most[1] - 0.24) < 0.03, "at most 12%% of his life a second, twice that below 40%% %s" % [most.map(func(v): return snappedf(v, 0.001))])
+	check(absf(most[0] - 0.05) < 0.015 and absf(most[1] - 0.075) < 0.02, "at most 5%% of his life a second, half as much again below 40%% %s" % [most.map(func(v): return snappedf(v, 0.001))])
 	# off with the pieces, and he throws again
 	rc.rs.take_off(rc.rs.relics.keys()[0], p)
 	check(not p.skills.close and CloseData.SPELLS.keys().all(func(id): return not p.skills.made(id).has("close")) and p.skills.made("fireball").shape == "bomb" and p.weapons.def.kind == "projectile", "one piece less, and every spell is what it was")

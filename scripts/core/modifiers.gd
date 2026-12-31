@@ -10,8 +10,8 @@ const CAPS: Dictionary = {
 	"minion_dmg": 2.0, "minion_hp": 1.5, "minion_as": 1.0, "minion_ms": 0.6, "summon_dur": 1.0,
 	"dmg_full": 1.0, "dmg_marked": 1.0, "dmg_burning": 1.0, "dmg_poisoned": 1.0, "status_dmg": 1.0, "status_dur": 1.0,
 	"cost_red": 0.6, "potion_cd": 0.6, "potion_heal": 1.0, "skill_dmg": 3.0, "power_gain": 1.5, "power_regen": 60.0,
-	"guard": 0.6, "might": 30.0,   # what sets give: each multiplies on its own (Player.hurt, WeaponController._dmg)
-	"regen": 0.05, "dodge": 0.5, "splash": 1.0,
+	"guard": 0.55, "might": 30.0,   # what sets give: each multiplies on its own (Player.hurt, WeaponController._dmg)
+	"regen": 0.03, "dodge": 0.5, "splash": 1.0,
 }
 
 var values: Dictionary = {}
@@ -58,6 +58,10 @@ func copy() -> Modifiers:
 	m._lent = _lent.duplicate()
 	m._values2 = _print(m.values, m._layers)
 	return m
+
+## What of a blow gets through to him. Each reduction has its cap, but the two multiply: together they leave at least this much, or whoever has both stands for ever.
+const LEAST := 0.28
+func through() -> float: return maxf((1.0 - minf(total("armor"), 0.6)) * (1.0 - total("guard")), LEAST)
 
 func layer(key: String) -> Dictionary:
 	return _layers.get(key, {})

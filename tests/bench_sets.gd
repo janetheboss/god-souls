@@ -130,7 +130,7 @@ func _fight(_lvl: int, secs: float, boss: bool) -> Array:
 				if f[1] <= 0.0:
 					foes.erase(f)
 					_foe(f[2], false)
-		tough += (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard")) / p.health.max_health
+		tough += p.mods.through() / p.health.max_health
 		hurt_t -= 1.0 / 60.0
 		if hurt_t <= 0.0:
 			hurt_t = 1.0

@@ -145,7 +145,7 @@ void fragment() {
 	for (int i = 0; i < 3; i++) {
 		float f = float(i); float n = layer((q - eye * (0.72 - f * 0.22)) / (3400.0 - f * 700.0) + f * 0.31, vec2(TIME * (0.0016 + f * 0.0012), TIME * 0.0007));
 		float n2 = layer((q - eye * (0.72 - f * 0.22) + vec2(-46.0, -70.0)) / (3400.0 - f * 700.0) + f * 0.31, vec2(TIME * (0.0016 + f * 0.0012), TIME * 0.0007));
-		float body = smoothstep(0.42 + f * 0.06, 0.72 + f * 0.05, n);
+		float body = smoothstep(0.34 + f * 0.05, 0.98, n);
 		c = mix(c, cloud.rgb * (0.35 + f * 0.3) * (1.0 + clamp((n - n2) * 5.0, -0.5, 0.9)), body * (0.6 + f * 0.12));
 	}
 	float far = texture(noise, q / 5200.0 + floor(TIME * 0.4) * 0.37).r; float beat = max(sin(TIME * 17.0), 0.0) * smoothstep(0.93, 1.0, fract(TIME * 0.4) + 0.0) + smoothstep(0.985, 1.0, fract(TIME * 0.4 + 0.5));
@@ -463,7 +463,7 @@ func _paint(mats: Dictionary) -> void:
 	if not _firm.is_empty():
 		var bl: Dictionary = fd.below
 		var kind: String = bl.kind
-		var hot := Color(bl.hot)
+		var hot := Color(bl.hot) if kind == "lava" else Stage.calm(Color(bl.hot), 0.5) * 0.62      # what lies below is dark, or the eye goes there first
 		mats["drop"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "sink": _depth(), "mist": hot * (bl.get("shine", 0.35) as float)})
 		mats["below"] = _mat(kind, {"lava": LAVA, "water": WATER, "mist": ABYSS}[kind], {"tex": Spells.noise(), "hot": hot, "crust": Color(bl.crust)} if kind != "mist" else {"noise": Spells.noise(), "deep": Color(bl.crust), "cloud": hot, "storm": bl.get("storm", 0.0)})
 

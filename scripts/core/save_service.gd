@@ -293,7 +293,7 @@ static func save_data(d: Dictionary) -> bool:
 	_idle = false
 	_lock.unlock()
 	if start:
-		if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+		if _task >= 0: Cores.join(_task)
 		_task = WorkerThreadPool.add_task(_work.bind(path), true, "the save")
 	return true
 
@@ -309,7 +309,7 @@ static func _work(to: String) -> void:
 
 static func joined() -> void:
 	if _task < 0: return
-	WorkerThreadPool.wait_for_task_completion(_task)
+	Cores.join(_task)
 	_task = -1
 
 static func _write(d: Dictionary, to: String) -> bool:

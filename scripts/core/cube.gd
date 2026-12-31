@@ -1,15 +1,17 @@
 class_name Cube
 extends RefCounted
-## The Altar of Powers. The power of a legendary (LegendData.ITEMS), unlocked there for good with shards, is his without the item: three at a
-## time, one of a weapon, one of a piece of armour, one of a jewel. Chosen in the lobby, they hold for the whole run and cannot be changed in it.
+## The Altar of Powers. The power of a legendary (LegendData.ITEMS), unlocked there for good with shards, is his without the item: any three at a
+## time, of whatever sort: three weapons, three jewels, one of each. Chosen in the lobby, they hold for the whole run and cannot be changed in it.
 ## In the save: "cube": {"own": {item id: 1}, "on": {class: {place: item id}}}.
 
 const COST := 400
-const PLACES: Dictionary = {"weapon": ["Weapon", ["weapon"]], "armor": ["Armour", ["head", "shoulders", "torso", "arm", "pants", "legs"]], "jewel": ["Jewel", ["ring", "amulet"]]}
+const PLACES: Array[String] = ["1", "2", "3"]
+## What sort of thing a power is of: to find it by.
+const SORTS: Dictionary = {"weapon": ["Weapon", ["weapon"]], "armor": ["Armour", ["head", "shoulders", "torso", "arm", "pants", "legs"]], "jewel": ["Jewel", ["ring", "amulet"]]}
 
-static func place_of(id: String) -> String:
+static func sort_of(id: String) -> String:
 	var kind := (RelicsData.get_def(id).kind as String).trim_suffix("_l").trim_suffix("_r")
-	return PLACES.keys().filter(func(p: String) -> bool: return kind in PLACES[p][1])[0]
+	return SORTS.keys().filter(func(p: String) -> bool: return kind in SORTS[p][1])[0]
 
 ## Legendaries only: a set's power is in wearing it.
 static func may(id: String) -> bool:
@@ -25,21 +27,27 @@ static func has(save: Dictionary, id: String) -> bool:
 static func on(save: Dictionary, cls: String) -> Dictionary:
 	return (save.cube.on as Dictionary).get(cls, {}) as Dictionary
 
-## Pays for a power. It is chosen at once if its place is free.
+## Pays for a power. It is chosen at once if a place is free.
 static func unlock(save: Dictionary, cls: String, id: String) -> bool:
 	if not may(id) or has(save, id) or (save.shards as int) < COST: return false
 	save.shards = (save.shards as int) - COST
 	save.cube.own[id] = 1
-	if not on(save, cls).has(place_of(id)): choose(save, cls, id)
+	choose(save, cls, id)
 	return true
 
-## Lays an unlocked power in its place; the one that lies there is put back.
-static func choose(save: Dictionary, cls: String, id: String) -> void:
-	if not has(save, id) or not RelicsData.class_of(id) in ["", cls]: return
+## Lays an unlocked power in the first free place; one that lies there already is put back. False if nothing came of it: all three are taken, and which of them goes he must say.
+static func choose(save: Dictionary, cls: String, id: String) -> bool:
+	if not has(save, id) or not RelicsData.class_of(id) in ["", cls]: return false
 	if not (save.cube.on as Dictionary).has(cls): save.cube.on[cls] = {}
 	var mine: Dictionary = save.cube.on[cls]
-	if mine.get(place_of(id), "") == id: mine.erase(place_of(id))
-	else: mine[place_of(id)] = id
+	var free := PLACES.filter(func(p: String) -> bool: return not mine.has(p))
+	if mine.values().has(id): mine.erase(mine.find_key(id))
+	elif free.is_empty(): return false
+	else: mine[free[0]] = id
+	return true
+
+## The same powers, whichever lies where?
+static func same(a: Dictionary, b: Dictionary) -> bool: return a.size() == b.size() and a.values().all(func(id: String) -> bool: return b.values().has(id))
 
 # --- transmuting ---------------------------------------------------------------------------------------------------
 ## What else the altar does: a thing is laid in and paid for, and another comes out. price: shards, times the bonus of the deepest rift he has closed, for ancient and primal ones come out as often as there; more than what may come
@@ -100,6 +108,10 @@ static func clean(raw: Variant) -> Dictionary:
 
 static func clean_on(cube: Dictionary, cls: String, raw: Variant) -> Dictionary:
 	var out := {}
-	if raw is Dictionary:
-		for p in raw: if (cube.own as Dictionary).has(str(raw[p])) and place_of(str(raw[p])) == str(p) and RelicsData.class_of(str(raw[p])) in ["", cls]: out[str(p)] = str(raw[p])
+	if not raw is Dictionary: return out
+	var fine := func(id: String) -> bool: return (cube.own as Dictionary).has(id) and RelicsData.class_of(id) in ["", cls] and not out.values().has(id)
+	for p in PLACES: if raw.has(p) and fine.call(str(raw[p])): out[p] = str(raw[p])
+	for p in SORTS:      # from when each sort had a place of its own
+		var free := PLACES.filter(func(q: String) -> bool: return not out.has(q))
+		if raw.has(p) and fine.call(str(raw[p])) and not free.is_empty(): out[free[0]] = str(raw[p])
 	return out

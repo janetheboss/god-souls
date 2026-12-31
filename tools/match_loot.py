@@ -8,7 +8,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); M = os.path.join(ROOT, "art", "models")
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 rows = re.findall(r'\["(\w+)", "[^"]+", "(?:legendary|set)", "(\w+)", "(\w*)"', open(os.path.join(ROOT, "scripts", "data", "relics_data.gd"), encoding="utf-8").read())
-GROUP = {"arm_l": "arm", "arm_r": "arm"}; FAMILY = {"daggers": "dagger", "claws": "claw"}
+GROUP = {"arm_l": "arm", "arm_r": "arm"}; FAMILY = {"knife": "dagger", "daggers": "dagger", "claws": "claw"}
 
 
 def look(i):

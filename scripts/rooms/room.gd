@@ -53,7 +53,8 @@ var upheaval: Upheaval
 var rise_at := Vector2.INF        ## where he climbs out
 var _wave: float = -1.0           ## how far the wave has run that sweeps the others away (a keystone rift, once the bar is full)
 var _floor_sign: Sprite2D      ## the great sign on the floor, spent when the way opens
-var fog: Image                    ## the minimap: floor cells seen so far
+var fog: Image                    ## the map: what he has seen so far, floor (alpha) and rock (MapView)
+const ROCK := Color(0, 1, 0, 0)
 var fog_tex: ImageTexture
 var _t: float = 0.0
 var _tick: float = 0.0
@@ -110,7 +111,7 @@ static func laid(m: RiftMap, d: Dictionary) -> Array:
 static func joined() -> Dictionary:
 	var was := _next
 	_next = {}
-	if was.has("task"): WorkerThreadPool.wait_for_task_completion(was.task as int)
+	if was.has("task"): Cores.join(was.task as int)
 	return was
 
 func _ready() -> void:
@@ -558,7 +559,7 @@ func make_way(r: Rect2, all: Rect2) -> void:
 	dressing.light_up(r)
 	for y in range(floori(all.position.y / RiftMap.CELL), ceili(all.end.y / RiftMap.CELL)):
 		for x in range(floori(all.position.x / RiftMap.CELL), ceili(all.end.x / RiftMap.CELL)):
-			if map.at(Vector2i(x, y)) == 0 and map.inside(Vector2i(x, y)): fog.set_pixel(x, y, Color.TRANSPARENT)
+			if map.at(Vector2i(x, y)) == 0 and map.inside(Vector2i(x, y)): fog.set_pixel(x, y, ROCK)
 
 ## Who and what belongs to the fight is inside r: he, those at his side, the foes at his heels, and whatever lay where rock is now.
 func gather(r: Rect2) -> void:
@@ -729,12 +730,11 @@ func _look_around() -> void:
 			var d := _flow[map._i(pk.cell as Vector2i)]
 			if d >= 0 and d <= (FoeTricks.LIE if pk.get("waits", false) else WAKE_CELLS):
 				_wake(pk)
-	var art: Color = (fd.accent as Color).lerp(Color.WHITE, 0.55)
 	for c: Vector2i in cells:
 		for y in range(maxi(c.y - 8, 0), mini(c.y + 9, map.h)):
 			for x in range(maxi(c.x - 11, 0), mini(c.x + 12, map.w)):
-				if map.grid[y * map.w + x] == 1 and (not map.secret.has_point(Vector2i(x, y)) or map.secret.has_point(c)):
-					fog.set_pixel(x, y, Color(art.r, art.g, art.b, 0.5))
+				if Vector2((x - c.x) / 11.6, (y - c.y) / 8.6).length_squared() > 1.0 or map.secret.has_point(Vector2i(x, y)) and not map.secret.has_point(c): continue
+				fog.set_pixel(x, y, Color.WHITE if map.grid[y * map.w + x] == 1 else ROCK)
 	fog_tex.update(fog)
 
 ## In a normal rift he is fiercer than what guards a keystone rift (RiftData.LASTS, DEEP_FURY), and whoever is on the stage fights on beside him.
@@ -831,7 +831,7 @@ func near_thing(him: Player = player) -> Dictionary:
 	var best: Dictionary = {}
 	var bd := 84.0
 	for t in things:
-		var d := (t.pos as Vector2).distance_to(him.global_position)
+		var d := Mover.gap(him.global_position, t)
 		if d < bd:
 			bd = d
 			best = t
@@ -842,7 +842,7 @@ func thing_at(at: Vector2) -> Dictionary:
 	var best: Dictionary = {}
 	var bd := 52.0
 	for t in things:
-		var d := ((t.pos as Vector2) + Vector2(0, -16)).distance_to(at)
+		var d := 30.0 if t.has("box") and (t.box as Rect2).has_point(at) else ((t.pos as Vector2) + Vector2(0, -16)).distance_to(at)
 		if d < bd:
 			bd = d
 			best = t

@@ -32,38 +32,34 @@ static var _kept: Dictionary = {}  ## id -> its model, held while it may be met 
 static func expect(ids: Array) -> void:
 	for id: String in _kept.keys():
 		if not id in ids:
-			if _kept[id] == null and ResourceLoader.load_threaded_get_status(DIR + id + ".glb") == ResourceLoader.THREAD_LOAD_IN_PROGRESS: continue      # let go next time: to wait for it here once brought the engine down
-			_model(id)
+			if _kept[id] == null and not Cores.drop(DIR + id + ".glb"):
+				if Cores.busy(DIR + id + ".glb"): continue      # let go next time: to wait for it here once brought the engine down
+				_model(id)
 			_kept.erase(id)
 	for id: String in ids:
 		if has(id) and not _kept.has(id):
-			ResourceLoader.load_threaded_request(DIR + id + ".glb")
+			Cores.want(DIR + id + ".glb")
 			_kept[id] = null
 
 ## Those who live on the floor he comes to: it stays dark until they have been read (Game.behind), or the first pack he meets would be waited for in the open.
 static var near: Array = []
 static func ready() -> bool:
-	return near.all(func(id: String) -> bool: return _kept.get(id, 0) != null or ResourceLoader.load_threaded_get_status(DIR + id + ".glb") != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+	return near.all(func(id: String) -> bool: return _kept.get(id, 0) != null or not Cores.busy(DIR + id + ".glb"))
 
 static var _his: Dictionary = {}   ## what he, his shapes and his helpers are made of and hold: read once, or every spirit he calls would stop the game to read it again
 static func _of_his(name: String) -> PackedScene:
-	if _his.get(name) == null: _his[name] = ResourceLoader.load_threaded_get(DIR + name + ".glb") if _his.has(name) else load(DIR + name + ".glb")
+	if _his.get(name) == null: _his[name] = Cores.take(DIR + name + ".glb")
 	return _his[name] as PackedScene
 ## What the spells on his bar will need: fetched beside the game, before he calls for it.
 static func soon(ids: Array) -> void:
 	for id: String in ids:
 		if has(id) and not _his.has(id):
-			ResourceLoader.load_threaded_request(DIR + id + ".glb")
+			Cores.want(DIR + id + ".glb")
 			_his[id] = null
-
-static func settle() -> void:
-	for d: Dictionary in [_kept, _his]:
-		for id: String in d:
-			if d[id] == null: d[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
 
 static func _model(id: String) -> PackedScene:
 	if not _kept.has(id): return _of_his(id) if id in BY_THE_HERO or ClassData.FORMS.has(id) or HelpersData.ALLIES.has(id) or id == "horse" else load(DIR + id + ".glb") as PackedScene
-	if _kept[id] == null: _kept[id] = ResourceLoader.load_threaded_get(DIR + id + ".glb")
+	if _kept[id] == null: _kept[id] = Cores.take(DIR + id + ".glb")
 	return _kept[id] as PackedScene
 
 static func one(from: Node) -> Puppets:
@@ -244,15 +240,15 @@ static func _library() -> AnimationLibrary:
 ## Weapon id -> what each fist holds (art/models/w_*.glb: grip at the origin, its point along +z) as [model, bone, turn (degrees), px it is
 ## moved along the fingers]. A fist's own axes: y the fingers, z the thumb's side.
 const HOLDS: Dictionary = {
-	"sword": [["w_sword", "R", Vector3.ZERO]], "hammer": [["w_hammer", "R", Vector3.ZERO]], "spear": [["w_spear", "R", Vector3.ZERO]], "bow": [["w_bow", "L", Vector3.ZERO]], "gun": [["w_gun", "R", Vector3(-90, 0, 0)]],
+	"sword": [["w_sword", "R", Vector3.ZERO]], "hammer": [["w_hammer", "R", Vector3.ZERO]], "spear": [["w_spear", "R", Vector3.ZERO]], "trident": [["w_trident", "R", Vector3.ZERO]], "bow": [["w_bow", "L", Vector3.ZERO]], "crossbow": [["w_crossbow", "R", Vector3(-90, 0, 90)]], "knife": [["w_dagger", "R", Vector3.ZERO]], "shield": [["w_shield", "L", Vector3.ZERO]], "book": [["w_book", "L", Vector3.ZERO]],
 	"daggers": [["w_dagger", "R", Vector3.ZERO], ["w_dagger", "L", Vector3.ZERO]], "claws": [["w_claw", "R", Vector3(-90, 0, 0)], ["w_claw", "L", Vector3(-90, 0, 0)]],
 	"staff": [["w_staff", "R", Vector3.ZERO]], "axe": [["w_axe", "R", Vector3.ZERO]], "orb": [], "none": []}
 const BY_THE_HERO: Array[String] = ["hero", "hunter", "druid", "monk", "mage"]      ## bodies whose fingers close round what they hold
 
 ## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none; id: which one it is (of the orbs
 ## each has its own shape).
-func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool = false, id: String = "") -> void:
-	var key := weapon + glow.to_html() + str(shield) + (id if weapon == "orb" else "")
+func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, id: String = "") -> void:
+	var key := weapon + glow.to_html() + (id if weapon == "orb" else "")
 	if b.is_empty() or b.get("armed", "") == key:
 		return
 	b["armed"] = key
@@ -261,7 +257,7 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool 
 	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)
 	if sk.is_empty():
 		return
-	for h in (HOLDS.get(weapon, []) as Array) + ([["w_shield", "L", Vector3.ZERO]] if shield else []):
+	for h in HOLDS.get(weapon, []) as Array:
 		if not ResourceLoader.exists(DIR + h[0] + ".glb"):
 			continue
 		var at := BoneAttachment3D.new()
@@ -283,7 +279,7 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, shield: bool 
 				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				mt.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 				mt.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.07 if weapon in ["staff", "axe", "claws"] else 0.22)      # wood would drown in it
+				mt.albedo_color = Color(glow.r, glow.g, glow.b, 0.07 if weapon in ["staff", "axe", "claws", "book", "shield", "trident", "crossbow"] else 0.22)      # wood would drown in it
 				(m as MeshInstance3D).material_overlay = mt
 		held.append(at)
 	if weapon == "orb":          # it hangs over his open hand and burns in its own colour
@@ -422,8 +418,7 @@ const EMBER: Dictionary = {"cinder_hulk": "ff4a22", "ash_thrall": "ff7a20", "gat
 ## A colour laid over the paint of some, to part them from each other at a glance
 const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.55, 1.28, 1.1), "forge_titan": Color(0.6, 0.52, 0.5), "ossuary_giant": Color(0.84, 0.86, 0.72), "bell_tyrant": Color(1.45, 1.6, 1.3), "rift_walker": Color(0.72, 0.42, 1.05), "infernal_slime": Color(1.1, 0.9, 0.8)}
 ## What some carry: [weapon (HOLDS), a shield as well]
-const ARMED: Dictionary = {"astral_sentinel": ["spear", false], "fallen_champion": ["hammer", false], "stitched_ogre": ["axe", false],
-	"gate_warden": ["hammer", false], "god_king": ["sword", false], "storm_archon": ["sword", false]}
+const ARMED: Dictionary[String, String] = {"astral_sentinel": "spear", "fallen_champion": "hammer", "stitched_ogre": "axe", "gate_warden": "hammer", "god_king": "sword", "storm_archon": "sword"}
 static var _foe: Shader
 func skin(b: Dictionary, e: Enemy) -> void:
 	if not b.has("skins"):
@@ -431,7 +426,7 @@ func skin(b: Dictionary, e: Enemy) -> void:
 		b["ills"] = Vector4.ZERO
 		var rm := e.get_parent() as Room
 		var air := Color(rm.fd.get("sky", "ffffff")) if rm != null else Color.WHITE
-		if ARMED.has(e.def_id) and not b.own: arm(b, ARMED[e.def_id][0], Color.WHITE, ARMED[e.def_id][1])
+		if ARMED.has(e.def_id) and not b.own: arm(b, ARMED[e.def_id])
 		var tint := Color.WHITE.lerp(air / maxf(air.get_luminance(), 0.1), 0.16) * (DYE.get(e.def_id, Color.WHITE) as Color)
 		if rm != null and not e is Boss and not e.def_id in (rm.fd.enemies as Array): tint = tint.lerp((rm.fd.accent as Color) / maxf((rm.fd.accent as Color).get_luminance(), 0.45), 0.13)       # far from home it takes on the colours of the place
 		for m in (b.node as Node).find_children("*", "MeshInstance3D", true, false):

@@ -813,7 +813,7 @@ func ladder(save: Dictionary, on_back: Callable, cls: String = "", lit: Dictiona
 # --- altars: to the left what the altar does, to the right always the same: his things ---------------------------------
 const WORK := Vector2(546.0, 594.0)
 const BAG := Vector2(640.0, 594.0)
-const DOLL: Array[String] = ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", ""]      ## as it hangs on him, three beside each other
+const DOLL: Array[String] = ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", "weapon_2"]      ## as it hangs on him, three beside each other
 var _shelf: Dictionary = {"text": "", "page": 0, "mine": true}
 var _tabs: Array = []         ## the tabs of the page, as _page has them: a gamepad's shoulders go from one to the next
 var _turn: Callable           ## its triggers: so many pages (or levels) on
@@ -1816,7 +1816,7 @@ func _words(t: String, col: Color, size: int, wide: float, lit: bool = true) -> 
 			r.add_text(q[1])
 			if kind: r.pop()
 			continue
-		r.add_image(WeaponArt.skill_icon(q[0] as String), size + 5, size + 5, Color.WHITE if lit else Color(0.55, 0.53, 0.53), INLINE_ALIGNMENT_CENTER)
+		r.add_image(WeaponArt.skill_icon((q[0] as String).trim_prefix("close:")), size + 5, size + 5, Color.WHITE if lit else Color(0.55, 0.53, 0.53), INLINE_ALIGNMENT_CENTER)
 		r.push_color((s.col as Color).lerp(Color.WHITE, 0.45) if lit else (s.col as Color).lerp(Color(0.5, 0.48, 0.46), 0.7))
 		r.add_text("\u00a0" + (q[1] as String))
 		r.pop()
@@ -2048,7 +2048,7 @@ func _line(text: String, col: Color, size: int) -> Label:
 	l.add_theme_color_override("font_color", col)
 	return l
 
-const SHAPES: Dictionary = {"shoulders": "s_atlas", "head": "h_ajax", "amulet": "a_khepri", "arm_l": "m_heracles", "arm_r": "m_heracles", "torso": "t_beowulf", "ring_1": "r_tyr", "ring_2": "r_tyr", "pants": "p_orion", "legs": "l_vidar", "weapon": "w_sword_durendal"}
+const SHAPES: Dictionary = {"shoulders": "s_atlas", "head": "h_ajax", "amulet": "a_khepri", "arm_l": "m_heracles", "arm_r": "m_heracles", "torso": "t_beowulf", "ring_1": "r_tyr", "ring_2": "r_tyr", "pants": "p_orion", "legs": "l_vidar", "weapon": "w_sword_durendal", "weapon_2": "w_shield_evalach"}
 ## small: for a row of them; an empty place is left without its name.
 func _slot_box(rs: RunState, sl: String, small: bool = false) -> Control:
 	var pc := PanelContainer.new()
@@ -2373,7 +2373,6 @@ func end_screen(victory: bool, summary: Dictionary, gained: int, on_done: Callab
 			chest_ui = ChestUi.new()
 			chest_ui.s = self
 		chest_ui.last = found.map(func(it: Dictionary) -> String: return it.uid)
-		_button("Dismantle what you do not need", func() -> void: dismantle(save, func() -> void: end_screen(victory, summary, gained, on_done, save, next), Callable(), true), _foot).custom_minimum_size = Vector2(400, 46)
 	if next.is_valid() and not save.is_empty():      # what he will most likely want now, without a walk through the town
 		var keys_: int = save.keystones
 		var to := mini(lv + 1, Game.opened(save)) if victory and not late else lv
@@ -2423,16 +2422,16 @@ func sheet(save: Dictionary, p: Player, on_done: Callable, run: RunController = 
 		chest_ui.s = self
 	chest_ui.open(save, p, on_done, run, at, foot)
 
-## The page where things are taken apart, from somewhere else than the chest. altar: the way back to its powers. last: only what this run brought home.
-func dismantle(save: Dictionary, on_done: Callable, altar: Callable = Callable(), last: bool = false) -> void:
+## The page where things are taken apart, from somewhere else than the chest. altar: the way back to its powers.
+func dismantle(save: Dictionary, on_done: Callable, altar: Callable = Callable()) -> void:
 	if chest_ui == null:
 		chest_ui = ChestUi.new()
 		chest_ui.s = self
-	chest_ui.open(save, null, on_done, null, "break", [], altar, "last" if last else "")
+	chest_ui.open(save, null, on_done, null, "break", [], altar)
 
 ## The Altar of Powers: to the left the three that go with him, to the right every legendary power of his class, each to be unlocked for good with shards;
 ## below them what the one pointed at does. Pressed: unlocked, chosen, or put back. The things themselves stay at the altar: he neither wears nor carries them.
-var _powers: Dictionary = {"place": "", "text": ""}
+var _powers: Dictionary = {"sort": "", "text": ""}
 func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	var cls: String = save["class"]
 	ClassData.fuel = ClassData.fuel_of(cls)
@@ -2448,6 +2447,12 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		var id: String = Cube.on(save, cls).get(place, "")
 		var plate := Panel.new()
 		plate.set_meta("place", place)
+		if id != "":      # pressed, it goes back
+			plate.gui_input.connect(func(e: InputEvent) -> void:
+				if not (e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]): return
+				Cube.choose(save, cls, id)
+				SaveService.save_data(save)
+				again.call("%s is put back." % RelicsData.get_def(id).name))
 		plate.custom_minimum_size = Vector2(364, 100)
 		var face := UiTheme.pane_box(0.0, Color(0.85, 0.55, 0.22) if id != "" else Color(0.3, 0.24, 0.16))
 		if id == "": face.corner = 0.0
@@ -2459,8 +2464,8 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		box.position = Vector2(11, 11)
 		box.size = Vector2(78, 78)
 		plate.add_child(box)
-		for q in [[RelicsData.get_def(id).name if id != "" else "Empty", RelicsData.RARITY_COLOR.legendary if id != "" else MUTED, 17, Rect2(100, 6, 196, 24)], [Cube.PLACES[place][0], UiTheme.GOLD, 14, Rect2(296, 7, 58, 22)],
-				[". ".join(LegendData.of_item(id).map(func(p: Dictionary) -> String: return LegendData.brief(LegendData.marked(p)))) if id != "" else "Choose one on the right.", Color(0.85, 0.8, 0.73) if id != "" else MUTED, 15, Rect2(100, 31, 256, 66)]]:
+		for q in [[RelicsData.get_def(id).name if id != "" else "Empty", RelicsData.RARITY_COLOR.legendary if id != "" else MUTED, 17, Rect2(100, 6, 196, 24)], [Cube.SORTS[Cube.sort_of(id)][0] if id != "" else "", UiTheme.GOLD, 14, Rect2(296, 7, 58, 22)],
+				[". ".join(LegendData.of_item(id).map(func(p: Dictionary) -> String: return LegendData.brief(LegendData.marked(p)))) if id != "" else "Any power on the right: of a weapon, of armour or of a jewel.", Color(0.85, 0.8, 0.73) if id != "" else MUTED, 15, Rect2(100, 31, 256, 66)]]:
 			var l: Control = _fit_words(q[0], q[1], q[2], (q[3] as Rect2).size) if q[2] == 15 else UiTheme.fit(q[0], q[1], q[2], (q[3] as Rect2).size)
 			l.position = (q[3] as Rect2).position
 			if q[2] == 14: (l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -2471,13 +2476,13 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", 6)
 	right.add_child(bar)
-	for q in [["All", ""]] + Cube.PLACES.keys().map(func(k: String) -> Array: return [Cube.PLACES[k][0], k]):
+	for q in [["All", ""]] + Cube.SORTS.keys().map(func(k: String) -> Array: return [Cube.SORTS[k][0], k]):
 		var b := _small(q[0], true, func() -> void:
-			_powers.place = q[1]
+			_powers.sort = q[1]
 			again.call())
 		b.theme_type_variation = "ChipButton"
 		b.toggle_mode = true
-		b.button_pressed = _powers.place == q[1]
+		b.button_pressed = _powers.sort == q[1]
 		b.custom_minimum_size = Vector2(74, 32)
 		b.set_meta("only", q[1])
 		bar.add_child(b)
@@ -2493,20 +2498,20 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	many.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(many)
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(766, 6 * 51 - 6)      # six rows hold every power of a class (90)
+	scroll.custom_minimum_size = Vector2(766, 6 * 48 - 6)      # six rows hold every power of a class (96)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	right.add_child(scroll)
 	var grid := GridContainer.new()
-	grid.columns = 15
+	grid.columns = 16
 	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 6)
 	scroll.add_child(grid)
-	var says := _reading(right, Vector2(766, 226))
-	says.add_child(UiTheme.fit(said if said != "" else "Point at a power to read it. Each costs %d shards, once and for good; press it to choose it or to put it back. Legendaries only: what a set does is won by wearing it." % Cube.COST, UiTheme.GOLD if said != "" else MUTED, 17, Vector2(740, 80), true))
+	var says := _reading(right, Vector2(766, 244))
+	says.add_child(UiTheme.fit(said if said != "" else "Point at a power to read it. Each costs %d shards, once and for good; press it to choose it or to put it back. Any three go with you, three weapons if you like. Legendaries only: what a set does is won by wearing it." % Cube.COST, UiTheme.GOLD if said != "" else MUTED, 17, Vector2(740, 80), true))
 	for id in all:
 		var mine := Cube.has(save, id)
 		var chosen: bool = Cube.on(save, cls).values().has(id)
-		var b := _item_tile(ItemData.of(0, id), "Chosen" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 45.0)
+		var b := _item_tile(ItemData.of(0, id), "On" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 42.0)
 		b.set_meta("power", id)
 		b.set_meta("does", "Unlock it: %d shards" % Cube.COST if not mine else ("Put it back" if chosen else "Take it along"))
 		if id == all[0]: b.set_meta("first", true)
@@ -2519,10 +2524,9 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 			var now := "%s is chosen." % name
 			if not mine:
 				if not Cube.unlock(save, cls, id): return again.call("%d shards are needed for %s." % [Cube.COST, name])
-				now = "%s is unlocked for good." % name
-			else:
-				Cube.choose(save, cls, id)
-				if chosen: now = "%s is put back." % name
+				now = "%s is unlocked for good.%s" % [name, "" if Cube.on(save, cls).values().has(id) else " Put one of the three back to take it along."]
+			elif not Cube.choose(save, cls, id): return again.call("All three places are taken. Put one of them back first.")
+			elif chosen: now = "%s is put back." % name
 			SaveService.save_data(save)
 			again.call(now))
 		grid.add_child(b)
@@ -2531,7 +2535,7 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		for b in grid.get_children():
 			var id: String = b.get_meta("power")
 			var told: String = ("%s %s" % [RelicsData.get_def(id).name, " ".join(LegendData.item_text(id))]).to_lower()
-			b.visible = (_powers.place == "" or Cube.place_of(id) == _powers.place) and Array(x.to_lower().split(" ", false)).all(func(w: String) -> bool: return told.contains(w))
+			b.visible = (_powers.sort == "" or Cube.sort_of(id) == _powers.sort) and Array(x.to_lower().split(" ", false)).all(func(w: String) -> bool: return told.contains(w))
 	find.text_changed.connect(narrow)
 	narrow.call(_powers.text)
 
@@ -2699,7 +2703,7 @@ func power_box(place: String, id: String, side: float, cls: String = "") -> Cont
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(side, side)
 	c.set_meta("altar", [place, id])
-	var tex := WeaponArt.relic_icon(id if id != "" else {"weapon": "w_sword_durendal", "armor": "t_beowulf", "jewel": "r_tyr"}[place])
+	var tex := WeaponArt.relic_icon(id if id != "" else {"1": "w_sword_durendal", "2": "t_beowulf", "3": "r_tyr"}[place])
 	c.draw.connect(func() -> void:
 		var m := c.size * 0.5
 		var r := minf(m.x, m.y) - 1.0
@@ -2761,7 +2765,7 @@ func _numbers(p: Player, columns: int = 4, most: int = 99) -> Control:
 		g.add_child(UiTheme.fit(["Damage", "Toughness", "Healing"][i], UiTheme.GOLD, 17, Vector2(130, 24), true))
 		g.add_child(UiTheme.fit([Fx.short((three[0] as float) * w.second() / (1.0 + p.mods.total("damage")) / (1.0 + p.mods.total("might")) / (1.0 + p.mods.total("attack_speed") * 0.5)), Fx.short((three[1] as float) * p.health.max_health / (1.0 + p.mods.total("max_health"))),
 			"%.0f%%" % ((three[2] as float) * 100.0)][i], Color(1.0, 0.95, 0.85), 19, Vector2(90, 24), true))
-	for pair in ([["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - (1.0 - minf(p.mods.total("armor"), 0.6)) * (1.0 - p.mods.total("guard"))) * 100.0)],
+	for pair in ([["Damage a second", "%.0f" % (hit * avg * rate * (1.0 + crit))], ["Life", "%.0f" % p.health.max_health], ["Damage taken", "-%.0f%%" % ((1.0 - p.mods.through()) * 100.0)],
 			["Critical chance", "%.0f%%" % (crit * 100.0)], ["Spell damage", "+%.0f%%" % (p.mods.total("skill_dmg") * 100.0)], ["Attacks a second", "%.2f" % rate], ["Damage a hit", "%.0f" % hit], ["%s gained" % ClassData.fuel.name, "+%.0f%%" % (p.mods.total("power_gain") * 100.0)],
 			["Life stolen", "%.1f%%" % (p.mods.total("lifesteal") * 100.0)], ["Move speed", "%.0f" % (p.stats.move_speed * (1.0 + p.mods.total("move_speed")))]] as Array).slice(0, most):
 		var a := _line(pair[0] as String, MUTED, 15)

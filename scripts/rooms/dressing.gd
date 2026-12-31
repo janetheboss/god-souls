@@ -131,7 +131,7 @@ static func furnish(r: Room) -> void:
 	d.fd = r.fd
 	d.art = r.fd.art
 	d.stage = r.stage
-	d.fire = Color(r.fd.get("fire", r.fd.accent))
+	d.fire = Color(r.fd.get("fire", r.fd.accent)).lerp(Color(1.0, 0.66, 0.34), 0.35)
 	d.rng.seed = hash([r.def.get("seed", 1), "look"])
 	r.dressing = d
 	d._used.append(r.shrine_at)
@@ -332,7 +332,7 @@ func _scatter() -> void:
 			var c := Vector2i(x, y)
 			if map.at(c) == 0: continue
 			var walls := 4 - map.at(c + Vector2i.UP) - map.at(c + Vector2i.DOWN) - map.at(c + Vector2i.LEFT) - map.at(c + Vector2i.RIGHT)
-			if rng.randf() > (0.24 if walls > 0 else 0.045): continue
+			if rng.randf() > (0.36 if walls > 0 else 0.085): continue
 			var p := map.pos_of(c)
 			if not _free(p, 50.0): continue
 			for i in (1 if walls == 0 else rng.randi_range(1, 2)): _drop(p + Vector2(rng.randf_range(-22, 22), rng.randf_range(-20, 20)), rng.randi() % 6)
@@ -509,21 +509,21 @@ func _air() -> void:
 	soft.resize(map.w * 2, map.h * 2, Image.INTERPOLATE_CUBIC)
 	var ac: Color = fd.accent
 	stage.add_child(_sheet(span * 0.5, span, 9.0, mat("mist", MIST, {"noise": Spells.noise(), "near": ImageTexture.create_from_image(soft), "span": span, "deep": sin(Stage.PITCH),
-		"col": ac.lerp(Color(0.5, 0.55, 0.7), 0.6) * 0.55, "much": fd.get("fog", 0.17)})))
-	var cool := Color(fd.get("sky", ac.lerp(Color(0.6, 0.72, 1.0), 0.7)))
-	for c in map.spots(rng, 13.0, 9):       # here and there light falls in
+		"col": Stage.calm(ac.lerp(Color(0.5, 0.55, 0.7), 0.6)) * 0.55, "much": (fd.get("fog", 0.17) as float) * 0.75})))
+	var cool := Stage.calm(Color(fd.get("sky", ac.lerp(Color(0.6, 0.72, 1.0), 0.7))), 0.65)
+	for c in map.spots(rng, 13.0, 5):       # here and there light falls in, hardly seen
 		var p := map.pos_of(c)
 		if p.distance_to(room.shrine_at) < 300.0: continue
 		var q := QuadMesh.new()
 		q.size = Vector2(230.0, 470.0) * Stage.U
 		var mi := MeshInstance3D.new()
 		mi.mesh = q
-		mi.material_override = mat("shaft", SHAFT, {"noise": Spells.noise(), "col": Color(cool.r, cool.g, cool.b, 0.11)})
+		mi.material_override = mat("shaft", SHAFT, {"noise": Spells.noise(), "col": Color(cool.r, cool.g, cool.b, 0.045)})
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.basis = Basis.from_euler(Vector3(-Stage.PITCH, 0, 0)) * Basis(Vector3(0, 0, 1), -0.42)
 		mi.position = Stage.at(p + Vector2(-88, -196), 0.0) + Vector3(0, 2.2, 0)
 		stage.add_child(mi)
-		stage.torch(p, 150.0, cool, 300.0, 1.3).light_specular = 0.2
+		stage.torch(p, 150.0, cool, 300.0, 0.9).light_specular = 0.2
 
 ## A pool that hurts, laid into the floor.
 static func pool(s: Stage, r: Rect2, at_art: int, rim: Color) -> void:

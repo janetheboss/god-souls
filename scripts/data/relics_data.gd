@@ -6,11 +6,11 @@ extends RefCounted
 ## Everything there is has a name in myth: legendaries and pieces of sets, nothing less.
 ## Stats are additive fractions; the effect stats (thunder, echo, nova, ghost) are read by RelicEffects. Icons: tools/comfy/gen_icons.py, tools/icons_from_paint.py -> art/icons/relics/<id>.png.
 
-const SLOTS: Array[String] = ["head", "amulet", "shoulders", "torso", "arm_l", "arm_r", "ring_1", "ring_2", "pants", "legs", "weapon"]
+const SLOTS: Array[String] = ["head", "amulet", "shoulders", "torso", "arm_l", "arm_r", "ring_1", "ring_2", "pants", "legs", "weapon", "weapon_2"]
 const SLOT_KIND: Dictionary = {"head": "head", "shoulders": "shoulders", "amulet": "amulet", "torso": "torso", "arm_l": "arm", "arm_r": "arm",
-	"ring_1": "ring", "ring_2": "ring", "pants": "pants", "legs": "legs", "weapon": "weapon"}
+	"ring_1": "ring", "ring_2": "ring", "pants": "pants", "legs": "legs", "weapon": "weapon", "weapon_2": "weapon"}      ## "weapon": his left hand. That one he is seen with and strikes with; the other lends its stats and its power
 const SLOT_NAME: Dictionary = {"head": "Helm", "shoulders": "Pauldrons", "amulet": "Amulet", "torso": "Armor", "arm_l": "Left Arm", "arm_r": "Right Arm",
-	"ring_1": "Ring", "ring_2": "Ring", "pants": "Girdle", "legs": "Boots", "weapon": "Weapon"}
+	"ring_1": "Ring", "ring_2": "Ring", "pants": "Girdle", "legs": "Boots", "weapon": "Left Hand", "weapon_2": "Right Hand"}
 const KIND_NAME: Dictionary = {"head": "Helm", "shoulders": "Pauldrons", "amulet": "Amulet", "torso": "Armor", "arm": "Bracers", "arm_l": "Left Arm", "arm_r": "Right Arm", "ring": "Ring", "pants": "Girdle", "legs": "Boots", "weapon": "Weapon"}
 const RARITY_COLOR: Dictionary = {"legendary": Color(1.0, 0.55, 0.12), "set": Color(0.25, 0.95, 0.35)}
 const RARITY_NAME: Dictionary = {"legendary": "Legendary", "set": "Set"}
@@ -29,7 +29,7 @@ const SPECIAL_TEXT: Dictionary = {
 	"sp_riposte": "after you are hit, your next hit within 3 s deals +%d%% damage",
 	"sp_radiance": "crits fire a ray of light through every foe ahead for %d%% damage",
 	"sp_barbs": "hits barb the foe: it bleeds %d a second for 3 s, stacking 3 times",
-	"sp_reach": "hits with the spear's tip (the far end of your reach) deal +%d%% damage",
+	"sp_reach": "hits with the tip (the far end of your reach) deal +%d%% damage",
 	"sp_gungnir": "every 4th hit hurls a spectral spear through the foes in its path for %d%% damage",
 	"sp_quake": "combo finishers crack the ground: foes within 150 take %d%% damage and are thrown back",
 	"sp_sunder": "hits sunder: the foe takes +%d%% damage from you for 4 s, stacking 5 times",
@@ -184,14 +184,14 @@ const LIST: Array = [
 	["w_sword_solais", "Claiomh Solais", "legendary", "weapon", "sword", "", {"crit": 0.08, "sp_radiance": 0.6}, "Irish: the sword of light"],
 
 	# --- axes (druid)
-	["w_axe_parashu", "Parashu", "legendary", "weapon", "axe", "", {"damage": 0.13}, "Hindu: the axe Rama of the Axe was given by the god of mountains"],
-	["w_axe_labrys", "The Labrys", "legendary", "weapon", "axe", "", {"attack_speed": 0.1, "crit": 0.04}, "Minoan: the double axe of the labyrinth"],
-	["w_axe_oshe", "Oshe of Shango", "legendary", "weapon", "axe", "", {"damage": 0.1, "thunder": 0.08}, "Yoruba: the thunder king's double axe"],
-	["w_axe_xingtian", "Axe of Xingtian", "legendary", "weapon", "axe", "", {"damage": 0.144}, "Chinese: he fought on without his head"],
-	["w_axe_pangu", "Axe of Pangu", "legendary", "weapon", "axe", "", {"damage": 0.12, "max_health": 0.06}, "Chinese: it parted heaven from earth"],
-	["w_axe_ukko", "Axe of Ukko", "legendary", "weapon", "axe", "", {"damage": 0.11, "thunder": 0.06}, "Finnish: the old man of the sky"],
-	["w_axe_sagaris", "Sagaris of the Amazons", "legendary", "weapon", "axe", "", {"attack_speed": 0.09, "damage": 0.06}, "Scythian: carried by riders who took no husbands"],
-	["w_axe_hel", "Hel, the Saint's Axe", "legendary", "weapon", "axe", "", {"damage": 0.132}, "Norwegian: a king's axe, named for the death goddess"],
+	["w_axe_parashu", "Claws of the Nahual", "legendary", "weapon", "claws", "", {"damage": 0.13}, "Aztec: at noon a man. Do not ask him about the evening"],
+	["w_axe_labrys", "Fangs of Skoll", "legendary", "weapon", "claws", "", {"attack_speed": 0.1, "crit": 0.04}, "Norse: the wolf that runs after the sun, and one day will have it"],
+	["w_axe_oshe", "Oshe of Shango", "legendary", "weapon", "staff", "", {"damage": 0.1, "thunder": 0.08}, "Yoruba: the thunder king's staff, danced with, seldom put down"],
+	["w_axe_xingtian", "Staff of Kuafu", "legendary", "weapon", "staff", "", {"damage": 0.144}, "Chinese: he ran after the sun until he died of thirst. The staff became a forest"],
+	["w_axe_pangu", "Claws of Artio", "legendary", "weapon", "claws", "", {"damage": 0.12, "max_health": 0.06}, "Gaulish: the bear who sits before the fruit, and shares it"],
+	["w_axe_ukko", "Rowan of Ukko", "legendary", "weapon", "staff", "", {"damage": 0.11, "thunder": 0.06}, "Finnish: the old man of the sky, and the only tree he spares"],
+	["w_axe_sagaris", "Crook of Pan", "legendary", "weapon", "staff", "", {"attack_speed": 0.09, "damage": 0.06}, "Greek: he calls, and the whole herd goes mad"],
+	["w_axe_hel", "Staff of Stribog", "legendary", "weapon", "staff", "", {"damage": 0.132}, "Slavic: every wind is his grandchild"],
 	# --- staves (mage)
 	["w_staff_merlin", "Staff of Merlin", "legendary", "weapon", "staff", "", {"skill_dmg": 0.16}, "Arthurian: he saw his own end and went to it"],
 	["w_staff_caduceus", "The Caduceus", "legendary", "weapon", "staff", "", {"skill_dmg": 0.12, "power_gain": 0.1}, "Greek: two snakes that stopped fighting"],
@@ -210,14 +210,14 @@ const LIST: Array = [
 	["w_orb_eris", "Apple of Eris", "legendary", "weapon", "orb", "", {"crit": 0.1}, "Greek: for the fairest"],
 	["w_orb_lapis", "The Philosopher's Stone", "legendary", "weapon", "orb", "", {"skill_dmg": 0.12, "cost_red": 0.05}, "Alchemical: it turns one thing into another"],
 	["w_orb_ryujin", "Pearl of Ryujin", "legendary", "weapon", "orb", "", {"skill_dmg": 0.13, "max_health": 0.04}, "Japanese: the dragon under the sea sleeps on it"],
-	["w_spear_achilles", "Ash of Pelion", "legendary", "weapon", "spear", "", {"range": 0.176}, "Greek: Achilles' spear-shaft"],
-	["w_spear_ares", "Pike of Ares", "legendary", "weapon", "spear", "", {"damage": 0.132}, "Greek: the war god's"],
-	["w_spear_areadbhar", "Areadbhar", "legendary", "weapon", "spear", "", {"damage": 0.144}, "Irish: the slaughterer, kept in a cauldron"],
-	["w_spear_trident", "Trident of Poseidon", "legendary", "weapon", "spear", "", {"special_cd": 0.16}, "Greek: the earth-shaker's trident"],
-	["w_spear_gaebolg", "Gae Bolg", "legendary", "weapon", "spear", "", {"sp_barbs": 4.0}, "Irish: Cu Chulainn's barbed spear"],
-	["w_spear_lugh", "Spear of Lugh", "legendary", "weapon", "spear", "", {"sp_reach": 0.35}, "Irish: it hungered for battle"],
-	["w_spear_gungnir", "Gungnir", "legendary", "weapon", "spear", "", {"damage": 0.12, "sp_gungnir": 0.8}, "Norse: Odin's spear never misses"],
-	["w_spear_trishula", "Trishula", "legendary", "weapon", "spear", "", {"range": 0.1, "damage": 0.08}, "Hindu: Shiva's trident"],
+	["w_spear_achilles", "Trident of Triton", "legendary", "weapon", "trident", "", {"range": 0.176}, "Greek: one note from his shell, and the sea lies down"],
+	["w_spear_ares", "Fork of Susanoo", "legendary", "weapon", "trident", "", {"damage": 0.132}, "Japanese: he wept until the mountains withered"],
+	["w_spear_areadbhar", "Prong of Namazu", "legendary", "weapon", "trident", "", {"damage": 0.144}, "Japanese: a catfish lies under the islands, and this holds him down"],
+	["w_spear_trident", "Trident of Poseidon", "legendary", "weapon", "trident", "", {"special_cd": 0.16}, "Greek: the earth-shaker's trident"],
+	["w_spear_gaebolg", "Teeth of Scylla", "legendary", "weapon", "trident", "", {"sp_barbs": 4.0}, "Greek: six heads, and three rows of these in each"],
+	["w_spear_lugh", "Trident of Nodens", "legendary", "weapon", "trident", "", {"sp_reach": 0.35}, "British: he hunts and he heals, and the dog beside him does both"],
+	["w_spear_gungnir", "Trident of Njord", "legendary", "weapon", "trident", "", {"damage": 0.12, "sp_gungnir": 0.8}, "Norse: he could not bear the wolves, and she could not bear the gulls"],
+	["w_spear_trishula", "Trishula", "legendary", "weapon", "trident", "", {"range": 0.1, "damage": 0.08}, "Hindu: Shiva's trident"],
 
 	["w_hammer_sucellus", "Mallet of Sucellus", "legendary", "weapon", "hammer", "", {"damage": 0.132}, "Gaulish: the good striker"],
 	["w_hammer_dagda", "Club of the Dagda", "legendary", "weapon", "hammer", "", {"range": 0.176}, "Irish: one end kills, the other revives"],
@@ -237,14 +237,14 @@ const LIST: Array = [
 	["w_bow_gandiva", "Gandiva", "legendary", "weapon", "bow", "", {"proj_count": 1.0, "damage": 0.08}, "Indian: Arjuna's bow"],
 	["w_bow_apollo", "Silver Bow of Apollo", "legendary", "weapon", "bow", "", {"damage": 0.1, "sp_plague": 5.0}, "Greek: its arrows brought plague"],
 
-	["w_gun_prometheus", "Spark of Prometheus", "legendary", "weapon", "gun", "", {"damage": 0.132}, "Greek: the stolen fire"],
-	["w_gun_perun", "Bolt of Perun", "legendary", "weapon", "gun", "", {"attack_speed": 0.11}, "Slavic: the thunderer's stone"],
-	["w_gun_agni", "Fire of Agni", "legendary", "weapon", "gun", "", {"damage": 0.144}, "Vedic: the fire that carries offerings"],
-	["w_gun_thunderbird", "Thunderbird", "legendary", "weapon", "gun", "", {"attack_speed": 0.128}, "North American: wings of thunder"],
-	["w_gun_vajra", "Vajra", "legendary", "weapon", "gun", "", {"sp_bolt": 1.2}, "Vedic: the thunderbolt"],
-	["w_gun_keraunos", "Keraunos", "legendary", "weapon", "gun", "", {"sp_static": 1.5}, "Greek: Zeus' thunderbolt"],
-	["w_gun_brahmastra", "Brahmastra", "legendary", "weapon", "gun", "", {"damage": 0.12, "proj_count": 1.0}, "Hindu: the creator's weapon"],
-	["w_gun_sudarshana", "Sudarshana Chakra", "legendary", "weapon", "gun", "", {"attack_speed": 0.06, "sp_chakra": 14.0}, "Hindu: Vishnu's spinning disc"],
+	["w_gun_prometheus", "Spark of Prometheus", "legendary", "weapon", "crossbow", "", {"damage": 0.132}, "Greek: the stolen fire"],
+	["w_gun_perun", "Bolt of Perun", "legendary", "weapon", "crossbow", "", {"attack_speed": 0.11}, "Slavic: the thunderer's stone"],
+	["w_gun_agni", "Fire of Agni", "legendary", "weapon", "crossbow", "", {"damage": 0.144}, "Vedic: the fire that carries offerings"],
+	["w_gun_thunderbird", "Thunderbird", "legendary", "weapon", "crossbow", "", {"attack_speed": 0.128}, "North American: wings of thunder"],
+	["w_gun_vajra", "Vajra", "legendary", "weapon", "crossbow", "", {"sp_bolt": 1.2}, "Vedic: the thunderbolt"],
+	["w_gun_keraunos", "Keraunos", "legendary", "weapon", "crossbow", "", {"sp_static": 1.5}, "Greek: Zeus' thunderbolt"],
+	["w_gun_brahmastra", "Brahmastra", "legendary", "weapon", "crossbow", "", {"damage": 0.12, "proj_count": 1.0}, "Hindu: the creator's weapon"],
+	["w_gun_sudarshana", "Sudarshana Chakra", "legendary", "weapon", "crossbow", "", {"attack_speed": 0.06, "sp_chakra": 14.0}, "Hindu: Vishnu's spinning disc"],
 
 	["w_daggers_medea", "Knife of Medea", "legendary", "weapon", "daggers", "", {"damage": 0.132}, "Greek: the sorceress of Colchis"],
 	["w_daggers_loki", "Fang of Loki", "legendary", "weapon", "daggers", "", {"attack_speed": 0.11}, "Norse: the trickster's"],
@@ -254,10 +254,10 @@ const LIST: Array = [
 	["w_daggers_baldr", "Mistletoe of Baldr", "legendary", "weapon", "daggers", "", {"sp_mistletoe": 2.0}, "Norse: the only thing that could kill him"],
 	["w_daggers_fragarach", "Fragarach", "legendary", "weapon", "daggers", "", {"damage": 0.12, "sp_answer": 1.5}, "Irish: the answerer"],
 	["w_daggers_kris", "Kris of Mpu Gandring", "legendary", "weapon", "daggers", "", {"lifesteal": 0.02, "attack_speed": 0.08}, "Javanese: the cursed kris"],
-	["w_daggers_meleager", "Tusk of the Calydonian Boar", "legendary", "weapon", "daggers", "", {"damage": 0.14}, "Greek: every hero in Greece came to hunt it"],
-	["w_daggers_skadi", "Ice Knives of Skadi", "legendary", "weapon", "daggers", "", {"damage": 0.1, "crit": 0.06}, "Norse: she left her husband for the mountains"],
-	["w_daggers_mixcoatl", "Obsidian Teeth of Mixcoatl", "legendary", "weapon", "daggers", "", {"attack_speed": 0.12, "damage": 0.05}, "Aztec: the Cloud Serpent, who taught men to hunt"],
-	["w_daggers_cailleach", "Sgian of the Cailleach", "legendary", "weapon", "daggers", "", {"special_cd": 0.12, "crit": 0.05}, "Scottish: winter's old woman, who milks the deer"],
+	["w_daggers_meleager", "Tusk of the Calydonian Boar", "legendary", "weapon", "knife", "", {"damage": 0.14}, "Greek: every hero in Greece came to hunt it"],
+	["w_daggers_skadi", "Ice Knife of Skadi", "legendary", "weapon", "knife", "", {"damage": 0.1, "crit": 0.06}, "Norse: she left her husband for the mountains"],
+	["w_daggers_mixcoatl", "Obsidian Tooth of Mixcoatl", "legendary", "weapon", "knife", "", {"attack_speed": 0.12, "damage": 0.05}, "Aztec: the Cloud Serpent, who taught men to hunt"],
+	["w_daggers_cailleach", "Sgian of the Cailleach", "legendary", "weapon", "knife", "", {"special_cd": 0.12, "crit": 0.05}, "Scottish: winter's old woman, who milks the deer"],
 
 	["w_claws_roc", "Talons of the Roc", "legendary", "weapon", "claws", "", {"damage": 0.132}, "Arabian: the bird that carries elephants"],
 	["w_claws_sphinx", "Claws of the Sphinx", "legendary", "weapon", "claws", "", {"attack_speed": 0.11}, "Egyptian and Greek: the riddler"],
@@ -267,6 +267,73 @@ const LIST: Array = [
 	["w_claws_nemean", "Claws of the Nemean Lion", "legendary", "weapon", "claws", "", {"sp_maul": 0.6}, "Greek: the lion's own claws cut its hide"],
 	["w_claws_fenrir", "Fangs of Fenrir", "legendary", "weapon", "claws", "", {"damage": 0.12, "lifesteal": 0.015}, "Norse: the wolf that swallows Odin"],
 	["w_claws_chimera", "Claws of the Chimera", "legendary", "weapon", "claws", "", {"burn": 5, "sp_chimera": 8.0}, "Greek: lion, goat and serpent"],
+	# --- the knight's, one or two spells each
+	["w_shield_aegis", "The Aegis", "legendary", "weapon", "shield", "", {"armor": 0.04, "crit": 0.04}, "Greek: Athena wore a Gorgon on it, and nobody looked twice"],
+	["w_shield_perseus", "Mirror of Perseus", "legendary", "weapon", "shield", "", {"crit": 0.08}, "Greek: he looked at her only in this"],
+	["w_shield_ajax", "Shield of Seven Hides", "legendary", "weapon", "shield", "", {"max_health": 0.08, "damage": 0.06}, "Greek: tall as a tower, and Hector's spear stopped at the sixth"],
+	["w_shield_ancile", "The Ancile", "legendary", "weapon", "shield", "", {"damage": 0.12}, "Roman: it fell from the sky, so they made eleven more to hide it among"],
+	["w_shield_pridwen", "Pridwen", "legendary", "weapon", "shield", "", {"move_speed": 0.05, "damage": 0.08}, "Arthurian: Arthur's shield, and on some days his ship"],
+	["w_shield_abas", "Shield of Abas", "legendary", "weapon", "shield", "", {"damage": 0.1, "armor": 0.02}, "Greek: its bearer was long dead, and they ran from it all the same"],
+	["w_shield_evalach", "Shield of Evalach", "legendary", "weapon", "shield", "", {"lifesteal": 0.015, "damage": 0.08}, "Arthurian: white, with a cross drawn on it in blood. It waited for Galahad"],
+	["w_shield_svalinn", "Svalinn", "legendary", "weapon", "shield", "", {"armor": 0.05}, "Norse: it stands before the sun, or the mountains would burn"],
+	["w_shield_evening", "The Face of Evening", "legendary", "weapon", "shield", "", {"max_health": 0.1}, "Welsh: Arthur's own. Nobody agrees on what was painted on it"],
+	["w_shield_ochain", "Ochain", "legendary", "weapon", "shield", "", {"max_health": 0.07, "armor": 0.02}, "Irish: it moaned when its king was in danger, and every shield in Ulster answered"],
+	["w_shield_teueuelli", "Teueuelli", "legendary", "weapon", "shield", "", {"damage": 0.11}, "Aztec: eagle down in five tufts. A god was born holding it"],
+	["w_sword_tizona", "Tizona", "legendary", "weapon", "sword", "", {"attack_speed": 0.08, "power_gain": 0.1}, "Spanish: it frightened whoever was not worthy of it"],
+	["w_sword_dyrnwyn", "Dyrnwyn", "legendary", "weapon", "sword", "", {"burn": 5}, "Welsh: it blazed in the hand of a worthy man, and most gave it back"],
+	["w_sword_curtana", "Curtana", "legendary", "weapon", "sword", "", {"max_health": 0.06, "damage": 0.08}, "English: the sword of mercy. Its point is broken off"],
+	["w_hammer_yagrush", "Yagrush", "legendary", "weapon", "hammer", "", {"attack_speed": 0.1}, "Canaanite: its name is Chaser, and it does"],
+	["w_hammer_aymur", "Aymur", "legendary", "weapon", "hammer", "", {"damage": 0.1, "max_health": 0.04}, "Canaanite: its name is Driver. It drove the sea from a throne"],
+	# --- the hunter's, one or two spells each
+	["w_bow_ullr", "Bow of Ullr", "legendary", "weapon", "bow", "", {"damage": 0.11}, "Norse: he crosses the sea on a bone, and has never been seen to miss"],
+	["w_bow_arash", "Bow of Arash", "legendary", "weapon", "bow", "", {"damage": 0.12}, "Persian: one arrow, and where it fell was the border. He had put his life into it"],
+	["w_bow_mergen", "Bow of Mergen", "legendary", "weapon", "bow", "", {"crit": 0.06, "power_gain": 0.1}, "Turkic: he knows everything, and so he knows where to aim"],
+	["w_bow_arawn", "Bow of Arawn", "legendary", "weapon", "bow", "", {"minion_dmg": 0.12, "damage": 0.06}, "Welsh: his hounds are white, and their ears are red"],
+	["w_crossbow_zhuge", "Zhuge's Repeater", "legendary", "weapon", "crossbow", "", {"attack_speed": 0.12}, "Chinese: ten bolts, and then he plays the lute at the open gate"],
+	["w_crossbow_tell", "The Second Bolt", "legendary", "weapon", "crossbow", "", {"crit": 0.09}, "Swiss: the first was for the apple. He was asked about the other one"],
+	["w_crossbow_turtle", "Claw of the Golden Turtle", "legendary", "weapon", "crossbow", "", {"damage": 0.1, "proj_speed": 0.1}, "Vietnamese: with this for a trigger, one shot felled an army. His daughter gave it away"],
+	["w_knife_kila", "The Three-Edged Peg", "legendary", "weapon", "knife", "", {"damage": 0.12}, "Tibetan: a demon is not killed with it. It is nailed down"],
+	["w_knife_seax", "Beowulf's Seax", "legendary", "weapon", "knife", "", {"damage": 0.09, "crit": 0.04}, "Old English: when the sword broke, this opened the dragon"],
+	["w_knife_itztli", "Tooth of Itztli", "legendary", "weapon", "knife", "", {"attack_speed": 0.08, "power_gain": 0.08}, "Aztec: a knife that is also a god. It would rather be asked"],
+	["w_knife_herne", "Herne's Skinner", "legendary", "weapon", "knife", "", {"minion_dmg": 0.12, "crit": 0.04}, "English: he walks round an oak in Windsor, with horns, when it is cold"],
+	["w_knife_perchta", "Perchta's Little Knife", "legendary", "weapon", "knife", "", {"damage": 0.08, "special_dmg": 0.08}, "Alpine: she opens the lazy, and fills them up with straw"],
+	# --- the monk's, one or two spells each
+	["w_blade_ganjiang", "Gan Jiang", "legendary", "weapon", "sword", "", {"damage": 0.12}, "Chinese: the furnace stayed cold until the smith's wife stepped into it"],
+	["w_blade_moye", "Mo Ye", "legendary", "weapon", "sword", "", {"skill_dmg": 0.12}, "Chinese: the other one of the two. They look for each other"],
+	["w_blade_muramasa", "Muramasa", "legendary", "weapon", "sword", "", {"lifesteal": 0.02, "damage": 0.06}, "Japanese: it does not go back into its sheath without blood"],
+	["w_blade_qinggang", "Qing Gang", "legendary", "weapon", "sword", "", {"attack_speed": 0.1}, "Chinese: he took it through a whole army, with a child tied to his chest"],
+	["w_blade_asi", "Asi, the First Sword", "legendary", "weapon", "sword", "", {"max_health": 0.06, "skill_dmg": 0.07}, "Indian: it was made before there was anybody to be afraid of"],
+	["w_blade_taia", "Tai'e", "legendary", "weapon", "sword", "", {"damage": 0.12}, "Chinese: it was drawn once on a city wall, and three armies went home"],
+	["w_blade_totsuka", "The Ten-Hand Sword", "legendary", "weapon", "sword", "", {"damage": 0.1, "dash_cd": 0.06}, "Japanese: the serpent had eight heads, so they set out eight bowls of rice wine"],
+	["w_blade_heaven", "Heaven's Will", "legendary", "weapon", "sword", "", {"power_gain": 0.12, "crit": 0.04}, "Vietnamese: a turtle lent it to a king, and came back for it"],
+	["w_blade_crow", "Little Crow", "legendary", "weapon", "sword", "", {"crit": 0.09}, "Japanese: a crow with three legs dropped it before the emperor"],
+	["w_daggers_ngmui", "Butterfly Knives of Ng Mui", "legendary", "weapon", "daggers", "", {"attack_speed": 0.1, "crit": 0.03}, "Chinese: an abbess who once watched a crane fight a snake, and took notes"],
+	["w_claws_narasimha", "Claws of Narasimha", "legendary", "weapon", "claws", "", {"damage": 0.09, "lifesteal": 0.012}, "Hindu: neither man nor beast, at neither day nor night, upon the doorstep"],
+	["w_claws_bast", "Claws of Bast", "legendary", "weapon", "claws", "", {"attack_speed": 0.08, "minion_dmg": 0.1}, "Egyptian: a cat. Every night she kills the serpent, and nobody thanks her"],
+	# --- the mage's, one or two spells each
+	["w_book_thoth", "The Book of Thoth", "legendary", "weapon", "book", "", {"skill_dmg": 0.12, "power_gain": 0.08}, "Egyptian: whoever read it understood the birds, and lost his children"],
+	["w_book_fulgurales", "Libri Fulgurales", "legendary", "weapon", "book", "", {"thunder": 0.1, "skill_dmg": 0.08}, "Etruscan: how to read lightning, and when it is wiser to answer"],
+	["w_book_galdrabok", "The Galdrabok", "legendary", "weapon", "book", "", {"skill_dmg": 0.12, "max_health": 0.04}, "Icelandic: forty-seven spells. One of them is for the neighbour's stomach"],
+	["w_book_sibyl", "The Sibylline Books", "legendary", "weapon", "book", "", {"skill_dmg": 0.13}, "Roman: nine were offered, six were burned, and three cost as much as nine"],
+	["w_book_picatrix", "The Picatrix", "legendary", "weapon", "book", "", {"skill_dmg": 0.11, "special_cd": 0.04}, "Arabic: how to pull a star down into a ring. The rest of it is recipes"],
+	["w_book_raudskinna", "Red Skin", "legendary", "weapon", "book", "", {"max_health": 0.08, "skill_dmg": 0.08}, "Icelandic: a bishop took it into his grave, and somebody went to ask for it"],
+	["w_book_wordless", "The Book Without Words", "legendary", "weapon", "book", "", {"skill_dmg": 0.12}, "Chinese: they climbed a mountain for it, and complained. It was the good one"],
+	["w_book_raziel", "The Book of Raziel", "legendary", "weapon", "book", "", {"skill_dmg": 0.1, "dash_cd": 0.06}, "Hebrew: an angel handed it over, the others threw it into the sea"],
+	["w_book_ogma", "Ogma's Primer", "legendary", "weapon", "book", "", {"skill_dmg": 0.12}, "Irish: he cut the first letters into a birch, as a warning"],
+	["w_book_lemegeton", "The Lemegeton", "legendary", "weapon", "book", "", {"minion_dmg": 0.12, "skill_dmg": 0.06}, "Legend: seventy-two names, and not one of them wants to be read aloud"],
+	["w_book_monas", "The Monas of Doctor Dee", "legendary", "weapon", "book", "", {"skill_dmg": 0.09, "crit": 0.05}, "English: one sign that means everything. He explained it badly"],
+	# --- the druid's, one or two spells each
+	["w_talon_tefnut", "Claws of Tefnut", "legendary", "weapon", "claws", "", {"lifesteal": 0.02, "damage": 0.06}, "Egyptian: she went away as a lioness, and the land dried up behind her"],
+	["w_talon_loviatar", "Nails of Loviatar", "legendary", "weapon", "claws", "", {"damage": 0.11}, "Finnish: blind, and the mother of nine sicknesses. She named eight"],
+	["w_talon_amarok", "Fangs of Amarok", "legendary", "weapon", "claws", "", {"crit": 0.06, "attack_speed": 0.06}, "Inuit: it comes for whoever hunts alone at night"],
+	["w_talon_onikuma", "Paws of Onikuma", "legendary", "weapon", "claws", "", {"max_health": 0.04, "damage": 0.06}, "Japanese: a bear grown so old that he walks upright, and carries off the horses"],
+	["w_talon_callisto", "Claws of Callisto", "legendary", "weapon", "claws", "", {"damage": 0.1, "max_health": 0.04}, "Greek: a girl, a bear, and then seven stars"],
+	["w_branch_yggdrasil", "Branch of Yggdrasil", "legendary", "weapon", "staff", "", {"skill_dmg": 0.1, "max_health": 0.06}, "Norse: an eagle at the top, a dragon at the root, and a squirrel who carries the insults"],
+	["w_branch_dodona", "Oak of Dodona", "legendary", "weapon", "staff", "", {"skill_dmg": 0.1, "power_gain": 0.1}, "Greek: its leaves spoke, and Zeus usually meant it"],
+	["w_branch_leshy", "Staff of the Leshy", "legendary", "weapon", "staff", "", {"skill_dmg": 0.13}, "Slavic: as tall as the trees, or as the grass. It depends who is asking"],
+	["w_branch_sisyphus", "Staff of Sisyphus", "legendary", "weapon", "staff", "", {"damage": 0.08, "skill_dmg": 0.06}, "Greek: he leans on it while the stone rolls down"],
+	["w_trident_amphitrite", "Trident of Amphitrite", "legendary", "weapon", "trident", "", {"damage": 0.1, "special_cd": 0.05}, "Greek: the sea answers to her first"],
+	["w_trident_varuna", "Fork of Varuna", "legendary", "weapon", "trident", "", {"damage": 0.09, "thunder": 0.08}, "Vedic: he has counted how often you blink"],
 
 	# --- sets: four pieces each, dropping only while their weapon is carried
 	# --- the nine set-equipment sets (docs: GAME_DESIGN.md "Equipment sets"). kind "arm_l"/"arm_r" pins a piece to that arm.
@@ -274,7 +341,7 @@ const LIST: Array = [
 	["g_holy_arml", "Hand of the Martyr", "set", "arm_l", "", "holy", {"armor": 0.12, "dmg_marked": 0.15}, "Holy Corpse: ivory bone and sacred cloth"],
 	["g_holy_armr", "Fist of the Undying", "set", "arm_r", "", "holy", {"attack_speed": 0.15, "damage": 0.1}, "Holy Corpse: the hand that would not stay buried"],
 	["g_holy_pants", "Shroud of the Forgotten Saint", "set", "pants", "", "holy", {"move_speed": 0.1, "dash_dist": 0.15}, "Holy Corpse: grave linen stitched with prayers"],
-	["g_holy_weapon", "Spear of the Hollow Saint", "set", "weapon", "spear", "holy", {"damage": 0.2, "range": 0.15}, "Holy Corpse: an ivory spear glowing gold"],
+	["g_holy_weapon", "Sword of the Hollow Saint", "set", "weapon", "sword", "holy", {"damage": 0.2, "range": 0.15}, "Holy Corpse: an ivory sword glowing gold"],
 	["g_holy_amulet", "Heart of the Buried God", "set", "amulet", "", "holy", {"max_health": 0.15, "heal_recv": 0.1}, "Holy Corpse: it still beats"],
 	["g_holy_torso", "Ribs of the Unrotting Saint", "set", "torso", "", "holy", {"armor": 0.05, "max_health": 0.12}, "Holy Corpse: they still rise and fall"],
 	["g_holy_legs", "Steps of the Risen Martyr", "set", "legs", "", "holy", {"move_speed": 0.1, "dash_dist": 0.1}, "Holy Corpse: the dust on them is three graves old"],
@@ -372,7 +439,7 @@ const LIST: Array = [
 	["g_knives_torso", "Coat of a Hundred Knives", "set", "torso", "", "knives", {"armor": 0.05, "max_health": 0.12}, "Knife in the Dark: it does not rattle"],
 	["g_knives_armr", "The Throwing Hand", "set", "arm_r", "", "knives", {"attack_speed": 0.12, "crit": 0.06}, "Knife in the Dark: the left one only waves"],
 	["g_knives_legs", "Soles Without a Sound", "set", "legs", "", "knives", {"move_speed": 0.1, "dash_dist": 0.1}, "Knife in the Dark: cut from a cat that agreed"],
-	["g_knives_weapon", "First Word and Last Word", "set", "weapon", "daggers", "knives", {"damage": 0.2, "skill_dmg": 0.1}, "Knife in the Dark: there is seldom anything between"],
+	["g_knives_weapon", "First Word and Last Word", "set", "weapon", "knife", "knives", {"damage": 0.2, "skill_dmg": 0.1}, "Knife in the Dark: there is seldom anything between"],
 	["g_knives_pants", "Thigh Belts of the Knife in the Dark", "set", "pants", "", "knives", {"max_health": 0.1, "power_gain": 0.12}, "Knife in the Dark: count them; now there is one less"],
 	["g_knives_arml", "The Waving Hand", "set", "arm_l", "", "knives", {"attack_speed": 0.12, "damage": 0.08}, "Knife in the Dark: you looked at it, and that was the plan"],
 	["g_phoenix_head", "Crest of the Phoenix Ledger", "set", "head", "", "phoenix", {"crit": 0.08, "skill_dmg": 0.12}, "Phoenix Ledger: every death is written down"],
@@ -471,7 +538,7 @@ const LIST: Array = [
 	["c_graeae_hand", "Hand That Passes the Eye", "set", "arm", "", "graeae", {"damage": 0.06}, "Greek: whoever holds it sees"],
 	["c_sword_tyrfing", "Tyrfing", "set", "weapon", "sword", "bargain", {"damage": 0.12}, "Norse: it must kill whenever it is drawn"],
 	["c_sword_hervor", "Ring of Hervor", "set", "ring", "", "bargain", {"crit": 0.05}, "Norse: she asked the dead for the sword"],
-	["c_spear_nuhoko", "Ame-no-Nuhoko", "set", "weapon", "spear", "bridge", {"damage": 0.12}, "Shinto: its dripping brine became the first island"],
+	["c_spear_nuhoko", "Ame-no-Nuhoko", "set", "weapon", "trident", "bridge", {"damage": 0.12}, "Shinto: its dripping brine became the first island"],
 	["c_spear_izanami", "Ring of Izanami", "set", "ring", "", "bridge", {"crit": 0.05}, "Shinto: she who invites, and does not let go"],
 	["c_hammer_kozuchi", "Uchide no Kozuchi", "set", "weapon", "hammer", "mallet", {"damage": 0.12}, "Japanese: strike once for each wish"],
 	["c_hammer_issun", "Issun's Needle Ring", "set", "ring", "", "mallet", {"crit": 0.05}, "Japanese: the sword of a boy one inch tall"],
@@ -669,5 +736,5 @@ static func form_of(id: String) -> int:
 		return 0
 	if d.set != "":
 		return 6
-	var mine := all().keys().filter(func(o: String) -> bool: return all()[o].kind == "weapon" and all()[o].weapon == d.weapon and all()[o].set == "")
+	var mine := all().keys().filter(func(o: String) -> bool: return all()[o].kind == "weapon" and all()[o].weapon == d.weapon and all()[o].set == "" and class_of(o) == class_of(id))
 	return clampi(mine.find(id), 0, 7)

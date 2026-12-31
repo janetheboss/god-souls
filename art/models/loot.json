@@ -176,7 +176,7 @@
 "#eefbff"
 ],
 "c_spear_nuhoko": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "c_sword_hervor": [
@@ -472,7 +472,7 @@
 "#cbe6ff"
 ],
 "g_holy_weapon": [
-"w_spear",
+"w_sword",
 "#ffffff"
 ],
 "g_hunt_amulet": [
@@ -1228,38 +1228,126 @@
 "#c3d2ff"
 ],
 "w_axe_hel": [
-"w_axe",
+"w_staff",
 "#ffffff"
 ],
 "w_axe_labrys": [
-"w_axe",
+"w_claw",
 "#ffffff"
 ],
 "w_axe_oshe": [
-"w_axe",
+"w_staff",
 "#ffffff"
 ],
 "w_axe_pangu": [
-"w_axe",
+"w_claw",
 "#ffffff"
 ],
 "w_axe_parashu": [
-"w_axe",
+"w_claw",
 "#ffffff"
 ],
 "w_axe_sagaris": [
-"w_axe",
+"w_staff",
 "#ffffff"
 ],
 "w_axe_ukko": [
-"w_axe",
+"w_staff",
 "#ffffff"
 ],
 "w_axe_xingtian": [
-"w_axe",
+"w_staff",
+"#ffffff"
+],
+"w_blade_asi": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_crow": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_ganjiang": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_heaven": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_moye": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_muramasa": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_qinggang": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_taia": [
+"w_sword",
+"#ffffff"
+],
+"w_blade_totsuka": [
+"w_sword",
+"#ffffff"
+],
+"w_book_fulgurales": [
+"w_book",
+"#ffffff"
+],
+"w_book_galdrabok": [
+"w_book",
+"#ffffff"
+],
+"w_book_lemegeton": [
+"w_book",
+"#ffffff"
+],
+"w_book_monas": [
+"w_book",
+"#ffffff"
+],
+"w_book_ogma": [
+"w_book",
+"#ffffff"
+],
+"w_book_picatrix": [
+"w_book",
+"#ffffff"
+],
+"w_book_raudskinna": [
+"w_book",
+"#ffffff"
+],
+"w_book_raziel": [
+"w_book",
+"#ffffff"
+],
+"w_book_sibyl": [
+"w_book",
+"#ffffff"
+],
+"w_book_thoth": [
+"w_book",
+"#ffffff"
+],
+"w_book_wordless": [
+"w_book",
 "#ffffff"
 ],
 "w_bow_apollo": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_arash": [
+"w_bow",
+"#ffffff"
+],
+"w_bow_arawn": [
 "w_bow",
 "#ffffff"
 ],
@@ -1279,6 +1367,10 @@
 "w_bow",
 "#ffffff"
 ],
+"w_bow_mergen": [
+"w_bow",
+"#ffffff"
+],
 "w_bow_odysseus": [
 "w_bow",
 "#ffffff"
@@ -1289,6 +1381,30 @@
 ],
 "w_bow_sharanga": [
 "w_bow",
+"#ffffff"
+],
+"w_bow_ullr": [
+"w_bow",
+"#ffffff"
+],
+"w_branch_dodona": [
+"w_staff",
+"#ffffff"
+],
+"w_branch_leshy": [
+"w_staff",
+"#ffffff"
+],
+"w_branch_sisyphus": [
+"w_staff",
+"#ffffff"
+],
+"w_branch_yggdrasil": [
+"w_staff",
+"#ffffff"
+],
+"w_claws_bast": [
+"w_claw",
 "#ffffff"
 ],
 "w_claws_cerberus": [
@@ -1311,6 +1427,10 @@
 "w_claw",
 "#ffffff"
 ],
+"w_claws_narasimha": [
+"w_claw",
+"#ffffff"
+],
 "w_claws_nemean": [
 "w_claw",
 "#ffffff"
@@ -1321,6 +1441,18 @@
 ],
 "w_claws_sphinx": [
 "w_claw",
+"#ffffff"
+],
+"w_crossbow_tell": [
+"w_crossbow",
+"#ffffff"
+],
+"w_crossbow_turtle": [
+"w_crossbow",
+"#ffffff"
+],
+"w_crossbow_zhuge": [
+"w_crossbow",
 "#ffffff"
 ],
 "w_daggers_baldr": [
@@ -1367,40 +1499,48 @@
 "w_dagger",
 "#ffffff"
 ],
+"w_daggers_ngmui": [
+"w_dagger",
+"#ffffff"
+],
 "w_daggers_skadi": [
 "w_dagger",
 "#ffffff"
 ],
 "w_gun_agni": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_brahmastra": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_keraunos": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_perun": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_prometheus": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_sudarshana": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_thunderbird": [
-"w_gun",
+"w_crossbow",
 "#ffffff"
 ],
 "w_gun_vajra": [
-"w_gun",
+"w_crossbow",
+"#ffffff"
+],
+"w_hammer_aymur": [
+"w_hammer",
 "#ffffff"
 ],
 "w_hammer_bhima": [
@@ -1435,6 +1575,30 @@
 "w_hammer",
 "#ffffff"
 ],
+"w_hammer_yagrush": [
+"w_hammer",
+"#ffffff"
+],
+"w_knife_herne": [
+"w_dagger",
+"#ffffff"
+],
+"w_knife_itztli": [
+"w_dagger",
+"#ffffff"
+],
+"w_knife_kila": [
+"w_dagger",
+"#ffffff"
+],
+"w_knife_perchta": [
+"w_dagger",
+"#ffffff"
+],
+"w_knife_seax": [
+"w_dagger",
+"#ffffff"
+],
 "w_orb_cintamani": [
 "wr_w_orb_cintamani",
 "#ffffff"
@@ -1467,36 +1631,80 @@
 "wr_w_orb_urania",
 "#ffffff"
 ],
+"w_shield_abas": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_aegis": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_ajax": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_ancile": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_evalach": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_evening": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_ochain": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_perseus": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_pridwen": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_svalinn": [
+"w_shield",
+"#ffffff"
+],
+"w_shield_teueuelli": [
+"w_shield",
+"#ffffff"
+],
 "w_spear_achilles": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_areadbhar": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_ares": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_gaebolg": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_gungnir": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_lugh": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_trident": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_spear_trishula": [
-"w_spear",
+"w_trident",
 "#ffffff"
 ],
 "w_staff_caduceus": [
@@ -1535,7 +1743,15 @@
 "w_sword",
 "#ffffff"
 ],
+"w_sword_curtana": [
+"w_sword",
+"#ffffff"
+],
 "w_sword_durendal": [
+"w_sword",
+"#ffffff"
+],
+"w_sword_dyrnwyn": [
 "w_sword",
 "#ffffff"
 ],
@@ -1561,6 +1777,38 @@
 ],
 "w_sword_solais": [
 "w_sword",
+"#ffffff"
+],
+"w_sword_tizona": [
+"w_sword",
+"#ffffff"
+],
+"w_talon_amarok": [
+"w_claw",
+"#ffffff"
+],
+"w_talon_callisto": [
+"w_claw",
+"#ffffff"
+],
+"w_talon_loviatar": [
+"w_claw",
+"#ffffff"
+],
+"w_talon_onikuma": [
+"w_claw",
+"#ffffff"
+],
+"w_talon_tefnut": [
+"w_claw",
+"#ffffff"
+],
+"w_trident_amphitrite": [
+"w_trident",
+"#ffffff"
+],
+"w_trident_varuna": [
+"w_trident",
 "#ffffff"
 ]
 }

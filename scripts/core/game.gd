@@ -15,6 +15,7 @@ var shared: OpenRift       ## the rift that is open
 var trade: Trade           ## the table between him and another
 
 func _ready() -> void:
+	get_tree().process_frame.connect(Cores.tick)
 	InputSetup.ensure()
 	if DisplayServer.get_name() != "headless":      # what moves is drawn between the steps of the game (Stage.actor)
 		get_tree().root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -93,9 +94,13 @@ func behind(work: Callable, say: String = "") -> void:
 	get_tree().paused = not Screens.live
 	await over.to(1.0, DARK)
 	get_tree().paused = false
+	Cores.hold = true
+	var until := Time.get_ticks_msec() + 15000      # what is still being read first comes to its end: a place is built best with nobody else at work
+	while not Cores.idle() and Time.get_ticks_msec() < until: await get_tree().process_frame
 	_dark = true
 	work.call()
 	_dark = false
+	Cores.hold = false
 	var calm := 0
 	for i in 40:      # the first pictures of a place take the longest: until three in a row come as they should
 		var t := Time.get_ticks_msec()
@@ -130,11 +135,7 @@ func _exit_tree() -> void:
 	SaveService.joined()      # what was just won is on the disk before the game closes
 	Hub.joined()
 	WeaponArt.fetch([], true)
-	Puppets.settle()
-	Auras.settle()
-	for id in Shrines.TALL:
-		var path := "res://art/models/p_%s.glb" % id
-		if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: ResourceLoader.load_threaded_get(path)
+	Cores.land()
 
 func _new_game(cls: String = "knight") -> void:
 	SaveService.keep_aside()
@@ -331,6 +332,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("spells") and not screens.open and (hub != null or (run != null and not run.over)):      # wherever he stands
 		if run != null: _open_sheet("spells")
 		else: _on_interact("altar")
+		return
+	if e.is_action_pressed("map") and not screens.open and run != null:      # the floor so far, laid over the screen; once more and it is gone
+		hud.map.large = not hud.map.large
 		return
 	if e.is_action_pressed("pause") and not screens.open and (hub != null or run != null):
 		screens.pause(screens.close, func() -> void:

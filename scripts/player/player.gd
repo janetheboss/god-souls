@@ -350,7 +350,7 @@ func hurt(amount: float, from: Vector2) -> bool:
 		return false
 	var rm := get_parent() as Room
 	if amount > 0.0 and health._iframes <= 0.0 and not health.invulnerable and helpers != null and helpers.undone(from): return false
-	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * (1.0 - minf(mods.total("armor"), 0.6)) * (1.0 - mods.total("guard")) * (1.0 - (weapons.toughness() if weapons != null else 0.0))):
+	if not health.take_damage(amount * (rm.threat if rm != null else 1.0) * mods.through() * (1.0 - (weapons.toughness() if weapons != null else 0.0))):
 		return false
 	_hurt_flash = 0.2
 	hurt_taken.emit(health.hit_taken)
@@ -1496,23 +1496,27 @@ func _draw_board(id: String, col: int, mod: Color, off: Vector2, stretch: Vector
 const MOVES3: Dictionary = {
 	"sword": {"idle": "SwordGuard", "combo": [["SwordR", 0.0, 0.1, 0.42], ["SwordL", 0.0, 0.1, 0.42], ["SwordOver", 0.0, 0.1, 0.46]],
 		"wave": ["SwordOver", 0.0, 0.1, 0.5], "rush": ["SwordR", 0.0, 0.1, 0.42]},
-	"spear": {"idle": "SpearIdle", "combo": [["SpearJab", 0.0, 0.1, 0.42], ["SpearLow", 0.0, 0.1, 0.42], ["SpearWheel", 0.0, 0.1, 0.46]], "corpse": ["Call", 0.2, 0.6, 1.1], "rain": ["Slam", 0.2, 0.6, 1.0], "wave": ["SpearJab", 0.0, 0.1, 0.42]},
+	"trident": {"idle": "SpearIdle", "combo": [["SpearJab", 0.0, 0.1, 0.42], ["SpearLow", 0.0, 0.1, 0.42], ["SpearWheel", 0.0, 0.1, 0.46]], "corpse": ["Call", 0.2, 0.6, 1.1], "rain": ["Slam", 0.2, 0.6, 1.0], "wave": ["SpearJab", 0.0, 0.1, 0.42]},
 	"hammer": {"idle": "HammerIdle", "combo": [["HammerFall", 0.0, 0.25, 0.85], ["HammerRound", 0.0, 0.25, 0.85], ["HammerLeap", 0.0, 0.25, 0.85]], "spiral": ["HammerSide", 0.1, 0.42, 0.9], "pull": ["HammerOver", 0.1, 0.42, 0.9], "rain": ["Call", 0.2, 0.6, 1.1]},
 	"bow": {"idle": "BowIdle", "combo": [["BowLoose", 0.0, 0.0, 0.5]], "volley": ["BowShot", 0.05, 0.25, 0.55], "bomb": ["BowShot", 0.05, 0.25, 0.55], "rain": ["BowSky", 0.0, 0.25, 0.6], "sentry": ["Interact", 0.1, 0.4, 0.9], "blink": ["BowShot", 0.1, 0.25, 0.5]},
-	"gun": {"idle": "GunAim", "combo": [["GunKick", 0.0, 0.0, 0.2]], "chain": ["GunKick", 0.0, 0.02, 0.2], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
+	"crossbow": {"idle": "GunAim", "combo": [["GunKick", 0.0, 0.0, 0.2]], "volley": ["GunKick", 0.0, 0.02, 0.2], "bomb": ["GunKick", 0.0, 0.02, 0.2], "strafe": ["GunKick", 0.0, 0.0, 0.2], "chain": ["GunKick", 0.0, 0.02, 0.2], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5]},
 	"daggers": {"idle": "DaggerIdle", "combo": [["DagThroat", 0.0, 0.03, 0.2], ["DagBelly", 0.0, 0.03, 0.2], ["DagWheel", 0.0, 0.03, 0.2], ["DagBack", 0.0, 0.07, 0.26]], "volley": ["DagFan", 0.0, 0.08, 0.36], "strikes": ["DagBack", 0.0, 0.07, 0.2], "blink": ["DagBack", 0.03, 0.08, 0.26], "smoke": ["DagSmoke", 0.0, 0.1, 0.4]},
+	"knife": {"idle": "DaggerIdle", "combo": [["DagThroat", 0.0, 0.04, 0.24], ["DagBelly", 0.0, 0.04, 0.24], ["DagBack", 0.0, 0.07, 0.3]], "volley": ["DagFan", 0.0, 0.08, 0.36], "smoke": ["DagSmoke", 0.0, 0.1, 0.4]},
+	"shield": {"idle": "BowIdle", "combo": [["ClawL", 0.0, 0.06, 0.36], ["RakeX", 0.0, 0.12, 0.44], ["ClawBoth", 0.0, 0.06, 0.4]], "wave": ["ClawL", 0.0, 0.05, 0.34], "cone": ["ClawL", 0.0, 0.05, 0.34]},
 	"claws": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44], "cone": ["ClawBoth", 0.0, 0.04, 0.3]},
-	"axe": {"idle": "HammerIdle", "combo": [["HammerRound", 0.1, 0.25, 0.7], ["HammerSide", 0.2, 0.42, 0.9], ["HammerFall", 0.0, 0.25, 0.85]], "wave": ["HammerRound", 0.1, 0.25, 0.7], "rain": ["Slam", 0.2, 0.6, 1.0], "orb": ["HammerSide", 0.1, 0.42, 0.9]},
 	"staff": {"idle": "SpearIdle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Slam", 0.2, 0.6, 1.0], "sentry": ["Slam", 0.2, 0.6, 1.0]},
 	"orb": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Call", 0.2, 0.6, 1.1], "sentry": ["Call", 0.2, 0.6, 1.1]},
+	"book": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1], "field": ["Call", 0.2, 0.6, 1.1], "sentry": ["Call", 0.2, 0.6, 1.1]},
 	"bear": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.05, 0.3], ["ClawL", 0.0, 0.05, 0.3], ["Slam", 0.2, 0.6, 1.0]], "wave": ["RakeX", 0.0, 0.12, 0.44], "rain": ["Slam", 0.2, 0.6, 1.0]},
 	"wolf": {"idle": "ClawIdle", "combo": [["ClawR", 0.0, 0.03, 0.18], ["ClawL", 0.0, 0.03, 0.18], ["ClawBoth", 0.0, 0.035, 0.2]], "wave": ["RakeX", 0.0, 0.12, 0.44], "rain": ["Slam", 0.2, 0.6, 1.0]},
 	"stag": {"idle": "Idle", "combo": [["Spell_Simple_Shoot", 0.0, 0.1, 0.5]], "rain": ["Call", 0.2, 0.6, 1.1]},
 }
 ## A spell's own move, before what its shape asks: [clip, where it starts, where it lands, where it is over].
 const BY_MOVE: Dictionary = {"flurry": ["Flurry", 0.0, 0.05, 0.44], "palm": ["Palm", 0.0, 0.1, 0.5], "kick": ["KickTurn", 0.0, 0.11, 0.44], "breath": ["Breath", 0.0, 0.04, 0.9], "pray": ["Pray", 0.0, 0.05, 1.3], "lotus": ["Lotus", 0.0, 0.05, 1.0], "quake": ["Slam", 0.5, 0.6, 1.0], "paw": ["ClawR", 0.0, 0.05, 0.34], "paw_l": ["ClawL", 0.0, 0.05, 0.34], "throw": ["KnifeThrow", 0.0, 0.08, 0.42]}
-const SADDLE := 46.0      ## how high he sits on the war horse
-const SURGE: Dictionary = {"sword": 11.0, "spear": 15.0, "hammer": 13.0, "daggers": 9.0, "claws": 6.0, "gun": -4.0, "bow": -3.0, "axe": 13.0, "staff": 5.0, "orb": 3.0}   ## px he leans into a blow (or back from a shot)
+const SADDLE := 46.0      ## how high he sits on the war horse, before it is there
+const BACK := 14.0        ## its back over its backbone
+var _perch := Vector2.ZERO      ## where he sits, from where he stands; up and down again he goes in a moment, not at once
+const SURGE: Dictionary = {"sword": 11.0, "trident": 15.0, "hammer": 13.0, "daggers": 9.0, "knife": 9.0, "shield": 14.0, "claws": 6.0, "crossbow": -4.0, "bow": -3.0, "staff": 5.0, "orb": 3.0, "book": 3.0}   ## px he leans into a blow (or back from a shot)
 const SHAPES3: Dictionary = {"form": ["Call", 0.2, 0.6, 1.4], "bomb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "orb": ["Spell_Simple_Shoot", 0.0, 0.1, 0.5], "strafe": ["BowLoose", 0.0, 0.0, 0.5], "pull": ["Slam", 0.2, 0.6, 1.0], "smoke": ["Slam", 0.2, 0.6, 1.0], "cry": ["Call", 0.2, 0.6, 1.4], "hunt": ["Call", 0.2, 0.6, 1.4], "orbit": ["Call", 0.25, 0.6, 1.2], "nova": ["Slam", 0.2, 0.6, 1.0], "vow": ["Call", 0.2, 0.6, 1.4], "blink": ["Dash", 0.0, 0.1, 0.2], "rush": ["Dash", 0.0, 0.1, 0.2]}
 
 ## A hero's body (his own, or his double's) with his weapon, his colours and what he wears.
@@ -1525,7 +1529,7 @@ func dress_body(pp: Puppets, b: Dictionary, bare: bool = false) -> void:
 		return
 	if bare: pp.arm(b, "none")
 	elif weapons.def.has("hand"): pp.arm(b, "chains")      # the battle mage: his staff stays on his back, so to speak
-	else: pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, ClassData.get_def(weapons.cls).get("shield", false) as bool, relics.get("weapon", "") as String)
+	else: pp.arm(b, weapons.weapon_id, weapons.tier_color() if weapons.form_index > 0 else Color.WHITE, relics.get("weapon", "") as String)
 	var sid := LookData.dressed(relics)
 	pp.dye(b, LookData.SETS.get(sid, {}), pp.wear(b, LookData.worn(relics, "head"), LookData.worn(relics, "shoulders"), WeaponArt.worn("back_" + sid) if sid != "" and RelicsData.set_count(relics, sid) >= 4 else null))
 
@@ -1538,13 +1542,14 @@ func _draw_solid() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var way := moves()
 	var clip: String = way.idle
-	if weapons.swing_t > 3.5 and (weapons.weapon_id in ["sword", "daggers", "claws", "orb"] or weapons.form != ""):
+	if weapons.swing_t > 3.5 and (weapons.weapon_id in ["sword", "daggers", "claws", "orb", "knife", "shield", "book"] or weapons.form != ""):
 		clip = "Idle"      # the fight is over: he straightens up
 	var t := _t
 	var to := facing if weapons.anim > 0.0 or velocity.length() < 25.0 else velocity
 	var lift := 0.0
 	var surge := Vector2.ZERO
 	var wheel := Vector2.ZERO
+	var seat: Array = []
 	var shape := weapons.anim_shape
 	if skills != null: lift = skills.hop
 	var melt := 0.15
@@ -1576,9 +1581,9 @@ func _draw_solid() -> void:
 		to = skills._flip_way if ahead else -skills._flip_way
 	elif skills != null and skills.riding():
 		clip = "Ride"
-		t = fposmod(_t, 0.4)
+		seat = skills.seat()
+		t = 0.4 * (seat[2] as float) if not seat.is_empty() else 0.0
 		to = velocity if velocity.length() > 20.0 else facing
-		lift = SADDLE + 4.0 * sin(_t * 15.7)
 	elif shape == "whirl" and skills.whirling():
 		clip = "Spin"
 		to = Vector2.from_angle(_t * 17.0)
@@ -1645,6 +1650,15 @@ func _draw_solid() -> void:
 	b["over"] = over
 	b["turn"] = 22.0
 	b["go"] = velocity
+	var perch := Vector2.ZERO
+	if not seat.is_empty() and b.has("scale") and b.clip == "Ride":      # his hips upon its back, he and it looking one way
+		perch = (seat[0] as Vector2) - Vector2(0, BACK) - Vector2(0, 17) - pp.spot(b, "DEF-hips")
+		to = Vector2.ZERO
+		b.yaw = seat[1]
+	elif clip == "Ride": perch = Vector2(0, -SADDLE)
+	_perch = perch if clip == "Ride" and _perch.distance_to(perch) < 12.0 else _perch.move_toward(perch, 420.0 * _dt)
+	lift = maxf(lift, -_perch.y)
+	surge.x += _perch.x
 	if material != Outline.solid(): material = Outline.solid()
 	dress_body(pp, b)
 	if Spells.now != null and Fx.solid(get_parent()) != null: Auras.hero(self, Spells.now)

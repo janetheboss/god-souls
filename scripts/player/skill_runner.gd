@@ -297,7 +297,7 @@ func free_cast(id: String, share: float) -> void:
 ## Someone else does what he has just done: every one of his watchers ("sentry") or helpers ("ally").
 func mimic(s: Dictionary, who: String, share: float) -> void:
 	if s.shape in HIS: return
-	var them: Array = player.helpers.allies if who == "ally" else player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion())
+	var them: Array = player.helpers.allies if who == "ally" else towers()
 	for i in them.size():
 		var which: int = (them[i] as Node2D).get_instance_id()
 		_later(0.1 + 0.05 * i, func() -> void:
@@ -456,7 +456,7 @@ func _on_landed(t: Node2D, _amount: float, _crit: bool) -> void:
 	if e == null: return
 	if e.status.has("brand_feed"):
 		player.weapons.power = minf(player.weapons.power + SpellWords.FEED[1] * player.weapons.coef, WeaponController.POWER_MAX)
-		player.health.heal(player.health.max_health * SpellWords.FEED[0] * player.weapons.coef)
+		player.health.win(player.health.max_health * SpellWords.FEED[0] * player.weapons.coef)
 	if e.status.has("brand_burst"):
 		e.status.brand_burst[0] = (e.status.brand_burst[0] as float) + player.weapons.coef
 		if (e.status.brand_burst[0] as float) >= (SpellWords.SAME.burst_n as int): _burst(e)
@@ -581,7 +581,7 @@ func _volley(s: Dictionary, d: Vector2) -> void:
 		if s.get("once", false): p._hit_ids = all
 		p.seek = s.get("seek", 0.0)
 		p.nth = i if spread < TAU - 0.01 else 0      # sent to every side, each takes who is nearest its way
-		p.look = s.get("look", "arrow" if player.weapons.weapon_id == "bow" else "orb")
+		p.look = s.get("look", "arrow" if player.weapons.cls == "hunter" else "orb")
 	if not s.has("proc"): Fx.shake(player, 4.0, 0.15)
 
 ## It breaks on whom it struck, and the pieces fly on through those behind.
@@ -980,8 +980,7 @@ func packed() -> Dictionary:
 		for a in _bands[id][1]: if is_instance_valid(a): of[a] = id
 	for a in player.helpers.allies:
 		if is_instance_valid(a) and not a.is_queued_for_deletion() and not a.health.is_dead(): out.them.append([of.get(a, ""), a.kind, a.life, a.health.current / a.health.max_health])
-	for n in player.get_parent().get_children() if player.get_parent() != null else []:
-		if n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion(): out.towers.append([(n as SkillField).s, (n as SkillField)._t])
+	for n: SkillField in towers(): out.towers.append([n.s, n._t])
 	return out
 
 func unpack(was: Dictionary) -> void:
@@ -1024,7 +1023,7 @@ func _pull(s: Dictionary) -> void:
 			BearFx.slam(Spells.now, c, 150.0, s.col as Color, s.has("proc"))
 			Fx.shake(player, 10.0, 0.24)
 		else: _boom(c, 165.0, s.col as Color)
-		if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float))
+		if s.has("heal") and not s.has("proc"): player.health.win(player.health.max_health * (s.heal as float))
 		area(c, SpellWords.SAME.smash, s))
 
 func _chain(s: Dictionary, d: Vector2, aim: Vector2) -> void:
@@ -1145,6 +1144,7 @@ func _flip(s: Dictionary, d: Vector2) -> void:
 func _ride_start(s: Dictionary) -> void:
 	_ride = s
 	_ride_t = s.dur as float
+	_mounts = true
 	_tick = 0.0
 	_ride_n = 0
 	player.collision_layer = 0
@@ -1314,13 +1314,49 @@ func _ground(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 			if _room() == null or not _room().solid_at(p): SkillField.lay(player.get_parent(), self, s, p)
 		return
 	if s.shape == "sentry":   # so many at a time: the oldest makes way
-		var mine := player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion())
+		var mine := towers()
 		while mine.size() >= (s.get("max", 1) as int):
 			(mine.pop_front() as Node).queue_free()
 	SkillField.lay(player.get_parent(), self, s, at)
 
-func sentries() -> int:
-	return player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion()).size()
+func sentries() -> int: return towers().size()
+
+## The turrets that are his, the oldest first (in a party others have theirs beside them).
+func towers() -> Array:
+	if player.get_parent() == null: return []
+	return player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).runner == self and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion())
+
+## What stands for him and what his spells lend him just now, for the HUD, each as LegendFx.clocks has it: [name, colour, how much of its time is left 0-1, is it there, picture, words]. What he can call
+## up is told as "how many of how many", also while there is none; what makes him stronger as the seconds it stays.
+func standing() -> Array:
+	var out: Array = []
+	for id in _made:
+		var s := made(id)
+		var there: Array = []
+		var left := 0.0
+		var most := 0
+		if s.shape == "sentry":
+			there = towers().filter(func(f: SkillField) -> bool: return f.s.id == id)
+			most = s.get("max", 1)
+			if not there.is_empty(): left = 1.0 - (there[0] as SkillField)._t / ((there[0] as SkillField).s.dur as float)      # the first of them to go
+		elif s.shape == "hunt":
+			there = (_bands[id][1] as Array).filter(func(a: Variant) -> bool: return is_instance_valid(a) and not a.is_queued_for_deletion() and not a.health.is_dead()) if _bands.has(id) else []
+			most = mini(s.n as int, HelpersData.MOST)
+			for a in there: left = maxf(left, (a.life as float) / ((s.dur as float) * (1.0 + player.mods.total("summon_dur"))))
+		if most == 0 or there.is_empty() and not id in bar: continue
+		out.append([s.name, s.col, clampf(left, 0.0, 1.0), not there.is_empty(), "skill:" + (id as String), "%d/%d" % [there.size(), maxi(most, there.size())]])
+	var lent := {}      # spell -> [it, seconds left, of how many]: one picture each, however much it lends
+	for id in _cries:
+		var s: Dictionary = _cries[id][0]
+		var whole: float = s.saves.s if id == "gift_saved" else s.gift_s if (id as String).begins_with("gift_") else s.dur
+		if not lent.has(s.id) or (_cries[id][1] as float) > (lent[s.id][1] as float): lent[s.id] = [s, _cries[id][1], whole]
+	for n in player.get_parent().get_children() if player.mods.layer("shelter") != {} and player.get_parent() != null else []:      # the ground he stands on
+		if n is SkillField and (n as SkillField).runner == self and (n as SkillField).s.get("shelter", {}) == player.mods.layer("shelter") and not lent.has(n.s.id): lent[n.s.id] = [n.s, maxf((n.s.dur as float) - (n as SkillField)._t, 0.0), n.s.dur]
+	for id in lent:
+		var q: Array = lent[id]
+		out.append([q[0].name, q[0].col, clampf((q[1] as float) / maxf(q[2] as float, 0.1), 0.0, 1.0), true, "skill:" + (id as String), str(ceili(q[1] as float))])
+	if not _vow.is_empty(): out.append([_vow.name, _vow.col, 1.0, true, "skill:" + (_vow.id as String), "ON"])      # it waits for his death
+	return out
 
 ## A blow that lands with weight: ring, rubble, shake. el: water breaks and arcane light writes, where others break the floor.
 func _boom(at: Vector2, r: float, col: Color, small: bool = false, el: String = "") -> void:
@@ -1359,6 +1395,7 @@ func _physics_process(delta: float) -> void:
 		_flip_t = maxf(_flip_t - delta, 0.0)
 		hop = sin(PI * (1.0 - _flip_t / FLIP_S)) * 46.0
 	if not _ride.is_empty():
+		_trot(delta)
 		_ride_t -= delta
 		_tick -= delta
 		if _tick <= 0.0:
@@ -1461,8 +1498,31 @@ func _saddle() -> void:
 		_horse.draw.connect(func() -> void:
 			if not riding(): return
 			var to := player.velocity if player.velocity.length() > 20.0 else player.facing
-			Puppets.show_on(_horse, _horse, "horse", "Walk", _t * 1.5, to, 150.0, Vector2(0, 19.0 - 5.0 * absf(sin(_t * 15.7))), _t, Color(1.5, 1.35, 0.95, 0.94)))
+			var b := Puppets.one(_horse).body(_horse, "horse")
+			if _mounts and not b.is_empty(): b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))      # it comes looking where he looks
+			_mounts = false
+			Puppets.show_on(_horse, _horse, "horse", _gait[0] as String, _hoof, to, HORSE_H, HORSE_AT, _t, Color(1.5, 1.35, 0.95, 0.94)))
 	_horse.queue_redraw()
+
+const HORSE_H := 150.0
+const HORSE_AT := Vector2(0, 19)
+const GAITS: Array = [["Walk", 0.49], ["Trot", 1.74], ["Run", 4.38]]      ## how many of its own heights the floor passes under it in a second of the clip (tools/beast_moves.py), so that no hoof slides
+var _gait: Array = GAITS[2]
+var _hoof: float = 0.0       ## seconds into the clip
+var _mounts: bool = false
+func _trot(delta: float) -> void:
+	var fast := player.velocity.length() / HORSE_H
+	_gait = ["Idle", 0.0] if fast < 0.1 else GAITS[0] if fast < 1.0 else GAITS[1] if fast < 2.8 else GAITS[2]
+	_hoof += delta * (fast / (_gait[1] as float) if (_gait[1] as float) > 0.0 else 1.0)
+
+## Where he sits on it: [the middle of its back, in px from where he stands; which way it looks; how far it is in its stride, 0-1]. [] when it has not been seen yet.
+func seat() -> Array:
+	if not riding() or _horse == null or not Puppets.has("horse"): return []
+	var pp := Puppets.one(_horse)
+	var b := pp.body(_horse, "horse")
+	if b.is_empty() or not b.has("scale") or b.clip == "": return []
+	var long := (b.anim as AnimationPlayer).get_animation(b.clip as String).length
+	return [HORSE_AT + pp.spot(b, "spine1"), b.yaw, fposmod(_hoof, long) / long]
 
 func _draw() -> void:
 	if riding() or _horse != null: _saddle()

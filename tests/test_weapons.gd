@@ -1,7 +1,7 @@
 extends SceneTree
 ## godot --headless --path . --script res://tests/test_weapons.gd
 
-const ALIKE := 6.0       ## of 255, the mean difference two pictures need
+const ALIKE := 4.0       ## of 255, the mean difference two pictures need (6 on the brighter ground they had until 31 December 2026)
 var fails := 0
 func check(ok: bool, name: String) -> void:
 	print(("PASS  " if ok else "FAIL  ") + name)
@@ -28,7 +28,7 @@ func _init() -> void:
 	var dummy: TrainingDummy = null
 	for n in room.get_children():
 		if n is TrainingDummy: dummy = n; break
-	for id in ClassData.ARMS:
+	for id in WeaponsData.ORDER:
 		p.equip(ClassData.ARMS[id])
 		p.weapons.hold(id)
 		p.global_position = dummy.global_position - Vector2(70, 0)
@@ -163,7 +163,7 @@ func _init() -> void:
 	check(dummy.total_damage - d0 > normal * 1.5, "dagger dash attack hits harder")
 	# --- spear: mid range thrusts, the third hit sweeps wide
 	p.equip("druid")
-	p.weapons.hold("spear")
+	p.weapons.hold("trident")
 	p.dash_since = 99.0
 	var dc := WeaponController.center_of(dummy)
 	p.global_position = dc - Vector2(150.0 + (dummy.body_rx + dummy.body_ry) * 0.5 + 30.0, 0)   # thrusts count the body's size
@@ -181,7 +181,7 @@ func _init() -> void:
 	for i in 60: await physics_frame
 	# --- gun ammo / reload
 	p.equip("hunter")
-	p.weapons.hold("gun")
+	p.weapons.hold("crossbow")
 	p.dash_since = 99.0
 	check(p.weapons.def.mag == 6 and InputMap.action_get_events("reload").any(func(e: InputEvent) -> bool: return e is InputEventKey and (e as InputEventKey).physical_keycode == KEY_X), "gun: a six-shot revolver, X reloads")
 	for i in 6:
@@ -228,7 +228,7 @@ func _init() -> void:
 	check(rs.equip("r_draupnir", p) and rs.relics.ring_1 == "r_draupnir" and rs.relics.ring_2 == "r_andvari", "a third ring replaces the first by default")
 	check(rs.equip("r_nibelung", p, "ring_2") and rs.relics.ring_2 == "r_nibelung", "the player can choose which ring to replace")
 	check(not rs.equip("m_pollux", p, "head"), "a relic can't go in the wrong slot")
-	check(rs.equip("w_sword_excalibur", p) and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p) and p.weapons.form_index == 0 and RelicsData.form_of("g_bell_weapon") == 6 and rs.equip("w_hammer_dagda", p) and p.weapons.weapon_id == "hammer" and p.weapons.cls == "knight", "each weapon relic gives the weapon its own form")
+	check(rs.equip("w_sword_excalibur", p, "weapon") and p.weapons.form_index == RelicsData.form_of("w_sword_excalibur") and rs.equip("w_sword_hrunting", p, "weapon") and p.weapons.form_index == 0 and RelicsData.form_of("g_bell_weapon") == 6 and rs.equip("w_hammer_dagda", p, "weapon") and p.weapons.weapon_id == "hammer" and p.weapons.cls == "knight", "each weapon relic gives the weapon its own form")
 	for id in ["g_bell_head", "g_bell_torso"]: rs.equip(id, p)
 	var tiers := func() -> int: return p.legend.powers.keys().filter(func(k): return (k as String).begins_with("bell:") and (k as String).ends_with("/0")).size()
 	check(tiers.call() == 1, "two set pieces give the 2-piece bonus")
@@ -250,8 +250,8 @@ func _init() -> void:
 		for i in 150:
 			var got := RewardRoller.roll(wid, {}, rng, i % 3 == 0)
 			if not RelicsData.class_of(got) in ["", wid] or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
-	for arm in ClassData.ARMS:
-		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == {"daggers": 12, "sword": 10, "hammer": 9, "bow": 9, "orb": 9, "claws": 9}.get(arm, 8), "%s has its legendaries" % arm)
+	for arm in WeaponsData.ORDER:
+		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == {"sword": 22, "hammer": 11, "shield": 11, "bow": 13, "crossbow": 11, "knife": 9, "claws": 19, "daggers": 9, "staff": 17, "orb": 9, "book": 11, "trident": 10}[arm], "%s has its legendaries" % arm)
 	for kind in ["ring", "amulet", "head", "shoulders", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():
@@ -266,7 +266,7 @@ func _init() -> void:
 	for id in RelicsData.all():
 		var d: Dictionary = RelicsData.get_def(id)
 		for k in d.mods:
-			var ok: bool = (RelicsData.EFFECT_STATS.has(k) or RelicsData.SPECIAL_TEXT.has(k) or (k in ["pierce", "proj_count"] and d.weapon in ["bow", "gun"])) and RelicsData.describe({k: 1.0}) != ""
+			var ok: bool = (RelicsData.EFFECT_STATS.has(k) or RelicsData.SPECIAL_TEXT.has(k) or (k in ["pierce", "proj_count"] and d.weapon in ["bow", "crossbow"])) and RelicsData.describe({k: 1.0}) != ""
 			if not ok: dead += 1
 		if (d.mods as Dictionary).is_empty(): dead += 1
 	check(dead == 0, "every relic changes a stat the game knows")
@@ -291,7 +291,7 @@ func _init() -> void:
 			for k in tot: set_best[k] = maxf(set_best.get(k, 0.0) as float, tot[k] as float)
 		for k in set_best: best[k] = (best.get(k, 0.0) as float) + (set_best[k] as float)
 		# damage and attack speed sit higher since every item is legendary or of a set; Modifiers.CAPS still bounds them
-		var ceil := {"damage": 1.25, "crit": 0.72, "lifesteal": 0.15, "armor": 0.5, "attack_speed": 0.65, "max_health": 1.1, "move_speed": 0.45}
+		var ceil := {"damage": 1.42, "crit": 0.82, "lifesteal": 0.17, "armor": 0.5, "attack_speed": 0.76, "max_health": 1.15, "move_speed": 0.45}      # (two hands)
 		var over := []
 		for k in ceil:
 			if (best.get(k, 0.0) as float) > (ceil[k] as float): over.append("%s %.2f" % [k, best[k]])
@@ -330,10 +330,10 @@ func _init() -> void:
 	var c0: String = p.weapons.cls
 	check(RelicsData.describe({"sp_execute": 1.5}) == "hits on foes below 25% health deal +150% damage", "special text reads right")
 	var tot := func() -> float: return d1.total_damage + d2.total_damage
-	var cases := {"sp_windcut": ["sword", 0.7], "sp_riposte": ["sword", 1.0], "sp_radiance": ["sword", 0.6], "sp_barbs": ["spear", 4.0],
-		"sp_reach": ["spear", 0.35], "sp_gungnir": ["spear", 0.8], "sp_quake": ["hammer", 0.5], "sp_sunder": ["hammer", 0.08],
-		"sp_storm": ["hammer", 3.0], "sp_split": ["bow", 0.4], "sp_mark": ["bow", 0.4], "sp_plague": ["bow", 5.0], "sp_bolt": ["gun", 1.2],
-		"sp_static": ["gun", 1.5], "sp_chakra": ["gun", 14.0], "sp_execute": ["daggers", 1.5], "sp_mistletoe": ["daggers", 2.0],
+	var cases := {"sp_windcut": ["sword", 0.7], "sp_riposte": ["sword", 1.0], "sp_radiance": ["sword", 0.6], "sp_barbs": ["trident", 4.0],
+		"sp_reach": ["trident", 0.35], "sp_gungnir": ["trident", 0.8], "sp_quake": ["hammer", 0.5], "sp_sunder": ["hammer", 0.08],
+		"sp_storm": ["hammer", 3.0], "sp_split": ["bow", 0.4], "sp_mark": ["bow", 0.4], "sp_plague": ["bow", 5.0], "sp_bolt": ["crossbow", 1.2],
+		"sp_static": ["crossbow", 1.5], "sp_chakra": ["crossbow", 14.0], "sp_execute": ["daggers", 1.5], "sp_mistletoe": ["daggers", 2.0],
 		"sp_answer": ["daggers", 1.5], "sp_maul": ["claws", 0.6],
 		"pair_thought": ["sword", 0.6], "pair_sunmoon": ["sword", 0.5], "pair_twins": ["sword", 1.0]}
 	for k in cases:
@@ -394,7 +394,7 @@ func _init() -> void:
 	p.health.reset()
 	foe3.queue_free()
 	# painted attacks: every melee combo is painted, its strike frame shown when the hit lands
-	for id in ["sword", "daggers", "claws", "spear", "hammer"]:
+	for id in ["sword", "daggers", "claws", "hammer"]:
 		p.weapons.equip(id, ClassData.ARMS[id])
 		var pw := p.weapons
 		pw.anim_dash = false
@@ -405,7 +405,7 @@ func _init() -> void:
 		pw.anim = 1.0 - ct - 0.001
 		var pf := p.painted_frame(id)
 		check(not pf.is_empty() and pf[1] == int((pf[0] as Dictionary).hit) and pf[2] == ((Player.MELEE_RIG[id] as Dictionary).combo if Player.MELEE_RIG.has(id) else Player.PAINT_COMBO[id])[1], "%s: painted combo, its strike frame on the hit" % id)
-	for id in ["bow", "gun", "hammer"]:   # a shot leaves from the aimed pose, a special's strike shows as it deals damage
+	for id in ["bow", "hammer"]:   # a shot leaves from the aimed pose, a special's strike shows as it deals damage
 		p.weapons.equip(id, ClassData.ARMS[id])
 		p.weapons.anim_move = "special" if id == "hammer" else ""
 		p.weapons.anim_dur = 0.35
@@ -520,7 +520,7 @@ func _init() -> void:
 	var peak := 0.0
 	for fi in Player.SPEAR_FRAMES:
 		peak = maxf(peak, Player.spear_tip("thrust1_%02d" % fi, rsz).x)
-	check(absf(peak - (WeaponsData.WEAPONS.spear.range as float)) < 15.0, "spear tip reaches the spear's range at full thrust (%.0f)" % peak)
+	check(absf(peak - (WeaponsData.WEAPONS.trident.range as float)) < 15.0, "spear tip reaches the spear's range at full thrust (%.0f)" % peak)
 	check(Player.spear_tip(Player.spear_key(false, false, 0, 0.21), rsz).x > peak - 25.0, "the thrust is near full extension when the hit lands")
 	check(Player.spear_key(false, false, 2, 0.5).begins_with("sweep") and Player.spear_key(true, false, 0, 0.99) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "spear frames: combo step and dash pick their moves")
 	var r0: Array = Player.spear_hold("thrust1_00")[0]
@@ -541,7 +541,7 @@ func _init() -> void:
 	check(Player.rig_key(["cut1", "cut2", "cut3"], false, false, 4, 0.2) == "cut2_%02d" % int(0.2 * Player.SPEAR_FRAMES) and Player.rig_key(["slam"], true, false, 0, 1.0) == "dash_%02d" % (Player.SPEAR_FRAMES - 1), "melee frames: combo step and dash pick their moves")
 	for id in Player.MELEE_RIG:   # every combo step has its own move, and every move a damage step
 		check((Player.MELEE_RIG[id].combo as Array).size() == (WeaponsData.get_def(id).combo as Array).size(), "%s: one rigged move per combo step" % id)
-	for id in Player.MELEE_RIG.keys() + ["spear"]:   # every melee weapon is a 3-hit combo, but the daggers strike a fourth time, from behind
+	for id in ["sword", "hammer", "shield", "knife", "daggers", "claws", "trident"]:   # every melee weapon is a 3-hit combo, but the daggers strike a fourth time, from behind
 		var blows := 4 if id == "daggers" else 3
 		check((WeaponsData.get_def(id).combo as Array).size() == blows, "%s: %d-hit combo" % [id, blows])
 	for c in ClassData.ORDER:   # altar: every class has its words
@@ -588,6 +588,6 @@ func _init() -> void:
 				if off < d.size() * ALIKE: twins.append("%s = %s" % [n, o])
 			small[n] = d
 	check(twins.is_empty(), "every picture is its own %s" % [twins.slice(0, 12)])
-	for w in ClassData.ARMS: check(WeaponArt.skill_icon("blow_" + (w as String)) != null, "%s: its blow has a picture" % w)
+	for w in WeaponsData.ORDER: check(WeaponArt.skill_icon("blow_" + (w as String)) != null, "%s: its blow has a picture" % w)
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)

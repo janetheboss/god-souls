@@ -68,10 +68,9 @@ func _on_sfx(key: String) -> void:
 
 static func _family(w: String) -> String:
 	match w:
-		"hammer", "axe": return "heavy"
-		"bow": return "bow"
-		"gun": return "gun"
-		"staff", "orb": return "bow"
+		"hammer", "shield": return "heavy"
+		"bow", "crossbow": return "bow"
+		"staff", "orb", "book": return "bow"
 		_: return "blade"
 
 func _build() -> void:

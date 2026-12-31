@@ -51,7 +51,7 @@ func _ready() -> void:
 	_omen()
 
 func _exit_tree() -> void:
-	if _job.has("task"): WorkerThreadPool.wait_for_task_completion(_job.task as int)
+	if _job.has("task"): Cores.join(_job.task as int)
 	_job = {}
 	if _made.has("root") and is_instance_valid(_made.root) and not (_made.root as Node).is_inside_tree(): (_made.root as Node).free()
 
@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 	_t += delta
 	var bare := DisplayServer.get_name() == "headless"      # nobody looks: all at once
 	if _job.has("task") and (WorkerThreadPool.is_task_completed(_job.task as int) or bare):
-		WorkerThreadPool.wait_for_task_completion(_job.task as int)
+		Cores.join(_job.task as int)
 		var got: Array = _job.got
 		_job = {}
 		_plan(got)

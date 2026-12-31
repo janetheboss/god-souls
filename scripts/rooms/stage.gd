@@ -60,6 +60,11 @@ static func jumped(n: Node2D) -> void:
 static func at(p: Vector2, up: float = 0.0) -> Vector3:
 	return Vector3(p.x * U, up * U / cos(PITCH), p.y * U / sin(PITCH))
 
+## A colour as it falls on stone: a place is told by its stone, its fires and its shape, not by coloured lamps. (All places were violet, orange and turquoise at once: the user, 31 December 2026.)
+static func calm(c: Color, much: float = 0.55) -> Color:
+	var g := c.get_luminance()
+	return Color(lerpf(c.r, g, much), lerpf(c.g, g, much), lerpf(c.b, g, much), c.a)
+
 static func make(map: RiftMap, fd: Dictionary, laid: Terrain = null) -> Stage:
 	var s := Stage.new()
 	s.add_child(Terrain.build(map, fd, s, laid))
@@ -78,12 +83,12 @@ func _sky(fd: Dictionary) -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color(0.01, 0.008, 0.012)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	var cool := Color(fd.get("sky", "8fa6d8"))      # what no fire reaches is cold: only so a fire is warm
+	var cool := calm(Color(fd.get("sky", "8fa6d8")))      # what no fire reaches is cold: only so a fire is warm
 	env.ambient_light_color = cool
 	env.ambient_light_energy = fd.get("ambient", 0.34)
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
-	env.glow_intensity = 0.6
+	env.glow_intensity = 0.42
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

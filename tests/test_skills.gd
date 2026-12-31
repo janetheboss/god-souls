@@ -25,7 +25,7 @@ func _init() -> void:
 	for c in ClassData.ORDER:
 		if WeaponArt.face(c) == null: bare.append(c)
 		for s in SkillsData.of(c): if WeaponArt.skill_icon(s.id) == null: bare.append(s.id)
-	for a in ClassData.ARMS: if WeaponArt.blow_icon(a) == null: bare.append(a)
+	for a in WeaponsData.ORDER: if WeaponArt.blow_icon(a) == null: bare.append(a)
 	check(bare.is_empty(), "every spell, every arm's blow and every class has its picture %s" % [bare])
 	SaveService.reset()
 	print("FAILURES: %d" % fails)

@@ -45,11 +45,15 @@ def stage(out):
         lay(p)
         if p.startswith(MADE):
             if os.path.exists(os.path.join(ROOT, p + ".import")): lay(p + ".import")
+            if p.startswith("art/models/") and p.endswith(PICTURES):      # packed at 93 of 100: a third of the size, and nobody sees it. Godot makes them anew (--import)
+                f = os.path.join(to, p + ".import"); t = open(f, encoding="utf-8").read()
+                open(f, "w", encoding="utf-8").write(re.sub(r"lossy_quality=.*", "lossy_quality=0.93", t.replace("compress/mode=0", "compress/mode=1")))
         elif p.endswith(PICTURES): open(os.path.join(to, p + ".import"), "w").write('[remap]\n\nimporter="keep"\n')
     made = 0
     for base, _, names in os.walk(to):      # what Godot has made of the models, the fonts, the pointer
         for n in names:
             if not n.endswith(".import"): continue
+            if "art/models" in base.replace("\\", "/") and n[:-7].endswith(PICTURES): continue
             for f in re.findall(r'"res://(\.godot/imported/[^"]+)"', open(os.path.join(base, n), encoding="utf-8").read()):
                 if os.path.exists(os.path.join(ROOT, f)) and not os.path.exists(os.path.join(to, f)):
                     lay(f); made += 1

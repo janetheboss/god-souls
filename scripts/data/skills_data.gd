@@ -39,7 +39,9 @@ const MAGIC: Array[String] = ["fire", "frost", "storm", "arcane"]
 const KIN: Dictionary = {"shadow": "arcane"}
 const EL_COL: Dictionary = {"fire": FIRE, "frost": FROST, "storm": THUNDER, "shadow": SHADE, "arcane": ARCANE}
 static func elements(cls: String) -> Array[String]: return MAGIC if cls == "mage" else ELEMENTS
-const PLAIN_EL: Dictionary = {"sword": "frost", "spear": "shadow", "hammer": "frost", "bow": "storm", "gun": "fire", "daggers": "shadow", "claws": "fire", "staff": "arcane", "orb": "fire", "axe": "frost"}
+const PLAIN_EL: Dictionary = {"sword": "frost", "trident": "shadow", "hammer": "frost", "shield": "storm", "bow": "storm", "crossbow": "fire", "daggers": "shadow", "knife": "shadow", "claws": "fire", "staff": "arcane", "orb": "fire", "book": "storm"}
+## Of a plain blow with this arm in the hands of that class (nobody but the mage knows arcane).
+static func plain_el(arm: String, cls: String) -> String: return "frost" if arm == "staff" and cls != "mage" else PLAIN_EL.get(arm, "")
 const TAG_SAY: Dictionary = {"strike": "strike", "move": "movement spell", "power": "power spell", "guard": "guard spell", "summon": "summoning spell", "great": "great spell"}
 
 const ALL_READ: Array[String] = ["mult", "cost", "cd", "coef", "sway", "el", "col", "heavy", "name", "tag", "shape", "charges", "gift", "gift_s", "aura", "grace", "also", "brand", "gain", "next", "cools", "frees", "fixed", "turns", "turns_s", "hold", "venom", "close"]
@@ -234,7 +236,7 @@ const SKILLS: Dictionary = {
 			"runes": [
 				{"name": "Aura of the Reed", "el": "frost", "aura": {"guard": 0.12, "dodge": 0.15}, "mods": {"guard": 0.25, "dodge": 0.35}, "ward": 0.2, "col": LEAF},
 				{"name": "Aura of Flame", "el": "fire", "sway": "burn", "aura": {"damage": 0.08, "dmg_burning": 0.2}, "also": {"shape": "field", "mult": 0.45, "coef": 0.06, "r": 175.0, "dur": 6.0, "tick": 0.5, "round": true, "look": "hoop"}, "col": FIRE, "mods": {"damage": 0.15}},
-				{"name": "Aura of Breath", "aura": {"regen": 0.007, "power_gain": 0.35}, "mods": {"regen": 0.035, "power_gain": 1.0}, "col": AIR},
+				{"name": "Aura of Breath", "aura": {"regen": 0.005, "power_gain": 0.35}, "mods": {"regen": 0.02, "power_gain": 1.0}, "col": AIR},
 				{"name": "Aura of Thunder", "el": "storm", "aura": {"attack_speed": 0.14, "crit": 0.06}, "mods": {"attack_speed": 0.45, "crit": 0.2}, "col": THUNDER}]},
 		{"id": "bursting_palm", "tag": "power", "el": "fire", "name": "Marked Strike", "shape": "cone", "cost": 14, "cd": 1.5, "mult": 1.2, "r": 155.0, "arc": 115.0, "kb": 0.0, "sway": "brand", "look": "touch", "col": HOLY, "move": "palm",
 			"runes": [
@@ -275,7 +277,7 @@ const SKILLS: Dictionary = {
 		{"id": "waking_hour", "tag": "great", "el": "fire", "name": "The Awakening", "shape": "cry", "cost": 0, "cd": 40.0, "mult": 0.0, "r": 220.0, "dur": 14.0, "heal": 0.2, "sway": "stun", "look": "halo", "mods": {"attack_speed": 0.3, "power_gain": 0.5, "damage": 0.9, "move_speed": 0.15}, "col": HOLY, "move": "pray",
 			"runes": [
 				{"name": "Stance of the Earth", "el": "frost", "mods": {"damage": 0.9, "guard": 0.5, "max_health": 0.6}, "ward": 0.5, "col": STONE},
-				{"name": "Stance of the Spring", "el": "shadow", "mods": {"damage": 0.9, "power_gain": 1.5, "cost_red": 0.4, "regen": 0.02}, "col": LEAF},
+				{"name": "Stance of the Spring", "el": "shadow", "mods": {"damage": 0.9, "power_gain": 1.5, "cost_red": 0.4, "regen": 0.012}, "col": LEAF},
 				{"name": "Stance of Fire", "mods": {"attack_speed": 0.3, "damage": 2.3}, "col": FIRE},
 				{"name": "Stance of the Wind", "el": "storm", "mods": {"damage": 0.7, "attack_speed": 0.5, "move_speed": 0.45, "special_cd": 0.45, "dodge": 0.15}, "col": AIR}]},
 		{"id": "five_beasts", "tag": "strike", "el": "shadow", "name": "Fist of the Five Beasts", "shape": "cone", "cost": 18, "cd": 0.5, "mult": 0.95, "coef": 0.35, "r": 145.0, "arc": 115.0, "kb": 0.0, "times": 3, "gap": 0.12, "look": "fists", "col": Color(1.0, 0.7, 0.4), "move": "flurry",
@@ -417,13 +419,13 @@ const SKILLS: Dictionary = {
 				{"name": "Law of Hope", "aura": {"regen": 0.006}, "heal": 0.3, "col": BLOOD},
 				{"name": "Law of Valor", "aura": {"attack_speed": 0.1, "crit": 0.05}, "mods": {"guard": 0.3, "attack_speed": 0.3, "crit": 0.12, "damage": 0.1}, "col": FIRE},
 				{"name": "Law of Thorns", "aura": {"thorns": 0.5}, "mods": {"guard": 0.45, "thorns": 1.5}, "col": STEEL},
-				{"name": "Law of Justice", "aura": {"guard": 0.15}, "mods": {"guard": 0.6, "max_health": 0.25}, "ward": 0.5, "col": STORM}]},
-		{"id": "iron_skin", "tag": "guard", "el": "frost", "name": "Iron Skin", "shape": "cry", "cost": 12, "cd": 13.0, "mult": 0.0, "r": 0.0, "dur": 5.0, "mods": {"guard": 0.6}, "look": "steel", "col": STEEL, "move": "swing",
+				{"name": "Law of Justice", "aura": {"guard": 0.15}, "mods": {"guard": 0.5, "max_health": 0.25}, "ward": 0.5, "col": STORM}]},
+		{"id": "iron_skin", "tag": "guard", "el": "frost", "name": "Iron Skin", "shape": "cry", "cost": 12, "cd": 13.0, "mult": 0.0, "r": 0.0, "dur": 5.0, "mods": {"guard": 0.5}, "look": "steel", "col": STEEL, "move": "swing",
 			"runes": [
-				{"name": "Thorns of Steel", "mods": {"guard": 0.6, "thorns": 2.5}},
+				{"name": "Thorns of Steel", "mods": {"guard": 0.5, "thorns": 2.5}},
 				{"name": "Well Tempered", "dur": 8.0},
 				{"name": "Bursting Skin", "leaves": {"shape": "nova", "mult": 7.0, "r": 230.0, "kb": 200.0, "sway": "stun"}},
-				{"name": "Quicksilver", "mods": {"guard": 0.6, "move_speed": 0.5, "free": 1.0}}]},
+				{"name": "Quicksilver", "mods": {"guard": 0.5, "move_speed": 0.5, "free": 1.0}}]},
 		{"id": "blinding_shield", "tag": "guard", "el": "storm", "name": "Blinding Shield", "shape": "cone", "cost": 10, "cd": 9.0, "mult": 2.0, "coef": 0.2, "r": 310.0, "arc": 110.0, "kb": 0.0, "sway": "stun weak", "hold": 2.0, "look": "glare", "col": HOLY, "move": "cut3",
 			"runes": [
 				{"name": "The Challenge", "arc": 360.0, "r": 330.0, "sway": "weak", "hold": 1.0, "gain": 35.0, "cost": 0, "gift": {"guard": 0.25}, "gift_s": 5.0, "col": BLOOD},
@@ -532,4 +534,5 @@ static func meant(who: String, s: Dictionary) -> bool:
 	if who.begins_with("form:"):
 		var beast: String = s.get("turns", "")
 		return beast == who.substr(5) if who != "form:nature" else not beast in ["wolf", "bear"] and (s.get("mult", 0.0) as float) > 0.0
+	if who.begins_with("el:"): return who.substr(3) == s.get("el", "")
 	return who == "*" or who == s.get("id", "") or (who.begins_with("tag:") and who.substr(4) == s.get("tag", ""))

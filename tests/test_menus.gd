@@ -85,10 +85,10 @@ func steady() -> void:
 		g.save.paragon = {}
 		for id in Cube.all_for(cls):
 			g.save.cube.own[id] = 1
-			g.save.cube.on[cls] = {Cube.place_of(id): id}
+			g.save.cube.on[cls] = {"1": id}
 			s.cube(g.save, s.close, "%s is unlocked for good." % RelicsData.get_def(id).name)
 			await look.call("powers", id)
-			s.power_box(Cube.place_of(id), id, 50.0).free()
+			s.power_box("1", id, 50.0).free()
 	check(moved.is_empty(), "no field moves or changes its size, whatever is chosen %s" % [moved.slice(0, 4)])
 	check(bad.is_empty(), "and every text fits into its field (%d do not) %s" % [bad.size(), bad.slice(0, 6)])
 	var cut := []

@@ -64,8 +64,8 @@ func _data() -> void:
 		var t: Dictionary = pair[1]
 		var s := SkillsData.find(t.spell)
 		if s.is_empty():
-			if (t.spell as String).begins_with("form:"):      # a kind of the druid's spells: there are some, and what it changes they have
-				var them := SkillsData.of("druid").filter(func(q): return SkillsData.meant(t.spell, q))
+			if (t.spell as String).begins_with("form:") or (t.spell as String).begins_with("el:"):      # a kind of the druid's spells, or an element: there are some, and what it changes they have
+				var them := SkillsData.of("druid" if t.spell.begins_with("form:") else RelicsData.class_of((pair[0] as String).get_slice("/", 0))).filter(func(q): return SkillsData.meant(t.spell, q))
 				if them.size() < 2 or (t.get("times", {}) as Dictionary).keys().any(func(k): return not them.any(func(q): return q.has(k))): bad.append("%s: %s means nothing" % [pair[0], t.spell])
 			elif not (t.spell as String).begins_with("tag:"): bad.append("%s: no spell %s" % [pair[0], t.spell])
 			continue
@@ -76,7 +76,7 @@ func _data() -> void:
 		if RelicsData.get_def(id).is_empty(): bad.append("no item " + id)
 		for q in LegendData.ITEMS[id]:
 			for k in ["of", "by"]:
-				if q.has(k) and q[k] != "plain" and not (q[k] as String).begins_with("tag:") and (SkillsData.spell(RelicsData.class_of(id), q[k]).is_empty()): bad.append("%s: %s %s is not a spell of its class" % [id, k, q[k]])
+				if q.has(k) and q[k] != "plain" and not (q[k] as String).begins_with("tag:") and not SkillsData.of(RelicsData.class_of(id)).any(func(s: Dictionary) -> bool: return SkillsData.meant(q[k], s)): bad.append("%s: %s %s is not a spell of its class" % [id, k, q[k]])
 			if q.has("tune") and not SkillsData.of(RelicsData.class_of(id)).any(func(s: Dictionary) -> bool: return SkillsData.meant(q.tune.spell, s)): bad.append("%s: %s is not a spell of its class" % [id, q.tune.spell])
 			if q.has("play") and SkillsData.spell(RelicsData.class_of(id), q.play).is_empty(): bad.append("%s plays %s" % [id, q.play])
 	for sid in LegendData.SETS.keys() + LegendData.PAIRS.keys():
@@ -164,7 +164,7 @@ func _class(cls: String) -> void:
 	await frames(60)
 	# Power comes from blows, with every arm
 	var arms := {}      # his own, and those of his sets
-	for arm in ClassData.ARMS: if ClassData.ARMS[arm] == cls: arms[arm] = true
+	for d in RelicsData.all().values(): if d.kind == "weapon" and RelicsData.class_of(d.id) == cls: arms[d.weapon] = true
 	for d in RelicsData.all().values(): if d.set != "" and d.weapon != "" and RelicsData.SETS[d.set].cls == cls: arms[d.weapon] = true
 	for arm in arms:
 		p.weapons.hold(arm)

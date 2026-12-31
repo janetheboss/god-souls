@@ -7,8 +7,6 @@ signal hit_landed(target: Node2D, amount: float, crit: bool)
 ## Power (0-100; a class may call it something else: ClassData.FUEL) pays for skills: every swing or shot that lands fills it by its own weight, so fast weapons gain no faster.
 const POWER_MAX := 100.0
 const POWER_PER_S := 20.0      ## for a weapon that never misses
-const LEECH_PER_S := 0.05
-var _leech_left: float = 0.0
 var _drain_left: float = 0.0      ## what the battle mage may still drink this second (LegendFx.drain)
 var _drunk_t: float = 0.0
 const SKILL_LEECH := 0.3       ## skills hit many: they steal this share of the life a blow would
@@ -364,11 +362,9 @@ func _spread_for(n: int) -> float:
 
 func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, pierce: int, fan_deg: float) -> void:
 	var sp := Fx.solid(player.get_parent())
-	if sp != null and weapon_id == "gun":      # fire, sparks and smoke out of the barrel
+	if sp != null and weapon_id == "crossbow":      # sparks off the lath
 		var at := player.global_position + d * 46.0
-		sp.flash(at, 50.0, 15.0, Color(1.0, 0.72, 0.3), 0.07)
 		sp.sparks(at, 50.0, 6, 58.0, Color(1.0, 0.8, 0.45), d, 0.14)
-		sp.smoke(at, 52.0, 2, 13.0, Color(0.5, 0.48, 0.46, 0.35), 0.5)
 		sp.stage.spark(at, Color(1.0, 0.7, 0.35), 150.0, 1.6, 0.07)
 	for i in n:
 		var off := 0.0
@@ -379,7 +375,7 @@ func _fire(d: Vector2, n: int, random_spread: float, speed: float, dmg: float, p
 		var p := Projectile.spawn(player.get_parent(), player.global_position + d * 18.0, v, dmg, tier_color() if form == "" and not def.has("look") else def.color as Color, false, pierce,
 			func(t: Node2D, amount: float) -> void: _hit(t, amount, player.global_position))
 		p.lift = 48.0
-		p.look = def.get("look", "arrow" if weapon_id == "bow" else "bullet")
+		p.look = def.get("look", "arrow" if weapon_id in ["bow", "crossbow"] else "bullet")
 		if def.has("look"): p.radius = 9.0
 
 ## Applies one hit: crit, lifesteal, burn, signals. Returns true if damage landed.
@@ -405,15 +401,8 @@ func show_move(move: String, dur: float = 0.32, shape: String = "") -> void:
 	anim_shape = shape
 	_paid = was
 
-## Life won by striking, LEECH_PER_S of his life a second at most: damage grows without end, so this must not.
 ## Claws: in a frenzy he feels less of it.
 func toughness() -> float: return frenzy * float((def.get("frenzy", {}) as Dictionary).get("guard", 0.0))
-
-func _leech(amount: float) -> void:
-	var got := minf(amount, _leech_left)
-	if got > 0.0:
-		_leech_left -= got
-		player.health.heal(got)
 
 ## The battle mage drinks from every blow and spell, whatever deals it; most() of his life a second, for his damage grows without end.
 func _drink(amount: float, t: Node2D) -> void:
@@ -426,7 +415,7 @@ func _drink(amount: float, t: Node2D) -> void:
 		ChainFx.drink(Spells.now, t.global_position, player, clampf(got / player.health.max_health * 8.0, 0.0, 1.0))
 
 func _most() -> float:
-	return player.legend.drain_most * (2.0 if player.health.current < player.health.max_health * 0.4 else 1.0) * player.health.max_health if player.legend != null else 0.0
+	return player.legend.drain_most * (1.5 if player.health.current < player.health.max_health * 0.4 else 1.0) * player.health.max_health if player.legend != null else 0.0
 
 func _gain_power() -> void:
 	if _paid:
@@ -444,9 +433,9 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if player.helpers != null:
 		amount *= player.helpers.against(t)
 	if player.legend != null:
-		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else def.get("el", SkillsData.PLAIN_EL.get(weapon_id, "")) as String)
+		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else def.get("el", SkillsData.plain_el(weapon_id, cls)) as String)
 		if source == "": amount *= player.legend.blows
-	var stab := t is Enemy and weapon_id == "daggers" and form == "" and (t as Enemy).is_behind(from)      # from behind with a blade
+	var stab := t is Enemy and weapon_id in ["daggers", "knife"] and form == "" and (t as Enemy).is_behind(from)      # from behind with a blade
 	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
 	if ambush:   # out of the smoke
 		amount *= player.skills.AMBUSH
@@ -462,12 +451,12 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 	if not fz.is_empty() and not skill_hit:
 		frenzy = mini(frenzy + 1, fz.max as int)
 		_frenzy_t = fz.decay as float
-		_leech(fz.heal as float)
+		player.health.win(fz.heal as float)
 		if frenzy == (fz.max as int):
 			Fx.ring(player.get_parent(), player.global_position, 30.0, Color(0.9, 0.1, 0.1), 0.2)
 	var life := _m("lifesteal")
 	if life > 0.0:
-		_leech(amount * life * (SKILL_LEECH if skill_hit else 1.0))
+		player.health.win(amount * life * (SKILL_LEECH if skill_hit else 1.0))
 	if player.legend != null and player.legend.drain > 0.0: _drink(amount * player.legend.drain, t)
 	var burn := _m("burn") + extra_burn
 	if burn > 0.0 and t.has_method("ignite"):
@@ -500,7 +489,7 @@ func _start_anim(dur: float) -> void:
 
 func _combo_color() -> Color:
 	if def.has("hand"): return def.color
-	if weapon_id == "daggers" and form_index == 0: return def.color
+	if weapon_id in ["daggers", "knife"] and form_index == 0: return def.color
 	if weapon_id == "claws":   # bright steel, running red as the frenzy builds
 		return Color(0.95, 0.96, 1.0).lerp(Color(1.0, 0.2, 0.15), float(frenzy) / maxf(float(def.get("frenzy", {}).get("max", 1)), 1.0))
 	return tier_color()
@@ -515,8 +504,6 @@ func _process(delta: float) -> void:
 	anim = maxf(anim - delta / anim_dur, 0.0)
 	swing_t += delta
 	power = minf(power + ((fuel.regen as float) + _m("power_regen")) * delta, POWER_MAX)
-	var most := player.health.max_health * LEECH_PER_S
-	_leech_left = minf(_leech_left + most * delta, most)
 	_drain_left = minf(_drain_left + _most() * delta, _most())
 	_drunk_t -= delta
 	_cd = maxf(_cd - delta, 0.0)

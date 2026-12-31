@@ -66,6 +66,18 @@ func _run() -> void:
 		there += int(rc.room.surprises.has("demon"))
 	check(there == 1 and BetsData.floor_of(rc.plan) < 3, "he sits on one floor of the rift, one of the first three")
 	await at_demon()
+	var him: Dictionary = rc.room.surprises._of.demon[0]
+	var deaf := []
+	for i in 12:
+		rc.player.global_position = (him.round as Rect2).get_center() + Vector2.from_angle(TAU * i / 12.0) * Vector2(74, 92)
+		if not is_same(rc.room.near_thing(), him): deaf.append(i)
+	check(deaf.is_empty() and is_same(rc.room.thing_at((him.round as Rect2).position + Vector2(38, -60)), him), "he is spoken to from every side, and by a click on himself %s" % [deaf])
+	for i in 4:      # and walked up to from there
+		var q: Vector2 = (him.round as Rect2).get_center() + Vector2.from_angle(TAU * i / 4.0) * 230.0
+		rc.player.global_position = q
+		rc.player.mover.go(rc.player, him.pos, him)
+		check(Mover.gap(rc.player.mover.goal, him) <= Mover.REACHED and rc.player.mover.goal.distance_to(q) < 210.0, "from side %d he goes to the side he comes from" % i)
+		rc.player.mover.clear()
 	var ids := BetsData.offers(int(rc.plan[0].seed))
 	check(ids.size() == 3 and ids == BetsData.offers(int(rc.plan[0].seed)) and ids[0] != ids[1] and ids[1] != ids[2] and ids[0] != ids[2], "three bets, the same however often he is asked %s" % [ids])
 	var stake := BetsData.stake(0, 2)

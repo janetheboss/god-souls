@@ -10,15 +10,15 @@ static var device: int = 0     ## which one
 static var sony: bool = false  ## it has crosses and circles where others have letters
 
 ## action -> its button at first, in Xbox words; SONY turns them into PlayStation's.
-const PAD: Dictionary = {"attack": "RT", "skill_1": "X", "skill_2": "Y", "skill_3": "B", "skill_4": "RB", "dash": "A", "potion": "LB", "interact": "LT", "reload": "D-pad down", "next_class": "D-pad right", "inventory": "View", "pause": "Menu",
+const PAD: Dictionary = {"attack": "RT", "skill_1": "X", "skill_2": "Y", "skill_3": "B", "skill_4": "RB", "dash": "A", "potion": "LB", "interact": "LT", "reload": "D-pad down", "next_class": "D-pad right", "map": "D-pad left", "inventory": "View", "pause": "Menu",
 	"ui_accept": "A", "ui_cancel": "B", "ui_other": "X", "ui_tab": "Y", "ui_prev": "LB", "ui_next": "RB", "ui_leaf_prev": "LT", "ui_leaf_next": "RT", "ui_read": "RS", "ui_side": "D-pad side"}
 const SONY: Dictionary = {"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2", "RS": "R", "View": "Create", "Menu": "Options"}
-const KEYS: Dictionary = {"attack": "LMB", "walk": "RMB", "skill_1": "Q", "skill_2": "W", "skill_3": "E", "skill_4": "R", "dash": "SPACE", "potion": "D", "interact": "G", "reload": "X", "stand": "Shift", "next_class": "Tab", "inventory": "I", "spells": "S",
+const KEYS: Dictionary = {"attack": "LMB", "walk": "RMB", "skill_1": "Q", "skill_2": "W", "skill_3": "E", "skill_4": "R", "dash": "SPACE", "potion": "D", "interact": "G", "reload": "X", "stand": "Shift", "next_class": "Tab", "inventory": "I", "spells": "S", "map": "M",
 	"move_up": "Up", "move_left": "Left", "move_down": "Down", "move_right": "Right", "pause": "Esc", "ui_other": "Right click"}
 
 ## What he may lay on another key or button (Settings): [action, what it does, on the keyboard, on the gamepad]. Menus and Esc stay as they are.
 const FREE: Array = [["attack", "Strike", true, true], ["walk", "Walk, held", true, false], ["skill_1", "First spell", true, true], ["skill_2", "Second spell", true, true], ["skill_3", "Third spell", true, true], ["skill_4", "Fourth spell", true, true],
-	["dash", "Dash", true, true], ["potion", "Drink", true, true], ["interact", "Pick up, open", true, true], ["stand", "Strike without walking", true, false], ["reload", "Reload", true, true], ["inventory", "Inventory", true, false], ["spells", "Your spells", true, false],
+	["dash", "Dash", true, true], ["potion", "Drink", true, true], ["interact", "Pick up, open", true, true], ["stand", "Strike without walking", true, false], ["reload", "Reload", true, true], ["inventory", "Inventory", true, false], ["spells", "Your spells", true, false], ["map", "The whole map", true, true],
 	["next_class", "Next class, in the town", true, true], ["move_up", "Walk up", true, false], ["move_left", "Walk left", true, false], ["move_down", "Walk down", true, false], ["move_right", "Walk right", true, false]]
 const BUTTONS: Dictionary = {"A": JOY_BUTTON_A, "B": JOY_BUTTON_B, "X": JOY_BUTTON_X, "Y": JOY_BUTTON_Y, "LB": JOY_BUTTON_LEFT_SHOULDER, "RB": JOY_BUTTON_RIGHT_SHOULDER, "L3": JOY_BUTTON_LEFT_STICK, "R3": JOY_BUTTON_RIGHT_STICK,
 	"D-pad up": JOY_BUTTON_DPAD_UP, "D-pad down": JOY_BUTTON_DPAD_DOWN, "D-pad left": JOY_BUTTON_DPAD_LEFT, "D-pad right": JOY_BUTTON_DPAD_RIGHT}
@@ -81,7 +81,7 @@ static func clean(raw: Variant, of_pad: bool) -> Dictionary:
 	for q in FREE:
 		if not q[3 if of_pad else 2]: continue
 		var on: String = out.get(q[0], PAD.get(q[0], "") if of_pad else _at_first.get(q[0], ""))
-		if seen.has(on): return {}      # two on one: as it was at first
+		if seen.has(on) and q[0] != "map": return {}      # two on one: as it was at first (the map came later: a key laid before it stays)
 		seen[on] = true
 	return out
 
@@ -146,6 +146,7 @@ static func _first() -> void:
 	_key("inventory", KEY_I)
 	_key("spells", KEY_S)
 	_key("next_class", KEY_TAB)
+	_key("map", KEY_M)
 	_pad_axis("move_left", JOY_AXIS_LEFT_X, -1.0); _pad_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
 	_pad_axis("move_up", JOY_AXIS_LEFT_Y, -1.0); _pad_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
 	_pad_axis("aim_left", JOY_AXIS_RIGHT_X, -1.0); _pad_axis("aim_right", JOY_AXIS_RIGHT_X, 1.0)
@@ -153,7 +154,7 @@ static func _first() -> void:
 	_pad_axis("attack", JOY_AXIS_TRIGGER_RIGHT, 1.0); _pad_axis("interact", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_pad_btn("skill_1", JOY_BUTTON_X); _pad_btn("skill_2", JOY_BUTTON_Y); _pad_btn("skill_3", JOY_BUTTON_B); _pad_btn("skill_4", JOY_BUTTON_RIGHT_SHOULDER)
 	_pad_btn("dash", JOY_BUTTON_A); _pad_btn("potion", JOY_BUTTON_LEFT_SHOULDER); _pad_btn("interact", JOY_BUTTON_DPAD_UP)
-	_pad_btn("reload", JOY_BUTTON_DPAD_DOWN); _pad_btn("next_class", JOY_BUTTON_DPAD_RIGHT)
+	_pad_btn("reload", JOY_BUTTON_DPAD_DOWN); _pad_btn("next_class", JOY_BUTTON_DPAD_RIGHT); _pad_btn("map", JOY_BUTTON_DPAD_LEFT)
 	_pad_btn("pause", JOY_BUTTON_START); _pad_btn("inventory", JOY_BUTTON_BACK); _pad_btn("inventory", JOY_BUTTON_TOUCHPAD)
 	# menus: the engine gives them the cross and the left stick, but no buttons. other: what the right mouse button does; prev, next (the shoulders): the tabs
 	# of a page, tab: the next one too; leaf (the triggers): the pages of a list

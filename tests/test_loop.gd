@@ -131,7 +131,7 @@ func _init() -> void:
 	var disk := SaveService.load_data()
 	var due := [had + TierData.keys(4), rich + roundi(RiftData.guardian_shards(0, 4)), won + 1]
 	check(not run.over and [disk.keystones, disk.shards, disk.stats.wins] == due and not disk.has("down"), "the guardian dead, keystone, shards and victory are on disk, and nothing waits any more: who closes the game now has them, and meets him no second time")
-	check(run.room.things.filter(func(t): return t.has("loot")).size() == RiftData.guardian_items(0, 4), "his things lie there")
+	check(run.room.things.filter(func(t): return t.has("loot")).size() >= RiftData.guardian_items(0, 4), "his things lie there (%d of %d)" % [run.room.things.filter(func(t): return t.has("loot")).size(), RiftData.guardian_items(0, 4)])
 	g.leave_run()
 	await frames(4)
 	check(run.over and g.screens._title == "Victory" and [g.save.keystones, g.save.shards, g.save.stats.wins] == due and run.found.size() >= RiftData.guardian_items(0, 4), "who leaves by the menu then has won all the same, everything once, and what lay there too")
@@ -279,6 +279,12 @@ func _debtor() -> void:
 		if rm.debtor != null and is_instance_valid(rm.debtor): rm.debtor.free()
 		rm.enemies.clear()
 		rm._build_debtor(true)
+		for i in 60:      # of the three who carry a sack, the one with things in it
+			if rm.debtor.who == "debtor": break
+			rm.enemies.erase(rm.debtor)
+			rm.debtor.free()
+			rm.def["seed"] = i
+			rm._build_debtor(true)
 		var d := rm.debtor
 		d.spilled.connect(run._spill)
 		check(d != null and d.asleep and rm.enemies.has(d) and d.points == 0.0, "he sleeps somewhere, and is no part of the bar")

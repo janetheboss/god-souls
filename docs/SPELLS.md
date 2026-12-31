@@ -6,7 +6,7 @@ Written by tools/item_lists.gd from the game's data. Five classes, twelve or thi
 
 Slow, heavy, hard to kill. A shield, a flail and hammers of light, a war horse and the law he speaks: he walks into the middle of them and stays there.
 
-Weapons: Sword and Hammer.
+Weapons: Sword, Hammer, Shield.
 
 ## Punish
 
@@ -116,11 +116,11 @@ guard spell, frost. 15 Wrath, 16 s cooldown. Always, while it is on your bar: yo
 | **Law of Hope** | Always: you regain 0.6% of your life a second instead of taking less damage. Used: it also heals 30% of your life at once. |
 | **Law of Valor** | Instead of taking less damage, always: you attack 10% faster and have 5% more critical chance. Used, for 6 s: 30% faster, 12% more critical chance, 10% more damage and 30% less damage taken. |
 | **Law of Thorns** | Instead of taking less damage, always: each time you are hit, everyone within 3 m takes 50% damage. Used: another 150% damage on top, for 6 s. |
-| **Law of Justice** | Always: you take 15% less damage. Used, for 6 s: 60% less damage and 25% more life, and the shield is worth 50% of your life. |
+| **Law of Justice** | Always: you take 15% less damage. Used, for 6 s: 50% less damage and 25% more life, and the shield is worth 50% of your life. |
 
 ## Iron Skin
 
-guard spell, frost. 12 Wrath, 13 s cooldown. Your skin turns to steel: for 5 s you take 60% less damage.
+guard spell, frost. 12 Wrath, 13 s cooldown. Your skin turns to steel: for 5 s you take 50% less damage.
 
 | Enhancement | What it changes |
 |---|---|
@@ -199,7 +199,7 @@ great spell, storm. 0 Wrath, 40 s cooldown. For 13 s you deal 90% more damage, a
 
 Kills from afar: arrows by the dozen, knives, a beast at heel and a cloak of shadow. Fury pays for it, and comes back fast.
 
-Weapons: Bow and Gun.
+Weapons: Bow, Crossbow, Knife.
 
 ## Multishot
 
@@ -348,7 +348,7 @@ strike, storm. 24 Fury, 0.4 s cooldown, 62% damage. Shoot while you run, for as 
 
 Fists, heels and breath: she kicks her way in, strikes faster than the eye, and the old masters of her temple fight at her side.
 
-Weapons: Elemental Claws and Daggers.
+Weapons: Sword, Elemental Claws, Daggers.
 
 ## Pushing Palm
 
@@ -391,7 +391,7 @@ guard spell, shadow. 10 Power, 12 s cooldown. Always, while it is on your bar: y
 |---|---|
 | **Aura of the Reed** | Instead, always: 12% less damage taken, 15% of attacks dodged. Used, for 6 s: 25% less and 35% dodged on top, and a shield worth 20% of your life. |
 | **Aura of Flame** | Always: 8% more damage, 20% more against burning enemies. Used, for 6 s: 15% more on top and a ring of fire: 45% damage every 0.5 s within 3.5 m; it sets them on fire (35% damage a second for 3 s). |
-| **Aura of Breath** | Instead of more damage, always: you regain 0.7% of your life a second and gain 35% more Power. Used, for 6 s: another 3.5% of your life a second and 100% more Power. |
+| **Aura of Breath** | Instead of more damage, always: you regain 0.5% of your life a second and gain 35% more Power. Used, for 6 s: another 2% of your life a second and 100% more Power. |
 | **Aura of Thunder** | Instead of more damage, always: you attack 14% faster and have 6% more critical chance. Used, for 6 s: another 45% faster and 20% more critical chance. |
 
 ## Marked Strike
@@ -467,7 +467,7 @@ great spell, fire. 0 Power, 40 s cooldown. For 14 s you deal 90% more damage, at
 | Enhancement | What it changes |
 |---|---|
 | **Stance of the Earth** | Instead, for 14 s: 90% more damage, 50% less damage taken and 60% more life. You start with a shield worth 50% of your life. |
-| **Stance of the Spring** | Instead, for 14 s: 90% more damage, 150% more Power gained, spells cost 40% less, and you regain 2% of your life a second. |
+| **Stance of the Spring** | Instead, for 14 s: 90% more damage, 150% more Power gained, spells cost 40% less, and you regain 1.2% of your life a second. |
 | **Stance of Fire** | For 14 s: 230% more damage instead of 90%, and you attack 30% faster. You no longer run faster or gain extra Power. |
 | **Stance of the Wind** | Instead, for 14 s: 70% more damage, 50% faster attacks, you run 45% faster, dodge 15% of all attacks, and cooldowns are 45% shorter. |
 
@@ -486,7 +486,7 @@ strike, shadow. 18 Power, 0.5 s cooldown, 95% damage. The Monkey: 3 quick blows.
 
 Fire, ice, thunder and the arcane, and a spirit of them that fights at his back. Fragile, and gone before the blow lands.
 
-Weapons: Staff and Orb.
+Weapons: Staff, Orb, Spell Book.
 
 ## Fireball
 
@@ -624,7 +624,7 @@ strike, arcane. 22 Power, 0.4 s cooldown, 100% damage. A ray shoots from your ha
 
 Storm and stone answer him as a man; a blow of the bear or the wolf, and he is the beast. The pack comes with him.
 
-Weapons: Spear and Axe.
+Weapons: Elemental Claws, Staff, Trident.
 
 ## Cutting Gale
 

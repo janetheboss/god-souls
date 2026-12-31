@@ -31,7 +31,7 @@ var _list: VBoxContainer          ## the part that is made anew as he types
 var _foot: Array = []             ## [words, what it does]: the pause menu's own buttons
 var _pages: int = 1
 
-func open(to_save: Dictionary, player: Player, on_done: Callable, in_run: RunController = null, at: String = "", foot: Array = [], from: Callable = Callable(), which: String = "") -> void:
+func open(to_save: Dictionary, player: Player, on_done: Callable, in_run: RunController = null, at: String = "", foot: Array = [], from: Callable = Callable()) -> void:
 	_foot = foot
 	save = to_save
 	p = player
@@ -39,7 +39,7 @@ func open(to_save: Dictionary, player: Player, on_done: Callable, in_run: RunCon
 	done = on_done
 	altar = from
 	marked.clear()
-	only = which
+	only = ""
 	if at != "": tab = at
 	elif tab == "break" or run != null: tab = "chest"
 	said = ""
@@ -403,6 +403,18 @@ func _take_off(sl: String) -> void:
 	said = "%s is back in the %s." % [ItemData.title(it), "chest" if run == null else "bag"]
 	show()
 
+## What was in the right hand goes into the left, and the other way round.
+func _swap() -> void:
+	if _sealed(): return
+	if run != null:
+		run.rs.swap_hands(p)
+		run.remember()
+	else:
+		Chest.swap_hands(save, cls())
+		_dressed()
+	said = "%s is in the left hand now." % ItemData.title(state().items.weapon)
+	show()
+
 ## The lobby's hero in what is now worn, so his numbers show it at once.
 func _dressed() -> void:
 	SaveService.save_data(save)
@@ -442,7 +454,7 @@ func _doll(v: VBoxContainer) -> void:
 	grid.columns = 3
 	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 7)
 	v.add_child(grid)
-	for sl in ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", ""]:
+	for sl in ["shoulders", "head", "amulet", "arm_l", "torso", "arm_r", "ring_1", "pants", "ring_2", "weapon", "legs", "weapon_2"]:
 		var box := s._slot_box(rs, sl)
 		box.custom_minimum_size = Vector2(86, 80)
 		box.set_meta("slot", sl)
@@ -451,13 +463,18 @@ func _doll(v: VBoxContainer) -> void:
 			box.gui_input.connect(func(e: InputEvent) -> void:
 				if e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: _take_off(sl))
 		grid.add_child(box)
-	v.add_child(UiTheme.head("From the altar", 15))
+	var line := HBoxContainer.new()
+	v.add_child(line)
+	var said_ := UiTheme.head("From the altar", 15)
+	said_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line.add_child(said_)
+	var swap := s._small("Swap hands", rs.relics.has("weapon_2"), _swap)      # he is seen with what is in the left one, and strikes with it
+	swap.set_meta("swap", true)
+	line.add_child(swap)
 	var stones := HBoxContainer.new()
 	stones.add_theme_constant_override("separation", 7)
 	v.add_child(stones)
-	for place in Cube.PLACES:
-		var there: Array = rs.cube.filter(func(id: String) -> bool: return Cube.place_of(id) == place)
-		stones.add_child(s.power_box(place, there[0] if not there.is_empty() else "", 56.0))
+	for i in Cube.PLACES.size(): stones.add_child(s.power_box(Cube.PLACES[i], rs.cube[i] if i < rs.cube.size() else "", 56.0))
 	stones.add_child(UiTheme.fit("Effect only: not worn, not in your %s" % ("bag" if run != null else "chest") if not rs.cube.is_empty() else "No power chosen", Screens.MUTED, 14, Vector2(80, 56), true))
 	var shown := {}
 	for id in rs.relics.values():
@@ -537,7 +554,7 @@ func fill_builds() -> void:
 func _build(i: int, b: Dictionary) -> Control:
 	var c := ClassData.get_def(b["class"] as String)
 	var now := Chest.build_of(save, cls(), b.name as String)
-	var on: bool = b["class"] == cls() and now.worn == b.worn and now.cube == b.cube and now.bar == b.bar and now.pick == b.pick
+	var on: bool = b["class"] == cls() and now.worn == b.worn and Cube.same(now.cube, b.cube) and now.bar == b.bar and now.pick == b.pick
 	var plate := PanelContainer.new()
 	plate.set_meta("build", i)
 	var frame := UiTheme.pane_box(9.0, Color(0.95, 0.74, 0.36) if on else Color(0.38, 0.29, 0.18))

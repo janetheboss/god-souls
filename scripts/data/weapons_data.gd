@@ -2,10 +2,10 @@ class_name WeaponsData
 extends RefCounted
 ## The arms: how a plain blow goes with each (data, not logic), whoever holds it. Kinds: arc, thrust, slam, projectile. Damage is only how one
 ## blow stands to the next: a second of blows is worth what the class says (ClassData.dps), whatever he holds (get_def).
-## forms[0..7]: Common x2, Rare x2, Epic x2, Legendary x2. Gun/Claws/Whip names come from the
+## forms[0..7]: Common x2, Rare x2, Epic x2, Legendary x2. Claws/Whip names come from the
 ## reference boards; the other families use PLACEHOLDER form names (see ASSET_MANIFEST.md).
 
-const ORDER: Array[String] = ["sword", "hammer", "bow", "gun", "claws", "daggers", "staff", "orb", "spear", "axe"]
+const ORDER: Array[String] = ["sword", "hammer", "shield", "bow", "crossbow", "knife", "claws", "daggers", "staff", "orb", "book", "trident"]
 const TIER_COLORS: Array[Color] = [Color(0.85, 0.85, 0.9), Color(0.3, 0.6, 1.0), Color(0.7, 0.3, 1.0), Color(1.0, 0.75, 0.2)]
 
 const WEAPONS: Dictionary = {
@@ -13,11 +13,11 @@ const WEAPONS: Dictionary = {
 		"kind": "arc", "damage": 20.0, "cooldown": 0.32, "range": 95.0, "arc": 110.0, "windup": 0.09, "combo": [1.0, 1.1, 1.7], "color": Color(0.9, 0.9, 1.0), "unlock": 0, "feel": {"shake": 5.0, "kb": 170.0},
 		"dash": {"mult": 1.5},
 		"forms": ["Oathbreaker", "Ironbrand", "Frostbrand", "Sunblade", "Bloodedge", "Voidcleaver", "Dawnrender", "Apex Oath"]},
-	"spear": {"name": "Fatepiercer", "family": "Spear", "lore": "It never misses what fate has already marked. Hold the charge and let destiny finish the thought.", "blurb": "A necromancer's spear: bone, the dead underfoot, and what is left of the slain.",
-		"kind": "thrust", "damage": 23.0, "cooldown": 0.38, "range": 150.0, "width": 38.0, "windup": 0.1, "combo": [1.0, 1.1, 1.5], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
+	"trident": {"name": "Fatepiercer", "family": "Trident", "lore": "It never misses what fate has already marked. Hold the charge and let destiny finish the thought.", "blurb": "Three points, and a long arm behind them.",
+		"kind": "thrust", "damage": 23.0, "cooldown": 0.38, "range": 150.0, "width": 54.0, "windup": 0.1, "combo": [1.0, 1.1, 1.5], "color": Color(0.8, 0.9, 1.0), "unlock": 0,
 		"finisher": {"range": 140.0, "arc": 200.0}, "feel": {"shake": 3.5, "kb": 130.0},
 		"dash": {"mult": 1.4},
-		"forms": ["Fatepiercer", "Ashpoint", "Tidespear", "Thornlance", "Stormreach", "Voidpike", "Sunlance", "Apex Fate"]},
+		"forms": ["Fatepiercer", "Ashpoint", "Tidefork", "Thornlance", "Stormreach", "Voidpike", "Sunlance", "Apex Fate"]},
 	"hammer": {"name": "Worldender", "family": "Hammer", "lore": "Dropped once, it cracked the floor of the underworld. It has been waiting to do it again.", "blurb": "A crusader's hammer: ringing light, falling stars, and the weight that drags them in.",
 		"kind": "slam", "damage": 46.0, "cooldown": 0.85, "range": 135.0, "offset": 105.0, "windup": 0.25, "combo": [1.0, 1.15, 1.6], "color": Color(1.0, 0.7, 0.4), "unlock": 150,
 		"dash": {"mult": 1.3},
@@ -26,10 +26,22 @@ const WEAPONS: Dictionary = {
 		"kind": "projectile", "damage": 26.0, "cooldown": 0.5, "speed": 820.0, "pierce": 0, "count": 1, "spread": 0.0, "windup": 0.0, "recoil": 8.0, "color": Color(0.7, 0.9, 1.0), "unlock": 0, "feel": {"shake": 4.0, "kb": 150.0},
 		"dash": {"mult": 1.0, "extra_count": 2},
 		"forms": ["Starpiercer", "Yew Vow", "Frostbow", "Sunstring", "Bloodbow", "Voidbow", "Skyfall", "Apex Star"]},
-	"gun": {"name": "Godslayer", "family": "Gun", "lore": "A mortal weapon made to kill what cannot die. Six chambers, one verdict.", "blurb": "A wizard's revolver: spells in six chambers, holes in the world, a falling sun. X reloads.",
-		"kind": "projectile", "damage": 24.0, "cooldown": 0.2, "speed": 1400.0, "pierce": 0, "count": 1, "spread": 1.5, "windup": 0.0, "recoil": 10.0, "mag": 6, "reload": 1.0, "color": Color(1.0, 0.85, 0.4), "unlock": 300, "feel": {"shake": 3.0, "kb": 110.0},
+	"crossbow": {"name": "Godslayer", "family": "Crossbow", "lore": "Made by mortals to kill what cannot die. Six bolts, one verdict.", "blurb": "A repeating crossbow: six bolts in the box, each through the first who stands in its way. X loads it again.",
+		"kind": "projectile", "damage": 24.0, "cooldown": 0.2, "speed": 1500.0, "pierce": 1, "count": 1, "spread": 1.5, "windup": 0.0, "recoil": 6.0, "mag": 6, "reload": 1.0, "color": Color(1.0, 0.85, 0.4), "unlock": 300, "feel": {"shake": 3.0, "kb": 110.0},
 		"dash": {"mult": 1.0, "reload": true},
 		"forms": ["Godslayer", "Iron Vow", "Deadeye", "Sunforged", "Bloodletter", "Voidrepeater", "Executioner's Verdict", "Worldbreaker"]},
+	"knife": {"name": "The Short Answer", "family": "Knife", "lore": "She carries one. She has never needed the second.", "blurb": "One blade, quick and close. The third blow goes deep.",
+		"kind": "arc", "damage": 12.0, "cooldown": 0.22, "range": 80.0, "arc": 110.0, "windup": 0.04, "combo": [1.0, 1.0, 1.9], "step": 14.0, "color": Color(0.92, 0.3, 0.25), "unlock": 0, "feel": {"shake": 3.0, "kb": 60.0},
+		"dash": {"mult": 2.0},
+		"forms": ["The Short Answer", "Ironthorn", "Frostthorn", "Sunthorn", "Bloodthorn", "Voidthorn", "Worldthorn", "Apex Thorn"]},
+	"shield": {"name": "The Closed Door", "family": "Shield", "lore": "It has been knocked on by worse than you.", "blurb": "It strikes with its rim and its boss, and throws back whatever it meets.",
+		"kind": "arc", "damage": 26.0, "cooldown": 0.44, "range": 92.0, "arc": 150.0, "windup": 0.1, "combo": [1.0, 1.1, 1.6], "step": 12.0, "color": Color(1.0, 0.86, 0.5), "unlock": 0, "feel": {"shake": 6.0, "kb": 320.0},
+		"dash": {"mult": 1.6},
+		"forms": ["The Closed Door", "Ironwall", "Frostwall", "Sunwall", "Bloodwall", "Voidwall", "Worldwall", "Apex Wall"]},
+	"book": {"name": "The Unread", "family": "Spell Book", "lore": "It opens by itself, at the page it wants you to see.", "blurb": "Letters of light that turn as they fly, and pass through the first they strike.",
+		"kind": "projectile", "damage": 22.0, "cooldown": 0.38, "speed": 780.0, "pierce": 1, "count": 1, "spread": 0.0, "windup": 0.0, "recoil": 0.0, "look": "letter", "color": Color(1.0, 0.82, 0.4), "unlock": 0, "feel": {"shake": 2.5, "kb": 90.0},
+		"dash": {"mult": 1.0, "extra_count": 2},
+		"forms": ["The Unread", "Iron Page", "Frost Page", "Sun Page", "Blood Page", "Void Page", "World Page", "Apex Page"]},
 	"daggers": {"name": "Soulreapers", "family": "Daggers", "lore": "Twin blades that drink the last breath of the unwary. Strike from behind and they sing.", "blurb": "An assassin's twin blades. Every fourth blow slips past the foe and into its back; thrown knives, a cloud of smoke, seven names.",
 		"kind": "arc", "damage": 8.0, "cooldown": 0.17, "range": 62.0, "arc": 95.0, "arcs": [95.0, 80.0, 360.0, 110.0], "slip": 34.0, "windup": 0.03, "combo": [0.9, 1.0, 0.9, 1.8], "color": Color(0.92, 0.17, 0.2), "unlock": 200,
 		"dash": {"mult": 2.2},
@@ -47,10 +59,6 @@ const WEAPONS: Dictionary = {
 		"kind": "projectile", "damage": 16.0, "cooldown": 0.28, "speed": 1050.0, "pierce": 0, "count": 1, "spread": 2.0, "windup": 0.0, "recoil": 0.0, "look": "orb", "color": Color(1.0, 0.62, 0.35), "unlock": 0, "feel": {"shake": 2.5, "kb": 80.0},
 		"dash": {"mult": 1.0, "extra_count": 2},
 		"forms": ["The Unblinking", "Iron Eye", "Frost Eye", "Sun Eye", "Blood Eye", "Void Eye", "World Eye", "Apex Eye"]},
-	"axe": {"name": "Treefeller", "family": "Axe", "lore": "The forest gave it to him, and asked him to be sure.", "blurb": "Wide, heavy cuts.",
-		"kind": "arc", "damage": 36.0, "cooldown": 0.6, "range": 108.0, "arc": 150.0, "windup": 0.17, "combo": [1.0, 1.1, 1.5], "color": Color(0.85, 0.9, 0.8), "unlock": 0, "feel": {"shake": 6.0, "kb": 190.0},
-		"dash": {"mult": 1.4},
-		"forms": ["Treefeller", "Ironbite", "Frostbite", "Sunbite", "Bloodbite", "Voidbite", "Worldbite", "Apex Bite"]},
 }
 
 ## A mage's plain blows once he fights hand to hand: a blade of fire out of whatever he holds.

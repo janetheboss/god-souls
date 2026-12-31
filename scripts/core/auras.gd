@@ -612,14 +612,11 @@ static func fetch() -> void:
 	for row: Array in _rows().values():
 		if _models.has(row[0]) or not ResourceLoader.exists(MODEL % row[0]): continue
 		_models[row[0]] = null
-		ResourceLoader.load_threaded_request(MODEL % row[0])
-
-static func settle() -> void:
-	for name: String in _models: _model(name)
+		Cores.want(MODEL % row[0], true)
 
 static func _model(name: String) -> PackedScene:
 	if _models.get(name) == null:
-		_models[name] = ResourceLoader.load_threaded_get(MODEL % name) if _models.has(name) else load(MODEL % name)
+		_models[name] = Cores.take(MODEL % name)
 	return _models[name]
 
 ## The item itself, one unit tall about its middle, or null when there is no model for it.

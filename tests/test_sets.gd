@@ -234,7 +234,7 @@ func _hunter() -> void:
 	wear("knives", 6, [], [], four)
 	check(one == 1 and p.skills.made("thrown_knife").n == 3, "six: three knives instead of one")
 	check(worth("thrown_knife") >= 3.0 and worth("knife_fan") >= 5.0, "and both strike enormously hard (x%.0f, x%.0f)" % [worth("thrown_knife"), worth("knife_fan")])
-	check(p.weapons.weapon_id == "daggers" and rc.rs.relics.weapon == "g_knives_weapon", "he holds the set's own knives")
+	check(p.weapons.weapon_id == "knife" and rc.rs.relics.weapon == "g_knives_weapon", "she holds the set's own knife")
 	# 3: turrets
 	var stand := []
 	for n in [0, 2, 4, 6]:
@@ -514,7 +514,7 @@ func _rise(cls: String) -> void:
 			for sl in rc.rs.items: rc.rs.items[sl].rank = rank
 			rc.rs.refresh(p)
 			got.append(p.mods.layer("relics").get("rise", 0.0))
-		check(rc.rs.relics.size() == 11 and RelicsData.set_count(rc.rs.seen(), o.set) == 6 and is_equal_approx(got[0], 0.0) and is_equal_approx(got[1], 11.0 * RelicsData.RISE[1]) and is_equal_approx(got[2], 11.0 * RelicsData.RISE[2]), "%s whole: all ancient +%d%%, all primal +%d%%" % [o.set, roundi(got[1] * 100.0), roundi(got[2] * 100.0)])
+		check(rc.rs.relics.size() == 12 and RelicsData.set_count(rc.rs.seen(), o.set) == 6 and is_equal_approx(got[0], 0.0) and is_equal_approx(got[1], 12.0 * RelicsData.RISE[1]) and is_equal_approx(got[2], 12.0 * RelicsData.RISE[2]), "%s whole: all ancient +%d%%, all primal +%d%%" % [o.set, roundi(got[1] * 100.0), roundi(got[2] * 100.0)])
 		var with: float = p.mods.total("might")
 		rc.rs.cube = []
 		rc.rs.refresh(p)
@@ -536,7 +536,7 @@ func _outfits(cls: String) -> void:
 		var bare := p.weapons.second()
 		wear("faces", 0, o.items, o.cube, o.bar)
 		var now: float = p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now
-		check(rc.rs.relics.size() == 11 and (o.items as Array).all(func(id): return rc.rs.relics.values().has(id)) and is_equal_approx(now, 3.3) and not p.legend.powers.keys().any(func(k): return (k as String).contains(":")), "%s: eleven legendaries, no set, the Dream awake (+%d%%)" % [of, roundi(now * 100.0)])
+		check(rc.rs.relics.size() == 12 and (o.items as Array).all(func(id): return rc.rs.relics.values().has(id)) and is_equal_approx(now, 3.6) and not p.legend.powers.keys().any(func(k): return (k as String).contains(":")), "%s: twelve legendaries, no set, the Dream awake (+%d%%)" % [of, roundi(now * 100.0)])
 		check(is_equal_approx(rc.rs.dream(), now) and RiftData.guess(rc.rs.seen(), rc.rs.dream()).boss == RiftData.guess(_six(cls)).boss, "%s: the gate takes him for one in a whole set" % of)
 		check(p.weapons.second() > bare * 4.0, "%s: his blows alone are x%.1f" % [of, p.weapons.second() / bare])
 
@@ -556,7 +556,7 @@ func _dream(cls: String) -> void:
 		for sl in places: rc.rs.equip(places[sl], p, sl, {"id": places[sl], "rank": rank, "lines": [], "sealed": false})
 		got.append(p.mods.layer(p.legend.powers.keys().filter(func(k): return p.legend.powers[k].has("dream")).map(func(k): return "legend_" + k)[0]).might)
 	var each: Array = LegendData.of_item("a_morpheus")[0].dream
-	check(places.size() == 11 and range(3).all(func(r): return is_equal_approx(got[r], 11.0 * each[r])), "the Dream: +%.0f%%, all ancient +%.0f%%, all primal +%.0f%%" % (got.map(func(g): return g * 100.0)))
+	check(places.size() == 12 and range(3).all(func(r): return is_equal_approx(got[r], 12.0 * each[r])), "the Dream: +%.0f%%, all ancient +%.0f%%, all primal +%.0f%%" % (got.map(func(g): return g * 100.0)))
 	check(p.mods.total("might") >= got[2] - 0.01, "and nothing cuts it short")
 	var worse := ItemData.of(0, places.head)
 	check(rc.rs.would(worse, "head")[0] < -0.05, "the comparison knows what an ordinary copy costs the Dream (%d%%)" % roundi(rc.rs.would(worse, "head")[0] * 100.0))
@@ -565,10 +565,10 @@ func _dream(cls: String) -> void:
 	var dreamt := func() -> float: return p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now
 	var primal := func(id: String) -> void: rc.rs.equip(id, p, "", {"id": id, "rank": 2, "lines": [], "sealed": false})
 	primal.call(pcs[0])
-	check(is_equal_approx(dreamt.call(), 11.0 * each[2]), "one primal piece of a set counts like any other primal")
+	check(is_equal_approx(dreamt.call(), 12.0 * each[2]), "one primal piece of a set counts like any other primal")
 	var other: String = LegendData.SETS.keys().filter(func(s): return RelicsData.SETS[s].cls == cls)[1]
 	primal.call(RewardRoller.missing(other, {}).filter(func(id): return not RelicsData.get_def(id).kind in ["amulet", RelicsData.get_def(pcs[0]).kind, RelicsData.get_def(pcs[1]).kind])[0])
-	check(is_equal_approx(dreamt.call(), 11.0 * each[2]), "and so do two of different sets: no set bonus is active")
+	check(is_equal_approx(dreamt.call(), 12.0 * each[2]), "and so do two of different sets: no set bonus is active")
 	rc.rs.equip(pcs[1], p)
 	check(p.legend.powers.values().filter(func(q): return q.has("dream"))[0].now == 0.0, "two of the same set end it: its bonus is active")
 	wear("faces", 0, [places.head, places.torso], ["a_morpheus"])

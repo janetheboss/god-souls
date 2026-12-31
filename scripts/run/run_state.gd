@@ -109,6 +109,10 @@ func equip(id: String, player: Player, slot: String = "", copy: Variant = null) 
 	refresh(player)
 	return true
 
+func swap_hands(player: Player) -> void:
+	for on in [relics, items]: Chest.hands(on)
+	refresh(player)
+
 func take_off(slot: String, player: Player) -> void:
 	relics.erase(slot)
 	items.erase(slot)
@@ -127,7 +131,7 @@ static func stats_of(on: Dictionary, of: Dictionary, altar: Array) -> Dictionary
 ## What he is, in three numbers: how hard his spells strike, how much he withstands, how well he heals.
 static func numbers(m: Modifiers) -> Array:
 	return [(1.0 + m.total("damage")) * (1.0 + m.total("might")) * (1.0 + m.total("attack_speed") * 0.5) * (1.0 + m.total("crit") * (1.0 + m.total("crit_dmg"))) * (1.0 + m.total("skill_dmg")),
-		(1.0 + m.total("max_health")) / ((1.0 - minf(m.total("armor"), 0.6)) * (1.0 - m.total("guard"))),
+		(1.0 + m.total("max_health")) / m.through(),
 		(1.0 + m.total("heal_recv")) * (1.0 + 10.0 * m.total("lifesteal") + 0.3 * m.total("potion_heal") + 0.3 * m.total("potion_cd"))]
 
 ## What would change in those three with this on, as shares ("" where it would go, else that slot). He puts nothing on for it: it is worked out on a copy of his

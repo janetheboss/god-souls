@@ -1,14 +1,16 @@
 """What the rifts are built of: real stone, sand, snow, wood and iron, photographed by Poly Haven (polyhaven.com, all CC0: free for any use).
   python tools/scans.py fetch            the originals -> tools/_gen/scans/ (not in the repository)
   python tools/scans.py ground [art...]  -> art/world/ground_<art>_<a|b>.jpg, face_<art>.jpg, roof_<art>.jpg and their reliefs <name>_n.jpg
-Every material goes through one hand: its finest noise is calmed a little (a Kuwahara filter), its own grain stays and is sharpened, the light is evened out so that its repeat is not
+Every material goes through one hand: its grain becomes brush strokes, its joints are drawn and its edges lit (hand.py, the same that paints icons and props), the light is evened out so that its repeat is not
 seen, and its colours are drawn into the few of its place, quieter than whoever fights on it.
 """
-import concurrent.futures as cf, json, os, sys, urllib.request
+import concurrent.futures as cf, json, os, sys, urllib.request, zlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
+import hand
 from scipy import ndimage as ndi
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = os.path.join(ROOT, "tools", "_gen", "scans"); OUT = os.environ.get("OUT_DIR") or os.path.join(ROOT, "art", "world")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); RAW = os.environ.get("RAW_DIR") or os.path.join(ROOT, "tools", "_gen", "scans"); OUT = os.environ.get("OUT_DIR") or os.path.join(ROOT, "art", "world")
 AGENT = {"User-Agent": "game-asset-fetch/1.0"}
 
 # art -> what lies there: a, b the two grounds, face the wall or cliff, roof its top: [scan, colour it leans to, how much, mean light, contrast, saturation]
@@ -60,7 +62,8 @@ def kuwahara(a, r):
             m = sh(l); v = sh(l * l) - m * m; w = v < best; best = np.where(w, v, best); out = np.where(w[..., None], np.stack([sh(a[..., i]) for i in range(3)], -1), out)
     return out
 
-def material(scan, tint, lean, mean, contrast, sat, side=2048):
+def material(scan, tint, lean, mean, contrast, sat, out=2048):
+    side = min(out, 1024)      # a brush needs no more; its relief stays as fine as it was
     a = np.asarray(Image.open(os.path.join(RAW, scan, "Diffuse.jpg")).convert("RGB").resize((side, side), Image.LANCZOS)).astype(float) / 255
     ao = os.path.join(RAW, scan, "AO.jpg")
     if os.path.exists(ao): a = a * (0.45 + 0.55 * np.asarray(Image.open(ao).convert("L").resize((side, side), Image.LANCZOS))[..., None] / 255.0)
@@ -69,9 +72,11 @@ def material(scan, tint, lean, mean, contrast, sat, side=2048):
     l = (a @ (.3, .59, .11))[..., None]; c = l + (a - l) * sat; t = np.array(tint) / 255.0; t = t / (t @ (.3, .59, .11)); c = c * (1 - lean) + l * t * lean
     s = l.std() or 1; want = mean + (l - l.mean()) / s * min(s / l.mean(), .38) * mean * contrast      # as deep as it was, and no deeper than this place wants
     c *= np.clip(want, .015, 1) / np.maximum(l, .01)
-    n = Image.open(os.path.join(RAW, scan, "nor_gl.jpg")).convert("RGB").resize((side, side), Image.LANCZOS)
+    n = Image.open(os.path.join(RAW, scan, "nor_gl.jpg")).convert("RGB").resize((out, out), Image.LANCZOS)
     nn = np.asarray(n).astype(float); nn = np.stack([ndi.gaussian_filter(nn[..., i], .6, mode="wrap") for i in range(3)], -1)
-    return Image.fromarray((np.clip(c, 0, 1) * 255).astype("uint8")), Image.fromarray(nn.astype("uint8"))
+    p = hand.ground(np.clip(c, 0, 1) * 255, zlib.crc32(scan.encode()) % 9999)      # photographed, and then painted
+    p = Image.fromarray(p.astype("uint8")).resize((out, out), Image.BICUBIC).filter(ImageFilter.UnsharpMask(1.6, 60, 2)); nn = 128 + (nn - 128) * np.array([.8, .8, 1.0])
+    return p, Image.fromarray(np.clip(nn, 0, 255).astype("uint8"))
 
 def extra():
     for name, row in (("bark", ("bark_willow_02", (112, 96, 82), .4, .28, 1.0, .5)), ("wood", ("old_wood_floor", (98, 78, 60), .5, .2, 1.0, .5))):
@@ -90,4 +95,4 @@ if __name__ == "__main__":
             for n in e.map(fetch_model, MODELS): print(n, flush=True)
     else:
         extra()
-        with cf.ProcessPoolExecutor(int(os.environ.get("JOBS", 4))) as e: print(list(e.map(ground, [int(q) if q.isdigit() else q for q in sys.argv[2:]] or list(G))))
+        with cf.ProcessPoolExecutor(int(os.environ.get("JOBS", 3))) as e: print(list(e.map(ground, [int(q) if q.isdigit() else q for q in sys.argv[2:]] or list(G))))

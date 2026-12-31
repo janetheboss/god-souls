@@ -85,6 +85,20 @@ func heal(amount: float) -> void:
 	current = minf(current + amount * heal_scale, max_health)
 	changed.emit(current, max_health)
 
+## What his blows and kills give back, whatever gives it: so much of his life a second in all, for he strikes many, and ever faster.
+const WON := 0.045
+var _won: float = 0.0        ## how much of that is left just now (a second and a half's worth at most)
+var _won_at: float = -1000.0
+func win(amount: float) -> void:
+	var now := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
+	_won = minf(_won + (now - _won_at) * WON * max_health, max_health * WON * 1.5)
+	_won_at = now
+	if is_dead() or amount <= 0.0: return
+	var got := minf(minf(amount * heal_scale, _won), max_health - current)
+	_won -= got
+	current += got
+	changed.emit(current, max_health)
+
 ## Change max health, raising current by the same delta (used by upgrades).
 func set_max(new_max: float) -> void:
 	var delta := new_max - max_health

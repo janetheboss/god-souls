@@ -304,7 +304,7 @@ func _strike(t: Node2D) -> void:
 	Fx.burst(get_parent(), t.global_position, def.color as Color, 4, 16.0)
 	if def.has("sway"): player.skills.sway(t, {"sway": def.sway, "col": def.color})
 	if def.has("bombs"): player.skills.sway(t, {"sway": "brand", "brand": "burst", "id": "stand", "worth": 0.75, "col": def.color})      # whoever it touches is one
-	if def.has("mend"): player.health.heal(player.health.max_health * (def.mend as float))
+	if def.has("mend"): player.health.win(player.health.max_health * (def.mend as float))
 	var solid := Fx.solid(get_parent()) != null
 	if def.ai == "stand" and solid:
 		var d := (t.global_position - global_position).normalized()

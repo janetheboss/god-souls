@@ -429,7 +429,7 @@ def _pelt(pic):
 
 CLASSES = ("hero", "hunter", "druid", "monk", "mage")
 GRADE = {n: (lambda p, n=n: _painted(p, n)) for n in ("bear", "wolf", "stag")} | {n: (lambda p, n=n: _rich(p, n)) for n in ("hunter", "druid", "monk", "mage")} | {"wr_g_jade_shoulders": _pelt, "w_staff": lambda p: _steel(p, 0.4), "w_axe": lambda p: _steel(p, 0.45)} | {"geode_golem": _amethyst, "hero": _hero, "ferryman": _deep, "keeper": _deep, "guardian": _stone, "grand_organist": _black, "w_sword": _steel, "w_dagger": _steel, "w_claw": lambda p: _steel(p, 0.3), "w_spear": lambda p: _steel(p, 0.45),
-         "w_hammer": lambda p: _steel(p, 0.2), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
+         "w_hammer": lambda p: _steel(p, 0.2), "w_trident": lambda p: _steel(p, 0.4), "w_crossbow": lambda p: _steel(p, 0.35), "w_book": lambda p: _steel(p, 0.15), "w_bow": lambda p: _steel(p, 0.5), "w_gun": lambda p: _steel(p, 0.45)}
 
 
 def write(name, j, b, P, N, U, F, mats, lib, joints, nm, up, bind, who, w, anims=()):
