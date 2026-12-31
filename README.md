@@ -2,7 +2,7 @@
 <h1 align="center">Demon's Wager</h1>
 <p align="center">A fast dark-fantasy action RPG. Go into a rift, fill the bar, kill its guardian, wear what falls, go deeper.<br>Alone, or with up to three friends over Steam.</p>
 
-<p align="center"><b><a href="https://github.com/janetheboss/god-souls/releases/latest/download/DemonsWager-Windows.zip">Download for Windows</a></b> (about 1 GB, 64-bit)</p>
+<p align="center"><b><a href="https://github.com/janetheboss/god-souls/releases/latest/download/DemonsWager-Windows.zip">Download version 1.1 for Windows</a></b> (31 December 2026, about 1 GB, 64-bit)<br><a href="https://github.com/janetheboss/god-souls/releases/latest">What is new in it</a></p>
 
 ![The title screen](docs/readme/title.jpg)
 
@@ -12,7 +12,7 @@
 2. Open the folder and double click **Demon's Wager.exe**. Keep all files of the folder together.
 3. If Windows says it protected your PC, press *More info*, then *Run anyway*. The game is not signed.
 
-There is nothing to install. To update, replace the folder with the new one: your progress lies elsewhere, in `%APPDATA%\Godot\app_userdata\Demon's Wager`.
+There is nothing to install. To update, download it again and replace the folder with the new one: your progress lies elsewhere, in `%APPDATA%\Godot\app_userdata\Demon's Wager`, and progress from the version of 30 December goes on in this one.
 
 You need Windows 10 or 11 (64-bit), a graphics card that knows Vulkan, and about 1.1 GB of space.
 
@@ -20,7 +20,7 @@ You need Windows 10 or 11 (64-bit), a graphics card that knows Vulkan, and about
 
 Up to four, each with their own hero, chest and drops.
 
-1. Everybody starts Steam, signs in, then starts the game. All of you need **the same version**.
+1. Everybody starts Steam, signs in, then starts the game. All of you need **the same version** (now 1.1).
 2. In the town, press **Esc**, then **Party**. Your friends must open that page once too, or no invitation reaches them.
 3. Press **Invite** beside a friend. They press **Join** on the same page.
 4. Whoever invited first opens the rift, and all of you are in it at once.
@@ -52,16 +52,42 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 | Menu | Esc | Menu | Options |
 | Strike without walking up | Shift | | |
 
-## What is in it
+## How it works
 
-- **Five classes:** Knight, Demon Hunter, Monk, Mage and Druid, with 67 spells, each with four enhancements that make something else of it.
-- **Rifts:** up to five floors out of 14 places, two or three of them open country and the rest mazes, one bar, one of 38 guardians. You can go back to earlier floors, and they are as you left them.
-- **Keystone rifts:** 150 levels against a 15-minute clock. Beat one in time and the next opens. The scoreboard keeps your best times, on your own computer.
-- **Things:** you begin with an empty chest, no powers and no enhancements; all of it is won. Legendaries and sets, ancient and primal. They have no level: a higher rift only makes the great ones likelier.
-- **The town:** a chest and wardrobe, an altar for three extra powers, a table to reroll stats, endless Paragon, and a veteran who shows the best builds of every class.
+**You begin with nothing:** an empty chest, no powers, no enhancements. All of it is won.
+
+**The rift.** Up to five floors out of 14 places, two or three of them open country and the rest mazes. Slay whatever comes, and the bar at the top fills; once it is full, one of 38 guardians comes for you. You can go back to earlier floors, and they are as you left them.
+- **Normal rifts** come in ten strengths, from Candle to The Demon's Own. They bring shards, things and keystones.
+- **Keystone rifts** cost a keystone and have 150 levels, each against a 15-minute clock. Beat one in time and the next opens. Only the guardian drops things. The scoreboard keeps your best times, on your own computer.
+- **On the way:** the Burning Tree offers a thing or a blessing; there are cursed chests, hidden rooms and creatures that carry treasure; and the demon at his table bets with you.
+
+**The map.** It goes along with you in the corner, with signs for the ways, the tree, elites, the guardian and what you have found. Press M (D-pad left) for the whole floor.
+
+**Your class.** Knight, Demon Hunter, Monk, Mage or Druid. You choose four of its spells, and Space is its own way to move: a war horse, a back flip, a flying kick, a teleport, a trampling bear. Of all 67 spells each has four enhancements, and each makes something else of it. Icons over the skill bar show how many turrets and companions stand out of how many you can have, and how long each spell still makes you stronger.
+
+**Two weapons.** The left hand's is the one you see and strike with; the powers of both count.
+
+| Class | Weapons |
+|---|---|
+| Knight | sword, hammer, shield |
+| Demon Hunter | bow, crossbow, knife |
+| Monk | claws, daggers, sword |
+| Mage | staff, orb, spell book |
+| Druid | trident, staff, claws |
+
+**Things.** 293 legendaries, each with a power of its own, and 35 sets. A great set has eight pieces, any six of them are the whole of it, and it leaves room for a small one. Without a set, the Dream of Morpheus makes every legendary count more. Any thing can be ancient or primal, with more and stronger stats; a higher rift makes that likelier. Things have no level.
+
+**The town.**
+- **The Chest** holds everything you find. The Wardrobe in it keeps whole builds, and there you take apart what you do not need, for shards.
+- **The Altar of Powers** unlocks what a legendary does, for good. Any three go with you, on top of what you wear. It also turns one thing into another.
+- **The Wager Table** rerolls any stat of a thing.
+- **Paragon** goes on without an end, and **the Veteran** shows the best builds of every class.
+
+**Staying alive.** Armor and other protection multiply, but at least 28% of every blow reaches you. What your hits and kills heal has a limit too: 4.5% of your life a second. Potions, blood orbs and healing spells come on top.
 
 | | |
 |---|---|
+| ![Turrets, companions and the icons over the bar](docs/readme/hunter.jpg) | ![The whole map of a floor](docs/readme/map.jpg) |
 | ![The town](docs/readme/town.jpg) | ![The Rift Gate](docs/readme/gate.jpg) |
 | ![The Storm Archon](docs/readme/storm_archon.jpg) | ![Trading](docs/readme/trade.jpg) |
 
