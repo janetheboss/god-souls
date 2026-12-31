@@ -282,10 +282,68 @@ WINGED = {"Idle_Loop": 0.95, "Walk_Loop": 1.05, "Run_Loop": 0.9}
 MANY = {"Idle_Loop": 3.0, "Walk_Loop": 0.62, "Trot_Loop": 0.44, "Run_Loop": 0.34}
 
 
+# --- the horse -----------------------------------------------------------------------------------------------------
+# Not a cat: its back hardly bends, the legs swing from the shoulder blade and the hip, and the neck nods with them. The gallop has four beats, hind, hind, fore, fore, and then all
+# four are gathered under it in the air. what: the clip -> (share of its round a hoof stands, the stroke it makes there ahead and behind, how high it is lifted in front and behind, when each comes down)
+HORSE = {"Walk": (0.62, 0.30, 0.34, 0.16, 0.13, {"Lb": 0.0, "Lf": 0.25, "Rb": 0.5, "Rf": 0.75}), "Trot": (0.42, 0.38, 0.42, 0.30, 0.24, {"Lb": 0.0, "Rf": 0.01, "Rb": 0.5, "Lf": 0.51}),
+         "Run": (0.22, 0.50, 0.58, 0.52, 0.44, {"Rb": 0.0, "Lb": 0.13, "Rf": 0.35, "Lf": 0.49})}
+HORSE_S = {"Idle_Loop": 4.0, "Walk_Loop": 1.05, "Trot_Loop": 0.66, "Run_Loop": 0.46}
+
+
+def hoof(p, duty, ahead, behind, lift, front, fast):
+    """where a hoof is at p of its round: (dy, dz, how far its heel is up)"""
+    p %= 1.0; off = 52.0 if fast else 34.0
+    if p < duty:
+        s = p / duty; return 0.0, ahead - (ahead + behind) * s, off * ease((s - 0.6) / 0.4) - (7.0 if fast else 3.0) * np.sin(np.pi * min(s / 0.75, 1.0))
+    s = (p - duty) / (1 - duty)
+    z = keys(s, (0, -behind), (0.14, -behind * 1.08), (0.84, ahead * 1.16), (1, ahead))      # it is thrown ahead and comes back a little before it lands
+    if front: return lift * keys(s, (0, 0), (0.42, 1.0), (0.74, 0.55), (1, 0)), z, keys(s, (0, off), (0.3, 118.0 if fast else 80.0), (0.55, 84.0 if fast else 50.0), (0.84, -14.0), (1, 0.0))
+    return lift * keys(s, (0, 0.0), (0.34, 1.0), (0.7, 0.62), (1, 0)), z, keys(s, (0, off), (0.24, 96.0 if fast else 62.0), (0.6, 46.0 if fast else 26.0), (0.86, -10.0), (1, 0.0))
+
+
+def horse(b, clip, u):
+    if clip not in HORSE and clip != "Idle": return four(b, clip, u)
+    L = b.leg; T = {}; pose = {"turn": T, "feet": {}}; c_ = lambda at, k=1.0: float(np.cos(2 * np.pi * k * (u - at)))
+    def each(what, x, y=0.0, lag=0.0, k=1.0, wag=0.0):      # x: the same for all; y: how much it swings about that, each a little later than the one before
+        for i, (n, j, q, _) in enumerate(b.line(what)): T[n] = (x + y * float(np.cos(2 * np.pi * (k * u - lag * j))) * (0.6 + 0.4 * j), wag * float(np.sin(2 * np.pi * (k * u - 0.13 * j))), 0.0)
+    def upper(c, dz, much):      # the blade and the thigh go with the hoof: half of its way is theirs
+        tag = c.split("_")[-1]; name = ("shoulder_" if tag.endswith("f") else "thigh_") + tag[0] + "0"
+        if name in b.i: T[name] = (-much * dz / (0.5 * L), 0.0, 0.0)
+    if clip == "Idle":
+        br = c_(0.1, 2); turn_ = keys(u, (0, 0), (0.15, 0), (0.28, 16), (0.45, 16), (0.58, -10), (0.76, -10), (0.9, 0), (1, 0))
+        pose |= {"up": 0.004 * L * br - 0.01 * L, "side": 0.012 * L * c_(0.2)}
+        for c, l in b.legs.items(): pose["feet"][c] = (0.0, 0.05 * L, 0.03 * L, 44.0) if c.endswith("Lb") else (0.0, 0.0, 0.0, 0.0)      # one hind hoof rests on its tip
+        for n, j, q, _ in b.line("neck"): T[n] = (4.0 + 1.2 * br, turn_ / q, 0.0)
+        for n, j, q, _ in b.line("head"): T[n] = (-3.0 + 2.0 * c_(0.35, 2), 0.4 * turn_, 0.0)
+        each("mane", 2.0, 1.5, 0.1); each("tail", -2.0, 1.5, 0.1, wag=6.0); return pose
+    duty, ahead, behind, liftf, liftb, at = HORSE[clip]; fast = clip == "Run"
+    for c, l in b.legs.items():
+        tag = c.split("_")[-1]; front = l["front"]
+        back = 0.0 if front else 0.08 if fast else 0.05; dy, dz, heel = hoof(u - at[tag], duty, (ahead - back) * L, (behind + back) * L, (liftf if front else liftb) * L, front, fast); pose["feet"][c] = (0.0, dy, dz, heel); upper(c, dz, (21.0 if front else 30.0) if fast else (13.0 if front else 17.0))
+    if clip == "Walk":
+        pose |= {"up": -0.03 * L + 0.012 * L * c_(0.1, 2), "roll": 1.2 * c_(0.3), "side": 0.012 * L * c_(0.3)}
+        for n, j, q, _ in b.line("neck"): T[n] = (7.0 + 2.6 * c_(0.42, 2), 1.5 * c_(0.1), 0.0)
+        for n, j, q, _ in b.line("head"): T[n] = (-7.0 - 2.4 * c_(0.36, 2), 0.0, 0.0)
+        each("mane", 4.0, 3.0, 0.12, 2); each("tail", -4.0, 2.5, 0.12, 2, wag=7.0)
+    elif clip == "Trot":
+        pose |= {"up": -0.045 * L + 0.045 * L * c_(0.46, 2), "roll": 0.8 * c_(0.2)}
+        for n, j, q, _ in b.line("neck"): T[n] = (7.0 + 1.6 * c_(0.2, 2), 0.0, 0.0)
+        for n, j, q, _ in b.line("head"): T[n] = (-6.0 - 1.8 * c_(0.14, 2), 0.0, 0.0)
+        each("mane", 15.0, 9.0, 0.16, 2); each("tail", 0.0, 5.0, 0.14, 2, wag=4.0); pose["lie"] = 0.4
+    else:      # it comes down on its hind legs, rolls over on to the fore ones and is thrown off them
+        pose |= {"up": -0.075 * L + 0.075 * L * c_(0.88), "pitch": 5.0 * c_(0.6), "fwd": 0.02 * L * c_(0.2), "roll": 1.6 * c_(0.45)}
+        for n, j, q, _ in b.line("spine"): T[n] = ((-3.0 if j == 0 else 2.0) * c_(0.95), 0.0, 0.0)      # the loins alone give
+        for n, j, q, _ in b.line("neck"): T[n] = (14.0 + 5.5 * c_(0.66 + 0.04 * j), 0.0, 0.0)
+        for n, j, q, _ in b.line("head"): T[n] = (-20.0 - 7.0 * c_(0.6), 0.0, 0.0)
+        each("mane", 33.0, 15.0, 0.2); each("tail", 0.0, 11.0, 0.17, wag=3.0); pose["lie"] = 0.86
+    return pose
+
+
 def clips(marks, names, par, pos, bones, ends, P, who, w):
     """[(clip, times, {bone: turns}, where the root is)]. A body that falls is let down until it lies (settle)."""
-    b = Body(marks, names, par, pos, bones, ends); move = winged if marks.get("flies") else many if marks["kind"] == "bug" else four
+    b = Body(marks, names, par, pos, bones, ends); move = winged if marks.get("flies") else many if marks["kind"] == "bug" else horse if marks.get("horse") else four
     sec = SECONDS | (WINGED if marks.get("flies") else MANY if marks["kind"] == "bug" else {}); out = []
+    if marks.get("horse"): sec = {k: v for k, v in sec.items() if k not in ("Rake", "RakeL", "Sit_Loop")} | HORSE_S
     if marks.get("flies"): sec = {k: v for k, v in sec.items() if k not in ("Trot_Loop", "Sit_Loop", "Rake", "RakeL", "Leap")}
     if marks["kind"] == "bug": sec = {k: v for k, v in sec.items() if k not in ("Sit_Loop", "Leap")}
     some = np.random.default_rng(2).choice(len(P), min(len(P), 4000), replace=False); Ph, wh, wt = P[some], who[some], w[some]
@@ -306,5 +364,6 @@ def clips(marks, names, par, pos, bones, ends, P, who, w):
 def gaits(marks, names, par, pos, bones, ends, H):
     """how fast the floor must pass under it so that no foot slides, in its own heights a second: walk, trot, run"""
     b = Body(marks, names, par, pos, bones, ends)
+    if marks.get("horse"): return [round((HORSE[c][1] + HORSE[c][2]) * b.leg / (HORSE[c][0] * HORSE_S[c + "_Loop"]) / H, 2) for c in ("Walk", "Trot", "Run")]
     if marks["kind"] == "bug": return [round(st * b.wide / (d * MANY[c]) / H, 2) for c, d, st in (("Walk_Loop", 0.62, 0.42), ("Trot_Loop", 0.56, 0.58), ("Run_Loop", 0.5, 0.8))]
     return [round(st * b.leg / (d * SECONDS[c]) / H, 2) for c, d, st in (("Walk_Loop", 0.62, 0.62), ("Trot_Loop", 0.46, 1.0), ("Run_Loop", 0.3, 1.3))]

@@ -1655,7 +1655,9 @@ func _draw_solid() -> void:
 		perch = (seat[0] as Vector2) - Vector2(0, BACK) - Vector2(0, 17) - pp.spot(b, "DEF-hips")
 		to = Vector2.ZERO
 		b.yaw = seat[1]
+		b["lean"] = seat[3]
 	elif clip == "Ride": perch = Vector2(0, -SADDLE)
+	else: b.erase("lean")
 	_perch = perch if clip == "Ride" and _perch.distance_to(perch) < 12.0 else _perch.move_toward(perch, 420.0 * _dt)
 	lift = maxf(lift, -_perch.y)
 	surge.x += _perch.x
@@ -1674,6 +1676,7 @@ func _draw_solid() -> void:
 	if clip in ["Leap", "Dash", "Spin", "KickFly", "Roll", "Ride"] or skills != null and not skills._seven.is_empty(): b["wind"] = 1.25
 	var tall := HERO3_H * (TALL.get(who, 1.0) as float) * (skills.girth() if who == "bear" and skills != null else 1.0)
 	Puppets.show_on(self, self, who, clip, t, to, tall, Vector2(0, 17.0 - lift) + surge, _t, mod)
+	if clip == "Ride": skills.head_over(self)
 	_show_edge(pp, b, Vector2(0, 17.0 - lift) + surge)
 	if weapons.def.has("mag") and weapons.reload_left > 0.0:
 		draw_arc(Vector2(0, -HERO3_H - 6.0), 10.0, 0.0, TAU * (1.0 - weapons.reload_left / float(weapons.def.reload)), 16, Color(1, 0.9, 0.4), 3.0)

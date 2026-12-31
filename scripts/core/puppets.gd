@@ -245,6 +245,17 @@ const HOLDS: Dictionary = {
 	"staff": [["w_staff", "R", Vector3.ZERO]], "axe": [["w_axe", "R", Vector3.ZERO]], "orb": [], "none": []}
 const BY_THE_HERO: Array[String] = ["hero", "hunter", "druid", "monk", "mage"]      ## bodies whose fingers close round what they hold
 
+## The war horse in its own colours: the lamps the bodies stand in are warm and strong, and would bleach polished steel and grey hair into gold.
+func steel(b: Dictionary) -> void:
+	if b.is_empty() or b.has("steel"): return
+	b["steel"] = true
+	for m in (b.node as Node).find_children("*", "MeshInstance3D", true, false):
+		for i in (m as MeshInstance3D).mesh.get_surface_count():
+			var skin := (m as MeshInstance3D).get_active_material(i).duplicate() as BaseMaterial3D
+			skin.albedo_color = skin.albedo_color * Color(0.45, 0.53, 0.67)
+			skin.metallic_specular = 0.35
+			(m as MeshInstance3D).set_surface_override_material(i, skin)
+
 ## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none; id: which one it is (of the orbs
 ## each has its own shape).
 func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, id: String = "") -> void:
@@ -616,8 +627,9 @@ func pose(b: Dictionary, clip: String, t: float, to: Vector2, dt: float) -> void
 	if not b.has("ids"): _rig(b)
 	var n: Node3D = b.node
 	var want := atan2(to.x, to.y / sin(TILT)) if to != Vector2.ZERO else b.yaw as float
+	if b.has("bank"): b["lean"] = lerpf(b.get("lean", 0.0) as float, -clampf(angle_difference(b.yaw as float, want), -1.0, 1.0) * (b.bank as float), 1.0 - exp(-9.0 * dt))      # it lies into its turns
 	b.yaw = lerp_angle(b.yaw as float, want, 1.0 - exp(-(b.get("turn", 14.0) as float) * dt))
-	n.rotation = Vector3(0, b.yaw as float, 0)
+	n.rotation = Vector3(0, b.yaw as float, b.get("lean", 0.0) as float)
 	n.position = _spot(b.cell as Vector2i, b.span as int) - Vector3.UP * FILL * (b.span as int) * 0.5
 	var a: AnimationPlayer = b.anim
 	var an := a.get_animation(clip)

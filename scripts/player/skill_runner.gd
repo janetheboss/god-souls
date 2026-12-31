@@ -1145,6 +1145,8 @@ func _ride_start(s: Dictionary) -> void:
 	_ride = s
 	_ride_t = s.dur as float
 	_mounts = true
+	_hoof = 0.35      # it comes out of the air, all four gathered
+	_shown_h = 0.0
 	_tick = 0.0
 	_ride_n = 0
 	player.collision_layer = 0
@@ -1155,6 +1157,7 @@ func _ride_start(s: Dictionary) -> void:
 func _dismount() -> void:
 	if _ride.is_empty(): return
 	_ride = {}
+	_off = [player.global_position, player.velocity]      # it runs on without him and is gone
 	player.collision_layer = 1
 	player.collision_mask = 1
 	if Fx.solid(player.get_parent()) != null: Spells.now.sparks(player.global_position, 40.0, 30, 120.0, SkillsData.HOLY, Vector2.ZERO, 0.6)
@@ -1394,6 +1397,7 @@ func _physics_process(delta: float) -> void:
 	if _flip_t > 0.0:
 		_flip_t = maxf(_flip_t - delta, 0.0)
 		hop = sin(PI * (1.0 - _flip_t / FLIP_S)) * 46.0
+	if not _off.is_empty() and _ride.is_empty(): _leaves(delta)
 	if not _ride.is_empty():
 		_trot(delta)
 		_ride_t -= delta
@@ -1407,7 +1411,6 @@ func _physics_process(delta: float) -> void:
 					var away := player.global_position - t.global_position
 					if t is Enemy and not t is Boss and away.length() < (_ride.r as float) * 2.4 and away.length() > 50.0: player.shove((t as Enemy), away.normalized() * minf(_ride.pull as float, away.length() * 7.0))
 			_sub(_ride, "trail", player.global_position, player.facing)
-			Fx.shake(player, 2.5, 0.08)
 		if _ride_t <= 0.0:
 			var ends := _ride
 			_dismount()
@@ -1496,24 +1499,78 @@ func _saddle() -> void:
 		_horse.show_behind_parent = true
 		player.add_child(_horse)
 		_horse.draw.connect(func() -> void:
-			if not riding(): return
-			var to := player.velocity if player.velocity.length() > 20.0 else player.facing
+			if not riding() and _off.is_empty(): return
+			var to: Vector2 = _off[1] if not riding() else player.velocity if player.velocity.length() > 20.0 else player.facing
+			var at: Vector2 = HORSE_AT if riding() else HORSE_AT + (_off[0] as Vector2) - player.global_position
 			var b := Puppets.one(_horse).body(_horse, "horse")
 			if _mounts and not b.is_empty(): b.yaw = atan2(to.x, to.y / sin(Puppets.TILT))      # it comes looking where he looks
+			if not b.is_empty():
+				Puppets.one(_horse).steel(b)
+				b["turn"] = 11.0
+				b["bank"] = 0.3
 			_mounts = false
-			Puppets.show_on(_horse, _horse, "horse", _gait[0] as String, _hoof, to, HORSE_H, HORSE_AT, _t, Color(1.5, 1.35, 0.95, 0.94)))
+			_horse.material = Outline.solid()
+			var c := Color(1.14, 1.12, 1.08).lerp(_steed * 1.1, 0.12)      # its own steel and gold; the light he called it with lies on it only
+			c.a = _shown_h
+			Puppets.show_on(_horse, _horse, "horse", _gait[0] as String, _hoof, to, HORSE_H, at, _t, c))
 	_horse.queue_redraw()
 
 const HORSE_H := 150.0
 const HORSE_AT := Vector2(0, 19)
-const GAITS: Array = [["Walk", 0.49], ["Trot", 1.74], ["Run", 4.38]]      ## how many of its own heights the floor passes under it in a second of the clip (tools/beast_moves.py), so that no hoof slides
+const GAITS: Array = [["Walk", 0.46], ["Trot", 1.34], ["Run", 4.96]]      ## how many of its own heights the floor passes under it in a second of the clip (tools/beast_moves.py), so that no hoof slides
 var _gait: Array = GAITS[2]
 var _hoof: float = 0.0       ## seconds into the clip
+## when each hoof comes down, in shares of the stride (HORSE in tools/beast_moves.py). At a gallop: hind, hind, fore, fore, and a breath in the air
+const BEATS: Dictionary = {"Walk": {"leg64_Lb2": 0.0, "leg12_Lf2": 0.25, "leg52_Rb2": 0.5, "leg00_Rf2": 0.75}, "Trot": {"leg64_Lb2": 0.0, "leg00_Rf2": 0.01, "leg52_Rb2": 0.5, "leg12_Lf2": 0.51}, "Run": {"leg52_Rb2": 0.0, "leg64_Lb2": 0.13, "leg00_Rf2": 0.35, "leg12_Lf2": 0.49}}
+const STRIDE: Dictionary = {"Walk": 1.05, "Trot": 0.66, "Run": 0.46}      ## seconds
 var _mounts: bool = false
+var _steed := Color.WHITE
+var _shown_h: float = 0.0      ## how much of it is there: it comes out of the light and goes back into it
+var _off: Array = []           ## he is down: [where it runs on, how fast]
+func _leaves(delta: float) -> void:
+	_off[0] = (_off[0] as Vector2) + (_off[1] as Vector2) * delta
+	_hoof += delta
+	_shown_h -= delta / 0.4
+	if _shown_h <= 0.0: _off = []
+
+## One hoof comes down: dust, a spark of the light it is made of, and it is heard.
+func _beat(bone: String) -> void:
+	var run: bool = _gait[0] == "Run"
+	if run: Sfx.play("hoof")
+	if run and bone == "leg12_Lf2": Fx.shake(player, 2.4, 0.1)
+	if Fx.solid(player.get_parent()) == null or not Puppets.has("horse"): return
+	var b := Puppets.one(_horse).body(_horse, "horse") if _horse != null else {}
+	if b.is_empty() or not b.has("scale"): return
+	var at := player.global_position + HORSE_AT + Puppets.one(_horse).spot(b, bone) + Vector2(0, 4)
+	Spells.now.smoke(at, 5.0, 3 if run else 1, 20.0, Color(0.36, 0.32, 0.28, 0.42), 0.6)
+	if run: Spells.now.sparks(at, 4.0, 4, 46.0, _steed, -player.velocity.normalized(), 0.35)
+	if run and _ride.get("el", "") == "fire": Spells.now.fire(at, 6.0, 4, 14.0, _steed, 0.5)
+
 func _trot(delta: float) -> void:
+	_steed = _ride.col
+	_shown_h = minf(_shown_h + delta / 0.12, 1.0)
+	_off = []
+	var was := _hoof
 	var fast := player.velocity.length() / HORSE_H
-	_gait = ["Idle", 0.0] if fast < 0.1 else GAITS[0] if fast < 1.0 else GAITS[1] if fast < 2.8 else GAITS[2]
+	_gait = ["Idle", 0.0] if fast < 0.1 else GAITS[0] if fast < 1.0 else GAITS[1] if fast < 2.4 else GAITS[2]
 	_hoof += delta * (fast / (_gait[1] as float) if (_gait[1] as float) > 0.0 else 1.0)
+	if not BEATS.has(_gait[0]): return
+	var long: float = STRIDE[_gait[0]]
+	for bone in BEATS[_gait[0]]:
+		var on: float = BEATS[_gait[0]][bone]
+		if floorf(_hoof / long - on) > floorf(was / long - on): _beat(bone as String)
+
+## It runs towards us: its head and neck come before him, not behind his knees. Drawn on him, once he is.
+func head_over(ci: CanvasItem) -> void:
+	if seat().is_empty(): return
+	var pp := Puppets.one(_horse)
+	var b := pp.body(_horse, "horse")
+	if cos(b.yaw as float) < 0.7: return
+	var s: float = b.scale
+	var r := pp.region(b)
+	var o := HORSE_AT - pp.feet(b) * s
+	var cut := Rect2(HORSE_AT + pp.spot(b, "head0") + Vector2(-15, -20), Vector2(30, 46))
+	ci.draw_texture_rect_region(pp.sheet(b), cut, Rect2(r.position + (cut.position - o) / s, cut.size / s), Color(1.14, 1.12, 1.08, _shown_h).lerp(_steed * 1.1, 0.12))
 
 ## Where he sits on it: [the middle of its back, in px from where he stands; which way it looks; how far it is in its stride, 0-1]. [] when it has not been seen yet.
 func seat() -> Array:
@@ -1522,7 +1579,7 @@ func seat() -> Array:
 	var b := pp.body(_horse, "horse")
 	if b.is_empty() or not b.has("scale") or b.clip == "": return []
 	var long := (b.anim as AnimationPlayer).get_animation(b.clip as String).length
-	return [HORSE_AT + pp.spot(b, "spine1"), b.yaw, fposmod(_hoof, long) / long]
+	return [HORSE_AT + pp.spot(b, "spine1"), b.yaw, fposmod(_hoof, long) / long, b.get("lean", 0.0)]
 
 func _draw() -> void:
 	if riding() or _horse != null: _saddle()

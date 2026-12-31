@@ -71,16 +71,45 @@ func _run() -> void:
 	# the horse
 	p.skills.bar.assign(["iron_charge"])
 	p.skills.refresh()
+	p.skills._ride = p.skills.made("iron_charge")
 	for s in [[800.0, "Run"], [300.0, "Trot"], [90.0, "Walk"], [0.0, "Idle"]]:
 		p.velocity = Vector2(s[0], 0)
 		var was := p.skills._hoof
 		p.skills._trot(0.1)
 		var step: float = (p.skills._hoof - was) * float(p.skills._gait[1]) * SkillRunner.HORSE_H
 		check(p.skills._gait[0] == s[1] and (s[0] == 0.0 or is_equal_approx(step, s[0] * 0.1)), "at %d px a second it goes: %s, no hoof slides" % s)
+	p.skills._ride = {}
 	var horse := (load("res://art/models/horse.glb") as PackedScene).instantiate()
 	var anim: AnimationPlayer = horse.find_children("*", "AnimationPlayer", true, false)[0]
 	check(SkillRunner.GAITS.all(func(q): return anim.has_animation(q[0]) and anim.get_animation(q[0]).loop_mode != Animation.LOOP_NONE) and anim.has_animation("Idle"), "and it has learned all of them")
+	check(SkillRunner.STRIDE.keys().all(func(q): return is_equal_approx(anim.get_animation(q).length, SkillRunner.STRIDE[q])), "its hoof beats are reckoned with the strides it has")
+	var bones: Skeleton3D = horse.find_children("*", "Skeleton3D", true, false)[0]
+	check(SkillRunner.BEATS.values().all(func(q): return q.keys().all(func(k): return bones.find_bone(k) >= 0)) and bones.find_bone("shoulder_L0") >= 0 and bones.find_bone("thigh_R0") >= 0, "with legs that swing from blade and hip")
 	horse.free()
+	# four beats in a stride, and then it is gone
+	var heard := []
+	var ear := func(key: String) -> void: if key == "hoof": heard.append(p.skills._hoof)
+	Sfx.listeners.append(ear)
+	p.velocity = Vector2.ZERO
+	p.skills.cd.clear()
+	p.weapons.power = 100.0
+	p.skills.cast(0, Vector2(200, 0))
+	p.collision_mask = 0      # (no wall is in its way)
+	p.controls_enabled = true
+	var gaits := {}
+	for i in 60:
+		p.facing = Vector2.RIGHT
+		p.velocity = Vector2.RIGHT * p.move_speed()
+		await physics_frame
+		gaits[p.skills._gait[0]] = gaits.get(p.skills._gait[0], 0) + 1
+	p.controls_enabled = false
+	var strides: float = (p.skills._hoof - 0.35) / SkillRunner.STRIDE.Run
+	check(p.skills.riding() and absf(heard.size() - strides * 4.0) <= 2.0, "%d hoof beats in %.1f strides %s" % [heard.size(), strides, gaits])
+	Sfx.listeners.erase(ear)
+	p.skills._dismount()
+	check(not p.skills._off.is_empty(), "down again: it runs on without him")
+	await frames(40)
+	check(p.skills._off.is_empty() and not p.skills.riding(), "and is gone")
 	# foes hold what they are painted with
 	var pp := Puppets.one(rm)
 	for id in Puppets.ARMED:

@@ -2,9 +2,9 @@
 <h1 align="center">Demon's Wager</h1>
 <p align="center">A fast dark-fantasy action RPG. Go into a rift, fill the bar, kill its guardian, wear what falls, go deeper.<br>Alone, or with up to three friends over Steam.</p>
 
-<p align="center"><b><a href="https://github.com/janetheboss/god-souls/releases/latest/download/DemonsWager-Windows.zip">Download version 1.1 for Windows</a></b> (31 December 2026, about 1 GB, 64-bit)<br><a href="https://github.com/janetheboss/god-souls/releases/latest">What is new in it</a></p>
+<p align="center"><b><a href="https://github.com/janetheboss/god-souls/releases/latest/download/DemonsWager-Windows.zip">Download version 1.2 for Windows</a></b> (31 December 2026, about 1 GB, 64-bit)<br><a href="https://github.com/janetheboss/god-souls/releases/latest">What is new in it</a></p>
 
-![The title screen](docs/readme/title.jpg)
+<p align="center"><img src="docs/readme/title.jpg" width="860" alt="The title screen"><br><sub>The title screen</sub></p>
 
 ## Play
 
@@ -12,7 +12,7 @@
 2. Open the folder and double click **Demon's Wager.exe**. Keep all files of the folder together.
 3. If Windows says it protected your PC, press *More info*, then *Run anyway*. The game is not signed.
 
-There is nothing to install. To update, download it again and replace the folder with the new one: your progress lies elsewhere, in `%APPDATA%\Godot\app_userdata\Demon's Wager`, and progress from the version of 30 December goes on in this one.
+There is nothing to install. To update, download it again and replace the folder with the new one: your progress lies elsewhere, in `%APPDATA%\Godot\app_userdata\Demon's Wager`. Version 1.2 begins anew for everybody, with nothing unlocked; from it on, your progress stays when you update.
 
 You need Windows 10 or 11 (64-bit), a graphics card that knows Vulkan, and about 1.1 GB of space.
 
@@ -20,14 +20,14 @@ You need Windows 10 or 11 (64-bit), a graphics card that knows Vulkan, and about
 
 Up to four, each with their own hero, chest and drops.
 
-1. Everybody starts Steam, signs in, then starts the game. All of you need **the same version** (now 1.1).
+1. Everybody starts Steam, signs in, then starts the game. All of you need **the same version** (now 1.2).
 2. In the town, press **Esc**, then **Party**. Your friends must open that page once too, or no invitation reaches them.
 3. Press **Invite** beside a friend. They press **Join** on the same page.
 4. Whoever invited first opens the rift, and all of you are in it at once.
 
 Steam shows you as playing *Spacewar*. That is Valve's test game: this one borrows its number until it has its own.
 
-![Three heroes in one rift](docs/readme/together.jpg)
+<p align="center"><img src="docs/readme/together.jpg" width="860" alt="Three heroes in one rift: a monk, a demon hunter and a mage"><br><sub>Three heroes in one rift: a monk, a demon hunter and a mage</sub></p>
 
 - **Drops:** when something falls, it falls for each of you, for your own class or for everyone.
 - **Keystone rifts:** each player pays a keystone. Without one you stay in the town.
@@ -61,9 +61,15 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 - **Keystone rifts** cost a keystone and have 150 levels, each against a 15-minute clock. Beat one in time and the next opens. Only the guardian drops things. The scoreboard keeps your best times, on your own computer.
 - **On the way:** the Burning Tree offers a thing or a blessing; there are cursed chests, hidden rooms and creatures that carry treasure; and the demon at his table bets with you.
 
+<p align="center"><img src="docs/readme/horse.jpg" width="860" alt="The knight on his war horse, straight through them"><br><sub>The knight on his war horse, straight through them</sub></p>
+
 **The map.** It goes along with you in the corner, with signs for the ways, the tree, elites, the guardian and what you have found. Press M (D-pad left) for the whole floor.
 
+<p align="center"><img src="docs/readme/map.jpg" width="860" alt="The whole floor at the press of a key"><br><sub>The whole floor at the press of a key</sub></p>
+
 **Your class.** Knight, Demon Hunter, Monk, Mage or Druid. You choose four of its spells, and Space is its own way to move: a war horse, a back flip, a flying kick, a teleport, a trampling bear. Of all 67 spells each has four enhancements, and each makes something else of it. Icons over the skill bar show how many turrets and companions stand out of how many you can have, and how long each spell still makes you stronger.
+
+<p align="center"><img src="docs/readme/hunter.jpg" width="860" alt="Turrets, companions and the icons over the skill bar"><br><sub>Turrets, companions and the icons over the skill bar</sub></p>
 
 **Two weapons.** The left hand's is the one you see and strike with; the powers of both count.
 
@@ -85,11 +91,13 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 
 **Staying alive.** Armor and other protection multiply, but at least 28% of every blow reaches you. What your hits and kills heal has a limit too: 4.5% of your life a second. Potions, blood orbs and healing spells come on top.
 
-| | |
-|---|---|
-| ![Turrets, companions and the icons over the bar](docs/readme/hunter.jpg) | ![The whole map of a floor](docs/readme/map.jpg) |
-| ![The town](docs/readme/town.jpg) | ![The Rift Gate](docs/readme/gate.jpg) |
-| ![The Storm Archon](docs/readme/storm_archon.jpg) | ![Trading](docs/readme/trade.jpg) |
+## More pictures
+
+<table>
+<tr><td width="50%"><img src="docs/readme/town.jpg" alt="The town, before the Rift Gate"><br><sub>The town, before the Rift Gate</sub></td><td width="50%"><img src="docs/readme/storm_archon.jpg" alt="A guardian: the Storm Archon"><br><sub>A guardian: the Storm Archon</sub></td></tr>
+<tr><td width="50%"><img src="docs/readme/chest.jpg" alt="The Chest: two weapons, and what they make of you"><br><sub>The Chest: two weapons, and what they make of you</sub></td><td width="50%"><img src="docs/readme/altar.jpg" alt="The Altar of Powers: any three go with you"><br><sub>The Altar of Powers: any three go with you</sub></td></tr>
+<tr><td width="50%"><img src="docs/readme/gate.jpg" alt="The Rift Gate"><br><sub>The Rift Gate</sub></td><td width="50%"><img src="docs/readme/trade.jpg" alt="Trading with a friend"><br><sub>Trading with a friend</sub></td></tr>
+</table>
 
 All of it in lists: [spells](docs/SPELLS.md), [sets](docs/SETS.md), [legendaries](docs/LEGENDARIES.md).
 

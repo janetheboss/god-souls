@@ -3,8 +3,9 @@ extends RefCounted
 ## Versioned save with validation, sealed (Seal): what somebody has changed from outside is not taken, and the last good one serves. Tests may override `path`.
 
 ## A script run by itself (-s: tests, tools) never gets the player's own save unless it names it.
-static var path: String = "user://script_save.json" if OS.get_cmdline_args().has("-s") else REAL
-const REAL := "user://demons_wager.sav"
+static var path: String = "user://script_save.json" if OS.get_cmdline_args().has("-s") else REAL if workshop() else PLAYED
+const REAL := "user://demons_wager.sav"            ## the game as it is being made, on its maker's computer
+const PLAYED := "user://demons_wager_play.sav"      ## a copy somebody has downloaded: a save of its own, begun with nothing, so that the two never show or touch each other's (the user's rule, 31 December 2026)
 const OLD := "user://demons_wager_save.json"      ## how it was written before it was sealed, open to everybody. Only the game in its workshop still takes it over
 const DAYS := 7                                    ## so many days have a copy of their own beside it
 

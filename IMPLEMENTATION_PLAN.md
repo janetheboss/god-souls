@@ -399,6 +399,7 @@ The user: "lets rework the items we will make it like in diablo 3 we will have a
 - [x] Icons of items, props, hazards, floor marks, ground, walls and roofs painted anew by one hand (`tools/hand.py`), calm light, dark depths, more lying about (`Stage.calm`; the user's wish, 31 December 2026: "a lot less ai style"). Not yet: icons of spells, portraits, menu paintings
 - [x] Over the bar: turrets and companions as "3/8", every spell that lends strength with the seconds it stays (`SkillRunner.standing`, `LegendFx.clocks`, `tests/test_standing.gd`; the user's wish, 31 December 2026). In a party each counts and replaces only his own turrets
 - [x] The war horse walks, trots and gallops by its real speed, and the knight sits on its back (`tools/beast_moves.py`, `SkillRunner.seat`)
+- [x] The war horse as a real one (the user's wish, 31 December 2026): blades, thighs, mane and a longer tail as bones, a four-beat gallop (`horse` in `tools/beast_moves.py`), its own steel, hoof beats with dust, sparks and sound, it leans into turns and gallops on when he is down
 - [x] The rift's map anew: smooth walls, goes along with the hero, signs for ways, tree, elites, guardian and finds; M (D-pad left) lays the whole floor over the screen (`MapView`, `tests/test_map.gd`)
 - [x] Nothing is taken apart at the end of a rift any more; the chest and the altar still do it
 - [x] Toughness and healing have limits, the outlying builds are closer together (docs/BALANCE.md, 31 December 2026)
