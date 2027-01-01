@@ -2,7 +2,7 @@
 <h1 align="center">Demon's Wager</h1>
 <p align="center">A fast dark-fantasy action RPG. Go into a rift, fill the bar, kill its guardian, wear what falls, go deeper.<br>Alone, or with up to three friends over Steam.</p>
 
-<p align="center"><b><a href="https://github.com/janetheboss/god-souls/releases/latest/download/DemonsWager-Windows.zip">Download version 1.2 for Windows</a></b> (31 December 2026, about 1 GB, 64-bit)<br><a href="https://github.com/janetheboss/god-souls/releases/latest">What is new in it</a></p>
+<p align="center"><b><a href="https://github.com/janetheboss/god-souls/releases/latest/download/DemonsWager-Windows.zip">Download version 1.3 for Windows</a></b> (1 January 2027, about 1 GB, 64-bit)<br><a href="https://github.com/janetheboss/god-souls/releases/latest">What is new in it</a></p>
 
 <p align="center"><img src="docs/readme/title.jpg" width="860" alt="The title screen"><br><sub>The title screen</sub></p>
 
@@ -12,15 +12,15 @@
 2. Open the folder and double click **Demon's Wager.exe**. Keep all files of the folder together.
 3. If Windows says it protected your PC, press *More info*, then *Run anyway*. The game is not signed.
 
-There is nothing to install. To update, download it again and replace the folder with the new one: your progress lies elsewhere, in `%APPDATA%\Godot\app_userdata\Demon's Wager`. Version 1.2 begins anew for everybody, with nothing unlocked; from it on, your progress stays when you update.
+There is nothing to install. To update, download it again and replace the folder with the new one: your progress lies elsewhere, in `%APPDATA%\Godot\app_userdata\Demon's Wager`. Whoever is new begins with nothing unlocked. Progress from version 1.2 stays; anything older began anew with 1.2.
 
-You need Windows 10 or 11 (64-bit), a graphics card that knows Vulkan, and about 1.1 GB of space.
+You need Windows 10 or 11 (64-bit), a graphics card that knows Vulkan, and about 1.2 GB of space.
 
 ## Play together over Steam
 
 Up to four, each with their own hero, chest and drops.
 
-1. Everybody starts Steam, signs in, then starts the game. All of you need **the same version** (now 1.2).
+1. Everybody starts Steam, signs in, then starts the game. All of you need **the same version** (now 1.3).
 2. In the town, press **Esc**, then **Party**. Your friends must open that page once too, or no invitation reaches them.
 3. Press **Invite** beside a friend. They press **Join** on the same page.
 4. Whoever invited first opens the rift, and all of you are in it at once.
@@ -56,12 +56,22 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 
 **You begin with nothing:** an empty chest, no powers, no enhancements. All of it is won.
 
-**The rift.** Up to five floors out of 14 places, two or three of them open country and the rest mazes. Slay whatever comes, and the bar at the top fills; once it is full, one of 38 guardians comes for you. You can go back to earlier floors, and they are as you left them.
+**The rift.** Up to five floors out of 20 places, two or three of them open country and the rest mazes. Hordes of 62 kinds of creatures wait there, led by elites that draw on 40 powers. Slay whatever comes, and the bar at the top fills; once it is full, one of 50 guardians comes for you, with five great moves of its own. You can go back to earlier floors, and they are as you left them.
 - **Normal rifts** come in ten strengths, from Candle to The Demon's Own. They bring shards, things and keystones.
 - **Keystone rifts** cost a keystone and have 150 levels, each against a 15-minute clock. Beat one in time and the next opens. Only the guardian drops things. The scoreboard keeps your best times, on your own computer.
 - **On the way:** the Burning Tree offers a thing or a blessing; there are cursed chests, hidden rooms and creatures that carry treasure; and the demon at his table bets with you.
 
 <p align="center"><img src="docs/readme/horse.jpg" width="860" alt="The knight on his war horse, straight through them"><br><sub>The knight on his war horse, straight through them</sub></p>
+
+**The places.** Each has land, dangers, creatures and guardians of its own. New in 1.3:
+
+<table>
+<tr><td width="50%"><img src="docs/readme/place_shore.jpg" alt="The Wreckers' Shore"><br><sub>The Wreckers' Shore: cliffs, surf and stranded ships</sub></td><td width="50%"><img src="docs/readme/place_mire.jpg" alt="The Weeping Mire"><br><sub>The Weeping Mire: islets joined by planks</sub></td></tr>
+<tr><td width="50%"><img src="docs/readme/place_caldera.jpg" alt="The Black Caldera"><br><sub>The Black Caldera: rivers of lava, bridges of rock</sub></td><td width="50%"><img src="docs/readme/place_war.jpg" alt="The Field of the Last War"><br><sub>The Field of the Last War: trenches and shell holes</sub></td></tr>
+<tr><td width="50%"><img src="docs/readme/place_steps.jpg" alt="The Thousand Steps"><br><sub>The Thousand Steps: terraces and stairs</sub></td><td width="50%"><img src="docs/readme/place_clockwork.jpg" alt="The Clockwork Deep"><br><sub>The Clockwork Deep: a machine at work under the floor</sub></td></tr>
+</table>
+
+<p align="center"><img src="docs/readme/guardians.jpg" width="860" alt="The twelve new guardians"><br><sub>The twelve new guardians</sub></p>
 
 **The map.** It goes along with you in the corner, with signs for the ways, the tree, elites, the guardian and what you have found. Press M (D-pad left) for the whole floor.
 
@@ -81,7 +91,7 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 | Mage | staff, orb, spell book |
 | Druid | trident, staff, claws |
 
-**Things.** 293 legendaries, each with a power of its own, and 35 sets. A great set has eight pieces, any six of them are the whole of it, and it leaves room for a small one. Without a set, the Dream of Morpheus makes every legendary count more. Any thing can be ancient or primal, with more and stronger stats; a higher rift makes that likelier. Things have no level.
+**Things.** 295 legendaries, each with a power of its own, and 35 sets. A great set has eight pieces, any six of them are the whole of it, and it leaves room for a small one. Without a set, the Dream of Morpheus makes every legendary count more. Any thing can be ancient or primal, with more and stronger stats; a higher rift makes that likelier. Things have no level.
 
 **The town.**
 - **The Chest** holds everything you find. The Wardrobe in it keeps whole builds, and there you take apart what you do not need, for shards.
@@ -94,12 +104,12 @@ Steam shows you as playing *Spacewar*. That is Valve's test game: this one borro
 ## More pictures
 
 <table>
-<tr><td width="50%"><img src="docs/readme/town.jpg" alt="The town, before the Rift Gate"><br><sub>The town, before the Rift Gate</sub></td><td width="50%"><img src="docs/readme/storm_archon.jpg" alt="A guardian: the Storm Archon"><br><sub>A guardian: the Storm Archon</sub></td></tr>
+<tr><td width="50%"><img src="docs/readme/town.jpg" alt="The town, before the Rift Gate"><br><sub>The town, before the Rift Gate</sub></td><td width="50%"><img src="docs/readme/bog_mother.jpg" alt="A guardian: the Bog Mother"><br><sub>A guardian: the Bog Mother</sub></td></tr>
 <tr><td width="50%"><img src="docs/readme/chest.jpg" alt="The Chest: two weapons, and what they make of you"><br><sub>The Chest: two weapons, and what they make of you</sub></td><td width="50%"><img src="docs/readme/altar.jpg" alt="The Altar of Powers: any three go with you"><br><sub>The Altar of Powers: any three go with you</sub></td></tr>
 <tr><td width="50%"><img src="docs/readme/gate.jpg" alt="The Rift Gate"><br><sub>The Rift Gate</sub></td><td width="50%"><img src="docs/readme/trade.jpg" alt="Trading with a friend"><br><sub>Trading with a friend</sub></td></tr>
 </table>
 
-All of it in lists: [spells](docs/SPELLS.md), [sets](docs/SETS.md), [legendaries](docs/LEGENDARIES.md).
+All of it in lists: [spells](docs/SPELLS.md), [sets](docs/SETS.md), [legendaries](docs/LEGENDARIES.md), [maps](docs/MAPS.md), [enemies](docs/ENEMIES.md), [guardians](docs/BOSSES.md).
 
 ## If something is wrong
 

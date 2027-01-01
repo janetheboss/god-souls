@@ -1,6 +1,6 @@
 # All bosses
 
-Made by tools/world_lists.gd from the game's data: 50 guardians, each with three moves nobody else has.
+Made by tools/world_lists.gd from the game's data: 50 guardians, each with five moves nobody else has.
 
 | | Boss | Where it waits | Its own moves |
 |---|---|---|---|

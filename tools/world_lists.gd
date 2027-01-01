@@ -37,7 +37,7 @@ func _init() -> void:
 		t += "| %d | **%s** | %s | %s | %s | %s | %s. Guests: %s | %s |\n" % [n + 1, f.name, f.tag, KIND.get(f.layout, f.layout), f.get("hazard", {}).get("name", "-"), f.get("strike", {}).get("name", "-"), who.call(f.enemies), who.call(f.get("guests", [])), boss]
 		print("F %d|%s|%s|%s|%s|%s" % [n + 1, f.name, f.tag, KIND.get(f.layout, f.layout), f.get("hazard", {}).get("name", "-"), boss])
 	_out("MAPS.md", t)
-	t = "# All bosses\n\nMade by tools/world_lists.gd from the game's data: %d guardians, each with three moves nobody else has.\n\n| | Boss | Where it waits | Its own moves |\n|---|---|---|---|\n" % BossesData.BOSSES.size()
+	t = "# All bosses\n\nMade by tools/world_lists.gd from the game's data: %d guardians, each with five moves nobody else has.\n\n| | Boss | Where it waits | Its own moves |\n|---|---|---|---|\n" % BossesData.BOSSES.size()
 	i = 0
 	for id: String in BossesData.BOSSES:
 		i += 1
