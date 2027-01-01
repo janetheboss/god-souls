@@ -8,7 +8,7 @@ extends RefCounted
 const LIGHTS: Array = ["brazier", "candelabra"]
 const SMALL: Array = ["pot", "crystal", "root", "rune"]
 const HANGS: Array = ["banner"]
-const GLOWS: Dictionary = {0: 460.0, 1: 330.0, 4: 460.0, 6: 520.0, 11: 380.0, 12: 330.0, 13: 420.0, 16: 420.0}   ## a light on the walls every so many px: a torch in its iron, crystals (12), the houses' windows (13)
+const GLOWS: Dictionary = {0: 460.0, 1: 330.0, 4: 460.0, 6: 520.0, 11: 380.0, 12: 330.0, 13: 420.0, 16: 420.0, 21: 460.0}   ## a light on the walls every so many px: a torch in its iron, crystals (12), the houses' windows (13)
 
 const FLAT := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_schlick_ggx, depth_draw_never;\n" + """
 uniform sampler2D a : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
@@ -140,6 +140,7 @@ static func furnish(r: Room) -> void:
 	d._along_back_walls()
 	d._along_sides()
 	d._scatter()
+	d._by_monuments()
 	d._seals()
 	d._air()
 	d._lay()
@@ -267,7 +268,7 @@ func _along_back_walls() -> void:
 		var x := 1
 		while x < map.w:
 			var from := x
-			while x < map.w and map.at(Vector2i(x, y)) == 1 and map.at(Vector2i(x, y - 1)) == 0 and map.at(Vector2i(x, y - 2)) == 0 and (not fd.has("kit") or not neat or map.at(Vector2i(x, y - 3)) == 0): x += 1
+			while x < map.w and map.at(Vector2i(x, y)) == 1 and not map.marked.has(Vector2i(x, y - 1)) and map.at(Vector2i(x, y - 1)) == 0 and map.at(Vector2i(x, y - 2)) == 0 and (not fd.has("kit") or not neat or map.at(Vector2i(x, y - 3)) == 0): x += 1
 			if x - from >= 2: _run(Vector2(from, y) * RiftMap.CELL, (x - from) * RiftMap.CELL, neat)
 			x += 1
 
@@ -311,6 +312,15 @@ func _run(a: Vector2, long: float, neat: bool) -> void:
 			if kind in SMALL and rng.randf() < 0.5: _stand(kind, p + Vector2(rng.randf_range(34, 48) * (1 if rng.randf() < 0.5 else -1), 9.0), rng.randf_range(0.5, 0.7), true)
 		at += rng.randf_range(120.0, 260.0)
 
+## A light over every monument: fire over one, over the next what falls through the roof.
+func _by_monuments() -> void:
+	var cool := Stage.calm(Color(fd.get("sky", "8fa6d8")), 0.4)
+	for i in map.marks().size():
+		var box := map.world_rect(map._marks[i].box)
+		_note(box.get_center(), func() -> void:
+			var l := stage.torch(box.get_center() + Vector2(-20, box.size.y * 0.45), 120.0, fire.lerp(Color(1.0, 0.75, 0.5), 0.4) if i % 2 == 0 else cool.lerp(Color.WHITE, 0.3), 330.0, 2.6)
+			l.light_specular = 0.15)
+
 ## Down the side walls and along the edges of islands: fewer, and on the canvas, for one may pass behind them.
 func _along_sides() -> void:
 	var chasm: bool = fd.get("chasm", false)
@@ -321,6 +331,7 @@ func _along_sides() -> void:
 			var left := map.at(c + Vector2i.LEFT) == 0
 			var right := map.at(c + Vector2i.RIGHT) == 0
 			var north := chasm and map.at(c + Vector2i.UP) == 0
+			if map.marked.has(c + Vector2i.LEFT) or map.marked.has(c + Vector2i.RIGHT): continue
 			if left == right and not north or rng.randf() > (0.09 if not north else 0.16): continue
 			var p := map.pos_of(c) + Vector2(-9 if left else (9 if right else 0), 18.0 if not north else 0.0)
 			if _free(p, 150.0): _stand(_pick(LIGHTS + ["crystal"]) if rng.randf() < 0.4 else _pick(SMALL + ["column", "statue", "tree"]), p, rng.randf_range(0.85, 1.1), false)
@@ -458,7 +469,7 @@ void fragment() {
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(n.x, 1.0, -n.y)), 0.0)).xyz);
 }
 """
-const STYLE: Dictionary = {0: 2, 1: 1, 2: 10, 3: 3, 4: 3, 6: 8, 7: 4, 10: 5, 11: 6, 12: 7, 13: 12, 14: 7, 15: 9, 16: 11}      ## art -> what the hall's floor shows
+const STYLE: Dictionary = {0: 2, 1: 1, 2: 10, 3: 3, 4: 3, 6: 8, 7: 4, 10: 5, 11: 6, 12: 7, 13: 12, 14: 7, 15: 9, 16: 11, 17: 8, 18: 10, 19: 2, 20: 3, 21: 7, 22: 1}      ## art -> what the hall's floor shows
 ## A rug, its colours gone and its edges eaten.
 const RUG := "shader_type spatial;\nrender_mode cull_disabled, diffuse_burley, specular_disabled, depth_draw_never;\n" + """
 uniform sampler2D noise : filter_linear_mipmap, repeat_enable;

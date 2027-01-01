@@ -250,27 +250,47 @@ func _hunter() -> void:
 	check(stand[3][1] > 2.0 and stand[3][2] > stand[2][2] and stand[1][2] > 1.0, "they strike harder, and he does for each that stands")
 
 func _knight() -> void:
-	# every spell a note, Condemn plays them all
+	# every basic attack that hits is a note; the fourth a chord; and each swing a riff
 	var four := ["righteous_blow", "deep_pull", "heaven_fist", "iron_vow"]
 	wear("metal", 6, [], [], four)
+	var calm := [p.weapons.second(), p.weapons._basic_cd()]
+	p.skills.cd["iron_vow"] = 9.0
+	p.weapons.power = 0.0
 	for i in 12:
+		p.weapons._hit(foes[0], 1.0, p.global_position)
+		await frames(6)
+	check(p.legend.stack("note") == 10, "every basic attack that hits is a note, ten at most (%d)" % p.legend.stack("note"))
+	check(p.weapons.second() > calm[0] * 4.0 and p.weapons._basic_cd() < calm[1] * 0.75, "the notes make him stronger and quicker (x%.1f, every %.2f s instead of %.2f)" % [p.weapons.second() / calm[0], p.weapons._basic_cd(), calm[1]])
+	check(p.skills.cd.iron_vow < 9.0 - 1.2 - 1.0 and p.weapons.power > 10.0, "and bring Wrath and shorter cooldowns (%.1f s, %.0f)" % [p.skills.cd.iron_vow, p.weapons.power])
+	p.legend._stacks.erase("note")
+	for i in 11: await cast("righteous_blow")
+	check(p.legend.stack("note") == 0, "a spell is none")
+	wear("metal", 6, [], [], four)
+	var waves := func() -> int: return rm.get_children().filter(func(n): return n is Projectile and n.look == "riff").size()
+	var sent := 0
+	p.weapons._cd = 0.0
+	p.weapons.press_primary(Vector2.LEFT)
+	await frames(2)
+	sent = waves.call()
+	check(sent == 1, "a swing that hits nobody sends its riff all the same (%d)" % sent)
+	# what strengthens basic attacks: items multiply, spells add for a while
+	var blow := func() -> float:
+		var was := lost()
+		p.weapons.rng.seed = 4
+		p.weapons._hit(foes[0], 1000.0, p.global_position)
+		return lost() - was
+	wear("metal", 0, [], [], ["deep_pull", "iron_skin", "iron_vow", "oath_kept"])
+	var plain: float = blow.call()
+	for id in ["w_sword_ascalon", "w_sword_hrotti", "w_hammer_kanabo", "w_shield_abas", "l_ajax"]:
+		wear("metal", 0, [id], [], ["deep_pull", "iron_skin", "iron_vow", "oath_kept"])
+		check(blow.call() > plain * 1.6, "%s: basic attacks x%.1f" % [RelicsData.get_def(id).name, p.legend.blows])
+	for id in ["deep_pull", "iron_skin", "iron_vow", "oath_kept"]:
+		wear("metal", 0, [], [], ["deep_pull", "iron_skin", "iron_vow", "oath_kept"])
 		p.skills.cd.clear()
 		p.weapons.power = 100.0
-		await cast("righteous_blow")
-	check(p.legend.stack("note") == 10, "every spell is a note, ten at most (%d)" % p.legend.stack("note"))
-	await frames(40)
-	p.legend._stacks["note"] = [10, p.legend._t + 9.0, {}, 9.0]
-	var before := lost()
-	await cast("deep_pull")
-	check(p.legend.stack("note") <= 1, "Condemn uses them all up")
-	await frames(130)
-	var full := lost() - before
-	p.legend._stacks.erase("note")
-	p.skills.cd.clear()
-	before = lost()
-	p.skills.cast(1, Vector2(60, 0))
-	await frames(130)
-	check(full > (lost() - before) * 8.0, "and strikes far harder for each (%.0f, without %.0f)" % [full, lost() - before])
+		await cast(id)
+		await frames(6)
+		check(p.mods.total("plain_dmg") >= 0.5 and blow.call() > plain * 1.4, "%s: basic attacks +%d%%" % [SkillsData.find(id).name, roundi(p.mods.total("plain_dmg") * 100.0)])
 	# flying hammers
 	four = ["circling_bells", "falling_star", "righteous_blow", "iron_vow"]
 	var fly := []
@@ -283,6 +303,27 @@ func _knight() -> void:
 	await cast("falling_star")
 	await frames(30)
 	check(rm.get_children().filter(func(f): return f is SkillField and f.s.shape == "spiral").size() == 3, "and they fly out where he lands")
+	# and there they stay, about him wherever he goes: one more with each cast, longer with each step of the set
+	var ring := func() -> Array: return rm.get_children().filter(func(f): return f is SkillField and f.s.shape == "spiral" and not f.is_queued_for_deletion())
+	var last := []
+	for n in [0, 2, 4, 6]:
+		wear("bell", n, [], [], four)
+		last.append(p.skills.made("circling_bells").dur)
+	check(last[1] > last[0] * 1.45 and last[2] > last[1] * 1.45 and last[3] > last[2] * 1.45, "the hammers last longer with two, four and six pieces %s" % [last.map(func(v): return snappedf(v, 0.1))])
+	wear("bell", 0, [], [], four)
+	var grew := []
+	for i in 10:
+		p.weapons.power = 100.0
+		p.skills.cd.clear()
+		p.skills.cast(0, Vector2(100, 0))
+		await frames(3)
+		grew.append(ring.call().size())
+	check(grew == [1, 2, 3, 4, 5, 6, 7, 8, 8, 8], "every cast sets one more about him, until the ring is full %s" % [grew])
+	p.global_position += Vector2(160, 40)
+	await frames(60)
+	check(ring.call().size() == 8 and ring.call().all(func(f): return absf(f._bell().distance_to(p.global_position) - 92.0) < 75.0) and ring.call().map(func(f): return f.place).all(func(k): return k < 8), "they follow him")
+	await frames(int(last[0] * 60.0))
+	check(ring.call().is_empty(), "and are gone after their time")
 	# the ground that is his
 	four = ["hallowed_ground", "heaven_fist", "righteous_blow", "iron_vow"]
 	wear("holy", 6, [], [], four)
@@ -367,7 +408,7 @@ func _druid() -> void:
 	for id in ["clashing_earth", "clashing_earth", "whirlwind_child", "cutting_gale"]:
 		await one.call(id)
 		seen.append(p.legend.stack("nature"))
-	check(seen == [1, 1, 2, 3] and is_equal_approx(p.skills.made("clashing_earth").mult, SkillsData.find("clashing_earth").mult * 10.0) and p.skills.made("crushing_paws").mult == SkillsData.find("crushing_paws").mult, "each different one of his spells counts once, and none of the bear's is stronger %s" % [seen])
+	check(seen == [1, 1, 2, 3] and is_equal_approx(p.skills.made("clashing_earth").mult, SkillsData.find("clashing_earth").mult * (LegendData.SETS.dragon[2][0].tune.mult as float)) and p.skills.made("crushing_paws").mult == SkillsData.find("crushing_paws").mult, "each different one of his spells counts once, and none of the bear's is stronger %s" % [seen])
 	var man := p.mods.total("guard")
 	await one.call("crushing_paws")
 	check(p.skills.form == "bear" and p.mods.total("guard") < man, "as a beast he is without the dragon's scales")

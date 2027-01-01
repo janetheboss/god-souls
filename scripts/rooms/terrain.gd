@@ -22,6 +22,9 @@ const CLIFF: Array = [[-15.0, 0.0], [-13.0, 9.0], [-2.0, 9.0], [1.0, 0.0], [-2.0
 ## [px out over the drop, px: from the crown while above nought, below that from the floor]
 const DROP_BUILT: Array = [[-16.0, 0.0], [3.0, 0.0], [5.0, -9.0], [0.0, -12.0], [1.0, -70.0], [9.0, -73.0], [9.0, -84.0], [3.0, -88.0], [6.0, -210.0], [18.0, -216.0], [24.0, -600.0]]
 const DROP_ROCK: Array = [[-14.0, 0.0], [0.0, -6.0], [6.0, -30.0], [4.0, -80.0], [14.0, -150.0], [30.0, -230.0], [46.0, -320.0], [80.0, -600.0]]
+## Banks instead of cliffs, for water or lava that lies close under the ground (FloorsData "shelf"): of earth, and of cooled crust.
+const BANKS: Dictionary = {"mud": [[-15.0, 0.0], [-9.0, 2.0], [2.0, -3.0], [12.0, -10.0], [26.0, -20.0], [44.0, -32.0], [70.0, -52.0]], "crust": [[-15.0, 0.0], [-12.0, 8.0], [-2.0, 8.0], [2.0, -5.0], [3.0, -26.0], [9.0, -50.0], [24.0, -84.0]]}
+const SHORE: Array = [[-16.0, 0.0], [-8.0, -3.0], [2.0, -7.0], [18.0, -9.0], [32.0, -15.0], [50.0, -22.0], [74.0, -32.0], [110.0, -50.0]]      ## from the last rocks into the sea
 const NOISE := """
 float hash(vec2 q) { vec3 v = fract(vec3(q.xyx) * 0.1031); v += dot(v, v.yzx + 33.33); return fract((v.x + v.y) * v.z); }
 float noise(vec2 q) { vec2 i = floor(q); vec2 f = fract(q); f = f * f * (3.0 - 2.0 * f);
@@ -38,7 +41,10 @@ uniform sampler2D an : hint_normal, filter_linear_mipmap_anisotropic, repeat_ena
 uniform sampler2D b : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D bn : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D near : filter_linear, repeat_disable;   // the floor blurred: how open it is here
-uniform sampler2D edge : filter_linear, repeat_disable;   // the same, sharp: the foot of a wall is dark
+uniform sampler2D edge : filter_linear, repeat_disable;   // r: the same, sharp: the foot of a wall is dark. g: where they walked. b: what stands on it takes the light. a: the way to the wall
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform float road = 1.0;      // 1: the path is the first ground, -1: the second
+uniform float hills = 1.0;     // how uneven it lies
 uniform vec2 span;
 uniform float deep;            // map px in one px of ground, down the screen
 uniform float tile = 620.0;
@@ -54,18 +60,24 @@ varying vec2 q;
 void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
 void fragment() {
 	vec2 m = vec2(q.x, q.y * deep) / span;
-	float open = texture(near, m).r; float foot = texture(edge, m).r;
+	float open = texture(near, m).r; vec4 at = texture(edge, m); float foot = at.r;
 	float turn = smoothstep(0.46, 0.54, noise(q / 410.0 + 71.0)); float ta = turn * loose;
 	vec2 ua = q / tile; vec2 ub = q / tile_b + 0.37; vec2 off = vec2(0.47, 0.29);
 	vec3 ca = mix(texture(a, ua).rgb, texture(a, ua + off).rgb, ta); vec3 cb = mix(texture(b, ub).rgb, texture(b, ub + off).rgb, turn);
 	float patchy = noise(q / 330.0) * 0.6 + noise(q / 120.0 + 7.0) * 0.28 + noise(q / 36.0) * 0.12;
-	float want = patchy + (1.0 - smoothstep(0.45, 0.95, foot)) * 0.42 - (1.0 - much);
+	float trod = smoothstep(0.25, 0.75, at.g + (patchy - 0.5) * 0.9);
+	float want = patchy + (1.0 - smoothstep(0.45, 0.95, foot)) * 0.42 - (1.0 - much) - trod * 0.34 * road;
 	float w = smoothstep(-0.07, 0.07, want + (sqrt(lum(cb)) - sqrt(lum(ca))) * 0.5);
 	vec3 c = mix(ca, cb, w);
 	vec3 n = mix(mix(texture(an, ua).rgb, texture(an, ua + off).rgb, ta), mix(texture(bn, ub).rgb, texture(bn, ub + off).rgb, turn), w) * 2.0 - 1.0; n.xy *= relief;
+	vec2 g0 = q / 1500.0; vec2 g1 = q / 460.0 + 0.3; float e0 = 0.012; float h0 = texture(grain, g0).r; float h1 = texture(grain, g1).r;      // the lie of the land: the low sun shows it
+	vec2 slope = vec2(texture(grain, g0 + vec2(e0, 0.0)).r - h0, texture(grain, g0 + vec2(0.0, e0)).r - h0) * 3.2 + vec2(texture(grain, g1 + vec2(e0, 0.0)).r - h1, texture(grain, g1 + vec2(0.0, e0)).r - h1) * 2.2;
+	n.xy += vec2(-slope.x, slope.y) * hills * (1.0 - 0.6 * trod); c *= mix(1.0, 0.72 + 0.5 * smoothstep(0.25, 0.75, h1 * 0.6 + h0 * 0.4), min(hills, 1.0) * 0.8);
+	c *= mix(1.0, 1.16, trod * (1.0 - at.b));
 	float wide = noise(q / 610.0 + 3.0); float mid = noise(q / 170.0 + 11.0);     // no two places the same: worn here, sooty there
 	c *= mix(0.72, 1.22, wide * 0.65 + mid * 0.35);
-	c *= mix(0.42, 1.0, smoothstep(0.42, 0.98, foot)) * mix(0.8, 1.0, smoothstep(0.3, 0.8, open));
+	float hollow = 1.0 - at.b * 0.82;      // where something stands on it no sky reaches
+	c *= mix(0.3, 1.0, smoothstep(0.42, 0.98, foot)) * mix(0.72, 1.0, smoothstep(0.3, 0.8, open)) * hollow * mix(0.74, 1.0, smoothstep(0.5, 0.9, at.a));
 	float pool = wet * smoothstep(0.56, 0.72, noise(q / 210.0 + 21.0) + (0.3 - lum(c)) * 0.35);
 	c *= mix(1.0, 0.62, pool); n.xy *= mix(1.0, 0.25, pool);
 	ALBEDO = c * bright; ROUGHNESS = mix(mix(0.86, 0.6, wet), 0.24, pool); SPECULAR = mix(0.35, 0.5, pool);
@@ -111,6 +123,7 @@ uniform float tile = 560.0;
 uniform float bright = 1.0;
 uniform float least = 0.1;    // how light it stays away from the paths
 uniform float crag = 1.0;     // rock: its steep sides catch the light; a roof's do not
+uniform sampler2D side : source_color, filter_linear_mipmap_anisotropic, repeat_enable;      // and are of the wall's own stone
 uniform vec4 mist : source_color = vec4(0.0);
 varying vec3 wp;
 varying vec3 wv;
@@ -121,9 +134,9 @@ void fragment() {
 	vec3 gn = abs((INV_VIEW_MATRIX * vec4(normalize(cross(dFdx(VERTEX), dFdy(VERTEX))), 0.0)).xyz);       // as it truly lies, or a picture is dragged down every slope
 	vec3 k = pow(gn, vec3(4.0)); k /= k.x + k.y + k.z; float steep = smoothstep(0.86, 0.55, gn.y);
 	vec2 u = q / tile; vec2 v = vec2(q.x, -wp.y) / tile; vec2 s = vec2(q.y, -wp.y) / tile;
-	vec3 c = texture(a, u).rgb * k.y + texture(a, v).rgb * k.z + texture(a, s).rgb * k.x; vec3 n = (texture(an, u).rgb * k.y + texture(an, v).rgb * k.z + texture(an, s).rgb * k.x) * 2.0 - 1.0;
+	vec3 c = texture(a, u).rgb * k.y + (crag > 0.5 ? texture(a, v).rgb * k.z + texture(a, s).rgb * k.x : (texture(side, v * 1.3).rgb * k.z + texture(side, s * 1.3).rgb * k.x) * 1.15); vec3 n = (texture(an, u).rgb * k.y + texture(an, v).rgb * k.z + texture(an, s).rgb * k.x) * 2.0 - 1.0;
 	float lit = smoothstep(0.02, 0.42, open);
-	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(least, 0.6, lit) * mix(1.0, mix(3.2, 1.7, step(0.3, least)), max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 0.55, steep * (1.0 - crag)) * bright;
+	c *= mix(0.75, 1.2, noise(q / 260.0)) * mix(least, 0.6, lit) * mix(1.0, mix(3.2, 1.7, step(0.3, least)), max(smoothstep(0.45, 1.0, rim) * mix(1.0 - steep, 1.0, crag), steep * lit * 0.3 * crag)) * mix(1.0, 1.0 / max(mix(least, 0.6, lit), 0.05) * 0.34, steep * (1.0 - crag)) * bright;
 	ALBEDO = c; ROUGHNESS = 0.9; SPECULAR = 0.25;
 	EMISSION = mist.rgb * (1.0 - lit) * mix(0.3, 1.0, noise(q / 340.0 + vec2(TIME * 0.02, 0.0)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(wn + mix(vec3(n.x, 0.0, -n.y), vec3(n.x, n.y, 0.0), steep) * 0.8), 0.0)).xyz);
@@ -188,6 +201,16 @@ void fragment() {
 	EMISSION = col.rgb * (rim * 0.55 + spot * 0.5 + smoothstep(0.45, 0.8, grain) * 0.14) * (0.85 + 0.15 * sin(TIME * 1.3 + wp.x * 2.0));
 }
 """
+## Old bone: yellowed, stained in its hollows, fine cracks in it.
+const BONE := "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;\n" + """
+uniform sampler2D tex : filter_linear_mipmap, repeat_enable;
+varying vec3 wp;
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 q = wp.xz + wp.y * vec2(0.37, 0.61); float n = texture(tex, q * 0.9).r; float n2 = texture(tex, q * 3.1 + 0.4).r; float crack = smoothstep(0.03, 0.0, abs(n2 - 0.5)) * smoothstep(0.45, 0.6, n);
+	vec3 c = mix(vec3(0.34, 0.24, 0.13), vec3(0.66, 0.58, 0.44), smoothstep(0.3, 0.65, n * 0.7 + n2 * 0.3)); ALBEDO = c * mix(0.35, 1.0, COLOR.r) * (1.0 - crack * 0.6); ROUGHNESS = 0.72; SPECULAR = 0.35;
+}
+"""
 ## Leaded glass, a light behind it.
 const GLASS := "shader_type spatial;\nrender_mode unshaded, cull_disabled;" + NOISE + """
 uniform vec4 hue : source_color;
@@ -228,6 +251,10 @@ const WATER := "shader_type spatial;\nrender_mode cull_disabled, specular_schlic
 uniform sampler2D tex : filter_linear_mipmap, repeat_enable;
 uniform vec4 hot : source_color;
 uniform vec4 crust : source_color;
+uniform sampler2D near : filter_linear, repeat_disable;      // how near the land is
+uniform vec2 span;
+uniform float deep;
+uniform float surf = 0.0;
 varying vec2 q;
 void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
 float wave(vec2 p) { return texture(tex, p / 1900.0 + vec2(TIME * 0.004, TIME * 0.0025)).r * 0.7 + texture(tex, p / 900.0 - vec2(TIME * 0.011, -TIME * 0.008)).r * 0.38; }
@@ -238,6 +265,42 @@ void fragment() {
 	ALBEDO = crust.rgb * (0.5 + murk * 0.8); ROUGHNESS = 0.34; SPECULAR = 0.5; METALLIC = 0.0;
 	EMISSION = crust.rgb * 0.3 * murk + hot.rgb * (smoothstep(0.45, 0.9, sky) * 0.07 + smoothstep(0.004, 0.03, d.y) * 0.035 + pow(murk, 4.0) * 0.06);
 	NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(-d.x * 3.0, 1.0, -d.y * 3.0)), 0.0)).xyz);
+	if (surf > 0.0) {      // waves that run up the beach: each a torn line of foam with a thin veil behind it
+		vec2 wob = vec2(texture(tex, q / 620.0 + TIME * 0.004).r, texture(tex, q / 190.0 - TIME * 0.006).r) - 0.5;
+		float land = texture(near, vec2(q.x, q.y * deep) / span).r + wob.x * 0.16 + wob.y * 0.07;
+		float run = land * 7.0 - TIME * 0.17; float at = fract(run); float one = hash(vec2(floor(run), 3.0));
+		float lace = smoothstep(0.42, 0.62, texture(tex, q / 170.0 + vec2(one, TIME * 0.012)).r * 0.65 + texture(tex, q / 47.0 + one * 0.7).r * 0.35);
+		float crest = smoothstep(0.0, 0.04, at) * smoothstep(0.3, 0.05, at); float veil = smoothstep(0.75, 0.1, at) * 0.35;
+		float reach = smoothstep(0.42, 0.8, land); float rim = smoothstep(0.84, 0.92, land);
+		float foam = clamp((crest * (0.35 + 0.65 * lace) + veil * lace) * reach + rim * (0.25 + 0.75 * lace) * 0.7, 0.0, 1.0) * surf;
+		ALBEDO = mix(ALBEDO + crust.rgb * 1.6 * smoothstep(0.5, 1.0, land), vec3(0.44, 0.49, 0.5), foam * 0.85); EMISSION += vec3(0.09, 0.11, 0.12) * foam; ROUGHNESS = mix(ROUGHNESS, 0.9, foam);
+	}
+}
+"""
+## Wheels that turn: the larger the slower, every other one the other way. They darken with the depth.
+const COGS := "shader_type spatial;\nrender_mode diffuse_burley, specular_schlick_ggx;" + NOISE + """
+uniform sampler2D tex : filter_linear_mipmap, repeat_enable;
+uniform vec4 brass : source_color;
+uniform vec4 mist : source_color = vec4(0.0);
+varying vec3 at;
+varying float down;
+void vertex() {
+	float a = TIME * 0.32 / length(MODEL_MATRIX[0].xyz) * (INSTANCE_ID % 2 == 0 ? 1.0 : -1.0); mat2 m = mat2(vec2(cos(a), sin(a)), vec2(-sin(a), cos(a)));
+	at = VERTEX; VERTEX.xz = m * VERTEX.xz; NORMAL.xz = m * NORMAL.xz; down = clamp(-(MODEL_MATRIX * vec4(VERTEX, 1.0)).y / 7.5, 0.0, 1.0);
+}
+void fragment() {
+	float worn = texture(tex, at.xz * 0.45).r; float fine = texture(tex, at.xz * 2.1 + at.y).r; float rust = smoothstep(0.45, 0.7, worn * 0.7 + fine * 0.3);
+	vec3 c = mix(brass.rgb, vec3(0.13, 0.055, 0.025), rust * 0.75) * COLOR.r * (0.9 + fine * 0.9);
+	ALBEDO = c * mix(1.0, 0.16, down); METALLIC = mix(0.65, 0.1, rust); ROUGHNESS = mix(0.38, 0.85, rust); EMISSION = mist.rgb * down * 0.5;
+}
+"""
+## Blades and fronds: they give way to the wind, and light falls through them.
+const LEAVES := "shader_type spatial;\nrender_mode cull_disabled, diffuse_lambert_wrap, specular_schlick_ggx;" + NOISE + """
+uniform vec4 col : source_color;
+varying float up;
+void vertex() { vec3 at = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; up = clamp(VERTEX.y * 4.0, 0.0, 1.0); float gust = noise(at.xz * 0.6 + vec2(TIME * 0.7, TIME * 0.3)) - 0.4; VERTEX.x += up * up * (gust * 0.12 + 0.012 * sin(TIME * 3.1 + at.x * 9.0)); }
+void fragment() {
+	vec3 c = col.rgb * COLOR.rgb * mix(0.35, 1.25, up); ALBEDO = c; ROUGHNESS = 0.75; SPECULAR = 0.25; BACKLIGHT = c * 0.5; NORMAL = normalize((VIEW_MATRIX * vec4(normalize(vec3(COLOR.r - 0.8, 1.0, 0.25)), 0.0)).xyz);
 }
 """
 static var _shaders: Dictionary = {}
@@ -251,14 +314,21 @@ var _run := PackedInt32Array()     ## rock cells right above each cell
 var _lines: Array = []             ## each closed: {at: PackedVector2Array, n: into the rock, cell: which dual cell each point is of}
 var _cut: Dictionary = {}          ## a dual cell and the edge it leaves by -> [line, first, last]: the part of a line that crosses it
 var _wob := FastNoiseLite.new()
+var _ground_of := PackedByteArray()      ## what is floor to the eye (_trace)
 var _firm := PackedByteArray()     ## 1: floor, or rock near enough to it to be a wall; 0: open to the depth (empty: this place has none)
+var _sea := PackedByteArray()      ## 1: rock that is water (RiftMap.sea); empty: this place has no coast
+var _tide: Image                   ## (_tides)
+var _cliff: Array = CLIFF
+var _drop: Array = DROP_ROCK
 var _drops: Array = []             ## the lines round what is firm, as _lines are round the floor
 var _drop_cut: Dictionary = {}
 var _ground: ShaderMaterial
 var _bits: Dictionary = {}         ## [kind, piece] -> arrays being filled
 var _heap: Dictionary = {}         ## [kind of stone, piece] -> where each of them lies and its shade, as a MultiMesh takes it
 var _soft: Image                   ## the grid as a picture: how far into the open a place is
-var _sharp: Image                  ## and where its edge runs
+var _sharp: Image                  ## where its edge runs, the path, what stands there, and how far the wall is (GROUND "edge")
+var _path: Image                   ## where they walked, 4 px to a cell
+var _under: Image                  ## what stands on the floor and keeps the light from it
 
 ## The pictures a place is made of, as [name, how deep its relief is]: the two grounds, the face of its walls or cliffs, and the top of them.
 static func pictures(d: Dictionary) -> Array:
@@ -286,17 +356,98 @@ static func lay(m: RiftMap, floor_def: Dictionary) -> Terrain:
 	t.built = floor_def.get("built", RiftMap.BUILT.has(m.layout))
 	t._wob.seed = m.w * 7 + m.start.y
 	t._wob.frequency = 0.011
+	m.marks()
 	t._trace()
 	for line: Dictionary in t._lines + t._drops: t._wall(line)
 	if t.chasm or not t._firm.is_empty(): t._isles()
 	if not t.chasm: t._tops()
 	t._soft = m.image()
+	for c: Vector2i in m.marked: t._soft.set_pixelv(c, Color.WHITE)      # what a monument stands on is floor, a step higher
 	t._sharp = t._soft.duplicate()
+	var mid := t._soft.duplicate() as Image
 	t._soft.resize(m.w / 5, m.h / 5, Image.INTERPOLATE_TRILINEAR)
 	t._soft.resize(m.w * 2, m.h * 2, Image.INTERPOLATE_CUBIC)
 	t._sharp.resize(m.w * 4, m.h * 4, Image.INTERPOLATE_CUBIC)
-	if DisplayServer.get_name() != "headless": t._stones()
+	if DisplayServer.get_name() == "headless": return t
+	t._under = Image.create(m.w * 4, m.h * 4, false, Image.FORMAT_L8)
+	if not t._sea.is_empty(): t._tides()
+	t._walked()
+	t._stones()
+	mid.resize(m.w / 2, m.h / 2, Image.INTERPOLATE_BILINEAR)
+	mid.resize(m.w * 4, m.h * 4, Image.INTERPOLATE_CUBIC)
+	t._under.resize(m.w * 2, m.h * 2, Image.INTERPOLATE_TRILINEAR)
+	t._under.resize(m.w * 4, m.h * 4, Image.INTERPOLATE_CUBIC)
+	var four := [t._sharp.get_data(), t._path.get_data(), t._under.get_data(), mid.get_data()]
+	var all := PackedByteArray()
+	var n := m.w * m.h * 16
+	all.resize(n * 4)
+	for c in 4:
+		var from: PackedByteArray = four[c]
+		for i in n: all[i * 4 + c] = from[i]
+	t._sharp = Image.create_from_data(m.w * 4, m.h * 4, false, Image.FORMAT_RGBA8, all)
 	return t
+
+## How its ground ends: a cliff, or a bank with water close under it.
+func shelf() -> void:
+	_cliff = BANKS.get(fd.get("shelf", ""), CLIFF)
+	_drop = SHORE if fd.get("sea", false) else (DROP_BUILT if built else DROP_ROCK)
+
+## How near the land is, out at sea: 1 on it, nothing six cells out.
+func _tides() -> void:
+	var far := PackedInt32Array()
+	far.resize(map.w * map.h)
+	far.fill(6)
+	var q: Array[int] = []
+	for i in far.size(): if _firm[i] == 1:
+		far[i] = 0
+		q.append(i)
+	var k := 0
+	while k < q.size():
+		var i := q[k]
+		k += 1
+		if far[i] >= 5: continue
+		for o: int in [1, -1, map.w, -map.w]:
+			var j := i + o
+			if j >= 0 and j < far.size() and absi(j % map.w - i % map.w) < 2 and far[j] > far[i] + 1:
+				far[j] = far[i] + 1
+				q.append(j)
+	_tide = Image.create(map.w, map.h, false, Image.FORMAT_L8)
+	for i in far.size(): _tide.set_pixel(i % map.w, i / map.w, Color.from_hsv(0, 0, 1.0 - far[i] / 6.0))
+	_tide.resize(map.w * 4, map.h * 4, Image.INTERPOLATE_CUBIC)
+
+## The way most of them took, from where one comes in to the hall at the far end, with a few ways off it: it is worn into the ground.
+func _walked() -> void:
+	_path = Image.create(map.w * 4, map.h * 4, false, Image.FORMAT_L8)
+	if map.dist.is_empty(): return
+	var rng := RandomNumberGenerator.new()
+	rng.seed = map.w * 13 + map.start.y * 5 + map.start.x
+	var ends: Array[Vector2i] = [map.arena.get_center()]
+	for c in map.spots(rng, 26.0, 5): ends.append(c)
+	for k in ends.size():
+		var c := ends[k]
+		if not map.inside(c) or map.dist[map._i(c)] < 0: continue
+		var way := PackedVector2Array()
+		while map.dist[map._i(c)] > 0:
+			way.append(map.pos_of(c))
+			var next := c
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+				if map.at(c + o) == 1 and map.dist[map._i(c + o)] >= 0 and map.dist[map._i(c + o)] < map.dist[map._i(next)]: next = c + o
+			if next == c: break
+			c = next
+		for turn in 6:      # nobody walks along squares
+			var was := way.duplicate()
+			for i in range(1, way.size() - 1): way[i] = (was[i - 1] + was[i] * 2.0 + was[i + 1]) * 0.25
+		for i in way.size(): _blot(_path, way[i], 62.0 if k == 0 else 44.0, 0.95 if k == 0 else 0.7)
+
+## A soft spot r px wide in a picture of the floor.
+func _blot(im: Image, p: Vector2, r: float, much: float) -> void:
+	var k := 4.0 / CELL
+	var q := p * k
+	var n := r * k
+	for y in range(maxi(floori(q.y - n), 0), mini(ceili(q.y + n) + 1, im.get_height())):
+		for x in range(maxi(floori(q.x - n), 0), mini(ceili(q.x + n) + 1, im.get_width())):
+			var a := much * (1.0 - smoothstep(0.35, 1.0, Vector2(x + 0.5, y + 0.5).distance_to(q) / n))
+			if a > im.get_pixel(x, y).r: im.set_pixel(x, y, Color(a, a, a))
 
 # --- the line between floor and rock -------------------------------------------------------------------------------
 func _corners(x: int, y: int) -> Array[Vector2i]:
@@ -316,6 +467,8 @@ func _middle(e: int) -> Vector2:
 
 func _trace() -> void:
 	var g := map.grid
+	shelf()
+	if fd.get("sea", false): _sea = map.sea()
 	var w := map.w
 	_run.resize(w * map.h)
 	for y in range(1, map.h):
@@ -324,9 +477,21 @@ func _trace() -> void:
 			_run[i] = _run[i - w] + 1 if g[i - w] == 0 else 0
 	_high.resize(w * map.h)
 	for i in _high.size(): _high[i] = _tall(map.pos_of(Vector2i(i % w, i / w)))
+	if chasm and not map.marked.is_empty():      # no pit: a place with a ring of stones
+		g = g.duplicate()
+		for c: Vector2i in map.marked: g[map._i(c)] = 1
+	if chasm and not map.wood.is_empty():
+		g = g.duplicate()
+		for c: Vector2i in map.wood: g[map._i(c)] = 0
+	_ground_of = g
 	_follow(g, _lines, _cut)
 	if chasm or not fd.has("below"): return
-	_firm = _wide(_wide(_wide(g, 1, 2), 0, 1), 1, 1)       # two cells of depth or none: no slits
+	var solid := g.duplicate()
+	for c: Vector2i in map.marked: solid[map._i(c)] = 1
+	if _sea.is_empty(): _firm = _wide(_wide(_wide(solid, 1, 2), 0, 1), 1, 1)       # two cells of depth or none: no slits
+	else:
+		for i in solid.size(): if _sea[i] == 0: solid[i] = 1      # the cliffs stand inland: only towards the sea does the ground end, one row of rocks past the sand
+		_firm = _wide(_wide(_wide(solid, 1, 2), 0, 2), 1, 1)
 	for i in _firm.size(): if i % w == 0 or i % w == w - 1 or i < w or i >= _firm.size() - w: _firm[i] = 0
 	_follow(_firm, _drops, _drop_cut)
 	for line: Dictionary in _drops: line["deep"] = true
@@ -393,7 +558,12 @@ func _rise(p: Vector2) -> float:
 	if map.at(c) == 1: return 0.0
 	return (p.y - (c.y - _run[map._i(c)]) * CELL) * 0.86
 
+const STEP_UP := 13.0             ## the plinth of a monument
 func _tall(p: Vector2) -> float:
+	if map.marked.has(map.cell_of(p)): return minf(_rise(p), STEP_UP)
+	if not _sea.is_empty():
+		var c := map.cell_of(p)
+		if map.inside(c) and _sea[map._i(c)] == 1: return minf(_rise(p), 6.0)
 	if built and fd.has("below") and _rise(p) < WALL: return minf(_rise(p), 15.0)       # past a kerb no slope of rubble: a parapet, and then the drop
 	return minf(_rise(p), WALL + (0.0 if built else _wob.get_noise_2dv(p * 0.9) * 60.0))
 
@@ -434,6 +604,7 @@ func steps(root: Node3D) -> Array[Callable]:
 			mm.buffer = _heap[key]
 			var mi := MultiMeshInstance3D.new()
 			mi.multimesh = mm
+			if (key[0] as String).get_slice(":", 1) in LOW: mi.set_meta("strew", true)
 			mi.material_override = mats[(key[0] as String).substr(0, 2) if key[0][0] == "k" else key[0][0]]
 			mi.layers = LAYER
 			root.add_child(mi))
@@ -442,6 +613,7 @@ func steps(root: Node3D) -> Array[Callable]:
 		if not chasm:
 			if _firm.is_empty(): return root.add_child(_sheet(span, 0.0, _ground, -CELL))       # the outermost cells are rock, and rock is drawn from their middle on
 			return root.add_child(_sheet(span, -_depth(), mats["below"], 1100.0))
+		if fd.has("below"): return root.add_child(_sheet(span, -_depth(), mats["below"], 1100.0))
 		root.add_child(_sheet(span, -DEEP, _mat("abyss", ABYSS, {"noise": Spells.noise(), "deep": (fd.accent as Color).lerp(Color(0.05, 0.07, 0.14), 0.88) * 0.5, "cloud": (fd.accent as Color).lerp(Color(0.32, 0.36, 0.48), 0.72) * 0.55, "storm": fd.get("storm", 0.4)}), 2400.0)))
 	return out
 
@@ -452,20 +624,23 @@ func _paint(mats: Dictionary) -> void:
 	var mist: Color = (fd.accent as Color).lerp(Color(0.35, 0.4, 0.6), 0.55) * (fd.get("mist", 0.05) as float)
 	_ground = _mat("ground", GROUND, {"a": _pic("ground_%d_a" % art), "an": _bump("ground_%d_a" % art, 5.0), "b": _pic("ground_%d_b" % art), "bn": _bump("ground_%d_b" % art, 5.0),
 		"near": near, "edge": ImageTexture.create_from_image(_sharp), "span": span, "deep": sin(Stage.PITCH), "tile": fd.get("tile", 620.0), "tile_b": fd.get("tile_b", 540.0),
-		"wet": fd.get("wet", 0.5), "much": fd.get("much", 0.4), "glow": fd.get("floor_glow", 0.35), "bright": fd.get("floor_bright", 0.95), "seep": Color(fd.accent, fd.get("seep", 0.0)), "loose": fd.get("loose", 0.0)})
+		"wet": fd.get("wet", 0.5), "much": fd.get("much", 0.4), "glow": fd.get("floor_glow", 0.35), "bright": fd.get("floor_bright", 0.95), "seep": Color(fd.accent, fd.get("seep", 0.0)), "loose": fd.get("loose", 0.0),
+		"relief": fd.get("relief", 1.5), "grain": Spells.noise(), "road": fd.get("road", 1.0), "hills": fd.get("hills", 1.2 if fd.get("loose", 0.0) > 0.0 else 0.45)})
 	var pics := pictures(fd)
 	var face: String = pics[2][0]
 	mats["wall"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "glow": fd.get("wall_glow", 0.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "mist": mist * 2.0 if chasm else Color.BLACK})
 	if not chasm:
 		var over: String = pics[3][0]
-		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "mist": mist if _firm.is_empty() else Color.BLACK, "least": 0.1 if _firm.is_empty() else 0.62})
+		mats["top"] = _mat("top", TOP, {"a": _pic(over), "an": _bump(over, 6.0), "near": near, "span": span, "deep": sin(Stage.PITCH), "bright": fd.get("top_bright", 1.2), "crag": 0.0 if built else 1.0, "side": _pic(face), "mist": mist if _firm.is_empty() else Color.BLACK, "least": 0.1 if _firm.is_empty() else 0.62})
 	mats["floor"] = _ground
-	if not _firm.is_empty():
+	if not _firm.is_empty() or chasm and fd.has("below"):
 		var bl: Dictionary = fd.below
 		var kind: String = bl.kind
 		var hot := Color(bl.hot) if kind == "lava" else Stage.calm(Color(bl.hot), 0.5) * 0.62      # what lies below is dark, or the eye goes there first
+		if fd.get("sea", false): face = pics[3][0]      # shingle
 		mats["drop"] = _mat("front", FRONT, {"a": _pic(face), "an": _bump(face, 6.0), "wet": fd.get("wet", 0.5), "bright": fd.get("wall_bright", 1.3), "sink": _depth(), "mist": hot * (bl.get("shine", 0.35) as float)})
-		mats["below"] = _mat(kind, {"lava": LAVA, "water": WATER, "mist": ABYSS}[kind], {"tex": Spells.noise(), "hot": hot, "crust": Color(bl.crust)} if kind != "mist" else {"noise": Spells.noise(), "deep": Color(bl.crust), "cloud": hot, "storm": bl.get("storm", 0.0)})
+		if chasm: mats["wall"] = mats["drop"]
+		mats["below"] = _mat(kind, {"lava": LAVA, "water": WATER, "mist": ABYSS}[kind], {"tex": Spells.noise(), "hot": hot, "crust": Color(bl.crust), "near": near if _tide == null else ImageTexture.create_from_image(_tide), "span": span, "deep": sin(Stage.PITCH), "surf": bl.get("surf", 0.0)} if kind != "mist" else {"noise": Spells.noise(), "deep": Color(bl.crust), "cloud": hot, "storm": bl.get("storm", 0.0)})
 
 # --- what stands on the lines: masonry where men built, boulders where nobody did ----------------------------------
 ## Stones by the hundred, each kind one mesh. (Numbers only: see lay.)
@@ -476,6 +651,7 @@ func _stones() -> void:
 	var put := func(kind: String, p: Vector2, up: float, size: Vector3, turn: float, tip: float = 0.0) -> void:
 		var key := [kind, Vector2i((p / (CELL * PIECE)).floor())]
 		if not heap.has(key): heap[key] = []
+		if kind[0] != "k" and up < 30.0 and size.x > 12.0 and not map.solid_at(p): _blot(_under, p, size.x * 0.5 + 16.0, 0.55)
 		(heap[key] as Array).append(Transform3D(Basis.from_euler(Vector3(tip, turn, tip * 0.6)) * Basis.from_scale(size * Stage.U), Stage.at(p, up)))
 	for line in _lines + _drops:
 		var at: PackedVector2Array = line.at
@@ -485,6 +661,9 @@ func _stones() -> void:
 		else: _boulders(line, at, nn, rng, put)
 	if not built and not chasm: _strew(rng, put)
 	if fd.has("kit"): _furnish(rng, put)
+	_carpentry(rng, put)
+	_raise_marks(rng, put)
+	_strewn(rng, put)
 	for key in heap:
 		var all: Array = heap[key]
 		var buf := PackedFloat32Array()
@@ -492,7 +671,7 @@ func _stones() -> void:
 		var k := 0
 		for t: Transform3D in all:
 			var b := t.basis
-			var shade := rng.randf_range(0.62, 1.12)      # no two cut from the same bed
+			var shade := rng.randf_range(0.62, 1.12) * (0.62 if (key[0] as String).substr(0, 2) in ["kb", "ko"] and (key[0] as String).get_slice(":", 1) in LOW else 1.0)      # no two cut from the same bed
 			for v: float in [b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z, shade, shade * rng.randf_range(0.95, 1.0), shade * rng.randf_range(0.88, 1.02), 1.0]:
 				buf[k] = v
 				k += 1
@@ -532,10 +711,13 @@ func _paint_stones(mats: Dictionary) -> void:
 		return m
 	var ac: Color = fd.accent
 	mats["ki"] = plain.call(Color(0.2, 0.17, 0.16), 0.55, 0.5)
-	mats["ko"] = plain.call(Color(0.62, 0.55, 0.44), 0.0, 0.7)
+	mats["kj"] = _mat("cogs", COGS, {"tex": Spells.noise(), "brass": Color(fd.get("brass", "8a6a3c")), "mist": ac * 0.1})
+	mats["ko"] = _mat("bone", BONE, {"tex": Spells.noise()})
+	mats["kq"] = plain.call(ac.lerp(Color(0.1, 0.14, 0.18), 0.55) * 0.35, 0.2, 0.06, Stage.calm(ac, 0.3) * 0.1)
 	mats["kk"] = plain.call(Color(0.012, 0.012, 0.016), 0.0, 1.0)
 	mats["ks"].set_shader_parameter("mist", Color.BLACK)
-	mats["kg"] = plain.call(Color(0.1, 0.05, 0.03), 0.0, 1.0, Color(fd.get("fire", ac.lerp(Color(1.0, 0.5, 0.15), 0.35))) * 1.9)
+	mats["kg"] = plain.call(Color(0.1, 0.05, 0.03), 0.0, 1.0, Color(fd.get("fire", ac.lerp(Color(1.0, 0.5, 0.15), 0.35))) * 1.5)
+	mats["kl"] = _mat("leaves", LEAVES, {"col": Color(fd.get("leaf", "5a6a30"))})
 	mats["g"] = plain.call(Color(0.1, 0.09, 0.05), 0.0, 1.0, ac.lerp(Color(1.0, 0.72, 0.35), 0.6) * 0.9)       # a window with somebody's light behind it
 	mats["ku"] = _mat("caps", CAPS, {"col": ac, "tex": Spells.noise()})
 	mats["kc"] = plain.call(ac.lerp(Color.WHITE, 0.35) * 0.7, 0.1, 0.12, ac * 0.16)
@@ -544,8 +726,15 @@ func _paint_stones(mats: Dictionary) -> void:
 ## The parts of the kit (art/models/kit, tools/kit.py) and what each is made of.
 const PARTS: Dictionary = {"arcade": "b", "pilaster": "b", "niche": "bk", "gate": "bik", "furnace": "big", "gear": "i", "chain": "i", "crucible": "ig", "pillar": "b", "capital": "b", "spire": "b",
 	"ruin": "b", "stub": "b", "stalagmites": "b", "needle": "b", "crystals": "c", "icicles": "c", "bones": "o", "tree": "t", "mushrooms": "ou", "house": "swbg", "window": "bv", "shelf": "wp", "maw": "mou",
-	"isle": "rb", "obelisk": "bg", "chimney": "b", "dormer": "wsg"}
-const HIGH: Dictionary = {"stalagmites": 95.0, "crystals": 80.0, "bones": 190.0, "tree": 150.0, "mushrooms": 85.0, "stub": 80.0, "crucible": 80.0, "ruin": 140.0, "obelisk": 152.0, "spire": 74.0, "chimney": 80.0, "dormer": 70.0}     ## how far up the screen each reaches
+	"isle": "rb", "obelisk": "bg", "chimney": "b", "dormer": "wsg",
+	"colossus": "b", "sarcophagus": "bog", "altar": "bog", "anvil": "big", "roots": "tou", "menhirs": "bg", "orrery": "big", "skullbeast": "ok", "cart": "wo", "well": "bwq", "tomes": "pwog", "fountain": "bq", "boat": "w", "cage": "bwio", "heart": "mu", "throne": "bog",
+	"wreck": "wp", "anchor": "ib", "pilings": "w", "boardsx": "w", "boardsy": "w", "post": "w", "hut": "wsgk", "willow": "tl", "basalt": "b", "vent": "bg", "trebuchet": "wib", "stakes": "wi", "palisade": "w", "standard": "wpi",
+	"flight": "b", "cheek": "bg", "belfry": "biw", "stele": "bk", "lamp": "bg", "cog": "j", "clockface": "igb", "boiler": "ig", "pistons": "ib", "reeds": "lt", "kelp": "l", "drift": "t", "arrows": "wp", "shields": "iw",
+	"column": "b", "turf": "l", "fern": "l", "flags": "b", "gravel": "b", "remains": "o", "skulls": "o", "creepers": "t", "lights": "og", "folios": "po", "shards": "c", "scrap": "i", "growths": "mu"}
+const LOW: Array[String] = ["turf", "fern", "flags", "gravel", "remains", "skulls", "creepers", "lights", "folios", "shards", "scrap", "growths", "kelp", "drift", "arrows", "shields", "boardsx", "boardsy"]
+const HIGH: Dictionary = {"stalagmites": 95.0, "crystals": 80.0, "bones": 190.0, "tree": 150.0, "mushrooms": 85.0, "stub": 80.0, "crucible": 80.0, "ruin": 140.0, "obelisk": 152.0, "spire": 74.0, "chimney": 80.0, "dormer": 70.0,
+	"colossus": 92.0, "sarcophagus": 66.0, "altar": 84.0, "anvil": 62.0, "roots": 78.0, "menhirs": 104.0, "orrery": 138.0, "skullbeast": 82.0, "cart": 64.0, "well": 116.0, "tomes": 98.0, "fountain": 104.0, "boat": 98.0, "cage": 120.0, "heart": 124.0, "throne": 146.0, "column": 128.0,
+	"wreck": 128.0, "anchor": 122.0, "pilings": 76.0, "hut": 138.0, "willow": 152.0, "basalt": 114.0, "vent": 64.0, "trebuchet": 158.0, "stakes": 56.0, "standard": 158.0, "belfry": 132.0, "stele": 135.0, "lamp": 102.0, "clockface": 146.0, "boiler": 115.0, "pistons": 140.0, "reeds": 68.0}     ## how far up the screen each reaches
 
 ## Straight pieces of back wall with `rows` cells of rock behind them, as [where the foot begins, how long].
 static func runs(m: RiftMap, rows: int) -> Array:
@@ -554,7 +743,7 @@ static func runs(m: RiftMap, rows: int) -> Array:
 		var x := 1
 		while x < m.w:
 			var from := x
-			while x < m.w and m.at(Vector2i(x, y)) == 1 and range(1, rows + 1).all(func(k: int) -> bool: return m.at(Vector2i(x, y - k)) == 0): x += 1
+			while x < m.w and m.at(Vector2i(x, y)) == 1 and not m.marked.has(Vector2i(x, y - 1)) and range(1, rows + 1).all(func(k: int) -> bool: return m.at(Vector2i(x, y - k)) == 0): x += 1
 			if x - from >= 2: out.append([Vector2(from, y) * CELL, (x - from) * CELL])
 			x += 1
 	return out
@@ -592,7 +781,7 @@ func _furnish(rng: RandomNumberGenerator, put: Callable) -> void:
 		for y in range(1, map.h - 1):
 			for x in range(1, map.w - 1):
 				var c := Vector2i(x, y)
-				if map.at(c) == 1 or rng.randf() > 0.16 or not _firm.is_empty() and _firm[map._i(c)] == 0 or _high[map._i(c)] < WALL - 1.0: continue
+				if map.at(c) == 1 or map.marked.has(c) or rng.randf() > 0.2 or not _firm.is_empty() and _firm[map._i(c)] == 0 or _high[map._i(c)] < WALL - 1.0: continue
 				var what: String = any.call("roof")
 				if _rise(map.pos_of(c)) > WALL + (HIGH[what] as float): _part(what, map.pos_of(c), WALL - 3.0, Vector3.ONE * rng.randf_range(0.85, 1.1), 0.0, put)
 	for f: Array in kit.get("fringe", []):       # [what, every so many px, 0 at the foot or 1 at the crown]: along living rock that looks at us
@@ -604,15 +793,29 @@ func _furnish(rng: RandomNumberGenerator, put: Callable) -> void:
 				if next > 0.0 or (line.n as PackedVector2Array)[i].y > -0.8 or chasm or line.h[i] < 84.0: continue
 				next = f[1]
 				_part(f[0], at[i] + Vector2(0, 10.0 - 16.0 * (f[2] as float)), (line.h[i] as float) * (f[2] as float), Vector3.ONE * (line.h[i] as float) / WALL, 0.0, put)
+	var lone := func() -> String:      # what stands out there, now and then one of the place's monuments
+		var all: Array = fd.get("marks", [])
+		return all[rng.randi() % all.size()] if not all.is_empty() and rng.randf() < 0.34 else any.call("deep")
 	if chasm:
 		for y in range(2, map.h - 2, 4):
 			for x in range(2, map.w - 2, 4):
 				var c := Vector2i(x + rng.randi_range(-1, 1), y + rng.randi_range(-1, 1)).clamp(Vector2i(2, 2), Vector2i(map.w - 3, map.h - 3))
+				if (kit.deep as Array).has("cog") and map.at(c) == 0:      # wheels lie flat down there, under the floors as well: small ones high, great ones deep
+					var low := rng.randf()
+					_part("cog", map.pos_of(c), lerpf(-46.0, -300.0, low), Vector3.ONE * lerpf(1.3, 4.2, low) * rng.randf_range(0.85, 1.1), 0.0, put)
 				if rng.randf() > (kit.get("many", 0.6) as float) or range(-2, 3).any(func(dy: int) -> bool: return range(-2, 3).any(func(dx: int) -> bool: return map.at(c + Vector2i(dx, dy)) == 1)): continue
-				var what: String = any.call("deep")
+				var what: String = lone.call()
+				if fd.has("below"):      # the water is shallow: it stands in it
+					_part(what, map.pos_of(c), -_depth() - 4.0, Vector3.ONE * minf((_rise(map.pos_of(c)) + _depth()) / (HIGH[what] as float), rng.randf_range(0.8, 1.25)), rng.randf_range(-0.5, 0.5) + PI * float(rng.randf() < 0.5), put)
+					continue
 				var top := rng.randf_range(-330.0, -60.0)
 				var wide := rng.randf_range(0.7, 1.4)
-				_part(what, map.pos_of(c), top, Vector3.ONE * wide if what == "isle" else Vector3(wide, (top + DEEP) / 300.0, wide), rng.randf() * TAU, put)
+				if HIGH.has(what):      # on a rock of its own
+					top = rng.randf_range(-190.0, -50.0)
+					_part("isle", map.pos_of(c), top, Vector3.ONE * 1.5, rng.randf() * TAU, put)
+					_part(what, map.pos_of(c) + Vector2(0, 26), top - 4.0, Vector3.ONE * 0.95, rng.randf_range(-0.4, 0.4), put)
+					continue
+				_part(what, map.pos_of(c), top, Vector3.ONE * wide if what == "isle" else Vector3(wide, (top + DEEP) / 300.0, wide), rng.randf() * TAU if what != "capital" else 0.0, put)
 	if _firm.is_empty(): return
 	var down := _depth()
 	for y in range(1, map.h - 2):
@@ -638,7 +841,7 @@ func _furnish(rng: RandomNumberGenerator, put: Callable) -> void:
 		for x in range(2, map.w - 2, step.x):
 			var c := Vector2i(x + rng.randi_range(-1, 1), y + rng.randi_range(-1, 1)).clamp(Vector2i(2, 2), Vector2i(map.w - 3, map.h - 3))
 			if rng.randf() > (kit.get("many", 0.55) as float) or range(-1, 2).any(func(dy: int) -> bool: return range(-1, 2).any(func(dx: int) -> bool: return _firm[map._i(c + Vector2i(dx, dy))] == 1)): continue
-			var what: String = any.call("deep")
+			var what: String = lone.call()
 			if what == "": break
 			var p := map.pos_of(c)
 			var top := rng.randf_range(-170.0, minf(_rise(p) * 0.7, 130.0))
@@ -653,7 +856,95 @@ func _furnish(rng: RandomNumberGenerator, put: Callable) -> void:
 				continue
 			var foot := top if not HIGH.has(what) else top - (HIGH[what] as float) * wide        # some stand on their foot, the colossi hang from their top
 			if HIGH.has(what): _part("pillar", p, foot, Vector3(wide * 1.5, (foot + down) / 300.0, wide * 1.5), rng.randf() * TAU, put)
-			_part(what, p, foot, Vector3.ONE * wide if HIGH.has(what) or what == "isle" else Vector3(wide, (top + down) / 300.0, wide), rng.randf() * TAU if what != "house" else 0.0, put)
+			_part(what, p, foot, Vector3.ONE * wide if HIGH.has(what) or what == "isle" else Vector3(wide, (top + down) / 300.0, wide), rng.randf() * TAU if not what in ["house", "capital"] and not (built and HIGH.has(what)) else 0.0, put)      # (a square top set askew looks broken)
+
+## The boards of a walk over water with the posts that carry them, and the steps between two terraces with a wall at either end.
+func _carpentry(rng: RandomNumberGenerator, put: Callable) -> void:
+	for c: Vector2i in map.wood:
+		var along: bool = map.wood[c]
+		var p := map.pos_of(c)
+		_part("boardsx" if along else "boardsy", p, 2.0, Vector3.ONE, PI * (rng.randi() % 2), put)
+		var n := c.x if along else c.y
+		if n % 3 != 0: continue
+		for s: int in [-1, 1]:
+			var o := Vector2i(0, s) if along else Vector2i(s, 0)
+			if map.at(c + o) == 0: _part("post", p + Vector2(o) * 27.0, 0.0, Vector3.ONE * rng.randf_range(0.9, 1.1), rng.randf() * TAU, put)
+	for s: Rect2i in map.stairs:
+		var r := map.world_rect(s)
+		for x in s.size.x: _part("flight", Vector2(r.position.x + (x + 0.5) * CELL, r.get_center().y), 0.0, Vector3.ONE, 0.0, put)
+		for x: float in [r.position.x - 10.0, r.end.x + 10.0]: _part("cheek", Vector2(x, r.get_center().y + 4.0), 0.0, Vector3(1.0, 0.94, 1.0), 0.0, put)
+
+## A monument on every block that stands alone, as large as its place allows and never so high that it hides who walks behind it; what fits beside it stands there too.
+func _raise_marks(rng: RandomNumberGenerator, put: Callable) -> void:
+	var of: Array = fd.get("marks", [])
+	if of.is_empty(): return
+	var turn := rng.randi()
+	for i in map.marks().size():
+		var all_: Rect2i = map._marks[i].box
+		var place := _widest(all_)
+		var box := map.world_rect(place)
+		for c: Vector2i in map._marks[i].cells:      # beside it, where nothing will stand: heaps of what fell, or one would think he could walk there
+			if place.has_point(c): continue
+			for k in 3: put.call(("b%d" if built else "r%d") % (rng.randi() % 4), map.pos_of(c) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-14, 20)), STEP_UP + 3.0, Vector3(1.4, 0.8, 1.0) * rng.randf_range(17.0, 34.0), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
+		var set_ := func(what: String, p: Vector2, wide: float) -> void:
+			var high := (_rise(p) + 16.0) / ((HIGH.get(what, 90.0) as float) + 1.0)
+			var k := minf(minf(wide / 250.0, box.size.y / 158.0), minf(high, 1.75))
+			if k < 0.4: return
+			_part(what, p, STEP_UP - 2.0, Vector3.ONE * k, rng.randf_range(-0.16, 0.16), put)
+			_blot(_under, p, 150.0 * k, 0.8)
+		if chasm:
+			var n := roundi((box.size.x + box.size.y) / 17.0)
+			for k in n:
+				var a := TAU * k / n
+				var o := Vector2(cos(a), sin(a))
+				o /= pow(pow(absf(o.x), 4.0) + pow(absf(o.y), 4.0), 0.25)
+				var q := box.get_center() + o * (box.size * 0.5 - Vector2(4, 4))
+				put.call(("b%d" if built else "r%d") % (rng.randi() % 4), q, 4.0, Vector3(34.0, 15.0, 19.0) if built else Vector3.ONE * rng.randf_range(24.0, 38.0), -atan2(o.x * box.size.y, -o.y * box.size.x) if built else rng.randf() * TAU)
+				_blot(_under, q, 34.0, 0.5)
+		var great: String = of[(turn + i) % of.size()]
+		var foot := box.get_center() + Vector2(0, box.size.y * 0.13)
+		var flanked := box.size.x >= box.size.y * 1.55
+		set_.call(great, foot, box.size.x * (0.94 if not flanked else 0.62))
+		var by: Array = fd.get("beside", ["stub"])
+		if flanked: for s in [-1.0, 1.0]: set_.call(by[rng.randi() % by.size()], foot + Vector2(box.size.x * 0.37 * s, 4.0), 150.0)
+		for k in 5:
+			var p := box.position + Vector2(rng.randf(), rng.randf_range(0.55, 0.95)) * box.size
+			if map.marked.has(map.cell_of(p)): _part("gravel" if k % 2 == 0 else "flags", p, STEP_UP - 1.0, Vector3.ONE * rng.randf_range(0.5, 0.9), rng.randf() * TAU, put)
+
+## The largest place without a notch in a block.
+func _widest(all: Rect2i) -> Rect2i:
+	var best := Rect2i(all.position, Vector2i.ZERO)
+	for y in range(all.position.y, all.end.y):
+		for x in range(all.position.x, all.end.x):
+			var w := all.end.x - x
+			for y2 in range(y, all.end.y):
+				var k := 0
+				while k < w and map.marked.has(Vector2i(x + k, y2)): k += 1
+				w = k
+				if w * (y2 - y + 1) > best.get_area(): best = Rect2i(x, y, w, y2 - y + 1)
+	return best
+
+## What lies and grows on the floor (FloorsData "strew": [what, of a hundred cells how many, how large, 1: only by the walls, -1: only away from them]). It is low, and nobody stumbles over it.
+func _strewn(rng: RandomNumberGenerator, put: Callable) -> void:
+	for s: Array in fd.get("strew", []):
+		var thick := FastNoiseLite.new()      # in patches, not evenly
+		thick.seed = rng.randi() % 9999
+		thick.frequency = 0.0032
+		for y in range(1, map.rows - 1):
+			for x in range(1, map.w - 1):
+				var c := Vector2i(x, y)
+				if map.at(c) == 0 or map.wood.has(c): continue
+				var walls: int = 8 - range(9).reduce(func(sum: int, k: int) -> int: return sum + (map.at(c + Vector2i(k % 3 - 1, k / 3 - 1)) if k != 4 else 0), 0)
+				var many := (s[1] as float) / 100.0 * (1.0 if map.open() else 1.6) * clampf(0.5 + thick.get_noise_2dv(map.pos_of(c)) * 2.6, 0.06, 2.0)
+				if s.size() > 3 and (s[3] as int) != 0: many *= (2.2 if walls > 0 else 0.12) if (s[3] as int) > 0 else (1.0 if walls == 0 else 0.1)
+				else: many *= 1.0 + 0.25 * walls
+				while rng.randf() < many:
+					many -= 1.0
+					var p := map.pos_of(c) + Vector2(rng.randf_range(-29, 29), rng.randf_range(-29, 29))
+					if map.solid_at(p) or map.solid_at(p + Vector2(0, -20)): continue
+					var big := (s[2] as float) * rng.randf_range(0.7, 1.25)
+					_part(s[0], p, -0.5, Vector3(big, big * rng.randf_range(0.8, 1.15), big), rng.randf() * TAU, put)
+					if not s[0] in ["turf", "fern", "gravel"]: _blot(_under, p, 46.0 * big, 0.4)
 
 const BOULDERS := 11              ## art/models/stones, from scanned rocks (tools/scan_rocks.gd)
 static var _shapes: Dictionary = {}
@@ -800,7 +1091,7 @@ func _strew(rng: RandomNumberGenerator, put: Callable) -> void:
 			var h := _tall(p)
 			var big := rng.randf_range(34.0, 104.0)
 			if h < 40.0 or _rise(p) < h + big * 0.5: continue
-			var wild: Array = (fd.get("kit", {}) as Dictionary).get("wild", [])
+			var wild: Array = (fd.get("kit", {}) as Dictionary).get("wild", []) + (fd.get("marks", []) as Array)
 			if not wild.is_empty() and rng.randf() < 0.45:
 				var what: String = wild[rng.randi() % wild.size()]
 				var size := rng.randf_range(0.7, 1.25)
@@ -852,12 +1143,12 @@ static func _mesh(b: Dictionary, whole: bool) -> ArrayMesh:
 ## How far into the rock and how high each step of the wall is at a point of a line.
 func _step(line: Dictionary, i: int, r: int) -> Vector2:
 	if line.has("deep"):
-		var d: Array = (DROP_BUILT if built else DROP_ROCK)[r]
+		var d: Array = _drop[r]
 		var q := (line.at as PackedVector2Array)[i]
 		var off: float = 0.0 if built or r < 2 else _wob.get_noise_3d(q.x * 1.6, q.y * 1.6, (d[1] as float) * 1.1) * 30.0
 		return Vector2((d[0] as float) + off, maxf((line.h[i] as float) + d[1] if r < 4 else d[1] as float, -_depth() - 8.0))
 	if chasm:
-		var c: Array = CLIFF[r]
+		var c: Array = _cliff[r]
 		var rough: float = 0.0 if built or r < 3 else _wob.get_noise_3d((line.at as PackedVector2Array)[i].x * 1.6, (line.at as PackedVector2Array)[i].y * 1.6, (c[1] as float) * 1.1) * 26.0
 		return Vector2(c[0] + rough, c[1])
 	var h: float = line.h[i]
@@ -891,7 +1182,7 @@ func _wall(line: Dictionary) -> void:
 			hs = soft
 		for i in n: hs[i] = maxf(hs[i], 13.0 if built else 9.0 + 6.0 * absf(_wob.get_noise_2dv(at[i] * 3.0)))
 		line["h"] = hs
-	var steps := (CLIFF if chasm else ((DROP_BUILT if built else DROP_ROCK) if deep else (BUILT if built else ROCK))).size()
+	var steps := (_cliff if chasm else (_drop if deep else (BUILT if built else ROCK))).size()
 	var long := PackedFloat32Array()       # how far along the line, as it is on the ground
 	long.resize(n + 1)
 	for i in n:
@@ -997,7 +1288,8 @@ func _tops() -> void:
 			var up := _tall(mid)
 			if map.at(map.cell_of(mid)) == 1:       # two rocks corner to corner: the pass between them is no pit
 				for k in 4: if c[k] == 0: up = maxf(up, _high[map._i(cs[k])] * 0.7)
-			_fan("top", pts, rims, mid, up, leans)
+			if map.marked.has(cs[0]) or map.marked.has(cs[1]) or map.marked.has(cs[2]) or map.marked.has(cs[3]): _fan("floor", pts, rims, mid, minf(up, STEP_UP))
+			else: _fan("top", pts, rims, mid, up, leans)
 
 func _depth() -> float:
 	return (fd.below as Dictionary).get("down", 300.0) as float
@@ -1032,7 +1324,7 @@ func _brink(x: int, y: int) -> void:
 
 ## The islands' ground, for there is none in between.
 func _isles() -> void:
-	var g := map.grid
+	var g := _ground_of
 	var w := map.w
 	for y in map.h - 1:
 		for x in w - 1:

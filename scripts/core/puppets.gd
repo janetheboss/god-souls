@@ -7,7 +7,8 @@ extends SubViewport
 const DIR := "res://art/models/"
 const CELL := 384                 ## one body's cell; a boss takes 2 x 2
 const WIDE := 6                   ## cells to a side: room for 36, and every pixel of it is painted again with every picture
-const MORE := Vector2i(6, 4)      ## a second sheet for whoever comes on top of them: it is painted only while somebody stands in it
+const MORE := Vector2i(10, 6)     ## a second sheet for whoever comes on top of them, the hordes: it is painted only while somebody stands in it,
+const SMALL := 256                ## and less finely, a cell so many px
 const THERE := 100                ## its cells are counted from this row on
 const TILT := deg_to_rad(38.0)    ## how far down the eye looks. The floor is seen at 52: a little less shows more of the body
 const FILL := 0.46                ## a body's height in its cell: the rest is room for arms and blades
@@ -105,7 +106,7 @@ func _init() -> void:
 	_more = SubViewport.new()      # it looks at another part of the same world
 	_more.transparent_bg = true
 	Looks.fit(_more, Viewport.MSAA_4X)
-	_more.size = MORE * CELL
+	_more.size = MORE * SMALL
 	_more.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_cam_more = Camera3D.new()
 	_cam_more.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -243,6 +244,8 @@ const HOLDS: Dictionary = {
 	"sword": [["w_sword", "R", Vector3.ZERO]], "hammer": [["w_hammer", "R", Vector3.ZERO]], "spear": [["w_spear", "R", Vector3.ZERO]], "trident": [["w_trident", "R", Vector3.ZERO]], "bow": [["w_bow", "L", Vector3.ZERO]], "crossbow": [["w_crossbow", "R", Vector3(-90, 0, 90)]], "knife": [["w_dagger", "R", Vector3.ZERO]], "shield": [["w_shield", "L", Vector3.ZERO]], "book": [["w_book", "L", Vector3.ZERO]],
 	"daggers": [["w_dagger", "R", Vector3.ZERO], ["w_dagger", "L", Vector3.ZERO]], "claws": [["w_claw", "R", Vector3(-90, 0, 0)], ["w_claw", "L", Vector3(-90, 0, 0)]],
 	"staff": [["w_staff", "R", Vector3.ZERO]], "axe": [["w_axe", "R", Vector3.ZERO]], "orb": [], "none": []}
+## Some have a shape of their own (tools/slab.py): item -> as HOLDS.
+const GREAT: Dictionary = {"w_sword_ascalon": [["w_slab", "R", Vector3.ZERO]], "w_sword_hrotti": [["w_slab_gold", "R", Vector3.ZERO]]}
 const BY_THE_HERO: Array[String] = ["hero", "hunter", "druid", "monk", "mage"]      ## bodies whose fingers close round what they hold
 
 ## The war horse in its own colours: the lamps the bodies stand in are warm and strong, and would bleach polished steel and grey hair into gold.
@@ -259,7 +262,7 @@ func steel(b: Dictionary) -> void:
 ## Puts a weapon in his hands (once; a call with the same one does nothing). glow: the colour of a better form, white for none; id: which one it is (of the orbs
 ## each has its own shape).
 func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, id: String = "") -> void:
-	var key := weapon + glow.to_html() + (id if weapon == "orb" else "")
+	var key := weapon + glow.to_html() + (id if weapon == "orb" or GREAT.has(id) else "")
 	if b.is_empty() or b.get("armed", "") == key:
 		return
 	b["armed"] = key
@@ -268,7 +271,7 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, id: String = 
 	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)
 	if sk.is_empty():
 		return
-	for h in HOLDS.get(weapon, []) as Array:
+	for h in (GREAT.get(id, HOLDS.get(weapon, [])) as Array):
 		if not ResourceLoader.exists(DIR + h[0] + ".glb"):
 			continue
 		var at := BoneAttachment3D.new()
@@ -278,13 +281,17 @@ func arm(b: Dictionary, weapon: String, glow: Color = Color.WHITE, id: String = 
 		w.position = Vector3(0, 0.085, 0)
 		w.rotation_degrees = h[2]
 		at.add_child(w)
-		if h[0] == "w_shield":      # its white enamel would burn out under the lamps he is painted in
+		if GREAT.has(id): w.scale = Vector3.ONE * 1.14
+		if h[0] == "w_shield" or GREAT.has(id):      # its white enamel, or bare iron, would burn out under the lamps he is painted in
 			for m in w.find_children("*", "MeshInstance3D", true, false):
 				for i in (m as MeshInstance3D).mesh.get_surface_count():
 					var skin := (m as MeshInstance3D).get_active_material(i).duplicate() as BaseMaterial3D
-					skin.albedo_color = skin.albedo_color * Color(0.42, 0.42, 0.42)
+					skin.albedo_color = skin.albedo_color * (Color(0.42, 0.42, 0.42) if not GREAT.has(id) else Color(0.42, 0.44, 0.49))
+					if GREAT.has(id):      # polished it would show nothing but his lamps
+						skin.metallic = 0.0
+						skin.metallic_specular = 0.3
 					(m as MeshInstance3D).set_surface_override_material(i, skin)
-		if glow != Color.WHITE:
+		if glow != Color.WHITE and not GREAT.has(id):
 			for m in w.find_children("*", "MeshInstance3D", true, false):
 				var mt := StandardMaterial3D.new()      # a thin skin of light over the steel
 				mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -409,6 +416,7 @@ const FOE := """shader_type spatial;
 uniform sampler2D skin : source_color, filter_linear_mipmap_anisotropic; uniform sampler2D orm : filter_linear_mipmap; uniform sampler2D bumps : hint_normal, filter_linear_mipmap; uniform sampler2D noise : filter_linear_mipmap, repeat_enable;
 uniform vec3 tint = vec3(1.0); uniform vec4 ember : source_color = vec4(0.0); uniform vec4 edge : source_color = vec4(0.0); uniform vec4 ills = vec4(0.0);      // frost, fire, venom, rage
 uniform float gone = 0.0;
+uniform vec4 force_a : source_color = vec4(0.0); uniform vec4 force_b : source_color = vec4(0.0);      // an elite: what its first two powers are
 void fragment() {
 	vec3 c = texture(skin, UV).rgb; vec3 o = texture(orm, UV).rgb; float n = texture(noise, UV * 5.0).r; float n2 = texture(noise, UV * 13.0 + 0.4).r; float l = dot(c, vec3(0.3, 0.59, 0.11));
 	float hi = max(c.r, max(c.g, c.b)); float lit = ember.a * smoothstep(0.92, 0.985, dot(normalize(c + 0.002), normalize(ember.rgb + 0.002))) * smoothstep(0.1, 0.45, hi);
@@ -417,19 +425,23 @@ void fragment() {
 	float char_ = ills.y * smoothstep(0.3, 0.6, n + 0.15); c *= 1.0 - char_ * 0.45; shine += vec3(1.0, 0.3, 0.05) * ills.y * (smoothstep(0.03, 0.0, abs(n - 0.5 - 0.02 * sin(TIME * 5.0 + UV.x * 30.0))) * 0.5 + 0.03);
 	c = mix(c, c * vec3(0.55, 1.15, 0.4), ills.z * 0.8); shine += vec3(0.28, 0.95, 0.12) * ills.z * smoothstep(0.05, 0.0, abs(n2 - 0.52)) * 0.6;
 	NORMAL_MAP = texture(bumps, UV).rgb;
-	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6); shine += edge.rgb * edge.a * rim * 1.3 + vec3(1.0, 0.13, 0.05) * ills.w * (rim * 1.4 + 0.08) * (0.8 + 0.2 * sin(TIME * 11.0));
+	float rim = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.6); shine += edge.rgb * edge.a * rim * 1.3 + vec3(1.0, 0.13, 0.05) * ills.w * (rim * 1.4 + 0.025) * (0.8 + 0.2 * sin(TIME * 11.0));
+	if (force_a.a > 0.0) {      // it runs in its veins, and beats
+		float m = texture(noise, UV * 2.6 + vec2(TIME * 0.05, -TIME * 0.11)).r; float m2 = texture(noise, UV * 4.1 - vec2(TIME * 0.07, TIME * 0.05) + 0.6).r; float beat = 0.7 + 0.3 * sin(TIME * 3.4 + UV.y * 9.0);
+		shine += force_a.rgb * force_a.a * (smoothstep(0.045, 0.0, abs(m - 0.5)) * 0.6 + smoothstep(0.62, 0.8, m) * 0.08) * beat + force_b.rgb * force_b.a * smoothstep(0.035, 0.0, abs(m2 - 0.47)) * 0.5 * (1.7 - beat) + mix(force_a.rgb, force_b.rgb, 0.5 + 0.5 * sin(TIME * 1.3)) * rim * 0.6 * force_a.a;
+	}
 	if (gone > 0.0) { float e = n * 0.6 + n2 * 0.4 - gone * 1.1 + 0.1; if (e < 0.0) discard; shine += vec3(1.0, 0.4, 0.1) * smoothstep(0.07, 0.0, e) * 2.0; c *= smoothstep(0.0, 0.2, e); }
 	ALBEDO = c; ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.45; EMISSION = shine;
 }"""
 ## What glows on them: a colour in their own paint
-const EMBER: Dictionary = {"cinder_hulk": "ff4a22", "ash_thrall": "ff7a20", "gate_hound": "ff5a18", "lava_hound": "ff7a18", "infernal_slime": "ff8a20", "spawnling": "ffc030", "seraph_knight": "50a8ff", "forge_cultist": "ff8020", "bramble_brute": "60ff50", "storm_wisp": "60b0ff",
+const EMBER: Dictionary = {"gravemaker": "ff6a18", "mountain_smith": "ff5a18", "reed_wicker": "ff7a20", "ash_drake": "ff5a20", "salamander_queen": "ff7a20", "obsidian_guard": "ff4020", "boiler_brute": "ff9030", "spring_spider": "ff2818", "cinder_hulk": "ff4a22", "ash_thrall": "ff7a20", "gate_hound": "ff5a18", "lava_hound": "ff7a18", "infernal_slime": "ff8a20", "spawnling": "ffc030", "seraph_knight": "50a8ff", "forge_cultist": "ff8020", "bramble_brute": "60ff50", "storm_wisp": "60b0ff",
 	"soul_leaper": "a040ff", "stitched_ogre": "ff2a18", "root_stalker": "60ff60", "tome_mimic": "ff8a28", "prism_watcher": "b060ff", "geode_golem": "a040f0", "lantern_ghoul": "e0f060", "plague_doctor": "80f030", "void_acolyte": "8030ff", "cursed_sentinel": "40ff60", "candle_monk": "ffc060",
 	"iron_scribe": "ff8a30", "soulforge_mage": "ffa040", "brood_bearer": "ff3020", "shade_stalker": "ff3030", "forge_titan": "ff7a20", "rime_colossus": "50b8ff", "thousand_eye": "c040ff", "sirocco": "ffb040", "geode_queen": "40e0f0", "lantern_jaw": "50f0ff",
 	"stitched_king": "ff2020", "bell_tyrant": "70ff70", "grand_organist": "ff3020", "heart_tree": "a0ff50", "god_king": "a050ff", "ossuary_giant": "ffb040"}
 ## A colour laid over the paint of some, to part them from each other at a glance
-const DYE: Dictionary = {"spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.55, 1.28, 1.1), "forge_titan": Color(0.6, 0.52, 0.5), "ossuary_giant": Color(0.84, 0.86, 0.72), "bell_tyrant": Color(1.45, 1.6, 1.3), "rift_walker": Color(0.72, 0.42, 1.05), "infernal_slime": Color(1.1, 0.9, 0.8)}
+const DYE: Dictionary = {"old_barnacle": Color(0.78, 0.66, 0.6), "last_ferryman": Color(0.72, 0.66, 0.56), "iron_regent": Color(0.62, 0.56, 0.5), "brass_soldier": Color(1.3, 1.15, 0.9), "step_colossus": Color(0.95, 1.06, 1.12), "stone_lion": Color(0.9, 0.95, 1.02), "step_pilgrim": Color(1.4, 1.28, 1.1), "ash_drake": Color(0.3, 0.2, 0.18), "obsidian_guard": Color(0.5, 0.46, 0.5), "cinder_shaman": Color(0.5, 0.42, 0.4), "drowned_mate": Color(0.62, 0.9, 0.95), "bog_toad": Color(0.52, 0.45, 0.33), "bog_mother": Color(0.9, 0.85, 0.7), "spawnling": Color(1.35, 0.55, 0.45), "root_stalker": Color(0.85, 1.05, 0.8), "carrion_rat": Color(0.95, 0.9, 0.75), "ash_thrall": Color(1.55, 1.28, 1.1), "forge_titan": Color(0.6, 0.52, 0.5), "ossuary_giant": Color(0.84, 0.86, 0.72), "bell_tyrant": Color(1.45, 1.6, 1.3), "rift_walker": Color(0.72, 0.42, 1.05), "infernal_slime": Color(1.1, 0.9, 0.8)}
 ## What some carry: [weapon (HOLDS), a shield as well]
-const ARMED: Dictionary[String, String] = {"astral_sentinel": "spear", "fallen_champion": "hammer", "stitched_ogre": "axe", "gate_warden": "hammer", "god_king": "sword", "storm_archon": "sword"}
+const ARMED: Dictionary[String, String] = {"trench_dead": "sword", "dead_bowman": "bow", "brass_soldier": "spear", "iron_regent": "hammer", "astral_sentinel": "spear", "fallen_champion": "hammer", "stitched_ogre": "axe", "gate_warden": "hammer", "god_king": "sword", "storm_archon": "sword"}
 static var _foe: Shader
 func skin(b: Dictionary, e: Enemy) -> void:
 	if not b.has("skins"):
@@ -449,6 +461,10 @@ func skin(b: Dictionary, e: Enemy) -> void:
 				mt.shader = _foe
 				for q: Array in [["skin", own.albedo_texture], ["orm", own.metallic_texture], ["bumps", own.normal_texture], ["noise", Spells.noise()], ["tint", Vector3(tint.r, tint.g, tint.b)], ["ember", Color(EMBER[e.def_id]) if EMBER.has(e.def_id) else Color(0, 0, 0, 0)],
 					["edge", {"champion": Color(0.35, 0.6, 1.0, 0.9), "leader": Color(1.0, 0.72, 0.2, 0.9), "guard": Color(0.85, 0.5, 0.2, 0.5)}.get(e.kind, Color(0, 0, 0, 0))]]: mt.set_shader_parameter(q[0], q[1])
+				if e.kit != null and not e is Boss:
+					var much := 0.9 if e.elite else 0.45
+					mt.set_shader_parameter("force_a", Color(e.kit._col(e.kit.powers[0]), much))
+					mt.set_shader_parameter("force_b", Color(e.kit._col(e.kit.powers[1 % e.kit.powers.size()]), much))
 				mi.set_surface_override_material(i, mt)
 				b.skins.append(mt)
 	var want := Vector4(1.0 if e.chill_t > 0.0 else 0.0, 1.0 if e._burn_t > 0.0 else 0.0, 1.0 if e.status.has("poison") else 0.0, (0.3 if e is Boss else 0.8) if e.mad or e.haste_t > 0.0 else 0.0)
@@ -838,7 +854,9 @@ func sway(b: Dictionary, wind: float, dt: float) -> void:
 ## What of the sheet shows it, where its feet are in there and how many pixels tall it stands.
 func region(b: Dictionary) -> Rect2:
 	var c: Vector2i = b.cell
-	return Rect2(Vector2(c.x, c.y - THERE if c.y >= THERE else c.y) * CELL, Vector2.ONE * CELL * (b.span as int))
+	return Rect2(Vector2(c.x, c.y - THERE if c.y >= THERE else c.y) * fine(b), Vector2.ONE * fine(b) * (b.span as int))
+
+static func fine(b: Dictionary) -> int: return SMALL if (b.cell as Vector2i).y >= THERE else CELL
 
 func feet(b: Dictionary) -> Vector2:
 	var p := (_cam_more if (b.cell as Vector2i).y >= THERE else _cam).unproject_position((b.node as Node3D).position)
@@ -848,7 +866,7 @@ func feet(b: Dictionary) -> Vector2:
 func spot(b: Dictionary, bone: String) -> Vector2:
 	var sk := (b.node as Node).find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var at := sk.global_transform * sk.get_bone_global_pose(sk.find_bone(bone)).origin
-	return (_cam.unproject_position(at) - _cam.unproject_position((b.node as Node3D).position)) * (b.scale as float)
+	return (_cam.unproject_position(at) - _cam.unproject_position((b.node as Node3D).position)) * (b.scale as float) * fine(b) / CELL
 
 func tall(b: Dictionary) -> float:
-	return FILL * (b.span as int) * CELL * cos(TILT)
+	return FILL * (b.span as int) * fine(b) * cos(TILT)

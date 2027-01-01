@@ -460,6 +460,7 @@ func _doll(v: VBoxContainer) -> void:
 		box.set_meta("slot", sl)
 		if rs.relics.has(sl):
 			box.set_meta("does", "Take it off")
+			Screens._lit(box)
 			box.gui_input.connect(func(e: InputEvent) -> void:
 				if e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]: _take_off(sl))
 		grid.add_child(box)

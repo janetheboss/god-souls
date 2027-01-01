@@ -58,12 +58,12 @@ const SPELLS: Dictionary = {
 			{"name": "Molten Ground", "leaves": {"shape": "field", "mult": 0.7, "coef": 0.08, "r": 190.0, "dur": 7.0, "tick": 0.5}},
 			{"name": "The Rolling Meteor", "shape": "whirl", "r": 185.0, "dur": 2.6, "tick": 0.3, "mult": 4.2, "coef": 0.2, "pull": 120.0, "look": "chains"},
 			{"name": "Two Meteors", "charges": 2, "mult": 16.5}]},
-	"magic_circle": {"id": "magic_circle", "close": true, "tag": "power", "el": "arcane", "name": "Magic Circle", "shape": "field", "cost": 20, "cd": 10.0, "mult": 0.3, "coef": 0.08, "r": 175.0, "dur": 9.0, "tick": 0.5, "round": true, "shelter": {"skill_dmg": 0.4}, "look": "circle", "col": Color(0.85, 0.88, 1.0), "move": "swing",
+	"magic_circle": {"id": "magic_circle", "close": true, "tag": "power", "el": "arcane", "name": "Magic Circle", "shape": "field", "cost": 20, "cd": 10.0, "mult": 0.55, "coef": 0.08, "r": 175.0, "dur": 9.0, "tick": 0.5, "round": true, "shelter": {"might": 0.4}, "look": "circle", "col": Color(0.85, 0.88, 1.0), "move": "swing",
 		"runes": [
 			{"name": "Circle of Ice", "el": "frost", "sway": "chill", "shelter": {"skill_dmg": 0.1, "el_frost": 0.7}, "col": FROST},
 			{"name": "Circle of Fire", "el": "fire", "sway": "burn", "shelter": {"skill_dmg": 0.1, "el_fire": 0.7}, "col": FIRE},
-			{"name": "Circle of Thunder", "el": "storm", "shelter": {"skill_dmg": 0.1, "el_storm": 0.7}, "mult": 0.4, "col": THUNDER},
-			{"name": "Arcane Circle", "shelter": {"skill_dmg": 0.1, "el_arcane": 0.7}, "mult": 0.35, "col": ARCANE}]},
+			{"name": "Circle of Thunder", "el": "storm", "shelter": {"skill_dmg": 0.1, "el_storm": 0.7}, "mult": 0.75, "col": THUNDER},
+			{"name": "Arcane Circle", "shelter": {"skill_dmg": 0.1, "el_arcane": 0.7}, "mult": 0.65, "col": ARCANE}]},
 }
 
 ## What an item changes about the spell as it flies, and what that is with a chain: more balls are more lashes, a bigger lance a longer one.

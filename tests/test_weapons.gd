@@ -251,7 +251,7 @@ func _init() -> void:
 			var got := RewardRoller.roll(wid, {}, rng, i % 3 == 0)
 			if not RelicsData.class_of(got) in ["", wid] or (i % 3 == 0 and RelicsData.get_def(got).set == ""): bad += 1
 	for arm in WeaponsData.ORDER:
-		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == {"sword": 22, "hammer": 11, "shield": 11, "bow": 13, "crossbow": 11, "knife": 9, "claws": 19, "daggers": 9, "staff": 17, "orb": 9, "book": 11, "trident": 10}[arm], "%s has its legendaries" % arm)
+		check(RelicsData.all().values().filter(func(d): return d.weapon == arm and d.rarity == "legendary").size() == {"sword": 24, "hammer": 11, "shield": 11, "bow": 13, "crossbow": 11, "knife": 9, "claws": 19, "daggers": 9, "staff": 17, "orb": 9, "book": 11, "trident": 10}[arm], "%s has its legendaries" % arm)
 	for kind in ["ring", "amulet", "head", "shoulders", "torso", "arm", "pants", "legs"]:
 		var n2 := {}
 		for id in RelicsData.all():

@@ -1,5 +1,5 @@
 extends SceneTree
-## The thirty-eight bosses: each has three moves nobody else has; every one of them warns before it hurts, can hit one who stands there,
+## The fifty bosses: each has five moves nobody else has; every one of them warns before it hurts, can hit one who stands there,
 ## spares one who reads it, and is gone when its maker is. Run: godot --headless --fixed-fps 60 --path . -s tests/test_bosses.gd [-- part of 4]
 
 var fails := 0
@@ -83,7 +83,7 @@ func play(id: String, move: String, amp: bool, how: String, at0: Vector2 = Vecto
 			p.velocity = go * p.move_speed()
 			if hz.any(func(z) -> bool: return z.kind == "still" and z.t > z.warn() - 0.2): p.velocity = Vector2.ZERO
 			if go != Vector2.ZERO and hz.any(func(z) -> bool: return z.t + 0.12 > z.warn() and z.hits(p.global_position, z.t + 0.12)): p.try_dash(go)      # as a player does: when it is about to strike
-		elif move == "kneel":
+		elif move in ["kneel", "not_a_sound"]:
 			if not a.grow(-60.0).has_point(p.global_position): walk = (a.get_center() - p.global_position).normalized()
 			p.velocity = walk * 300.0
 		else:
@@ -111,9 +111,10 @@ func _init() -> void:
 	rm._strike_t = 99999.0
 	rm.full = true
 	var part := int(OS.get_cmdline_user_args()[0]) if OS.get_cmdline_user_args().size() > 0 else -1
+	var parts := int(OS.get_environment("PARTS")) if OS.has_environment("PARTS") else 4
 	var ids: Array = BossesData.BOSSES.keys()
 	if part <= 0:
-		check(ids.size() == 38, "thirty-eight bosses (%d)" % ids.size())
+		check(ids.size() == 50, "fifty bosses (%d)" % ids.size())
 		var homes: Array = []
 		for h in BossesData.HOME.slice(0, 10) + BossesData.HOME.slice(10).map(func(r): return r.slice(0, 2)): homes.append_array(h)
 		homes.sort()
@@ -123,14 +124,14 @@ func _init() -> void:
 		var unready := ids.filter(func(i): return not FileAccess.file_exists("res://art/bosses_real/%s/frames.json" % i))
 		check(unready.is_empty(), "all of them painted and moving %s" % [unready])
 	for i in ids.size():
-		if part >= 0 and i % 4 != part: continue
+		if part >= 0 and i % parts != part: continue
 		var id: String = ids[i]
 		var mine := BossMoves.of(id)
 		var used := {}
 		for ph in BossesData.get_def(id).phases:
 			for q in ph.patterns:
 				if BossMoves.MOVES.has(q.t): used[q.t] = BossMoves.MOVES[q.t][0]
-		check(mine.size() == 3 and used.size() == 3 and used.values().all(func(o): return o == id), "%s: three moves, all its own %s" % [id, used.keys()])
+		check(mine.size() == 5 and used.size() == 5 and used.values().all(func(o): return o == id), "%s: five moves, all its own %s" % [id, used.keys()])
 		for m in mine:
 			var stand := await play(id, m, false, "stand")
 			if stand[0] <= 0.0: stand = await play(id, m, false, "stand", Vector2(-60, -150))

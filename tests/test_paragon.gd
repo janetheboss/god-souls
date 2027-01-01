@@ -69,7 +69,7 @@ func _go() -> void:
 	var now := RunState.numbers(p.mods)
 	check(is_equal_approx(now[0], was[2][0] * 1.1) and is_equal_approx(now[1], was[2][1] * 2.0), "and the inventory's numbers say the same")
 	p.mods.set_layer("test", {"might": 500.0})
-	check(is_equal_approx(p.mods.total("might"), 31.0 * 1.1 - 1.0), "it multiplies beside the cap of what is worn, not under it")
+	check(is_equal_approx(p.mods.total("might"), (1.0 + (Modifiers.CAPS.might as float)) * 1.1 - 1.0), "it multiplies beside the cap of what is worn, not under it")
 	p.mods.set_layer("test", {})
 	for q in stats: ParagonData.raise(g.save, q, 10)
 	g.hub.refresh_hero()

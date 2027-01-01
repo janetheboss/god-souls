@@ -13,11 +13,11 @@ func _run() -> void:
 	for c in ClassData.ORDER:
 		var his := arms.filter(func(d): return RelicsData.class_of(d.id) == c)
 		check(his.all(func(d): return d.weapon in MAY[c]) and MAY[c].all(func(w): return his.filter(func(d): return d.weapon == w).size() >= 4) and ClassData.get_def(c).arm in MAY[c], "%s: %s, and nothing else" % [c, ", ".join(MAY[c])])
-		# every spell that deals damage or calls somebody has two weapons at least
+		# every spell that deals damage or calls somebody has two weapons at least (of Condemn, which is there for his basic attacks, those that strengthen them)
 		var few := []
 		for s in SkillsData.of(c):
 			if (s.get("mult", 0.0) as float) <= 0.0 and not s.has("kind"): continue
-			var n := his.filter(func(d): return d.set == "" and LegendData.of_item(d.id).any(func(p): return s.id in [p.get("tune", {}).get("spell", ""), p.get("of", ""), p.get("by", ""), p.get("play", "")] or s.id in p.get("lift", []) or s.has("kind") and p.get("per", "") == ("sentry" if s.shape == "sentry" else "ally"))).size()
+			var n := his.filter(func(d): return d.set == "" and LegendData.of_item(d.id).any(func(p): return s.id in [p.get("tune", {}).get("spell", ""), p.get("of", ""), p.get("by", ""), p.get("play", "")] or s.id in p.get("lift", []) or p.has("blows") and (s.get("gift", {}) as Dictionary).has("plain_dmg") or s.has("kind") and p.get("per", "") == ("sentry" if s.shape == "sentry" else "ally"))).size()
 			if n < 2: few.append("%s %d" % [s.name, n])
 		check(few.is_empty(), "%s: two weapons or more for each of the spells %s" % [c, few])
 		check(his.any(func(d): return LegendData.of_item(d.id).any(func(p): return (p.get("tune", {}).get("spell", "") as String).begins_with("el:") and p.tune.times.cost < 1.0)), "%s: a weapon makes an element cheaper" % c)
@@ -42,7 +42,7 @@ func _run() -> void:
 	rs.swap_hands(p)
 	check(p.weapons.weapon_id == "shield" and rs.relics == {"weapon": "w_shield_ajax", "weapon_2": "w_sword_gram"} and rs.items.weapon.id == "w_shield_ajax", "they change hands: now he strikes with the shield")
 	rs.swap_hands(p)
-	check(is_equal_approx(p.skills.made("shield_bash").worth, 2.2) and is_equal_approx(p.skills.made("iron_charge").worth, 3.0), "both strengthen their spells")
+	check(is_equal_approx(p.skills.made("shield_bash").worth, LegendData.ITEMS.w_shield_ajax[0].tune.mult) and is_equal_approx(p.skills.made("iron_charge").worth, LegendData.ITEMS.w_sword_gram[0].tune.mult), "both strengthen their spells")
 	rs.take_off("weapon", p)
 	check(p.weapons.weapon_id == ClassData.get_def("knight").arm and rs.relics.has("weapon_2"), "with the left hand empty he fights with his class's own arm")
 	rs.equip("w_shield_ajax", p)
@@ -57,13 +57,13 @@ func _run() -> void:
 	check(LegendData.describe(LegendData.of_item("w_sword_tizona")[0]) == "Every storm spell: -25% cost", LegendData.describe(LegendData.of_item("w_sword_tizona")[0]))
 	# less harm while a certain spell is carried
 	p.skills.bar.assign(["righteous_blow", "iron_skin", "circling_bells", "oath_kept"])
-	rs.equip("w_shield_abas", p)
+	rs.equip("w_sword_curtana", p)
 	for i in 40: await physics_frame
 	var without := p.mods.total("guard")
-	p.skills.bar[1] = "deep_pull"
+	p.skills.bar[1] = "heaven_ray"
 	for i in 40: await physics_frame
-	check(is_equal_approx(p.mods.total("guard") - without, 0.18), "Shield of Abas: less harm only with Condemn on the bar (%.2f, %.2f)" % [without, p.mods.total("guard")])
-	print(LegendData.describe(LegendData.of_item("w_shield_abas")[1]))
+	check(is_equal_approx(p.mods.total("guard") - without, 0.2), "Curtana: less harm only with Pillar of Heaven on the bar (%.2f, %.2f)" % [without, p.mods.total("guard")])
+	print(LegendData.describe(LegendData.of_item("w_sword_curtana")[1]))
 	# the altar: any three, and what was chosen when each sort had its place
 	var s := SaveService.defaults()
 	s.shards = Cube.COST * 5

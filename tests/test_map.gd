@@ -74,10 +74,25 @@ func _run() -> void:
 	p.skills._ride = p.skills.made("iron_charge")
 	for s in [[800.0, "Run"], [300.0, "Trot"], [90.0, "Walk"], [0.0, "Idle"]]:
 		p.velocity = Vector2(s[0], 0)
+		for i in 3: p.skills._trot(0.1)      # (it finds its new gait in a fifth of a second)
 		var was := p.skills._hoof
 		p.skills._trot(0.1)
 		var step: float = (p.skills._hoof - was) * float(p.skills._gait[1]) * SkillRunner.HORSE_H
 		check(p.skills._gait[0] == s[1] and (s[0] == 0.0 or is_equal_approx(step, s[0] * 0.1)), "at %d px a second it goes: %s, no hoof slides" % s)
+	# from one gait into the next: as far in its stride as it was, and no wavering at the border
+	p.velocity = Vector2(800, 0)
+	for i in 3: p.skills._trot(0.1)
+	p.skills._hoof = 0.4 * (SkillRunner.STRIDE.Run as float)
+	p.velocity = Vector2(300, 0)
+	p.skills._trot(0.0)
+	check(p.skills._gait[0] == "Trot" and is_equal_approx(p.skills._hoof / (SkillRunner.STRIDE.Trot as float), 0.4), "from the gallop into the trot its legs go on where they were")
+	var turns := 0
+	for i in 60:
+		var had: String = p.skills._gait[0]
+		p.velocity = Vector2(345.0 if i % 2 == 0 else 370.0, 0)
+		p.skills._trot(0.05)
+		turns += int(p.skills._gait[0] != had)
+	check(turns <= 1, "a speed between two gaits does not make it waver (%d)" % turns)
 	p.skills._ride = {}
 	var horse := (load("res://art/models/horse.glb") as PackedScene).instantiate()
 	var anim: AnimationPlayer = horse.find_children("*", "AnimationPlayer", true, false)[0]
@@ -103,7 +118,7 @@ func _run() -> void:
 		await physics_frame
 		gaits[p.skills._gait[0]] = gaits.get(p.skills._gait[0], 0) + 1
 	p.controls_enabled = false
-	var strides: float = (p.skills._hoof - 0.35) / SkillRunner.STRIDE.Run
+	var strides: float = (p.skills._hoof - 0.6) / (SkillRunner.STRIDE.Run as float)
 	check(p.skills.riding() and absf(heard.size() - strides * 4.0) <= 2.0, "%d hoof beats in %.1f strides %s" % [heard.size(), strides, gaits])
 	Sfx.listeners.erase(ear)
 	p.skills._dismount()

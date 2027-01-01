@@ -28,20 +28,26 @@ static func on(save: Dictionary, cls: String) -> Dictionary:
 	return (save.cube.on as Dictionary).get(cls, {}) as Dictionary
 
 ## Pays for a power. It is chosen at once if a place is free.
-static func unlock(save: Dictionary, cls: String, id: String) -> bool:
+static func unlock(save: Dictionary, cls: String, id: String, place: String = "") -> bool:
 	if not may(id) or has(save, id) or (save.shards as int) < COST: return false
 	save.shards = (save.shards as int) - COST
 	save.cube.own[id] = 1
-	choose(save, cls, id)
+	choose(save, cls, id, place)
 	return true
 
 ## Lays an unlocked power in the first free place; one that lies there already is put back. False if nothing came of it: all three are taken, and which of them goes he must say.
-static func choose(save: Dictionary, cls: String, id: String) -> bool:
+## place: that very one, whatever lies there; if it lies in another already, the two change places.
+static func choose(save: Dictionary, cls: String, id: String, place: String = "") -> bool:
 	if not has(save, id) or not RelicsData.class_of(id) in ["", cls]: return false
 	if not (save.cube.on as Dictionary).has(cls): save.cube.on[cls] = {}
 	var mine: Dictionary = save.cube.on[cls]
 	var free := PLACES.filter(func(p: String) -> bool: return not mine.has(p))
-	if mine.values().has(id): mine.erase(mine.find_key(id))
+	var was: String = mine.find_key(id) if mine.values().has(id) else ""
+	if place in PLACES and was != place:
+		if was != "" and mine.has(place): mine[was] = mine[place]
+		elif was != "": mine.erase(was)
+		mine[place] = id
+	elif was != "": mine.erase(was)
 	elif free.is_empty(): return false
 	else: mine[free[0]] = id
 	return true

@@ -59,7 +59,7 @@ const SET_STAT_TEXT: Dictionary = {"dmg_full": "+%d%% damage to unhurt foes", "d
 	"dash_charges": "+%d dash charge",
 	
 	"special_dmg": "+%d%% damage of power and great spells", "proj_speed": "+%d%% projectile speed", "free": "nothing chills you or holds you",
-	"stand": "its great power comes %d%% more often", "might": "deal %d%% more damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
+	"stand": "its great power comes %d%% more often", "might": "deal %d%% more damage", "plain_dmg": "+%d%% basic attack damage", "guard": "take %d%% less damage", "past_crit": "past their usual limits"}
 const EFFECT_TEXT: Dictionary = {"thunder": "%d%% chance on hit: lightning leaps to another foe", "echo": "%d%% chance on hit to strike again",
 	"nova": "slain foes burst for %d damage", "ghost": "summons %d spirit to fight beside you"}
 
@@ -181,6 +181,8 @@ const LIST: Array = [
 	["w_sword_kusanagi", "Kusanagi", "legendary", "weapon", "sword", "", {"sp_windcut": 0.7}, "Japanese: the grass-cutter from the serpent's tail"],
 	["w_sword_durendal", "Durendal", "legendary", "weapon", "sword", "", {"sp_riposte": 1.0}, "French: Roland's unbreakable blade"],
 	["w_sword_excalibur", "Excalibur", "legendary", "weapon", "sword", "", {"damage": 0.12, "lifesteal": 0.02}, "Arthurian: from the Lady of the Lake"],
+	["w_sword_ascalon", "Ascalon", "legendary", "weapon", "sword", "", {"damage": 0.15}, "English: it was made for a dragon. Nobody asked how a man was to lift it"],
+	["w_sword_hrotti", "Hrotti", "legendary", "weapon", "sword", "", {"damage": 0.12, "crit_dmg": 0.12}, "Norse: out of the dragon's hoard, where it had lain as long as the dragon"],
 	["w_sword_solais", "Claiomh Solais", "legendary", "weapon", "sword", "", {"crit": 0.08, "sp_radiance": 0.6}, "Irish: the sword of light"],
 
 	# --- axes (druid)
@@ -714,6 +716,15 @@ const JOKER := "r_proteus"
 
 ## How many pieces of each set are worn: {set: pieces}. Who wants to know it of every set asks this once: the hero's looks do so with every picture.
 static func counts(equipped: Dictionary) -> Dictionary:
+	var k := equipped.hash()
+	if not _counted.has(k):
+		if _counted.size() > 200: _counted.clear()
+		_counted[k] = _count(equipped)
+		(_counted[k] as Dictionary).make_read_only()
+	return _counted[k]
+static var _counted: Dictionary = {}
+
+static func _count(equipped: Dictionary) -> Dictionary:
 	var by: Dictionary = {}
 	for id in equipped.values():
 		var sid: String = get_def(id as String).get("set", "")

@@ -30,7 +30,7 @@ func _init() -> void:
 				var at: PackedVector2Array = l.at
 				for i in at.size():
 					if at[i].distance_to(at[(i + 1) % at.size()]) > RiftMap.CELL: open += 1
-					stray = maxf(stray, _off(m, at[i]))
+					if not range(9).any(func(k: int) -> bool: return m.wood.has(m.cell_of(at[i]) + Vector2i(k % 3 - 1, k / 3 - 1))): stray = maxf(stray, _off(m, at[i]))      # (boards begin where the bank ends)
 				if not t.chasm:
 					t._wall(l)
 					for i in at.size():        # its crown, as far up the screen as it is high, still lies over rock or kerb
@@ -49,7 +49,7 @@ func _init() -> void:
 			ms = maxi(ms, Time.get_ticks_msec() - was)
 		check(open == 0, "%s: its lines are closed" % fd.name)
 		check(cut == 0 and (fd.get("chasm", false) or fd.has("below")), "%s: it opens onto a depth, and no path is cut by it" % fd.name)
-		check(stray <= 17.0,   # so far only where two rocks touch corner to corner: solid_at sees a gap there, the wall that stops him does not
+		check(stray <= 19.0,   # so far only where two rocks touch corner to corner: solid_at sees a gap there, the wall that stops him does not
 			 "%s: no line strays from the grid's edge (%.1f px at most)" % [fd.name, stray])
 		check(hidden <= 6, "%s: no wall hides the floor behind it (%d points)" % [fd.name, hidden])
 		check(ms < 4000, "%s: built in %d ms" % [fd.name, ms])

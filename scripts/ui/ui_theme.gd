@@ -5,6 +5,8 @@ extends RefCounted
 
 const GOLD := Color(0.95, 0.78, 0.38)
 const INK := Color(0.93, 0.88, 0.8)
+## What the mouse or the pad is on lights up in red, whatever kind of button it is: its enamel above and below, its rim, the light round it.
+const HOT := [Color(0.66, 0.115, 0.06), Color(0.29, 0.03, 0.025), Color(1.0, 0.45, 0.3), Color(1.0, 0.16, 0.08, 0.45)]
 static var _theme: Theme = null
 
 static func box(bg: Color, border: Color, bw: int = 2, margin: int = 10, radius: int = 4) -> StyleBoxFlat:
@@ -66,7 +68,7 @@ static func _face(hue: Color, top: Color, low: Color, glow: Color = Color(0, 0, 
 	for side in [SIDE_TOP, SIDE_BOTTOM]: s.set_content_margin(side, y)
 	return s
 
-## The great button's: red enamel, a stone at each end.
+## The great button's: a stone at each end. Red is only what the mouse or the pad is on (HOT).
 static func plaque(top: Color, low: Color, hue: Color, glow: Color = Color(0, 0, 0, 0)) -> PlaqueBox:
 	var p := _face(hue, top, low, glow, 2.0, 30.0, 8.0)
 	p.cut = 10.0
@@ -94,11 +96,11 @@ static func get_theme() -> Theme:
 	serif.variation_embolden = 0.45
 	t.default_font = serif
 	t.default_font_size = 20
-	t.set_stylebox("normal", "Button", plaque(Color(0.41, 0.052, 0.045), Color(0.15, 0.014, 0.02), Color(0.7, 0.52, 0.27)))
-	t.set_stylebox("hover", "Button", plaque(Color(0.66, 0.115, 0.06), Color(0.29, 0.03, 0.025), Color(0.98, 0.76, 0.4), Color(1.0, 0.32, 0.1, 0.4)))
+	t.set_stylebox("normal", "Button", plaque(Color(0.25, 0.175, 0.135), Color(0.105, 0.072, 0.068), Color(0.8, 0.6, 0.31)))
+	t.set_stylebox("hover", "Button", plaque((HOT[0] as Color).lightened(0.1), HOT[1], Color(1.0, 0.72, 0.42), HOT[3]))
 	t.set_stylebox("pressed", "Button", plaque(Color(0.26, 0.03, 0.028), Color(0.42, 0.06, 0.04), Color(1.0, 0.8, 0.45), Color(1.0, 0.5, 0.2, 0.5)))
 	t.set_stylebox("disabled", "Button", plaque(Color(0.12, 0.092, 0.088), Color(0.066, 0.052, 0.054), Color(0.3, 0.25, 0.2)))
-	t.set_stylebox("focus", "Button", plaque(Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(1.0, 0.84, 0.5), Color(1.0, 0.62, 0.25, 0.42)))
+	t.set_stylebox("focus", "Button", plaque(Color(HOT[0], 0.6), Color(HOT[1], 0.6), Color(1.0, 0.72, 0.42), HOT[3]))
 	t.set_font("font", "Button", display())
 	t.set_font_size("font_size", "Button", 18)
 	t.set_color("font_color", "Button", Color(0.98, 0.88, 0.69))
@@ -107,16 +109,17 @@ static func get_theme() -> Theme:
 	t.set_color("font_disabled_color", "Button", Color(0.58, 0.53, 0.48))
 	t.set_color("font_outline_color", "Button", Color(0.07, 0.01, 0.01, 0.9))
 	t.set_constant("outline_size", "Button", 5)
-	# quiet buttons of dark iron: red is for what a page is there for. "PlateButton": what can be done beside that; "ChipButton": a filter, small, in the reading face;
+	# quiet buttons of dark iron. "PlateButton": what can be done beside that; "ChipButton": a filter, small, in the reading face;
 	# "TabButton": another leaf of the same page
 	for q in [["PlateButton", 1.5, 14.0, 7.0], ["ChipButton", 1.0, 9.0, 3.0], ["IconButton", 1.0, 2.0, 2.0]]:
 		var v: String = q[0]
 		t.set_type_variation(v, "Button")
 		t.set_stylebox("normal", v, _face(Color(0.5, 0.39, 0.24), Color(0.2, 0.15, 0.125), Color(0.092, 0.068, 0.064), Color(0, 0, 0, 0), q[1], q[2], q[3]))
-		t.set_stylebox("hover", v, _face(Color(0.92, 0.72, 0.4), Color(0.33, 0.2, 0.12), Color(0.16, 0.09, 0.06), Color(1.0, 0.6, 0.25, 0.16), q[1], q[2], q[3]))
-		for st in ["pressed", "hover_pressed"]: t.set_stylebox(st, v, _face(Color(1.0, 0.8, 0.42), Color(0.44, 0.27, 0.09), Color(0.23, 0.125, 0.045), Color(1.0, 0.7, 0.3, 0.22), q[1], q[2], q[3]))
+		t.set_stylebox("hover", v, _face(HOT[2], HOT[0], HOT[1], HOT[3], q[1], q[2], q[3]))
+		t.set_stylebox("pressed", v, _face(Color(1.0, 0.8, 0.42), Color(0.44, 0.27, 0.09), Color(0.23, 0.125, 0.045), Color(1.0, 0.7, 0.3, 0.22), q[1], q[2], q[3]))
+		t.set_stylebox("hover_pressed", v, _face(Color(1.0, 0.8, 0.42), HOT[0], HOT[1], HOT[3], q[1], q[2], q[3]))      # chosen: its rim stays gold
 		t.set_stylebox("disabled", v, _face(Color(0.25, 0.21, 0.17), Color(0.088, 0.072, 0.07), Color(0.056, 0.046, 0.048), Color(0, 0, 0, 0), q[1], q[2], q[3]))
-		t.set_stylebox("focus", v, _face(Color(1.0, 0.8, 0.42), Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(1.0, 0.7, 0.3, 0.35), 2.0, q[2], q[3]))
+		t.set_stylebox("focus", v, _face(HOT[2], Color(HOT[0], 0.6), Color(HOT[1], 0.6), HOT[3], 2.0, q[2], q[3]))
 		t.set_color("font_color", v, Color(0.93, 0.85, 0.71))
 		for st in ["font_pressed_color", "font_hover_pressed_color"]: t.set_color(st, v, Color(1.0, 0.89, 0.58))
 		t.set_color("font_disabled_color", v, Color(0.55, 0.51, 0.47))
@@ -126,9 +129,9 @@ static func get_theme() -> Theme:
 		t.set_font_size("font_size", v, 14)
 		t.set_constant("outline_size", v, 0)
 	t.set_type_variation("TabButton", "Button")
-	for q in [["normal", Color(0.36, 0.28, 0.18), Color(0.105, 0.078, 0.07), Color(0.05, 0.038, 0.038)], ["hover", Color(0.85, 0.66, 0.36), Color(0.26, 0.16, 0.1), Color(0.11, 0.065, 0.045)],
-			["pressed", Color(0.98, 0.77, 0.4), Color(0.43, 0.08, 0.05), Color(0.13, 0.035, 0.03)], ["hover_pressed", Color(0.98, 0.77, 0.4), Color(0.5, 0.1, 0.06), Color(0.16, 0.04, 0.035)],
-			["disabled", Color(0.22, 0.18, 0.14), Color(0.06, 0.05, 0.05), Color(0.04, 0.034, 0.036)], ["focus", Color(1.0, 0.84, 0.5), Color(0, 0, 0, 0), Color(0, 0, 0, 0)]]:
+	for q in [["normal", Color(0.36, 0.28, 0.18), Color(0.105, 0.078, 0.07), Color(0.05, 0.038, 0.038)], ["hover", HOT[2], HOT[0], HOT[1]],
+			["pressed", Color(0.98, 0.77, 0.4), Color(0.44, 0.27, 0.09), Color(0.17, 0.095, 0.04)], ["hover_pressed", Color(0.98, 0.77, 0.4), HOT[0], HOT[1]],
+			["disabled", Color(0.22, 0.18, 0.14), Color(0.06, 0.05, 0.05), Color(0.04, 0.034, 0.036)], ["focus", HOT[2], Color(HOT[0], 0.6), Color(HOT[1], 0.6)]]:
 		var b := _face(q[1], q[2], q[3], Color(0, 0, 0, 0), 1.5, 17.0, 8.0)
 		b.leaf = true
 		b.cut = 9.0
@@ -153,7 +156,7 @@ static func get_theme() -> Theme:
 	t.set_font_size("font_size", "OptionButton", 15)
 	t.set_color("font_color", "OptionButton", Color(0.87, 0.79, 0.65))
 	t.set_stylebox("panel", "PopupMenu", pane_box(8.0, Color(0.55, 0.43, 0.25)))
-	t.set_stylebox("hover", "PopupMenu", box(Color(0.3, 0.19, 0.075), Color(0.8, 0.62, 0.34), 1, 4, 2))
+	t.set_stylebox("hover", "PopupMenu", box(Color(0.5, 0.075, 0.045), HOT[2], 1, 4, 2))
 	t.set_font_size("font_size", "PopupMenu", 16)
 	t.set_color("font_color", "PopupMenu", INK)
 	t.set_color("font_hover_color", "PopupMenu", Color(1.0, 0.89, 0.58))

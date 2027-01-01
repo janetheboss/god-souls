@@ -1,8 +1,8 @@
 class_name SideGhost
 extends Node2D
-## Strike of Seven Sides: what stays of the monk at each side they strike from, golden and see-through, in the pose of that blow, till the last one has fallen.
+## Strike of Seven Sides: what stays of the monk at each side they strike from, golden and see-through, in the pose of that blow, for a moment after they are gone.
 
-const FADE := 0.4
+const FADE := 0.34
 var player: Player
 var pose: Array = []         ## [clip, second of it, which way, how high above the floor]
 var stays: float = 0.0       ## seconds until it fades

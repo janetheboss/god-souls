@@ -7,6 +7,7 @@ const LIE := 2.6
 var _b: Dictionary
 var _s: float
 var _t: float = 0.0
+var _posed: float = 0.0
 var _to: Vector2              ## where the blow throws it, px a second
 var _back: Vector2
 var _high: float = 0.0
@@ -66,6 +67,7 @@ static func fall(e: Enemy) -> void:
 		n.free()
 		return
 	n._s = e._sprite_info.scale
+	if Enemy.crowd > 20 and not e is Boss: n._lie = 1.7      # room for those who come after
 	n.position = e.position + Vector2(0, e._sprite_info.feet)
 	n.material = Outline.solid()
 	var hard := e.struck_by.length()
@@ -81,7 +83,9 @@ static func fall(e: Enemy) -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	var act := _parting(delta) if _go != "" else ["Death01", _t * 1.7, _back]
-	Puppets.one(self).pose(_b, act[0], act[1], act[2], delta)
+	if _go != "" or _t < 1.6 and (Enemy.crowd <= 14 or Engine.get_process_frames() % 2 == get_index() % 2 or _t < 0.1):      # it lies still by then
+		Puppets.one(self).pose(_b, act[0], act[1], act[2], _t - _posed)
+		_posed = _t
 	if _to != Vector2.ZERO and _t < AIR + 0.35:      # through the air, then sliding
 		var rm := get_parent() as Room
 		var next := position + _to * delta

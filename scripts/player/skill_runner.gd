@@ -139,6 +139,8 @@ func clear(on: bool = false) -> void:
 	eye = Vector2.INF
 	stop_whirl()
 	_orbits.clear()
+	for f in belt(): (f as Node).queue_free()
+	_walled()
 	_next = 0.0
 	_gratis.clear()
 	_flip_t = 0.0
@@ -198,9 +200,10 @@ func charges(i: int) -> int:
 	return maxi(1 if _gratis.has(s.id) else 0, most(i) - ceili((cd.get(s.id, 0.0) as float) / maxf(cooldown(i), 0.01) - 0.001))
 
 ## Seconds off the cooldown of a spell, a tag's spells or ("*") all.
-func cool(who: String, sec: float) -> void:
+## but: the spell that did it, which must not bring itself back.
+func cool(who: String, sec: float, but: String = "") -> void:
 	for id in _made:
-		if SkillsData.meant(who, _made[id] as Dictionary) and not _made[id].get("fixed", false):
+		if id != but and SkillsData.meant(who, _made[id] as Dictionary) and not _made[id].get("fixed", false):
 			cd[id] = maxf((cd.get(id, 0.0) as float) - sec, 0.0)
 
 func cost(i: int) -> float:
@@ -260,7 +263,8 @@ func cast(i: int, aim: Vector2) -> bool:
 		for k in ["mult", "worth"]: s[k] = (s[k] as float) * much
 	player.weapons.show_move("paw_l" if s.move == "paw" and _paw > 0.0 else s.move as String, (s.dur as float) if s.shape in ["whirl", "strafe", "ray"] else (LONG.get(s.move, 0.4) as float), s.shape as String)
 	var sp := Fx.solid(player.get_parent())
-	if sp != null: sp.cast(player.global_position, d, 44.0, s.col as Color, "storm" if s.id == SEVEN else s.get("el", "") as String, 2.0 if s.tag == "great" else 1.0)
+	var heard := loud(s)
+	if sp != null and s.id != SEVEN: sp.cast(player.global_position, d, 44.0, s.col as Color, "storm" if s.id == SEVEN else s.get("el", "") as String, 2.0 if s.tag == "great" else 1.0)
 	play(s, d, aim)
 	if s.has("gift"):      # and for a while afterwards he has this
 		_cries["gift_" + (s.id as String)] = [s, s.gift_s as float]
@@ -269,12 +273,28 @@ func cast(i: int, aim: Vector2) -> bool:
 	if sp != null and s.has("signs"):
 		var key: String = "gift_" + (s.id as String) if s.has("gift") else s.id as String
 		RuneFx.cast(sp, player, s, (func() -> bool: return _cries.has(key)) if _cries.has(key) else Callable(), _signs)
+	Spells.unsay(heard)
 	Sfx.play("special_" + player.weapons.weapon_id)
 	cast_done.emit(s)
 	return true
 
 const LONG: Dictionary = {"breath": 0.8, "pray": 1.0, "lotus": 1.0}      ## moves that take their time (seconds)
 const HIS: Array[String] = ["leap", "rush", "blink", "strikes", "cry", "hunt", "smoke", "flip", "ride", "vow"]      ## shapes that move or change him: nobody can do them for him
+## How loud a spell of his is (Spells.say): the first is all there, and the more often he casts the same the fainter grow its light and smoke; another player's hero is
+## softer still. What he does once in a while, and the Seven Sides, are always all there.
+const SPAM := 0.42
+const OTHERS := 0.36
+var _heat: Dictionary = {}      ## spell -> [how hot, when that was]
+func loud(s: Dictionary, now: bool = false) -> Array:
+	var id := s.get("id", "") as String
+	var q: Array = _heat.get(id, [0.0, _t])
+	var hot := maxf((q[0] as float) - (_t - (q[1] as float)) * 0.45, 0.0)
+	if now:
+		_heat[id] = [minf(hot + (0.12 if s.has("proc") else 0.3), 1.0), _t]
+	var often: bool = s.get("tag", "strike") == "strike" or s.has("proc")
+	var v := lerpf(1.0, SPAM, hot) if often and id != SEVEN else 1.0
+	return Spells.say(v if player.lead else v * OTHERS, not player.lead)
+
 ## A spell goes off once more for nothing (an item's gift). It tells nobody, so it cannot ask for another.
 func again(id: String) -> void:
 	var s := made(id)
@@ -313,6 +333,9 @@ func mimic(s: Dictionary, who: String, share: float) -> void:
 			if foe == null: return
 			var p := _stand_in(s, share)
 			p["coef"] = 0.0
+			if who == "sentry" and p.shape == "volley" and (p.n as int) > 6:      # seven turrets with every arrow would be hundreds in the air: a third of them, each worth more
+				p["n"] = ceili((p.n as int) / 3.0)
+				p["mult"] = (p.mult as float) * 1.4
 			proc(p, foe.global_position if p.shape in ["field", "rain"] else o.global_position, (foe.global_position - o.global_position).normalized()))
 
 ## A spell as it is when it goes off without him: what is bound to his own body becomes one stroke of the same worth.
@@ -328,6 +351,11 @@ func _stand_in(s: Dictionary, share: float) -> Dictionary:
 
 ## Any shape, from the hero or (procs) from "at".
 func play(s: Dictionary, d: Vector2, aim: Vector2) -> void:
+	var heard := loud(s, true)
+	_play(s, d, aim)
+	Spells.unsay(heard)
+
+func _play(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	match s.shape as String:
 		"whirl": _whirl_start(s)
 		"wave": _wave(s, d)
@@ -384,7 +412,8 @@ func whirling() -> bool:
 # --- hitting -------------------------------------------------------------------------------------------------------
 func damage(s: Dictionary) -> float:
 	var great: float = player.mods.total("special_dmg") if s.get("tag", "") in ["power", "great"] else 0.0
-	return player.weapons.second() * (s.get("mult", 0.0) as float) * player.legend.lift(s) * (1.0 + (0.0 if s.has("proc") else player.mods.total("skill_dmg") + great))
+	var sung: float = player.legend.blows * (1.0 + player.mods.total("plain_dmg")) if s.get("voiced", false) else 1.0      # chord and riff are his basic attacks gone on
+	return player.weapons.second() * (s.get("mult", 0.0) as float) * sung * player.legend.lift(s) * (1.0 + (0.0 if s.has("proc") and not s.get("voiced", false) else player.mods.total("skill_dmg") + great))
 
 func hit(t: Node2D, s: Dictionary, from: Vector2, share: float = 1.0) -> bool:
 	var ok := player.weapons.hit_with(t, damage(s) * share, from, "proc" if s.has("proc") else (s.get("id", "spell") as String), s.get("coef", 1.0) as float, s.get("heavy", false) as bool, s.get("el", "") as String)
@@ -683,8 +712,9 @@ func _nova(s: Dictionary) -> void:
 			elif s.get("look", "") == "slam" and Fx.solid(player.get_parent()) != null:
 				BearFx.slam(Spells.now, at, s.r as float, s.col as Color, s.has("proc"))
 				Fx.shake(player, 4.0 if s.has("proc") else 11.0, 0.24)
+			elif s.get("look", "") == "chord" and Fx.solid(player.get_parent()) != null: OathFx.chord(Spells.now, at, s.r as float, s.col as Color)
 			else: _boom(at, s.r as float, s.col as Color, s.has("proc"), s.get("el", ""))
-			area(at, s.r as float, s, s.get("kb", 0.0) as float)
+			area(at, s.r as float, s, s.get("kb", 0.0) as float if not (s.has("proc") and player.legend.voiced) else 0.0)
 			if i == 0: _sub(s, "leaves", at, player.facing)
 			if s.has("heal") and not s.has("proc"): player.health.heal(player.health.max_health * (s.heal as float) / (s.get("times", 1) as int))
 		if wait + 0.45 * i <= 0.0: go.call()
@@ -741,7 +771,34 @@ func _cone_once(s: Dictionary, d: Vector2) -> void:
 			elif kb < 0.0 and t is Enemy and not t is Boss: _draw_in(t as Enemy, o)
 	if n > 0: Fx.shake(player, 3.0, 0.1)
 
+## The hammers that circle him now, the oldest first. Each keeps its place in the ring: when all are taken a cast makes the oldest anew where it flies.
+var _belt: Array = []
+static func belt_most(s: Dictionary) -> int: return roundi(mini(6 + 2 * (s.n as int), 20) * minf(50.0 / (s.size as float), 1.0))      # fewer of the great ones, or one sees nothing else
+func belt() -> Array:
+	_belt = _belt.filter(func(f: Variant) -> bool: return is_instance_valid(f) and not f.is_queued_for_deletion() and f.get_parent() == player.get_parent())
+	return _belt
+
+## Some of them ward him while they circle.
+func _walled() -> void:
+	var much := belt().reduce(func(a: float, f: SkillField) -> float: return a + (f.s.get("wall", 0.0) as float), 0.0) as float
+	if not is_equal_approx(much, player.mods.layer("belt").get("guard", 0.0) as float): player.mods.set_layer("belt", {"guard": much} if much > 0.0 else {})
+
 func _spiral(s: Dictionary, d: Vector2) -> void:
+	if s.get("about", false):
+		for i in s.n as int:
+			var on := belt()
+			while on.size() > belt_most(s): (on.pop_front() as Node).queue_free()
+			if on.size() == belt_most(s):
+				var old: SkillField = on.pop_front()
+				on.append(old)
+				old.renew(s)
+				continue
+			var had := on.map(func(f: SkillField) -> int: return f.place)
+			var f := SkillField.lay(player.get_parent(), self, s, player.global_position)
+			while had.has(f.place): f.place += 1
+			on.append(f)
+		_walled()
+		return
 	for i in s.n as int:
 		var f := SkillField.lay(player.get_parent(), self, s, _from(s))
 		f.turn = d.angle() + TAU * i / (s.n as int)
@@ -790,15 +847,18 @@ func _strikes(s: Dictionary, aim: Vector2) -> void:
 			if i == n - 1: _sub(s, "leaves", last[0] as Vector2, player.facing))
 
 # --- Strike of Seven Sides ------------------------------------------------------------------------------------------
-## He flies in and right through whom he strikes, seven times, each time from another side: seven lines that make a star of seven points. Whatever is learned or
+## Too quick to follow: he darts from one foe to the next, and for an eyeblink stands beside each of them in the blow itself, seven times, each time at another of its sides. What one
+## sees of him is the blow and the golden image he leaves of it (the user, 1 January 2027: as in the game they know; before, he glided right through on seven beams of light). Whatever is learned or
 ## worn changes what it does (more blows, a last great one, stunned foes), never how it looks: more blows fall within the same seven flights.
 const SEVEN := "seven_gates"
 const SIDES := 7
 const COME := 0.15           ## seconds till he is there
 const PASS := 0.135          ## seconds for one flight through
-const WIDE := 135.0          ## px from the middle to where he turns
+const WIDE := 128.0          ## px from the middle to where he comes from
+const NEAR := 50.0           ## and to where he stands as he strikes
+const DART := 0.34           ## the part of it he is on his way: the blow falls as he arrives, and the rest of the time he stands in it
 ## how he flies through, one after the other: [clip, where it begins, where it is when he strikes, where it ends, how high he flies]
-const FLIGHTS: Array = [["KickFly", 0.1, 0.1, 0.1, 26.0], ["Palm", 0.0, 0.1, 0.3, 12.0], ["KickTurn", 0.0, 0.11, 0.3, 14.0], ["Flurry", 0.0, 0.05, 0.3, 12.0], ["KickFly", 0.1, 0.1, 0.1, 26.0], ["Palm", 0.0, 0.1, 0.3, 12.0], ["KickFly", 0.1, 0.1, 0.1, 30.0]]
+const FLIGHTS: Array = [["KickFly", 0.1, 0.1, 0.1, 24.0], ["Palm", 0.0, 0.1, 0.16, 6.0], ["KickTurn", 0.0, 0.11, 0.17, 10.0], ["Melee_Hook", 0.1, 0.34, 0.42, 6.0], ["Flurry", 0.0, 0.05, 0.11, 6.0], ["KickTurn", 0.02, 0.12, 0.18, 14.0], ["KickFly", 0.1, 0.1, 0.1, 30.0]]
 var _seven: Dictionary = {}  ## while he does it: {s, t, i: which flight (-1: he comes), at: the middle, a, b: from where to where, way, was, first: the first side's angle, done, hit}
 var eye := Vector2.INF       ## what the camera looks at meanwhile: he is too quick for it
 
@@ -822,10 +882,10 @@ func _in_reach(o: Vector2, s: Dictionary) -> Array:
 	return player.weapons._targets().filter(func(t: Node2D) -> bool: return t is Enemy and not (t as Enemy).asleep and t.global_position.distance_to(o) < (s.r as float))
 
 ## Where he stands before flight i: every side comes once, three seventh parts of a turn apart, and never inside a rock.
-func _side(at: Vector2, i: int, across: bool = false) -> Vector2:
-	var d := Vector2.from_angle((_seven.first as float) + TAU * 3.0 * i / SIDES + (PI if across else 0.0)) * Vector2(1.0, 0.82)
+func _side(at: Vector2, i: int, near: bool = false) -> Vector2:
+	var d := Vector2.from_angle((_seven.first as float) + TAU * 3.0 * i / SIDES) * Vector2(1.0, 0.82)
 	var map := player.get_parent().get("map") as RiftMap
-	var r := WIDE
+	var r := NEAR if near else WIDE
 	while map != null and r > 24.0 and not map.clear_line(at, at + d * r): r -= 12.0
 	return at + d * r
 
@@ -847,14 +907,9 @@ func _next_flight() -> void:
 		_seven.at = fresh[0].global_position
 	_seven.a = _side(_seven.at, i)
 	_seven.b = _side(_seven.at, i, true)
-	_seven.way = ((_seven.b as Vector2) - (_seven.a as Vector2)).normalized()
-	var left := PASS * (SIDES - i)
-	var f: Array = FLIGHTS[i]
-	SideGhost.leave(player, _seven.a, [f[0], f[2], _seven.way, f[4]], left)
+	_seven.way = ((_seven.at as Vector2) - (_seven.a as Vector2)).normalized()
 	var sp := Fx.solid(player.get_parent())
-	if sp != null:
-		sp.beam(_seven.a, 46.0, _seven.b, 46.0, 9.0, SkillsData.HOLY, left + 0.4)      # the lines stay, and in the end the star is whole
-		sp.thrust(_seven.a, _seven.way, (_seven.a as Vector2).distance_to(_seven.b), 34.0, SkillsData.HOLY, 0.24, 46.0)
+	if sp != null: sp.dart(_seven.was, _seven.b, SkillsData.HOLY)
 	Sfx.play("dash")
 
 func _seven_on(delta: float) -> void:
@@ -866,9 +921,12 @@ func _seven_on(delta: float) -> void:
 		if t >= COME: _next_flight()
 		return
 	var k := t / PASS
-	player.global_position = (_seven.was as Vector2).lerp(_seven.a, minf(k / 0.18, 1.0)) if k < 0.18 else (_seven.a as Vector2).lerp(_seven.b, minf((k - 0.18) / 0.82, 1.0))
+	if k < DART:      # in a bow round the outside, and in
+		var q := k / DART
+		player.global_position = (_seven.was as Vector2).lerp(_seven.a, q).lerp((_seven.a as Vector2).lerp(_seven.b, q), q)
+	else: player.global_position = (_seven.b as Vector2) + (_seven.way as Vector2) * 9.0 * (1.0 - pow(1.0 - minf((k - DART) / (1.0 - DART), 1.0), 3.0))      # his weight goes on into it
 	player.facing = _seven.way
-	if not _seven.hit and k >= 0.59:
+	if not _seven.hit and k >= DART:
 		_seven.hit = true
 		_seven_hits()
 	if k >= 1.0:
@@ -881,11 +939,18 @@ func _seven_hits() -> void:
 	var n: int = s.n
 	var at: Vector2 = _seven.at
 	for j in int((_seven.i + 1) * n / SIDES) - int(_seven.i * n / SIDES): area(at, s.hit_r as float, s)
+	var f: Array = FLIGHTS[_seven.i]
+	SideGhost.leave(player, _seven.b, [f[0], f[2], _seven.way, f[4]], 0.1)
 	var sp := Fx.solid(player.get_parent())
+	var way: Vector2 = _seven.way
 	if sp != null:
-		sp.star(at, 46.0, 70.0, SkillsData.HOLY, 0.16)
-		sp.sparks(at, 46.0, 12, 120.0, SkillsData.HOLY.lightened(0.3), _seven.way, 0.35)
-	else: Fx.slash(player.get_parent(), at, _seven.way, 100.0, 110.0, SkillsData.HOLY, 0.2)
+		var on := at - way * 16.0
+		sp.flash(on, 50.0, 24.0, SkillsData.HOLY.lightened(0.5), 0.09)
+		sp.star(on, 50.0, 88.0, SkillsData.HOLY, 0.15)
+		sp.sparks(on, 50.0, 14, 150.0, SkillsData.HOLY.lightened(0.3), way, 0.32)
+		sp.smoke(_seven.b, 4.0, 3, 30.0, Color(0.5, 0.46, 0.4, 0.3), 0.45)
+		if (f[0] as String).begins_with("Kick"): sp.slash(at - way * 44.0, way, 78.0, 150.0, SkillsData.HOLY, 0.13, 1.0 if _seven.i % 2 == 0 else -1.0, 0.25, 44.0)
+	else: Fx.slash(player.get_parent(), at, way, 100.0, 110.0, SkillsData.HOLY, 0.2)
 	Fx.spray(player.get_parent(), at, _seven.way, 9)
 	Fx.shake(player, 5.0, 0.1)
 
@@ -912,7 +977,7 @@ func seven_pose() -> Array:
 	if _seven.i < 0: return ["Dash", 0.1, _seven.way, 16.0]
 	var f: Array = FLIGHTS[_seven.i]
 	var k: float = clampf((_seven.t as float) / PASS, 0.0, 1.0)
-	return [f[0], lerpf(f[1], f[2], minf(k / 0.59, 1.0)) if k < 0.59 else lerpf(f[2], f[3], (k - 0.59) / 0.41), _seven.way, f[4]]
+	return [f[0], lerpf(f[1], f[2], k / DART) if k < DART else lerpf(f[2], f[3], (k - DART) / (1.0 - DART)), _seven.way, f[4]]
 
 # --- unseen --------------------------------------------------------------------------------------------------------
 const AMBUSH: float = 1.0 + SpellWords.SAME.ambush            ## how much harder the blow he comes out of hiding with
@@ -1145,7 +1210,9 @@ func _ride_start(s: Dictionary) -> void:
 	_ride = s
 	_ride_t = s.dur as float
 	_mounts = true
-	_hoof = 0.35      # it comes out of the air, all four gathered
+	_gait = GAITS[2]
+	_gait_t = 0.0
+	_hoof = 0.6      # it comes out of the air, all four gathered
 	_shown_h = 0.0
 	_tick = 0.0
 	_ride_n = 0
@@ -1309,7 +1376,7 @@ func _strafe_shot() -> void:
 
 func _ground(s: Dictionary, d: Vector2, aim: Vector2) -> void:
 	var at: Vector2 = s.at if s.has("at") else _reach(d, clampf(aim.length(), 0.0, 520.0))
-	if s.get("round", false) or s.shape == "ring" and not s.has("at"): at = player.global_position
+	if s.get("round", false) or s.get("under", false) or s.shape == "ring" and not s.has("at"): at = player.global_position
 	if s.has("row"):      # a wall: so many side by side, across his way
 		var side := d.orthogonal()
 		for i in s.row as int:
@@ -1326,8 +1393,8 @@ func sentries() -> int: return towers().size()
 
 ## The turrets that are his, the oldest first (in a party others have theirs beside them).
 func towers() -> Array:
-	if player.get_parent() == null: return []
-	return player.get_parent().get_children().filter(func(n: Node) -> bool: return n is SkillField and (n as SkillField).runner == self and (n as SkillField).s.shape == "sentry" and not n.is_queued_for_deletion())
+	if not player.is_inside_tree(): return []
+	return get_tree().get_nodes_in_group("sentry").filter(func(n: Node) -> bool: return (n as SkillField).runner == self and n.get_parent() == player.get_parent() and not n.is_queued_for_deletion())
 
 ## What stands for him and what his spells lend him just now, for the HUD, each as LegendFx.clocks has it: [name, colour, how much of its time is left 0-1, is it there, picture, words]. What he can call
 ## up is told as "how many of how many", also while there is none; what makes him stronger as the seconds it stays.
@@ -1346,6 +1413,10 @@ func standing() -> Array:
 			there = (_bands[id][1] as Array).filter(func(a: Variant) -> bool: return is_instance_valid(a) and not a.is_queued_for_deletion() and not a.health.is_dead()) if _bands.has(id) else []
 			most = mini(s.n as int, HelpersData.MOST)
 			for a in there: left = maxf(left, (a.life as float) / ((s.dur as float) * (1.0 + player.mods.total("summon_dur"))))
+		elif s.shape == "spiral" and s.get("about", false):
+			there = belt()
+			most = belt_most(s)
+			for f in there: left = maxf(left, 1.0 - f._t / (f.s.dur as float))
 		if most == 0 or there.is_empty() and not id in bar: continue
 		out.append([s.name, s.col, clampf(left, 0.0, 1.0), not there.is_empty(), "skill:" + (id as String), "%d/%d" % [there.size(), maxi(most, there.size())]])
 	var lent := {}      # spell -> [it, seconds left, of how many]: one picture each, however much it lends
@@ -1379,6 +1450,11 @@ func _boom(at: Vector2, r: float, col: Color, small: bool = false, el: String = 
 
 # --- time ----------------------------------------------------------------------------------------------------------
 func _physics_process(delta: float) -> void:
+	var heard := Spells.say(1.0 if player.lead and not _seven.is_empty() else (0.75 if player.lead else OTHERS), not player.lead)
+	_step(delta)
+	Spells.unsay(heard)
+
+func _step(delta: float) -> void:
 	_t += delta
 	for k in cd:
 		cd[k] = maxf((cd[k] as float) - delta, 0.0)
@@ -1390,6 +1466,7 @@ func _physics_process(delta: float) -> void:
 		if (q[0] as float) <= 0.0:
 			_soon.erase(q)
 			(q[1] as Callable).call()
+	if not _belt.is_empty() or player.mods.layer("belt") != {}: _walled()
 	if not _seven.is_empty(): _seven_on(delta)
 	if _leap_t > 0.0:
 		_leap_t = maxf(_leap_t - delta, 0.0)
@@ -1508,6 +1585,7 @@ func _saddle() -> void:
 				Puppets.one(_horse).steel(b)
 				b["turn"] = 11.0
 				b["bank"] = 0.3
+				b["melt"] = 0.28      # one gait flows into the next
 			_mounts = false
 			_horse.material = Outline.solid()
 			var c := Color(1.14, 1.12, 1.08).lerp(_steed * 1.1, 0.12)      # its own steel and gold; the light he called it with lies on it only
@@ -1517,12 +1595,13 @@ func _saddle() -> void:
 
 const HORSE_H := 150.0
 const HORSE_AT := Vector2(0, 19)
-const GAITS: Array = [["Walk", 0.46], ["Trot", 1.34], ["Run", 4.96]]      ## how many of its own heights the floor passes under it in a second of the clip (tools/beast_moves.py), so that no hoof slides
+const GAITS: Array = [["Walk", 0.45], ["Trot", 1.41], ["Run", 3.55]]      ## how many of its own heights the floor passes under it in a second of the clip (tools/beast_moves.py), so that no hoof slides
 var _gait: Array = GAITS[2]
+var _gait_t: float = 0.0     ## how long it has gone so
 var _hoof: float = 0.0       ## seconds into the clip
 ## when each hoof comes down, in shares of the stride (HORSE in tools/beast_moves.py). At a gallop: hind, hind, fore, fore, and a breath in the air
 const BEATS: Dictionary = {"Walk": {"leg64_Lb2": 0.0, "leg12_Lf2": 0.25, "leg52_Rb2": 0.5, "leg00_Rf2": 0.75}, "Trot": {"leg64_Lb2": 0.0, "leg00_Rf2": 0.01, "leg52_Rb2": 0.5, "leg12_Lf2": 0.51}, "Run": {"leg52_Rb2": 0.0, "leg64_Lb2": 0.13, "leg00_Rf2": 0.35, "leg12_Lf2": 0.49}}
-const STRIDE: Dictionary = {"Walk": 1.05, "Trot": 0.66, "Run": 0.46}      ## seconds
+const STRIDE: Dictionary = {"Walk": 1.2, "Trot": 0.8, "Run": 0.8, "Idle": 4.0}      ## seconds
 var _mounts: bool = false
 var _steed := Color.WHITE
 var _shown_h: float = 0.0      ## how much of it is there: it comes out of the light and goes back into it
@@ -1537,7 +1616,6 @@ func _leaves(delta: float) -> void:
 func _beat(bone: String) -> void:
 	var run: bool = _gait[0] == "Run"
 	if run: Sfx.play("hoof")
-	if run and bone == "leg12_Lf2": Fx.shake(player, 2.4, 0.1)
 	if Fx.solid(player.get_parent()) == null or not Puppets.has("horse"): return
 	var b := Puppets.one(_horse).body(_horse, "horse") if _horse != null else {}
 	if b.is_empty() or not b.has("scale"): return
@@ -1550,10 +1628,17 @@ func _trot(delta: float) -> void:
 	_steed = _ride.col
 	_shown_h = minf(_shown_h + delta / 0.12, 1.0)
 	_off = []
-	var was := _hoof
 	var fast := player.velocity.length() / HORSE_H
-	_gait = ["Idle", 0.0] if fast < 0.1 else GAITS[0] if fast < 1.0 else GAITS[1] if fast < 2.4 else GAITS[2]
-	_hoof += delta * (fast / (_gait[1] as float) if (_gait[1] as float) > 0.0 else 1.0)
+	var now := GAITS.find(_gait)      # it keeps to its gait a little beyond where it would take it up
+	var want: Array = ["Idle", 0.0] if fast < 0.1 else GAITS[0] if fast < (0.75 if now > 0 else 1.0) else GAITS[1] if fast < (2.1 if now > 1 else 2.4) else GAITS[2]
+	_gait_t += delta
+	if want[0] != _gait[0] and (_gait_t >= 0.2 or fast < 0.1 or now < 0):
+		_hoof = fposmod(_hoof / (STRIDE[_gait[0]] as float), 1.0) * (STRIDE[want[0]] as float)      # as far in the new stride as it was in the old one
+		_gait = want
+		_gait_t = 0.0
+	var was := _hoof
+	var pace := fast / (_gait[1] as float) if (_gait[1] as float) > 0.0 else 1.0
+	_hoof += delta * (pace if want[0] == _gait[0] else minf(pace, 1.5))
 	if not BEATS.has(_gait[0]): return
 	var long: float = STRIDE[_gait[0]]
 	for bone in BEATS[_gait[0]]:

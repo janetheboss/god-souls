@@ -101,7 +101,7 @@ func _class(cls: String) -> void:
 		p.skills.rng.seed = 3
 		p.weapons.power = 100.0
 		p.skills.cd.clear()
-		var e := foe(mid + Vector2(-215, 85) * (0.6 if s.shape == "nova" and (s.r as float) >= 200.0 else 1.0))      # (for a wide ring about him he does not run into the crowd)
+		var e := foe(mid + Vector2(-215, 85) * (0.6 if s.shape == "nova" and (s.r as float) >= 200.0 or s.has("about") or s.has("under") or s.get("round", false) else 1.0))      # (for what is laid about him he does not run into the crowd)
 		await frames(3)
 		press("skill_1", true)
 		await frames(4)

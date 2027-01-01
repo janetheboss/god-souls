@@ -1,6 +1,6 @@
 class_name BossMoves
 extends RefCounted
-## The signatures: three moves for each of the thirty-eight bosses that nobody else has, made of Hazards (which warn, hurt and clean up
+## The signatures: five moves for each of the fifty bosses that nobody else has, made of Hazards (which warn, hurt and clean up
 ## after themselves) and of what the boss does with its own body (Boss.leap, bounce, vanish). MOVES says whose each is and what the
 ## warning over its head reads; `amp` is true from its second phase on: more, faster, twice.
 
@@ -44,7 +44,67 @@ const MOVES: Dictionary = {
 	"snapping_jaws": ["lantern_jaw", "SNAP", 0.5], "the_shoal": ["lantern_jaw", "THE SHOAL", 0.6], "the_lure": ["lantern_jaw", "DO NOT FOLLOW THE LIGHT", 0.6],
 	"refraction": ["geode_queen", "REFRACTION", 0.7], "crystal_bloom": ["geode_queen", "THE CRYSTALS BLOOM", 0.6], "resonance": ["geode_queen", "RESONANCE", 0.6],
 	"wing_dust": ["moth_empress", "DUST FROM HER WINGS", 0.6], "to_the_flame": ["moth_empress", "MOTHS TO A FLAME", 0.6], "chrysalis": ["moth_empress", "CHRYSALIS", 0.6],
+	# the rest is in BossMovesMore
+	"antler_rake": ["antlered_hunger", "IT RAKES", 0.55], "the_herd": ["antlered_hunger", "THE HERD RUNS", 0.55],
+	"she_retches": ["rot_matron", "SHE RETCHES", 0.55], "ring_of_rot": ["rot_matron", "THE ROT CLOSES IN", 0.55],
+	"gates_drop": ["gate_warden", "THE GATES DROP", 0.55], "key_ring": ["gate_warden", "HE SHAKES HIS KEYS", 0.55],
+	"on_her_thread": ["cinder_widow", "ON HER THREAD - STAY NEAR", 0.55], "brood_rain": ["cinder_widow", "HER BROOD FALLS", 0.55],
+	"wings_of_fire": ["pyre_saint", "WINGS OF FIRE", 0.55], "last_sermon": ["pyre_saint", "THE LAST SERMON - GET BEHIND A STONE", 0.55],
+	"quench": ["forge_titan", "QUENCHED", 0.55], "hammer_rain": ["forge_titan", "HAMMERS FALL", 0.55],
+	"furnace_sweep": ["bellows_drake", "THE FURNACE OPENS", 0.55], "coal_belly": ["bellows_drake", "HOT COALS", 0.55],
+	"weights": ["brass_magistrate", "THE WEIGHTS COME DOWN", 0.55], "verdict": ["brass_magistrate", "THE VERDICT - WITHIN OR WITHOUT", 0.55],
+	"sap_tide": ["heart_tree", "THE SAP CRAWLS", 0.55], "branches_fall": ["heart_tree", "BOUGHS COME DOWN", 0.55],
+	"forked_lightning": ["storm_archon", "FORKED LIGHTNING", 0.55], "eye_of_the_storm": ["storm_archon", "THE EYE OF THE STORM - STAY INSIDE", 0.55],
+	"waning_moons": ["eclipse_oracle", "THE MOONS WANE", 0.55], "black_sun": ["eclipse_oracle", "BLACK SUN - GET BEHIND A STONE", 0.55],
+	"the_loop": ["comet_serpent", "THE LOOP", 0.55], "tail_lash": ["comet_serpent", "ITS TAIL", 0.55],
+	"his_swords_fall": ["god_king", "HIS SWORDS FALL", 0.55], "iron_court": ["god_king", "THE COURT CLOSES", 0.55],
+	"broken_glass": ["mirror_queen", "BROKEN GLASS", 0.55], "false_queen": ["mirror_queen", "THE OTHER QUEEN", 0.55],
+	"the_block": ["headsman", "ON THE BLOCK", 0.55], "long_swing": ["headsman", "THE LONG SWING", 0.55],
+	"undertow": ["abyss_priest", "UNDERTOW", 0.55], "drowned_hands": ["abyss_priest", "DROWNED HANDS", 0.55],
+	"geysers": ["tidebound_hydra", "GEYSERS", 0.55], "three_tides": ["tidebound_hydra", "THREE TIDES", 0.55],
+	"pallbearers": ["casket_saint", "THE PALLBEARERS", 0.55], "bound_to_your_grave": ["casket_saint", "BOUND TO YOUR GRAVE", 0.55],
+	"ice_breaks": ["rime_colossus", "THE ICE BREAKS", 0.55], "hail": ["rime_colossus", "HAIL", 0.55],
+	"snares": ["pale_huntress", "SNARES", 0.55], "split_arrow": ["pale_huntress", "THE SPLIT ARROW", 0.55],
+	"round_for_three": ["frozen_choir", "A ROUND FOR THREE", 0.55], "shatter_note": ["frozen_choir", "THE HIGH NOTE - GET BEHIND THE ICE", 0.55],
+	"the_feast": ["carrion_regent", "THE FEAST", 0.55], "wing_shadow": ["carrion_regent", "SOMETHING PASSES OVER", 0.55],
+	"the_clapper": ["bell_tyrant", "THE CLAPPER SWINGS", 0.55], "the_echo": ["bell_tyrant", "THE ECHO RETURNS", 0.55],
+	"iris": ["thousand_eye", "THE IRIS", 0.55], "tears": ["thousand_eye", "IT WEEPS", 0.55],
+	"bone_dive": ["gravewing", "IT FALLS ON YOU", 0.55], "tail_storm": ["gravewing", "ITS TAIL COMES ROUND", 0.55],
+	"gnashing": ["hungering_maw", "IT GNASHES", 0.55], "it_gives_back": ["hungering_maw", "IT GIVES SOMETHING BACK", 0.55],
+	"meat_hooks": ["stitched_king", "MEAT HOOKS", 0.55], "the_thread_tightens": ["stitched_king", "THE THREAD TIGHTENS - STAY NEAR", 0.55],
+	"shelves_topple": ["blind_archivist", "THE SHELVES TOPPLE", 0.55], "spilled_ink": ["blind_archivist", "SPILLED INK", 0.55],
+	"the_fuse": ["wax_matriarch", "THE FUSE", 0.55], "candelabrum": ["wax_matriarch", "THE CANDELABRUM TURNS", 0.55],
+	"noon": ["sun_king", "NOON - FIND SHADE", 0.55], "burial_sand": ["sun_king", "THE SAND POURS IN", 0.55],
+	"bone_hail": ["ossuary_giant", "IT RAINS BONES", 0.55], "grave_march": ["ossuary_giant", "SOMETHING DIGS", 0.55],
+	"scimitars": ["sirocco", "SCIMITARS OF WIND", 0.55], "the_sand_swallows": ["sirocco", "THE SAND SWALLOWS", 0.55],
+	"blood_tithe": ["red_cardinal", "THE TITHE", 0.55], "confessional": ["red_cardinal", "THE CONFESSIONAL", 0.55],
+	"thorn_maze": ["thorn_abbess", "HEDGES OF THORN", 0.55], "scourge": ["thorn_abbess", "THE SCOURGE", 0.55],
+	"the_pedals": ["grand_organist", "THE PEDALS", 0.55], "swell": ["grand_organist", "THE SWELL", 0.55],
+	"needle_teeth": ["lantern_jaw", "NEEDLE TEETH", 0.55], "bile": ["lantern_jaw", "BILE", 0.55],
+	"behind_the_facets": ["geode_queen", "EVERY FACET SHINES - GET BEHIND ONE", 0.55], "shard_wheel": ["geode_queen", "THE SHARD WHEEL", 0.55],
+	"silk_rain": ["moth_empress", "SILK RAIN - STAY NEAR", 0.55], "moonlit_dance": ["moth_empress", "DANCE IN THE MOONLIGHT", 0.55],
+	"false_lights": ["wrecker_king", "FALSE LIGHTS - ONE IS A HARBOUR", 0.55], "the_anchor": ["wrecker_king", "THE ANCHOR", 0.55], "broadside": ["wrecker_king", "BROADSIDE", 0.55], "breakers": ["wrecker_king", "BREAKERS", 0.55], "boarding_hooks": ["wrecker_king", "BOARDING HOOKS", 0.55],
+	"pincers": ["old_barnacle", "PINCERS", 0.55], "he_shuts_the_door": ["old_barnacle", "HE SHUTS HIS DOOR", 0.55], "barnacle_shot": ["old_barnacle", "BARNACLES", 0.55], "foam": ["old_barnacle", "FOAM", 0.55], "under_the_sand": ["old_barnacle", "UNDER THE SAND", 0.55],
+	"her_tongue": ["bog_mother", "HER TONGUE", 0.55], "belly_flop": ["bog_mother", "SHE JUMPS", 0.55], "spawn_clutch": ["bog_mother", "HER SPAWN", 0.55], "the_reeds_close": ["bog_mother", "THE REEDS CLOSE", 0.55], "marsh_gas": ["bog_mother", "MARSH GAS", 0.55],
+	"the_pole": ["last_ferryman", "THE POLE", 0.55], "pay_the_toll": ["last_ferryman", "PAY THE TOLL", 0.55], "the_river_rises": ["last_ferryman", "THE RIVER RISES", 0.55], "his_lantern": ["last_ferryman", "STAY IN HIS LIGHT", 0.55], "cast_off": ["last_ferryman", "CAST OFF - STAY NEAR", 0.55],
+	"breath_of_the_mountain": ["salamander_queen", "BREATH OF THE MOUNTAIN", 0.55], "coiled_tail": ["salamander_queen", "HER TAIL COILS", 0.55], "she_spits": ["salamander_queen", "SHE SPITS", 0.55], "she_sheds": ["salamander_queen", "SHE SHEDS HER SKIN", 0.55], "wallow": ["salamander_queen", "SHE WALLOWS", 0.55],
+	"stand_behind_me": ["mountain_smith", "THE MOUNTAIN OPENS - GET BEHIND A PILLAR", 0.55], "eruption": ["mountain_smith", "ERUPTION", 0.55], "fault_lines": ["mountain_smith", "FAULT LINES", 0.55], "the_great_hammer": ["mountain_smith", "THE GREAT HAMMER", 0.55], "crust_breaks": ["mountain_smith", "THE CRUST BREAKS", 0.55],
+	"loose": ["last_general", "LOOSE!", 0.55], "the_cavalry": ["last_general", "THE CAVALRY", 0.55], "rally_to_the_banner": ["last_general", "RALLY TO THE BANNER", 0.55], "earthworks": ["last_general", "EARTHWORKS", 0.55], "single_combat": ["last_general", "SINGLE COMBAT - STAY NEAR", 0.55],
+	"the_ram": ["gravemaker", "THE RAM", 0.55], "lost_wheels": ["gravemaker", "LOST WHEELS", 0.55], "shield_wall": ["gravemaker", "SHIELD WALL", 0.55], "scrap_rain": ["gravemaker", "SCRAP RAIN", 0.55], "it_falls_apart": ["gravemaker", "IT FALLS APART", 0.55],
+	"the_great_bell": ["bell_keeper", "THE GREAT BELL", 0.55], "he_swings_the_rope": ["bell_keeper", "HE SWINGS THE ROPE", 0.55], "his_beads": ["bell_keeper", "HIS BEADS", 0.55], "down_the_steps": ["bell_keeper", "DOWN THE STEPS", 0.55], "not_a_sound": ["bell_keeper", "NOT A SOUND - STAND STILL", 0.55],
+	"columns_fall": ["step_colossus", "COLUMNS FALL", 0.55], "its_tread": ["step_colossus", "ITS TREAD", 0.55], "the_old_face": ["step_colossus", "THE OLD FACE LOOKS", 0.55], "the_temple_falls": ["step_colossus", "THE TEMPLE FALLS - GET BEHIND A STONE", 0.55], "the_steps_shift": ["step_colossus", "THE STEPS SHIFT", 0.55],
+	"the_hour": ["clockmaker", "THE HOUR STRIKES", 0.55], "second_hand": ["clockmaker", "THE SECOND HAND", 0.55], "the_pendulum": ["clockmaker", "THE PENDULUM", 0.55], "rewind": ["clockmaker", "REWIND", 0.55], "escapement": ["clockmaker", "TICK, TOCK", 0.55],
+	"pistons": ["iron_regent", "PISTONS", 0.55], "steam_valves": ["iron_regent", "STEAM", 0.55], "thrown_gears": ["iron_regent", "THROWN GEARS", 0.55], "overpressure": ["iron_regent", "OVERPRESSURE - COME CLOSE", 0.55], "the_press": ["iron_regent", "THE PRESS", 0.55],
 }
+
+## Those written here: three of each old boss.
+static var BORN: Dictionary = {}
+static func _static_init() -> void:
+	var of_him := {}
+	for m: String in MOVES:
+		var who: String = MOVES[m][0]
+		of_him[who] = (of_him.get(who, 0) as int) + 1
+		if of_him[who] <= 3 and not BossesData.NEW.has(who): BORN[m] = true
 
 static func of(boss: String) -> Array:
 	return MOVES.keys().filter(func(m: String) -> bool: return MOVES[m][0] == boss)
@@ -63,6 +123,7 @@ static func cast(b: Boss, p: Node2D, id: String, amp: bool) -> void:
 		return Hazard.cast(rm, at, k, d, b)
 	var spot := func(edge: float = 90.0) -> Vector2: return a.position + Vector2(randf_range(edge, a.size.x - edge), randf_range(edge, a.size.y - edge))
 	var rnd := func() -> float: return randf() * TAU
+	if not BORN.has(id): return BossMovesMore.cast(b, p, id, amp, put, spot)
 	match id:
 		# --- the Warden of the Sealed Gate: bars, keys, chains
 		"cell":

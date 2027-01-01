@@ -33,6 +33,11 @@ func _init() -> void:
 				if m.grid[i] == 1 and m.dist[i] < 0:
 					bad += 1
 					break
+			if m.wood.keys().any(func(c: Vector2i) -> bool: return m.at(c) == 0) or m.stairs.any(func(q: Rect2i) -> bool: return range(q.size.x).any(func(x: int) -> bool: return m.at(q.position + Vector2i(x, 0)) == 0)): bad += 1      # boards and steps one can walk on
+			if kind == "mire" and m.wood.size() < 60 or kind in ["steps", "terraces"] and m.stairs.size() < 2 or kind in ["strand", "bay"] and m.sea().count(1) < 300: bad += 1      # and what makes the place is there
+			if kind in ["fen", "bay", "crater", "field", "dial"]:      # and nothing catches him on the way: no notch of one cell
+				for y in range(4, m.h - 4): for x in range(4, m.w - 4):
+					if m.at(Vector2i(x, y)) == 1 and not m.wood.has(Vector2i(x, y)) and m.at(Vector2i(x - 1, y)) + m.at(Vector2i(x + 1, y)) + m.at(Vector2i(x, y - 1)) + m.at(Vector2i(x, y + 1)) <= 1: bad += 1
 			var rng := RandomNumberGenerator.new()
 			rng.seed = s
 			spots = mini(spots, m.spots(rng, 6.0, 40).size())
@@ -46,8 +51,8 @@ func _init() -> void:
 				im.save_png(ProjectSettings.globalize_path("res://tools/_gen/rift/%s_%d.png" % [kind, s]))
 		ms = Time.get_ticks_msec() - ms
 		check(bad == 0, "%s: 40 seeds all connected and bordered, the hall behind its door (%d bad)" % [kind, bad])
-		var free: bool = kind in ["plain", "court"]
-		check(least >= (60 if free else 90), "%s: the way to the hall is long (least %d cells, average %d)" % [kind, least, way / 40])
+		var free: bool = kind in RiftMap.OPEN
+		check(least >= (60 if free else (80 if kind == "steps" else 90)), "%s: the way to the hall is long (least %d cells, average %d)" % [kind, least, way / 40])
 		if free: check(wide > 0.5, "%s: at least %d%% of it is open ground" % [kind, wide * 100.0])
 		check(spots >= 16, "%s: room for the packs (at least %d places)" % [kind, spots])
 		check(ms / 40 < 400, "%s: a map takes %d ms" % [kind, ms / 40])

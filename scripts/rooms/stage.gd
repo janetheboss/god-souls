@@ -69,7 +69,47 @@ static func make(map: RiftMap, fd: Dictionary, laid: Terrain = null) -> Stage:
 	var s := Stage.new()
 	s.add_child(Terrain.build(map, fd, s, laid))
 	s._sky(fd)
+	s._roof(map, fd)
 	return s
+
+## Nobody sees it, only its shadow: boughs, a vault with holes in it, clouds, tall windows (FloorsData "shade").
+const CANOPY := """shader_type spatial;
+render_mode unshaded, cull_disabled;
+uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform int kind = 1;
+uniform float much = 0.5;
+varying vec2 q;
+void vertex() { q = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz * 100.0; }
+void fragment() {
+	float open = 0.0; vec2 sway = vec2(sin(TIME * 0.7 + q.y * 0.004), cos(TIME * 0.53 + q.x * 0.005)) * 7.0;
+	if (kind == 1) { float n = textureLod(grain, (q + sway) / 1500.0, 0.0).r * 0.5 + textureLod(grain, (q + sway * 1.8) / 430.0 + 0.3, 0.0).r * 0.32 + textureLod(grain, (q + sway * 3.0) / 150.0 + 0.7, 0.0).r * 0.2; open = step(much, n); }
+	else if (kind == 2) { float n = textureLod(grain, q / 3100.0 + 0.17, 0.0).r * 0.72 + textureLod(grain, q / 610.0, 0.0).r * 0.28; open = step(much, n); vec2 b = abs(fract(vec2(q.x + q.y * 0.12, q.y - q.x * 0.12) / vec2(150.0, 420.0)) - 0.5); open *= step(0.055, b.x) * step(0.03, b.y); }
+	else if (kind == 3) { float n = textureLod(grain, q / 6200.0 + vec2(TIME * 0.0021, TIME * 0.0009), 0.0).r * 0.7 + textureLod(grain, q / 1700.0 + vec2(TIME * 0.0035, 0.0), 0.0).r * 0.3; float dots = fract(52.98 * fract(dot(floor(q / 2.0), vec2(0.0671, 0.00584)))); open = step(much + (dots - 0.5) * 0.09, n); }
+	else if (kind == 4) { vec2 c = vec2(520.0, 980.0); vec2 id = floor(q / c); vec2 p = (fract(vec2(q.x - q.y * 0.42, q.y) / c) - 0.5) * c; id = floor(vec2(q.x - q.y * 0.42, q.y) / c); p.y = -p.y; p.x = abs(p.x); float arch = p.y < -120.0 ? length(vec2(p.x + 70.0, p.y + 120.0)) - 205.0 : p.x - 135.0; open = step(arch, 0.0) * step(p.y, 330.0); open *= step(7.0, p.x) * step(0.075, abs(fract(p.y / 88.0) - 0.5)) * step(0.05, abs(fract(p.x / 66.0) - 0.5)); open *= step(much, fract(sin(dot(id, vec2(12.98, 78.23))) * 43758.5)); }
+	else { float n = textureLod(grain, (q + sway) / 1300.0, 0.0).r; float n2 = textureLod(grain, (q - sway) / 520.0 + 0.4, 0.0).r; open = step(0.045, abs(n - 0.5)) * step(0.03, abs(n2 - 0.47)); }
+	if (open > 0.5) discard;
+}
+"""
+static var _canopy: Shader
+func _roof(map: RiftMap, fd: Dictionary) -> void:
+	if not fd.has("shade") or DisplayServer.get_name() == "headless": return
+	if _canopy == null:
+		_canopy = Shader.new()
+		_canopy.code = CANOPY
+	var m := ShaderMaterial.new()
+	m.shader = _canopy
+	m.set_shader_parameter("grain", Spells.noise())
+	m.set_shader_parameter("kind", fd.shade[0])
+	m.set_shader_parameter("much", fd.shade[1])
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(map.w * RiftMap.CELL + 5000.0, map.h * RiftMap.CELL / sin(PITCH) + 5000.0) * U
+	var mi := MeshInstance3D.new()
+	mi.mesh = pm
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	mi.layers = 1 << 5      # only the sun knows of it
+	mi.position = at(Vector2(map.w, map.h) * RiftMap.CELL * 0.5) + Vector3(0, 9.0, 0)
+	add_child(mi)
 
 func _sky(fd: Dictionary) -> void:
 	cam = Camera3D.new()
@@ -85,7 +125,7 @@ func _sky(fd: Dictionary) -> void:
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	var cool := calm(Color(fd.get("sky", "8fa6d8")))      # what no fire reaches is cold: only so a fire is warm
 	env.ambient_light_color = cool
-	env.ambient_light_energy = fd.get("ambient", 0.34)
+	env.ambient_light_energy = fd.get("ambient", 0.3) * 0.95
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.glow_enabled = true
 	env.glow_intensity = 0.42
@@ -93,18 +133,18 @@ func _sky(fd: Dictionary) -> void:
 	we.environment = env
 	add_child(we)
 	sun = DirectionalLight3D.new()   # a cold light from above and behind: it gives every wall its shadow
-	sun.rotation = Vector3(deg_to_rad(-48.0), deg_to_rad(-38.0), 0)
+	sun.rotation = Vector3(deg_to_rad(-37.0), deg_to_rad(-52.0), 0)      # low, from the upper left: long shadows
 	sun.light_color = Color(fd.sun_col) if fd.has("sun_col") else cool.lerp(Color.WHITE, 0.25)
-	sun.light_energy = fd.get("sun", 0.85)
+	sun.light_energy = fd.get("sun", 0.85) * 1.9
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 80.0
 	sun.shadow_blur = 1.6
 	add_child(sun)
 	add_to_group("stage")
-	lamp = _omni(Color(1.0, 0.8, 0.58), 540.0, 2.7)
+	lamp = _omni(Color(1.0, 0.85, 0.68), 540.0, 2.5)
 	lamp.light_specular = 0.06       # no white dot of it in every puddle
-	lamp.shadow_caster_mask = 0xFFFFF & ~8 & ~Terrain.LAYER   # he carries it: it does not throw his own shadow under him
+	lamp.shadow_caster_mask = 0xFFFFF & ~8 & ~Terrain.LAYER & ~32   # he carries it: it does not throw his own shadow under him
 	for i in 10:
 		var l := _omni(Color.WHITE, 200.0, 0.0)
 		l.visible = false
@@ -119,6 +159,16 @@ func look() -> void:
 	lamp.shadow_enabled = Looks.quality > 0
 	sun.directional_shadow_max_distance = 80.0
 	sun.shadow_blur = 1.6 if Looks.quality > 0 else 0.0
+	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_HIGH][Looks.quality])      # or the shade of the boughs is a sieve
+
+## Nothing lies in there: a pool has been laid (Terrain "strew").
+func clear_of(r: Rect2) -> void:
+	for n in ground.get_children():
+		if not n.has_meta("strew"): continue
+		var mm := (n as MultiMeshInstance3D).multimesh
+		for i in mm.instance_count:
+			var t := mm.get_instance_transform(i)
+			if r.has_point(Vector2(t.origin.x / U, t.origin.z / U * sin(PITCH))): mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ONE * 0.0001), t.origin))
 
 var _floors: Array = []               ## [material of a floor, how bright it is]
 var ground: Node3D                    ## the rift's floor and walls (Terrain)
@@ -159,6 +209,7 @@ func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 	l.light_energy = power
 	l.light_specular = 0.35
 	l.shadow_blur = 1.5
+	l.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID      # two pictures for each instead of six: a horde casts sixty shadows
 	l.layers = 3   # both eyes
 	add_child(l)
 	return l
@@ -167,7 +218,7 @@ func _omni(col: Color, reach: float, power: float) -> OmniLight3D:
 func torch(p: Vector2, up: float, col: Color, reach: float = 330.0, power: float = 2.6) -> OmniLight3D:
 	var l := _omni(col, reach, power)
 	l.position = at(p, up)
-	l.shadow_caster_mask = 0xFFFFF & ~Terrain.LAYER
+	l.shadow_caster_mask = 0xFFFFF & ~Terrain.LAYER & ~32
 	torches.append(l)
 	_flicker.append(power)
 	return l
@@ -182,6 +233,8 @@ func spark(p: Vector2, col: Color, reach: float = 260.0, power: float = 4.0, sec
 	l.position = at(p, 46.0)
 	l.light_color = col
 	l.omni_range = reach * U * 1.5
+	power *= Spells.voice * (0.5 if Spells.theirs else 1.0)
+	power /= 1.0 + 0.4 * _sparks.filter(func(q: OmniLight3D) -> bool: return q.visible).size()      # ten blasts at once are no ten suns
 	l.light_energy = power
 	l.visible = true
 	l.set_meta("fade", power / maxf(sec, 0.05))
@@ -189,6 +242,9 @@ func spark(p: Vector2, col: Color, reach: float = 260.0, power: float = 4.0, sec
 
 ## A body nobody sees, only its shadow: r px round, h px tall. It goes where `who` goes (null: it stays at p).
 func shade(who: Node2D, p: Vector2, r: float, h: float, lift: float = 0.0) -> void:
+	if who != null and not who is Player: 
+		_shades.append([who, null, h * 0.5 + lift, Vector3(r * U, maxf(h * U / cos(PITCH), r * U * 2.0) * 0.5, r * U)])
+		return
 	var m := MeshInstance3D.new()
 	var c: PrimitiveMesh = CapsuleMesh.new() if who != null else CylinderMesh.new()
 	if c is CapsuleMesh:
@@ -210,15 +266,43 @@ func shade(who: Node2D, p: Vector2, r: float, h: float, lift: float = 0.0) -> vo
 	if who != null:
 		_shades.append([who, m, h * 0.5 + lift])
 
+## The shadows of all foes and helpers are one thing to draw, for every light: a horde of sixty took five hundred calls.
+const HORDE := 200
+var _horde: MultiMesh
+func _herd() -> void:
+	_horde = MultiMesh.new()
+	_horde.transform_format = MultiMesh.TRANSFORM_3D
+	var c := CapsuleMesh.new()
+	c.radius = 1.0
+	c.height = 3.0
+	c.radial_segments = 8
+	c.rings = 2
+	_horde.mesh = c
+	_horde.instance_count = HORDE
+	_horde.visible_instance_count = 0
+	_horde.custom_aabb = AABB(Vector3(-20, -20, -20), Vector3(240, 60, 240))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = _horde
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	add_child(mi)
+
 func _process(delta: float) -> void:
 	_t += delta
+	var many := 0
 	for i in range(_shades.size() - 1, -1, -1):
 		var s: Array = _shades[i]
 		if is_instance_valid(s[0]) and (s[0] as Node).is_inside_tree():
-			(s[1] as Node3D).position = at(where(s[0] as Node2D) + Vector2(0, 14), s[2] as float)
+			var p := at(where(s[0] as Node2D) + Vector2(0, 14), s[2] as float)
+			if s[1] != null: (s[1] as Node3D).position = p
+			elif many < HORDE and (s[0] as Node2D).visible and p.distance_squared_to(lamp.position) < 200.0:
+				if _horde == null: _herd()
+				var big: Vector3 = s[3]
+				_horde.set_instance_transform(many, Transform3D(Basis.from_scale(Vector3(big.x, big.y / 1.5, big.z)), p))
+				many += 1
 		else:
-			(s[1] as Node).queue_free()
+			if s[1] != null: (s[1] as Node).queue_free()
 			_shades.remove_at(i)
+	if _horde != null: _horde.visible_instance_count = many
 	for i in _sparks.size():
 		if _spark_t[i] > 0.0:
 			_spark_t[i] -= delta

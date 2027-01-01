@@ -26,6 +26,7 @@ var _hit_ids: Dictionary = {}
 var look: String = ""     ## in 3D: arrow, bullet, spear, crest or orb ("" = by itself)
 var _solid: bool = false
 var was: Vector2 = Vector2.ZERO
+var _voice: Array = [1.0, false]      ## how loud it is, and all it does (Spells.say)
 
 static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, is_hostile: bool = false, prc: int = 0, cb: Callable = Callable()) -> Projectile:
 	var p := Projectile.new()
@@ -37,15 +38,22 @@ static func spawn(parent: Node, pos: Vector2, v: Vector2, dmg: float, c: Color, 
 	p.pierce = prc
 	p.on_hit = cb
 	p.z_index = 15
+	if not is_hostile: p._voice = [Spells.voice, Spells.theirs]
 	parent.add_child(p)
 	Stage.actor(p)
 	if is_hostile and RiftNet.now != null: RiftNet.now.thrown(p)
 	return p
 
 func _physics_process(delta: float) -> void:
+	var heard := Spells.say(_voice[0], _voice[1])
+	_step(delta)
+	Spells.unsay(heard)
+
+func _step(delta: float) -> void:
 	was = global_position
 	if not hostile and not EliteKit.wards.is_empty(): delta *= EliteKit.hush(position)
 	if _long <= 0.0: _long = life
+	if not _solid and Spells.theirs and nth % 3 != 0 and look in ["arrow", "knife", "shard", "orb"]: _solid = true      # of another player's volley every third is drawn; all of them strike
 	if not _solid and Fx.solid(get_parent()):
 		_solid = true
 		var kind := look if look != "" else ("crest" if wave > 0.0 else "orb")
@@ -86,8 +94,7 @@ func _physics_process(delta: float) -> void:
 				queue_free()
 				return
 	else:
-		for n in get_tree().get_nodes_in_group("damageable"):
-			var t := n as Node2D
+		for t in WeaponController.about(get_tree(), position, radius):
 			if WeaponController.gap(t, position) <= radius and not _hit_ids.has(t.get_instance_id()):
 				_hit_ids[t.get_instance_id()] = true
 				if on_hit.is_valid():

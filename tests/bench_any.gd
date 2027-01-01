@@ -113,6 +113,7 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 		var far := Vector2(235, 0) if p.weapons.def.kind == "projectile" else Vector2.ZERO
 		for i in 8: _foe(mid + far + Vector2.from_angle(i * TAU / 8.0) * (70.0 + 40.0 * (i % 2)), false)
 	var dealt := 0.0
+	var most := 0.0      # the greatest that one foe lost in one step: what the numbers over it say
 	var tough := 0.0
 	var healed := 0.0
 	var hurt_t := 1.0
@@ -127,6 +128,7 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 			var ok: bool = is_instance_valid(f[0]) and not f[0].health.is_dead()
 			var now: float = f[0].health.current if ok else 0.0
 			dealt += maxf(f[1] - now, 0.0)
+			most = maxf(most, f[1] - now)
 			f[1] = now
 			if ok: f[0].global_position = f[0].global_position.lerp(f[2], 0.02)
 			elif i % 6 == 0:
@@ -150,5 +152,6 @@ func _fight(j: Dictionary, boss: bool) -> Array:
 		BOT.dash(p, to)
 		if p.weapons.def.has("mag") and p.weapons.ammo <= 0: p.weapons.start_reload()
 		p.weapons.press_primary(to)
+	print("M %s %s | %.0f a second | %.0f at once at most" % [j.n, "foe" if boss else "crowd", dealt / (n / 60.0), most])
 	print("T %s %s | life %.0f | ward %.0f | armor %.2f | guard %.2f" % [j.n, "foe" if boss else "crowd", why[0], why[1], why[2], why[3]])
 	return [dealt / (n / 60.0) / alone, n / tough, healed / (n / 60.0)]

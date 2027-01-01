@@ -12,13 +12,14 @@ var _pull: float = -1.0            ## vortex wind-up
 var _t: float = 0.0
 var thorns: float = 0.0           ## seconds what strikes it is struck back
 var anger: int = 0                ## avenger: how many of its pack have fallen
+var _risen: bool = false          ## it has shown itself (EliteFx.rise)
 var _bodied: bool = false         ## Auras shows it all in 3D
 var _tag: Node2D = null            ## name and powers over its head, clear of the creature's outline shader
 
 const PULL_R := 330.0
 const WARD_R := 175.0            ## how far the air is thick round one with an Arrow Ward
-const K := {"molten": 8.0, "burst": 24.0, "frozen": 17.0, "mortar": 17.0, "blighted": 10.0, "spark": 9.0, "arcane": 12.0,
-	"thunder": 17.0, "orbiter": 12.0, "erupting": 17.0, "firechain": 12.0, "pulsing": 13.0, "toxic": 13.0, "thorned": 6.0, "ground": 9.0, "doom": 30.0}   ## damage before the floor's threat
+const K := {"tethering": 9.0, "tidal": 14.0, "ringing": 16.0, "molten": 8.0, "burst": 24.0, "frozen": 17.0, "mortar": 17.0, "blighted": 10.0, "spark": 9.0, "arcane": 12.0,
+	"thunder": 17.0, "orbiter": 12.0, "erupting": 17.0, "firechain": 12.0, "pulsing": 13.0, "toxic": 13.0, "thorned": 6.0, "ground": 9.0, "doom": 30.0, "starfall": 17.0, "bonestorm": 14.0, "cyclone": 10.0, "reaper": 15.0}   ## damage before the floor's threat
 var pack: Array = []              ## those it came with (Room._bring)
 var _scare: float = 0.0           ## seconds till its blows can frighten him again
 static var wards: Array[EliteKit] = []      ## in whose air his shots crawl
@@ -139,6 +140,9 @@ func _physics_process(delta: float) -> void:
 	if not _bodied and Fx.solid(foe.get_parent()) != null and Stage.turn():
 		_bodied = true
 		Auras.elite(self, Spells.now)
+	if not _risen and _bodied and not foe.asleep and foe.visible:
+		_risen = true
+		if not foe is Boss and not foe.health.is_dead(): EliteFx.rise(foe, Spells.now)
 	if foe.mirror:      # its powers are at work elsewhere; here only the light of them runs on
 		shield = maxf(shield - delta, 0.0)
 		thorns = maxf(thorns - delta, 0.0)
@@ -179,64 +183,87 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 		"molten":
 			if foe.velocity.length() > 15.0:
 				_zone(foe.global_position, 34.0, 0.7, K.molten, p, {"dur": 2.4})
-		"frozen":
+		"frozen":      # balls of ice come down, and a moment later they burst into spikes
 			for i in 3:
-				_zone(hero.global_position + Vector2.from_angle(TAU * i / 3.0 + randf()) * randf_range(20.0, 60.0 if i == 0 else 130.0), 78.0, 1.5, K.frozen, p, {"skin": "ice", "effect": "chill"})
-		"vortex":
-			if to.length() < PULL_R:
-				_pull = 0.0
+				var at := hero.global_position + Vector2.from_angle(TAU * i / 3.0 + randf()) * randf_range(20.0, 60.0 if i == 0 else 130.0)
+				if _zone(at, 62.0, 1.1, K.frozen * 0.7, p, {"skin": "ice", "effect": "chill", "lob": foe.global_position}) == null: continue
+				var turn := randf() * TAU
+				_later(1.35, func() -> void: for k in 4: for j in 2: _zone(at + Vector2.from_angle(turn + PI * 0.5 * k) * (70.0 + 52.0 * j), 32.0, 0.45 + 0.1 * j, K.frozen * 0.6, p, {"skin": "ice"}))
+		"vortex":      # the floor turns under him; then it closes its hand
+			if to.length() < 420.0:
+				_more("well", foe.global_position, {"warn": 0.7, "dur": 2.2, "pull": 135.0, "reach": PULL_R + 60.0, "r": 30.0, "dmg": 8.0, "tick": 0.7}, p)
+				_later(2.5, func() -> void: if foe.global_position.distance_to(hero.global_position) < PULL_R and not hero.flying(): _pull = 0.0)
 				Sfx.play("enemy_telegraph")
-		"jailer":
-			_zone(hero.global_position, 62.0, 0.95, 4.0, p, {"skin": "bone", "effect": "root"})
+		"jailer":      # irons, and a chain to the place where they closed
+			var cell := hero.global_position
+			_zone(cell, 62.0, 0.95, 4.0, p, {"skin": "chain", "effect": "root"})
+			_more("leash", cell, {"warn": 1.5, "dur": 3.0, "r": 165.0, "dmg": 6.0, "tick": 0.6}, p)
 		"teleporter":
 			if to.length() > 130.0:
 				var rm := foe.get_parent() as Room
 				var at := hero.global_position + Vector2.from_angle(randf() * TAU) * 100.0
 				if rm == null or not rm.solid_at(at):
 					Fx.burst(foe.get_parent(), foe.global_position, _col(p), 12, 50.0)
+					var sp4 := Fx.solid(foe.get_parent())
+					if sp4 != null: for q in [foe.global_position, at]:
+						sp4.column(q, 90.0, 320.0, _col(p), 0.5)
+						sp4.wisp(q, 44.0, 74.0, _col(p), 0.5)
+						sp4.star(q, 40.0, 70.0, _col(p), 0.2)
+					_zone(foe.global_position, 78.0, 0.8, 13.0, p)      # what it leaves behind goes off
 					foe.global_position = at
 					Stage.jumped(foe)
 					foe.cd = maxf(foe.cd, 0.6)   # never strikes the moment it lands
 					Fx.ring(foe.get_parent(), at, 60.0, _col(p), 0.4)
 		"shielding":
 			shield = 1.2 if foe is Boss else 2.2
+			var held := mates()      # one of its pack stands under it too; when it breaks, splinters
+			if not held.is_empty() and (held[0] as Enemy).kit != null: ((held[0] as Enemy).kit as EliteKit).shield = maxf((held[0] as Enemy).kit.shield, 1.4)
+			_later(shield, func() -> void: _more("ring", foe.global_position, {"warn": 0.25, "dur": 0.9, "v": 260.0, "r0": 40.0, "thick": 20.0, "gaps": [[0.0, 0.5], [2.1, 0.5], [4.2, 0.5]], "dmg": 10.0}, p))
 			Sfx.play("special_sword")
-		"mortar":
+		"mortar":      # four in a row, walking over him
 			if to.length() > 170.0:
-				for i in 2:
-					_zone(hero.global_position + Vector2(randf_range(-70, 70), randf_range(-70, 70)) * i, 56.0, 1.1, K.mortar, p)
+				var step := Vector2.from_angle(randf() * TAU) * 64.0
+				for i in 4: _zone(hero.global_position + step * (i - 1.5), 54.0, 0.95 + 0.22 * i, K.mortar, p, {"skin": "stone", "lob": foe.global_position})
 		"blighted":
-			_zone(hero.global_position, 82.0, 1.0, K.blighted, p, {"dur": 3.6})
+			_zone(hero.global_position, 82.0, 1.0, K.blighted, p, {"dur": 4.2, "skin": "plague", "go": hero.velocity.limit_length(1.0) * 42.0})      # it creeps the way he was going
 		"arcane":
 			var rm3 := foe.get_parent() as Room      # it stands beside him, and its ray begins on the side away from him
 			var side := Vector2.from_angle(randf() * TAU) * 120.0
 			var by_him := hero.global_position + side
 			if rm3 != null: by_him = rm3._free(by_him)
 			var sp3 := Fx.solid(foe.get_parent())
-			if sp3 != null: sp3.glyph(by_him, 40.0, _col(p), 7.0)
-			_more("beam", by_him, {"warn": 0.9, "dur": 6.0, "n": 1, "a0": side.angle(), "spin": 1.05 if randf() < 0.5 else -1.05, "len": 320.0, "w": 22.0, "skip": 10.0, "tick": 0.5}, p)
+			if sp3 != null: EliteFx.sentry(by_him, sp3, _col(p), 7.0)
+			_more("beam", by_him, {"warn": 0.9, "dur": 6.0, "n": 2, "a0": side.angle() + PI * 0.5, "spin": 0.95 if randf() < 0.5 else -0.95, "len": 300.0, "w": 22.0, "skip": 10.0, "tick": 0.5}, p)
 		"thunder":
 			for i in 5:
 				_later(0.55 * i, func() -> void:
-					_zone(hero.global_position + hero.velocity * 0.25 + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 46.0), 58.0, 0.75, K.thunder, p, {"skin": "storm", "effect": "stun"}))
+					if i < 4: _zone(hero.global_position + hero.velocity * 0.25 + Vector2.from_angle(randf() * TAU) * randf_range(0.0, 46.0), 58.0, 0.75, K.thunder, p, {"skin": "storm", "effect": "stun"})
+					else:      # the last one forks
+						var hit := hero.global_position
+						_zone(hit, 66.0, 0.9, K.thunder, p, {"skin": "storm", "effect": "stun"})
+						for k in 3: _more("beam", hit, {"skin": "storm", "warn": 1.0, "dur": 0.3, "a0": TAU * k / 3.0 + _t, "len": 260.0, "w": 24.0, "skip": 50.0}, p))
 		"orbiter":
-			_more("orbit", hero.global_position + Vector2.from_angle(randf() * TAU) * 60.0, {"skin": "storm", "warn": 0.9, "dur": 6.5, "n": 3, "rr": 14.0, "r0": 105.0, "sway": 26.0, "spin": 2.1, "a0": randf() * TAU}, p)
+			_more("orbit", hero.global_position + Vector2.from_angle(randf() * TAU) * 60.0, {"skin": "storm", "warn": 0.9, "dur": 6.5, "n": 4, "rr": 14.0, "r0": 175.0, "r1": 62.0, "sway": 18.0, "spin": 1.9, "a0": randf() * TAU}, p)
 		"erupting":
-			var along := to.normalized()
-			for i in 7:
-				_zone(foe.global_position + along * (80.0 + 74.0 * i) + along.orthogonal() * randf_range(-22, 22), 44.0, 0.8 + 0.13 * i, K.erupting, p, {"dur": 1.5})
+			var run := [foe.global_position, to.angle()]      # a crack that bends after him
+			for i in 11: _later(0.12 * i, func() -> void:
+				run[1] = (run[1] as float) + clampf(angle_difference(run[1], (hero.global_position - (run[0] as Vector2)).angle()), -0.2, 0.2)
+				run[0] = (run[0] as Vector2) + Vector2.from_angle(run[1]) * 62.0
+				_zone(run[0], 42.0, 0.7, K.erupting, p, {"dur": 1.3}))
 		"firechain":
 			var near := _pack()
 			near.sort_custom(func(a: Enemy, b: Enemy) -> bool: return a.global_position.distance_to(foe.global_position) < b.global_position.distance_to(foe.global_position))
-			for o in near.slice(0, 2):
+			for o in near.slice(0, 3):
 				_more("line", foe.global_position, {"a": foe, "b": o, "w": 16.0, "warn": 0.8, "dur": 3.4, "tick": 0.6}, p)
 		"walling":
 			if to.length() < 420.0 and foe.get_parent() is Room:
 				Barrier.raise(foe.get_parent() as Room, hero.global_position + to.normalized() * 92.0, to.angle() + PI * 0.5, _col(p))
+				for i in 4: _zone(foe.global_position.lerp(hero.global_position, 0.4 + 0.2 * i), 44.0, 0.9 + 0.14 * i, 12.0, p, {"skin": "stone"})      # and stones come for whoever stands before it
 		"pulsing":
-			_more("ball", foe.global_position, {"skin": "ice", "warn": 0.7, "dur": 7.0, "v": to.normalized() * 118.0, "home": 1.5, "r": 27.0, "bounce": 99, "effect": "chill", "tick": 1.1}, p)
+			var heart := _more("ball", foe.global_position, {"skin": "ice", "warn": 0.7, "dur": 7.0, "v": to.normalized() * 118.0, "home": 1.5, "r": 27.0, "bounce": 99, "effect": "chill", "tick": 1.1}, p)
+			for i in 3: _later(1.9 + 1.7 * i, func() -> void: if is_instance_valid(heart) and not foe.health.is_dead(): _more("ring", heart.global_position, {"skin": "ice", "warn": 0.3, "dur": 0.8, "v": 200.0, "r0": 30.0, "thick": 18.0, "gaps": [[_t, 0.8], [_t + PI, 0.8]], "effect": "chill", "dmg": 9.0}, p))      # it beats
 		"toxic":
-			_more("beam", foe.global_position, {"warn": 0.95, "dur": 1.5, "n": 4, "a0": to.angle(), "len": 420.0, "w": 34.0, "skip": 26.0, "tick": 0.6}, p)
+			_more("beam", foe.global_position, {"warn": 0.95, "dur": 2.4, "n": 4, "a0": to.angle() + 0.5, "spin": 0.5 if randf() < 0.5 else -0.5, "len": 400.0, "w": 30.0, "skip": 26.0, "tick": 0.6}, p)
 		"illusion":
 			var room := foe.get_parent() as Room
 			if room != null and foe.health.current < foe.health.max_health * 0.85:
@@ -248,6 +275,7 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 					twin.health.max_health = foe.health.max_health * 0.04
 					twin.health.current = twin.health.max_health
 					twin.dmg_mult = foe.dmg_mult * 0.4
+					twin.died.connect(func(x: Enemy) -> void: _zone(x.global_position, 74.0, 0.7, 11.0, p))      # struck down, it bursts
 					Fx.ring(room, twin.global_position, 60.0, _col(p), 0.4)
 		"doors":      # one under him, the other before its teeth; whoever stands in one comes out of the other
 			var rm2 := foe.get_parent() as Room
@@ -259,11 +287,42 @@ func _use(p: String, hero: Player, to: Vector2) -> void:
 				b.h["twin"] = a
 		"ground":
 			for i in 3:
-				_later(0.6 * i, func() -> void: _zone(hero.global_position, 74.0, 0.85, K.ground, p, {"dur": 3.8}))
+				_later(0.6 * i, func() -> void:
+					var at := hero.global_position
+					_zone(at, 66.0, 0.85, K.ground, p, {"dur": 3.4})
+					_later(1.5, func() -> void: for k in 2: _zone(at + Vector2.from_angle(_t * 3.0 + PI * k) * 92.0, 44.0, 0.7, K.ground, p, {"dur": 2.2})))      # it spreads
+		"starfall":
+			for i in 5:
+				_later(0.42 * i, func() -> void:
+					var where := hero.global_position + hero.velocity * 0.2 + Vector2.from_angle(randf() * TAU) * (0.0 if i == 0 else randf_range(0.0 if i % 2 == 0 else 60.0, 120.0))
+					var sp6 := Fx.solid(foe.get_parent())
+					if _zone(where, 62.0, 1.15, K.starfall, p, {"dur": 1.0}) != null and sp6 != null: sp6.fall(where, 62.0, _col(p), 1.15))
+		"bonestorm":
+			var g := randf() * TAU
+			_more("ring", foe.global_position, {"skin": "bone", "warn": 0.9, "dur": 1.9, "v": 215.0, "r0": 46.0, "thick": 24.0, "gaps": [[g, 0.42], [g + 2.1, 0.42], [g + 4.2, 0.42]]}, p)
+			_later(2.2, func() -> void: _more("ring", foe.global_position, {"skin": "bone", "warn": 0.5, "dur": 1.75, "v": -230.0, "r0": 440.0, "thick": 24.0, "gaps": [[g + 1.0, 0.42], [g + 3.1, 0.42], [g + 5.2, 0.42]]}, p))      # and home again
+		"cyclone":
+			for i in 2:
+				_more("ball", foe.global_position + to.normalized().rotated(0.9 - 1.8 * i) * 50.0, {"skin": "wind", "warn": 0.9, "dur": 6.0, "v": to.normalized().rotated(0.6 - 1.2 * i) * 135.0, "home": 0.75, "r": 34.0, "bounce": 99, "tick": 0.9}, p)
+		"reaper":
+			for i in 3:
+				_more("fling", foe.global_position, {"warn": 0.75, "dur": 1.7, "d": to.normalized().rotated(0.55 * (i - 1)), "len": 430.0, "curve": 90.0 * (i - 1), "r": 30.0}, p)
 		"doom":
+			var sp7 := Fx.solid(foe.get_parent())
+			if sp7 != null: _later(2.0, func() -> void: if is_instance_valid(sp7): sp7.charge(hero.global_position, 0.6, _col(p)))
 			_zone(hero.global_position, 118.0, 2.6, K.doom, p, {"mark": true, "chase": 235.0, "lock": 0.6})
+			_later(2.15, func() -> void: _zone(hero.global_position, 250.0, 1.15, K.doom * 0.5, p, {"hole": 135.0}))      # whoever ran too far meets its edge
 		"thorned":
 			thorns = 2.4
+			if foe.kind != "guard": _zone(foe.global_position, 150.0, 0.8, 13.0, p, {"skin": "thorn", "hole": 70.0})
+		"tethering":      # a chain between him and it
+			_more("leash", foe.global_position, {"on": foe, "warn": 0.9, "dur": 4.0, "r": 215.0, "tick": 0.55}, p)
+		"tidal":      # blades of water, one after another, each a little beside the last
+			for i in 3: _later(0.5 * i, func() -> void:
+				var way := (hero.global_position - foe.global_position).angle() + (i - 1) * 0.5
+				_more("ring", foe.global_position, {"warn": 0.7, "dur": 1.9, "v": 290.0, "r0": 40.0, "thick": 26.0, "gaps": [[way + PI, PI - 0.5]]}, p))
+		"ringing":      # near it, then far from it, then near
+			for i in 3: _later(0.6 * i, func() -> void: _zone(foe.global_position, 150.0 if i % 2 == 0 else 300.0, 0.95, K.ringing, p, {"hole": 0.0 if i % 2 == 0 else 150.0}))
 			Sfx.play("special_sword")
 
 var _soon: Array = []

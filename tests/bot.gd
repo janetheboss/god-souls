@@ -35,6 +35,7 @@ static func bar(cls: String, sid: String = "") -> Array:
 static func dash(p: Player, to: Vector2) -> void:
 	var s := p.skills.def(SkillsData.BAR)
 	if p.skills.riding() or p.flying() or OS.has_environment("NODASH"): return
+	if p.legend.powers.values().any(func(q): return q.get("while", "") == "ground" and not p.legend.holds("ground")) and range(p.skills.bar.size()).any(func(i): return p.skills.def(i).get("id", "") == "hallowed_ground" and p.skills.missing(i) == ""): return      # first the ground his set lives on
 	var lives := p.legend.powers.values().any(func(q): return q.get("on", "") == "dash" or [q.get("of", ""), q.get("by", ""), (q.get("tune", {}) as Dictionary).get("spell", "")].any(func(who): return who in [s.id, "tag:move"]))
 	if lives or to.length() > 300.0: p.try_dash(to)
 

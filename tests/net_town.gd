@@ -301,7 +301,7 @@ func _host() -> void:
 	# the owner leaves: the other looks after the foes, and nothing is lost
 	g.run.room.place(g.run.player, rm.map.pos_of(rm.packs[0].cell) + Vector2(160, 0))
 	bid("go", rm.map.pos_of(rm.packs[0].cell) + Vector2(190, 0))
-	await until(func() -> bool: return rm.enemies.size() > 2, 5.0)
+	await until(func() -> bool: return rm.enemies.size() > 2 and rm.packs.all(func(q: Dictionary) -> bool: return not q.spawned or q.members.size() == q.foes.size()), 12.0)      # a horde comes one by one
 	await wait(0.4)
 	var many := rm.enemies.filter(func(e): return is_instance_valid(e) and not e.health.is_dead()).size()
 	g.leave_run()

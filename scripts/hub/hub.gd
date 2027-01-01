@@ -97,7 +97,7 @@ static func joined() -> void:
 
 static func _reckon() -> Array:
 	var fd := FloorsData.get_floor(THEME).duplicate(true)
-	fd.merge({"accent": Color(1.0, 0.62, 0.28), "tint": Color(1.0, 0.92, 0.84), "ambient": 0.3, "sun": 0.55, "wet": 0.35, "much": 0.25}, true)
+	fd.merge({"accent": Color(1.0, 0.62, 0.28), "tint": Color(1.0, 0.92, 0.84), "ambient": 0.3, "sun": 0.55, "wet": 0.35, "much": 0.25, "strew": [["gravel", 12, 0.9], ["turf", 14, 0.75, 1]]}, true)
 	var m := RiftMap.drawn(PLAN, "city", START)
 	return [m, fd, m.wall_polygons(), Terrain.lay(m, fd)]
 

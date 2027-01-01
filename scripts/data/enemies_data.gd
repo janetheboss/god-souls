@@ -56,6 +56,30 @@ const ENEMIES: Dictionary = {
 	"ink_wraith": {"name": "Ink Wraith", "hp": 95.0, "speed": 88.0, "behavior": "blink", "pool": 2.6, "damage": 12.0, "range": 420.0, "reach": 56.0, "tele": 0.5, "cd": 2.8, "radius": 14.0, "color": Color(0.3, 0.4, 0.75)},
 	"tome_mimic": {"name": "Tome Mimic", "hp": 130.0, "speed": 92.0, "behavior": "leap", "damage": 13.0, "range": 330.0, "tele": 0.45, "cd": 2.0, "aoe": 58.0, "radius": 16.0, "color": Color(1.0, 0.6, 0.25)},
 	"iron_scribe": {"name": "Iron Scribe", "hp": 360.0, "speed": 58.0, "behavior": "ranged", "shots": 7, "spread": 80.0, "damage": 13.0, "range": 440.0, "pref": 260.0, "tele": 0.75, "cd": 1.9, "proj_speed": 320.0, "radius": 20.0, "color": Color(1.0, 0.65, 0.3)},
+	# The Wreckers' Shore
+	"drowned_mate": {"name": "Drowned Mate", "hp": 120.0, "speed": 82.0, "behavior": "melee", "damage": 11.0, "range": 50.0, "tele": 0.5, "cd": 1.2, "radius": 15.0, "color": Color(0.5, 0.8, 0.85)},
+	"reef_crab": {"name": "Reef Crab", "hp": 260.0, "speed": 78.0, "behavior": "charger", "damage": 15.0, "range": 300.0, "tele": 0.6, "cd": 2.4, "radius": 21.0, "color": Color(1.0, 0.55, 0.35)},
+	"net_hag": {"name": "Net Hag", "hp": 95.0, "speed": 62.0, "behavior": "lobber", "damage": 11.0, "range": 480.0, "pref": 320.0, "tele": 0.85, "cd": 2.3, "aoe": 66.0, "radius": 14.0, "color": Color(0.5, 0.9, 0.75)},
+	# The Weeping Mire
+	"bog_toad": {"name": "Bog Toad", "hp": 190.0, "speed": 74.0, "behavior": "leap", "damage": 14.0, "range": 340.0, "tele": 0.55, "cd": 2.3, "aoe": 72.0, "radius": 20.0, "color": Color(0.7, 0.85, 0.35)},
+	"reed_wicker": {"name": "Wicker Man", "hp": 85.0, "speed": 92.0, "behavior": "burst", "damage": 17.0, "range": 76.0, "tele": 0.55, "cd": 1.0, "aoe": 88.0, "last": 0.9, "radius": 16.0, "color": Color(1.0, 0.7, 0.3)},
+	"peat_hulk": {"name": "Peat Hulk", "hp": 360.0, "speed": 52.0, "behavior": "quake", "damage": 17.0, "range": 150.0, "tele": 0.85, "cd": 2.6, "aoe": 110.0, "radius": 22.0, "color": Color(0.8, 0.65, 0.35)},
+	# The Black Caldera
+	"ash_drake": {"name": "Ash Drake", "hp": 150.0, "speed": 96.0, "behavior": "charger", "damage": 14.0, "range": 330.0, "tele": 0.55, "cd": 2.3, "radius": 18.0, "color": Color(1.0, 0.45, 0.2)},
+	"cinder_shaman": {"name": "Ash Speaker", "hp": 95.0, "speed": 60.0, "behavior": "mend", "damage": 12.0, "range": 480.0, "pref": 330.0, "tele": 0.85, "cd": 2.4, "aoe": 64.0, "radius": 14.0, "color": Color(1.0, 0.6, 0.25)},
+	"obsidian_guard": {"name": "Obsidian Guard", "hp": 340.0, "speed": 56.0, "behavior": "melee", "damage": 18.0, "range": 64.0, "tele": 0.65, "cd": 1.5, "radius": 21.0, "color": Color(0.85, 0.3, 0.2)},
+	# The Field of the Last War
+	"trench_dead": {"name": "Trench Dead", "hp": 115.0, "speed": 88.0, "behavior": "melee", "damage": 11.0, "range": 50.0, "tele": 0.48, "cd": 1.15, "radius": 15.0, "color": Color(0.85, 0.65, 0.45)},
+	"dead_bowman": {"name": "Dead Bowman", "hp": 80.0, "speed": 72.0, "behavior": "ranged", "shots": 3, "spread": 16.0, "damage": 8.0, "range": 460.0, "pref": 320.0, "tele": 0.6, "cd": 2.1, "proj_speed": 380.0, "radius": 13.0, "color": Color(0.95, 0.75, 0.5)},
+	"war_boar": {"name": "War Boar", "hp": 290.0, "speed": 98.0, "behavior": "charger", "damage": 17.0, "range": 360.0, "tele": 0.65, "cd": 2.6, "radius": 22.0, "color": Color(0.9, 0.5, 0.3)},
+	# The Thousand Steps
+	"stone_lion": {"name": "Step Lion", "hp": 240.0, "speed": 90.0, "behavior": "leap", "damage": 15.0, "range": 340.0, "tele": 0.5, "cd": 2.2, "aoe": 70.0, "radius": 20.0, "color": Color(0.95, 0.85, 0.6)},
+	"step_pilgrim": {"name": "Bell Pilgrim", "hp": 130.0, "speed": 64.0, "behavior": "quake", "damage": 12.0, "range": 130.0, "tele": 0.7, "cd": 2.4, "aoe": 88.0, "radius": 15.0, "color": Color(1.0, 0.75, 0.4)},
+	"sky_monk": {"name": "Sky Monk", "hp": 110.0, "speed": 92.0, "behavior": "blink", "damage": 13.0, "range": 420.0, "reach": 58.0, "tele": 0.45, "cd": 2.7, "radius": 14.0, "color": Color(1.0, 0.85, 0.55)},
+	# The Clockwork Deep
+	"brass_soldier": {"name": "Brass Soldier", "hp": 140.0, "speed": 76.0, "behavior": "melee", "damage": 12.0, "range": 54.0, "tele": 0.5, "cd": 1.2, "radius": 15.0, "color": Color(1.0, 0.78, 0.4)},
+	"spring_spider": {"name": "Spring Spider", "hp": 75.0, "speed": 118.0, "behavior": "leap", "damage": 10.0, "range": 320.0, "tele": 0.4, "cd": 1.9, "aoe": 52.0, "radius": 13.0, "color": Color(1.0, 0.65, 0.3)},
+	"boiler_brute": {"name": "Boiler Brute", "hp": 380.0, "speed": 50.0, "behavior": "beam", "damage": 16.0, "range": 440.0, "pref": 220.0, "tele": 0.95, "cd": 2.4, "radius": 22.0, "color": Color(1.0, 0.6, 0.25)},
 	"fallen_champion": {"name": "Fallen Champion", "hp": 590.0, "speed": 65.0, "behavior": "lobber", "damage": 24.0, "range": 520.0, "pref": 300.0, "tele": 0.8, "cd": 1.8, "aoe": 95.0, "radius": 24.0, "color": Color(1.0, 0.7, 0.2)},
 }
 

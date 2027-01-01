@@ -208,7 +208,7 @@ func _cube() -> void:
 	s.shards = Cube.COST * 4 + 10
 	for c in ClassData.ORDER:
 		var all := Cube.all_for(c)
-		check(all.size() == {"knight": 93, "hunter": 81, "monk": 78, "mage": 76, "druid": 77}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.SORTS.keys().all(func(p): return all.any(func(id): return Cube.sort_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some of each sort" % [c, all.size()])
+		check(all.size() == {"knight": 95, "hunter": 81, "monk": 78, "mage": 76, "druid": 77}[c] and all.all(func(id): return RelicsData.get_def(id).rarity == "legendary") and Cube.SORTS.keys().all(func(p): return all.any(func(id): return Cube.sort_of(id) == p)), "%s: %d powers to unlock, all of legendaries, some of each sort" % [c, all.size()])
 	check(not Cube.unlock(s, "knight", "g_bell_head") and not Cube.unlock(s, "knight", "nothing") and s.shards == Cube.COST * 4 + 10, "no set piece, nothing that is not there")
 	check(Cube.unlock(s, "knight", "r_draupnir") and Cube.on(s, "knight") == {"1": "r_draupnir"} and s.shards == Cube.COST * 3 + 10 and not Cube.unlock(s, "knight", "r_draupnir"), "unlocked once, for shards, and chosen at once")
 	check(Cube.unlock(s, "knight", "r_andvari") and Cube.on(s, "knight") == {"1": "r_draupnir", "2": "r_andvari"}, "a second jewel lies beside it")

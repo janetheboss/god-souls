@@ -301,6 +301,27 @@ const WAYS: Dictionary = {
 	"blink": {"idle": "Sword_Idle", "walk": "Walk", "blow": CUT},
 	"call": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL},
 	"mend": {"idle": "Idle", "walk": "Walk", "blow": CALL},
+	"drowned_mate": {"idle": "Zombie_Idle", "walk": "Zombie_Walk_Fwd", "blow": CLAW},
+	"net_hag": {"idle": "Idle", "walk": "Idle", "blow": CALL},
+	"peat_hulk": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SLAM},
+	"obsidian_guard": {"idle": "Idle", "walk": "Walk", "blow": CLEAVE},
+	"cinder_shaman": {"idle": "Idle", "walk": "Walk", "blow": CALL},
+	"trench_dead": {"idle": "Sword_Idle", "walk": "Walk", "blow": SWORD},
+	"dead_bowman": {"idle": "BowIdle", "walk": "Walk", "blow": SHOT},
+	"war_boar": {"idle": "Zombie_Idle", "walk": "Jog_Fwd", "blow": CLAW},
+	"step_pilgrim": {"idle": "Idle", "walk": "Walk", "blow": OVER},
+	"sky_monk": {"idle": "Idle", "walk": "Walk", "blow": THRUST},
+	"brass_soldier": {"idle": "Idle", "walk": "Walk_Formal", "blow": SWORD},
+	"boiler_brute": {"idle": "Idle", "walk": "Walk", "blow": THROW},
+	"wrecker_king": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SWEEP},
+	"last_ferryman": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": SWEEP},
+	"mountain_smith": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"last_general": {"idle": "Sword_Idle", "walk": "Walk_Formal", "blow": CALL, "bash": CLEAVE},
+	"gravemaker": {"idle": "Zombie_Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"bell_keeper": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": OVER},
+	"step_colossus": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
+	"clockmaker": {"idle": "Idle", "walk": "Walk_Formal", "blow": CALL, "bash": THRUST},
+	"iron_regent": {"idle": "Idle", "walk": "Walk", "blow": CALL, "bash": SLAM},
 	"toll_warden": {"idle": "Zombie_Idle", "walk": "Walk", "blow": OVER},
 	"spine_spitter": {"idle": "Zombie_Idle", "walk": "Walk", "blow": THROW},
 	"stitched_ogre": {"idle": "Zombie_Idle", "walk": "Walk", "blow": SWEEP},
@@ -361,7 +382,7 @@ static func _solid(e: Enemy, h: float, feet: float, off: Vector2, col: Color) ->
 		return false
 	var pp := Puppets.one(e)
 	if not e is Boss and not pp._live.has(e.get_instance_id()) and not pp._free.is_empty() and not Stage.turn(): return true      # one body a picture: a pack that came into sight at once stopped the game
-	var fine := 3 if e is Boss else (2 if e.hit_radius * e.size_k >= 20.0 else 1)       # the larger, the more finely it is painted, while there is room
+	var fine := 3 if e is Boss else (2 if e.hit_radius * e.size_k >= 20.0 and (e.elite or pp._free.size() > 60) else 1)       # the larger, the more finely it is painted, while there is room
 	var b := pp.body(e, e.def_id, fine)
 	while b.is_empty() and fine > 1:
 		fine -= 1
@@ -579,7 +600,7 @@ const BOSS_FIG_H := 250.0   ## on-screen height of a posed boss, feet to helm
 
 ## The pose for what the boss is doing: winding up (by attack), striking, charging, staggered, walking or idle.
 ## Phase two and on uses the "broken" set. Returns [pose, frame].
-const BODY_MOVES: Array[String] = ["blow", "charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale",
+const BODY_MOVES: Array[String] = ["long_swing", "antler_rake", "pincers", "tail_lash", "tail_storm", "the_pole", "the_ram", "the_great_hammer", "meat_hooks", "single_combat", "its_tread", "the_anchor", "scourge", "he_swings_the_rope", "the_block", "hammer_rain", "her_tongue", "blow", "charge", "pounce", "ricochet", "tongue", "hop_quake", "star_trail", "returning_axe", "guillotine", "snapping_necks", "thrown_key", "three_blows", "inhale",
 	"toll", "crystal_strafe", "swallow", "four_cleavers", "falling_bells", "skull_bowling", "the_lash", "snapping_jaws"]
 static func boss_pose(b: Boss, counts: Dictionary) -> Array:
 	var t := str(b._pending.get("t", "")) if b.state == "tele" else b.last_t

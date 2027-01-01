@@ -114,6 +114,7 @@ static func _shine(parent: Node, pos: Vector2, c: Color, r: float, sec: float) -
 
 ## Camera shake (decays over dur). Safe to call anywhere; does nothing without a Camera2D.
 static func shake(node: Node, amt: float, dur: float = 0.22) -> void:
+	if Spells.theirs: return      # what others do does not shake his picture
 	amt *= Looks.shake
 	if amt <= 0.0 or node == null or not is_instance_valid(node) or not node.is_inside_tree():
 		return
@@ -150,6 +151,7 @@ static func popup(parent: Node, pos: Vector2, s: String, c: Color, big: bool = f
 ## What a foe suffers, as a number over its head: one for each foe. Blows that follow at once are added to it, so that it counts up and does not pile up.
 ## rank: 0 a tick or an echo, 1 a blow, 2 a critical one, 3 from behind or out of hiding.
 static func hurt(parent: Node, t: Node2D, much: float, c: Color, rank: int = 1) -> void:
+	if Spells.theirs: return      # nor do their numbers hide his
 	var sp := solid(parent)
 	if sp: sp.tally(t, much, c, rank)
 	else: popup(parent, WeaponController.center_of(t), short(much), c, rank > 1)

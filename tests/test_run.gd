@@ -61,7 +61,7 @@ func _init() -> void:
 		await frames(20)
 		quiet_ok = quiet_ok and room.boss == null and room.state == "hunt"
 		var guard := 0
-		while not room.full and not room.empty() and guard < 60:   # clear pack after pack along the way
+		while not room.full and not room.empty() and guard < 900:   # clear pack after pack along the way
 			guard += 1
 			for pk in room.packs:
 				if not pk.spawned:
@@ -107,7 +107,7 @@ func _init() -> void:
 	var at := {}
 	for i in 1000:
 		var plan := RunController.make_plan(dice, 1)
-		var wide := range(5).filter(func(k): return RiftMap.kind_for(FloorsData.get_floor(plan[k].theme).layout, plan[k].seed) in ["plain", "court"])
+		var wide := range(5).filter(func(k): return RiftMap.kind_for(FloorsData.get_floor(plan[k].theme).layout, plan[k].seed) in RiftMap.OPEN)
 		mix[wide.size()] = mix.get(wide.size(), 0) + 1
 		for k in wide: at[k] = at.get(k, 0) + 1
 	check(mix.size() == 2 and mix.get(2, 0) > 400 and mix.get(3, 0) > 400 and range(5).all(func(k): return at.get(k, 0) > 400 and at.get(k, 0) < 600), "each has two or three open floors, the rest are mazes, and none has its fixed place (%s, %s)" % [mix, at])

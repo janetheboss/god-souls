@@ -150,7 +150,7 @@ func _packs() -> void:
 		held = maxi(held, pw.filter(func(q): return AffixData.POWERS[q].get("holds", false)).size())
 		many += int(pw.size() == 5 and pw.all(func(q): return pw.count(q) == 1))
 	check(held == AffixData.HOLDS and many == 600, "five powers at once, all different, and no more than two that hold him")
-	check(AffixData.POWERS.size() == 33 and AffixData.POWERS.keys().filter(func(q): return AffixData.roll(dice, 40, "boss").has(q) and AffixData.POWERS[q].get("no_boss", false)).is_empty(), "%d powers, and a boss has none that need a pack" % AffixData.POWERS.size())
+	check(AffixData.POWERS.size() == 40 and AffixData.POWERS.keys().filter(func(q): return AffixData.roll(dice, 40, "boss").has(q) and AffixData.POWERS[q].get("no_boss", false)).is_empty(), "%d powers, and a boss has none that need a pack" % AffixData.POWERS.size())
 	var sizes := {}
 	for sd in 40:
 		var r2 := Room.new()
@@ -259,7 +259,12 @@ func _powers() -> void:
 					if i == 2: Projectile.spawn(rm, e.global_position + Vector2(-60, 60), Vector2(600, 0), 1.0, Color.WHITE)
 					if i == 12: ok = rm.get_children().any(func(n): return n is Projectile and not n.hostile and n.global_position.distance_to(e.global_position + Vector2(-60, 60)) < 60.0)
 				"doors": ok = ok or p.global_position.distance_to(e.global_position) < 130.0
-				"ground", "doom": ok = ok or p.health.current < p.health.max_health - 2.0
+				"cyclone":      # it wanders: he stands in its way
+					if i >= 80: for z in get_nodes_in_group("hazard"): if z.kind == "ball" and z.live(): p.global_position = z.global_position
+					ok = ok or p.health.current < p.health.max_health - 2.0
+				"starfall", "reaper": ok = ok or p.health.current < p.health.max_health - 2.0
+				"bonestorm": ok = ok or p.health.current < p.health.max_health - 2.0 or rm.get_children().any(func(n): return n is Hazard and n.kind == "ring" and n.live() and (n.h.gaps as Array).size() == 3 and n.t > 1.6)      # (he may stand in one of its gaps)
+				"ground", "doom", "tethering", "tidal", "ringing": ok = ok or p.health.current < p.health.max_health - 2.0
 				"walling": ok = ok or not get_nodes_in_group("barrier").is_empty() and get_nodes_in_group("barrier").size() == 1
 				"illusion": ok = ok or rm.enemies.size() == foes0 + 2 and rm.enemies.slice(-2).all(func(t): return t.uncounted and t.points == 0.0)
 				"thorned":
@@ -427,16 +432,16 @@ func _wagers() -> void:
 	rc0.player.weapons.power = 0.0
 	for i in 12: rc0._on_enemy_died(rc0.room.add_enemy("cursed_sentinel", rc0.room.entry))
 	check(rc0.streak == 0 and rc0.player.weapons.power == 0.0, "what a boss calls up counts for no Slaughter")
-	for i in 12:
+	for i in RunController.STREAK_MIN + 2:
 		var e: Enemy = rc0.room.add_enemy("cursed_sentinel", rc0.room.entry)
 		e.points = 1.0
 		rc0._on_enemy_died(e)
 	var full_p := rc0.player.weapons.power
 	rc0.rs.shards = 0
 	rc0._process(2.9)
-	var alive := rc0.streak == 12
+	var alive := rc0.streak == RunController.STREAK_MIN + 2
 	rc0._process(0.2)
-	check(alive and rc0.streak == 0 and full_p == RunController.STREAK_POWER and rc0.rs.shards == 0, "Slaughter: the tenth kill gives Power")
+	check(alive and rc0.streak == 0 and full_p == RunController.STREAK_POWER and rc0.rs.shards == 0, "Slaughter: every %dth kill gives Power" % RunController.STREAK_MIN)
 	for i in Remains.MOST + 20: Remains.leave(rc0.room, rc0.room.entry, {}, Color.WHITE, 12.0)
 	check(rc0.room.remains.size() == Remains.MOST, "the floor keeps only the last remains")
 	for rc in made: rc.queue_free()

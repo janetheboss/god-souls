@@ -10,8 +10,8 @@ const ALL: Dictionary = {
 			"cube": ["r_proteus", "w_sword_joyeuse", "w_sword_curtana"], "bar": ["heaven_fist", "heaven_ray", "hallowed_ground", "righteous_blow"], "runes": {"iron_charge": 0, "heaven_ray": 1, "righteous_blow": 3, "hallowed_ground": 2, "heaven_fist": 0}},
 		"bell": {"set": "bell", "items": ["g_bell_head", "g_bell_torso", "g_bell_armr", "g_bell_legs", "g_bell_shoulders", "w_hammer_sharur", "a_isis", "m_hector", "p_gilgamesh", "r_draupnir", "g_metal_ring", "w_shield_teueuelli"],
 			"cube": ["r_proteus", "w_hammer_bhima", "p_hippolyta"], "bar": ["circling_bells", "falling_star", "righteous_blow", "oath_kept"], "runes": {"iron_charge": 0, "righteous_blow": 3, "circling_bells": 1, "oath_kept": 0, "falling_star": 1}},
-		"metal": {"set": "metal", "items": ["g_metal_head", "g_metal_amulet", "g_metal_torso", "g_metal_arml", "g_metal_ring", "w_hammer_kanabo", "l_ajax", "m_hephaestus", "p_hippolyta", "g_bell_shoulders", "r_draupnir", "w_shield_pridwen"],
-			"cube": ["r_proteus", "w_hammer_vajra", "s_empedocles"], "bar": ["deep_pull", "circling_bells", "righteous_blow", "oath_kept"], "runes": {"iron_charge": 0, "deep_pull": 3, "righteous_blow": 3, "oath_kept": 0, "circling_bells": 0}},
+		"metal": {"set": "metal", "items": ["g_metal_head", "g_metal_amulet", "g_metal_torso", "g_metal_arml", "g_metal_ring", "w_sword_ascalon", "l_ajax", "m_heracles", "p_hippolyta", "g_bell_shoulders", "r_draupnir", "w_hammer_kanabo"],
+			"cube": ["r_proteus", "w_sword_hrotti", "w_shield_abas"], "bar": ["deep_pull", "oath_kept", "iron_vow", "iron_skin"], "runes": {"iron_charge": 0, "deep_pull": 0, "oath_kept": 2, "iron_vow": 1, "iron_skin": 1}},
 		"flail": {"items": ["g_waste_head", "g_waste_shoulders", "g_waste_torso", "g_waste_arml", "g_holy_armr", "g_waste_ring", "r_draupnir", "g_waste_pants", "g_waste_legs", "g_waste_weapon", "g_metal_amulet", "w_hammer_yagrush"],
 			"cube": ["a_morpheus", "w_sword_hrunting", "w_shield_ajax"], "bar": ["reaping_circle", "shield_bash", "iron_skin", "oath_kept"], "runes": {"iron_charge": 0, "reaping_circle": 2, "iron_skin": 0, "oath_kept": 0, "shield_bash": 2}},
 		"champion": {"items": ["g_berserk_head", "g_berserk_torso", "g_berserk_arml", "g_holy_armr", "g_berserk_pants", "g_berserk_legs", "g_metal_amulet", "g_berserk_ring", "g_bell_shoulders", "w_sword_excalibur", "r_draupnir", "w_shield_ancile"],
@@ -20,7 +20,7 @@ const ALL: Dictionary = {
 			"cube": ["a_morpheus", "w_hammer_mjolnir", "p_hippolyta"], "bar": ["old_guard", "day_of_stones", "reaping_circle", "righteous_blow"], "runes": {"iron_charge": 0, "day_of_stones": 0, "righteous_blow": 0, "reaping_circle": 1, "old_guard": 0}}
 	},
 	"hunter": {
-		"wildhunt": {"set": "wildhunt", "items": ["g_hunt_head", "g_hunt_amulet", "g_hunt_arml", "g_hunt_torso", "g_hunt_legs", "w_bow_odysseus", "s_garuda", "r_polycrates", "r_atalanta", "p_hippolyta", "m_hephaestus", "w_bow_arawn"],
+		"wildhunt": {"set": "wildhunt", "items": ["g_hunt_head", "g_hunt_amulet", "g_hunt_arml", "g_hunt_torso", "g_hunt_legs", "w_bow_odysseus", "s_garuda", "r_polycrates", "r_atalanta", "p_hippolyta", "m_hephaestus", "w_bow_ullr"],
 			"cube": ["r_proteus", "w_bow_gandiva", "w_crossbow_turtle"], "bar": ["night_companions", "splinter_volley", "triple_shot", "avatar_of_vengeance"], "runes": {"tumble": 1, "splinter_volley": 3, "triple_shot": 1, "night_companions": 1, "avatar_of_vengeance": 2}},
 		"knives": {"set": "knives", "items": ["g_knives_head", "g_knives_shoulders", "g_knives_torso", "g_knives_armr", "g_knives_legs", "w_daggers_skadi", "a_horus", "m_arachne", "p_hippolyta", "r_atalanta", "r_draupnir", "w_knife_kila"],
 			"cube": ["r_proteus", "w_daggers_meleager", "w_knife_seax"], "bar": ["cover_of_night", "thrown_knife", "knife_fan", "triple_shot"], "runes": {"tumble": 1, "cover_of_night": 3, "knife_fan": 3, "triple_shot": 0, "thrown_knife": 0}},

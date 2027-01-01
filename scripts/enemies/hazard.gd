@@ -18,6 +18,9 @@ extends Node2D
 ##   well    drags him here with pull; core r hurts
 ##   cone    a sector a0, arc, len; from
 ##   mine    r; bursts in n shots when its time is up or he comes near
+##   leash   he is tied to this place: farther than r from it he is hurt and dragged back
+##   Besides: circle with `hole` is a ring, safe within; circle and box with `go` creep on at that speed once they hurt; cone with `spin` sweeps; doom with
+##   `behind` [from, [[pos, r], ...]] spares whoever has one of those stones between himself and `from`; `lob`: it is seen flying there from that spot.
 ##   fling   goes out along d for len and comes back, bent by curve; r
 
 var kind: String
@@ -46,10 +49,13 @@ static func cast(parent: Node, at: Vector2, k: String, d: Dictionary, maker: Ene
 	z.z_index = 1
 	parent.add_child(z)
 	z.add_to_group("hazard")
-	if k in ["ball", "fling"] or d.has("from") or d.get("mark", false): Stage.actor(z)
+	if k in ["ball", "fling"] or d.has("from") or d.has("go") or d.get("mark", false): Stage.actor(z)
 	else: z.was = at
 	z._owned = maker != null
 	if RiftNet.now != null: RiftNet.now.thrown(z)
+	if Fx.solid(parent) != null:
+		if d.has("lob"): HazardBody.lob(z, Fx.solid(parent))
+		if d.has("behind"): HazardBody.stones(z, Fx.solid(parent))
 	return z
 
 func _ready() -> void:
@@ -98,6 +104,7 @@ func hits(p: Vector2, s: float, m: float = 10.0) -> bool:
 	var q := p - mid()
 	var l := maxf(s - warn(), 0.0)
 	var k := clampf(l / maxf(f("dur", 0.25), 0.01), 0.0, 1.0)
+	if h.has("go"): q -= (h.go as Vector2) * clampf(s - maxf(t, warn()), 0.0, f("dur", 0.25))      # where it will have crept to by then
 	match kind:
 		"beam":
 			for i in int(f("n", 1.0)):
@@ -128,12 +135,13 @@ func hits(p: Vector2, s: float, m: float = 10.0) -> bool:
 		"ball", "mine", "fling":
 			return q.length() < f("r", 20.0) + m
 		"circle":
-			return q.length() < f("r", 80.0) + m * 0.3
+			return q.length() < f("r", 80.0) + m * 0.3 and q.length() > f("hole") - m * 0.3
 		"box":
 			return Rect2(-(h.size as Vector2) * 0.5, h.size as Vector2).has_point(q)
 		"doom":
 			if h.has("near"):
 				return by != null and is_instance_valid(by) and p.distance_to(by.global_position) > f("near") - m
+			if h.has("behind"): return not shaded(p, m)
 			for c in h.safe as Array:
 				if p.distance_to(_drift(c as Array, s)) < (c[1] as float) - m:
 					return false
@@ -149,7 +157,18 @@ func hits(p: Vector2, s: float, m: float = 10.0) -> bool:
 		"well":
 			return q.length() < f("r", 46.0) + m
 		"cone":
-			return q.length() < f("len", 300.0) and absf(wrapf(q.angle() - f("a0"), -PI, PI)) < f("arc", 1.0) * 0.5 + 0.05
+			return q.length() < f("len", 300.0) and absf(wrapf(q.angle() - f("a0") - f("spin") * l, -PI, PI)) < f("arc", 1.0) * 0.5 + 0.05
+		"leash":
+			return q.length() > f("r", 200.0) + m * 0.5 and q.length() < f("r", 200.0) + 700.0
+	return false
+
+## Has he one of the stones between himself and where it shines from?
+func shaded(p: Vector2, m: float = 0.0) -> bool:
+	var from: Vector2 = h.behind[0]
+	for s: Array in h.behind[1]:
+		var d := (s[0] as Vector2) - from
+		var along := (p - from).dot(d.normalized())
+		if along > d.length() and absf((p - from).dot(d.normalized().orthogonal())) < (s[1] as float) * along / d.length() - m: return true
 	return false
 
 func _ends() -> bool:
@@ -184,6 +203,9 @@ func _orbs(s: float) -> Array:
 func soon(p: Vector2, ahead: float = 0.55) -> bool:
 	if kind == "still" or kind == "mine" and t < warn():
 		return kind == "mine" and p.distance_to(global_position) < f("r", 20.0) + 60.0
+	if h.has("go") and warn() - t < 1.3:
+		for i in 7: if hits(p, maxf(t, warn()) + minf(f("dur", 0.25), 1.2) * i / 6.0, 24.0): return true
+		return false
 	if t < warn():
 		return (warn() - t < 1.3 or kind == "doom") and hits(p, warn() + 0.02, 24.0)
 	for s in [t, t + ahead * 0.5, t + ahead]:
@@ -210,6 +232,7 @@ func _physics_process(delta: float) -> void:
 	var from: Variant = h.get("from")
 	if from != null and is_instance_valid(from):
 		global_position = (from as Node2D).global_position + (h.get("off", Vector2.ZERO) as Vector2)
+	if h.has("go") and live(): global_position += (h.go as Vector2) * delta
 	match kind:
 		"ball":
 			if t >= warn():
@@ -245,7 +268,7 @@ func _physics_process(delta: float) -> void:
 			Sfx.play("aoe_blast")
 			Fx.shake(self, 5.0 if kind != "circle" else 3.0, 0.2)
 			if get_parent() is Room and (get_parent() as Room).stage != null:
-				(get_parent() as Room).stage.spark(global_position, col(), 420.0, 4.0, 0.45)
+				(get_parent() as Room).stage.spark(global_position, Stage.calm(col(), 0.4), 420.0, 4.0, 0.45)
 	if t >= warn() + f("dur", 0.25):
 		queue_free()
 	if not Stage.smooth: queue_redraw()
@@ -264,6 +287,7 @@ func _touch(him: Player) -> void:
 				him.hinder(h.effect as String)
 			if h.has("then"):
 				(h.then as Callable).call()
+			if kind == "leash" and not him.flying(): him.drag((mid() - him.global_position).limit_length(120.0))
 		elif kind == "ball" and not him.flying() and not h.has("bounce"):
 			queue_free()
 
@@ -377,6 +401,10 @@ func _burnt(which: int, shape: int, at: Vector2, d: Vector2, a: float, b: float,
 	return sp != null
 
 func _patch(r: float, c: Color, k: float) -> void:   # ground about to be struck
+	if h.has("hole"):
+		if _burnt(0, 3, Vector2.ZERO, Vector2.RIGHT, r, r - f("hole"), k * 0.82, c): return
+		draw_arc(Vector2.ZERO, (r + f("hole")) * 0.5, 0.0, TAU, 48, Color(c.r, c.g, c.b, 0.12 + 0.2 * k), r - f("hole"))
+		return
 	if _burnt(0, 0, Vector2.ZERO, Vector2.RIGHT, r, 0.0, k, c): return
 	draw_circle(Vector2.ZERO, r, Color(c.r, c.g, c.b, 0.12))
 	draw_circle(Vector2.ZERO, r * k, Color(c.r, c.g, c.b, 0.26))
@@ -464,6 +492,10 @@ func _draw() -> void:
 					for i in 4:
 						var d2 := Vector2.from_angle(_s * 2.0 + PI * 0.5 * i)
 						draw_line(d2 * f("r", 80.0) * 0.8, d2 * f("r", 80.0) * 1.2, Color(1, 0.9, 0.5), 3.0)
+			elif h.has("hole"):
+				var fade := clampf((1.0 - u) * 4.0, 0.0, 1.0)
+				draw_arc(Vector2.ZERO, (f("r") + f("hole")) * 0.5, 0.0, TAU, 64, Color(c.r, c.g, c.b, 0.2 * fade), f("r") - f("hole"))
+				for e in ["r", "hole"]: draw_arc(Vector2.ZERO, f(e), 0.0, TAU, 64, Color(c.r, c.g, c.b, 0.8 * fade), 2.0)
 			elif _bodied:
 				draw_circle(Vector2.ZERO, f("r", 80.0), Color(c.r, c.g, c.b, 0.2 * (1.0 - u)))
 				draw_arc(Vector2.ZERO, f("r", 80.0), 0.0, TAU, 40, Color(c.r, c.g, c.b, 0.8 * clampf((1.0 - u) * 4.0, 0.0, 1.0)), 2.0)
@@ -473,14 +505,28 @@ func _draw() -> void:
 				_pool(f("r", 80.0), c, clampf((f("dur", 0.25) - l) / 0.5, 0.0, 1.0))
 		"box":
 			var b := Rect2(-(h.size as Vector2) * 0.5, h.size as Vector2)
-			if on and f("dur", 0.25) > 1.0:   # it stays: molten ground
+			if on and (f("dur", 0.25) > 1.0 or h.has("go")):   # it stays, or passes over: what it is made of stands in it (HazardBody)
 				var fade := clampf((f("dur") - l) / 0.5, 0.0, 1.0) * clampf(l / 0.2, 0.0, 1.0)
-				draw_texture_rect(WeaponArt.world("hazard_1"), b, true, Color(1.5, 1.25, 1.1, 0.92 * fade))
-				for i in 14:
-					var q := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + _s * 0.05, 1.0) * b.size.y)
-					_glow(q, 60.0 + 20.0 * sin(_s * 3.0 + i), c, 0.3 * fade)
-				draw_rect(b, Color(c.r, c.g, c.b, fade), false, 4.0)
+				var sp0 := Fx.solid(get_parent())
+				var tone: Color = {"ice": Color(0.35, 0.62, 0.9), "sand": Color(0.72, 0.52, 0.28), "water": Color(0.16, 0.42, 0.42), "shadow": Color(0.12, 0.13, 0.15), "arrows": Color(0.5, 0.3, 0.2), "stone": Color(0.42, 0.34, 0.28), "iron": Color(0.3, 0.27, 0.26)}.get(h.get("look", h.get("skin", "")), c)
+				if sp0 != null: sp0.warn(self, 0, 2, _look(self) + Vector2(b.position.x, 0), Vector2.RIGHT, b.size.x, b.size.y, 1.0 if fade > 0.6 else fade * 0.6, tone)      # in the floor, under whoever stands there
+				else: _zone(b, c, 0.75 * fade)
+				if h.get("look", "") == "arrows":      # they fall aslant, and some stick
+					for i in int(b.size.x * b.size.y / 900.0):
+						var fall := fposmod(_s * 2.6 + i * 0.618, 1.0)
+						var q := b.position + Vector2(fposmod(i * 0.754 + floorf(_s * 2.6 + i * 0.618) * 0.37, 1.0), fposmod(i * 0.569 + floorf(_s * 2.6 + i * 0.618) * 0.61, 1.0)) * b.size
+						var far := Vector2(-58.0, -230.0) * (1.0 - fall)
+						draw_line(q + far, q + far * 0.86 + Vector2(-5.0, -20.0), Color(0.16, 0.12, 0.09, fade), 2.5)
+						draw_line(q + far + Vector2(-5.0, -20.0), q + far + Vector2(-7.5, -30.0), Color(0.72, 0.66, 0.56, fade), 3.5)
 				return
+			if h.has("go") and (h.go as Vector2).length() > 200.0:      # its whole way, and where it goes
+				var go := (h.go as Vector2).normalized()
+				var broad := b.size.y if absf(go.x) > 0.5 else b.size.x
+				var far := (h.go as Vector2).length() * maxf(f("dur", 0.25) - l, 0.0)
+				if not on: _burnt(1, 2, Vector2.ZERO, go, far, broad, k * 0.7, c)
+				for i in int(far / 130.0):
+					var m := go * (130.0 * (i + fposmod(_s * 1.4, 1.0)))
+					draw_polyline(PackedVector2Array([m - go * 16.0 + go.orthogonal() * 22.0, m, m - go * 16.0 - go.orthogonal() * 22.0]), Color(1.0, 0.9, 0.6, 0.5 * k), 4.0, true)
 			if not on and _burnt(0, 2, Vector2(b.position.x, 0), Vector2.RIGHT, b.size.x, b.size.y, k, c): return
 			_zone(b, c, (0.12 + 0.45 * k) if not on else 0.95 * (1.0 - u))
 			draw_rect(b, Color(c.r, c.g, c.b, 0.9 if not on else 1.0 - u), false, 3.0)
@@ -510,10 +556,13 @@ func _draw() -> void:
 			_glow(Vector2.ZERO, f("r", 46.0) * 2.4, c, 0.6 * k)
 			draw_circle(Vector2.ZERO, f("r", 46.0) * k, Color(0.02, 0.0, 0.04, 0.95))
 		"cone":
+			if f("spin") != 0.0:      # which way it will sweep
+				var a1 := f("a0") + f("spin") * l
+				draw_arc(Vector2.ZERO, f("len", 300.0) * 0.55, a1, a1 + signf(f("spin")) * 0.9, 14, Color(1, 0.9, 0.5, 0.8 * k), 3.0)
 			if not on and _burnt(0, 1, Vector2.ZERO, Vector2.from_angle(f("a0")), f("len", 300.0), f("arc", 1.0) * 0.5, k, c): return
 			var pts := PackedVector2Array([Vector2.ZERO])
 			for i in 15:
-				pts.append(Vector2.from_angle(f("a0") - f("arc", 1.0) * 0.5 + f("arc", 1.0) * i / 14.0) * f("len", 300.0))
+				pts.append(Vector2.from_angle(f("a0") + f("spin") * l - f("arc", 1.0) * 0.5 + f("arc", 1.0) * i / 14.0) * f("len", 300.0))
 			draw_colored_polygon(pts, Color(c.r, c.g, c.b, 0.1 + 0.18 * k if not on else 0.3 * (1.0 - u)))
 			if on and not _bodied:
 				for i in 34:
@@ -523,6 +572,18 @@ func _draw() -> void:
 			elif not on:
 				pts.append(Vector2.ZERO)
 				draw_polyline(pts, Color(c.r, c.g, c.b, 0.85), 2.5)
+		"leash":
+			if not _burnt(0, 3, o, Vector2.RIGHT, f("r", 200.0), 12.0, k, c): draw_arc(o, f("r", 200.0), 0.0, TAU, 64, c, 4.0)
+			if hero != null:      # the chain he hangs on, link by link
+				var to := _look(hero) - _look(self) - o
+				var links := maxi(int(to.length() / 15.0), 1)
+				var sag := maxf(f("r", 200.0) - to.length(), 0.0) * 0.12
+				for i in links:
+					var at := o + to * ((i + 0.5) / links) + Vector2(0, sin(PI * (i + 0.5) / links) * sag - 10.0)
+					draw_set_transform(at, to.angle(), Vector2(1.0, 0.62 if i % 2 == 0 else 0.25))
+					draw_arc(Vector2.ZERO, 7.5, 0.0, TAU, 12, Color(0.1, 0.09, 0.09, k), 5.0)
+					draw_arc(Vector2.ZERO, 7.5, 0.0, TAU, 12, Color(0.45, 0.42, 0.4, k), 2.4)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		"mine":
 			if on and _bodied:
 				_shade(Vector2.ZERO, f("r", 20.0))
@@ -657,6 +718,17 @@ func _doom(c: Color, on: bool, k: float, u: float) -> void:
 		_zone(b, c, 0.45 * k if not on else 0.95 * (1.0 - u))
 		draw_arc(_look(by) - _look(self), f("near"), 0.0, TAU, 64, Color(0.5, 1.0, 0.6, 0.9), 4.0)
 		return
+	if h.has("behind"):      # all is lit but what lies behind a stone
+		var from := (h.behind[0] as Vector2) - global_position
+		_zone(b, c, 0.5 * k if not on else 0.95 * (1.0 - u))
+		_glow(from, 190.0 + 120.0 * k, c, 0.5)
+		for s: Array in h.behind[1]:
+			var d := (s[0] as Vector2) - global_position - from
+			var o := d.normalized().orthogonal() * (s[1] as float)
+			var g := 620.0 / d.length() + 1.0
+			draw_colored_polygon(PackedVector2Array([from + d + o, from + d - o, from + (d - o) * g, from + (d + o) * g]), Color(0.03, 0.1, 0.07, 0.6))
+			for q in [o, -o]: draw_line(from + d + q, from + (d + q) * g, Color(0.5, 1.0, 0.6, 0.85), 3.0)
+		return
 	_zone(b, c, 0.5 * k if not on else 0.95 * (1.0 - u))
 	for i in 26 if not on else 60:
 		var p := b.position + Vector2(fposmod(i * 0.618 + _seed, 1.0) * b.size.x, fposmod(i * 0.382 + _s * 0.12, 1.0) * b.size.y)
@@ -684,7 +756,7 @@ func _dark(at: Vector2, r: float, a: float, c: Color) -> void:
 func _blade(c: Color, on: bool) -> void:
 	var r := f("r", 34.0)
 	if not on:
-		draw_line(Vector2.ZERO, (h.d as Vector2) * f("len", 480.0), Color(c.r, c.g, c.b, 0.35), r)
+		if not _burnt(0, 2, Vector2.ZERO, h.d as Vector2, f("len", 480.0), r * 1.6, clampf(_s / maxf(warn(), 0.01), 0.0, 1.0), c): draw_line(Vector2.ZERO, (h.d as Vector2) * f("len", 480.0), Color(c.r, c.g, c.b, 0.35), r)
 		return
 	if _bodied:
 		_shade(Vector2.ZERO, r)

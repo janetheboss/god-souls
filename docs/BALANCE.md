@@ -309,3 +309,313 @@ Toughness: how much he could take before he falls. Healing: % of his life a seco
 | druid | jade | 1213 -> 905 | 5.6 -> 4.5 | 39 -> 70 |
 | druid | moon | 493 -> 481 | 6.4 -> 3.7 | 45 -> 45 |
 | druid | whirl | 517 -> 454 | 5.0 -> 4.7 | 36 -> 62 |
+
+## Every set strong when it is whole (31 December 2026, later)
+
+The user: "make it so all sets for each character can be player properly and have a high tier set so balance those and make them all be strong when full built". The crowd of the measure died of one blow in primal things,
+so more damage against many did not show; it has the life of a deep rift now (`"hp": 120000`). All in primal things, two runs of 14 s, millions a second; worth = the middle of both x the root of toughness, in thousands.
+
+| Class | Whole set | Against eight | Against one | Toughness | Worth |
+|---|---|---|---|---|---|
+| mage | phoenix | 147 -> 258 | 39 -> 137 | 377 | 1.5 -> 3.7 |
+| druid | dragon | 192 -> 226 | 70 -> 108 | 623 | 2.9 -> 3.9 |
+| monk | faces | 236 -> 310 | 71 -> 118 | 499 | 2.9 -> 4.3 |
+| knight | metal | 55 -> 92 | 75 -> 258 | 743 | 1.8 -> 4.2 |
+| mage | demon | 212 -> 289 | 106 -> 158 | 341 | 2.8 -> 4.0 |
+| druid | moon | 111 -> 223 | 45 -> 124 | 481 | 1.5 -> 3.6 |
+| monk | storms | 82 -> 114 | 58 -> 278 | 492 | 1.5 -> 3.9 |
+| mage | verdict | 125 -> 210 | 58 -> 173 | 378 | 1.6 -> 3.7 |
+| hunter | wildhunt | 431 -> 456 | 79 -> 115 | 362 | 3.5 -> 4.4 |
+| monk | names | 200 -> 250 | 44 -> 120 | 406 | 1.9 -> 3.5 |
+| knight | holy | 333 -> 296 | 120 -> 105 | 879 | 5.9 -> 5.2 |
+| hunter | knives | 46 -> 105 | 135 -> 327 | 390 | 1.6 -> 3.7 |
+| knight | bell | 238 -> 298 | 59 -> 94 | 537 | 2.7 -> 3.9 |
+| hunter | eye | 140 -> 277 | 38 -> 126 | 410 | 1.5 -> 3.8 |
+| druid | jade | 152 -> 158 | 72 -> 118 | 905 | 3.2 -> 4.1 |
+
+And without a set, with the Dream of Morpheus, so that both ways stay side by side:
+
+| Class | Build | Against eight | Against one | Toughness | Worth |
+|---|---|---|---|---|---|
+| knight | flail | 213 -> 258 | 75 -> 98 | 565 | 3.0 -> 3.8 |
+| hunter | laden | 140 -> 198 | 79 -> 187 | 281 | 1.8 -> 3.2 |
+| knight | phalanx | 190 -> 193 | 134 -> 134 | 758 | 4.4 -> 4.4 |
+| mage | ray | 55 -> 82 | 84 -> 176 | 527 | 1.6 -> 2.8 |
+| druid | bite | 37 -> 45 | 56 -> 331 | 425 | 0.9 -> 2.5 |
+| hunter | strafe | 106 -> 161 | 51 -> 126 | 543 | 1.7 -> 3.3 |
+| knight | champion | 173 -> 149 | 139 -> 136 | 782 | 4.3 -> 4.0 |
+| druid | hunt | 57 -> 109 | 28 -> 108 | 584 | 1.0 -> 2.6 |
+| mage | ice | 125 -> 137 | 79 -> 150 | 498 | 2.2 -> 3.2 |
+| druid | whirl | 105 -> 122 | 63 -> 157 | 447 | 1.7 -> 2.9 |
+| monk | kick | 123 -> 187 | 54 -> 104 | 486 | 1.8 -> 3.1 |
+| mage | lightning | 97 -> 160 | 79 -> 167 | 359 | 1.7 -> 3.1 |
+| monk | palm | 216 -> 305 | 61 -> 119 | 300 | 2.0 -> 3.3 |
+
+- Only what the sixth piece gives was changed in the great sets (`LegendData.SETS`). The Monkey King's own numbers are the user's and stay; whole, his stacks strengthen everything besides. Holy Corpse, far above all others, a little lower.
+- Without a set: one or two things of each build that belong to its spell.
+- **Small sets**, worth beside the great set they go best with: bargain 4.1 (bell), bridge 3.9 (dragon), cyber 4.1 (storms), exile 4.3 (wildhunt), lioness 4.9 (dragon), lotus 3.4 (phoenix), mallet 4.2 (bell), serpent 4.1 (names), star 5.2 (phoenix), tempest 4.0 (knives). The bridge and the tempest strengthen everything while their spell is in use, the lioness with each plain blow.
+
+A bot in each whole set, a whole keystone rift of level 130, 15 minutes on the clock (old numbers -> new ones, one run each):
+
+| Class | Set | Seconds | Falls | Life at its lowest, % |
+|---|---|---|---|---|
+| druid | dragon | 227 -> 183 | 0 -> 0 | 85 -> 78 |
+| druid | jade | 282 -> 218 | 0 -> 0 | 94 -> 86 |
+| druid | moon | 517 -> 242 | 0 -> 0 | 35 -> 60 |
+| hunter | eye | not over -> 325 | not over -> 0 | 67 -> 46 |
+| hunter | knives | 228 -> 209 | 0 -> 0 | 81 -> 81 |
+| hunter | wildhunt | 228 -> 196 | 0 -> 0 | 79 -> 70 |
+| knight | bell | 363 -> 270 | 0 -> 0 | 28 -> 81 |
+| knight | holy | 318 -> 331 | 0 -> 0 | 65 -> 37 |
+| knight | metal | 269 -> 250 | 0 -> 0 | 94 -> 93 |
+| mage | demon | 346 -> 277 | 0 -> 0 | 6 -> 32 |
+| mage | phoenix | 413 -> 248 | 0 -> 0 | 65 -> 46 |
+| mage | verdict | 585 -> 282 | 0 -> 0 | 6 -> 14 |
+| monk | faces | 608 -> 407 | 0 -> 0 | 33 -> 55 |
+| monk | names | 290 -> 226 | 0 -> 0 | 76 -> 65 |
+| monk | storms | 445 -> 175 | 0 -> 0 | 37 -> 93 |
+
+## Hordes (31 December 2026, evening)
+
+The user asked for far more foes. A floor holds about 330 now (125 before). So that this changes how it feels and not how hard it is, a common one of a pack has 0.36 of
+the life, 0.62 of the blow and 0.38 of the worth on the bar it had, orbs fall from 0.9 % of them instead of 2.5 %, things from 0.3 % instead of 0.8 %, Slaughter
+gives Power with every 25th kill instead of every tenth, the bet of the Quick Harvest asks for 75 instead of 30, and only seven with their hands and four from afar begin
+a blow at the same time; the others close in and wait their turn. Elites and guardians are as they were. Foes that come alone, are bred, raised or called by a boss keep
+their full strength. Items that do something with a kill do it more often than before; that is not weighed up.
+
+Level 130, a whole primal set, played by the bot, one rift each (measured with 0.45 of the life; seconds, and how low his life fell):
+
+| Set | Seconds before -> now | Lowest life before -> now |
+|---|---|---|
+| Eye (hunter) | 325 -> 302 | 46 % -> 69 % |
+| Holy (knight) | 331 -> 300 | 37 % -> 64 % |
+| Verdict (mage) | 282 -> 284 | 14 % -> 75 % |
+| Faces (monk) | 407 -> 393 | 55 % -> 78 % |
+| Howling Moon (druid) | 242 -> 262 | 60 % -> 49 % |
+| Jade (druid), with 5 to 8 followers at an elite pack instead of 8 to 12 | 218 -> 210 | 86 % -> 90 % |
+| Bell (knight), the same | 270 -> 280 | 81 % -> 84 % |
+| Phoenix (mage), the same | 248 -> 258 | 46 % -> 59 % |
+| Storms (monk), the same | 175 -> 186 | 93 % -> 86 % |
+
+A normal rift, first tier, nothing worn at the start (one rift each; with 0.45 of the life the mage took 482 s and the hunter 560 s, so it was lowered to 0.36):
+
+| Class | Seconds before -> now | Lowest life before -> now | Slain |
+|---|---|---|---|
+| Knight | 317 -> 322 | 45 % -> 83 % | 414 -> 1210 |
+| Hunter | 403 -> 346 | 36 % -> 70 % | 412 -> 1238 |
+| Mage | 355 -> 450 | 67 % -> 38 % | 410 -> 1205 |
+
+Nobody fell in any of them. One rift each: 20 % more or less says little.
+
+## The Bow of Arawn (31 December 2026, late)
+
+The user: "nerf the bow of arawin remove the option where the pet shoots the spells as well that is trbo broken". Every companion repeated every strike at half its
+damage: the bow alone made a full Pact of the Wild Hunt 2.8 times as strong. The copying is gone; it still brings the companions back 40 % sooner, and minions strike 50 %
+harder while Companion is on the bar.
+
+The set had been measured with that bow in hand and fell far below the other great sets without it. The recommended outfit carries the Bow of Ullr now, and the sixth
+piece gives Multishot 44 % instead of 17 % for each point of resource. All primal, the same measure as above:
+
+| Wild Hunt with | Worth before | Worth now |
+|---|---|---|
+| Bow of Arawn | 4258 | 2526 |
+| Bow of Ullr | 2063 (old sixth piece) | 3617 |
+
+## All 28 builds, all sets, every item (31 December 2026, night)
+
+The user: "some builds deal billions of dmg other do 100 mil", "check out all builds at lv 50 rift 100 and 150 check the times", "test the sets by themselves then with items and
+with items in the altar", "check out the dmg of each class with the dream item". Everything was measured with things as they really fall, their rolled lines included: the earlier
+tables used things without lines, which is why they hid how far apart the builds were.
+
+**What was wrong**
+
+- Sandals of Theseus took 1.6 s off every cooldown at each dash, the dash's own too: with primal lines it was always ready, a charge in every frame. Now it is "all other cooldowns".
+- Rabid Bite (Loviatar x20, Amarok x8, Jormungandr x4 one upon the other) dealt 29 bn a second, the weakest primal build 1.5 bn. Symphony of Destruction 16 bn.
+- The Spinneret of the Loom Mother made the whole pack copy each strike at eight times its worth: gone, as with the Bow of Arawn. It strengthens Rending Claws and the Great Hunt for each companion.
+- The rift bot never dashed on purpose, so Flying Kick (the monk's dash) and the horse looked weak; it does now (tests/sim_balance.gd). Pushing Palm throws its foe out of its own reach: strong at the dummy, slow in a rift, so its things give more.
+- Turrets copied Multishot with every arrow: a third of them now, each worth more. The same damage, about a third of the work for the computer.
+
+**Damage a second** (all primal; geometric mean of a crowd and one boss, in billions): the 28 builds lay between 1.5 and 29.4, now between 1.4 and 5; only Pushing Palm has 8.6, at a dummy that stands still. In plain things (rank 0)
+30 to 390 million before, 54 to 245 million now.
+
+| | set's six alone | with the other things | with the altar |
+|---|---|---|---|
+| Great sets, plain, before | 0.2 - 3 M | 3 - 164 M | 30 - 367 M |
+| Dream of Morpheus, plain, before | - | 1 - 15 M, with the amulet 5 - 54 M | 33 - 386 M |
+| Great sets, primal, before | 6 - 80 M | 33 M - 10.2 bn | 1.0 - 9.2 bn |
+| Dream of Morpheus, primal, before | - | 12 - 108 M, with the amulet 0.2 - 2.3 bn | 1.3 - 12.3 bn |
+| Great sets, primal, now | | | 2.1 - 5.0 bn |
+| Dream of Morpheus, primal, now | | | 1.4 - 4.5 bn (Pushing Palm 8.6) |
+
+Small sets beside a whole great one: every one leaves room for the six pieces and multiplies the damage by 1.4 to 4.9 (two single legendaries: about 3.5).
+Every one of the legendaries alone on a hero with nothing else (293 tries): half of them give x1.5 to x2.4; the Claws of Flying Kick gave x22 (now 16 and 8 instead of 26 and 32).
+
+**Whole keystone rifts**, his own primal builds, seconds (one rift each: 20 % more or less says little). Nobody fell in the runs of now.
+The Flying Kick, turret and Whirlwind builds also gained from the bot that dashes and from more time on the clock, not from their numbers alone. After the runs at 50 and 100
+seven numbers were still raised a little (Pushing Palm, the temple masters, turrets, Flying Kick's knives, the Drowned pair).
+
+| Class | Build | 50 before | 50 now | 100 before | 100 now | 150 before | 150 now |
+|---|---|---|---|---|---|---|---|
+| knight | Holy Corpse: Fist of Heaven, Pillar of Heaven  | 135 | 118 | 176 | 146 | 606 | 366 |
+| knight | Choir of the Falling Bell: Hammers of Light, S | 164 | 173 | 195 | 169 | 435 | 329 |
+| knight | Symphony of Destruction: Condemn, Hammers of L | 186 | 195 | 212 | 206 | 249 | 319 |
+| knight | Dream of Morpheus: Sweeping Flail, Shield Bash | 146 | 145 | 154 | 145 | 459 | 332 |
+| knight | Dream of Morpheus: Punish, Shield Throw | 162 | 164 | 174 | 151 | 430 | 315 |
+| knight | Dream of Morpheus: Phalanx, Sweeping Flail | 162 | 183 | 190 | 186 | 510 | 397 |
+| hunter | Pact of the Wild Hunt: Companion, Multishot | 141 | 157 | 136 | 177 | 201 | 311 |
+| hunter | The Knife in the Dark: Knife Throw, Fan of Kni | 197 | 228 | 216 | 218 | 270 | 292 |
+| hunter | Wardens of the Iron Eye: Turret, Multishot | 120 | 117 | 157 | 149 | > 900 | 368 |
+| hunter | Dream of Morpheus: Running Fire, Triple Shot | 145 | 145 | 153 | 151 | 394 | 322 |
+| hunter | Dream of Morpheus: Laden Arrow, Triple Shot | 156 | 157 | 154 | 166 | 268 | 332 |
+| monk | Monkey King's Grace: Roundhouse Kick, Law of t | 142 | 133 | 143 | 140 | 224 | 310 |
+| monk | Circle of the Old Masters: Masters of the Temp | 193 | 206 | 216 | 192 | 722 | 473 |
+| monk | Explosive Strike: Strike of Seven Sides, Thous | 188 | 148 | 173 | 152 | 234 | 283 |
+| monk | Dream of Morpheus: Flying Kick, Masters of the | 245 | 135 | 649 | 143 | > 900 | 363 |
+| monk | Dream of Morpheus: Pushing Palm, Ground Strike | 133 | 132 | 185 | 189 | 1055 | 515 |
+| mage | Demon Sovereign: Elemental, Arcane Ray | 129 | 137 | 156 | 144 | 346 | 266 |
+| mage | The Phoenix Ledger: Fireball, Thunder Strike | 169 | 142 | 185 | 160 | 377 | 280 |
+| mage | The Threefold Verdict: Fireball, Ice Lance | 123 | 123 | 145 | 137 | 437 | 337 |
+| mage | Dream of Morpheus: Arcane Ray, Magic Circle | 155 | 122 | 182 | 144 | 570 | 244 |
+| mage | Dream of Morpheus: Ice Lance, Frost Nova | 157 | 125 | 168 | 157 | 493 | 260 |
+| mage | Dream of Morpheus: Chain Lightning, Thunder St | 171 | 168 | 190 | 196 | 340 | 312 |
+| druid | Weight of the Mountain Bear: Crushing Paws, Cu | 145 | 151 | 144 | 145 | 320 | 355 |
+| druid | Skin of the Howling Moon: Rending Claws, Rabid | 142 | 134 | 178 | 163 | 368 | 365 |
+| druid | Dragon Sovereign: Storm Call, Rolling Stone | 145 | 136 | 147 | 145 | 282 | 294 |
+| druid | Dream of Morpheus: The Great Hunt, Rending Cla | 123 | 119 | 173 | 133 | 494 | 307 |
+| druid | Dream of Morpheus: Rabid Bite, Rending Claws | 171 | 125 | 160 | 145 | 207 | 204 |
+| druid | Dream of Morpheus: Child of the Whirlwind, Cla | 178 | 152 | 252 | 177 | 760 | 238 |
+
+How it is measured: `tests/bench_any.gd` with job files (six pieces alone, the worn things, the altar, each item by itself), `tests/sim_balance.gd` with a copy of a save.
+
+## Spells that are cast all the time (31 December 2026, night)
+
+The more often a spell is cast the fainter its next one is drawn (`SkillRunner.loud`), and what others in the party cast is fainter still, throws no numbers and shakes no camera
+(`Spells.voice`, `Spells.theirs`). At most 16 hammers are drawn (6 of another player's); all of them strike. Strike of Seven Sides is left as it is.
+
+### A second round (31 December 2026, night)
+
+The user: "buff the holly coprse too and balance them out". One rift 150 each, all primal; the other builds are as in the table above.
+
+| Build | Rift 150 before | Now | What changed |
+|---|---|---|---|
+| Holy Corpse | 366 | 323 | sixth piece x15 instead of x10 on its ground, 45 % protection there instead of 35 %, more healing |
+| Circle of the Old Masters | 473 | 338 | more damage for each spirit |
+| Pushing Palm (Dream) | 515 | 293 | Girdle `p_zhongkui`: the palm no longer throws its foes out of reach |
+| Phalanx (Dream) | 397 | 314 | more protection for each soldier, Mjolnir and Perun stronger |
+| Explosive Strike | 283 | 250 | Seven Sides twice as strong (its look untouched), explosions a little weaker: guardian 38 s -> 22 s |
+| Threefold Verdict | 337 | 310 | a little more for each element |
+| Rabid Bite (Dream) | 204 | 236 | Loviatar 5 instead of 7 |
+
+Small sets: Tempest had been measured without its own spell on the bar; with it, it multiplies by 4 and more, so it stays as it was. Koschei gives damage at high life too now
+(the bench keeps his life low, so this part of it is checked by its text and rule only, not by numbers). At the dummy the Old Masters (8.5 bn) and Pushing Palm (9.1 bn) look far too strong; in a rift they are level.
+
+## All great sets level at 50, 100 and 150 (1 January 2027)
+
+The user: "all sets the big ones to be all close to balanced and equal to time and dmg to the lv50 lv100 and lv150 rifts check the monkey king set ... a build with each of the
+dmg spells the kick the bell and the fist". Two rifts each (another map, other foes), all primal, mean of the two in seconds:
+
+| Set | 50 | 100 | 150 |
+|---|---|---|---|
+| Holy Corpse | 127 | 158 | 313 |
+| Falling Bell | 164 | 162 | 298 |
+| Symphony of Destruction | 170 | 183 | 269 |
+| Wild Hunt | 164 | 181 | 281 |
+| Knife in the Dark | 166 | 181 | 270 |
+| Iron Eye | 126 | 154 | 300 |
+| Monkey King, all three spells | 132 | 134 | 224 |
+| Old Masters | 193 | 187 | 313 |
+| Explosive Strike | 161 | 155 | 269 |
+| Demon Sovereign | 144 | 146 | 268 |
+| Phoenix Ledger | 175 | 169 | 309 |
+| Threefold Verdict | 152 | 153 | 308 |
+| Mountain Bear | 153 | 152 | 319 |
+| Howling Moon | 137 | 152 | 298 |
+| Dragon Sovereign | 154 | 165 | 286 |
+| Monkey King, only Roundhouse Kick | 203 | 183 | 367 |
+| Monkey King, only Law of the Bell | 164 | 164 | 324 |
+| Monkey King, only Five Beasts | 158 | 168 | 290 |
+
+(Corrected later the same day: in the three single builds one altar power each was missing in the save. With it, and with Ganjiang, Muramasa, Asi, Moye and Baldr weaker for it, rift 150 takes 248, 280 and 284 s, all three together 267.)
+
+- Before: 121 to 223 at 50, 146 to 234 at 100, 234 to 387 at 150 for the sets; the three single Monkey King builds took 421, 333 and 534 at 150, Five Beasts 311 at 50.
+- At 50 and 100 everything falls at the first blow: there speed and reach count, not damage. Symphony, Knives, Old Masters, Falling Bell and Wild Hunt make him faster; Knife Throw passes through everyone; Condemn, Roundhouse Kick and Five Beasts reach further.
+- Monkey King: Grace came from criticals only and filled too slowly against one foe (2 million a second in the first ten seconds, 20 after forty). With four pieces every spell gives a stack too. Roundhouse Kick no longer throws its foes out of its own reach. Turtle Pillar and The Dragon did next to no damage and do now.
+- At the dummy the sets lie between 2.6 and 6.5 bn a second, Old Masters at 10.5 (its spirits must reach the foes first).
+- Texts: what is said of several spells in the same words is said once (`LegendData.tier_marked`).
+
+## Lag (1 January 2027)
+
+The game runs on the graphics card (Vulkan, RTX 3060), at 72 pictures a second at most. Its own rules run on one processor core. The user's lag came from test rifts running beside the game: the same scene
+64 to 69 pictures a second alone, 22 beside eleven of them. The tests now wait for the game (tools/_gen/guard.ps1). What the hordes cost was real too: every hammer and arrow asked
+each foe exactly how far it is; `WeaponController.about` sorts out roughly first, and set pieces are counted once instead of with every picture (`RelicsData.counts`). Falling Bell at 100: 71 to 72 a second,
+the slowest hundredth of its pictures 21 to 26 ms instead of 29 to 31.
+
+## Hammers that stay, and circles under the hero (1 January 2027)
+
+The user: "concecration to cast under the chracter magic cicle stays inder the mage ... both spells should deal dmg but also guive them a boost to the dmg", "the hamers should continue to spin around
+... make them legit hammers ... with each set checkpint 2/4/6 the duration of the hammers is increased so ... with each cast a new hammer starts spinning around the user".
+
+- Hammers of Light: every cast adds a hammer that swings out to a place of its own in one of three rows and circles the hero wherever he goes (`SkillField.round_him`, `SkillRunner.belt`). 5 s by themselves,
+  7.5 / 11.3 / 16.9 s with two, four and six pieces of Falling Bell. 8 at once, two more for each further hammer a cast adds, 20 at most; then a cast renews the oldest and makes it a quarter stronger, up to double.
+  Before, hammers flew outward for 1.7 s without any limit to their number, at most 16 of them drawn. Now as many strike as are seen.
+- The hammer is a model of its own (`tools/kit.py lighthammer`, `OathFx.warhammer`): steel, gold and leather; The Great Hammer is larger, Burning Hammers glow from the forge, They Stay with You is blued steel, keeps close, and each of them takes 1.5 % off what strikes him.
+- Consecration is laid under the knight, Magic Circle lies under the mage and goes with him. On them he deals 35 % and 40 % more damage (`might`: beside everything else, never under the cap of spell damage), and both strike about twice as hard as before.
+
+## Symphony of Destruction lives by basic attacks (1 January 2027)
+
+The user: "change that to a basic attack orientated build", "change all items that were connected with the dmg of those abilities to be basic attack orientated as well as the abilities ... to give bonus basic
+attack dmg and add a swords for basic attacks so he looks like he is holding [a] big sword".
+
+- The set: (2) every basic attack that hits is a note, ten at most, each 5 % attack speed; it heals 1 %, brings Wrath and takes 0.3 s off all cooldowns. (4) each note 4 % less harm and 3 % speed; every fourth hit is a power chord.
+  (6) basic attacks strike three times as hard, throw nobody back and take the spell damage he wears; each note 60 % more damage; every swing, whether it hits or not, sends a riff through all before him.
+- New: Ascalon (x2.4, reach +45 %) and Hrotti (x2, every fifth hit a quake): `tools/slab.py` makes the slab of iron, `Puppets.GREAT` puts it in his hand. Kanabo, the Shield of Abas and the Greaves of Telamon were for Condemn and are for basic attacks now.
+- Condemn, Champion of Light, Law of Iron and Iron Skin lend basic attack damage for a while (`plain_dmg`). A legendary's "blows" multiply one another.
+- Knockback was the brake again: with it a rift at 150 took 813 s, without, and with every altar power, 294 (the two altar powers missing in the first runs had their share in it).
+- Chord and riff are seen as the bars of an amplifier (`OathFx.chord`, `riff`) and heard as a guitar (`Audio._guitar`).
+
+## Every big set timed anew and made level (1 January 2027, evening)
+
+The user: "check each set clear times and tell me which sets are bad and good and to balance all sets out to have simular clears to all rifts". Seconds for a whole keystone rift, the same rifts for everybody, mean of
+one to three; all primal at 50 to 150, all plain (rank 0) at 60 and 90.
+
+| Set | 50 | 75 | 100 | 125 | 150 | plain 60 | plain 90 |
+|---|---|---|---|---|---|---|---|
+| Demon Sov. (mage) | 136 | 131 | 149 | 172 | 261 | 172 | 245 |
+| Iron Eye (hunter) | 132 | 125 | 154 | 167 | 289 | 152 | 243 |
+| Verdict (mage) | 136 | 136 | 152 | 160 | 288 | 171 | 243 |
+| Holy Corpse (knight) | 130 | 135 | 152 | 186 | 266 | 190 | 287 |
+| Monkey King (monk) | 146 | 128 | 146 | 187 | 279 | 186 | 248 |
+| Howling Moon (druid) | 132 | 139 | 167 | 175 | 272 | 196 | 285 |
+| Dragon Sov. (druid) | 152 | 152 | 160 | 161 | 266 | 185 | 290 |
+| Mountain Bear (druid) | 147 | 154 | 153 | 166 | 293 | 175 | 261 |
+| Falling Bell (knight) | 148 | 145 | 161 | 165 | 302 | 154 | 227 |
+| Symphony (knight) | 161 | 146 | 156 | 161 | 311 | 158 | 229 |
+| Phoenix (mage) | 145 | 147 | 175 | 197 | 271 | 174 | 252 |
+| Explosive Str. (monk) | 159 | 147 | 163 | 181 | 304 | 144 | 234 |
+| Wild Hunt (hunter) | 171 | 144 | 177 | 169 | 283 | 152 | 240 |
+| Old Masters (monk) | 169 | 157 | 165 | 179 | 303 | 154 | 204 |
+| Knife in Dark (hunter) | 174 | 162 | 180 | 184 | 260 | 205 | 292 |
+
+- Before: 126 to 183 at 50, 137 to 197 at 100, 258 to 416 at 150; plain 162 to 226 at 60, 224 to 351 at 90. Worst was Falling Bell: its build wore one ring of Symphony, which the Ring of Proteus made two pieces of, and the
+  old two-piece bonus had doubled its damage.
+- Stronger: Falling Bell, Mountain Bear, Dragon Sovereign, Iron Eye, Verdict, Howling Moon, Phoenix. Weaker: Explosive Strike, Monkey King, Old Masters, Holy Corpse. Faster or farther: Knife in the Dark, Old Masters, Symphony,
+  Explosive Strike; Fan of Knives and Thousand Punches reach farther for everybody.
+- One rift plays out 10 to 20 % quicker or slower than another: differences below that mean nothing.
+- Who and what there is: docs/ENEMIES.md, docs/MAPS.md, docs/BOSSES.md (`tools/world_lists.gd`).
+
+## Six new places (1 January 2027)
+
+Each floor alone at rift 100, two builds, four to six maps of each form (seconds):
+
+| Place | Maze | Open |
+|---|---|---|
+| The Wreckers' Shore | 36 | 44 |
+| The Weeping Mire | 69 (three maps only) | 55 |
+| The Black Caldera | 50 | 48 |
+| The Field of the Last War | 56 | 58 |
+| The Thousand Steps | 57 | 60 |
+| The Clockwork Deep | 45 | 60 |
+| For comparison: The Eternal Forge / The Plague Quarter / The Bone Dunes | 37 / - / 51 | 43 / 50 / 47 |
+
+Seven builds, each of a big set, through whole rifts with the new places, guardians and elite powers: from 91 % to 109 % of the average at rifts 50, 100 and 150 (Symphony fell once in one of its two rifts at 150 and still closed it, 383 s).
+Every one of the 250 great moves of the 50 guardians strikes one who stands still and can be avoided by one who reads it (`tests/test_bosses.gd`).

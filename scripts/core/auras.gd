@@ -62,10 +62,10 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 	var floor_ := Node3D.new()
 	floor_.scale.z = SQUASH
 	hub.add_child(floor_)
-	if foe.elite:   # gold for a leader, blue for a champion
-		floor_.add_child(band(sp, r * 1.45, 5.0, Color(0.35, 0.6, 1.0) if foe.kind == "champion" else Color(1.0, 0.75, 0.2), 1.0, 0, 1.5))
-	for i in kit.powers.size():
-		floor_.add_child(band(sp, r * 1.45 + (i + 1) * 9.0, 6.0 + 2.0 * (i % 2), kit._col(kit.powers[i]), 0.72, 1))
+	floor_.scale.z = 1.0
+	floor_.add_child(EliteFx.sign(kit, sp))      # gold for a leader, blue for a champion, and the colours of its powers
+	var more: Array = EliteFx.bodies(kit, sp)
+	for m in more: hub.add_child(m[0])
 	var parts := {}
 	var add := func(key: String, n: Node3D) -> void:
 		hub.add_child(n)
@@ -82,12 +82,12 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		for i in 12: th.add_child(sp._piece(Spells.mesh("spike"), Spells._stuff(Color(0.55, 0.12, 0.1), 0.35, 0.4, 0.3), Vector3.ZERO, Vector3(r * 0.016, r * 0.016, r * 0.016)))
 		add.call("thorns", th)
 	if has.call(["shielding"]):
-		add.call("shield", _set_a(sp._piece(Spells.mesh("ball"), Spells._mat("shell"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("shielding")), 0.0, 1.0))
+		add.call("shield", _set_a(sp._piece(Spells.mesh("ball"), Spells._mat("aegis"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, kit._col("shielding")), 0.0, 1.0))
 	if has.call(["avenger"]):
 		add.call("anger", breath(sp, "fire", Color(1.0, 0.1, 0.06, 0.6), r * 1.5, 16, 0.7))
 	if has.call(["vortex"]):
 		var pull := Node3D.new()
-		for i in 4: pull.add_child(band(sp, 100.0, 12.0 if i else 7.0, kit._col("vortex")))
+		pull.add_child(EliteFx._disc(sp, "maelstrom", EliteKit.PULL_R, kit._col("vortex")))
 		add.call("pull", pull)
 	if has.call(["linked"]):
 		var bond := Node3D.new()
@@ -95,9 +95,9 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		add.call("bond", bond)
 	if has.call(["hushing"]):
 		var air := Node3D.new()
-		air.add_child(band(sp, EliteKit.WARD_R, 7.0, kit._col("hushing"), 1.0, 0, 0.8))
-		air.add_child(band(sp, EliteKit.WARD_R * 0.97, 26.0, Color(kit._col("hushing"), 0.35), 0.4, 0, 0.5))
-		air.scale.z = SQUASH
+		air.add_child(EliteFx._disc(sp, "stillness", EliteKit.WARD_R, kit._col("hushing")))
+		air.scale.z = sin(Stage.PITCH)      # as round as the air is thick (EliteKit.hush asks the distance on the floor)
+		air.position.y = Spells.high(1.2)
 		add.call("air", air)
 	if has.call(["dread"]): add.call("dark", breath(sp, "smoke", Color(0.16, 0.05, 0.26, 0.5), r * 1.4, 12, 1.3))
 	if has.call(["gravecall"]): add.call("souls", breath(sp, "spark", kit._col("gravecall"), r * 1.5, 10, 1.4))
@@ -112,12 +112,11 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 		var tt := Stage.seen(kit._t)
 		var feet := Stage.where(foe) + Vector2(0, r + 6.0)
 		t.position = Stage.at(feet, 0.0)
-		for i in floor_.get_child_count():
-			(floor_.get_child(i) as Node3D).rotation.y = -tt * (0.9 + 0.25 * i) * (1.0 if i % 2 == 0 else -1.0)
+		for m in more:
+			if (m[1] as Callable).is_valid(): (m[1] as Callable).call(m[0], tt)
 		if parts.has("fire"): (parts.fire as Node3D).position = Vector3(0, Spells.high(r * 1.6), 0)
 		if parts.has("anger"): (parts.anger as Node3D).position = Vector3(0, Spells.high(r * 1.9), 0)
 		if parts.has("dark"): (parts.dark as Node3D).position = Vector3(0, Spells.high(r * 0.8), 0)
-		if parts.has("air"): (parts.air.get_child(1) as Node3D).rotation.y = tt * 0.7
 		if parts.has("bond"):      # a thread of blood to each of the others
 			var them := kit.mates() if Engine.get_process_frames() % 3 == 0 or not hub.has_meta("bound") else hub.get_meta("bound") as Array
 			hub.set_meta("bound", them)
@@ -149,11 +148,14 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 			sh.set_instance_shader_parameter("a2", clampf(kit.shield * 5.0, 0.0, 1.0))
 		if parts.has("pull"):
 			parts.pull.visible = kit._pull >= 0.0
-			for i in 4 if kit._pull >= 0.0 else 0:   # one stands where it reaches, three close in
-				var k := 1.0 if i == 0 else 1.0 - fmod(Stage.seen(kit._pull) / 0.8 + i / 3.0, 1.0)
-				var n := parts.pull.get_child(i) as Node3D
-				n.position = Stage.at(Vector2(0, -r - 6.0), 0.0)
-				n.scale = Vector3(k * EliteKit.PULL_R / 100.0, 1.0, k * EliteKit.PULL_R / 100.0 / sin(Stage.PITCH))
+			if kit._pull >= 0.0:
+				(parts.pull as Node3D).position = Stage.at(Vector2(0, -r - 6.0), 2.4)
+				Spells._k(parts.pull.get_child(0), clampf(Stage.seen(kit._pull) / 0.8, 0.05, 1.0))
+				if randf() < 0.5:      # stones and dust go with it
+					var from := feet + Vector2.from_angle(randf() * TAU) * EliteKit.PULL_R * randf_range(0.5, 0.95)
+					sp._put(Spells.mesh("chunk"), Spells._stuff(Color(0.3, 0.27, 0.3), 0.0), from, 4.0, 0.4, func(m: MeshInstance3D, k: float) -> void:
+						m.position = Stage.at(from.lerp(feet, k * k), 4.0 + 40.0 * k)
+						m.scale = Vector3.ONE * 0.07 * (1.0 - k))
 		if storm:
 			next[0] -= delta
 			if next[0] <= 0.0:
@@ -163,7 +165,7 @@ static func elite(kit: EliteKit, sp: Spells) -> void:
 				sp.beam(feet + Vector2(x, 0), h, feet + Vector2(-x * randf_range(0.2, 0.9), 0), h + r * randf_range(0.5, 1.6), 3.5, kit._col("electrified"), 0.13, 16.0))
 	foe.queue_redraw()   # his painted ring goes
 	_layer(floor_, false)
-	if parts.has("pull"): _layer(parts.pull, false)
+	for q in ["pull", "air"]: if parts.has(q): _layer(parts[q], false)
 
 ## A door in the floor: a hole that turns, in a ring of its light, for as long as the Hazard lies there.
 static func door(z: Hazard, sp: Spells, c: Color) -> void:

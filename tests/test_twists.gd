@@ -117,6 +117,10 @@ func _mage() -> void:
 		var other := blow(foes[0], "fire" if el != "fire" else "frost")
 		p.global_position = o + Vector2(0, 260)
 		await frames(40)
+		var ring: Array = rm.get_children().filter(func(f): return f is SkillField and f.s.id == "magic_circle")
+		check(ring.size() == 1 and ring[0].global_position.distance_to(p.global_position) < 20.0 and is_equal_approx(blow(foes[0], el), inside), "the circle stays under the mage wherever he goes")
+		for f in ring: f.queue_free()
+		await frames(4)
 		var off := blow(foes[0], el)
 		check(is_equal_approx(inside / before, 1.7) and is_equal_approx(other, before) and is_equal_approx(off, before), "%s: x%.2f for its element, x%.2f for another, x%.2f once he has left it" % [SkillsData.find("magic_circle").runes[k].name, inside / before, other / before, off / before])
 	# the lance breaks

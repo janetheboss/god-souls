@@ -23,10 +23,15 @@ var chest_ui: ChestUi = null ## kept, so that a search and a page are still ther
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
+	_shade = Control.new()
+	_shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shade, false, Node.INTERNAL_MODE_BACK)      # over every page, and none of its things
 
 func _input(e: InputEvent) -> void:
 	if _caught(e): return
 	InputSetup.heard(e)
+	_steered(e)
 	if e is InputEventMouseMotion: _trail.append([Time.get_ticks_msec(), e.position])
 	if _trail.size() > 200: _trail = _trail.slice(-100)      # one a picture, or a thousand a second
 	if open and InputSetup.pad and get_viewport().gui_get_focus_owner() == null:
@@ -38,8 +43,47 @@ func _input(e: InputEvent) -> void:
 func _scroll_side(by: float) -> void:
 	(_side.get_parent() as ScrollContainer).scroll_vertical += roundi(by)
 
+# One thing is lit at a time: what the mouse is on, or, once he goes on with the arrows or a gamepad, what those have brought him to.
+var _by_keys := false        ## it is the arrows
+var _shade: Control          ## keeps the mouse, wherever it lies, off the page meanwhile
+const STEPS: Array[String] = ["ui_up", "ui_down", "ui_left", "ui_right", "ui_focus_next", "ui_focus_prev"]
+func _steers() -> bool: return InputSetup.pad or _by_keys
+func _steered(e: InputEvent) -> void:
+	if e is InputEventMouseButton or e is InputEventMouseMotion and not InputSetup.pad:
+		_by_keys = false
+		_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE      # (the next move of the mouse finds what is under it; a press at once)
+	elif open and e is InputEventKey and STEPS.any(func(a: String) -> bool: return e.is_action_pressed(a)):
+		var on := get_viewport().gui_get_focus_owner()
+		if on is LineEdit: return
+		_by_keys = true
+		if on == null:      # the first step only shows where he is: where the mouse was
+			var at := _pressable(get_viewport().gui_get_hovered_control())
+			if at != null and _stands().has(at): at.grab_focus()
+			else: _focus()
+			get_viewport().set_input_as_handled()
+		_keep_off()
+
+func _keep_off() -> void:
+	var to := Control.MOUSE_FILTER_STOP if open and _steers() else Control.MOUSE_FILTER_IGNORE
+	if _shade.mouse_filter == to: return
+	_shade.mouse_filter = to
+	get_viewport().update_mouse_cursor_state()
+
+## What a press there would press.
+static func _pressable(c: Control) -> Control:
+	while c != null and not (c is BaseButton and not (c as BaseButton).disabled) and c.focus_mode != Control.FOCUS_ALL: c = c.get_parent() as Control
+	return c
+
+func _let_go() -> void:
+	var on := get_viewport().gui_get_focus_owner()
+	if on == null or on is LineEdit: return
+	var at := _pressable(get_viewport().gui_get_hovered_control())
+	if at != null and at != on: get_viewport().gui_release_focus()
+
 func _process(delta: float) -> void:
+	_keep_off()
 	if not open: return
+	if not _steers(): _let_go()
 	if _held_on: _held_on = Input.is_action_pressed("ui_leaf_prev") or Input.is_action_pressed("ui_leaf_next")
 	else: for by in [-1, 1]: if Input.is_action_just_pressed("ui_leaf_prev" if by < 0 else "ui_leaf_next") and _turn.is_valid(): _turn.call(by)
 	if not InputSetup.pad: return
@@ -84,6 +128,7 @@ func told(c: Control) -> Array:
 
 ## A gamepad has no pointer: something must have the focus. was: what he stood on before the page was made anew: [what it was, where it was].
 ## Else what the page puts first ("first"), or the first thing that stands on it: its head holds the way out.
+var _land: Array = []        ## where he shall stand on the page that is made next, as _focus wants it
 func _focus(was: Array = []) -> void:
 	if not open or get_viewport().gui_get_focus_owner() != null: return
 	var all := _stands()
@@ -149,11 +194,13 @@ func close() -> void:
 
 ## What every screen begins with: the last one gone, the game held, the world dark behind it.
 func _begin(title: String, back: Callable) -> void:
-	if InputSetup.pad:   # the same screen made anew after a press: he stays on what he was on
+	if _steers():   # the same screen made anew after a press: he stays on what he was on
 		var on := get_viewport().gui_get_focus_owner()
 		var held: Array = [_who(on), _middle(on)] if open and title == _title and on != null and is_ancestor_of(on) else []
+		if not _land.is_empty(): held = _land
 		get_viewport().gui_release_focus()
 		_focus.call_deferred(held)
+	_land = []
 	_title = title
 	for c in get_children():
 		c.queue_free()
@@ -2104,11 +2151,14 @@ static var _faces_of: Dictionary = {}      ## colour and whether it is chosen ->
 static func _tile(b: Button, hue: Color, on: bool = false) -> void:
 	var key := hue.to_html() + str(on)
 	if not _faces_of.has(key):
-		var hot := UiTheme.slot_box(4.0, hue.lerp(Color(1.0, 0.9, 0.7), 0.45), on)
-		hot.glow = Color(1.0, 0.85, 0.55, 0.45)
-		var held := UiTheme.slot_box(4.0, Color(1.0, 0.85, 0.5))
-		held.top = Color(0, 0, 0, 0)
-		held.low = Color(0, 0, 0, 0)
+		var hot := UiTheme.slot_box(4.0, UiTheme.HOT[2], on)
+		hot.top = (UiTheme.HOT[0] as Color).darkened(0.25)
+		hot.low = UiTheme.HOT[1]
+		hot.glow = Color(1.0, 0.2, 0.1, 0.75)
+		var held := UiTheme.slot_box(4.0, UiTheme.HOT[2])
+		held.top = Color(UiTheme.HOT[0], 0.35)
+		held.low = Color(UiTheme.HOT[1], 0.35)
+		held.glow = hot.glow
 		held.wide = 3.0
 		_faces_of[key] = {"normal": UiTheme.slot_box(4.0, hue, on), "hover": hot, "pressed": hot, "hover_pressed": hot, "disabled": UiTheme.slot_box(4.0, hue if on else hue.darkened(0.45), on), "focus": held}
 	b.begin_bulk_theme_override()
@@ -2191,6 +2241,13 @@ func _card_on(c: Control, fill: Callable, beside: bool = false) -> void:
 		_unhover(c))
 	c.focus_exited.connect(_unhover.bind(c))
 	c.tree_exiting.connect(_unhover.bind(c))
+
+## What is pressed without being a button (a thing he wears, a power at the altar) lights up in red as one does.
+static func _lit(c: Control) -> void:
+	for n: Control in c.find_children("*", "Control", true, false): if n.mouse_filter == Control.MOUSE_FILTER_STOP: n.mouse_filter = Control.MOUSE_FILTER_PASS      # pressed on its picture or its words it is pressed as well
+	for s: Signal in [c.mouse_entered, c.focus_entered]: s.connect(func() -> void: c.self_modulate = Color(2.3, 0.62, 0.5))
+	c.mouse_exited.connect(func() -> void: if not c.has_focus(): c.self_modulate = Color.WHITE)
+	c.focus_exited.connect(func() -> void: c.self_modulate = Color.WHITE)
 
 ## The mouse goes from a thing to its card, to point at a spell there, and crosses others on its way: as long as it heads for the card, that one stays.
 ## True: it has gone on, c was only crossed.
@@ -2430,15 +2487,21 @@ func dismantle(save: Dictionary, on_done: Callable, altar: Callable = Callable()
 	chest_ui.open(save, null, on_done, null, "break", [], altar)
 
 ## The Altar of Powers: to the left the three that go with him, to the right every legendary power of his class, each to be unlocked for good with shards;
-## below them what the one pointed at does. Pressed: unlocked, chosen, or put back. The things themselves stay at the altar: he neither wears nor carries them.
+## below them what the one pointed at does. A place is pressed, then the power that goes there; one that lies there is put back by another press. The things themselves stay at the altar: he neither wears nor carries them.
 var _powers: Dictionary = {"sort": "", "text": ""}
+var _laying: Array = []      ## [class, place]: the one he has pressed; what he presses to the right goes there
 func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	var cls: String = save["class"]
+	if not open or not _laying.is_empty() and _laying[0] != cls: _laying = []
+	var at: String = _laying[1] if not _laying.is_empty() else ""
 	ClassData.fuel = ClassData.fuel_of(cls)
 	var again := func(what: String = "") -> void: cube(save, on_done, what)
 	var tabs := _altar_tabs(save, on_done, "powers")
 	var row := _page("The Altar of Powers", on_done, tabs, [[SHARD, "%d shards" % save.shards]])
 	owned = Chest.ids(save)
+	var shown := func(id: String) -> bool:
+		var told: String = ("%s %s" % [RelicsData.get_def(id).name, " ".join(LegendData.item_text(id))]).to_lower()
+		return (_powers.sort == "" or Cube.sort_of(id) == _powers.sort) and Array((_powers.text as String).to_lower().split(" ", false)).all(func(w: String) -> bool: return told.contains(w))
 	var left := _pane(row, Vector2(392, PAGE.y), "powers")
 	left.add_child(_faces(save, again, 364.0))
 	_down(left)
@@ -2447,15 +2510,27 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		var id: String = Cube.on(save, cls).get(place, "")
 		var plate := Panel.new()
 		plate.set_meta("place", place)
-		if id != "":      # pressed, it goes back
-			plate.gui_input.connect(func(e: InputEvent) -> void:
-				if not (e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]): return
+		plate.set_meta("does", "Choose a power for it")
+		if id != "": plate.set_meta("also", "Put it back")
+		plate.focus_mode = Control.FOCUS_ALL
+		plate.gui_input.connect(func(e: InputEvent) -> void:
+			if id != "" and e.is_action_pressed("ui_other"):
+				plate.accept_event()
 				Cube.choose(save, cls, id)
 				SaveService.save_data(save)
-				again.call("%s is put back." % RelicsData.get_def(id).name))
+				again.call("%s is put back." % RelicsData.get_def(id).name)
+			elif e.is_action_pressed("ui_accept") or e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+				plate.accept_event()
+				_laying = [] if at == place and not _steers() else [cls, place]
+				var next: Array = Cube.all_for(cls).filter(shown)      # on to the powers: the one that lies here, or the first
+				if not next.is_empty(): _land = ["item %s " % (id if next.has(id) else next[0]), Vector2.ZERO]
+				again.call())
 		plate.custom_minimum_size = Vector2(364, 100)
-		var face := UiTheme.pane_box(0.0, Color(0.85, 0.55, 0.22) if id != "" else Color(0.3, 0.24, 0.16))
-		if id == "": face.corner = 0.0
+		var face := UiTheme.pane_box(0.0, UiTheme.GOLD if at == place else Color(0.85, 0.55, 0.22) if id != "" else Color(0.3, 0.24, 0.16))
+		if id == "" and at != place: face.corner = 0.0
+		if at == place:
+			face.corner = 30.0
+			face.top = Color(0.46, 0.31, 0.11)
 		face.top.a = 0.86
 		face.low.a = 0.9
 		plate.add_theme_stylebox_override("panel", face)
@@ -2463,13 +2538,17 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		var box := power_box(place, id, 78.0)
 		box.position = Vector2(11, 11)
 		box.size = Vector2(78, 78)
+		box.focus_mode = Control.FOCUS_NONE
+		plate.focus_entered.connect(box.focus_entered.emit)      # its card, for the pad
+		plate.focus_exited.connect(box.focus_exited.emit)
 		plate.add_child(box)
 		for q in [[RelicsData.get_def(id).name if id != "" else "Empty", RelicsData.RARITY_COLOR.legendary if id != "" else MUTED, 17, Rect2(100, 6, 196, 24)], [Cube.SORTS[Cube.sort_of(id)][0] if id != "" else "", UiTheme.GOLD, 14, Rect2(296, 7, 58, 22)],
-				[". ".join(LegendData.of_item(id).map(func(p: Dictionary) -> String: return LegendData.brief(LegendData.marked(p)))) if id != "" else "Any power on the right: of a weapon, of armour or of a jewel.", Color(0.85, 0.8, 0.73) if id != "" else MUTED, 15, Rect2(100, 31, 256, 66)]]:
+				[". ".join(LegendData.of_item(id).map(func(p: Dictionary) -> String: return LegendData.brief(LegendData.marked(p)))) if id != "" else ("Now press a power on the right: it goes here." if at == place else "Press here, then any power on the right: of a weapon, of armour or of a jewel."), Color(0.85, 0.8, 0.73) if id != "" else MUTED, 15, Rect2(100, 31, 256, 66)]]:
 			var l: Control = _fit_words(q[0], q[1], q[2], (q[3] as Rect2).size) if q[2] == 15 else UiTheme.fit(q[0], q[1], q[2], (q[3] as Rect2).size)
 			l.position = (q[3] as Rect2).position
 			if q[2] == 14: (l as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			plate.add_child(l)
+		_lit(plate)
 	left.add_child(UiTheme.fit("Only their power goes with you, for the whole run. They themselves stay here: not worn, not in your bag.", Color(0.88, 0.8, 0.66), 14, Vector2(364, 38)))
 	var right := _pane(row, Vector2(794, PAGE.y))
 	var all := Cube.all_for(cls)
@@ -2507,14 +2586,13 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 	for g in ["h_separation", "v_separation"]: grid.add_theme_constant_override(g, 6)
 	scroll.add_child(grid)
 	var says := _reading(right, Vector2(766, 244))
-	says.add_child(UiTheme.fit(said if said != "" else "Point at a power to read it. Each costs %d shards, once and for good; press it to choose it or to put it back. Any three go with you, three weapons if you like. Legendaries only: what a set does is won by wearing it." % Cube.COST, UiTheme.GOLD if said != "" else MUTED, 17, Vector2(740, 80), true))
+	says.add_child(UiTheme.fit(said if said != "" else ("%s Press the power that shall lie there%s." % [["The first place.", "The second place.", "The third place."][int(at) - 1], " instead of %s" % RelicsData.get_def(Cube.on(save, cls)[at]).name if Cube.on(save, cls).has(at) else ""]) if at != "" else "Press one of the three places on the left, then the power that shall lie there; press a power that is on to put it back. Each costs %d shards, once and for good. Legendaries only: what a set does is won by wearing it." % Cube.COST, UiTheme.GOLD if said != "" else MUTED, 17, Vector2(740, 80), true))
 	for id in all:
 		var mine := Cube.has(save, id)
 		var chosen: bool = Cube.on(save, cls).values().has(id)
 		var b := _item_tile(ItemData.of(0, id), "On" if chosen else ("" if mine else "%d" % Cube.COST), chosen, 42.0)
 		b.set_meta("power", id)
-		b.set_meta("does", "Unlock it: %d shards" % Cube.COST if not mine else ("Put it back" if chosen else "Take it along"))
-		if id == all[0]: b.set_meta("first", true)
+		b.set_meta("does", "Unlock it: %d shards" % Cube.COST if not mine else ("Put it back" if chosen and (at == "" or Cube.on(save, cls).get(at, "") == id) else "Take it along" if at == "" else "Lay it there"))
 		if not mine:
 			for st in ["icon_normal_color", "icon_hover_color", "icon_focus_color"]: b.add_theme_color_override(st, Color(0.34, 0.32, 0.34) if st == "icon_normal_color" else Color(0.62, 0.59, 0.59))
 			b.add_theme_stylebox_override("normal", UiTheme.slot_box(4.0, Color(0.3, 0.24, 0.17)))
@@ -2522,22 +2600,23 @@ func cube(save: Dictionary, on_done: Callable, said: String = "") -> void:
 		b.pressed.connect(func() -> void:
 			var name: String = RelicsData.get_def(id).name
 			var now := "%s is chosen." % name
+			var old: String = Cube.on(save, cls).get(at, "")
 			if not mine:
-				if not Cube.unlock(save, cls, id): return again.call("%d shards are needed for %s." % [Cube.COST, name])
-				now = "%s is unlocked for good.%s" % [name, "" if Cube.on(save, cls).values().has(id) else " Put one of the three back to take it along."]
-			elif not Cube.choose(save, cls, id): return again.call("All three places are taken. Put one of them back first.")
-			elif chosen: now = "%s is put back." % name
+				if not Cube.unlock(save, cls, id, at): return again.call("%d shards are needed for %s." % [Cube.COST, name])
+				now = "%s is unlocked for good.%s" % [name, "" if Cube.on(save, cls).values().has(id) else " All three places are taken: press the one that shall change, then this power."]
+			elif not Cube.choose(save, cls, id, at): return again.call("All three places are taken. Press the one on the left that shall change, then the power.")
+			elif not Cube.on(save, cls).values().has(id): now = "%s is put back." % name
+			elif old != "": now = "%s lies there now, instead of %s." % [name, RelicsData.get_def(old).name]
+			if at != "": _land = ["place %s " % at, Vector2.ZERO]      # back to the place, for the next one
 			SaveService.save_data(save)
 			again.call(now))
 		grid.add_child(b)
 	var narrow := func(x: String) -> void:
 		_powers.text = x
-		for b in grid.get_children():
-			var id: String = b.get_meta("power")
-			var told: String = ("%s %s" % [RelicsData.get_def(id).name, " ".join(LegendData.item_text(id))]).to_lower()
-			b.visible = (_powers.sort == "" or Cube.sort_of(id) == _powers.sort) and Array(x.to_lower().split(" ", false)).all(func(w: String) -> bool: return told.contains(w))
+		for b in grid.get_children(): b.visible = shown.call(b.get_meta("power"))
 	find.text_changed.connect(narrow)
 	narrow.call(_powers.text)
+	for b in grid.get_children(): if b.visible: return b.set_meta("first", true)
 
 ## The altar's three pages. Y on a gamepad goes from one to the next.
 func _altar_tabs(save: Dictionary, on_done: Callable, at: String) -> Array:

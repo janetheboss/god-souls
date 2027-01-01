@@ -50,7 +50,32 @@ func _initialize() -> void:
 				if not (kinds.size() >= 4 and kinds.slice(1).all(func(k): return k == "guard") and pk.foes.all(func(f): return f.id == own.id) and pk.foes.slice(1).all(func(f): return f.powers.all(func(w): return w in own.powers and w in AffixData.GUARD))): check(false, "a leader's guard: %s" % [pk.foes])
 			elif kinds[0] == "": common.append(pk.foes.size())
 	check(led > 3, "a leader has a guard of its own kind, with some of its powers (%d packs)" % led)
-	check(common.min() >= RiftData.HORDE.x and common.max() <= RiftData.HORDE.y, "common packs of %d to %d" % [common.min(), common.max()])
+	check(common.min() >= RiftData.FOLLOW.x and common.max() <= (RiftData.HORDES[0][1] as Vector2i).y and common.reduce(func(a, b): return a + b, 0) / common.size() >= 10, "hordes of %d to %d, %.1f on average" % [common.min(), common.max(), common.reduce(func(a, b): return a + b, 0) / float(common.size())])
+	check(rm.packs.all(func(q): return q.foes.filter(func(f): return EnemiesData.get_def(f.id).behavior == "mend").size() <= RiftData.FEW.mend or q.foes[0].kind != ""), "and no more than one of them mends the others")
+	# --- a horde stands on floor, each in a place of its own, is weaker one by one, and does not strike all at once
+	rm.packs.clear()
+	rm.kill_all()
+	await steps(3)
+	rm.packs = [{"cell": rm.map.spots(RandomNumberGenerator.new(), 9.0, 8)[3], "foes": range(24).map(func(_i): return {"id": "ash_thrall", "kind": "", "powers": []}), "spawned": false, "awake": false, "members": [], "waits": false}]
+	var many: Dictionary = rm.packs[0]
+	rm.place_hero(rm.map.pos_of(many.cell) + Vector2(0, 0))
+	while many.members.size() < 24: rm._bring(many)
+	var near_ := INF
+	for i in 24: for j in i: near_ = minf(near_, many.members[i].position.distance_to(many.members[j].position))
+	check(many.members.all(func(e): return not rm.solid_at(e.position)) and near_ > 20.0, "24 of them stand on floor, none in another (%.0f px at least)" % near_)
+	var one := rm.add_enemy("ash_thrall", p.global_position + Vector2(60, 0))
+	check(is_equal_approx(many.members[0].health.max_health, one.health.max_health * RiftData.THIN.hp) and many.members[0].dmg_mult < one.dmg_mult, "each has less life and a weaker blow than one that comes alone")
+	one.free()
+	rm.enemies = rm.enemies.filter(func(e): return is_instance_valid(e))
+	rm._wake(many)
+	var at_once := 0
+	var struck := 0
+	for i in 420:
+		await physics_frame
+		var now: int = many.members.filter(func(e): return is_instance_valid(e) and e.state == "tele").size()
+		at_once = maxi(at_once, now)
+		struck += int(now > 0)
+	check(at_once >= 3 and at_once <= RiftData.AT_ONCE.near and struck > 200, "%d of 24 strike at the same time at most, and they never rest" % at_once)
 	rm.packs.clear()
 	rm.kill_all()
 	await steps(3)

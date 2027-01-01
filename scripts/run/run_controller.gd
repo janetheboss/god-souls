@@ -292,9 +292,9 @@ func _unhandled_input(ev: InputEvent) -> void:
 			room.use(t)
 
 # --- rewards -------------------------------------------------------------------------------------------------------
-## Slaughter: kill on kill. Every tenth gives Power at once.
+## Slaughter: kill on kill. Every twenty-fifth gives Power at once.
 const STREAK_S := 3.0
-const STREAK_MIN := 10
+const STREAK_MIN := 25
 const STREAK_POWER := 25.0
 
 func _process(delta: float) -> void:

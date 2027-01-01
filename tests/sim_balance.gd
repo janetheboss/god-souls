@@ -294,6 +294,7 @@ func _one_run() -> void:
 			p.drink()
 		if target != null and best < 400.0 and skilled:
 			if BOT.cast(p, to_t): cast += 1
+			if best < 300.0: BOT.dash(p, to_t)      # whoever's things live on his dash uses it
 		if target != null and best < 330.0:
 			p.weapons.press_primary(to_t)
 	if run.rs.falls > 0: print("  fell to: ", ", ".join(last_hits))

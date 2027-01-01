@@ -104,6 +104,11 @@ func trigger(pw: Dictionary) -> void:
 				if pw.has("pop"): p.skills._sway(foes[i % 5], "brand", {"id": "x", "brand": "burst"})
 				if by != "" and by != "plain": p.weapons.hit_with(foes[i % 5], 1.0, p.global_position, meant(by).id as String, 1.0 if not pw.has("pop") else 0.0)
 				else: p.weapons._hit(foes[i % 5], 1.0, p.global_position)
+		"swing":
+			for i in 4:
+				p.weapons._cd = 0.0
+				p.weapons.press_primary(foes[0].global_position - p.global_position)
+				await frames(20)
 		"kill", "elite":
 			for i in 13:
 				var e := _foe(p.global_position + Vector2(60, 20), 1.0)
@@ -132,7 +137,7 @@ func trigger(pw: Dictionary) -> void:
 				await physics_frame   # still in the air from the last one
 
 ## Every word a power may use. One this test does not know is a power nobody has tried.
-const KNOWN: Array[String] = ["close", "drain", "most", "again", "uses", "on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
+const KNOWN: Array[String] = ["voiced", "blows", "close", "drain", "most", "again", "uses", "on", "of", "by", "need", "n", "chance", "icd", "cast", "cycle", "mult", "at", "play", "mimic", "sway", "buff", "dur", "max", "ward", "heal", "power", "cool", "ally", "recast", "while", "mods", "per", "cap", "vs", "more", "tune",
 	"wheel", "every", "joker", "save", "cd", "shout", "stack", "stay", "keep", "lift", "each", "spend", "swirl", "blast", "r", "pass_on", "blade", "dream", "full", "next", "refund", "pop", "blows", "spell"]
 
 ## As many of what a power counts as there may be.
@@ -378,7 +383,7 @@ func try_power(name: String, pw: Dictionary, cls: String) -> void:
 			seen.back = seen.back or is_equal_approx(p.weapons.power, 90.0)
 			seen.left = maxf(seen.left, p.weapons.power)
 			seen.power = maxf(seen.power, p.weapons.power - (60.0 if pw.on == "cast" else pow0))
-			for id in them: if not (pw.on == "cast" and id == p.skills.bar[0]): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.get(id, 0.0) as float))
+			for id in them: if not (pw.on == "cast" and id == p.skills.bar[0] or pw.on == "dash" and id == SkillsData.DASH[cls]): seen.cool = maxf(seen.cool, 50.0 - (p.skills.cd.get(id, 0.0) as float))
 			seen.heal = maxf(seen.heal, p.health.current - hp)
 			if again != "": seen.ready = seen.ready or p.skills.cd.get(again, 0.0) == 0.0
 			for k in (int((pw.every as float) * 60.0) + 40) if tick else 3 if pw.has("chance") and again == "" else 24:
@@ -575,6 +580,15 @@ func _new_ones() -> void:
 		bare.erase("ring_1")
 		check(n == case[1] and tiers == case[1] / 2 and RelicsData.set_count(bare, "bell") == case[0], "Ring of Proteus: %d pieces count as %d, and as %d without it" % [case[0], n, RelicsData.set_count(bare, "bell")])
 	check(RewardRoller.calling({"head": "g_bell_head"}) == "bell" and RewardRoller.calling({"ring_1": "r_proteus"}) == "", "the ring alone calls no set")
+	# the sandals of Theseus: a dash brings the other spells back sooner, never itself
+	stage(LegendData.ITEMS.l_theseus[0], "knight")
+	p.skills.cd.clear()
+	p.try_dash(Vector2(0, 1))
+	var own: float = p.skills.cd.get(SkillsData.DASH.knight, 0.0)
+	var other: String = p.skills._made.keys().filter(func(id: String) -> bool: return id != SkillsData.DASH.knight and not p.skills.made(id).get("fixed", false))[0]
+	p.skills.cd[other] = 5.0
+	p.dashed.emit()
+	check(own > 1.6 and is_equal_approx(p.skills.cd[SkillsData.DASH.knight], own) and is_equal_approx(p.skills.cd[other], 5.0 - 1.6), "Sandals of Theseus: the other spells come back sooner, the dash does not (%.2f, %.2f)" % [own, p.skills.cd[other]])
 	# the mantle: each element its five seconds, and only blows of it are better
 	stage(LegendData.ITEMS.s_empedocles[0], "mage")
 	var seen := {}

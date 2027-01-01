@@ -126,15 +126,20 @@ func clock() -> float:
 	return maxf(_age + Stage.late(), 0.0)
 
 static var crowd: int = 0      ## how many are awake (Room)
+static var busy: Array = [0, 0]      ## how many of the common ones are at it: with their hands, from afar (RiftData.AT_ONCE)
+func common() -> bool: return kind == "" and not elite and not self is Boss
+func throws() -> bool: return def.get("behavior", "") in ["ranged", "lobber", "beam", "call", "mend"]
+func waits() -> bool: return common() and (busy[int(throws())] as int) >= (RiftData.AT_ONCE.far if throws() else RiftData.AT_ONCE.near)
 
 var _holds: bool = false       ## this frame it is only drawn again, not posed
 var _glides: bool = false      ## awake and near him: redrawn by _process, for each frame shown; all others by the game's step
 
 func _process(_d: float) -> void:
 	_glides = Stage.smooth and not asleep and player_ref() != null and _player.global_position.distance_squared_to(global_position) < 810000.0
-	_holds = _glides and crowd > 14 and not self is Boss and (Engine.get_process_frames() + get_index()) % 2 == 1
-	if _glides and (not _holds or state == "tele"):
-		queue_redraw()      # in a horde each is posed every other frame; it still glides, and its warning still fills, on every one
+	var turn := Engine.get_process_frames() + get_index()
+	_holds = _glides and crowd > 14 and not self is Boss and turn % (2 if crowd <= 28 else 3 if crowd <= 50 else 4) != 0
+	if _glides and (not _holds or state == "tele" and (crowd <= 28 or turn % 2 == 0)):
+		queue_redraw()      # in a horde each is posed every second to fourth frame, the more there are the seldomer; it still glides on every one, and its warning fills
 
 const KIND_DMG := {"champion": 1.7, "leader": 1.95, "guard": 1.15}
 const KIND_SIZE := {"champion": 1.12, "leader": 1.35, "guard": 1.0}
@@ -291,6 +296,7 @@ func _on_died() -> void:
 		if sp != null: sp.finale(global_position, def.color as Color)
 	elif elite:
 		Fx.ring(get_parent(), global_position, hit_radius * 6.0, Color(1.0, 0.85, 0.5), 0.5)
+		if solid and Fx.solid(get_parent()) != null: EliteFx.end(self, Fx.solid(get_parent()))
 		Fx.shake(self, 9.0, 0.35)
 	else:
 		Fx.shake(self, 1.8, 0.1)
@@ -350,6 +356,9 @@ func _physics_process(delta: float) -> void:
 	state_t -= delta
 	cd -= delta * (0.6 if chill_t > 0.0 else 1.0) * (1.25 if haste_t > 0.0 else 1.0)
 	trick_cd -= delta
+	if state == "move" and crowd > 8 and (cd <= 0.0 or trick_cd <= 0.0) and waits():      # its turn comes: a horde closes in, and does not all strike at once
+		cd = maxf(cd, randf_range(0.1, 0.4))
+		trick_cd = maxf(trick_cd, randf_range(0.3, 0.9))
 	haste_t = maxf(haste_t - delta, 0.0)
 	var hero := player_ref()
 	if _ignores != Player.here.size():   # a hero's body must never shove an enemy out of the way
@@ -544,6 +553,7 @@ func _begin_tele(dir: Vector2) -> void:
 	state = "tele"
 	state_t = def.tele as float
 	tele_dir = dir
+	if common(): busy[int(throws())] += 1
 	Sfx.play("enemy_telegraph")
 
 var _aim_was: Vector2 = Vector2.RIGHT
@@ -569,8 +579,8 @@ func _end_attack() -> void:
 func in_sight() -> bool:
 	var cam := get_viewport().get_camera_2d()
 	if cam == null or self is Boss: return true
-	var d := (global_position - cam.get_screen_center_position()).abs()
-	return d.x < 760.0 and d.y < 560.0
+	var d := global_position - cam.get_screen_center_position()
+	return absf(d.x) < 760.0 and d.y > -440.0 and d.y < 560.0      # (below, its head reaches up into the picture)
 
 func _draw() -> void:
 	if is_queued_for_deletion(): return      # it has fallen, and Fallen has its body: another would be made for this one picture

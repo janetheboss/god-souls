@@ -146,6 +146,16 @@ func _ready() -> void:
 	add_child(cam)
 	_cam = cam
 	look(false)
+	if DisplayServer.get_name() != "headless":      # the corners of the picture lie in the dark, the middle where he fights does not
+		var dark := CanvasLayer.new()
+		dark.layer = 0
+		dark.follow_viewport_enabled = false
+		var sheet := ColorRect.new()
+		sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+		sheet.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sheet.material = _corners(fd)
+		dark.add_child(sheet)
+		add_child(dark)
 	var tint := CanvasModulate.new()
 	tint.color = (fd.tint as Color) * Color(0.78, 0.78, 0.8)
 	add_child(tint)
@@ -159,6 +169,18 @@ func _ready() -> void:
 		stage.add_child(lamp)
 		_lamps[p] = lamp
 	place_hero(entry)
+
+static var _dark: Shader
+static func _corners(place: Dictionary) -> ShaderMaterial:
+	if _dark == null:
+		_dark = Shader.new()
+		_dark.code = """shader_type canvas_item;
+uniform vec4 night : source_color;
+void fragment() { vec2 p = (UV - vec2(0.5, 0.47)) * vec2(1.08, 1.0); float r = length(p) * 1.42; COLOR = vec4(night.rgb, smoothstep(0.56, 1.2, r) * 0.7); }"""
+	var m := ShaderMaterial.new()
+	m.shader = _dark
+	m.set_shader_parameter("night", Stage.calm(Color(place.get("sky", "8fa6d8")), 0.5) * 0.05)
+	return m
 
 ## The camera stays on the place, or in the hidden room far below it (RiftMap.hide_room).
 var _cam: Camera2D
@@ -265,7 +287,8 @@ func _build_hazards() -> void:
 		var r := map.world_rect(Rect2i(c - half, half * 2 + Vector2i.ONE)).grow(-14.0)
 		if r.grow(170.0).has_point(portal): continue      # nor where the way down stands
 		var had := stage.get_child_count()
-		Dressing.pool(stage, r, art, hz.color as Color)
+		Dressing.pool(stage, r, art, Stage.calm(hz.color as Color, 0.3) * 0.85)
+		stage.clear_of(r.grow(26.0))
 		hazards.append({"rect": r, "dps": hz.dps, "slow": hz.slow, "color": hz.color, "made": range(had, stage.get_child_count()).map(func(k: int) -> Node: return stage.get_child(k))})
 
 ## Is p in that pool? Its corners are round, as it is drawn.
@@ -438,13 +461,30 @@ func _people(spots: Array) -> float:
 				for j in many:
 					foes.append({"id": id, "kind": "champion", "powers": pw})
 		else:
-			var main := _common(-1)
-			for j in _rng.randi_range(RiftData.HORDE.x, RiftData.HORDE.y):
-				foes.append({"id": _common(1) if j == 0 else (main if _rng.randf() < 0.7 else _common()), "kind": "", "powers": []})
+			foes = _horde()
 		for f in foes:
 			total += points_of(f.id as String, f.kind as String)
 		packs.append({"cell": spots[i], "foes": foes, "spawned": false, "awake": false, "members": [], "waits": i > 1 and not elite_at.has(i) and posmod(hash([def.get("seed", 1), i, "waits"]), 100) < 28})      # some lie in wait under the ground
+		if elite_at.has(i):      # what follows them is no part of their pack: they do not mourn it
+			var with := _horde(RiftData.FOLLOW)
+			for f in with: total += points_of(f.id as String, "")
+			packs.append({"cell": spots[i], "foes": with, "spawned": false, "awake": false, "members": [], "waits": false, "round": 5})
 	return total
+
+## A pack of common ones: a strong one, and round it a crowd, most of one kind.
+func _horde(size: Vector2i = Vector2i.ZERO) -> Array:
+	var way := func(id: String) -> String: return EnemiesData.get_def(id).behavior
+	var main := _common(-1)
+	for k in 6: if RiftData.FEW.has(way.call(main)): main = _common(-1)      # who throws is no crowd
+	if size == Vector2i.ZERO: size = (RiftData.HORDES.filter(func(h: Array) -> bool: return (EnemiesData.get_def(main).hp as float) <= (h[0] as float))[0] as Array)[1]
+	var many := {}
+	var out: Array = []
+	for j in _rng.randi_range(size.x, size.y):
+		var id := _common(1) if j == 0 else (main if _rng.randf() < 0.7 else _common())
+		if (many.get(way.call(id), 0) as int) >= (RiftData.FEW.get(way.call(id), 99) as int): id = main
+		many[way.call(id)] = (many.get(way.call(id), 0) as int) + 1
+		out.append({"id": id, "kind": "", "powers": []})
+	return out
 
 ## want: 1 the stronger of two, -1 the weaker.
 func _common(want: int = 0) -> String:
@@ -457,7 +497,7 @@ func _common(want: int = 0) -> String:
 static func points_of(id: String, kind: String) -> float:
 	if RiftData.POINTS.has(kind):
 		return RiftData.POINTS[kind]
-	return clampf((EnemiesData.get_def(id).get("hp", 100.0) as float) / 110.0, 0.5, 2.0)
+	return clampf((EnemiesData.get_def(id).get("hp", 100.0) as float) / 110.0, 0.5, 2.0) * (RiftData.THIN.points as float)
 
 ## kind: Enemy.kind. Enemies added this way are awake and worth nothing on the bar unless a pack brought them.
 func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) -> Enemy:
@@ -467,6 +507,9 @@ func add_enemy(id: String, pos: Vector2, kind: String = "", powers: Array = []) 
 	e.hp_mult = hp_scale * RiftData.HOME_HP[RiftData.home_of(id)]
 	if kind != "": e.life = RiftData.life_of(kind, def.get("level", 0) as int, deals, WagerData.times(terms, "hp") * more_life)
 	e.dmg_mult = RiftData.HOME_DMG[RiftData.home_of(id)]
+	if _pack_i >= 0 and kind == "":      # one of many
+		e.hp_mult *= RiftData.THIN.hp as float
+		e.dmg_mult *= RiftData.THIN.dmg as float
 	e.position = _free(pos)
 	add_child(e)
 	if not powers.is_empty():
@@ -593,8 +636,7 @@ func _bring_one(pk: Dictionary) -> void:
 	var i := (pk.members as Array).size()
 	if i >= (pk.foes as Array).size(): return
 	var f: Dictionary = pk.foes[i]
-	var off := Vector2.ZERO if i == 0 else Vector2.RIGHT.rotated(TAU * i / (pk.foes as Array).size() + _rng.randf()) * _rng.randf_range(50.0, 78.0)
-	var e := add_enemy(f.id as String, map.pos_of(pk.cell as Vector2i) + off, f.kind as String, f.powers as Array)
+	var e := add_enemy(f.id as String, _stands(pk, i), f.kind as String, f.powers as Array)
 	e.points = points_of(f.id as String, f.kind as String)
 	e.asleep = not pk.awake
 	if pk.get("waits", false) and e.asleep: FoeTricks.hide(e)
@@ -611,6 +653,19 @@ func _bring_one(pk: Dictionary) -> void:
 		if i == 0 and pk.awake and not e.banished:
 			for m in pk.members: if is_instance_valid(m) and m != e: (m as Enemy).scatter())
 	(pk.members as Array).append(e)
+
+## Where the i-th of a pack stands: wound outwards from its middle like the seeds of a sunflower, on floor one can walk to from there.
+func _stands(pk: Dictionary, i: int) -> Vector2:
+	var mid := map.pos_of(pk.cell as Vector2i)
+	var k: int = pk.get("next", pk.get("round", 0))
+	var at := mid
+	for tries in 40:
+		at = mid + Vector2.from_angle(k * 2.39996 + (pk.cell as Vector2i).x) * (46.0 * sqrt(k) + (4.0 if i % 2 == 0 else -4.0)) * Vector2(1.0, 0.86)
+		k += 1
+		if not map.solid_at(at) and map.clear_line(mid, at): break
+		at = mid
+	pk["next"] = k
+	return at
 
 func _wake(pk: Dictionary) -> void:
 	if pk.awake:
@@ -633,7 +688,7 @@ func solid_at(p: Vector2) -> bool:
 
 ## Shots stop at rock; over a chasm they fly on.
 func stops_shot(p: Vector2) -> bool:
-	return map.solid_at(p) and not fd.get("chasm", false)
+	return map.solid_at(p) and not fd.get("chasm", false) and not map.marked.has(map.cell_of(p))      # a plinth is no higher than a knee
 
 func sees(a: Vector2, b: Vector2) -> bool:
 	return fd.get("chasm", false) or map.clear_line(a, b)
@@ -711,14 +766,21 @@ func _spread_out() -> void:
 			e.nudge = Vector2.ZERO
 			up.append(e)
 	Enemy.crowd = up.size()
+	Enemy.busy = [0, 0]
+	for e in up: if e.common() and e.state != "move" and e.state != "recover": Enemy.busy[int(e.throws())] += 1
+	var by := {}      ## a square of the floor -> who stands in it: only neighbours are asked, however many there are
 	for i in up.size():
-		for j in range(i + 1, up.size()):
-			var d := up[i].global_position - up[j].global_position
-			var want := (up[i].hit_radius + up[j].hit_radius) * 1.15
-			if absf(d.x) < want and d.length() < want:
-				var push := (d.normalized() if d != Vector2.ZERO else Vector2.from_angle(i)) * (want - d.length()) * 5.0
-				up[i].nudge += push
-				up[j].nudge -= push
+		var c := Vector2i((up[i].global_position / 96.0).floor())
+		for o in [Vector2i.ZERO, Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+			for j: int in by.get(c + o, []):
+				var d := up[i].global_position - up[j].global_position
+				var want := (up[i].hit_radius + up[j].hit_radius) * 1.15
+				if absf(d.x) < want and d.length() < want:
+					var push := (d.normalized() if d != Vector2.ZERO else Vector2.from_angle(i)) * (want - d.length()) * 5.0
+					up[i].nudge += push
+					up[j].nudge -= push
+		if by.has(c): by[c].append(i)
+		else: by[c] = [i]
 
 func _look_around() -> void:
 	var cells := heroes.map(func(h: Player) -> Vector2i: return map.cell_of(h.global_position))

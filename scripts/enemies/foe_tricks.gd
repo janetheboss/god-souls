@@ -14,6 +14,8 @@ extends RefCounted
 ##   split   slain, it falls into two smaller ones
 
 const OF: Dictionary = {
+	"drowned_mate": "dig", "reef_crab": "wall", "net_hag": "part", "bog_toad": "dig", "reed_wicker": "part", "peat_hulk": "rock", "ash_drake": "howl", "cinder_shaman": "shade", "obsidian_guard": "wall", "trench_dead": "dig", "dead_bowman": "volley",
+	"war_boar": "frenzy", "stone_lion": "howl", "step_pilgrim": "wall", "sky_monk": "shade", "brass_soldier": "wall", "spring_spider": "roll", "boiler_brute": "rock",
 	"ash_thrall": "frenzy", "cinder_archer": "roll", "gate_hound": "howl", "chain_warden": "rock", "soul_wraith": "part", "cursed_sentinel": "wall", "spawnling": "frenzy", "soul_leaper": "shade",
 	"infernal_slime": "split", "voidbeast": "howl", "forge_cultist": "frenzy", "soulforge_mage": "part", "lava_hound": "howl", "ash_archer": "roll", "forge_sentinel": "volley", "thorn_crawler": "dig",
 	"spore_shaman": "part", "root_stalker": "dig", "bramble_brute": "rock", "astral_sentinel": "roll", "storm_wisp": "part", "gilded_lancer": "wall", "seraph_knight": "wall", "void_acolyte": "part",

@@ -155,11 +155,16 @@ func _process(delta: float) -> void:
 				(f[1] as Node3D).visible = true
 			var up: float = (f[2] as Callable).call(f[0]) if f[2] is Callable else f[2]
 			(f[1] as Node3D).position = Stage.at(Stage.where(f[0] as Node2D), up)
-			if f[3] != null: (f[3] as Callable).call(f[1], f[0], delta)
+			if f[3] != null:
+				voice = f[5]
+				theirs = f[6]
+				(f[3] as Callable).call(f[1], f[0], delta)
+				voice = 1.0
+				theirs = false
 
 # --- making things -------------------------------------------------------------------------------------------------
 const NOISE := "uniform sampler2D noise : repeat_enable, filter_linear_mipmap;\n"
-const HEAD := "shader_type spatial;\nrender_mode %s, unshaded, depth_draw_never, shadows_disabled;\n" + NOISE + "instance uniform vec4 col : source_color = vec4(1.0);\ninstance uniform float k = 0.0;\ninstance uniform float a1 = 0.0;\ninstance uniform float a2 = 1.0;\nfloat lit(vec3 n) { return clamp(dot(n, vec3(-0.45, 0.78, 0.43)) * 0.6 + 0.4, 0.0, 1.0); }\n"
+const HEAD := "shader_type spatial;\nrender_mode %s, unshaded, depth_draw_never, shadows_disabled;\n" + NOISE + "instance uniform vec4 col : source_color = vec4(1.0);\ninstance uniform float k = 0.0;\ninstance uniform float a1 = 0.0;\ninstance uniform float a2 = 1.0;\ninstance uniform float voice = 1.0;\nfloat lit(vec3 n) { return clamp(dot(n, vec3(-0.45, 0.78, 0.43)) * 0.6 + 0.4, 0.0, 1.0); }\n"
 const CODES: Dictionary = {
 	# (col's alpha: 1 a broad blade, towards 0 a thin one)
 	# a blade's wake: a curved body, thick in the middle and sharp at its rim, streaked and torn behind the head that runs round it.
@@ -423,14 +428,34 @@ static func _grain(kind: String) -> ShaderMaterial:
 	return _mats["grain " + kind]
 
 static var _shaders: Dictionary = {}
+## How loud what is being made just now may be. Whoever casts the same again and again, or is somebody else's hero, is heard more softly: the light, the smoke and the sparks of
+## it grow faint, the thing itself (hammer, arrow, ball) stays. Set by whoever makes something (SkillRunner.loud, Projectile, SkillField), and given back afterwards.
+static var voice: float = 1.0
+static var theirs: bool = false        ## another player's
+static func say(v: float, other: bool = false) -> Array:
+	var was := [voice, theirs]
+	voice = v
+	theirs = other
+	return was
+static func unsay(was: Array) -> void:
+	voice = was[0]
+	theirs = was[1]
+
+## Makes one piece as faint as that.
+static func dim(n: GeometryInstance3D) -> void:
+	if voice > 0.99: return
+	if n.material_override is ShaderMaterial: n.set_instance_shader_parameter("voice", voice)
+	if theirs: n.transparency = 0.55
+
 static func _mat(kind: String, over: bool = true) -> ShaderMaterial:
 	var key := kind if over else kind + " below"
 	if not _mats.has(key):
 		var what := kind.get_slice(":", 0)      # "film:splash": the same with another film
 		if not _shaders.has(what):
 			_shaders[what] = Shader.new()
-			var code: Array = CODES[what]
-			_shaders[what].code = HEAD % ((code[0] as String) + ("" if "cull" in code[0] else ", cull_disabled")) + (code[1] as String)
+			var code: Array = CODES.get(what, EliteFx.CODES.get(what))
+			var end := "\nALPHA *= voice;" + (" ALBEDO *= voice;" if "premul" in code[0] else "") + " }"
+			_shaders[what].code = HEAD % ((code[0] as String) + ("" if "cull" in code[0] else ", cull_disabled")) + (code[1] as String).strip_edges().trim_suffix("}") + end
 		var m := ShaderMaterial.new()
 		m.shader = _shaders[what]
 		m.set_shader_parameter("noise", noise())
@@ -447,7 +472,7 @@ func _warm_up() -> void:
 	_warm = true
 	var tiny := func(n: Node3D, _age: float) -> void: n.scale = Vector3.ONE * 0.0001
 	var all: Array = []
-	for kind in CODES.keys() + ["film:nova", "film:wisp", "film:splash", "film:flame"]: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
+	for kind in CODES.keys() + EliteFx.CODES.keys() + ["film:nova", "film:wisp", "film:splash", "film:flame"]: for m in ["disc", "wake"]: for over in [true, false]: all.append([mesh(m), _mat(kind, over), over])
 	for m in SHAPES: all.append([mesh(m), _stuff(Color.WHITE, 0.0), true])
 	all.append([mesh("rock"), _rock(), true])
 	for lit in [true, false]: for id in ["shield", "hammer", "sword"]:
@@ -676,6 +701,7 @@ func _put(m: Mesh, mat: Material, p: Vector2, up: float, life: float, step: Call
 	n.position = Stage.at(p, up)
 	if mat is ShaderMaterial:
 		n.set_instance_shader_parameter("col", col)
+	dim(n)
 	add_child(n)
 	step.call(n, 0.0)
 	_live.append([n, 0.0, maxf(life, 0.02), step])
@@ -707,7 +733,7 @@ func slash(p: Vector2, d: Vector2, r: float, arc_deg: float, col: Color, dur: fl
 			sparks(p + at * r * 0.92, up + 12.0, 7, 60.0, col.lightened(0.35), at.orthogonal() * side, 0.28), col)
 	n.set_instance_shader_parameter("a1", wide)
 	n.set_instance_shader_parameter("a2", side)
-	n.basis = Basis.from_scale(flat(r) * Vector3(1, r * U, 1)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean) * Basis(Vector3.UP, mid)
+	n.basis = Basis.from_scale(flat(r) * Vector3(1, minf(r, 90.0) * U * (1.0 if r < 110.0 else 0.6), 1)) * Basis(Vector3.UP, turn(d)) * Basis(Vector3.RIGHT, lean if r < 110.0 else lean * 0.4)      # a long arm swings flatter: stood up, its end would be a wall * Basis(Vector3.UP, mid)
 
 func ring(p: Vector2, r: float, col: Color, dur: float) -> void:
 	if _live.size() - _words > MOST: return
@@ -834,6 +860,16 @@ func wake(a: Vector2, b: Vector2, col: Color) -> void:
 		wisp(p, 40.0, 40.0, col, 0.3 + 0.07 * i)
 	smoke(a, 6.0, 7, 60.0, Color(0.5, 0.45, 0.4, 0.4), 0.7)
 
+## Someone goes from a to b too quickly to be seen: the air he tore, thick where he left and gone a moment later, and the dust he kicked up.
+func dart(a: Vector2, b: Vector2, col: Color) -> void:
+	var l := a.distance_to(b)
+	if l < 12.0: return
+	var d := (b - a) / l
+	for i in 3:      # not one line: three torn strips, each at its own height
+		var off := d.orthogonal() * (i - 1) * 9.0
+		thrust(a + off, d, l, 30.0 - 6.0 * absi(i - 1), Color(col.lightened(0.25 * (1 - absi(i - 1))), 0.5), 0.13 + 0.03 * i, 26.0 + 17.0 * i)
+	smoke(a, 4.0, 4, 30.0, Color(0.5, 0.46, 0.4, 0.34), 0.5)
+
 ## Where a blow lands.
 func star(p: Vector2, up: float, r: float, col: Color, sec: float) -> void:
 	if _live.size() - _words > MOST: return
@@ -850,11 +886,11 @@ func explode(p: Vector2, r: float, col: Color, much: float = 1.0) -> void:
 	if _live.size() - _words > MOST: return
 	flash(p, 20.0, r * 0.34, col.lerp(Color.WHITE, 0.25), 0.08)
 	_billow("film", p + Vector2(0, -r * 0.12), 20.0 + r * 0.18, r * 1.15, Color(col.r, col.g, col.b, 0.85), 0.62 + r * 0.0012, 1.0, randf_range(-0.5, 0.5))
-	_billow("film", p, 16.0 + r * 0.3, r * 0.85, Color(col.r, col.g, col.b, 1.0), 0.5 + r * 0.001, 1.0, randf() * TAU, 0.05)
-	for i in (4 if r > 60.0 else 1):
+	if voice > 0.7: _billow("film", p, 16.0 + r * 0.3, r * 0.85, Color(col.r, col.g, col.b, 1.0), 0.5 + r * 0.001, 1.0, randf() * TAU, 0.05)
+	for i in (4 if r > 60.0 else 1) if voice > 0.7 else 0:
 		var a := TAU * i / 4.0 + randf()
 		_billow("film", p + Vector2(cos(a), sin(a) * 0.7) * r * 0.5, 14.0, r * randf_range(0.5, 0.75), Color(col.r, col.g, col.b, 0.9), 0.62, 1.0, randf() * TAU, randf_range(0.04, 0.2))
-	for i in 3 if r > 60.0 else 0: _billow("film:flame", p + Vector2(r * (i - 1) * 0.42, r * 0.1), 20.0, r * 0.5, Color(col.r, col.g, col.b, 0.9), 0.7 + 0.1 * i, 1.0, 0.0, 0.1 + 0.08 * i)      # and burns on for a moment
+	for i in 3 if r > 60.0 and voice > 0.7 else 0: _billow("film:flame", p + Vector2(r * (i - 1) * 0.42, r * 0.1), 20.0, r * 0.5, Color(col.r, col.g, col.b, 0.9), 0.7 + 0.1 * i, 1.0, 0.0, 0.1 + 0.08 * i)      # and burns on for a moment
 	sparks(p, 16.0, int((14 + r * 0.12) * much), r * 1.5, col.lerp(Color(1.0, 0.85, 0.6), 0.4), Vector2.ZERO, 0.65)
 	cracks(p, r * 0.95, col, 2.6)
 	stage.spark(p, col, r * 3.2, clampf(r / 24.0, 2.5, 8.0), 0.5)
@@ -943,6 +979,10 @@ func fire(p: Vector2, up: float, n: int, r: float, col: Color, sec: float = 0.7)
 
 ## A cloud of particles from a pool, so a crowded fight makes no new ones.
 func _emit(kind: String, p: Vector2, up: float, n: int, r: float, col: Color, d: Vector2, sec: float) -> void:
+	if voice < 0.99:
+		if voice < 0.65 and kind != "blood" and randf() > voice * 1.45: return
+		n = ceili(n * voice)
+		col.a *= lerpf(0.5, 1.0, voice)
 	if not _pools.has(kind): _pools[kind] = []
 	var pool: Array = _pools[kind]
 	var g: GPUParticles3D = null
@@ -1085,9 +1125,10 @@ func ride(who: Node2D, thing: Node3D, up: Variant, move: Variant = null) -> Node
 	for m in thing.find_children("*", "GeometryInstance3D", true, false) + ([thing] if thing is GeometryInstance3D else []):
 		(m as GeometryInstance3D).layers = OVER
 		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dim(m)
 	add_child(thing)
 	thing.visible = false      # until it has been put where it belongs
-	_follow.append([who, thing, up, move, true])
+	_follow.append([who, thing, up, move, true, voice, theirs])
 	thing.position = Stage.at(who.global_position, up.call(who) if up is Callable else up)
 	return thing
 
@@ -1319,6 +1360,7 @@ func _piece(m: Mesh, mat: Material, at: Vector3, sc: Vector3, rot: Vector3 = Vec
 	if mat is ShaderMaterial:
 		n.set_instance_shader_parameter("col", col)
 		n.set_instance_shader_parameter("a1", randf())
+	dim(n)
 	return n
 
 ## Bare steel and wood leave no light: such a shot burns at its edge like an ember.
@@ -1335,7 +1377,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 		"arrow":
 			n.add_child(_piece(mesh("rod"), _stuff(Color(0.35, 0.24, 0.16), 0.0), Vector3(-0.16, 0, 0), Vector3(0.016, 0.42, 0.016), LIE))
 			n.add_child(_piece(mesh("spike"), _stuff(Color(0.8, 0.82, 0.88), 0.25, 0.3, 0.8), Vector3(0.04, 0, 0), Vector3(0.16, 0.17, 0.16), -LIE))
-			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.72, 0, 0), Vector3(0.075, 1.5, 0.075), -LIE, _ember(col)))
+			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.5, 0, 0), Vector3(0.05, 1.05, 0.05), -LIE, _ember(col) * Color(0.8, 0.8, 0.8)))
 		"knife":
 			n.add_child(weapon("dagger", 0.62))
 			(n.get_child(0) as Node3D).rotation = -LIE
@@ -1417,6 +1459,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 			n.add_child(rune)
 			n.add_child(_halo(0.19, Color(col, 0.5)))
 			n.add_child(_piece(mesh("tail"), _mat("tail"), Vector3(-0.42, 0, 0), Vector3(0.05, 0.85, 0.05), -LIE, col))
+		"riff": OathFx.riff(self, n, w * u, col)
 		"crest":
 			for i in 3:
 				n.add_child(_piece(mesh("crest"), _mat("crest"), Vector3(-0.22 * i, 0, 0), Vector3(w * u * 0.55, high(74.0 - 16.0 * i), w * u * 0.5 / sin(Stage.PITCH) * (1.0 - 0.12 * i)), Vector3.ZERO, col))
@@ -1448,6 +1491,7 @@ func shot(who: Node2D, kind: String, d: Vector2, col: Color, w: float, up: Varia
 				last[0] = now
 		if q is Projectile and ((q as Projectile).seek > 0.0 or kind == "knife"): t.rotation.y = turn((q as Projectile).vel)
 		if kind == "letter": (t.get_child(0) as Node3D).rotation.y += delta * 9.0
+		if kind == "riff": OathFx.riffing(t)
 		if kind == "hammer": (t.get_child(0) as Node3D).rotate_z(-delta * 19.0)
 		if kind == "shield": (t.get_child(0) as Node3D).rotate_object_local(Vector3(0, 0, 1), delta * 17.0)
 		if kind == "spear": t.rotate_object_local(Vector3.RIGHT, delta * 11.0)
@@ -1857,6 +1901,7 @@ func _show(n: Node3D, life: float, step: Callable) -> void:
 	for m in n.find_children("*", "GeometryInstance3D", true, false):
 		(m as GeometryInstance3D).layers = OVER
 		(m as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		dim(m)
 	add_child(n)
 	step.call(n, 0.0)
 	_live.append([n, 0.0, life, step])

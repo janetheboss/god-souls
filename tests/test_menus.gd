@@ -233,6 +233,110 @@ func sets_in_full() -> void:
 	g.save["class"] = "druid"
 	s.close()
 
+func red() -> void:
+	var t := UiTheme.get_theme()
+	var reds := func(c: Color) -> bool: return c.r > 0.4 and c.r > c.g * 3.0 and c.r > c.b * 3.0
+	check(["Button", "PlateButton", "ChipButton", "IconButton", "TabButton", "OptionButton"].all(func(k: String) -> bool: return not reds.call((t.get_stylebox("normal", k) as PlaqueBox).top) and not reds.call((t.get_stylebox("pressed", k) as PlaqueBox).top)), "and none is red while nothing is on it")
+	for kind in ["Button", "PlateButton", "ChipButton", "IconButton", "TabButton", "OptionButton"]:
+		check(reds.call((t.get_stylebox("hover", kind) as PlaqueBox).top) and reds.call((t.get_stylebox("hover_pressed" if t.has_stylebox("hover_pressed", kind) else "hover", kind) as PlaqueBox).top) and reds.call((t.get_stylebox("focus", kind) as PlaqueBox).top), "a %s lights up in red" % kind)
+	var b := Button.new()
+	Screens._tile(b, Color.GREEN)
+	check(reds.call((b.get_theme_stylebox("hover") as SocketBox).top) and reds.call((b.get_theme_stylebox("focus") as SocketBox).glow), "and so does an item's or a spell's")
+	b.free()
+	# the altar: a place is pressed, on its words as well as beside them, then the power that shall lie there
+	g.save["class"] = "knight"
+	g.save.shards = 5000
+	g.save.cube = {"own": {"t_beowulf": 1, "r_draupnir": 1, "h_minos": 1, "r_andvari": 1}, "on": {}}
+	Cube.choose(g.save, "knight", "t_beowulf")
+	g.screens.cube(g.save, g.screens.close)
+	await frames(4)
+	var has := func() -> Dictionary: return Cube.on(g.save, "knight")
+	var plate := place("1")
+	await mouse(plate.global_position + Vector2(130, 42))
+	check(plate.self_modulate.r > plate.self_modulate.g * 3.0, "the mouse on its words: the whole plate is red")
+	await press(plate.global_position + Vector2(130, 42))
+	check(has.call() == {"1": "t_beowulf"} and g.screens._laying == ["knight", "1"], "pressed there, the place is chosen and nothing is lost")
+	await press(power("r_draupnir"))
+	check(has.call() == {"1": "r_draupnir"}, "the power pressed then lies there instead %s" % [has.call()])
+	await press(power("h_minos"))
+	check(has.call() == {"1": "h_minos"}, "and another, as long as the place is chosen %s" % [has.call()])
+	await press(place("3").get_global_rect().get_center())
+	await press(power("r_andvari"))
+	check(has.call() == {"1": "h_minos", "3": "r_andvari"}, "an empty place takes it as well %s" % [has.call()])
+	await press(power("h_minos"))
+	check(has.call() == {"3": "h_minos", "1": "r_andvari"}, "what lies in another place changes with it %s" % [has.call()])
+	await press(place("3").get_global_rect().get_center())
+	check(g.screens._laying.is_empty(), "pressed again, the place is chosen no longer")
+	await press(power("t_beowulf"))
+	await press(power("r_draupnir"))
+	check(has.call() == {"3": "h_minos", "1": "r_andvari", "2": "t_beowulf"}, "without one a free place is taken, and nothing pushed out %s" % [has.call()])
+	await press(power("t_beowulf"))
+	check(has.call().size() == 2 and not has.call().has("2"), "a power that is on is put back by a press")
+	await press(place("1").get_global_rect().get_center(), MOUSE_BUTTON_RIGHT)
+	check(has.call() == {"3": "h_minos"}, "and the right button empties a place")
+	# the arrows and Enter alone
+	await key(KEY_DOWN)
+	check(root.gui_get_focus_owner() != null, "the first arrow shows where he is")
+	place("2").grab_focus()
+	await key(KEY_ENTER)
+	check(root.gui_get_focus_owner().has_meta("power") and g.screens._laying == ["knight", "2"], "Enter on a place leads to the powers (%s, %s)" % [root.gui_get_focus_owner().get_meta_list(), g.screens._laying])
+	power_tile("r_draupnir").grab_focus()
+	await key(KEY_ENTER)
+	check(has.call() == {"3": "h_minos", "2": "r_draupnir"} and root.gui_get_focus_owner().get_meta("place", "") == "2", "Enter on one lays it there and leads back %s" % [has.call()])
+	g.screens.close()
+	await frames(2)
+	# one thing is lit at a time, on the pause menu and on the title
+	for title in [false, true]:
+		if title: g.show_menu()
+		else: g.screens.pause(g.screens.close, g.screens.close, g.screens.close, null, g.save)
+		await frames(4)
+		var them: Array = g.screens._buttons()
+		var lit := func() -> Array: return them.filter(func(b: Button) -> bool: return b.is_hovered() or b.has_focus()).map(func(b: Button) -> String: return b.text)
+		var seen := []
+		await mouse(them[1].get_global_rect().get_center())
+		seen.append(lit.call())
+		await mouse(them[-1].get_global_rect().get_center())
+		seen.append(lit.call())
+		await key(KEY_UP)
+		seen.append(lit.call())
+		await key(KEY_UP)
+		seen.append(lit.call())
+		await mouse(them[0].get_global_rect().get_center())
+		seen.append(lit.call())
+		check(seen == [[them[1].text], [them[-1].text], [them[-1].text], [them[-2].text], [them[0].text]], "%s: mouse, mouse, arrow, arrow, mouse: one is lit at a time %s" % ["title" if title else "pause", seen])
+	await mouse(Vector2(2, 2))
+	g.go_hub()
+	await frames(4)
+
+func place(k: String) -> Control: return g.screens._box.find_children("*", "Panel", true, false).filter(func(c: Control) -> bool: return c.get_meta("place", "") == k)[0]
+func power_tile(id: String) -> Button: return g.screens._box.find_children("*", "Button", true, false).filter(func(c: Control) -> bool: return c.get_meta("power", "") == id)[0]
+func power(id: String) -> Vector2: return power_tile(id).get_global_rect().get_center()
+func mouse(at: Vector2) -> void:
+	var ev := InputEventMouseMotion.new()
+	ev.position = at
+	ev.global_position = at
+	ev.relative = Vector2(9, 0)
+	for i in 2: root.push_input(ev, true)      # (no hand moves it by one step alone)
+	await frames(3)
+func press(at: Vector2, with: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+	await mouse(at)
+	for down in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.position = at
+		ev.global_position = at
+		ev.button_index = with
+		ev.pressed = down
+		root.push_input(ev, true)
+	await frames(3)
+func key(k: Key) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = k
+		ev.physical_keycode = k
+		ev.pressed = down
+		root.push_input(ev, true)
+		await frames(2)
+
 func esc() -> void:
 	for down in [true, false]:
 		var ev := InputEventKey.new()
@@ -294,6 +398,7 @@ func _init() -> void:
 	Engine.max_fps = capped
 	g.go_hub()
 	await frames(2)
+	await red()
 	await steady()
 	await sets_in_full()
 	for id in RelicsData.all(): Chest.put(g.save, ItemData.of(3, id))
@@ -361,7 +466,7 @@ func _init() -> void:
 	# orbs are rare
 	var many := 0
 	for i in 1000: many += int(g.run == null and randf() < RiftData.ORB_CHANCE)
-	check(many < 60, "a healing orb from about one common foe in thirty (%d in 1000)" % many)
+	check(many < 25, "a healing orb from about one common foe in a hundred (%d in 1000)" % many)
 	check(Engine.time_scale == 1.0, "time runs at its own pace")
 	SaveService.reset()
 	print("FAILURES: %d" % fails)

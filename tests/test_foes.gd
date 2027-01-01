@@ -139,7 +139,7 @@ func _go() -> void:
 	rm.packs.clear()
 	rm.kill_all()
 	await ticks(2)
-	# --- the figures' sheet has room for 36, a second one for 24 more; nobody ever stands in another's place, and each is seen in his own
+	# --- the figures' sheet has room for 36, a second one for 60 more; nobody ever stands in another's place, and each is seen in his own
 	Puppets._known["cursed_sentinel"] = true
 	Puppets._known["gate_hound"] = true
 	var pp := Puppets.one(rm)
@@ -154,9 +154,9 @@ func _go() -> void:
 			var on: SubViewport = pp._more if (b.cell as Vector2i).y >= Puppets.THERE else pp as SubViewport
 			if not Rect2(Vector2.ZERO, on.size).encloses(pp.region(b)) or pp.sheet(b) != on.get_texture(): return false
 			(b.node as Node3D).position = pp._spot(b.cell as Vector2i, b.span as int) - Vector3.UP * Puppets.FILL * (b.span as int) * 0.5      # as pose() stands him
-			var at := pp.feet(b) / (Puppets.CELL * (b.span as int))      # his feet in his cell: the same place in every one
+			var at := pp.feet(b) / (Puppets.fine(b) * (b.span as int))      # his feet in his cell: the same place in every one
 			if absf(at.x - 0.5) > 0.01 or absf(at.y - (0.5 + Puppets.FILL * 0.5 * cos(Puppets.TILT))) > 0.01: return false
-		return seen.size() + pp._free.size() == 60
+		return seen.size() + pp._free.size() == Puppets.WIDE * Puppets.WIDE + Puppets.MORE.x * Puppets.MORE.y
 	var none := pp._live.size()
 	for i in 45:
 		var who := Node2D.new()

@@ -94,7 +94,7 @@ def solid(P, F):
     return ndi.binary_fill_holes(g), lo - 2 * h, h
 
 
-def weights(P, F, bones, hold):
+def weights(P, F, bones, hold, never=None):
     """bones: [(first, last point)]. hold: {bone: [(a, b, radius)]} parts that go with one bone and nothing else (a blade in the hand)."""
     g, lo, h = solid(P, F)
     idx = -np.ones(g.shape, int); cells = np.argwhere(g); idx[g] = np.arange(len(cells))
@@ -112,6 +112,7 @@ def weights(P, F, bones, hold):
         dist = dijkstra(net, directed=False, indices=src, min_only=True)[near] * h
         seg = b - a; t = np.clip((P - a) @ seg / max(seg @ seg, 1e-9), 0, 1)
         D[:, i] = np.maximum(np.where(np.isfinite(dist), dist, 9.0), np.linalg.norm(P - a - t[:, None] * seg, axis=1))
+    if never is not None: D[np.ix_(never[0], never[1])] = 9.0      # a wide belly does not go with the arms beside it
     W = 1.0 / (D / D.min(1, keepdims=True).clip(1e-4)) ** 5 * (D < D.min(1, keepdims=True) * 2.2 + h)
     W /= W.sum(1, keepdims=True)
     # soften over the skin: points at one place (seams) count as one
@@ -249,7 +250,10 @@ def rig(name, marks):
                 res = abs(np.polyval(z1, t_[on]) - P0[on, 2]); good = res < max(np.percentile(res, 70), 0.012 * size[1]); z1 = np.polyfit(t_[on][good], P0[on, 2][good], 1)
             pa, pb = [(np.array([*q_, np.polyval(z1, t0)]) - drop) * k for q_, t0 in zip(two, (0, 1))]
         hold.setdefault(skin.index("DEF-" + bone), []).append((pa, pb, r * np.ptp(P[:, 1])))
-    who, w, far_ = weights(P, F, seg, hold)
+    never = None
+    if marks.get("belly"):       # [x0, y0, x1, y1] of the front view
+        x0, y0, x1, y1 = marks["belly"]; q_ = (P0 - lo0) / (hi0 - lo0); never = (np.flatnonzero((q_[:, 0] > x0) & (q_[:, 0] < x1) & (1 - q_[:, 1] > y0) & (1 - q_[:, 1] < y1)), [i for i, n in enumerate(skin) if any(a in n for a in ("shoulder", "arm", "hand", "thumb", "f_"))])
+    who, w, far_ = weights(P, F, seg, hold, never)
     if marks.get("apart"):       # [x0, y0, x1, y1] of the front view: cloth beside an arm, never moved by it, and no thread between the two
         limb = np.array(["arm" in n or "hand" in n or "f_" in n or "thumb" in n for n in skin]); q_ = (P0 - lo0) / (hi0 - lo0); free = np.zeros(len(P), bool)
         for x0, y0, x1, y1 in marks["apart"]: free |= (q_[:, 0] > x0) & (q_[:, 0] < x1) & (1 - q_[:, 1] > y0) & (1 - q_[:, 1] < y1)

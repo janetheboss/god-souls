@@ -1,7 +1,7 @@
 class_name PlaqueBox
 extends StyleBox
 ## A button: enamel in a bevelled rim of metal with its corners cut, drawn, so that it is sharp at any size. Light falls on it from above. gems: a stone at each end, if it
-## is wide enough for them. leaf: the top of a page's leaf, open towards the page below. Without a fill (its alpha 0) only the rim is drawn: that is how the focus looks.
+## is wide enough for them. leaf: the top of a page's leaf, open towards the page below. A fill one can see through lies over the button as it is, with its rim: that is how the focus looks.
 
 var top := Color(0.4, 0.05, 0.045)
 var low := Color(0.15, 0.014, 0.02)
@@ -33,7 +33,8 @@ func _line(on: RID, r: Rect2, c: float, col: Color, w: float) -> void:
 
 func _draw(on: RID, r: Rect2) -> void:
 	if glow.a > 0.0: RenderingServer.canvas_item_add_texture_rect(on, r.grow_individual(r.size.x * 0.07 + 10.0, r.size.y * 0.55, r.size.x * 0.07 + 10.0, r.size.y * 0.55), WeaponArt.glow().get_rid(), false, glow)
-	if top.a <= 0.0:
+	if top.a < 1.0:
+		_fill(on, r.grow(-1.0 - wide), cut - 1.5, top, low)
 		_line(on, r.grow(-1.0), cut, hue, wide)
 		return
 	if not leaf: _fill(on, Rect2(r.position + Vector2(0, 2.0), r.size), cut, Color(0, 0, 0, 0.55), Color(0, 0, 0, 0.55))

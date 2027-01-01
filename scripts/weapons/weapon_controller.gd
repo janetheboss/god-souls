@@ -133,6 +133,15 @@ func broken() -> void:
 
 # --- input entry points --------------------------------------------------------
 func press_primary(dir: Vector2) -> bool:
+	var heard := _loud()
+	var did := _press(dir)
+	Spells.unsay(heard)
+	return did
+
+## His plain blows come many a second: they are never as loud as the first cast of a spell (Spells.say).
+func _loud() -> Array: return Spells.say(0.7 if player.lead else SkillRunner.OTHERS, not player.lead)
+
+func _press(dir: Vector2) -> bool:
 	if player.skills != null and player.skills.whirling():
 		return false
 	if not can_act() or _cd > 0.0 or reload_left > 0.0:
@@ -162,6 +171,7 @@ func press_primary(dir: Vector2) -> bool:
 	_combo_t = 0.8
 	_start_anim(_basic_cd())
 	Sfx.play("attack_" + weapon_id)
+	if player.legend != null: player.legend.fire("swing", null)
 	match kind:
 		"arc":
 			if def.has("step"):   # claws: every slash drives him forward into the foe
@@ -260,6 +270,31 @@ static func gap(t: Node2D, p: Vector2) -> float:
 	q.y *= (rx as float) / maxf(ry, 1.0)   # squash the ellipse into a circle of radius rx
 	return q.length() - (rx as float)
 
+## Whom a thing at p could touch that reaches so far, asked roughly but fast: thirty hammers among a hundred foes ask this in every step. gap() says it exactly.
+static func about(tree: SceneTree, p: Vector2, reach: float) -> Array[Node2D]:
+	var f := Engine.get_physics_frames()
+	if f != _about_at or tree.get_node_count_in_group("damageable") != _who.size():
+		_about_at = f
+		_who.clear()
+		_mid.clear()
+		_wide.clear()
+		for n in tree.get_nodes_in_group("damageable"):
+			var t := n as Node2D
+			var rx: Variant = t.get("body_rx")
+			var r: Variant = t.get("hit_radius") if rx == null else rx
+			_who.append(t)
+			_mid.append(center_of(t) if rx != null else t.global_position)
+			_wide.append(Vector2(r as float if r != null else 18.0, 1.0 if rx == null else maxf(1.0, (t.get("body_ry") as float) / maxf(rx as float, 1.0))))
+	var out: Array[Node2D] = []
+	for i in _mid.size():
+		var far := (reach + _wide[i].x) * _wide[i].y + 40.0      # 40: what it may have moved since the step began
+		if absf(_mid[i].x - p.x) < far and absf(_mid[i].y - p.y) < far and is_instance_valid(_who[i]): out.append(_who[i])
+	return out
+static var _who: Array = []
+static var _mid := PackedVector2Array()
+static var _wide := PackedVector2Array()      ## how wide it is, and how much taller than wide
+static var _about_at: int = -1
+
 func _radius_of(t: Node2D) -> float:
 	var rx: Variant = t.get("body_rx")
 	if rx != null:
@@ -350,7 +385,7 @@ func _feel(t: Node2D, amount: float, from: Vector2) -> void:
 	Fx.ring(player.get_parent(), at, 22.0 * s, Color(1.0, 0.95, 0.8), 0.14)
 	Fx.burst(player.get_parent(), at, Color(1.0, 0.95, 0.85), int(6 * s), 30.0 * s)
 	Fx.shake(player, (f.shake as float) * s, 0.14 + 0.05 * s)
-	if t.has_method("knockback"):
+	if t.has_method("knockback") and not (player.legend != null and player.legend.voiced):      # whoever lives by his blows would only run after them
 		player.shove(t, (t.global_position - from).normalized() * (f.kb as float) * s)
 
 ## 1 for a plain hit; finishers, crits, dash hits and charged shots go up to 2.5.
@@ -434,7 +469,7 @@ func _hit(t: Node2D, dmg: float, from: Vector2, extra_burn: float = 0.0, quiet: 
 		amount *= player.helpers.against(t)
 	if player.legend != null:
 		amount *= player.legend.against(t) * player.legend.swell(element if source != "" else def.get("el", SkillsData.plain_el(weapon_id, cls)) as String)
-		if source == "": amount *= player.legend.blows
+		if source == "": amount *= (1.0 + _m("plain_dmg")) * player.legend.blows * (1.0 + (_m("skill_dmg") if player.legend.voiced else 0.0))
 	var stab := t is Enemy and weapon_id in ["daggers", "knife"] and form == "" and (t as Enemy).is_behind(from)      # from behind with a blade
 	var ambush := source != "proc" and player.skills != null and player.skills.hidden()
 	if ambush:   # out of the smoke
@@ -501,6 +536,11 @@ func _later(t: float, cb: Callable) -> void:
 		_queue.append([t, cb])
 
 func _process(delta: float) -> void:
+	var heard := _loud()
+	_step(delta)
+	Spells.unsay(heard)
+
+func _step(delta: float) -> void:
 	anim = maxf(anim - delta / anim_dur, 0.0)
 	swing_t += delta
 	power = minf(power + ((fuel.regen as float) + _m("power_regen")) * delta, POWER_MAX)

@@ -32,7 +32,7 @@ func _exit_tree() -> void:
 
 ## floor_i: the theme; boss fights drop the pitch and lift the volume for weight.
 func set_mood(floor_i: int, boss: bool = false) -> void:
-	_music.pitch_scale = ([1.0, 0.94, 1.06, 1.12, 0.88, 0.84, 1.18, 1.03, 0.9, 0.97, 0.86, 1.15, 0.82, 0.93][clampi(floor_i, 0, 13)] as float) * (0.9 if boss else 1.0)
+	_music.pitch_scale = ([1.0, 0.94, 1.06, 1.12, 0.88, 0.84, 1.18, 1.03, 0.9, 0.97, 0.86, 1.15, 0.82, 0.93, 1.02, 0.85, 0.89, 0.95, 1.1, 1.05][clampi(floor_i, 0, 19)] as float) * (0.9 if boss else 1.0)
 	_music_base_db = -14.0 if boss else -17.0
 	_refresh_music()
 
@@ -104,6 +104,31 @@ func _build() -> void:
 	streams["slaughter"] = _synth(0.4, 98.0, 196.0, 2, 0.35, 0.25, 0.8, 1.6)
 	streams["hoof"] = _synth(0.075, 175.0, 62.0, 0, 0.5, 0.2, 0.42, 3.0)
 	streams["reload"] = _synth(0.07, 900.0, 500.0, 1, 0.5, 0.6, 0.45, 3.0)
+
+	for i in 4: streams["riff_%d" % i] = _guitar([82.41, 98.0, 110.0, 73.42][i], 0.2, 0.34)      # E, G, A, D: a blow each
+	streams["chord"] = _guitar(82.41, 0.95, 0.5)
+
+## A guitar through an amplifier that is far too loud: root, fifth and octave, driven until they clip. Short, it is a muted string; long, it rings.
+static func _guitar(f: float, dur: float, vol: float) -> AudioStreamWAV:
+	var n := int(dur * RATE)
+	var data := PackedByteArray()
+	data.resize(n * 2)
+	var y := 0.0
+	var y2 := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var o := 0.0
+		for q in [[1.0, 1.0], [1.498, 0.8], [2.003, 0.6], [1.004, 0.7]]: o += (fmod(f * (q[0] as float) * t, 1.0) * 2.0 - 1.0) * (q[1] as float)
+		o = tanh(o * 3.2)
+		y += (o - y) * 0.34      # the box it comes out of: nothing shrill
+		y2 += (y - y2) * 0.02
+		var env := minf(t / 0.004, 1.0) * (pow(1.0 - float(i) / n, 1.6) if dur < 0.4 else minf((1.0 - float(i) / n) * 1.6, 1.0) * exp(-t * 1.5))
+		data.encode_s16(i * 2, int(clampf((y - y2) * env * vol, -1.0, 1.0) * 32000.0))
+	var w := AudioStreamWAV.new()
+	w.format = AudioStreamWAV.FORMAT_16_BITS
+	w.mix_rate = RATE
+	w.data = data
+	return w
 
 ## wave: 0 sine, 1 square, 2 saw. noise: 0..1 mix of lowpassed noise. lp: lowpass coefficient (higher = brighter).
 static func _synth(dur: float, f0: float, f1: float, wave: int, noise: float, lp: float, vol: float, curve: float) -> AudioStreamWAV:

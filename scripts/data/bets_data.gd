@@ -8,7 +8,7 @@ extends RefCounted
 const BETS: Dictionary = {
 	"stand": {"name": "On Your Feet", "text": "Do not fall until the guardian is dead.", "until": "guardian", "pays": 2.5, "thing": true},
 	"thirst": {"name": "Dry Throat", "text": "Drink nothing until the guardian is dead.", "until": "guardian", "pays": 3.0},
-	"harvest": {"name": "Quick Harvest", "text": "Slay {need} enemies within {sec} seconds. The clock starts now.", "need": 30, "sec": 60.0, "pays": 3.0},
+	"harvest": {"name": "Quick Harvest", "text": "Slay {need} enemies within {sec} seconds. The clock starts now.", "need": 75, "sec": 60.0, "pays": 3.0},
 	"crowns": {"name": "Four Crowns", "text": "Slay {need} elites within {sec} seconds. The clock starts now.", "need": 4, "sec": 120.0, "pays": 2.5, "thing": true},
 	"second": {"name": "His Second", "text": "He calls his Second, who carries four powers. Slay him within {sec} seconds.", "need": 1, "sec": 60.0, "pays": 3.0, "thing": true},
 	"coin": {"name": "The Coin", "text": "He throws a coin. Heads: your stake comes back twice. Tails: it is his. You know at once.", "pays": 2.0},

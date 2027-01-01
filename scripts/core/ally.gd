@@ -121,6 +121,11 @@ func _process(delta: float) -> void:
 	if Stage.smooth: queue_redraw()
 
 func _physics_process(delta: float) -> void:
+	var heard := Spells.say(0.6 if player == null or player.lead else SkillRunner.OTHERS, player != null and not player.lead)
+	_step(delta)
+	Spells.unsay(heard)
+
+func _step(delta: float) -> void:
 	was = global_position
 	_t += delta
 	_hurt_flash = maxf(_hurt_flash - delta, 0.0)

@@ -98,6 +98,7 @@ const WAKE := """shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never;
 uniform vec3 hue : source_color = vec3(1.0, 0.4, 0.1);
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+instance uniform float voice = 1.0;
 void fragment() {
 	float n = texture(grain, vec2(UV.x * 0.9 - TIME * 0.7, UV.y * 0.8)).r;
 	float n2 = texture(grain, vec2(UV.x * 2.6 - TIME * 1.6, UV.y * 1.9 + 0.4)).r;
@@ -105,9 +106,9 @@ void fragment() {
 	float torn = UV.y - 0.55 * old - 0.5 * (n - 0.45) - 0.3 * (n2 - 0.45);      // its inner side is flames, and it burns away from there
 	float lick = smoothstep(0.3, 0.75, torn) * smoothstep(0.28, 0.6, n * 0.55 + n2 * 0.6);
 	float rim = smoothstep(0.88, 0.95, UV.y) * smoothstep(1.0, 0.96, UV.y) * pow(1.0 - old, 1.5);
-	float body = lick * pow(1.0 - old, 1.1);
-	ALBEDO = mix(hue * (0.5 + 1.2 * n2), vec3(1.0, 0.9, 0.72), clamp(rim * 0.9 + body * pow(1.0 - old, 5.0) * 0.6, 0.0, 1.0)) * 1.35;
-	ALPHA = clamp(body * 0.8 + rim, 0.0, 1.0) * smoothstep(0.0, 0.14, old);
+	rim *= mix(0.35, 1.0, smoothstep(0.4, 1.0, voice)); float body = lick * pow(1.0 - old, 1.1);
+	ALBEDO = mix(hue * (0.5 + 1.2 * n2), vec3(1.0, 0.9, 0.72), clamp(rim * 0.9 + body * pow(1.0 - old, 5.0) * 0.6, 0.0, 1.0)) * mix(0.3, 1.35, smoothstep(0.35, 1.0, voice));
+	ALPHA = clamp(body * 0.8 + rim, 0.0, 1.0) * smoothstep(0.0, 0.14, old) * voice * voice;
 }"""
 static var _wake: Shader
 static var _wakes: Dictionary = {}
@@ -205,7 +206,8 @@ static func lash(sp: Spells, p: Vector2, d: Vector2, r: float, arc: float, col: 
 		air.mesh = im
 		air.material_override = wake(col)
 		air.extra_cull_margin = 30.0
-		hub.add_child(air)
+		air.visible = Spells.voice > 0.6 or q == 0 and randf() < 0.5
+		hub.add_child(air)      # chain on chain: the burning air of every other one is enough
 		var bit := [0]
 		# where it is, k of its time gone, f of the way along it: the hand leads, the end comes after and overtakes it as it cracks
 		var line := func(f: float, k: float) -> Vector3:
@@ -223,7 +225,7 @@ static func lash(sp: Spells, p: Vector2, d: Vector2, r: float, arc: float, col: 
 				var tip: Vector3 = line.call(1.0, kk)
 				var in_: Vector3 = line.call(0.62, kk)
 				been.append([in_, tip + (tip - in_) * 0.2])
-			trail(im, been)
+			if air.visible: trail(im, been)
 			if k < 0.72 and int(k * 12.0) > bit[0]:
 				bit[0] = int(k * 12.0)
 				var go := 1.0 - pow(1.0 - minf(k * 1.45, 1.0), 2.4)

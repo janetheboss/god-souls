@@ -54,14 +54,14 @@ strike, storm. 20 Wrath, 0.5 s cooldown, 190% damage. Throw your shield at an en
 
 ## Hammers of Light
 
-strike, storm. 18 Wrath, 0.3 s cooldown, 105% damage. Throw a hammer of light that circles outward from you for 1.7 s, up to 6.4 m away. Every enemy it touches takes 105% damage, at most every half second.
+strike, storm. 18 Wrath, 0.3 s cooldown, 500% damage. Every cast adds a hammer that circles around you for 5 s, wherever you go. Each enemy it touches takes 500% damage, again and again. 8 can circle at once; after that a cast renews the oldest and makes it a quarter stronger, up to double.
 
 | Enhancement | What it changes |
 |---|---|
-| **Three Hammers** | Throws 3 hammers at once. Each deals 50% damage. |
-| **The Great Hammer** | The hammer is much bigger and so hits far more enemies. It deals 105% damage and counts as a heavy attack. |
-| **Burning Hammers** | Deals 115% damage and sets them on fire (35% damage a second for 3 s). It flies out to 8 m instead of 6.4 m. |
-| **They Stay with You** | 4 hammers circle around you for 7 s instead. They hit everyone near you for 95% damage every 0.4 s. It costs 24 Wrath and has a cooldown of 4 s. |
+| **Three Hammers** | Every cast adds 3 hammers. Each deals 450% damage, and 12 can circle at once. |
+| **The Great Hammer** | The hammers are much bigger, hit far more enemies and count as heavy attacks. Each deals 600% damage, and 6 can circle at once. |
+| **Burning Hammers** | Deals 700% damage and sets them on fire (35% damage a second for 3 s). The ring is wider: 6.6 m instead of 4.6 m. |
+| **They Stay with You** | The hammers stay close to you, for 12 s instead of 5. Each one that circles you lowers the damage you take by 1.5%. |
 
 ## Fist of Heaven
 
@@ -87,29 +87,29 @@ power spell, storm. 26 Wrath, 8 s cooldown, 62% damage. A pillar of light comes 
 
 ## Condemn
 
-power spell, storm. 22 Wrath, 7 s cooldown, 900% damage. After 1.4 s light bursts out of the floor around you. Everyone within 4.7 m takes 900% damage.
+power spell, storm. 22 Wrath, 7 s cooldown, 900% damage. After 1.4 s light bursts out of the floor around you. Everyone within 4.7 m takes 900% damage. For 8 s your basic attacks deal 100% more damage.
 
 | Enhancement | What it changes |
 |---|---|
 | **Dragged to Judgment** | Pulls in everyone within 6.9 m at once, then strikes everyone within 3.3 m of you for 850% damage and stuns them for 1.3 s. |
 | **No Delay** | Strikes at once, without waiting, for 850% damage. |
-| **Mercy for One** | It also heals 15% of your life. For 6 s you deal 18% more damage. |
+| **Mercy for One** | It also heals 15% of your life, and for 8 s everything else you do deals 18% more damage too. |
 | **Shattering Blast** | Reaches 5.8 m instead of 4.7 m and throws enemies back. It stuns them for 1.3 s and weakens them for 4 s (they deal 35% less, take 20% more). |
 
 ## Consecration
 
-power spell, fire. 24 Wrath, 9 s cooldown, 36% damage. Holy fire covers the floor at the place you aim at for 7 s. Enemies within 3.7 m take 36% damage every 0.5 s, and it sets them on fire (35% damage a second for 3 s). While you stand on it you take 20% less damage.
+power spell, fire. 24 Wrath, 9 s cooldown, 60% damage. Holy fire covers the floor under you for 7 s. Enemies within 3.7 m take 60% damage every 0.5 s, and it sets them on fire (35% damage a second for 3 s). While you stand on it you deal 35% more damage and take 20% less.
 
 | Enhancement | What it changes |
 |---|---|
 | **Sanctuary** | While you stand on it you take 45% less damage instead of 20%. |
 | **Altar** | While you stand on it you also heal 1.8% of your life every 0.5 s. |
-| **Pyre** | Deals 56% damage every 0.5 s instead of 36%, and it weakens them for 4 s (they deal 35% less, take 20% more). |
-| **It Walks with You** | The holy ground stays around you and moves with you. It deals 45% damage every 0.5 s within 3.4 m. The cooldown is 11 s. |
+| **Pyre** | Deals 95% damage every 0.5 s instead of 60%, and it weakens them for 4 s (they deal 35% less, take 20% more). |
+| **It Walks with You** | The holy ground stays around you and moves with you. It deals 65% damage every 0.5 s within 3.4 m. The cooldown is 11 s. |
 
 ## Law of Iron
 
-guard spell, frost. 15 Wrath, 16 s cooldown. Always, while it is on your bar: you take 8% less damage. When you use it: a shield worth 35% of your life, and another 45% less damage for 6 s.
+guard spell, frost. 15 Wrath, 16 s cooldown. Always, while it is on your bar: you take 8% less damage. When you use it: a shield worth 35% of your life, another 45% less damage for 6 s, and basic attacks deal 50% more in that time.
 
 | Enhancement | What it changes |
 |---|---|
@@ -120,7 +120,7 @@ guard spell, frost. 15 Wrath, 16 s cooldown. Always, while it is on your bar: yo
 
 ## Iron Skin
 
-guard spell, frost. 12 Wrath, 13 s cooldown. Your skin turns to steel: for 5 s you take 50% less damage.
+guard spell, frost. 12 Wrath, 13 s cooldown. Your skin turns to steel: for 5 s you take 50% less damage, and your basic attacks deal 50% more.
 
 | Enhancement | What it changes |
 |---|---|
@@ -186,7 +186,7 @@ great spell, fire. 0 Wrath, 38 s cooldown, 1600% damage. For 2.4 s, 6 huge burni
 
 ## Champion of Light
 
-great spell, storm. 0 Wrath, 40 s cooldown. For 13 s you deal 90% more damage, attack 30% faster, take 15% less damage and regain 8 more Wrath a second. Your hits send light to 3 enemies for 80% damage each, every 0.35 s at most. At the start everyone within 4.8 m is stunned for 1.3 s.
+great spell, storm. 0 Wrath, 40 s cooldown. For 13 s you deal 90% more damage, basic attacks another 60%, attack 30% faster, take 15% less damage and regain 8 more Wrath a second. Your hits send light to 3 enemies for 80% damage each, every 0.35 s at most. At the start everyone within 4.8 m is stunned for 1.3 s.
 
 | Enhancement | What it changes |
 |---|---|
@@ -313,7 +313,7 @@ guard spell, shadow. brings 45 Fury, 16 s cooldown. Brings 45 Fury. For 1.5 s en
 
 ## Fan of Knives
 
-power spell, frost. 20 Fury, 2.5 s cooldown, 110% damage. Throw 16 knives in all directions at once. Each deals 110% damage and goes through up to 2 enemies.
+power spell, frost. 20 Fury, 2.5 s cooldown, 110% damage. Throw 16 knives in all directions at once. Each deals 110% damage and goes through up to 3 enemies.
 
 | Enhancement | What it changes |
 |---|---|
@@ -363,7 +363,7 @@ strike, frost. 16 Power, 0.6 s cooldown, 250% damage. Push the air: a giant hand
 
 ## Thousand Punches
 
-strike, fire. 20 Power, 0.5 s cooldown, 32% damage. Punch 8 times in a flash. Each punch deals 32% damage to everyone in front of you within 3 m. For 6 s afterwards your plain attacks are 40% faster.
+strike, fire. 20 Power, 0.5 s cooldown, 32% damage. Punch 8 times in a flash. Each punch deals 32% damage to everyone in front of you within 4.1 m. For 6 s afterwards your plain attacks are 40% faster.
 
 | Enhancement | What it changes |
 |---|---|
@@ -429,12 +429,12 @@ summoning spell, shadow. 20 Power, 16 s cooldown. Call the spirit of an old mast
 
 ## Roundhouse Kick
 
-strike, storm. 18 Power, 0.5 s cooldown, 240% damage. Spin and kick everyone in front of you within 3.2 m for 240% damage. They are thrown back.
+strike, storm. 18 Power, 0.5 s cooldown, 240% damage. Spin and kick everyone in front of you within 3.9 m for 240% damage. They are thrown back.
 
 | Enhancement | What it changes |
 |---|---|
 | **Whirlwind Kick** | You keep spinning for as long as you hold the button and can walk meanwhile. Everyone within 3 m takes 85% damage every 0.15 s. |
-| **Cutting Heel** | The wind of the kick flies 10.4 m straight ahead. Everyone in its way takes 260% damage. |
+| **Cutting Heel** | The wind of the kick flies 11.2 m straight ahead. Everyone in its way takes 260% damage. |
 | **Heel of Thunder** | The kick stuns them for 1.3 s, and lightning jumps on to 5 more enemies for 80% damage each. |
 | **Full Turn** | You kick all the way round: everyone around you within 3.7 m takes 250% damage. |
 
@@ -446,7 +446,7 @@ power spell, storm. 28 Power, 9 s cooldown, 230% damage. A temple bell falls at 
 |---|---|
 | **Dragon Pillar** | A dragon pillar instead. For 6 s it breathes fire: 85% damage every 0.3 s to everyone within 4.7 m, and it sets them on fire (35% damage a second for 3 s). |
 | **Tiger Pillar** | A tiger pillar instead. For 6 s its lightning strikes the 4 nearest enemies within 8 m every 0.35 s for 135% damage and stuns them for 1.3 s. |
-| **Turtle Pillar** | A turtle pillar for 9 s: 90% damage every 0.9 s within 4.3 m; it slows them by half for 2.5 s and weakens them for 4 s (they deal 35% less, take 20% more). Near it you take 40% less and heal 1.5% every 0.9 s. |
+| **Turtle Pillar** | A turtle pillar for 9 s: 95% damage every 0.3 s within 4.3 m; it slows them by half for 2.5 s and weakens them for 4 s (they deal 35% less, take 20% more). Near it you take 40% less and heal 1.5% every 0.3 s. |
 | **Wind Dragon Pillar** | A wind pillar instead. For 6 s it pulls everyone within 5 m to itself and holds them there: 62% damage every 0.25 s. |
 
 ## Ground Strike
@@ -473,14 +473,14 @@ great spell, fire. 0 Power, 40 s cooldown. For 14 s you deal 90% more damage, at
 
 ## Fist of the Five Beasts
 
-strike, shadow. 18 Power, 0.5 s cooldown, 95% damage. The Monkey: 3 quick blows. Each deals 95% damage to everyone in front of you within 2.9 m. Each enhancement is another beast.
+strike, shadow. 18 Power, 0.5 s cooldown, 95% damage. The Monkey: 3 quick blows. Each deals 95% damage to everyone in front of you within 4.7 m. Each enhancement is another beast.
 
 | Enhancement | What it changes |
 |---|---|
 | **The Tiger** | 2 wide blows for 140% damage each, all around you within 3.8 m. Enemies that die within 5 s of being hit explode for 80% damage within 2.5 m. |
 | **The Snake** | 2 thrusts that reach 10.4 m straight ahead. Each deals 240% damage and poisons them (30% damage a second for 4 s). |
-| **The Dragon** | A huge fist of fire flies through everyone straight ahead, deals 320% damage and sets them on fire (35% damage a second for 3 s). |
-| **The Bear** | One heavy blow: 350% damage to everyone in front of you within 2.9 m. It throws them back and stuns them for 1.3 s. |
+| **The Dragon** | A huge fist of fire flies through everyone straight ahead, deals 700% damage and sets them on fire (35% damage a second for 3 s). |
+| **The Bear** | One heavy blow: 350% damage to everyone in front of you within 4.7 m. It throws them back and stuns them for 1.3 s. |
 
 # Mage, The Burned Page
 
@@ -512,14 +512,14 @@ summoning spell, arcane. 20 Power, 14 s cooldown. Call an elemental that floats 
 
 ## Magic Circle
 
-power spell, arcane. 20 Power, 10 s cooldown, 22% damage. Draw a circle at the place you aim at for 9 s. While you stand in it your spells deal 40% more damage. Enemies in it take 22% damage every 0.5 s.
+power spell, arcane. 20 Power, 10 s cooldown, 45% damage. Draws a circle under you that moves with you for 9 s. In it you deal 40% more damage. Enemies within 3.3 m take 45% damage every 0.5 s.
 
 | Enhancement | What it changes |
 |---|---|
-| **Circle of Ice** | While you stand in it your ice spells deal 70% more damage and all spells 10% more. The circle hurts enemies in it and slows them by half for 2.5 s. |
-| **Circle of Fire** | While you stand in it your fire spells deal 70% more damage and all spells 10% more. The circle hurts enemies in it and sets them on fire (35% damage a second for 3 s). |
-| **Circle of Thunder** | While you stand in it your thunder spells deal 70% more damage and all spells 10% more. Enemies in it take 30% damage every 0.5 s. |
-| **Arcane Circle** | While you stand in it your arcane spells deal 70% more damage and all spells 10% more. Enemies in it take 26% damage every 0.5 s. |
+| **Circle of Ice** | Your ice spells deal 70% more damage and all spells 10% more. The circle hurts enemies in it and slows them by half for 2.5 s. |
+| **Circle of Fire** | Your fire spells deal 70% more damage and all spells 10% more. The circle hurts enemies in it and sets them on fire (35% damage a second for 3 s). |
+| **Circle of Thunder** | Your thunder spells deal 70% more damage and all spells 10% more. Enemies in it take 60% damage every 0.5 s. |
+| **Arcane Circle** | Your arcane spells deal 70% more damage and all spells 10% more. Enemies in it take 52% damage every 0.5 s. |
 
 ## Ice Lance
 

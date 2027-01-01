@@ -43,7 +43,16 @@ static func rise(z: Hazard, sp: Spells) -> void:
 					else: sp.sparks(q.global_position, r * 0.8, 3, r * 2.2, c, -v.normalized(), 0.3))
 		"fling":
 			var w := _key(sp) if skin == "key" else _axe(sp, z.f("r", 34.0))
-			sp.ride(z, w, 30.0, func(t: Node3D, _q: Node2D, delta: float) -> void: t.rotation.y -= delta * 17.0)
+			var gust := EliteFx._disc(sp, "swirl", z.f("r", 34.0) * 1.35, c)      # the air it tears round with it
+			Spells._k(gust, 0.5)
+			w.add_child(gust)
+			var spit := [0.0]
+			sp.ride(z, w, 30.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+				t.rotation.y -= delta * 17.0
+				spit[0] -= delta
+				if spit[0] > 0.0: return
+				spit[0] = 0.05
+				sp.sparks(q.global_position, 28.0, 3, 90.0, c.lerp(Color(1.0, 0.8, 0.5), 0.5), Vector2.ZERO, 0.3))
 		"mine":
 			var m := Node3D.new()
 			var r := z.f("r", 20.0) * Spells.U
@@ -58,21 +67,23 @@ static func rise(z: Hazard, sp: Spells) -> void:
 			sp.ride(z, m, 14.0, func(t: Node3D, _q: Node2D, d: float) -> void:
 				t.rotation.y += 1.2 * d
 				(t.get_child(0) as Node3D).scale = Vector3.ONE * r * (1.6 + 0.5 * sin(Stage.seen(z.t) * (4.0 + 10.0 * clampf((Stage.seen(z.t) - z.warn()) / z.f("dur", 3.0), 0.0, 1.0)))))
+		"circle" when skin == "chain":
+			EliteFx.shackles(z.global_position, z.f("r", 62.0), sp, c)
+		"circle" when skin == "plague":
+			EliteFx.pool(z, sp, c, z.f("r", 80.0))
 		"circle" when skin == "door":
 			Auras.door(z, sp, c)
+		"circle" when z.h.has("hole"):      # blow beside blow, all the way round
+			var far := (z.f("r") + z.f("hole")) * 0.5
+			var n := clampi(int(far * TAU / 120.0), 5, 16)
+			for i in n: strike(sp, z.global_position + Vector2.from_angle(TAU * i / n + z._seed) * far, minf((z.f("r") - z.f("hole")) * 0.6, 84.0), c, skin, i % 3 != 0)
 		"circle":
 			strike(sp, z.global_position, z.f("r", 80.0), c, skin)
 			if z.f("dur", 0.25) > 0.5:
 				sp.patch(z, z.f("r", 80.0) * 0.95, c, {"ice": "ice", "thorn": "rot"}.get(skin, "fire"), z.f("dur", 0.25))
 		"box", "doom":
 			var b := Rect2(z.global_position - (z.h.size as Vector2) * 0.5, z.h.size as Vector2) if z.kind == "box" else z.h.box as Rect2
-			if z.kind == "box" and z.f("dur", 0.25) > 1.0:   # molten ground: it seethes for as long as it lies there
-				var rest := [0.0]
-				sp.ride(z, Node3D.new(), 0.0, func(_t: Node3D, _q: Node2D, delta: float) -> void:
-					rest[0] -= delta
-					if rest[0] > 0.0: return
-					rest[0] = 0.12
-					sp.fire(b.position + Vector2(randf(), randf()) * b.size, 4.0, 5, 40.0, c, 0.7))
+			if z.kind == "box" and (z.f("dur", 0.25) > 1.0 or z.h.has("go")): return _ground(z, sp, c, z.h.get("look", skin), b.size)
 			var many := clampi(int(b.size.x * b.size.y / 34000.0), 2, 14)
 			for i in many:
 				var at := b.position + Vector2(fposmod(i * 0.618 + z._seed, 1.0), (i + 0.5) / many) * b.size
@@ -85,11 +96,84 @@ static func rise(z: Hazard, sp: Spells) -> void:
 				puff[0] = 0.1
 				for i in 3:
 					var far := (i + randf()) / 3.0
-					var at := q.global_position + Vector2.from_angle(z.f("a0") + randf_range(-0.45, 0.45) * z.f("arc", 1.0)) * z.f("len", 300.0) * far
+					var at := q.global_position + Vector2.from_angle(z.f("a0") + z.f("spin") * maxf(z.t - z.warn(), 0.0) + randf_range(-0.45, 0.45) * z.f("arc", 1.0)) * z.f("len", 300.0) * far
 					if skin in ["ice", "bone", "thorn"]: sp.spikes(at, 20.0, 2, 30.0 + 40.0 * far, GROWN[skin], 0.0, 0.6)
 					else: sp.fire(at, 14.0 + 16.0 * far, 9, 34.0 + 60.0 * far, c, 0.5))
 		"well":
 			sp.patch(z, z.f("r", 46.0) * 2.4, c, "hole", z.f("dur", 2.0))
+
+## Ground that stays bad, or a front that passes over: fire that seethes, ice and stone that stand up, bars, blowing sand, spray, a shadow.
+static func _ground(z: Hazard, sp: Spells, c: Color, look: String, size: Vector2) -> void:
+	var dur := z.f("dur", 0.25)
+	var still := not z.h.has("go")
+	if look == "iron" and still:      # a row of bars, foot in the floor
+		var hub := Node3D.new()
+		var down := size.y > size.x
+		var n := maxi(int(maxf(size.x, size.y) / 24.0), 2)
+		for i in n: hub.add_child(sp._piece(Spells.mesh("rod"), Spells._stuff(GROWN.iron, 0.0, 0.4, 0.6), Vector3.ZERO, Vector3.ONE))
+		sp.ride(z, hub, 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void:
+			t.position = Vector3.ZERO
+			var l := Stage.seen(z.t) - z.warn()
+			var up := clampf(l / 0.14, 0.05, 1.0) * clampf((dur - l) / 0.25, 0.05, 1.0)
+			for i in n:
+				var s := t.get_child(i) as Node3D
+				var tall := Spells.high(96.0 + 9.0 * (i % 2)) * up
+				s.position = Stage.at(z.global_position + (Vector2(0, size.y) if down else Vector2(size.x, 0)) * ((i + 0.5) / n - 0.5), 0.0) + Vector3(0, tall * 0.5, 0)
+				s.scale = Vector3(0.055, tall, 0.055))
+		return
+	if look in ["ice", "bone", "thorn", "stone"] and still:
+		var n := clampi(int(size.x * size.y / 9000.0), 3, 16)
+		for i in n: sp.spikes(z.global_position + Vector2(fposmod(i * 0.618 + z._seed, 1.0) - 0.5, (i + 0.5) / n - 0.5) * size, 26.0, 2, 44.0, GROWN.get(look, Color(0.3, 0.26, 0.22)), 0.05 if look == "ice" else 0.0, dur + 0.15)
+		sp.rubble(z.global_position, 8, size.length() * 0.35, 5.0, GROWN.get(look, Color(0.3, 0.26, 0.22)))
+		return
+	var rest := [0.0]
+	var each := clampf(26000.0 / (size.x * size.y), 0.05, 0.2)
+	sp.ride(z, Node3D.new(), 0.0, func(_t: Node3D, _q: Node2D, delta: float) -> void:
+		rest[0] -= delta
+		if rest[0] > 0.0 or Stage.seen(z.t) > z.warn() + dur - 0.3: return
+		rest[0] = each
+		var at := z.global_position + Vector2(randf() - 0.5, randf() - 0.5) * size
+		if look == "arrows": sp.rubble(at, 1, 24.0, 2.5, Color(0.3, 0.24, 0.17))
+		elif look == "sand":
+			sp.smoke(at, 6.0, 3, 90.0, Color(0.6, 0.47, 0.32, 0.5), 0.9)
+			sp.rubble(at, 1, 50.0, 2.5, Color(0.55, 0.43, 0.3))
+		elif look == "water":
+			sp.smoke(at, 3.0, 2, 60.0, Color(0.5, 0.64, 0.64, 0.4), 0.7)
+			sp.sparks(at, 3.0, 4, 90.0, Color(0.75, 0.86, 0.88), Vector2.ZERO, 0.35)
+		elif look == "shadow": sp.smoke(at, 20.0, 3, 110.0, Color(0.05, 0.05, 0.06, 0.6), 0.6)
+		else: sp.fire(at, 4.0, 5, 40.0, c, 0.7))
+
+## What is thrown at a place flies there while the place is marked: a stone, a lump of ice, a skull, or whatever burns.
+static func lob(z: Hazard, sp: Spells) -> void:
+	var from: Vector2 = z.h.lob
+	var skin: String = z.h.get("skin", "")
+	var r := clampf(z.f("r", 60.0) * 0.3, 12.0, 34.0)
+	var thing := _boulder(sp, r, Color(0.16, 0.12, 0.09) if skin == "stone" else z.col(), skin) if skin in ["stone", "ice"] else (orb(sp, r, z.col()) if not GROWN.has(skin) else sp._piece(Spells.mesh("chunk"), Spells._stuff(GROWN[skin], 0.0), Vector3.ZERO, Vector3.ONE * r * Spells.U))
+	var drop := [0.0]
+	var node := Node3D.new()
+	node.add_child(thing)
+	sp.ride(z, node, 0.0, func(t: Node3D, _q: Node2D, delta: float) -> void:
+		var fly := minf(z.warn(), 0.95)
+		var k := clampf((Stage.seen(z.t) - z.warn() + fly) / fly, 0.0, 1.0)
+		t.visible = k > 0.0 and k < 1.0
+		t.position = Stage.at(from.lerp(z.global_position, k), 30.0 + 260.0 * sin(PI * k))
+		thing.rotation += Vector3(5.0, 2.0, 3.4) * delta
+		drop[0] -= delta
+		if t.visible and drop[0] <= 0.0 and skin == "":
+			drop[0] = 0.05
+			sp.sparks(from.lerp(z.global_position, k), 30.0 + 260.0 * sin(PI * k), 2, 40.0, z.col(), Vector2.ZERO, 0.35))
+
+## The stones one can hide behind: they break out of the floor as it begins, and go with it.
+static func stones(z: Hazard, sp: Spells) -> void:
+	var skin: String = z.h.get("skin", "")
+	for s: Array in z.h.behind[1]:
+		var r := (s[1] as float) * Spells.U
+		var m := Node3D.new()
+		var turn := (s[0] as Vector2).x
+		if skin == "ice": m.add_child(sp._piece(Terrain._stone("kc:crystals"), Spells._stuff(GROWN.ice, 0.05, 0.25), Vector3.ZERO, Vector3.ONE * r * 1.15, Vector3(0, turn, 0)))
+		else: for i in 3: m.add_child(sp._piece(Terrain._stone("r%d" % ((int(turn) + i * 3) % Terrain.BOULDERS)), sp._rock(), Vector3([0.0, 0.5, -0.55][i] * r, 0, [0.0, 0.5, 0.35][i] * r), Vector3([1.9, 0.9, 0.8][i] * r, [3.1, 1.1, 0.8][i] * r, [1.7, 0.9, 0.8][i] * r), Vector3(0, turn + i, 0)))
+		sp.rubble(s[0], 8, s[1] as float * 2.0, 5.0)
+		sp.ride(z, m, 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void: t.position = Stage.at(s[0] as Vector2, -60.0 * (1.0 - clampf(Stage.seen(z.t) / 0.25, 0.0, 1.0))))
 
 ## One blow out of the sky or the floor.
 static func strike(sp: Spells, p: Vector2, r: float, c: Color, skin: String = "", small: bool = false) -> void:
@@ -108,7 +192,8 @@ static func strike(sp: Spells, p: Vector2, r: float, c: Color, skin: String = ""
 static func orb(sp: Spells, r: float, c: Color) -> Node3D:
 	var u := r * Spells.U
 	var n := Node3D.new()
-	n.add_child(sp._piece(Spells.mesh("rock"), Spells._stuff(c.darkened(0.3), 0.55), Vector3.ZERO, Vector3.ONE * u * 0.7))
+	c = Color.from_hsv(c.h, minf(c.s * 1.6, 1.0), c.v)      # so much light on one place turns white by itself
+	n.add_child(sp._piece(Spells.mesh("rock"), Spells._stuff(c.darkened(0.45), 0.4), Vector3.ZERO, Vector3.ONE * u * 0.7))
 	n.add_child(sp._halo(u * 1.8, c))
 	return n
 
@@ -253,6 +338,32 @@ static func _rays(z: Hazard, sp: Spells, c: Color, skin: String) -> void:
 			var many := clampi(int((e[0] as Vector2).distance_to(e[1]) / (w * 0.75)), 2, 8)
 			for j in many: strike(sp, (e[0] as Vector2).lerp(e[1], (j + 0.5) / many), w * 0.6, c, skin, j % 2 == 1)
 		return
+	if skin in ["ice", "bone", "thorn", "stone"] and absf(z.f("spin")) < 0.01:      # it breaks out of the floor all along
+		for i in n:
+			var e: Array = ends.call(i)
+			var many := clampi(int((e[0] as Vector2).distance_to(e[1]) / 62.0), 2, 14)
+			for j in many: sp.spikes((e[0] as Vector2).lerp(e[1], (j + 0.5) / many), 22.0, 2 if n > 3 else 3, w * 1.1 + 26.0, GROWN.get(skin, Color(0.3, 0.27, 0.24)), 0.04 if skin == "ice" else 0.0, clampf(z.f("dur", 0.25) + 0.2, 0.5, 5.2))
+			sp.rubble((e[0] as Vector2).lerp(e[1], 0.5), 6, (e[0] as Vector2).distance_to(e[1]) * 0.4, 4.0, GROWN.get(skin, Color(0.3, 0.27, 0.24)))
+		return
+	if skin == "iron":      # a chain shoots out, a hook at its end
+		var chain := Node3D.new()
+		var first: Array = ends.call(0)
+		var links := clampi(int((first[0] as Vector2).distance_to(first[1]) / 26.0), 6, 44)
+		for i in links: chain.add_child(sp._piece(ChainFx.link(), ChainFx.iron(c), Vector3.ZERO, Vector3.ONE * 0.7))
+		chain.add_child(_axe(sp, 22.0))
+		sp.ride(z, chain, 0.0, func(t: Node3D, _q: Node2D, _delta: float) -> void:
+			t.position = Vector3.ZERO
+			var e: Array = ends.call(0)
+			var out := clampf((Stage.seen(z.t) - z.warn()) / 0.09, 0.05, 1.0)
+			var d := ((e[1] as Vector2) - (e[0] as Vector2)).normalized()
+			for i in links:
+				var q := t.get_child(i) as Node3D
+				q.position = Stage.at((e[0] as Vector2).lerp(e[1], out * (i + 0.5) / links), 26.0)
+				q.basis = Basis(Vector3.UP, Spells.turn(d) + PI * 0.5) * Basis(Vector3.RIGHT, PI * 0.5 * (i % 2)) * Basis.from_scale(Vector3(0.62, 0.66, 0.66))
+			(t.get_child(links) as Node3D).position = Stage.at((e[0] as Vector2).lerp(e[1], out), 28.0)
+			(t.get_child(links) as Node3D).rotation.y = Spells.turn(d) + PI * 0.5)
+		return
+	if skin != "storm": return EliteFx.rays(z, sp, c, n, w, ends)
 	var hub := Node3D.new()
 	for i in n * 3:      # the ray, the fire round it, and a band wound about them
 		var m := sp._piece(Spells.mesh("ribbon" if i % 3 == 2 else "rod"), Spells._mat("ribbon" if i % 3 == 2 else "beam"), Vector3.ZERO, Vector3.ONE, Vector3.ZERO, c)

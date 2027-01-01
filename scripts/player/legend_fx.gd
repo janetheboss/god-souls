@@ -27,6 +27,7 @@ var _stay: Dictionary = {}         ## stack id -> how long it stays, if somethin
 var _lifts: Array = []             ## the powers that make a spell stronger for each of something
 var blast: Dictionary = {"mult": 1.0, "r": 1.0, "pass_on": 0}      ## how the marks burst (SkillRunner._burst)
 var blows: float = 1.0             ## how much harder his plain blows strike
+var voiced: bool = false           ## and what he wears for his spells counts for them too
 var blade: bool = false            ## he fights hand to hand with magic (WeaponController)
 var _stars: Node3D = null
 var _swirl: SkillField = null      ## the tornado he stands in
@@ -62,6 +63,7 @@ func wear(now: Dictionary) -> void:
 	_stay = {}
 	_lifts = []
 	blows = 1.0
+	voiced = false
 	drain = 0.0
 	drain_most = 0.0
 	blast = {"mult": 1.0, "r": 1.0, "pass_on": 0}
@@ -76,6 +78,7 @@ func wear(now: Dictionary) -> void:
 		if p.has("keep"): _stay[p.keep] = maxf(_stay.get(p.keep, 0.0) as float, p.stay as float)
 		if p.has("lift"): _lifts.append(p)
 		if p.has("blows"): blows *= p.blows as float
+		if p.get("voiced", false): voiced = true
 		if p.has("drain"):
 			drain += p.drain as float
 			drain_most += p.most as float
@@ -326,7 +329,7 @@ func _do(k: String, p: Dictionary, t: Node2D, s: Dictionary) -> void:
 	if p.has("power"):
 		player.weapons.power = minf(player.weapons.power + (p.power as float), WeaponController.POWER_MAX)
 	if p.has("cool"):
-		player.skills.cool(p.cool[0] as String, (p.cool[1] as float) * (player.weapons.coef if p.get("on", "") == "hit" else 1.0))
+		player.skills.cool(p.cool[0] as String, (p.cool[1] as float) * (player.weapons.coef if p.get("on", "") == "hit" else 1.0), SkillsData.DASH.get(player.weapons.cls, "") as String if p.get("on", "") == "dash" else "")
 	if p.has("ally"):
 		player.helpers.call_ally(p.ally[0] as String, p.ally[1] as float)
 	if p.get("recast", false):

@@ -103,7 +103,7 @@ func _run() -> void:
 	rc.player.drink()
 	check(rc.rs.bet.is_empty(), "a sip loses it")
 	# those with a clock
-	for q in [["harvest", "", 30], ["crowns", "champion", 4]]:
+	for q in [["harvest", "", BetsData.BETS.harvest.need], ["crowns", "champion", 4]]:
 		await run()
 		await at_demon()
 		save.shards = 5000

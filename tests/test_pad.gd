@@ -86,7 +86,28 @@ func _init() -> void:
 	await pad(JOY_BUTTON_A)
 	check(str(g.save.items[what]) == was and on() != null and on().has_meta("stat"), "and pressing on changes nothing")
 	await pad(JOY_BUTTON_B)
-	# the altar: Y to its second page, a recipe, a thing; A asks and A does it
+	# the altar: A on a place, A on a power, and back at the place; X empties it
+	for id in ["t_beowulf", "r_draupnir"]: g.save.cube.own[id] = 1
+	g.save.cube.on["knight"] = {"1": "t_beowulf"}
+	g.save["class"] = "knight"
+	g._on_interact("cube")
+	await frames(3)
+	g.screens._box.find_children("*", "Panel", true, false).filter(func(c): return c.get_meta("place", "") == "1")[0].grab_focus()
+	await frames(2)
+	var tells := bar()
+	await pad(JOY_BUTTON_A)
+	await frames(2)
+	var here := [root.gui_get_focus_owner().get_meta("power", ""), Cube.on(g.save, "knight").size()]
+	g.screens._box.find_children("*", "Button", true, false).filter(func(c): return c.get_meta("power", "") == "r_draupnir")[0].grab_focus()
+	await pad(JOY_BUTTON_A)
+	await frames(2)
+	check(tells.any(func(q): return q[1] == "Choose a power for it") and tells.any(func(q): return q[1] == "Put it back") and here == ["t_beowulf", 1] and Cube.on(g.save, "knight") == {"1": "r_draupnir"} and root.gui_get_focus_owner().get_meta("place", "") == "1", "the altar: a place, then the power that goes there, and back at the place %s %s %s" % [tells, here, Cube.on(g.save, "knight")])
+	await pad(JOY_BUTTON_X)
+	await frames(2)
+	check(Cube.on(g.save, "knight").is_empty(), "X puts it back")
+	g.screens.close()
+	await frames(2)
+	# its other page: Y, a recipe, a thing; A asks and A does it
 	g._on_interact("cube")
 	await frames(3)
 	await pad(JOY_BUTTON_Y)

@@ -225,3 +225,115 @@ static func champion(sp: Spells, who: Node2D, col: Color, on: Callable) -> void:
 	for m in hub.find_children("*", "GeometryInstance3D", true, false): (m as GeometryInstance3D).layers = 1      # behind him
 	sp.pillar(who.global_position, 62.0, col, 1.0)
 	sp.cracks(who.global_position, 120.0, col, 1.4)
+
+## A war hammer as a smith made it: forged steel, bands of gold, leather about the haft, and his light in the sign that is cut into it (tools/kit.py lighthammer). It lies flat, the head towards +x.
+const FORGED := """shader_type spatial;
+render_mode cull_back;
+uniform vec3 base : source_color = vec3(0.7); uniform vec3 hue : source_color = vec3(1.0, 0.8, 0.4);
+uniform float shine = 1.0; uniform float lit = 0.0; uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+varying vec3 at;
+void vertex() { at = VERTEX; }
+void fragment() {
+	float n = texture(grain, at.xy * 2.3 + at.zx * 1.7).r;
+	vec3 v = normalize(NORMAL);
+	float up = v.y * 0.5 + 0.5;
+	float sky = 0.16 + 0.34 * smoothstep(0.45, 0.62, up) + 0.75 * smoothstep(0.8, 0.94, up) * (0.7 + 0.6 * n);      // what polished metal shows of the sky: in bands, not evenly
+	float rim = pow(1.0 - abs(dot(v, normalize(VIEW))), 2.6);
+	ALBEDO = base * COLOR.rgb * (0.7 + 0.5 * n);
+	METALLIC = 0.55 * shine; ROUGHNESS = mix(0.85, 0.34, shine);
+	EMISSION = base * COLOR.rgb * sky * shine * 0.5 + hue * (rim * 0.3 + lit * (0.55 + 0.9 * n));
+}"""
+static var _forge: Shader
+static var _forged: Dictionary = {}
+static func forged(base: Color, hue: Color, shine: float, lit: float = 0.0) -> ShaderMaterial:
+	var key := [base, hue, shine, lit]
+	if not _forged.has(key):
+		if _forge == null:
+			_forge = Shader.new()
+			_forge.code = FORGED
+		var m := ShaderMaterial.new()
+		m.shader = _forge
+		for q in [["base", base], ["hue", hue], ["shine", shine], ["lit", lit], ["grain", Spells.noise()]]: m.set_shader_parameter(q[0], q[1])
+		_forged[key] = m
+	return _forged[key]
+
+## of: "" steel and gold; "fire" iron that glows from the forge; "ward" blued steel and silver.
+static func warhammer(col: Color, long: float, of: String = "") -> Node3D:
+	var hub := Node3D.new()
+	var head: Array = {"fire": [Color(0.16, 0.13, 0.13), 0.55], "ward": [Color(0.2, 0.3, 0.5), 0.0]}.get(of, [Color(0.46, 0.49, 0.56), 0.0])
+	var band: Color = {"fire": Color(0.55, 0.22, 0.08), "ward": Color(0.72, 0.78, 0.9)}.get(of, Color(0.95, 0.58, 0.16))
+	for q in [["i", forged(head[0], col, 1.0, head[1])], ["y", forged(band, col, 1.0)], ["w", forged(Color(0.3, 0.17, 0.09), col, 0.12)], ["g", forged(col.lightened(0.35), col, 0.0, 1.6)]]:
+		var n := MeshInstance3D.new()
+		n.mesh = load("res://art/models/kit/lighthammer_%s.res" % q[0])
+		n.material_override = q[1]
+		hub.add_child(n)
+	hub.scale = Vector3.ONE * long
+	return hub
+
+## Hammers of Light: one of those that circle him, turning over as it flies.
+static func circling(sp: Spells, f: SkillField) -> void:
+	if Spells.theirs and f.place >= 8: return      # of another player's ring one sees the inner ones; all of them strike
+	var c: Color = f.s.col
+	var size := 0.62 * (f.s.size as float) / 42.0
+	var n := Node3D.new()
+	var hot: bool = f.s.get("el", "") == "fire"
+	var it := warhammer(c, size, "fire" if hot else "ward" if f.s.has("wall") else "")
+	n.add_child(it)
+	var tail := sp._piece(Spells.mesh("tail"), Spells._mat("tail"), Vector3(-0.5 * size, 0, 0), Vector3(0.2 * size, 1.15 * size, 0.2 * size), -Spells.LIE, Color(c.r, c.g, c.b) * 0.55)
+	n.add_child(tail)
+	var t0 := [0.0]
+	sp.ride(f, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
+		var h := q as SkillField
+		if not is_instance_valid(h.runner): return
+		var mid := Stage.where(h.runner.player)
+		var age := Stage.seen(h._t)
+		var clock := h.runner._t + Stage.late()
+		var at := h.round_him(age, clock, mid)
+		var to := h.round_him(age, clock + 0.02, mid) - at
+		t.position = Stage.at(at, 34.0)
+		t.rotation.y = Spells.turn(to)
+		it.rotation.y = -clock * 13.0 - h.place * 1.7
+		t.scale = Vector3.ONE * (clampf(age / 0.16, 0.05, 1.0) * clampf(((h.s.dur as float) - age) / 0.25, 0.05, 1.0))
+		t0[0] -= delta
+		if hot and t0[0] <= 0.0:
+			t0[0] = 0.09
+			sp.sparks(at, 34.0, 1, 30.0, c, Vector2.ZERO, 0.35))
+
+# --- Symphony of Destruction: what one sees of the noise. Bars of light, as an amplifier shows its loudness. --------------------
+static var _beat: int = 0
+
+## A power chord: the bars jump up in a ring about him and run outward.
+static func chord(sp: Spells, at: Vector2, r: float, col: Color) -> void:
+	Sfx.play("chord")
+	const N := 30
+	var hub := Node3D.new()
+	var tall: Array = []
+	for i in N:
+		hub.add_child(sp._piece(Spells.mesh("block"), Spells._stuff(col.lightened(0.1), 0.9, 0.4), Vector3.ZERO, Vector3.ONE * 0.05, Vector3(0, -TAU * i / N, 0)))
+		tall.append(randf_range(0.35, 1.0))
+	sp._show(hub, 0.42, func(n: Node3D, k: float) -> void:
+		var far := r * (0.42 + 0.56 * (1.0 - pow(1.0 - k, 2.0)))      # it begins beside him, not upon him
+		for i in N:
+			var bar := n.get_child(i) as Node3D
+			var h := Spells.high(64.0 * (tall[i] as float) * absf(sin(k * 17.0 + i * 1.9)) + 8.0) * (1.0 - k * k)
+			bar.position = Stage.at(at + Vector2.from_angle(TAU * i / N) * far, 0.0) + Vector3(0, h * 0.5, 0)
+			bar.scale = Vector3(0.045, maxf(h, 0.01), 0.1 * (1.0 - 0.6 * k)))
+	var edge := sp._put(Spells.mesh("disc"), Spells._mat("ring", false), at, 1.2, 0.5, Spells._k, col, false)      # the ring alone, without the gas other rings throw up: one stands in the middle of it all the time
+	edge.scale = Spells.flat(r)
+	sp.sparks(at, 20.0, 14, r * 0.9, col.lightened(0.2), Vector2.ZERO, 0.35)
+
+## A riff: a row of the same bars that runs before him, up and down as it goes.
+static func riff(sp: Spells, n: Node3D, w: float, col: Color) -> void:
+	_beat = (_beat + 1) % 4
+	Sfx.play("riff_%d" % _beat)
+	for row in 2: for i in 9:
+		var q := (i - 4) / 4.0
+		n.add_child(sp._piece(Spells.mesh("block"), Spells._stuff(col.lightened(0.15 - 0.15 * row), 1.1 - 0.5 * row, 0.4), Vector3(-0.3 * row - 0.22 * q * q, 0, q * w * 0.5 / sin(Stage.PITCH)), Vector3(0.06, 0.3, 0.05)))
+
+static func riffing(t: Node3D) -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	for i in t.get_child_count():
+		var h := 0.1 + 0.62 * absf(sin(now * 26.0 + i * 1.7)) * (1.0 - 0.07 * absi(i % 9 - 4)) * (1.0 if i < 9 else 0.6)
+		var bar := t.get_child(i) as Node3D
+		bar.scale.y = h
+		bar.position.y = h * 0.5 - 0.15

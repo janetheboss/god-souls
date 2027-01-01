@@ -1810,5 +1810,13 @@
 "w_trident_varuna": [
 "w_trident",
 "#ffffff"
+],
+"w_sword_ascalon": [
+"w_slab",
+"#ffffff"
+],
+"w_sword_hrotti": [
+"w_slab_gold",
+"#ffffff"
 ]
 }

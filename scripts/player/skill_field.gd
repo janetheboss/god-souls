@@ -11,6 +11,7 @@ var _marks: Array = []             ## rain: [offset, time it lands, landed]
 var _aim: Vector2 = Vector2.RIGHT
 var turn: float = 0.0              ## spiral: the angle it set out at
 var _seen: Dictionary = {}         ## spiral: foe -> when it may be struck again
+var place: int = 0                 ## a hammer that circles him: which place in the ring is its own
 var go: Vector2 = Vector2.ZERO     ## orb: the way it wanders
 var was: Vector2 = Vector2.ZERO
 
@@ -20,13 +21,21 @@ static func lay(parent: Node, r: SkillRunner, skill: Dictionary, at: Vector2) ->
 	f.s = skill
 	f.position = at
 	f.z_index = 1
+	f._voice = [Spells.voice, Spells.theirs]
+	if skill.shape == "sentry": f.add_to_group("sentry")
 	parent.add_child(f)
 	return f
 
 var _in3d: bool = false
+var _voice: Array = [1.0, false]      ## how loud it is, and all it does (Spells.say)
 
 ## Its 3D self, once it lies where it will lie.
 func _solid() -> void:
+	var heard := Spells.say(_voice[0], _voice[1])
+	_make()
+	Spells.unsay(heard)
+
+func _make() -> void:
 	var sp := Fx.solid(get_parent())
 	if sp == null:
 		return
@@ -55,10 +64,14 @@ func _solid() -> void:
 					var at := global_position + (m[0] as Vector2)
 					get_tree().create_timer(maxf((m[1] as float) - sec, 0.0), false).timeout.connect(func() -> void:
 						if Spells.ready(): Spells.now.fall(at, s.hit_r as float, c, sec, Vector2(170, -60), 620.0, s.get("el", "") as String))
+		"spiral" when s.get("about", false): OathFx.circling(sp, self)
 		"spiral":
-			var n := sp.weapon("hammer", 0.95 * clampf((s.size as float) / 32.0, 1.0, 2.0))
-			Spells.gild(n, c, 2.6, true)
-			n.add_child(sp._halo(0.42, Color(c.r, c.g, c.b) * 0.3))
+			var nth := get_tree().get_nodes_in_group("hammers").filter(func(q: SkillField) -> bool: return q.runner == runner).size()
+			if nth >= (6 if Spells.theirs else 16): return      # past so many no more are drawn: they strike all the same, and one still sees the floor
+			add_to_group("hammers")
+			var n := sp.weapon("hammer", 0.68)
+			Spells.gild(n, c, 0.9, true)
+			n.add_child(sp._halo(0.24, Color(c.r, c.g, c.b) * 0.3))
 			var last := [0.0]
 			sp.ride(self, n, 34.0, func(t: Node3D, q: Node2D, delta: float) -> void:
 				var at := (q as SkillField)._bell(Stage.seen(_t))
@@ -67,9 +80,9 @@ func _solid() -> void:
 				last[0] -= delta
 				if last[0] <= 0.0:
 					last[0] = 0.045
-					sp.sparks(at, 34.0, 5, 52.0, c, Vector2.ZERO, 0.4)
-					if (s.n as int) < 4: sp.stage.spark(at, c, 190.0, 1.8, 0.16)
-					if randf() < 0.35: sp.ring(at, 44.0, c, 0.25))
+					sp.sparks(at, 34.0, 2, 34.0, c, Vector2.ZERO, 0.3)
+					if nth == 0: sp.stage.spark(at, c, 190.0, 1.8, 0.16)
+					if nth < 4 and randf() < 0.12: sp.ring(at, 36.0, c, 0.25))
 		"orb": sp.wander(self, s.get("look", "ice"), s.r as float, c, go.normalized())
 		"sentry":
 			var n := Node3D.new()
@@ -119,6 +132,11 @@ func _exit_tree() -> void:
 	if s.has("shelter") and is_instance_valid(runner): _shelter(false)
 
 func _physics_process(delta: float) -> void:
+	var heard := Spells.say(_voice[0], _voice[1])
+	_step(delta)
+	Spells.unsay(heard)
+
+func _step(delta: float) -> void:
 	was = global_position
 	_t += delta
 	if not is_instance_valid(runner) or runner.player.health.is_dead():
@@ -174,11 +192,12 @@ func _physics_process(delta: float) -> void:
 					_seen[t] = 0.0
 					if runner.hit(t, s, global_position) and s.has("kb") and t.has_method("knockback"): runner.player.shove(t, (t.global_position - global_position).normalized() * (s.kb as float))
 		"spiral":
+			if s.get("about", false): global_position = runner.player.global_position
 			var at := _bell()
-			for t in runner.player.weapons._targets():
-				if WeaponController.gap(t, at) <= (s.size as float) and _t >= (_seen.get(t, 0.0) as float):
-					_seen[t] = _t + 0.5
-					runner.hit(t, s, at)
+			for t in WeaponController.about(get_tree(), at, s.size as float):
+				if WeaponController.gap(t, at) <= (s.size as float) and runner._t >= (_seen.get(t, 0.0) as float):
+					_seen[t] = runner._t + 0.4
+					runner.hit(t, s, at, worth)
 		"rain":
 			for m in _marks:
 				if not m[2] and _t >= (m[1] as float):
@@ -246,8 +265,33 @@ func _smite() -> void:
 
 ## Where the ringing hammer is now: winding outward.
 func _bell(at: float = _t) -> Vector2:
+	if s.get("about", false): return round_him(at, runner._t, global_position)
 	var k := clampf(at / (s.dur as float), 0.0, 1.0)
 	return global_position + Vector2.from_angle(turn + at * 8.5) * (34.0 + (s.r as float) * k)
+
+## Cast again while the ring is full: it flies on where it is, as if new, and strikes harder.
+const RENEW := 0.25
+var worth: float = 1.0
+func renew(skill: Dictionary) -> void:
+	_t = minf(_t, 0.35)
+	s = skill
+	worth = minf(worth + RENEW, 2.0)
+
+## The ring has three rows, each place as far from the one before it as can be, so that few hammers stand as evenly as many.
+const ROWS: Array = [[0, 3, 2, 5, 4, 1], [0, 4, 2, 6, 1, 5, 3, 7], [0, 6, 3, 9, 1, 7, 4, 10, 2, 8, 5, 11]]
+const PACE := 800.0      ## how fast it flies, px a second
+
+## Where a hammer `age` seconds old is when his clock says `clock` and he stands at `mid`: it swings out from him, and then keeps to its row.
+func round_him(age: float, clock: float, mid: Vector2) -> Vector2:
+	var row := 0
+	var i := place
+	while row < 2 and i >= (ROWS[row] as Array).size():
+		i -= (ROWS[row] as Array).size()
+		row += 1
+	var r: float = lerpf(maxf((s.r as float) * 0.4, 70.0), s.r as float, row * 0.5)
+	var a := clock * PACE / r + TAU * (ROWS[row][i % (ROWS[row] as Array).size()] as int) / (ROWS[row] as Array).size()
+	var out := 1.0 - pow(1.0 - clampf(age / 0.35, 0.0, 1.0), 2.0)
+	return mid + Vector2.from_angle(a) * lerpf(18.0, r, out)
 
 ## The nearest n it sees; fewer foes than heads: some get more than one.
 func _nearest_few(n: int) -> Array:

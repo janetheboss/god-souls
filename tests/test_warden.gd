@@ -167,7 +167,7 @@ func _init() -> void:
 		for f in files:
 			if WeaponArt.fx("spells/" + f) == null:
 				missing.append(f)
-	check(missing.is_empty() and need.size() == 6, "every floor 1 spell has its painted frames (%d sets; missing %s)" % [need.size(), missing])
+	check(missing.is_empty() and need.size() == 5, "every floor 1 spell has its painted frames (%d sets; missing %s)" % [need.size(), missing])
 	print("FAILURES: %d" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -240,7 +240,7 @@ func _soak(b: Boss, p: Player, arena: Rect2) -> void:
 		if not arena.grow(4.0).has_point(b.global_position):
 			out_of_room = true
 		if f % 120 == 0:   # the player keeps moving round the boss
-			p.global_position = (b.global_position + Vector2.from_angle(f * 0.7) * 200.0).clamp(arena.position + Vector2(40, 40), arena.end - Vector2(40, 40))
+			p.global_position = (b.global_position + Vector2.from_angle(f * 0.7) * (200.0 if f % 240 == 0 else 330.0)).clamp(arena.position + Vector2(40, 40), arena.end - Vector2(40, 40))
 	var want := (b.def.phases[b.phase].patterns as Array).map(func(q: Dictionary) -> String: return str(q.get("label", q.t)))
 	check(want.all(func(w: String) -> bool: return used.has(w)), "phase %d: every ability used in a real fight (%s)" % [b.phase + 1, ", ".join(used.keys())])
 	check(not out_of_room, "phase %d: the boss stays inside the room" % (b.phase + 1))
